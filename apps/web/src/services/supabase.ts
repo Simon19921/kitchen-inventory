@@ -255,6 +255,11 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       if (error) throw toServiceError(error)
       return toInvite(data as InviteRow)
     },
+    async revokeInvite(code: string) {
+      // Row-Level Security limits this to codes of the caller's own household.
+      const { error } = await sb.from('invite_codes').delete().eq('code', code).eq('used', false)
+      if (error) throw toServiceError(error)
+    },
     async getActiveInvite() {
       const { data, error } = await sb
         .from('invite_codes')

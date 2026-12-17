@@ -61,6 +61,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
     /** A "Share the app" code that starts a household; used once. */
     appCode: 'HOME2345' as string | null,
     appInvites: 0,
+    revokedInvites: [] as string[],
     appInviteError: null as ServiceError | null,
     sentEmails: [] as string[],
     failHouseholdLoad: opts.failHouseholdLoad ?? false,
@@ -176,6 +177,11 @@ export function createFakeServices(opts: FakeOptions = {}) {
         if (state.appInviteError) throw state.appInviteError
         state.appInvites++
         return { code: 'SHARE234', expiresAt: new Date(Date.now() + 7 * 24 * 3600e3) }
+      },
+      revokeInvite: async (code) => {
+        online()
+        state.revokedInvites.push(code)
+        state.appInvites--
       },
       createInvite: async () => {
         state.invite = { code: 'WXYZ2345', expiresAt: new Date(Date.now() + 72 * 3600e3) }

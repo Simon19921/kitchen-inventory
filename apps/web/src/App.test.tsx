@@ -213,6 +213,46 @@ describe('More: household and invite', () => {
     Reflect.deleteProperty(navigator, 'share')
   })
 
+  it('Share the app deletes the code when the share sheet is closed', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: async () => {
+        throw new DOMException('Share canceled', 'AbortError')
+      },
+    })
+    renderApp(fake.services, '/more')
+    fireEvent.click(await screen.findByRole('button', { name: 'Share the app' }))
+    await waitFor(() => expect(fake.state.revokedInvites).toEqual(['SHARE234']))
+    expect(fake.state.appInvites).toBe(0)
+    expect(screen.queryByRole('alert')).toBeNull()
+    Reflect.deleteProperty(navigator, 'share')
+  })
+
+  it('Share the app copies the text when the share sheet is refused, and says so when nothing works', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    const copied: string[] = []
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: async () => {
+        throw new DOMException('No user gesture', 'NotAllowedError')
+      },
+    })
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t: string) => void copied.push(t) } })
+    renderApp(fake.services, '/more')
+    fireEvent.click(await screen.findByRole('button', { name: 'Share the app' }))
+    await waitFor(() => expect(copied).toHaveLength(1))
+    expect(copied[0]).toContain('SHAR-E234')
+    expect(fake.state.revokedInvites).toEqual([])
+
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => Promise.reject(new Error('denied')) } })
+    fireEvent.click(screen.getByRole('button', { name: /Copied|Share the app/ }))
+    expect(await screen.findByText(en.shareApp.failed)).toBeInTheDocument()
+    expect(fake.state.revokedInvites).toEqual(['SHARE234'])
+    Reflect.deleteProperty(navigator, 'share')
+    Reflect.deleteProperty(navigator, 'clipboard')
+  })
+
   it('Share the app explains when too many invitations are waiting', async () => {
     const fake = createFakeServices({ signedIn: true, household: true })
     fake.state.appInviteError = new ServiceError('too_many_invites')

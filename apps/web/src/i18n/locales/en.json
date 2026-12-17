@@ -177,7 +177,8 @@
     "title": "Share the app",
     "body": "Invite family or friends to use Kitchen Inventory for their own home. They get a separate household: they won't see yours. Each share makes a one-time invitation, valid 7 days.",
     "button": "Share the app",
-    "text": "Try Kitchen Inventory, a free app to track what's in your fridge, freezer and pantry.\n\n1. Open this link on your phone: {{url}}\n2. Sign in with your email (you'll get a 6-digit code; check spam if needed).\n3. Your invitation code ({{code}}) is filled in if you opened the link. Tap “Create household”.\n4. Install the app as shown on the screen."
+    "text": "Try Kitchen Inventory, a free app to track what's in your fridge, freezer and pantry.\n\n1. Open this link on your phone: {{url}}\n2. Sign in with your email (you'll get a 6-digit code; check spam if needed).\n3. Your invitation code ({{code}}) is filled in if you opened the link. Tap “Create household”.\n4. Install the app as shown on the screen.",
+    "failed": "Couldn't open sharing on this device. Try again."
   },
   "inviteLink": {
     "title": "You have an invitation",
@@ -334,6 +335,12 @@
     "move": "Move {{name}} → {{place}}",
     "update": "{{name}}: {{qty}} left",
     "confirm_one": "Confirm {{count}} change",
-    "confirm_other": "Confirm {{count}} changes"
+    "confirm_other": "Confirm {{count}} changes",
+    "problem": {
+      "noAmount": "No amount was given, so nothing would change. It is left out.",
+      "units": "These units don't add up (bags and grams, for example). It is left out: change the amount on the inventory page.",
+      "noPlace": "No place was given, so it can't be moved. It is left out.",
+      "gone": "This item is no longer in the inventory. It is left out."
+    }
   }
 }

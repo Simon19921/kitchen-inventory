@@ -92,6 +92,16 @@ The owner asked for receipt photos, then put them on hold: they are in `docs/BAC
 - **Not in M3:** expiry estimates (M4), receipts (on hold, `docs/BACKLOG.md`), automatic blur and near-duplicate detection on the phone (left out: the review screen and the merge already handle repeats; revisit if the golden photos show a need).
 - **AI eval on GitHub Actions** (owner choice): the key stays a GitHub secret, never in the agent's environment. Golden photos are committed (owner choice; food only, resized, metadata removed).
 
+## 2026-12-17: security and test review (while waiting for the golden photos)
+
+- **Security headers from a `_headers` file** (Cloudflare Workers static assets support it), written by a small Vite plugin at build time so the allowed Supabase address always matches the build. Policy: scripts, styles, fonts, manifest and service worker from the app only; network calls to the app and its Supabase project only (https and wss); images also from `blob:` and `data:` (photo previews, icons); no plugins, no framing, forms only to the app. Camera allowed for the app only; microphone, location and payment off. `nosniff`, `X-Frame-Options: DENY`, `strict-origin-when-cross-origin`. The CI browser test serves the built app with these headers and fails on any violation, so a future change that breaks the policy is caught before it ships.
+- **Database guard test** reads Postgres's own catalog: it lists what signed-in users may call and write, so adding a function or a grant is a deliberate change to the test, not an accident.
+- **Typed changes that can't be applied are shown, not dropped.** `planText` works through the sentence in order, keeping a running amount per item, and returns both what to save and, for each change it can't save, why: units that don't add up, no amount, no place for a move, or the item already removed. The review greys those out with the reason; they are not saved and not counted. An "update" without an amount never erases the stored one.
+- **One detected item per existing item.** Two products that both match "Milk" in the fridge would otherwise overwrite each other's amount; the first one updates, the rest are added as new. Applied in the function, when merging photo batches, when the user renames or moves an item on the review, and again when saving.
+- **Moving a detected item to another place re-matches it** ("Put it in the freezer" updates the freezer's item of that name, or adds one), like a rename does. Before, it moved the matched fridge item.
+- **Share the app deletes a code nobody received** (share sheet closed or refused with nothing copied). Members can already delete their household's codes (Row-Level Security); no new database rule was needed. A refused share sheet (for example, too long after the tap) falls back to copying the message.
+- **Left as is:** 4 moderate `npm audit` warnings in build-time tools only (workbox's file matching); the suggested fix is a breaking downgrade and nothing of it reaches the phone.
+
 ## 2026-12-17 (owner request): choice of accent color
 
 - **Settings → Preferences → Color**: 8 preset colors (orange stays the default) plus any color from the phone's color picker. The Spec (section 11) names one orange accent; the owner asked for a choice, so orange is now the default rather than the only color.

@@ -65,6 +65,8 @@ function sameFood(inventory: InventoryContextItem[], canonical: string, name: st
 export function normalizeDetected(raw: DetectedItemOut[], inventory: InventoryContextItem[], language: Language, photoCount: number): ProposedItem[] {
   const byId = new Map(inventory.map((i) => [i.id, i]))
   const seen = new Set<string>()
+  // An inventory item is updated by one detected item at most; the others are added as new.
+  const matched = new Set<string>()
   const out: ProposedItem[] = []
   for (const r of raw) {
     // Same product named twice (from two photos): keep one. Different products with the same
@@ -73,11 +75,12 @@ export function normalizeDetected(raw: DetectedItemOut[], inventory: InventoryCo
     if (seen.has(dedupe)) continue
     seen.add(dedupe)
 
-    let matchId = r.match_id && byId.get(r.match_id)?.location === r.location ? r.match_id : null
+    let matchId = r.match_id && byId.get(r.match_id)?.location === r.location && !matched.has(r.match_id) ? r.match_id : null
     if (!matchId) {
       const same = sameFood(inventory, r.canonical_name, r.name).filter((i) => i.location === r.location)
-      if (same.length === 1) matchId = same[0].id
+      if (same.length === 1 && !matched.has(same[0].id)) matchId = same[0].id
     }
+    if (matchId) matched.add(matchId)
     const choices = r.choices.filter((c, i, all) => all.indexOf(c) === i).slice(0, 4)
     const unsure = r.confidence < QUESTION_BELOW
     out.push({

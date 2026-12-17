@@ -136,6 +136,28 @@
 - [ ] More → Share the app: the message has a link with a code; opening it on another phone, signing in and tapping **Create household** works.
 - [ ] Signing in with a new email and no code shows **You need an invitation**.
 
+## Security and test review — 2026-12-17 (while waiting for the golden photos; on `m3-ai`, ships with M3)
+
+**Checked**
+- No secrets in the code, the git history or the built app. `npm audit`: 0 issues in what reaches the phone; 4 moderate in build-only tools (workbox's file matching), where the only "fix" is a downgrade, so left as is.
+- Every database table has Row-Level Security; signed-out visitors can't read, write or call anything.
+- The live site sent no security headers.
+
+**Fixed or added**
+- **Security headers** for the hosted app (`_headers`, written at build time for the build's Supabase project): the browser may only talk to the app itself and its Supabase project, the app can't be framed by another site, and file types are not guessed. They go live with the merge.
+- **Database guard test** (`supabase/tests/security.test.ts`): every table has Row-Level Security; signed-out visitors have no access; signed-in users can call only the listed functions and write only where listed; privileged functions have a fixed search path. A future migration that forgets a rule fails the tests.
+- **Error messages:** a database error with "invalid" in it no longer shows "wrong sign-in code"; Supabase's email rate-limit code is recognized.
+- **Setup screen:** a code check that failed for lack of connection offers **Try again**.
+- **Typed changes:** a change that can't be applied (units that don't add up, no amount, no place, item already gone) is now shown greyed out with the reason and left out of the count, instead of being silently skipped. "Update" with no amount no longer erases the stored amount. Two additions to the same item in one sentence both count (1 L + 2 L + 500 mL gives 3.5 L).
+- **Photos:** an existing item is updated by one detected item at most (the others are added), in the function and in the app. **Put it in the freezer** now matches the item in the freezer (or adds a new one) instead of moving the fridge item.
+- **AI daily count:** if the household's inventory can't be read, the request is given back.
+- **Share the app:** closing the share sheet deletes the unused code, so it never counts toward the 10 waiting. If the phone refuses the share sheet, the message is copied instead; if that fails too, the app says so.
+
+**Verified here**
+- `npm test`: 92 app tests and 40 function/eval tests. `npm run test:rls`: 72 database tests (plus 5 that run only in CI).
+- Browser tests on the built app with the security headers on: scan and typed flow (`e2e/ai.mjs`, also checks that sending data to another site is blocked and that the app itself breaks no rule), two-browser sync (worst 799 ms), offline start. All passed.
+- Code coverage: about 77% of the app's lines and 82% of the functions' lines; the rest is covered by the database and browser tests.
+
 ## Owner addition (during M3): accent color — 2026-12-17
 
 **Built:** Settings → Preferences → **Color**: 8 preset colors or any color from the phone's picker, applied at once to the whole app and remembered on the phone. Custom colors that would be hard to read on the dark background are lightened a little (the screen says so).

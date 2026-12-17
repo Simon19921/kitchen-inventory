@@ -7,7 +7,7 @@ import { FoodIcon } from '../components/FoodIcon'
 import { Button } from '../components/ui'
 import { aiLanguage } from '../lib/aiLanguage'
 import { formatQuantity } from '../lib/inventory'
-import { needsChoice, textOperations, type ReviewChange } from '../lib/proposals'
+import { needsChoice, planText, type ChangeProblem, type ReviewChange } from '../lib/proposals'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type InventoryItem } from '../services/types'
 import { useInventory } from '../state/inventory'
@@ -48,7 +48,7 @@ export function TextUpdatePage() {
     setSaving(true)
     setError(null)
     try {
-      await apply(textOperations(changes, inventory ?? []))
+      await apply(planText(changes, inventory ?? []).ops)
       navigate('/inventory', { replace: true })
     } catch (err) {
       // What was saved leaves the list, so trying again does not save it twice.
@@ -61,7 +61,9 @@ export function TextUpdatePage() {
   }
 
   const set = (key: string, patch: Partial<ReviewChange>) => setChanges((prev) => prev?.map((c) => (c.key === key ? { ...c, ...patch } : c)) ?? null)
-  const included = changes?.filter((c) => c.include) ?? []
+  const { problems } = planText(changes ?? [], inventory ?? [])
+  // Changes that cannot be saved are shown with their reason and left out of the count.
+  const included = changes?.filter((c) => c.include && !problems.has(c.key)) ?? []
   const open = changes?.filter(needsChoice).length ?? 0
   const examples = [t('textUpdate.example1'), t('textUpdate.example2'), t('textUpdate.example3')]
 
@@ -110,7 +112,7 @@ export function TextUpdatePage() {
           ) : (
             <ul className="flex flex-col gap-2">
               {changes.map((c) => (
-                <ChangeRow key={c.key} change={c} inventory={inventory ?? []} onChange={(p) => set(c.key, p)} />
+                <ChangeRow key={c.key} change={c} problem={problems.get(c.key)} inventory={inventory ?? []} onChange={(p) => set(c.key, p)} />
               ))}
             </ul>
           )}
@@ -130,7 +132,18 @@ export function TextUpdatePage() {
   )
 }
 
-function ChangeRow({ change: c, inventory, onChange }: { change: ReviewChange; inventory: InventoryItem[]; onChange: (p: Partial<ReviewChange>) => void }) {
+function ChangeRow({
+  change: c,
+  problem,
+  inventory,
+  onChange,
+}: {
+  change: ReviewChange
+  /** Set when the change cannot be saved: the row says why and is left out. */
+  problem?: ChangeProblem
+  inventory: InventoryItem[]
+  onChange: (p: Partial<ReviewChange>) => void
+}) {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? 'en'
   const target = c.itemId ? inventory.find((i) => i.id === c.itemId) : undefined
@@ -147,12 +160,12 @@ function ChangeRow({ change: c, inventory, onChange }: { change: ReviewChange; i
   const choosing = !c.itemId && c.candidateIds.length > 1 && c.action !== 'add'
 
   return (
-    <li className={`flex flex-col gap-3 rounded-card bg-card p-3 ${c.include ? '' : 'opacity-60'} ${needsChoice(c) ? 'border border-warn' : ''}`}>
+    <li className={`flex flex-col gap-3 rounded-card bg-card p-3 ${c.include && !problem ? '' : 'opacity-60'} ${needsChoice(c) ? 'border border-warn' : ''}`}>
       <div className="flex items-center gap-3">
         <input
           type="checkbox"
-          checked={c.include}
-          disabled={c.unmatched}
+          checked={c.include && !problem}
+          disabled={c.unmatched || !!problem}
           onChange={(e) => onChange({ include: e.target.checked })}
           aria-labelledby={labelId}
           className="size-6 shrink-0 accent-[var(--color-accent)]"
@@ -162,6 +175,7 @@ function ChangeRow({ change: c, inventory, onChange }: { change: ReviewChange; i
           {describe}
         </p>
       </div>
+      {problem && <p className="text-sm text-warn">{t(`textUpdate.problem.${problem}`)}</p>}
       {c.question && (choosing || c.unmatched || !c.itemId) && <p className="text-sm text-warn">{c.question}</p>}
       {choosing && (
         <div role="radiogroup" aria-label={c.question ?? name} className="flex flex-col gap-2">

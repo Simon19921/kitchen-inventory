@@ -6,7 +6,7 @@ import { DAILY_LIMITS } from './limits.ts'
 
 const PHOTO = 'A'.repeat(200)
 
-function deps(opts: { user?: string | null; used?: number; noHousehold?: boolean; provider?: AIProvider | null } = {}) {
+function deps(opts: { user?: string | null; used?: number; noHousehold?: boolean; provider?: AIProvider | null; inventoryFails?: boolean } = {}) {
   const seen: string[] = []
   const refunds: string[] = []
   const db: UserDb = {
@@ -18,9 +18,12 @@ function deps(opts: { user?: string | null; used?: number; noHousehold?: boolean
       if (opts.noHousehold) throw new Error('not_in_household')
       return opts.used ?? 1
     },
-    inventory: async () => [
-      { id: 'milk', name: 'Milk 2%', canonicalName: 'milk', category: 'dairy', quantity: 1, unit: 'L', location: 'fridge' },
-    ],
+    inventory: async () => {
+      if (opts.inventoryFails) throw new Error('connection lost')
+      return [
+        { id: 'milk', name: 'Milk 2%', canonicalName: 'milk', category: 'dairy', quantity: 1, unit: 'L', location: 'fridge' },
+      ]
+    },
   }
   const d: Deps = {
     provider: opts.provider === undefined ? new FakeProvider() : opts.provider,
@@ -135,5 +138,12 @@ describe('AI functions: results', () => {
     const ok = deps()
     expect((await handleParseText(post({ text: 'we finished the milk', language: 'en' }), ok.d)).status).toBe(200)
     expect(ok.refunds).toEqual([])
+  })
+
+  it('gives the request back when the inventory cannot be read', async () => {
+    const failing = deps({ inventoryFails: true })
+    expect((await handleAnalyzePhoto(post({ photos: [{ data: PHOTO, location: 'fridge' }], language: 'en' }), failing.d)).status).toBe(503)
+    expect((await handleParseText(post({ text: 'we finished the milk', language: 'en' }), failing.d)).status).toBe(503)
+    expect(failing.refunds).toEqual(['photo', 'text'])
   })
 })

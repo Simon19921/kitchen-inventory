@@ -31,13 +31,18 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // A new name (an answer or an edit) is a different food: it updates the item with that name, if any.
+  // A new name (an answer or an edit) or a new place ("Freeze it") is a different item: it updates
+  // the item with that name in that place, if no other reviewed item already does.
   const set = (key: string, patch: Partial<ReviewItem>) =>
     onChange(
       items.map((i) => {
         if (i.key !== key) return i
         const next = { ...i, ...patch }
-        return patch.name !== undefined && patch.name !== i.name ? { ...next, matchId: rematch(next, patch.name, inventory ?? []) } : next
+        const renamed = patch.name !== undefined && patch.name !== i.name
+        const moved = patch.location !== undefined && patch.location !== i.location
+        if (!renamed && !moved) return next
+        const taken = new Set(items.flatMap((o) => (o.key !== key && o.include && o.matchId ? [o.matchId] : [])))
+        return { ...next, matchId: rematch(next, next.name, inventory ?? [], taken) }
       }),
     )
   const included = items.filter((i) => i.include)

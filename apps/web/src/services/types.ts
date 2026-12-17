@@ -118,6 +118,8 @@ export interface HouseholdService {
   createInvite(): Promise<Invite>
   /** "Share the app": a one-time code (7 days) to start a new, separate household. */
   createAppInvite(): Promise<Invite>
+  /** Deletes an unused code of this household (a share that was cancelled). */
+  revokeInvite(code: string): Promise<void>
   /** The household's current unused, unexpired join code, if any. */
   getActiveInvite(): Promise<Invite | null>
   update(id: string, patch: HouseholdPatch): Promise<Household>

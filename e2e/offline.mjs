@@ -3,6 +3,7 @@
 // Run: cp apps/web/.env.local apps/web/.env.production.local && npm run build &&
 //      rm apps/web/.env.production.local && npm run preview -w apps/web, then node e2e/offline.mjs <screenshot-folder>
 // Rebuild afterwards (npm run build) so dist/ points at the hosted project again.
+import os from 'node:os'
 import { createRequire } from 'node:module'
 import { startHousehold } from './invite.mjs'
 const { chromium, devices } = createRequire(import.meta.url)('playwright')
@@ -47,7 +48,7 @@ await ctx.setOffline(true)
 await p.reload()
 const t0 = Date.now(); await p.getByRole('list', { name: 'Items' }).getByText('Cheddar').waitFor({ timeout: 10000 }); console.log('shown after', Date.now() - t0, 'ms')
 console.log('offline reload with expired token: inventory shown =', await p.getByText(/You are offline/).isVisible())
-await p.screenshot({ path: process.argv[2] + '/offline-reload.png' })
+await p.screenshot({ path: (process.argv[2] ?? os.tmpdir()) + '/offline-reload.png' })
 await p.goto(APP + '/').catch(() => {})
 await p.getByRole('region', { name: 'Sync status' }).waitFor()
 console.log('home sync status:', (await p.getByRole('region', { name: 'Sync status' }).textContent()))

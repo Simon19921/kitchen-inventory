@@ -178,7 +178,8 @@
     "title": "Partager l’application",
     "body": "Invitez votre famille ou vos amis à utiliser Inventaire cuisine pour leur propre maison. Ils auront un foyer séparé : ils ne verront pas le vôtre. Chaque partage crée une invitation à usage unique, valide 7 jours.",
     "button": "Partager l’application",
-    "text": "Essaie Inventaire cuisine, une appli gratuite pour suivre ce qu’il y a dans ton frigo, ton congélateur et ton garde-manger.\n\n1. Ouvre ce lien sur ton téléphone : {{url}}\n2. Connecte-toi avec ton courriel (tu recevras un code à 6 chiffres; vérifie les indésirables au besoin).\n3. Ton code d’invitation ({{code}}) est déjà rempli si tu as ouvert le lien. Touche « Créer le foyer ».\n4. Installe l’application comme indiqué à l’écran."
+    "text": "Essaie Inventaire cuisine, une appli gratuite pour suivre ce qu’il y a dans ton frigo, ton congélateur et ton garde-manger.\n\n1. Ouvre ce lien sur ton téléphone : {{url}}\n2. Connecte-toi avec ton courriel (tu recevras un code à 6 chiffres; vérifie les indésirables au besoin).\n3. Ton code d’invitation ({{code}}) est déjà rempli si tu as ouvert le lien. Touche « Créer le foyer ».\n4. Installe l’application comme indiqué à l’écran.",
+    "failed": "Impossible d’ouvrir le partage sur cet appareil. Réessayez."
   },
   "inviteLink": {
     "title": "Vous avez une invitation",
@@ -342,6 +343,12 @@
     "update": "{{name}} : il en reste {{qty}}",
     "confirm_one": "Confirmer {{count}} changement",
     "confirm_other": "Confirmer {{count}} changements",
-    "confirm_many": "Confirmer {{count}} changements"
+    "confirm_many": "Confirmer {{count}} changements",
+    "problem": {
+      "noAmount": "Aucune quantité indiquée : rien ne changerait. Ce changement est mis de côté.",
+      "units": "Ces unités ne s’additionnent pas (des sacs et des grammes, par exemple). Ce changement est mis de côté : modifiez la quantité dans l’inventaire.",
+      "noPlace": "Aucun endroit indiqué : impossible de le déplacer. Ce changement est mis de côté.",
+      "gone": "Cet article n’est plus dans l’inventaire. Ce changement est mis de côté."
+    }
   }
 }

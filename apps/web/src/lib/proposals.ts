@@ -5,7 +5,8 @@ export const fold = (s: string | null | undefined) => (s ?? '').trim().toLowerCa
 
 /**
  * Merges results of several photo requests: the same product in the same place once. Compared
- * by name, not by the simple name, so "Milk 2%" and "Skim milk" both stay.
+ * by name, not by the simple name, so "Milk 2%" and "Skim milk" both stay. An inventory item is
+ * updated by one detected item at most: the others are added as new.
  */
 export function mergeDetected(batches: ProposedItem[][]): ProposedItem[] {
   const seen = new Map<string, ProposedItem>()
@@ -15,7 +16,13 @@ export function mergeDetected(batches: ProposedItem[][]): ProposedItem[] {
     // Keep the surer one.
     if (!prev || (prev.question && !item.question)) seen.set(key, item)
   }
-  return [...seen.values()]
+  const matched = new Set<string>()
+  return [...seen.values()].map((item) => {
+    if (!item.matchId) return item
+    if (matched.has(item.matchId)) return { ...item, matchId: null }
+    matched.add(item.matchId)
+    return item
+  })
 }
 
 /** A detected item as the user edits it on the review screen. */
@@ -34,12 +41,14 @@ export type ReviewChange = ProposedChange & { key: string; include: boolean }
 export const needsChoice = (c: ReviewChange) => c.include && !c.itemId && c.action !== 'add'
 
 /**
- * The existing item a reviewed item updates after the user renamed it (answered a question or
- * edited the name): the one item in the same place with that name, or none.
+ * The existing item a reviewed item updates after the user renamed it or changed its place: the
+ * one item in that place with that name, or none. `taken` are items other reviewed items update.
  */
-export function rematch(item: Pick<ReviewItem, 'location'>, name: string, inventory: InventoryItem[]): string | null {
+export function rematch(item: Pick<ReviewItem, 'location'>, name: string, inventory: InventoryItem[], taken: ReadonlySet<string> = new Set()): string | null {
   const n = fold(name)
-  const same = inventory.filter((i) => i.location === item.location && (fold(i.name) === n || (i.canonicalName && fold(i.canonicalName) === n)))
+  const same = inventory.filter(
+    (i) => !taken.has(i.id) && i.location === item.location && (fold(i.name) === n || (i.canonicalName && fold(i.canonicalName) === n)),
+  )
   return same.length === 1 ? same[0].id : null
 }
 
@@ -51,25 +60,28 @@ export type Operation =
 
 /**
  * What saving the reviewed photo items does: a seen item updates its match, others are added.
- * An update never erases an amount the AI did not read.
+ * An update never erases an amount the AI did not read, and one item is updated once at most.
  */
 export function photoOperations(items: ReviewItem[]): Operation[] {
+  const updated = new Set<string>()
   return items
     .filter((i) => i.include)
-    .map((i): Operation =>
-      i.matchId
-        ? {
-            kind: 'update',
-            source: i.key,
-            id: i.matchId,
-            patch: { location: i.location, ...(i.quantity !== null ? { quantity: i.quantity, unit: i.unit } : {}) },
-          }
-        : {
-            kind: 'add',
-            source: i.key,
-            item: { name: i.name, canonicalName: i.canonicalName, category: i.category, quantity: i.quantity, unit: i.unit, location: i.location, expiresOn: null },
-          },
-    )
+    .map((i): Operation => {
+      if (i.matchId && !updated.has(i.matchId)) {
+        updated.add(i.matchId)
+        return {
+          kind: 'update',
+          source: i.key,
+          id: i.matchId,
+          patch: { location: i.location, ...(i.quantity !== null ? { quantity: i.quantity, unit: i.unit } : {}) },
+        }
+      }
+      return {
+        kind: 'add',
+        source: i.key,
+        item: { name: i.name, canonicalName: i.canonicalName, category: i.category, quantity: i.quantity, unit: i.unit, location: i.location, expiresOn: null },
+      }
+    })
 }
 
 /** Units that convert into each other, as a factor of the smallest one. */
@@ -92,45 +104,70 @@ export function convertQuantity(quantity: number, from: string | null, to: strin
   return Math.round(((quantity * a.factor) / b.factor) * 1000) / 1000
 }
 
-/** What saving the reviewed typed changes does. Adding to an existing item sums compatible quantities. */
-export function textOperations(changes: ReviewChange[], inventory: InventoryItem[]): Operation[] {
-  const byId = new Map(inventory.map((i) => [i.id, i]))
+/** Why a reviewed typed change cannot be saved as it is. */
+export type ChangeProblem = 'noAmount' | 'units' | 'noPlace' | 'gone'
+
+/**
+ * What saving the reviewed typed changes does, change by change in order, and the changes that
+ * cannot be saved (shown with a reason before Confirm, never dropped without a word). Adding to an
+ * existing item sums compatible quantities, and two changes to one item build on each other.
+ */
+export function planText(changes: ReviewChange[], inventory: InventoryItem[]): { ops: Operation[]; problems: Map<string, ChangeProblem> } {
+  // The items as the earlier changes of this sentence leave them.
+  const state = new Map(inventory.map((i) => [i.id, { quantity: i.quantity, unit: i.unit }]))
   const ops: Operation[] = []
+  const problems = new Map<string, ChangeProblem>()
   for (const c of changes) {
     if (!c.include) continue
-    const existing = c.itemId ? byId.get(c.itemId) : undefined
-    if (c.action === 'add') {
-      if (existing) {
-        // Adds to what is there, in the stored unit ("500 mL" on "1 L" gives 1.5 L). Amounts in
-        // units that do not convert (bags, cans…) leave the stored amount as it is.
-        if (c.quantity === null) continue
-        if (existing.quantity === null) {
-          ops.push({ kind: 'update', source: c.key, id: existing.id, patch: { quantity: c.quantity, unit: c.unit ?? existing.unit } })
+    // A change still waiting for its item is held by needsChoice, not here.
+    if (!c.itemId && c.action !== 'add') continue
+    const existing = c.itemId ? state.get(c.itemId) : undefined
+    if (c.itemId && !existing && c.action !== 'add') {
+      problems.set(c.key, 'gone')
+      continue
+    }
+    if (c.action === 'add' && c.itemId && existing) {
+      // Adds to what is there, in the stored unit ("500 mL" on "1 L" gives 1.5 L).
+      if (c.quantity === null) {
+        problems.set(c.key, 'noAmount')
+        continue
+      }
+      let next: { quantity: number; unit: string | null }
+      if (existing.quantity === null) next = { quantity: c.quantity, unit: c.unit ?? existing.unit }
+      else {
+        const added = convertQuantity(c.quantity, c.unit, existing.unit)
+        if (added === null) {
+          problems.set(c.key, 'units')
           continue
         }
-        const added = convertQuantity(c.quantity, c.unit, existing.unit)
-        if (added === null) continue
-        ops.push({ kind: 'update', source: c.key, id: existing.id, patch: { quantity: existing.quantity + added, unit: existing.unit ?? c.unit } })
-      } else {
-        ops.push({
-          kind: 'add',
-          source: c.key,
-          item: {
-            name: c.name,
-            canonicalName: c.canonicalName,
-            category: c.category,
-            quantity: c.quantity,
-            unit: c.unit,
-            location: c.location ?? 'fridge',
-            expiresOn: null,
-          },
-        })
+        next = { quantity: Math.round((existing.quantity + added) * 1000) / 1000, unit: existing.unit ?? c.unit }
       }
-    } else if (existing) {
-      if (c.action === 'remove') ops.push({ kind: 'remove', source: c.key, id: existing.id })
-      else if (c.action === 'move' && c.location) ops.push({ kind: 'update', source: c.key, id: existing.id, patch: { location: c.location } })
-      else if (c.action === 'update') ops.push({ kind: 'update', source: c.key, id: existing.id, patch: { quantity: c.quantity, ...(c.unit ? { unit: c.unit } : {}) } })
+      state.set(c.itemId, next)
+      ops.push({ kind: 'update', source: c.key, id: c.itemId, patch: next })
+    } else if (c.action === 'add') {
+      ops.push({
+        kind: 'add',
+        source: c.key,
+        item: { name: c.name, canonicalName: c.canonicalName, category: c.category, quantity: c.quantity, unit: c.unit, location: c.location ?? 'fridge', expiresOn: null },
+      })
+    } else if (c.action === 'remove') {
+      state.delete(c.itemId!)
+      ops.push({ kind: 'remove', source: c.key, id: c.itemId! })
+    } else if (c.action === 'move') {
+      if (!c.location) problems.set(c.key, 'noPlace')
+      else ops.push({ kind: 'update', source: c.key, id: c.itemId!, patch: { location: c.location } })
+    } else {
+      // An amount that was not read never erases the stored one.
+      if (c.quantity === null) {
+        problems.set(c.key, 'noAmount')
+        continue
+      }
+      const next = { quantity: c.quantity, unit: c.unit ?? existing!.unit }
+      state.set(c.itemId!, next)
+      ops.push({ kind: 'update', source: c.key, id: c.itemId!, patch: c.unit ? next : { quantity: c.quantity } })
     }
   }
-  return ops
+  return { ops, problems }
 }
+
+export const textOperations = (changes: ReviewChange[], inventory: InventoryItem[]) => planText(changes, inventory).ops

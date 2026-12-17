@@ -105,9 +105,10 @@ export async function handleAnalyzePhoto(req: Request, deps: Deps): Promise<Resp
   try {
     const p = await prepare(req, deps, 'photo', (raw) => analyzePhotoRequest.safeParse(raw))
     if (p instanceof Response) return p
-    const inventory = await p.db.inventory()
     const photos = p.body.photos.map((ph) => ({ base64Jpeg: ph.data, location: ph.location }))
+    // From here on the request is counted: any failure gives it back.
     try {
+      const inventory = await p.db.inventory()
       const r = await deps.provider!.detectItems(photos, { language: p.body.language, inventory })
       const items = normalizeDetected(r.value, inventory, p.body.language, photos.length)
       return json(200, { items, model: r.model, used: p.used, limit: p.limit })
@@ -123,8 +124,9 @@ export async function handleParseText(req: Request, deps: Deps): Promise<Respons
   try {
     const p = await prepare(req, deps, 'text', (raw) => parseTextRequest.safeParse(raw))
     if (p instanceof Response) return p
-    const inventory = await p.db.inventory()
+    // From here on the request is counted: any failure gives it back.
     try {
+      const inventory = await p.db.inventory()
       const r = await deps.provider!.parseInventoryText(p.body.text, { language: p.body.language, inventory })
       const changes = normalizeChanges(r.value, inventory, p.body.language)
       return json(200, { changes, model: r.model, used: p.used, limit: p.limit })

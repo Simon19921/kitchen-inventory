@@ -113,6 +113,16 @@ describe('"Share the app" codes', () => {
     expect(waiting.data).toHaveLength(10)
   })
 
+  it('a code that was not sent can be deleted by its household only, and frees its place', async () => {
+    const [unsent] = (await alice.client.from('invite_codes').select('code').eq('kind', 'new_household').eq('used', false)).data!
+    // Another household (the friend's) cannot delete it, and does not even see it.
+    await friend.client.from('invite_codes').delete().eq('code', unsent.code)
+    expect((await alice.client.rpc('invite_kind', { p_code: unsent.code })).data).toBe('new_household')
+    expect((await alice.client.from('invite_codes').delete().eq('code', unsent.code).eq('used', false)).error).toBeNull()
+    expect((await late.client.rpc('invite_kind', { p_code: unsent.code })).data).toBeNull()
+    expect((await alice.client.rpc('create_app_invite')).error).toBeNull()
+  })
+
   it('codes from the project owner (SQL editor) start a household too', async () => {
     const { data, error } = await stranger.client.rpc('create_household', { p_name: 'Stranger home', p_code: await appInvite() })
     expect(error).toBeNull()

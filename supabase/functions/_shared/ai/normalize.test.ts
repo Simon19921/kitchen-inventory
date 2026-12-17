@@ -42,6 +42,20 @@ describe('photo results', () => {
     expect(items.map((i) => i.matchId)).toEqual(['milk', null, null])
   })
 
+  it('updates an existing item from one detected item at most; the others are added', () => {
+    const items = normalizeDetected(
+      [
+        det({ name: 'Lait 2 %', canonical_name: 'milk', match_id: 'milk' }),
+        det({ name: 'Skim milk', canonical_name: 'milk', match_id: 'milk' }),
+        det({ name: 'Lait au chocolat', canonical_name: 'milk' }),
+      ],
+      inventory,
+      'fr-CA',
+      1,
+    )
+    expect(items.map((i) => i.matchId)).toEqual(['milk', null, null])
+  })
+
   it('lists the same food in the same place once, and keeps photo indexes in range', () => {
     const items = normalizeDetected([det({ name: 'Eggs', canonical_name: 'egg', photo: 7 }), det({ name: 'eggs', canonical_name: 'Egg' })], [], 'en', 2)
     expect(items).toHaveLength(1)

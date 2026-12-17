@@ -32,7 +32,8 @@ Locally (uses your own key and its free quota): `GEMINI_API_KEY=… npm run ai:e
 
 Photos show food only (no people, no papers with names). They are stored the way the app
 sends them: at most 1280 px on the long side, JPEG quality 80, with all metadata (including
-location) removed. Each case is up to 4 photos sent together, like one request from the app:
+location) removed: `python3 ai/prepare_golden.py <photos…> --name-prefix fridge` does all of that
+(needs Pillow). Each case is up to 4 photos sent together, like one request from the app:
 
 ```json
 [

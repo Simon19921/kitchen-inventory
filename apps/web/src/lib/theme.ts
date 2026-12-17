@@ -1,19 +1,10 @@
 // Accent colour chosen by the person, kept on this device (like the language). The whole UI
 // reads the colour from CSS variables (index.css), so changing it only sets those variables.
 
-export const ACCENTS = [
-  { id: 'orange', hex: '#ff7a00' },
-  { id: 'red', hex: '#ff4d4f' },
-  { id: 'pink', hex: '#ff5fa2' },
-  { id: 'purple', hex: '#a78bfa' },
-  { id: 'blue', hex: '#4da3ff' },
-  { id: 'teal', hex: '#2dd4bf' },
-  { id: 'green', hex: '#4ade80' },
-  { id: 'yellow', hex: '#facc15' },
-] as const
+import { ACCENTS, DEFAULT_ACCENT } from './accents'
 
-export type AccentId = (typeof ACCENTS)[number]['id']
-export const DEFAULT_ACCENT = ACCENTS[0].hex
+export { ACCENTS, DEFAULT_ACCENT, type AccentId } from './accents'
+
 const KEY = 'theme:accent'
 
 /** Card colour from index.css: accent text sits on cards, so it must stay readable there. */
@@ -73,13 +64,58 @@ export function savedAccent(): string {
   }
 }
 
-/** Sets the theme variables. Call once before the first render, and on every change. */
+/** The preset closest to any colour: app icons exist only for the presets. */
+export function nearestPreset(hex: string): (typeof ACCENTS)[number] {
+  const [r, g, b] = rgb(readableAccent(hex))
+  const dist = (p: string) => {
+    const [pr, pg, pb] = rgb(p)
+    return (r - pr) ** 2 + (g - pg) ** 2 + (b - pb) ** 2
+  }
+  return ACCENTS.reduce((best, a) => (dist(a.hex) < dist(best.hex) ? a : best))
+}
+
+/** Where each preset's web manifest and icons are (vite.config.ts, scripts/color-icons.mjs). */
+export function appIconFiles(hex: string) {
+  const { id, hex: preset } = nearestPreset(hex)
+  const dir = preset === DEFAULT_ACCENT ? '/' : `/icons/${id}/`
+  return {
+    manifest: preset === DEFAULT_ACCENT ? '/manifest.webmanifest' : `/manifest-${id}.webmanifest`,
+    appleTouchIcon: `${dir}apple-touch-icon-180x180.png`,
+  }
+}
+
+/** The browser-tab icon, drawn in the exact colour (same drawing as public/favicon.svg). */
+export function faviconSvg(accent: string): string {
+  return (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0F0F0F"/>' +
+    `<g fill="none" stroke="${accent}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">` +
+    '<path d="M20 38c-6 0-10-4.5-10-10s4.5-10 10-10c1 0 2 .1 2.9.4C24.6 13.4 28 10 32 10s7.4 3.4 9.1 8.4c.9-.3 1.9-.4 2.9-.4 5.5 0 10 4.5 10 10s-4 10-10 10"/>' +
+    '<path d="M20 38v12a4 4 0 0 0 4 4h16a4 4 0 0 0 4-4V38"/><path d="M20 44h24"/></g></svg>'
+  )
+}
+
+function setLink(rel: string, href: string, type?: string) {
+  const link = document.head.querySelector<HTMLLinkElement>(`link[rel="${rel}"]${type ? `[type="${type}"]` : ''}`)
+  if (link && link.getAttribute('href') !== href) link.setAttribute('href', href)
+}
+
+/**
+ * Sets the theme variables and points the phone to the app icon of that colour: the web
+ * manifest (Chrome on Android updates an installed app's icon from it, asking first when the
+ * change is large), the iPhone Home Screen icon (used when the app is added), and the tab icon.
+ * Call once before the first render, and on every change.
+ */
 export function applyAccent(hex: string) {
   const accent = readableAccent(hex)
   const root = document.documentElement.style
   root.setProperty('--color-accent', accent)
   root.setProperty('--color-accent-strong', lighten(accent, 0.15))
   root.setProperty('--color-on-accent', onAccent(accent))
+
+  const files = appIconFiles(hex)
+  setLink('manifest', files.manifest)
+  setLink('apple-touch-icon', files.appleTouchIcon)
+  setLink('icon', `data:image/svg+xml,${encodeURIComponent(faviconSvg(accent))}`, 'image/svg+xml')
 }
 
 export function saveAccent(hex: string) {

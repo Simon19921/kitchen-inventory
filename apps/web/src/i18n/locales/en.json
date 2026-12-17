@@ -78,9 +78,9 @@
     "green": "Green",
     "yellow": "Yellow",
     "custom": "Choose any color",
-    "hint": "Used for buttons, the selected tab and highlights. Saved on this phone.",
-    "customHint": "Your own color. Saved on this phone.",
-    "adjusted": "Your own color, made a little lighter so text stays readable on the dark background. Saved on this phone."
+    "hint": "Used for buttons, the selected tab, highlights and the app icon. Saved on this phone. On Android, the app may ask to update its icon the next time it opens (Chrome checks about once a day).",
+    "customHint": "Your own color. Saved on this phone. The app icon uses the closest color above.",
+    "adjusted": "Your own color, made a little lighter so text stays readable on the dark background. Saved on this phone. The app icon uses the closest color above."
   },
   "version": "Version {{version}}",
   "common": {

@@ -39,7 +39,10 @@ export function photoOperations(items: ReviewItem[]): Operation[] {
     .map((i): Operation =>
       i.matchId
         ? { kind: 'update', id: i.matchId, patch: { quantity: i.quantity, unit: i.unit, location: i.location } }
-        : { kind: 'add', item: { name: i.name, category: i.category, quantity: i.quantity, unit: i.unit, location: i.location, expiresOn: null } },
+        : {
+            kind: 'add',
+            item: { name: i.name, canonicalName: i.canonicalName, category: i.category, quantity: i.quantity, unit: i.unit, location: i.location, expiresOn: null },
+          },
     )
 }
 
@@ -58,7 +61,15 @@ export function textOperations(changes: ReviewChange[], inventory: InventoryItem
       } else {
         ops.push({
           kind: 'add',
-          item: { name: c.name, category: c.category, quantity: c.quantity, unit: c.unit, location: c.location ?? 'fridge', expiresOn: null },
+          item: {
+            name: c.name,
+            canonicalName: c.canonicalName,
+            category: c.category,
+            quantity: c.quantity,
+            unit: c.unit,
+            location: c.location ?? 'fridge',
+            expiresOn: null,
+          },
         })
       }
     } else if (existing) {

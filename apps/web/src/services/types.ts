@@ -51,7 +51,10 @@ export type InventoryItem = {
   updatedAt: string
 }
 
-export type NewItem = Pick<InventoryItem, 'name' | 'category' | 'quantity' | 'unit' | 'location' | 'expiresOn'>
+export type NewItem = Pick<InventoryItem, 'name' | 'category' | 'quantity' | 'unit' | 'location' | 'expiresOn'> & {
+  /** The AI's simple name for the food ("milk" for "Milk 2%"), used to match later scans and typed changes. */
+  canonicalName?: string | null
+}
 
 export type ItemPatch = Partial<NewItem & Pick<InventoryItem, 'status'>>
 

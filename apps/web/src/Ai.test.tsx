@@ -44,12 +44,12 @@ describe('proposal logic', () => {
   it('photo items: a match updates the existing item, others are added, unticked ones are left out', () => {
     const ops = photoOperations([
       review({ name: 'Milk', matchId: 'm1', quantity: 1, unit: 'L' }),
-      review({ name: 'Eggs', quantity: 12, unit: 'pcs', category: 'eggs' }),
+      review({ name: 'Eggs', canonicalName: 'egg', quantity: 12, unit: 'pcs', category: 'eggs' }),
       review({ name: 'Plate', include: false }),
     ])
     expect(ops).toEqual([
       { kind: 'update', id: 'm1', patch: { quantity: 1, unit: 'L', location: 'fridge' } },
-      { kind: 'add', item: { name: 'Eggs', category: 'eggs', quantity: 12, unit: 'pcs', location: 'fridge', expiresOn: null } },
+      { kind: 'add', item: { name: 'Eggs', canonicalName: 'egg', category: 'eggs', quantity: 12, unit: 'pcs', location: 'fridge', expiresOn: null } },
     ])
   })
 
@@ -61,7 +61,7 @@ describe('proposal logic', () => {
         rchange({ action: 'move', itemId: 'peas', location: 'freezer' }),
         rchange({ action: 'remove', itemId: 'milk' }),
         rchange({ action: 'update', itemId: 'milk', quantity: 0.5 }),
-        rchange({ action: 'add', name: 'Bread', category: 'bakery', location: 'pantry' }),
+        rchange({ action: 'add', name: 'Bread', canonicalName: 'bread', category: 'bakery', location: 'pantry' }),
         rchange({ action: 'remove', unmatched: true, include: false }),
       ],
       inventory,
@@ -71,7 +71,7 @@ describe('proposal logic', () => {
       { kind: 'update', id: 'peas', patch: { location: 'freezer' } },
       { kind: 'remove', id: 'milk' },
       { kind: 'update', id: 'milk', patch: { quantity: 0.5 } },
-      { kind: 'add', item: { name: 'Bread', category: 'bakery', quantity: null, unit: null, location: 'pantry', expiresOn: null } },
+      { kind: 'add', item: { name: 'Bread', canonicalName: 'bread', category: 'bakery', quantity: null, unit: null, location: 'pantry', expiresOn: null } },
     ])
   })
 })
@@ -117,10 +117,11 @@ describe('scan: photo, analysis, review', () => {
     fireEvent.click(confirm)
 
     await screen.findByRole('list', { name: 'Items' })
-    expect(fake.state.items.map((i) => [i.name, i.location, i.quantity])).toEqual([
-      ['Milk 2%', 'fridge', 2],
-      ['Chili', 'freezer', null],
-      ['Peas', 'freezer', null],
+    expect(fake.state.items.map((i) => [i.name, i.canonicalName, i.location, i.quantity])).toEqual([
+      ['Milk 2%', null, 'fridge', 2],
+      // The answer replaces the AI's simple name, so later changes match "chili".
+      ['Chili', 'chili', 'freezer', null],
+      ['Peas', 'pea', 'freezer', null],
     ])
   })
 

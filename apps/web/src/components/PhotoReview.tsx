@@ -133,7 +133,7 @@ function ReviewRow({ item, photoUrl, onChange }: { item: ReviewItem; photoUrl?: 
               <button
                 key={c}
                 type="button"
-                onClick={() => onChange({ name: c, answered: true })}
+                onClick={() => onChange({ name: c, canonicalName: c.toLowerCase(), answered: true })}
                 className="min-h-touch rounded-pill bg-card-raised px-4"
               >
                 {c}
@@ -162,7 +162,7 @@ function ReviewRow({ item, photoUrl, onChange }: { item: ReviewItem; photoUrl?: 
             id={`edit-name-${item.key}`}
             value={item.name}
             maxLength={120}
-            onChange={(e) => onChange({ name: e.target.value, answered: true })}
+            onChange={(e) => onChange({ name: e.target.value, canonicalName: e.target.value.trim().toLowerCase(), answered: true })}
           />
           <Segmented
             label={t('item.location')}

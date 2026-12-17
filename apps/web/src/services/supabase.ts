@@ -104,6 +104,7 @@ function toItem(r: ItemRow): InventoryItem {
 function toItemColumns(i: ItemPatch) {
   const row: Record<string, unknown> = {}
   if (i.name !== undefined) row.name = i.name.trim()
+  if (i.canonicalName !== undefined) row.canonical_name = i.canonicalName?.trim().toLowerCase() || null
   if (i.category !== undefined) row.category = i.category
   if (i.quantity !== undefined) row.quantity = i.quantity
   if (i.unit !== undefined) row.unit = i.unit?.trim() || null

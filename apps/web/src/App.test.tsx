@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { captureInviteFromUrl, getPendingInvite, savePendingInvite } from './lib/pendingInvite'
 import i18n from './i18n'
 import en from './i18n/locales/en.json'
 import fr from './i18n/locales/fr-CA.json'
@@ -15,6 +16,7 @@ function keys(obj: object, prefix = ''): string[] {
 }
 
 beforeEach(async () => {
+  localStorage.clear()
   await act(() => i18n.changeLanguage('en'))
 })
 
@@ -127,9 +129,22 @@ describe('More: household and invite', () => {
     renderApp(services, '/more')
     expect(await screen.findByRole('heading', { name: 'Chez nous' })).toBeInTheDocument()
     expect(screen.getByText('1 member')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Create an invite code' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create an invite' }))
     expect(await screen.findByText('WXYZ-2345')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Share the code' })).toBeInTheDocument()
+
+    const shared: ShareData[] = []
+    Object.defineProperty(navigator, 'share', { configurable: true, value: async (d: ShareData) => void shared.push(d) })
+    fireEvent.click(screen.getByRole('button', { name: 'Share the invite' }))
+    await waitFor(() => expect(shared).toHaveLength(1))
+    expect(shared[0].text).toContain('http://localhost:3000/join/WXYZ2345')
+    expect(shared[0].text).toContain('Chez nous')
+    expect(shared[0].text).toContain('WXYZ-2345')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Share the app' }))
+    await waitFor(() => expect(shared).toHaveLength(2))
+    expect(shared[1].text).toContain('http://localhost:3000/join')
+    expect(shared[1].text).toContain('Create household')
+    Reflect.deleteProperty(navigator, 'share')
   })
 
   it('signs out back to the sign-in screen', async () => {
@@ -138,6 +153,63 @@ describe('More: household and invite', () => {
     const account = (await screen.findByRole('heading', { name: 'Account' })).parentElement!
     fireEvent.click(within(account).getByRole('button', { name: 'Sign out' }))
     expect(await screen.findByRole('button', { name: 'Send me a code' })).toBeInTheDocument()
+  })
+})
+
+describe('invite links', () => {
+  function fakeLocation(pathname: string) {
+    const calls: string[] = []
+    const history = { replaceState: (_s: unknown, _t: string, url: string) => calls.push(url) } as unknown as History
+    return { loc: { pathname } as Location, history, calls }
+  }
+
+  it('picks up the code from /join/CODE, normalizes it and cleans the address', () => {
+    const { loc, history, calls } = fakeLocation('/join/abcd-efgh')
+    expect(captureInviteFromUrl(loc, history)).toBe('ABCDEFGH')
+    expect(getPendingInvite()).toBe('ABCDEFGH')
+    expect(calls).toEqual(['/'])
+  })
+
+  it('treats /join without a code (Share the app) as a plain start', () => {
+    const { loc, history, calls } = fakeLocation('/join')
+    expect(captureInviteFromUrl(loc, history)).toBeNull()
+    expect(getPendingInvite()).toBeNull()
+    expect(calls).toEqual(['/'])
+  })
+
+  it('ignores other paths and malformed codes', () => {
+    expect(captureInviteFromUrl(fakeLocation('/recipes').loc, fakeLocation('/').history)).toBeNull()
+    expect(captureInviteFromUrl(fakeLocation('/join/short').loc, fakeLocation('/').history)).toBeNull()
+    expect(getPendingInvite()).toBeNull()
+  })
+
+  it('guides an invited person from sign-in to joining, then forgets the code', async () => {
+    savePendingInvite('ABCDEFGH')
+    const { services, VALID_CODE } = createFakeServices()
+    renderApp(services)
+    expect(await screen.findByRole('heading', { name: "You're invited to a household" })).toBeInTheDocument()
+    expect(screen.getByText('ABCD-EFGH')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Install the app' })).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'partner@example.com' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send me a code' }))
+    fireEvent.change(await screen.findByLabelText('6-digit code'), { target: { value: VALID_CODE } })
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    expect(await screen.findByLabelText('Invite code')).toHaveValue('ABCDEFGH')
+    fireEvent.click(screen.getByRole('button', { name: 'Join household' }))
+    expect(await screen.findByRole('navigation', { name: 'Main navigation' })).toBeInTheDocument()
+    expect(getPendingInvite()).toBeNull()
+  })
+})
+
+describe('install guide', () => {
+  it('shows on Home in a browser tab and can be dismissed', async () => {
+    renderApp(createFakeServices({ signedIn: true, household: true }).services)
+    expect(await screen.findByRole('heading', { name: 'Install the app' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
+    expect(screen.queryByRole('heading', { name: 'Install the app' })).not.toBeInTheDocument()
+    expect(localStorage.getItem('installGuideDismissed')).toBe('1')
   })
 })
 

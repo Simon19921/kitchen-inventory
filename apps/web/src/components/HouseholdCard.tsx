@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type Invite } from '../services/types'
+import { inviteLink } from '../lib/pendingInvite'
+import { shareText } from '../lib/share'
 import { useMyHousehold } from '../state/household'
 import { useSignedInSession } from '../state/session'
 import { Button, Card } from './ui'
@@ -41,21 +43,12 @@ export function HouseholdCard() {
     }
   }
 
-  const shareText = invite
-    ? t('household.shareText', { code: formatInviteCode(invite.code), url: window.location.origin })
+  const message = invite
+    ? t('household.shareText', { household: household.name, code: formatInviteCode(invite.code), url: inviteLink(invite.code) })
     : ''
 
   async function share() {
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: t('app.name'), text: shareText })
-      } catch {
-        // User closed the share sheet.
-      }
-      return
-    }
-    await navigator.clipboard?.writeText(shareText)
-    setCopied(true)
+    setCopied((await shareText(t('app.name'), message)) === 'copied')
   }
 
   const expires =

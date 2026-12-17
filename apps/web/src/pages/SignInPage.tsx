@@ -1,6 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChefHatIcon } from '../components/icons'
+import { InstallGuide } from '../components/InstallGuide'
+import { formatInviteCode } from '../components/HouseholdCard'
+import { getPendingInvite } from '../lib/pendingInvite'
 import { Button, TextField } from '../components/ui'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type Language } from '../services/types'
@@ -23,6 +26,7 @@ export function SignInPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [cooldown, setCooldown] = useState(0)
+  const [invite] = useState(getPendingInvite)
 
   useEffect(() => {
     if (cooldown <= 0) return
@@ -79,6 +83,19 @@ export function SignInPage() {
         <p className="text-muted">{t('app.tagline')}</p>
       </header>
 
+      {invite && (
+        <section className="rounded-card border border-accent/40 bg-card p-4" aria-labelledby="invite-title">
+          <h2 id="invite-title" className="font-bold">
+            {t('inviteLink.title')}
+          </h2>
+          <p className="mt-1 text-muted">{t('inviteLink.body')}</p>
+          <p className="mt-2 text-sm text-muted">
+            {t('inviteLink.keepCode')}{' '}
+            <span className="font-mono font-bold tracking-wider text-accent">{formatInviteCode(invite)}</span>
+          </p>
+        </section>
+      )}
+
       {sentTo === null ? (
         <form onSubmit={onSubmitEmail} noValidate className="flex flex-col gap-4 rounded-card bg-card p-4">
           <h2 className="text-lg font-bold">{t('signIn.title')}</h2>
@@ -134,6 +151,7 @@ export function SignInPage() {
           </div>
         </form>
       )}
+      <InstallGuide />
     </div>
   )
 }

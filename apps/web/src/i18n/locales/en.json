@@ -95,8 +95,9 @@
     "or": "or",
     "joinTitle": "Join a household",
     "inviteCode": "Invite code",
-    "inviteCodeHint": "Ask a member for the 8-character code from More → Invite.",
-    "join": "Join household"
+    "inviteCodeHint": "Use the invite link, or ask a member for the 8-character code in More → Invite someone.",
+    "join": "Join household",
+    "invitedHint": "You were invited to a household. Check your name, then tap “Join household”."
   },
   "household": {
     "members": "Members",
@@ -105,15 +106,15 @@
     "you": "you",
     "owner": "Owner",
     "inviteTitle": "Invite someone",
-    "inviteIntro": "Create a code and send it to the person you live with. They sign in to the app and enter it.",
-    "inviteHelp": "Send this code to the person you want to add. It works once.",
+    "inviteIntro": "Create an invite for the person you live with. You can send it by email, text or any messaging app.",
+    "inviteHelp": "Share the invite link. It works once and guides the person through signing in, joining and installing the app.",
     "inviteCodeIs": "Invite code: {{code}}",
     "inviteExpires": "Expires {{date}}",
-    "createCode": "Create an invite code",
-    "newCode": "Replace with a new code",
-    "share": "Share the code",
+    "createCode": "Create an invite",
+    "newCode": "Replace with a new invite",
+    "share": "Share the invite",
     "copied": "Copied!",
-    "shareText": "Join our household in Kitchen Inventory: open {{url}}, sign in, then enter the code {{code}}.",
+    "shareText": "You're invited to join “{{household}}” in Kitchen Inventory, our shared fridge and grocery app.\n\n1. Open this link on your phone: {{url}}\n2. Sign in with your email (you'll get a 6-digit code; check spam if needed).\n3. Tap “Join household”. If asked, the invite code is {{code}}.\n4. Install the app as shown on the screen.\n\nThe code works once and expires in 3 days.",
     "loadErrorTitle": "Could not load your household"
   },
   "account": {
@@ -131,5 +132,29 @@
     "invalid_invite": "This invite code is not valid. It may be mistyped, already used or expired. Ask for a new one.",
     "not_in_household": "You are not in a household yet.",
     "unknown": "Something went wrong. Please try again."
+  },
+  "shareApp": {
+    "title": "Share the app",
+    "body": "Invite family or friends to use Kitchen Inventory for their own home. They get a separate household: they won't see yours.",
+    "button": "Share the app",
+    "text": "Try Kitchen Inventory, a free app to track what's in your fridge, freezer and pantry.\n\n1. Open this link on your phone: {{url}}\n2. Sign in with your email (you'll get a 6-digit code; check spam if needed).\n3. Tap “Create household”.\n4. Install the app as shown on the screen."
+  },
+  "inviteLink": {
+    "title": "You're invited to a household",
+    "body": "Sign in with your email to accept. You'll join right after.",
+    "keepCode": "Your invite code, in case you need it:"
+  },
+  "install": {
+    "title": "Install the app",
+    "why": "Put Kitchen Inventory on your Home Screen: it opens full-screen and works offline.",
+    "button": "Install the app",
+    "android1": "In Chrome, tap the ⋮ menu (top right).",
+    "android2": "Tap “Install app” or “Add to Home screen”, then “Install”.",
+    "ios1": "In Safari, tap the Share button (square with an arrow).",
+    "ios2": "Scroll and tap “Add to Home Screen”.",
+    "ios3": "Tap “Add”, then open the app from its new icon.",
+    "iosSignInAgain": "On iPhone, the installed app asks you to sign in once more (a new code by email). You stay in your household.",
+    "other1": "Open this page on your phone (Chrome on Android, Safari on iPhone) to install the app.",
+    "notNow": "Not now"
   }
 }

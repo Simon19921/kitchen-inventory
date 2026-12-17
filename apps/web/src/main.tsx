@@ -6,9 +6,13 @@ import './i18n'
 import './index.css'
 import { Root } from './Root'
 import { servicesFromEnv } from './services/config'
+import { captureInviteFromUrl } from './lib/pendingInvite'
+import { captureInstallPrompt } from './lib/install'
 
 // Service worker: precaches the app shell so the app opens offline and can be installed.
 registerSW({ immediate: true })
+captureInstallPrompt()
+captureInviteFromUrl()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

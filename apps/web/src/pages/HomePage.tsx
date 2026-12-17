@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { ComponentType, SVGProps } from 'react'
 import { BellIcon, CartIcon, ChefHatIcon, ChevronRightIcon, FridgeIcon, PotIcon, TagIcon } from '../components/icons'
 import { SyncStatus } from '../components/SyncStatus'
+import { InstallGuide } from '../components/InstallGuide'
 
 type Tile = { to: string; key: 'inventory' | 'recipes' | 'list' | 'prices'; Icon: ComponentType<SVGProps<SVGSVGElement>> }
 
@@ -41,6 +42,8 @@ export function HomePage() {
           </li>
         ))}
       </ul>
+
+      <InstallGuide dismissible />
 
       <SyncStatus />
 

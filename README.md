@@ -23,14 +23,18 @@ The installed app updates itself: after a new version is published, it switches 
 
 1. Enter your email and tap **Send me a code**. The email (sent through Brevo, possibly from a `…brevosend.com` address: check spam the first time) has a **6-digit code** to type in the app, and a link. On iPhone, use the code: a Home Screen app does not share sign-in with Safari.
 2. First time: enter your name, then **Create a household**.
-3. To add someone: **More** → **Create an invite code** → **Share the code**. The code works once and expires after 72 hours.
-4. The other person installs the app, signs in, and enters the code under **Join a household**.
+3. The Home screen shows how to install the app on this phone (dismiss with **Not now**).
 
-### Let someone test it
+### Invite someone
 
-- Send them the live link and an invite code. Any email address can sign in (sign-in emails go through Brevo: up to 30 per hour for the app and 300 per day).
-- Tell them to check their spam folder for the first sign-in email.
-- The AI features (from M3) run on the Gemini free tier: Google may use the prompts and photos to improve its products. Only take photos of food, not people or documents.
+Both options are under **More** and open the phone's share menu (email, SMS, Messenger…). The message explains every step.
+
+| Option | Use it for | What the link does |
+| --- | --- | --- |
+| **Share the invite** | The person you live with: they join **your** household | `…/join/CODE`: sign in, the invite code is filled in, tap **Join household**, then install. The code works once and expires after 72 hours. |
+| **Share the app** | Family or friends: they get **their own, separate** household | `…/join`: sign in, tap **Create household**, then install. |
+
+On iPhone, the installed app asks to sign in once more (a new code); the person stays in the household.
 
 ---
 

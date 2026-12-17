@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { HouseholdCard } from '../components/HouseholdCard'
+import { ShareAppCard } from '../components/ShareAppCard'
 import { Button, Card } from '../components/ui'
 import { useServices } from '../services/ServicesContext'
 import { useSignedInSession } from '../state/session'
@@ -17,6 +18,8 @@ export function MorePage() {
       <PageHeader title={t('pages.more')} />
 
       <HouseholdCard />
+
+      <ShareAppCard />
 
       <Card>
         <h2 className="mb-3 font-semibold" id="lang-label">

@@ -95,8 +95,9 @@
     "or": "ou",
     "joinTitle": "Rejoindre un foyer",
     "inviteCode": "Code d’invitation",
-    "inviteCodeHint": "Demandez à un membre le code de 8 caractères dans Plus → Inviter.",
-    "join": "Rejoindre le foyer"
+    "inviteCodeHint": "Utilisez le lien d’invitation, ou demandez à un membre le code de 8 caractères dans Plus → Inviter quelqu’un.",
+    "join": "Rejoindre le foyer",
+    "invitedHint": "Vous avez été invité·e dans un foyer. Vérifiez votre nom, puis touchez « Rejoindre le foyer »."
   },
   "household": {
     "members": "Membres",
@@ -106,15 +107,15 @@
     "you": "vous",
     "owner": "Propriétaire",
     "inviteTitle": "Inviter quelqu’un",
-    "inviteIntro": "Créez un code et envoyez-le à la personne avec qui vous habitez. Elle se connecte à l’application et l’entre.",
-    "inviteHelp": "Envoyez ce code à la personne à ajouter. Il ne fonctionne qu’une fois.",
+    "inviteIntro": "Créez une invitation pour la personne avec qui vous habitez. Vous pouvez l’envoyer par courriel, texto ou toute application de messagerie.",
+    "inviteHelp": "Partagez le lien d’invitation. Il fonctionne une fois et guide la personne pour se connecter, rejoindre le foyer et installer l’application.",
     "inviteCodeIs": "Code d’invitation : {{code}}",
     "inviteExpires": "Expire le {{date}}",
-    "createCode": "Créer un code d’invitation",
-    "newCode": "Remplacer par un nouveau code",
-    "share": "Partager le code",
+    "createCode": "Créer une invitation",
+    "newCode": "Remplacer par une nouvelle invitation",
+    "share": "Partager l’invitation",
     "copied": "Copié!",
-    "shareText": "Rejoins notre foyer dans Inventaire cuisine : ouvre {{url}}, connecte-toi, puis entre le code {{code}}.",
+    "shareText": "Tu es invité·e à rejoindre « {{household}} » dans Inventaire cuisine, notre appli partagée de frigo et d’épicerie.\n\n1. Ouvre ce lien sur ton téléphone : {{url}}\n2. Connecte-toi avec ton courriel (tu recevras un code à 6 chiffres; vérifie les indésirables au besoin).\n3. Touche « Rejoindre le foyer ». Si on te le demande, le code d’invitation est {{code}}.\n4. Installe l’application comme indiqué à l’écran.\n\nLe code fonctionne une seule fois et expire dans 3 jours.",
     "loadErrorTitle": "Impossible de charger votre foyer"
   },
   "account": {
@@ -132,5 +133,29 @@
     "invalid_invite": "Ce code d’invitation n’est pas valide. Il est peut-être mal tapé, déjà utilisé ou expiré. Demandez-en un nouveau.",
     "not_in_household": "Vous ne faites pas encore partie d’un foyer.",
     "unknown": "Une erreur s’est produite. Veuillez réessayer."
+  },
+  "shareApp": {
+    "title": "Partager l’application",
+    "body": "Invitez votre famille ou vos amis à utiliser Inventaire cuisine pour leur propre maison. Ils auront un foyer séparé : ils ne verront pas le vôtre.",
+    "button": "Partager l’application",
+    "text": "Essaie Inventaire cuisine, une appli gratuite pour suivre ce qu’il y a dans ton frigo, ton congélateur et ton garde-manger.\n\n1. Ouvre ce lien sur ton téléphone : {{url}}\n2. Connecte-toi avec ton courriel (tu recevras un code à 6 chiffres; vérifie les indésirables au besoin).\n3. Touche « Créer le foyer ».\n4. Installe l’application comme indiqué à l’écran."
+  },
+  "inviteLink": {
+    "title": "Vous êtes invité·e dans un foyer",
+    "body": "Connectez-vous avec votre courriel pour accepter. Vous rejoindrez le foyer juste après.",
+    "keepCode": "Votre code d’invitation, au cas où :"
+  },
+  "install": {
+    "title": "Installer l’application",
+    "why": "Ajoutez Inventaire cuisine à votre écran d’accueil : elle s’ouvre en plein écran et fonctionne hors ligne.",
+    "button": "Installer l’application",
+    "android1": "Dans Chrome, touchez le menu ⋮ (en haut à droite).",
+    "android2": "Touchez « Installer l’application » ou « Ajouter à l’écran d’accueil », puis « Installer ».",
+    "ios1": "Dans Safari, touchez le bouton Partager (carré avec une flèche).",
+    "ios2": "Faites défiler et touchez « Sur l’écran d’accueil ».",
+    "ios3": "Touchez « Ajouter », puis ouvrez l’application avec sa nouvelle icône.",
+    "iosSignInAgain": "Sur iPhone, l’application installée vous demande de vous connecter une fois de plus (un nouveau code par courriel). Vous restez dans votre foyer.",
+    "other1": "Ouvrez cette page sur votre téléphone (Chrome sur Android, Safari sur iPhone) pour installer l’application.",
+    "notNow": "Pas maintenant"
   }
 }

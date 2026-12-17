@@ -31,7 +31,7 @@ The installed app updates itself: after a new version is published, it switches 
 - **Add item**: name, where it is, category (sets the picture), approximate quantity and unit, optional expiry date. Tap an item to edit it, **move** it (change Fridge/Freezer/Pantry), or **remove** it.
 - Changes show up on the other phones of the household within about a second (live sync). Home shows **Expiring Soon** (past date or within 3 days) and the sync state with the last sync time.
 - **Offline**: the app opens with the last saved household and inventory, read-only, and catches up when the connection returns.
-- **More** is the Settings screen: household name, members (the owner can remove one), invite, **Leave household**, language, units (metric or imperial), dietary preference, share the app, sign out.
+- **More** is the Settings screen: household name, members (the owner can remove one), invite, **Leave household**, language, **color** (8 colors or any color you pick; saved on this phone), units (metric or imperial), dietary preference, share the app, sign out.
 
 ### Invite someone
 

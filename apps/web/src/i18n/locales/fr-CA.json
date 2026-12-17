@@ -67,6 +67,21 @@
     "en": "English",
     "fr": "Français"
   },
+  "theme": {
+    "label": "Couleur",
+    "orange": "Orange",
+    "red": "Rouge",
+    "pink": "Rose",
+    "purple": "Violet",
+    "blue": "Bleu",
+    "teal": "Turquoise",
+    "green": "Vert",
+    "yellow": "Jaune",
+    "custom": "Choisir une autre couleur",
+    "hint": "Utilisée pour les boutons, l’onglet choisi et les éléments en évidence. Enregistrée sur ce téléphone.",
+    "customHint": "Votre propre couleur. Enregistrée sur ce téléphone.",
+    "adjusted": "Votre propre couleur, un peu éclaircie pour que le texte reste lisible sur le fond sombre. Enregistrée sur ce téléphone."
+  },
   "version": "Version {{version}}",
   "common": {
     "loading": "Chargement…",

@@ -164,6 +164,7 @@
   - Two controls were read aloud differently from what they show, which breaks voice control ("tap Done"): the Home "who is signed in" card, and the review's **Done** button, which was announced as "Edit".
   - Rows that are left out (unticked, or a typed change that can't be applied) were faded so much that their warning text fell below the minimum contrast. Now only the icon fades and the line is struck through in the normal grey.
 - After the fixes, both languages: 0 problems.
+- The axe check is now permanent (`e2e/a11y.mjs`, `npm run test:a11y`, CI job **e2e**): 34 screen checks (17 screens × 2 languages) pass; putting one old problem back made it fail with the rule and the element named.
 - Lighthouse on the built app: Performance 100, Accessibility 100, Best Practices 100, Search 91 → added `robots.txt`, asking search engines not to index this private, invitation-only app.
 
 ## Owner addition (during M3): accent color — 2026-12-17

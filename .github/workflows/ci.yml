@@ -70,6 +70,12 @@ jobs:
           APP_URL: http://localhost:4173
           # The hosted app's security headers, applied to every page; any violation fails.
           HEADERS_FILE: apps/web/dist/_headers
+      # Every screen, English and French, checked with axe-core (WCAG 2.1/2.2 AA); any problem fails.
+      # Runs even if the step above failed, so both results show.
+      - if: ${{ !cancelled() }}
+        run: node e2e/a11y.mjs e2e-shots
+        env:
+          APP_URL: http://localhost:4173
       - if: failure()
         uses: actions/upload-artifact@v7
         with:

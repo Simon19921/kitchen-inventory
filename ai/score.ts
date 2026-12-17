@@ -80,7 +80,37 @@ export type PhotoScore = {
   missed: number
   /** (correct + flagged) / (everything proposed + everything missed). */
   score: number
+  /** Of what the AI proposed, the share that is correct or flagged with a question. */
+  precision: number
+  /** Of the expected food, the share the AI named or asked about. */
+  found: number
   details: string[]
+}
+
+/**
+ * Pairs proposed items with expected food so that as many as possible are paired (each
+ * expected food once). A plain first-come pairing is unfair: “Peanut butter” could take the
+ * “trail mix, nut” entry and leave the real trail mix with nothing to match.
+ */
+function pairUp(edges: number[][], expectedCount: number): (number | null)[] {
+  const owner: (number | null)[] = Array(expectedCount).fill(null)
+  const tryAssign = (g: number, seen: boolean[]): boolean => {
+    for (const e of edges[g]) {
+      if (seen[e]) continue
+      seen[e] = true
+      if (owner[e] === null || tryAssign(owner[e]!, seen)) {
+        owner[e] = g
+        return true
+      }
+    }
+    return false
+  }
+  edges.forEach((_, g) => tryAssign(g, Array(expectedCount).fill(false)))
+  const pairOf: (number | null)[] = edges.map(() => null)
+  owner.forEach((g, e) => {
+    if (g !== null) pairOf[g] = e
+  })
+  return pairOf
 }
 
 /**
@@ -89,28 +119,41 @@ export type PhotoScore = {
  * Expected food that nothing names is missed.
  */
 export function scorePhotos(expected: PhotoCase['items'], got: ProposedItem[]): PhotoScore {
-  const open = expected.map((e) => ({ ...e, found: false }))
-  const s: PhotoScore = { correct: 0, flagged: 0, wrong: 0, missed: 0, score: 0, details: [] }
-  for (const g of got) {
-    const hit = open.find((e) => !e.found && nameMatches(e.name, g.name, g.canonicalName, ...g.choices))
-    if (hit && (!g.question || nameMatches(hit.name, g.name, g.canonicalName))) {
-      hit.found = true
+  // Items without a question are paired first, so a question never takes food a plain answer named.
+  const order = got.map((_, i) => i).sort((a, b) => Number(!!got[a].question) - Number(!!got[b].question))
+  const edges = order.map((i) => {
+    const g = got[i]
+    // Plain names first: an entry named outright is preferred to one only in the choices.
+    const named = expected.flatMap((e, k) => (nameMatches(e.name, g.name, g.canonicalName) ? [k] : []))
+    const chosen = expected.flatMap((e, k) => (!named.includes(k) && nameMatches(e.name, ...g.choices) ? [k] : []))
+    return [...named, ...chosen]
+  })
+  const pairs = pairUp(edges, expected.length)
+  const pairOf = new Map(order.map((i, n) => [i, pairs[n]]))
+  const s: PhotoScore = { correct: 0, flagged: 0, wrong: 0, missed: 0, score: 0, precision: 0, found: 0, details: [] }
+  const found = new Set<number>()
+  got.forEach((g, i) => {
+    const e = pairOf.get(i) ?? null
+    if (e !== null) found.add(e)
+    if (e !== null && (!g.question || nameMatches(expected[e].name, g.name, g.canonicalName))) {
       s.correct++
       s.details.push(`✓ ${g.name}`)
     } else if (g.question) {
-      if (hit) hit.found = true
       s.flagged++
       s.details.push(`? ${g.name} — ${g.question}`)
     } else {
       s.wrong++
       s.details.push(`✗ ${g.name}`)
     }
-  }
-  for (const e of open.filter((x) => !x.found)) {
+  })
+  expected.forEach((e, k) => {
+    if (found.has(k)) return
     s.missed++
     s.details.push(`missed ${e.name[0]}`)
-  }
+  })
   const total = got.length + s.missed
   s.score = total === 0 ? 1 : (s.correct + s.flagged) / total
+  s.precision = got.length === 0 ? 1 : (s.correct + s.flagged) / got.length
+  s.found = expected.length === 0 ? 1 : found.size / expected.length
   return s
 }

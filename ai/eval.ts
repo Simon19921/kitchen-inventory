@@ -25,6 +25,8 @@ const { values: args } = parseArgs({
     out: { type: 'string', default: 'ai-eval-report.md' },
     // Send each photo of a case on its own instead of together (to compare accuracy and requests).
     'one-photo-per-request': { type: 'boolean', default: false },
+    // Read photos at high resolution instead of the app's medium (to compare accuracy and time).
+    'high-resolution': { type: 'boolean', default: false },
   },
 })
 
@@ -88,8 +90,13 @@ async function evalText(model: string, inventory: InventoryContextItem[], cases:
 }
 
 async function evalPhotos(model: string, cases: PhotoCase[]) {
-  const provider = new GeminiProvider({ apiKey: apiKey!, visionModels: [model], textModels: [model] })
-  const total = { correct: 0, flagged: 0, wrong: 0, missed: 0 }
+  const provider = new GeminiProvider({
+    apiKey: apiKey!,
+    visionModels: [model],
+    textModels: [model],
+    ...(args['high-resolution'] ? { mediaResolution: 'MEDIA_RESOLUTION_HIGH' as const } : {}),
+  })
+  const total = { correct: 0, flagged: 0, wrong: 0, missed: 0, expected: 0 }
   const rows: string[] = []
   for (const c of cases) {
     const photos = c.photos.map((p) => ({
@@ -110,25 +117,31 @@ async function evalPhotos(model: string, cases: PhotoCase[]) {
       total.flagged += s.flagged
       total.wrong += s.wrong
       total.missed += s.missed
-      rows.push(`| ${c.id} | ${pct(s.score)} | ${((Date.now() - started) / 1000).toFixed(1)} s | ${s.details.join('<br>').replace(/\|/g, '/')} |`)
+      total.expected += c.items.length
+      rows.push(`| ${c.id} | ${pct(s.score)} | ${pct(s.precision)} | ${pct(s.found)} | ${((Date.now() - started) / 1000).toFixed(1)} s | ${s.details.join('<br>').replace(/\|/g, '/')} |`)
     } catch (e) {
       total.missed += c.items.length
-      rows.push(`| ${c.id} | error | | ${errorText(e)} |`)
+      total.expected += c.items.length
+      rows.push(`| ${c.id} | error | | | | ${errorText(e)} |`)
     }
     await sleep(pauseMs(model))
   }
   const counted = total.correct + total.flagged + total.wrong + total.missed
   const score = counted === 0 ? 0 : (total.correct + total.flagged) / counted
-  const mode = args['one-photo-per-request'] ? ', one photo per request' : ''
+  const mode = (args['one-photo-per-request'] ? ', one photo per request' : '') + (args['high-resolution'] ? ', high resolution' : '')
   say(`### Photos: ${model}${mode} — ${pct(score)} correct or flagged ${score >= PHOTO_TARGET ? '✅' : '❌'}`)
   say()
   say(`${total.correct} correct, ${total.flagged} flagged with a question, ${total.wrong} wrong, ${total.missed} missed.`)
+  const proposed = total.correct + total.flagged + total.wrong
+  const right = proposed === 0 ? 0 : (total.correct + total.flagged) / proposed
+  const found = total.expected === 0 ? 0 : (total.expected - total.missed) / total.expected
+  say(`Of what it proposed, ${pct(right)} was correct or flagged. It found ${pct(found)} of the expected food.`)
   say()
-  say('| Case | Score | Time | Items |')
-  say('|---|---|---|---|')
+  say('| Case | Score | Right | Found | Time | Items |')
+  say('|---|---|---|---|---|---|')
   rows.forEach((r) => say(r))
   say()
-  return score
+  return { score, right, found }
 }
 
 const available = await listModels()
@@ -164,7 +177,10 @@ if (args.only !== 'text') {
   say(`## Photos (${cases.length} cases, target ${pct(PHOTO_TARGET)})`)
   say()
   if (cases.length === 0) say('No golden photos yet: add them to `ai/golden/` (see `ai/README.md`).')
-  else for (const model of pick(args['vision-models'], DEFAULT_VISION_MODELS)) summary.push(`| photos${args['one-photo-per-request'] ? ' (one per request)' : ''} | ${model} | ${pct(await evalPhotos(model, cases))} |`)
+  else for (const model of pick(args['vision-models'], DEFAULT_VISION_MODELS)) {
+      const r = await evalPhotos(model, cases)
+      summary.push(`| photos${args['one-photo-per-request'] ? ' (one per request)' : ''}${args['high-resolution'] ? ' (high resolution)' : ''} | ${model} | ${pct(r.score)} (right ${pct(r.right)}, found ${pct(r.found)}) |`)
+    }
   say()
 }
 say('## Summary')

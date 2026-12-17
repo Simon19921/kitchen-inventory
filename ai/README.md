@@ -17,6 +17,9 @@ It also runs by itself when a file here or a prompt changes. It needs the `GEMIN
 repository secret; without it the run is skipped. The report starts with the model IDs the
 key can use, to keep the defaults in `supabase/functions/_shared/ai/gemini.ts` current.
 
+Two run options help compare settings: **one photo per request** (more requests, each photo
+on its own) and **high resolution** (the app reads photos at medium resolution).
+
 Locally (uses your own key and its free quota): `GEMINI_API_KEY=… npm run ai:eval -- --only text`.
 
 ## Scoring
@@ -27,6 +30,9 @@ Locally (uses your own key and its free quota): `GEMINI_API_KEY=… npm run ai:e
 - **Photo item**: correct when it names a food in the expected list (accents, case and plural
   ignored), flagged when it does not but the app asks a question about it, wrong otherwise.
   Expected food that nothing names is missed. Score = (correct + flagged) / (proposed + missed).
+  Items are paired with the expected food they fit best, so a broad word ("nut") cannot take
+  the place of a better pair. The report also gives **Right** (share of proposed items that
+  are correct or flagged) and **Found** (share of the expected food named or asked about).
 
 ## Golden photos
 

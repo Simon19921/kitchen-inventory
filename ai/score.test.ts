@@ -63,4 +63,21 @@ describe('photo scoring', () => {
     const s = scorePhotos([{ name: ['apple'] }], [item({ name: 'Apples' }), item({ name: 'Red apple' })])
     expect(s).toMatchObject({ correct: 1, wrong: 1, missed: 0 })
   })
+
+  it('pairs each item with the food it fits, not the first word that matches', () => {
+    const s = scorePhotos(
+      [{ name: ['trail mix', 'nut'] }, { name: ['peanut butter'] }],
+      [item({ name: 'Peanut butter' }), item({ name: 'Trail mix' })],
+    )
+    expect(s).toMatchObject({ correct: 2, wrong: 0, missed: 0 })
+  })
+
+  it('reports the share of proposals that are right and the share of food found', () => {
+    const s = scorePhotos(
+      [{ name: ['milk'] }, { name: ['jam'] }, { name: ['egg'] }, { name: ['butter'] }],
+      [item({ name: 'Milk' }), item({ name: 'Eggs' }), item({ name: 'Ketchup' })],
+    )
+    expect(s.precision).toBeCloseTo(2 / 3)
+    expect(s.found).toBeCloseTo(2 / 4)
+  })
 })

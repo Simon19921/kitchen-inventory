@@ -22,21 +22,25 @@ export type GeminiConfig = {
   timeoutMs?: number
   /** Overall budget across fallbacks, in ms. */
   budgetMs?: number
+  /** How finely photos are read. Higher reads small labels better but is slower. */
+  mediaResolution?: MediaResolution
   /** No new call with less time than this left in the budget: it could not finish. */
   minCallMs?: number
 }
+
+export type MediaResolution = 'MEDIA_RESOLUTION_MEDIUM' | 'MEDIA_RESOLUTION_HIGH'
 
 type Part = { text: string } | { inlineData: { mimeType: string; data: string } }
 
 type Attempt = { model: string; status: number | 'timeout' | 'bad_output' | 'network' }
 
 /** Options each model family accepts. Gemma models take no thinking or schema settings. */
-function generationConfig(model: string, schema: object, withImages: boolean) {
+function generationConfig(model: string, schema: object, withImages: boolean, mediaResolution: MediaResolution) {
   const gemma = model.startsWith('gemma')
   return {
     responseMimeType: 'application/json',
     ...(gemma ? {} : { responseJsonSchema: schema }),
-    ...(withImages && !gemma ? { mediaResolution: 'MEDIA_RESOLUTION_MEDIUM' } : {}),
+    ...(withImages && !gemma ? { mediaResolution } : {}),
     // Fast, cheap answers: these tasks need little reasoning.
     ...(gemma ? {} : { thinkingConfig: { thinkingLevel: 'LOW' } }),
   }
@@ -66,6 +70,7 @@ export class GeminiProvider implements AIProvider {
       timeoutMs: 45_000,
       budgetMs: 110_000,
       minCallMs: 5_000,
+      mediaResolution: 'MEDIA_RESOLUTION_MEDIUM',
       ...cfg,
     }
   }
@@ -144,7 +149,7 @@ export class GeminiProvider implements AIProvider {
       // Gemma has no system role on this API: the instructions go first in the user turn.
       ...(gemma ? {} : { systemInstruction: { parts: [{ text: system }] } }),
       contents: [{ role: 'user', parts: gemma ? [{ text: `${system}\n\nAnswer with JSON only.` }, ...parts] : parts }],
-      generationConfig: generationConfig(model, schema, withImages),
+      generationConfig: generationConfig(model, schema, withImages, this.cfg.mediaResolution),
     }
     try {
       const res = await this.cfg.fetch(`${ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {

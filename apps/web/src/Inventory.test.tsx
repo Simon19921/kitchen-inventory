@@ -297,7 +297,13 @@ describe('settings', () => {
   it('the last member is warned that leaving deletes everything', async () => {
     renderApp(createFakeServices({ signedIn: true, household: true }).services, '/more')
     fireEvent.click(await screen.findByRole('button', { name: 'Leave household' }))
-    expect(screen.getByRole('alertdialog')).toHaveTextContent('deletes the household and its inventory')
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('deletes the household, its inventory and any invitations it sent')
+  })
+
+  it('a member who leaves is told they will need a new invitation', async () => {
+    renderApp(createFakeServices({ signedIn: true, household: true, otherMembers: [alex] }).services, '/more')
+    fireEvent.click(await screen.findByRole('button', { name: 'Leave household' }))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('you will need a new invitation')
   })
 
   it('a member (not owner) cannot remove anyone', async () => {

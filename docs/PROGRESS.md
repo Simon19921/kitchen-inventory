@@ -51,7 +51,7 @@
 
 **Owner check**
 - [x] Hosted Supabase project created (`ihwebxsskudvqfnteylm`, Canada Central); migrations and Auth settings applied by the Deploy Supabase workflow.
-- [ ] Brevo connected as Supabase's SMTP; sign in on the phone with the emailed 6-digit code; create the household.
+- [x] Brevo connected as Supabase's SMTP; sign in on the phone with the emailed 6-digit code; create the household (owner: "For a single user so far, it works perfectly").
 - [ ] Second person signs in and joins with the invite code; both see 2 members.
 
 ## M2. Inventory and sync — 2026-12-17
@@ -103,6 +103,7 @@
 - **While waiting for the golden photos:** code review of the M3 branch; 8 problems fixed (see `docs/DECISIONS.md`, "After the M3 code review"), each with a test. Now 66 app tests and 38 function/eval tests; the database tests include "only the server can give a request back".
 - **Browser test** (`e2e/ai.mjs`, new CI job **e2e**, on the built app): phone-size Chromium against a local Supabase with the real Edge Functions and the fake AI. Passed: two photos in one request, each tagged with its place; a sideways 3200×2400 photo sent upright at 960×1280, 15 KB, without camera data; nothing saved before Confirm; Confirm waits for the question; 3 items saved and live-synced to a second screen; "We finished the milk" proposes and removes Milk 2%; review buttons stay above the bottom tabs.
 - AI eval after the review fixes (run 50140979964): 3.1 Flash-Lite 14/14 again; 3.5 Flash-Lite 13/14 (the other one a Google 503, no wrong answer).
+- **Database update rehearsal (M3 + M3b):** local database rolled back to the live level, filled like the live data (two members, items, used, waiting and expired invites), then the three new migrations applied. Household, members, items and the waiting invite all kept; expired code still refused; invitation-only and the AI daily count work right after.
 - `ai/prepare_golden.py` ready for the golden photos (orientation, 1280 px, metadata removed).
 - Model IDs checked against the key's model list: all defaults exist except `gemini-3-flash`, which is `gemini-3-flash-preview` (fixed).
 

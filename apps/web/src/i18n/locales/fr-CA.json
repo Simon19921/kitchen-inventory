@@ -146,9 +146,9 @@
     "removeQuestion": "Retirer {{name}} du foyer? Cette personne perdra l’accès à l’inventaire et aux listes.",
     "removeConfirm": "Retirer",
     "leave": "Quitter le foyer",
-    "leaveLast": "Vous êtes le dernier membre. Quitter supprime définitivement le foyer et son inventaire.",
-    "leaveOwner": "Quitter ce foyer? {{name}} en deviendra propriétaire. Vous pourrez ensuite créer un foyer ou en rejoindre un autre.",
-    "leaveMember": "Quitter ce foyer? Vous perdrez l’accès à son inventaire. Vous pourrez ensuite créer un foyer ou en rejoindre un autre.",
+    "leaveLast": "Vous êtes le dernier membre. Quitter supprime définitivement le foyer, son inventaire et les invitations qu’il a envoyées.",
+    "leaveOwner": "Quitter ce foyer? {{name}} en deviendra propriétaire. Pour créer ou rejoindre un autre foyer ensuite, il vous faudra une nouvelle invitation.",
+    "leaveMember": "Quitter ce foyer? Vous perdrez l’accès à son inventaire. Pour créer ou rejoindre un autre foyer ensuite, il vous faudra une nouvelle invitation.",
     "leaveConfirm": "Quitter",
     "saveName": "Enregistrer le nom"
   },

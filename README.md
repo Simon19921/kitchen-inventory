@@ -80,6 +80,25 @@ On iPhone, the installed app asks to sign in once more (a new code); the person 
 
 Details and test results: [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
+### Phone checks for the owner
+
+All the checks that need a real phone, in one place. Tick them in [`docs/PROGRESS.md`](docs/PROGRESS.md) (or tell Claude).
+
+**Now, alone (live app)**
+- [ ] More → Color: pick a color; buttons, tabs and icons change, and the color stays after closing and reopening the app.
+- [ ] The Home Screen icon becomes the white chef's hat (Chrome checks about once a day; accept "update the app icon" if asked).
+- [ ] Airplane mode: the installed app opens and shows the inventory; changes are disabled until the connection is back.
+
+**Now, with a second person (live app)**
+- [ ] They sign in with the emailed 6-digit code and join with your invite (More → Share the invite); both see 2 members.
+- [ ] Add an item on one phone: it appears on the other within 2 seconds. Same for moving and removing it.
+
+**After the M3 + M3b merge**
+- [ ] Inventory → Scan: photograph the fridge, answer the questions, confirm. Nothing appears in the inventory before Confirm.
+- [ ] Inventory → Type a change: "We finished the milk", confirm; the milk is removed.
+- [ ] More → Share the app: the message has a link with a code; on another phone, open it, sign in and tap **Create household**.
+- [ ] Sign in with a new email and no code: the app shows **You need an invitation**.
+
 ---
 
 ## Services and dashboards

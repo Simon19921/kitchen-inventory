@@ -145,9 +145,9 @@
     "removeQuestion": "Remove {{name}} from the household? They lose access to its inventory and lists.",
     "removeConfirm": "Remove",
     "leave": "Leave household",
-    "leaveLast": "You are the last member. Leaving deletes the household and its inventory for good.",
-    "leaveOwner": "Leave this household? {{name}} becomes the owner. You can create or join another household afterwards.",
-    "leaveMember": "Leave this household? You lose access to its inventory. You can create or join another household afterwards.",
+    "leaveLast": "You are the last member. Leaving deletes the household, its inventory and any invitations it sent, for good.",
+    "leaveOwner": "Leave this household? {{name}} becomes the owner. To start or join another household afterwards, you will need a new invitation.",
+    "leaveMember": "Leave this household? You lose access to its inventory. To start or join another household afterwards, you will need a new invitation.",
     "leaveConfirm": "Leave",
     "saveName": "Save the name"
   },

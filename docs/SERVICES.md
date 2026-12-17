@@ -118,6 +118,29 @@ Other: Gemini Embedding 1/2: 100 RPM, 30K TPM, 1K RPD (possibly useful for produ
 
 **Chosen for M5 (owner, 2026-12-17):** grounding on `gemini-2.5-flash-lite` only for chat requests that name a site, within the free limit, then a browser search link; URL context for recipe pages the user shares or pastes (moved to M7 with saved recipes). Choose ingredients opens a plain Google search link in the browser: no API. Details in `docs/SPEC.md` (AI layer, "Recipe sources") and `docs/DECISIONS.md`.
 
+## Scheduled job, Web Push and shelf-life data (for M4)
+
+**Checked 2026-12-17** (docs only, before M4) on the official pages: [Supabase Cron](https://supabase.com/docs/guides/cron), [Scheduling Edge Functions](https://supabase.com/docs/guides/functions/schedule-functions), [Edge Function limits](https://supabase.com/docs/guides/functions/limits), [Supabase pricing](https://supabase.com/pricing), [Free project pausing](https://supabase.com/docs/guides/platform/free-project-pausing), [Chrome: lighter notification prompts on Android](https://developer.chrome.com/blog/notification-prompts-android) (2026-07-22), the [FoodKeeper entry on data.gov](https://catalog.data.gov/dataset/fsis-foodkeeper-data), and the npm and JSR registries. This project's cloud environment now allows `supabase.com`, `www.fsis.usda.gov`, `catalog.data.gov`, `developer.chrome.com` and `www.canada.ca` for reading these docs.
+
+**Supabase Cron (free plan)**
+- Supabase Cron (the `pg_cron` extension) runs jobs from every second to once a year, in SQL or as an HTTP call to an Edge Function (with `pg_net`). Supabase recommends at most 8 jobs at once and each under 10 minutes. Runs are logged in `cron.job_run_details`.
+- To call a function, Supabase recommends storing the project URL and the **secret key** in Supabase Vault and sending it in the `apikey` header; the function accepts it with `verify_jwt` off. Note from the docs: while a request waits, `pg_net` keeps the decrypted key in `net.http_request_queue`, readable by any database role that can log in, so app users must have no access to the `net` schema (to add to the database guard test).
+- Edge Functions on Free: 500,000 calls a month, 150 s wall clock, 2 s CPU per request. An hourly job is about 720 calls a month.
+- **Pausing:** a free project is paused after a week with "too few user queries"; "typically a few user requests to the database each day over the previous week is enough". Supabase emails the owner about a week before pausing, and a paused project can be resumed from the dashboard (within a year). A paused project would stop the morning notifications. The daily job's own database requests should count as activity, but the docs don't promise it.
+
+**Web Push from a Supabase function**
+- Library: the `web-push` npm package (v4.0.0, updated 2026-11-06, MPL-2.0), loaded in the function as `npm:web-push`; other projects report it runs in Supabase's Deno runtime. It also creates the VAPID keys (`generate-vapid-keys`). The Deno-native alternative, `@negrel/webpush` on JSR, is at 0.5.0, has had no recent release, and needs its own key format.
+- The browser's push service (Google's, for Chrome on Android) is free. The VAPID private key is a function secret; the public key is public (it goes in the app build).
+
+**Notification permission on Android (Chrome 155 and later)**
+- Chrome shows a lighter, non-blocking prompt that can **time out with no answer**, so `requestPermission()` can return `default`. The app must not treat that as "no", and should listen for permission changes: Chrome now lets people subscribe later from the site's controls.
+- Chrome recommends asking at a moment tied to the benefit, not on page load. Browsers require a user tap to ask. On Android, notifications are shown by the service worker.
+- iPhone: Web Push only for apps added to the Home Screen (iOS 16.4+), as planned for M10.
+
+**Shelf-life data**
+- **USDA FoodKeeper** (Food Safety and Inspection Service): fridge, freezer and pantry times for several hundred foods, as JSON or Excel in **English, Spanish and Portuguese (no French)**; data.gov lists it as public access, first published 2020-11-10, **last updated 2025-01-22**. A US federal government dataset, so public domain in the US. The USDA site refuses automated downloads (HTTP 403 from scripts, checked 2026-12-17), so the file has to be downloaded once in a browser (`https://www.fsis.usda.gov/shared/data/EN/foodkeeper.json`) and added to the repo.
+- **Health Canada, "Safe food storage"**: a shorter chart (meats, poultry, fish, leftovers, eggs, dairy) in English and French; fridge times there are safety limits, freezer times are for quality. Useful to check the meat and leftover values for Canada. canada.ca did not answer from this environment; read through search results.
+
 ## GitHub (Free): source control and CI
 
 - Unlimited private repos. GitHub Actions: 2,000 minutes/month on private repos, unlimited on public repos (long-standing limits, not re-verified this session; CI here takes about 1 minute per run).

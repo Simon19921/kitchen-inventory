@@ -1,0 +1,12 @@
+// Cloudflare Workers static-assets deploy (used by Workers Builds: `npx wrangler deploy`).
+// The app is a static PWA; no Worker script is needed.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kitchen-inventory",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./apps/web/dist",
+    // Unknown paths (e.g. /recipes opened directly) serve index.html.
+    "not_found_handling": "single-page-application"
+  }
+}

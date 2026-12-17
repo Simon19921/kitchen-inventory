@@ -4,7 +4,7 @@ Short records of choices not fixed by the Development Plan. Newest last.
 
 ## 2026-12-17 (M0)
 
-- **Hosting: Cloudflare Pages**, connected to GitHub (owner approved). Builds on every push, with a preview URL per branch. No hosting key lives in this repo or in the agent's environment. Build settings: root directory `/`, build command `npm run build`, output `apps/web/dist`, Node version from `.nvmrc`.
+- **Hosting: Cloudflare (owner approved), as a Worker with static assets** rather than classic Pages. The owner's dashboard created a Workers Builds project, which is what Cloudflare now recommends for new sites. Same free cost; it builds on every push to GitHub. `wrangler.jsonc` at the root publishes `apps/web/dist` and sends unknown paths to `index.html`. Dashboard settings: build command `npm run build`, deploy command `npx wrangler deploy`, root directory empty, Node version from `.nvmrc`. No Cloudflare key lives in this repo or in the agent's environment.
 - **Node 26** (current LTS, "Lithium") in `.nvmrc` for CI and Cloudflare. Code also runs on Node 22+.
 - **TypeScript 6.0, not 7.** TypeScript 7 (the native compiler) is out, but `typescript-eslint` supports only `<6.1`. Move to 7 when the linter supports it.
 - **npm workspaces** (`apps/*`, later `packages/*`) instead of pnpm: one less tool to install.

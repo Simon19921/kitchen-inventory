@@ -5,6 +5,7 @@ Read `docs/SPEC.md` before doing anything. It holds the product spec (first part
 ## How to work
 - Build one milestone at a time (M0 to M10), in order. Stop when its "Done when" test passes, then wait for the owner.
 - At the end of each milestone: tested, committed code and a short note in `docs/PROGRESS.md`.
+- Keep `README.md` current with every change that affects it (status table, live URL, install and testing steps, service dashboards and links, secrets locations, deploy steps, dev commands, repo layout). It is the owner's single entry point for sharing the project with testers. Also keep `docs/DECISIONS.md` and `docs/SERVICES.md` current.
 - If the Spec and the Development Plan conflict, the plan wins on technology and the Spec wins on behavior. Flag the conflict to the owner.
 - Ask the owner only when blocked or when a choice is not covered. Batch the questions.
 - Never put secrets in the repo or in client code. Keep `.env.example` current.

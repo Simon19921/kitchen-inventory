@@ -1,15 +1,122 @@
-# Kitchen Inventory
+# Kitchen Inventory / Inventaire cuisine
 
-Household fridge, freezer and pantry tracker with recipe ideas and price checks. Installable web app (PWA), Android first.
+A shared fridge, freezer and pantry tracker for a household, with recipe ideas from what you have and price checks at nearby grocers (Métro, Super C, Maxi, IGA). English and French. It is an installable web app (PWA): Android first, iPhone later, no app store.
 
-Read `CLAUDE.md` and `docs/SPEC.md` first. Progress: `docs/PROGRESS.md`.
+**Live app:** https://kitchen-inventory.simon-charbonneau.workers.dev/
+
+> Personal project. Built milestone by milestone (M0 to M10) following `docs/SPEC.md`. See [Status](#status) for what works today.
+
+---
+
+## Use the app
+
+### Install it
+
+| Phone | Steps |
+| --- | --- |
+| **Android** (Chrome) | Open the live link, tap **⋮** → **Add to Home screen** (or **Install app**) → **Install**. |
+| **iPhone** (Safari, iOS 16.4+) | Open the live link, tap **Share** (square with an arrow) → **Add to Home Screen** → **Add**. |
+
+The installed app updates itself: after a new version is published, it switches to it the next time it is opened online (close it fully and reopen if needed). It opens offline with the last loaded screens.
+
+### Sign in and share a household (from M1)
+
+1. Enter your email and tap **Send me a code**. The email has a **6-digit code** (type it in the app) and a link. On iPhone, use the code: a Home Screen app does not share sign-in with Safari.
+2. First time: enter your name, then **Create a household**.
+3. To add someone: **More** → **Create an invite code** → **Share the code**. The code works once and expires after 72 hours.
+4. The other person installs the app, signs in, and enters the code under **Join a household**.
+
+### Let someone test it
+
+- **Sign-in emails:** until a custom email service is set up, Supabase only sends sign-in emails to people who are **members of the Supabase organization team**, and at most 2 emails per hour for the whole app. To add a tester, invite their email at Supabase → Organization → **Team** first (they get access to the project dashboard). See `docs/SERVICES.md`.
+- Then send them the live link and an invite code.
+- The AI features (from M3) run on the Gemini free tier: Google may use the prompts and photos to improve its products. Only take photos of food, not people or documents.
+
+---
+
+## Status
+
+| Milestone | What | State |
+| --- | --- | --- |
+| M0 | App shell, theme, bottom navigation, install, CI, hosting | Done |
+| M1 | Email sign-in, households, invite codes, security rules | Built; waiting for the hosted Supabase project |
+| M2 | Inventory, real-time sync, Settings, offline reading | Next |
+| M3–M10 | Photo/text to inventory, expiry alerts, recipes, groceries, shopping list, prices, hardening, iPhone | Planned |
+
+Details and test results: [`docs/PROGRESS.md`](docs/PROGRESS.md).
+
+---
+
+## Services and dashboards
+
+Everything runs on free tiers (target: $0/month). Current limits: [`docs/SERVICES.md`](docs/SERVICES.md).
+
+| Service | Used for | Links |
+| --- | --- | --- |
+| **GitHub** | Code, automatic checks, database deploys | Repo: https://github.com/Simon19921/kitchen-inventory · Checks: https://github.com/Simon19921/kitchen-inventory/actions · Secrets: https://github.com/Simon19921/kitchen-inventory/settings/secrets/actions |
+| **Cloudflare** (Workers, static assets) | Hosting the app at `*.workers.dev`; rebuilds on every push to `main` | Dashboard: https://dash.cloudflare.com/?to=/:account/workers-and-pages · Limits: https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/ |
+| **Supabase** | Database, sign-in, real-time sync, server functions | Dashboard: https://supabase.com/dashboard · Access tokens: https://supabase.com/dashboard/account/tokens · Pricing: https://supabase.com/pricing · Docs: https://supabase.com/docs |
+| **Google AI Studio** (Gemini API) | Photo recognition, text updates, recipes (from M3) | API keys: https://aistudio.google.com/apikey · Usage and rate limits: https://aistudio.google.com/usage · Docs: https://ai.google.dev/gemini-api/docs/rate-limits |
+
+Who holds which secret (never in this repo or in the chat):
+
+| Secret | Where it lives |
+| --- | --- |
+| Supabase access token, database password | GitHub → Settings → Secrets and variables → Actions (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`; variable `SUPABASE_PROJECT_REF`) |
+| Gemini API key (M3), Web Push private key (M4) | Supabase → Edge Functions → Secrets |
+| Supabase URL and publishable key | Committed in `apps/web/.env.production`: public by design, the database's Row-Level Security protects the data |
+
+---
+
+## How deployment works
+
+- **App:** push to `main` → Cloudflare builds (`npm run build`) and publishes `apps/web/dist` (config: `wrangler.jsonc`). Other branches get preview versions.
+- **Database and sign-in settings:** push to `main` that changes `supabase/` → GitHub Actions workflow **Deploy Supabase** (`.github/workflows/deploy-supabase.yml`) applies new migrations and the Auth settings and email templates from `supabase/config.jsonc`. It can also be run by hand from the Actions tab.
+- **Checks:** every push runs lint, type checks, unit tests, build, and the database security tests against a local Supabase (`.github/workflows/ci.yml`).
+
+---
 
 ## Develop
 
+Requirements: Node 22+ (Node 26 LTS recommended, see `.nvmrc`), Docker for the local database.
+
 ```sh
 npm install
-npm run dev        # http://localhost:5173
+npm run db:start                     # local Supabase (Docker); prints URL and keys
+cp .env.example apps/web/.env.local  # then paste the local PUBLISHABLE_KEY from `npx supabase status`
+npm run dev                          # http://localhost:5173
+
 npm run lint && npm run typecheck && npm test && npm run build
+npm run test:rls                     # database security tests (needs db:start)
+npm run db:seed                      # optional: two test users sharing one household
 ```
 
-Requires Node 22+ (Node 26 LTS recommended, see `.nvmrc`). Local backend: `npm run db:start` (needs Docker), then copy `.env.example` to `apps/web/.env.local` and fill in the publishable key from `npx supabase status`. Security tests: `npm run test:rls`.
+Local sign-in emails are not sent: read them at http://127.0.0.1:54324 (Mailpit).
+
+### Repository layout
+
+```text
+apps/web               React + TypeScript + Vite + Tailwind PWA
+  src/services/        Backend interfaces (types.ts) and the Supabase implementation
+  src/state/           Session and household state
+  src/pages/           Screens
+  src/i18n/locales/    English (en) and French (fr-CA) text
+supabase/
+  migrations/          Database tables, security rules, functions
+  templates/           Sign-in email (English and French)
+  tests/               Row-Level Security tests
+  config.jsonc         Local stack and hosted Auth settings
+docs/                  Spec, progress, decisions, service limits, UI mockup
+wrangler.jsonc         Cloudflare deploy config
+```
+
+### Documentation
+
+| File | Contents |
+| --- | --- |
+| [`docs/SPEC.md`](docs/SPEC.md) | Product spec and development plan (milestones M0–M10) |
+| [`docs/PROGRESS.md`](docs/PROGRESS.md) | What each milestone built and how it was tested |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Technical choices and why |
+| [`docs/SERVICES.md`](docs/SERVICES.md) | Free-tier limits of every service, with dates checked |
+| [`docs/ui/mockup.png`](docs/ui/mockup.png) | Visual reference |
+| [`CLAUDE.md`](CLAUDE.md) | Working rules for the coding agent |

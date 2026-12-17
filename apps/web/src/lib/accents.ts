@@ -1,5 +1,4 @@
-// The preset accent colours (Settings → Color). No browser code here: the build config and
-// the icon generator (scripts/color-icons.mjs) import this list too.
+// The preset accent colours (Settings → Color).
 export const ACCENTS = [
   { id: 'orange', hex: '#ff7a00' },
   { id: 'red', hex: '#ff4d4f' },

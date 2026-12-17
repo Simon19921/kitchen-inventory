@@ -89,4 +89,6 @@
 - [ ] On the phone: More → Color, pick a color; the buttons, tabs and icons change, and the color is still there after closing and reopening the app.
 
 **App icon (owner request, same day):** the installed app's icon now follows the chosen color (8 icon sets; custom colors use the closest). Verified: 4 new tests (icon files exist for every color, links switch, closest color, tab icon matches the main icon); in Chromium, a purple choice makes the browser read `manifest-purple.webmanifest` with purple icons and no installability errors.
-- [ ] On the Android phone: pick a color, close the app, reopen it (Chrome checks about once a day, so it can take until the next day) and accept "update the app icon" when asked.
+
+**App icon changed to white (owner request, same day):** the per-color icons were removed; the icon is now a white hat on the dark background for everyone (`public/favicon.svg`, icons regenerated). A test checks that choosing a color no longer changes the icon or manifest links.
+- [ ] On the Android phone: the Home Screen icon becomes the white hat (Chrome checks about once a day; accept "update the app icon" if asked).

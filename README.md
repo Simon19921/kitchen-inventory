@@ -62,7 +62,7 @@ Who holds which secret (never in this repo or in the chat):
 
 | Secret | Where it lives |
 | --- | --- |
-| Supabase access token, database password | GitHub → Settings → Secrets and variables → Actions (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`; variable `SUPABASE_PROJECT_REF`) |
+| Supabase access token, database password | GitHub → Settings → Secrets and variables → Actions (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`). The project ref is public and set in the workflow file. |
 | Gemini API key (M3), Web Push private key (M4) | Supabase → Edge Functions → Secrets |
 | Supabase URL and publishable key | Committed in `apps/web/.env.production`: public by design, the database's Row-Level Security protects the data |
 

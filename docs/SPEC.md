@@ -46,7 +46,7 @@ A mobile app (Android first, iPhone later) that tracks what is in a household’
 - **ShoppingListItem**: id, household, name, category, quantity, linked recipe (optional), checked.
 - **InviteCode**: id, household, code, expiry, used (bool).
 - **PushSubscription**: id, user, endpoint, keys (for expiry notifications).
-- **SavedRecipe** (Phase 2): id, household, title, meal type, time, difficulty, servings, ingredients, steps, saved by, favorite (bool: tried and liked; owner addition 2026-12-17).
+- **SavedRecipe** (Phase 2): id, household, title, meal type, time, difficulty, servings, ingredients, steps, source (site name and link, optional), saved by, favorite (bool: tried and liked; owner addition 2026-12-17).
 - **HiddenRecipe** (owner addition 2026-12-17): id, household, title, normalized key, hidden by, date. Recipes marked "Don't suggest again"; their titles go with every recipe prompt. Shared by the household and can be undone.
 
 Prices are **not** stored here. They live in the on-device cache. Quantities are approximate by design, so recipe deductions are best-effort and always editable.
@@ -73,6 +73,7 @@ Prices are **not** stored here. They live in the on-device cache. Quantities are
      - **Favorites.** A recipe the household tried and liked can be starred: it is kept with its steps, pinned at the top of the Recipes tab, and suggested again when the ingredients are there. Marking a recipe as cooked asks "Did you like it?" (star, hide, or skip).
      - **Sections, once there are favorites:** **From what you have** (the default suggestions), **You might like these** (close to the favorites: kinds of dishes, cuisines, ingredients) and **Something new to explore** (unlike the favorites, still inventory first).
      - **Quota:** all sections for one meal type come from one AI request, kept for the day and refreshed on demand or when the inventory has changed a lot (so a few requests a day per household, one per meal looked at). Recipe requests have their own household daily limit.
+     - **Source** (owner addition): when a recipe comes from a real web page, the card shows the site's name and a link to the original. A recipe the AI put together itself says "Suggested by the AI". A source is only shown if it comes from the web pages Google Search actually returned for the request, never from text the AI wrote, so a site or link can't be made up. The card shows the ingredients and short steps with the link, not a copy of the whole page. The sites of favorite recipes count as preferred sites: "You might like these" leans toward them.
      - **Later phase:** seasonal and special-occasion suggestions (Christmas, sugar shack season, etc.); see `docs/BACKLOG.md`.
 7. **Bilingual UI and replies.** English and French. The AI answers in the language the user writes in.
 
@@ -286,6 +287,7 @@ Tables follow Spec section 4: `profiles`, `households`, `household_members`, `in
 - **Shelf life.** Ship a static table in the app (duplicated for the functions if they need it) of default shelf life by food category and location (fridge, freezer, pantry). Use it first. Call the AI only for items the table does not cover.
 - **Recipes.** Input is confirmed inventory with quantities and expiry dates, plus the user’s prompt and language. Output is a list of recipes with title, meal type (breakfast, lunch, supper, dessert, snack), total minutes, difficulty (easy, medium, hard), ingredients split into have and missing, and steps. Items closest to expiry are used first. The household dietary preference is included in the prompt.
 - **Recipe suggestions (owner additions).** One request per meal type returns the sections at once: from what you have; you might like these (given the favorites' titles); something new (unlike the favorites). The meal type comes from the phone's local time unless the user picks one. It also takes the filters (maximum minutes, difficulties) and the hidden titles, which must never come back (also filtered in code). Default suggestions are kept on the phone for the day, per meal type, and refreshed on demand or when the inventory has changed a lot. Filters first narrow what is already shown, and ask the AI again only when too few recipes are left.
+- **Recipe sources (owner addition).** Use Gemini's Grounding with Google Search so recipes can come from real pages. The source shown is taken from the API's grounding results (the pages it actually used), checked in code; a link the model writes itself is never shown. The sites of favorites go in the prompt as preferred sites. Before M5: check the current free-tier limit for grounded requests (it has its own daily cap) and whether the chosen models allow search together with structured JSON output. If grounding is not available or its free limit is used up, recipes still come, without a source ("Suggested by the AI").
 - **Language.** The reply language follows the language of the user’s message.
 - **Limits.** Per-household daily limit in each function (`ai_usage`; photos 30, typed changes 60, recipes to be set in M5 from the free quota). A request the AI fails to answer is given back. On rate-limit or provider errors the UI shows a clear message and offers manual entry.
 - **Golden tests.** The owner supplies about 10 real photos of the fridge, freezer, and pantry. They live in `ai/golden` with expected item lists and are scored by the AI eval workflow (GitHub Actions) to compare prompts and models.
@@ -319,7 +321,7 @@ Shelf-life table, estimated expiry dates, “maybe gone bad” flag, user overri
 
 ### M5. Recipes: suggestions, filters and chat
 
-Recipes tab that opens on suggestions from the inventory for the next meal by time of day, meal type, time and difficulty filters, chat with the prompts from Spec section 5, structured recipe cards with time, difficulty, servings, and have/missing ingredients, "Don't suggest again" with the Hidden recipes list, and an “add missing to shopping list” action (this builds the basic shared shopping list, and M7 adds the rest). The household dietary preference is passed to the prompts. Before starting, record the current free-tier limits and set the recipe daily limit. **Done when:** the three sample prompts in the Spec return valid cards in the user’s language; opening the tab shows suggestions for the right meal without typing (tested at a few times of day); each filter only returns matching recipes; and a hidden recipe is not suggested again (checked by an AI eval run, like M3).
+Recipes tab that opens on suggestions from the inventory for the next meal by time of day, meal type, time and difficulty filters, chat with the prompts from Spec section 5, structured recipe cards with time, difficulty, servings, and have/missing ingredients, "Don't suggest again" with the Hidden recipes list, and an “add missing to shopping list” action (this builds the basic shared shopping list, and M7 adds the rest). The household dietary preference is passed to the prompts. Before starting, record the current free-tier limits and set the recipe daily limit. **Done when:** the three sample prompts in the Spec return valid cards in the user’s language; opening the tab shows suggestions for the right meal without typing (tested at a few times of day); each filter only returns matching recipes; a hidden recipe is not suggested again; and every source shown links to a page Google returned for that request (checked by an AI eval run, like M3).
 
 ### M6. Grocery mode
 
@@ -339,7 +341,7 @@ Error and empty states, accessibility pass, native French review by the owner, p
 
 ### M10. iPhone support and later options
 
-iPhone support (verify the PWA, camera, and Web Push on iOS 16.4 or later and fix iPhone-specific issues), Capacitor wrapper for the app stores, a local AI option on the PC, multi-household support, product-readiness review (including whether sign-up opens to everyone), seasonal and special-occasion recipes, and anything else in `docs/BACKLOG.md` the owner picks.
+iPhone support (verify the PWA, camera, and Web Push on iOS 16.4 or later and fix iPhone-specific issues), Capacitor wrapper for the app stores, a local AI option on the PC, multi-household support, product-readiness review (including whether sign-up opens to everyone, and a separate AI quota per household: see `docs/BACKLOG.md`), seasonal and special-occasion recipes, and anything else in `docs/BACKLOG.md` the owner picks.
 
 ## 7. Price module (M8)
 
@@ -400,6 +402,7 @@ iPhone support (verify the PWA, camera, and Web Push on iOS 16.4 or later and fi
 | Store sites change or forbid scraping | Per-store plugins, manual price entry, flyer sources |
 | Photo recognition is wrong | The confirmation step and clarifying questions in M3 |
 | Anyone who finds the app's address can sign up and use the shared free AI quota (per Google project, not per household). No money at risk on the free tier, but the family's AI could be unavailable for the day. | Per-household daily limits (built) and sign-up by invitation only (owner decision, M3b, ships with M3). Never turn on billing on the Google project without a budget cap. |
+| Search grounding (recipe sources) has a small free daily limit or becomes paid | Recipes without a source ("Suggested by the AI") when it is not available |
 | Recipe suggestions use more AI than expected (every tab open) | One request for all sections, kept for the day; filters applied on the phone first; a recipe daily limit |
 | Free tiers are not allowed for a future European launch (Gemini free tier excludes EEA, UK, and Switzerland) | Move to a paid tier before any launch there |
 

@@ -26,3 +26,11 @@ Short records of choices not fixed by the Development Plan. Newest last.
 - **Production Supabase URL and publishable key are committed** in `apps/web/.env.production`. They are public by design (shipped to every browser anyway); Row-Level Security protects the data.
 - **Backend behind interfaces:** `apps/web/src/services/types.ts` (`AuthService`, `HouseholdService`, `ProfileService`), Supabase implementation in `services/supabase.ts`, in-memory fake for UI tests.
 - **Supabase CLI 3** is a root dev dependency; its config is `supabase/config.jsonc`.
+
+## M3 design note (2026-12-17, owner question: many photos, fewer AI calls)
+
+- Free-tier limits count **requests** (Flash: 20/day, Flash-Lite: 500/day), not images. One request can carry several photos, so a 40-photo scan can be 1 to 4 requests instead of 40, without merging pictures.
+- Each image costs a fixed number of tokens set by `media_resolution` (Gemini 3 docs: about 280 low, 560 medium, 1120 high), whatever its size. 40 photos at medium ≈ 22K tokens, far below Flash's 250K tokens/minute.
+- **Collages (merging 4 photos into 1) are not the default:** they save tokens we don't need to save, and each item gets a quarter of the pixels, so labels become unreadable and items at the edges get split or confused. Keep as an experiment, and as a fallback for Gemma 4 (only 16K tokens/minute).
+- Plan for M3: the app resizes photos (≤1280 px), drops near-duplicates and very blurry shots on the phone, labels each photo with its location (fridge/freezer/pantry), and sends them in batches (size to be checked against the model's per-request image cap, which Vertex lists as 10–14 for some models). The AI returns one merged list without duplicates across photos.
+- Measure on the golden photos: 1 photo per request vs batches vs 2×2 collages (accuracy and requests used), and record the result here.

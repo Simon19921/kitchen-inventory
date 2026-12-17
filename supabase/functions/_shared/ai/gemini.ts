@@ -179,5 +179,6 @@ export function modelList(value: string | undefined, fallback: string[]): string
 
 // Defaults, best first. Exact IDs are checked by the "AI eval" workflow, which lists the
 // models the key can use; override with the GEMINI_VISION_MODELS / GEMINI_TEXT_MODELS secrets.
-export const DEFAULT_VISION_MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']
-export const DEFAULT_TEXT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemma-4-31b-it']
+export const DEFAULT_VISION_MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3-flash-preview', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']
+// Gemma 4 is left out: in the first eval (2026-12-17) it answered 503 or invalid JSON to all 14 sentences.
+export const DEFAULT_TEXT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash']

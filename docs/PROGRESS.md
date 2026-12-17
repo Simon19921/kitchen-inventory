@@ -79,7 +79,7 @@
 - No offline editing (read-only, as planned).
 - Receipt scanning: requested by the owner, then put on hold (`docs/BACKLOG.md`).
 
-## M3. Photo and text to inventory — 2026-12-17 (built, waiting for the AI eval)
+## M3. Photo and text to inventory — 2026-12-17 (typed updates pass; photos waiting for the golden set)
 
 **Built**
 - Edge Functions `analyze-photo` and `parse-text-update` behind `AIProvider` (Gemini with model fallback; a fake provider for tests). They check the caller's sign-in, apply the household's daily limit (30 photo requests, 60 typed changes; table `ai_usage`, function `use_ai_quota`), send the household's inventory so the AI updates items instead of duplicating them, and clean up the answer (unknown ids dropped, questions under 0.6 confidence). Photos and sentences are never stored or logged.
@@ -93,14 +93,22 @@
 **Verified here**
 - `npm test`: 53 app tests (13 new: photos tagged with their place, 4 per request, questions block Confirm, answers and freezer choice saved, edit and untick before saving, matched item updated, AI limit message, French privacy note, typed change with a choice between two items, unmatched change left out, offline) and 35 function/eval tests (Gemini request options and fallback order, JSON clean-up, id checks, questions, sign-in, limits, error codes, scoring rules, app/function constants match).
 - CI on a local Supabase: 54 database tests, including the daily limit (counted per household, outsiders refused) and both functions end to end with the fake AI (signed-out refused, limit reached → 429).
-- Eval script dry-run against a stand-in API (both typed and photo paths). **The real AI has not run yet**: it needs the Gemini key.
+- Eval script dry-run against a stand-in API (both typed and photo paths).
+- **First real AI eval, 2026-12-17** (GitHub Actions, run 50057794278), typed updates, 14 sentences (7 English, 7 French):
+  - Gemini 3.1 Flash-Lite: **14/14 (100%)**.
+  - Gemini 3.5 Flash-Lite: 11/11 answers correct; 3 calls got "503 overloaded" from Google. In the app those fall back to 3.1 Flash-Lite.
+  - Gemma 4 31B: 0/14 (503 or invalid JSON every time), so it was removed from the defaults.
+  - **Typed-update target (9 of 10) met.** Photos: waiting for the golden photos.
+- Model IDs checked against the key's model list: all defaults exist except `gemini-3-flash`, which is `gemini-3-flash-preview` (fixed).
 
 **Owner check (the "Done when" test)**
-- [ ] Gemini key added (Supabase function secret and GitHub secret), branch merged, functions deployed.
-- [ ] Golden photos sent; **AI eval** run: typed updates ≥ 90% (9 of 10), photos ≥ 80% correct or flagged.
+- [x] Gemini key added (Supabase function secret and GitHub secret). Supabase token checked: it can read and write Edge Functions.
+- [x] AI eval, typed updates ≥ 90% (9 of 10): 100% on Gemini 3.1 Flash-Lite.
+- [ ] Golden photos sent; AI eval photos ≥ 80% correct or flagged.
+- [ ] Branch merged, functions deployed.
 - [ ] On the phone: scan the fridge, answer the questions, confirm; type "We finished the milk" and confirm. Nothing appears in the inventory before Confirm.
 
 **Known limits / notes**
-- Gemini model IDs are defaults until the first eval lists the real ones.
+- Google sometimes answers "503 overloaded"; the app then tries the next model, so an answer can take a few seconds longer.
 - No blur or duplicate-photo detection on the phone (see `docs/DECISIONS.md`).
 - Expiry dates for scanned items come in M4.

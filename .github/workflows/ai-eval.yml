@@ -15,7 +15,7 @@ on:
         options: [both, text, photos]
         default: both
       text_models:
-        description: Text models, comma-separated (empty = Flash-Lite and Gemma defaults)
+        description: Text models, comma-separated (empty = the Flash-Lite defaults)
         required: false
       vision_models:
         description: Photo models, comma-separated (empty = defaults)

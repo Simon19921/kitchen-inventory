@@ -34,5 +34,6 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run db:start
+      # No mail catcher: tests create users through the admin API (and its port can clash on runners).
+      - run: npx supabase start -x studio,imgproxy,storage-api,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit
       - run: npm run test:rls

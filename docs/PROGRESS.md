@@ -14,9 +14,14 @@
 - `npm run lint`, `typecheck`, `test` (5 tests) and `build` all pass.
 - In Chromium emulating a Pixel 7: Chrome reports no installability errors and no manifest errors; the service worker is active; the app reloads offline from cache; no console errors.
 
-**Owner check (the "Done when" test)**
-- [ ] The deployed URL opens in Chrome on the Android phone.
-- [ ] Chrome offers "Install app" / "Add to Home screen", and the icon launches the app full-screen.
+**Deployed:** https://kitchen-inventory.simon-charbonneau.workers.dev/ (Cloudflare Workers static assets, auto-deploys from `main`).
+
+**Owner check (the "Done when" test), passed 2026-12-17**
+- [x] The deployed URL opens in Chrome on the Android phone.
+- [x] The app installs to the Home Screen and launches full-screen.
+- [x] It opens offline, and the French switch works.
+
+**Status: M0 done.**
 
 **Known limits / notes**
 - Sync status shows "Not synchronized yet" because sign-in and sync start in M1/M2.

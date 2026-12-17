@@ -99,3 +99,12 @@ The owner asked for receipt photos, then put them on hold: they are in `docs/BAC
 - **Readable whatever is picked:** a custom color is lightened just enough to reach 4.5:1 contrast with the dark cards (WCAG AA), and the text on accent buttons is black or white, whichever contrasts more. A test checks every preset.
 - **Saved on the phone** (`localStorage` key `theme:accent`), like the language: it applies before the first screen draws, works signed out and offline, and survives sign-out. Not stored in the database.
 - **App icon: white, the same for every color (owner decision, same day).** The icon briefly followed the chosen color (one manifest and icon set per preset); the owner preferred a single white chef's hat on the dark background, so that was removed. Chrome's source showed that a manifest at a new URL is accepted when the manifest `id` stays the same, so phones that had picked up a colored icon go back to the white one at Chrome's next check (about once a day; Chrome may ask to update the icon). The in-app colors still follow the setting.
+
+## 2026-12-17 (owner requests, during M3): recipes, and a plan review
+
+- **Recipes tab** (Spec section 5, feature 6; plan M5 and M7): suggestions shown by default from the inventory, time and difficulty filters, "Don't suggest again" (M5); favorites with "You might like these" and "Something new to explore" (M7, with saved recipes, since favorites are saved recipes); seasonal and occasion recipes later (`docs/BACKLOG.md`). Favorites wait for M7 because they need Save Recipe; they can move to M5 if the owner prefers.
+- **AI quota for recipes:** one request returns all sections, kept on the phone for the day; filters narrow what is shown before asking again; a recipe daily limit per household, set in M5 from the free-tier numbers of that time.
+- **Plan brought in line with what was built:** sign-in by code or link (Brevo), Cloudflare Workers hosting, no `/packages/shared`, eval in `ai/` on GitHub Actions, browser tests in CI, `ai_usage` table, functions checking sign-in with `auth.getUser`.
+- **M6** now starts with photos of the groceries; receipts stay on hold until the owner asks. Its test no longer needs a receipt.
+- **Done-when tests added** for the new recipe features (M5, M7) so they are checked, not just built.
+- **New risk recorded:** open sign-up lets anyone with the address use the shared free AI quota; per-household limits soften it; invitation-only sign-up is the owner's call, M9 at the latest.

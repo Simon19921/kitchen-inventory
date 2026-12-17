@@ -71,7 +71,7 @@ On iPhone, the installed app asks to sign in once more (a new code); the person 
 | M1 | Email sign-in, households, invite links, share the app, install guide, security rules | Built and deployed; waiting for the owner's phone test |
 | M2 | Inventory (add, edit, move, remove, filter, search), real-time sync, Settings, offline reading | Built; two-browser sync test passes (under 1 s). Waiting for the owner's two-phone test |
 | M3 | Add food by photo (fridge, freezer, pantry) or by typing a sentence, with a review before saving | Built on branch `m3-ai`. AI eval: typed updates 100% (target 90%); photos waiting for the golden set |
-| M4–M10 | Expiry alerts, recipes, groceries, shopping list, prices, hardening, iPhone | Planned |
+| M4–M10 | Expiry alerts, recipes (suggestions, filters, chat), groceries, shopping list and favorite recipes, prices, hardening, iPhone | Planned |
 
 Details and test results: [`docs/PROGRESS.md`](docs/PROGRESS.md).
 

@@ -16,3 +16,12 @@ Ideas on hold. Nothing here is built until the owner asks for it.
 - Privacy: the Spec (section 9) says only food photos go to Gemini. A receipt can also show the store address, the last digits of a card and a loyalty number. Plan: warn before the first receipt scan, suggest framing only the item lines, and say so in the privacy notice. Owner to confirm.
 - Quota: one receipt is one AI request.
 - Testing: add 3–4 real receipts (Métro, Super C, Maxi, IGA) to the golden set.
+
+## Seasonal and special-occasion recipes (requested 2026-12-17, later phase)
+
+**Request:** recipe suggestions that follow the time of year and special occasions (Christmas, etc.), as an extra filter or a section on the Recipes tab.
+
+**Design notes, for when it starts**
+- Builds on M5's default suggestions and filters: an "occasion" filter, with the current season or upcoming holiday suggested automatically from the date.
+- Québec occasions to consider: Christmas / Réveillon, New Year, sugar shack season (temps des sucres), Easter, Thanksgiving (Action de grâce, October), summer barbecue.
+- Same rules as other recipes: inventory first, missing items listed, time and difficulty shown.

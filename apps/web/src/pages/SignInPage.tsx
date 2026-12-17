@@ -9,9 +9,10 @@ const RESEND_SECONDS = 60
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /**
- * Passwordless sign-in. One email carries both a link and a 6-digit code: the code lets
- * people finish inside the installed app (iPhone Home Screen apps don't share Safari's
- * storage, and some mail apps open links in their own browser).
+ * Passwordless sign-in by email. The email always has a sign-in link; with a custom email
+ * provider it also carries a 6-digit code (supabase/templates/sign-in.html), which lets people
+ * finish inside the installed app (iPhone Home Screen apps don't share Safari's storage, and
+ * some mail apps open links in their own browser). The screen works with either email.
  */
 export function SignInPage() {
   const { t, i18n } = useTranslation()
@@ -112,7 +113,6 @@ export function SignInPage() {
             onChange={(e) => setCode(e.target.value)}
             error={error}
             className="text-center text-2xl tracking-[0.4em]"
-            required
           />
           <Button type="submit" busy={busy} disabled={code.replace(/\D/g, '').length < 6}>
             {t('signIn.verify')}

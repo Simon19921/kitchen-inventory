@@ -21,7 +21,7 @@ The installed app updates itself: after a new version is published, it switches 
 
 ### Sign in and share a household (from M1)
 
-1. Enter your email and tap **Send me a code**. The email has a **6-digit code** (type it in the app) and a link. On iPhone, use the code: a Home Screen app does not share sign-in with Safari.
+1. Enter your email and tap **Send me a sign-in email**, then tap the link in the email (on Android it opens Chrome; go back to the installed app, it is signed in too). Once a custom email service is set up, the email also shows a **6-digit code** to type in the app, which is the way to sign in on iPhone (a Home Screen app does not share sign-in with Safari).
 2. First time: enter your name, then **Create a household**.
 3. To add someone: **More** → **Create an invite code** → **Share the code**. The code works once and expires after 72 hours.
 4. The other person installs the app, signs in, and enters the code under **Join a household**.

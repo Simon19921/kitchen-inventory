@@ -288,18 +288,20 @@
       //   "sender_name": "Admin"
       // },
 
-      // Sign-in emails carry both a link and a 6-digit code. The code lets people sign in inside the
-      // installed app even when their mail app opens links in its own browser.
-      "template": {
-        "magic_link": {
-          "subject": "Kitchen Inventory: your sign-in code / votre code de connexion",
-          "content_path": "./supabase/templates/sign-in.html"
-        },
-        "confirmation": {
-          "subject": "Kitchen Inventory: your sign-in code / votre code de connexion",
-          "content_path": "./supabase/templates/sign-in.html"
-        }
-      },
+      // Custom sign-in email (link + 6-digit code, English and French): supabase/templates/sign-in.html.
+      // Not enabled yet: on the Free plan Supabase refuses template changes while the project uses
+      // its built-in email service. Re-enable this block once a custom SMTP provider is set up
+      // (see docs/DECISIONS.md, M1):
+      // "template": {
+      //   "magic_link": {
+      //     "subject": "Kitchen Inventory: your sign-in code / votre code de connexion",
+      //     "content_path": "./supabase/templates/sign-in.html"
+      //   },
+      //   "confirmation": {
+      //     "subject": "Kitchen Inventory: your sign-in code / votre code de connexion",
+      //     "content_path": "./supabase/templates/sign-in.html"
+      //   }
+      // },
 
       // Uncomment to customize notification email template
       // "notification": {

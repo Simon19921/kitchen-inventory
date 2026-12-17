@@ -72,16 +72,16 @@
   },
   "signIn": {
     "title": "Sign in",
-    "intro": "Enter your email. We will send you a 6-digit code. No password needed.",
+    "intro": "Enter your email. We will send you a sign-in email. No password needed.",
     "emailLabel": "Email",
-    "sendCode": "Send me a code",
+    "sendCode": "Send me a sign-in email",
     "checkEmailTitle": "Check your email",
-    "checkEmailBody": "We sent a 6-digit code to {{email}}. Type it below, or tap the link in the email.",
-    "codeLabel": "6-digit code",
+    "checkEmailBody": "We sent an email to {{email}}. Tap the sign-in link in it. If the email shows a code, you can type it below instead.",
+    "codeLabel": "Code from the email (if there is one)",
     "verify": "Sign in",
     "changeEmail": "Use another email",
-    "resend": "Send a new code",
-    "resendIn": "New code in {{seconds}} s"
+    "resend": "Send a new email",
+    "resendIn": "New email in {{seconds}} s"
   },
   "setup": {
     "title": "Set up your household",
@@ -126,7 +126,7 @@
     "rate_limited": "Too many attempts. Wait a few minutes and try again.",
     "email_not_allowed": "This email address can’t receive sign-in emails yet. Ask the app owner to allow it.",
     "invalid_email": "Enter a valid email address.",
-    "invalid_code": "That code is wrong or has expired. Check the latest email, or send a new code.",
+    "invalid_code": "That code is wrong or has expired. Use the latest email, or send a new one.",
     "already_in_household": "You are already in a household.",
     "invalid_invite": "This invite code is not valid. It may be mistyped, already used or expired. Ask for a new one.",
     "not_in_household": "You are not in a household yet.",

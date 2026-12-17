@@ -4,7 +4,7 @@ name: Deploy Supabase
 # project. Secrets live only in GitHub: Settings → Secrets and variables → Actions.
 #   secret   SUPABASE_ACCESS_TOKEN  personal access token (supabase.com/dashboard/account/tokens)
 #   secret   SUPABASE_DB_PASSWORD   the database password chosen when creating the project
-# The project ref is public (it is part of the API URL), so it is set here.
+#   variable SUPABASE_PROJECT_REF   the project reference id (the first part of the project URL)
 
 on:
   push:
@@ -26,15 +26,16 @@ jobs:
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-      PROJECT_REF: ihwebxsskudvqfnteylm
+      PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
-      - name: Check secrets are set
+      - name: Check secrets and variable are set
         run: |
+          [ -n "$PROJECT_REF" ] || { echo "::error::Missing variable SUPABASE_PROJECT_REF (Variables tab, not Secrets)"; exit 1; }
           [ -n "$SUPABASE_ACCESS_TOKEN" ] || { echo "::error::Missing secret SUPABASE_ACCESS_TOKEN"; exit 1; }
           [ -n "$SUPABASE_DB_PASSWORD" ] || { echo "::error::Missing secret SUPABASE_DB_PASSWORD"; exit 1; }
       - run: npm ci

@@ -100,6 +100,9 @@ The owner asked for receipt photos, then put them on hold: they are in `docs/BAC
 - **One detected item per existing item.** Two products that both match "Milk" in the fridge would otherwise overwrite each other's amount; the first one updates, the rest are added as new. Applied in the function, when merging photo batches, when the user renames or moves an item on the review, and again when saving.
 - **Moving a detected item to another place re-matches it** ("Put it in the freezer" updates the freezer's item of that name, or adds one), like a rename does. Before, it moved the matched fridge item.
 - **Share the app deletes a code nobody received** (share sheet closed or refused with nothing copied). Members can already delete their household's codes (Row-Level Security); no new database rule was needed. A refused share sheet (for example, too long after the tap) falls back to copying the message.
+- **Accessibility check, one-off for now:** axe-core and Lighthouse were run from a scratch folder, not added to the project. Making the axe check part of the CI browser test (one small dev dependency) is proposed for M9's accessibility pass, or earlier if the owner prefers.
+- **Left-out rows are struck through, not faded:** fading the whole row lowered its warning text below 4.5:1 contrast.
+- **`robots.txt` disallows everything:** the app is private and invitation-only; there is nothing for search engines.
 - **Left as is:** 4 moderate `npm audit` warnings in build-time tools only (workbox's file matching); the suggested fix is a breaking downgrade and nothing of it reaches the phone.
 
 ## 2026-12-17 (owner request): choice of accent color

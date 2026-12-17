@@ -67,9 +67,9 @@ export function Card({ children, className = '' }: { children: ReactNode; classN
 
 export function FullScreenMessage({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-auto flex min-h-full max-w-[480px] flex-col items-center justify-center gap-4 px-page text-center">
+    <main className="mx-auto flex min-h-full max-w-[480px] flex-col items-center justify-center gap-4 px-page text-center">
       {children}
-    </div>
+    </main>
   )
 }
 

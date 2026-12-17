@@ -34,7 +34,8 @@ describe('app shell (signed in, with a household)', () => {
 
   it('shows the four Home tiles', async () => {
     renderApp(signedIn())
-    const main = await screen.findByRole('main')
+    await screen.findByRole('heading', { name: /^Welcome/ })
+    const main = screen.getByRole('main')
     for (const name of ['Inventory', 'Recipes', 'Shopping List', 'Price Check']) {
       expect(within(main).getByRole('link', { name: new RegExp(`^${name}`) })).toBeInTheDocument()
     }
@@ -59,7 +60,8 @@ describe('app shell (signed in, with a household)', () => {
 describe('home: who is signed in', () => {
   it('shows my name and household, and opens More', async () => {
     renderApp(createFakeServices({ signedIn: true, household: true }).services)
-    const card = await screen.findByRole('link', { name: /Signed in as sasha, household Chez nous/ })
+    // The visible text is the link's name (voice control), after "Signed in as" for screen readers.
+    const card = await screen.findByRole('link', { name: /^Signed in as\s*sasha\s*,\s*Chez nous · 1 member/ })
     expect(within(card).getByText('sasha')).toBeInTheDocument()
     expect(within(card).getByText('Chez nous · 1 member')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Welcome, sasha!' })).toBeInTheDocument()

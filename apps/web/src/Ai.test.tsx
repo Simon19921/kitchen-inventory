@@ -215,7 +215,7 @@ describe('scan: photo, analysis, review', () => {
     const jar = screen.getByRole('group', { name: 'What is in the jar?' })
     fireEvent.click(within(jar).getByRole('button', { name: 'Something else' }))
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Pesto' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Pesto', expanded: true }))
+    fireEvent.click(screen.getByRole('button', { name: 'Done editing Pesto', expanded: true }))
     expect(screen.queryByText(/Answer \d questions? first/)).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
@@ -232,6 +232,8 @@ describe('scan: photo, analysis, review', () => {
     await screen.findByRole('heading', { name: 'Detected items' })
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Plate' }))
+    // Left out: struck through in a readable color (not faded below the contrast minimum).
+    expect(screen.getByText('Plate')).toHaveClass('line-through', 'text-muted')
     fireEvent.click(screen.getByRole('button', { name: 'Edit Yogourt' }))
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Greek yogurt' } })
     fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '0,75' } })

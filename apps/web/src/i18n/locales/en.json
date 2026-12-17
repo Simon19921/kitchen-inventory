@@ -33,7 +33,7 @@
     "expiringSoon": "Expiring Soon",
     "viewAll": "View all",
     "nothingExpiring": "Nothing is expiring soon.",
-    "whoAmILabel": "Signed in as {{name}}, household {{household}}. Open household and account"
+    "whoAmIPrefix": "Signed in as"
   },
   "sync": {
     "label": "Sync status",
@@ -308,6 +308,7 @@
     "edit": "Edit",
     "done": "Done",
     "editItem": "Edit {{name}}",
+    "doneItem": "Done editing {{name}}",
     "somethingElse": "Something else",
     "skip": "Not food, skip it",
     "freezeIt": "Put it in the freezer instead",

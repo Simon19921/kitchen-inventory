@@ -75,7 +75,7 @@ export function HouseholdSetupPage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-full max-w-[480px] flex-col gap-4 px-page pb-8 pt-[calc(env(safe-area-inset-top)+24px)]">
+    <main className="mx-auto flex min-h-full max-w-[480px] flex-col gap-4 px-page pb-8 pt-[calc(env(safe-area-inset-top)+24px)]">
       <header>
         <h1 className="text-2xl font-bold">{t('setup.title')}</h1>
         <p className="mt-1 text-muted">{t('setup.intro')}</p>
@@ -150,6 +150,6 @@ export function HouseholdSetupPage() {
       <Button variant="ghost" onClick={() => void auth.signOut()}>
         {t('account.signOut')}
       </Button>
-    </div>
+    </main>
   )
 }

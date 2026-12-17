@@ -1,0 +1,3 @@
+# Kitchen Inventory is a private, invitation-only app: nothing here is meant for search engines.
+User-agent: *
+Disallow: /

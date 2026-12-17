@@ -158,6 +158,14 @@
 - Browser tests on the built app with the security headers on: scan and typed flow (`e2e/ai.mjs`, also checks that sending data to another site is blocked and that the app itself breaks no rule), two-browser sync (worst 799 ms), offline start. All passed.
 - Code coverage: about 77% of the app's lines and 82% of the functions' lines; the rest is covered by the database and browser tests.
 
+**Accessibility and Lighthouse check (same day; the full accessibility pass stays in M9)**
+- Automated accessibility check (axe-core, WCAG 2.1 A and AA plus best practices) on every screen built so far, in English and French, at phone size: sign-in, code entry, setup with and without a code, Home, Inventory (empty and with items), item form, Scan, Review (also while editing), Type a change, More, and the placeholder pages. It found 4 problems, now fixed:
+  - The signed-out screens (sign-in, setup, loading) had no main region for screen readers to jump to.
+  - Two controls were read aloud differently from what they show, which breaks voice control ("tap Done"): the Home "who is signed in" card, and the review's **Done** button, which was announced as "Edit".
+  - Rows that are left out (unticked, or a typed change that can't be applied) were faded so much that their warning text fell below the minimum contrast. Now only the icon fades and the line is struck through in the normal grey.
+- After the fixes, both languages: 0 problems.
+- Lighthouse on the built app: Performance 100, Accessibility 100, Best Practices 100, Search 91 → added `robots.txt`, asking search engines not to index this private, invitation-only app.
+
 ## Owner addition (during M3): accent color — 2026-12-17
 
 **Built:** Settings → Preferences → **Color**: 8 preset colors or any color from the phone's picker, applied at once to the whole app and remembered on the phone. Custom colors that would be hard to read on the dark background are lightened a little (the screen says so).

@@ -120,7 +120,7 @@ function ReviewRow({ item, photoUrl, onChange }: { item: ReviewItem; photoUrl?: 
   const nameId = `name-${item.key}`
 
   return (
-    <li className={`flex flex-col gap-3 rounded-card bg-card p-3 ${asking ? 'border border-warn' : ''} ${item.include ? '' : 'opacity-60'}`}>
+    <li className={`flex flex-col gap-3 rounded-card bg-card p-3 ${asking ? 'border border-warn' : ''}`}>
       <div className="flex items-center gap-3">
         <input
           type="checkbox"
@@ -129,9 +129,11 @@ function ReviewRow({ item, photoUrl, onChange }: { item: ReviewItem; photoUrl?: 
           aria-labelledby={nameId}
           className="size-6 shrink-0 accent-[var(--color-accent)]"
         />
-        <FoodIcon category={item.category} size={28} />
+        <span className={item.include ? '' : 'opacity-50'}>
+          <FoodIcon category={item.category} size={28} />
+        </span>
         <div className="min-w-0 flex-1">
-          <p id={nameId} className="font-semibold wrap-anywhere">
+          <p id={nameId} className={`font-semibold wrap-anywhere ${item.include ? '' : 'text-muted line-through'}`}>
             {item.name}
           </p>
           <p className="text-sm text-muted">
@@ -143,7 +145,7 @@ function ReviewRow({ item, photoUrl, onChange }: { item: ReviewItem; photoUrl?: 
             </p>
           )}
         </div>
-        <Button variant="ghost" className="px-3" onClick={() => setEditing((v) => !v)} aria-expanded={editing} aria-label={t('review.editItem', { name: item.name })}>
+        <Button variant="ghost" className="px-3" onClick={() => setEditing((v) => !v)} aria-expanded={editing} aria-label={t(editing ? 'review.doneItem' : 'review.editItem', { name: item.name })}>
           {editing ? t('review.done') : t('review.edit')}
         </Button>
       </div>

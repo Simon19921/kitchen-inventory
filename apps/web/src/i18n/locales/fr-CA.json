@@ -33,7 +33,7 @@
     "expiringSoon": "Expire bientôt",
     "viewAll": "Tout voir",
     "nothingExpiring": "Rien n’expire bientôt.",
-    "whoAmILabel": "Connecté·e en tant que {{name}}, foyer {{household}}. Ouvrir le foyer et le compte"
+    "whoAmIPrefix": "Connecté·e en tant que"
   },
   "sync": {
     "label": "État de la synchronisation",
@@ -312,6 +312,7 @@
     "edit": "Modifier",
     "done": "OK",
     "editItem": "Modifier {{name}}",
+    "doneItem": "OK pour {{name}}",
     "somethingElse": "Autre chose",
     "skip": "Pas un aliment, ignorer",
     "freezeIt": "Le mettre plutôt au congélateur",

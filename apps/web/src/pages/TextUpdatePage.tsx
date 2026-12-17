@@ -160,7 +160,7 @@ function ChangeRow({
   const choosing = !c.itemId && c.candidateIds.length > 1 && c.action !== 'add'
 
   return (
-    <li className={`flex flex-col gap-3 rounded-card bg-card p-3 ${c.include && !problem ? '' : 'opacity-60'} ${needsChoice(c) ? 'border border-warn' : ''}`}>
+    <li className={`flex flex-col gap-3 rounded-card bg-card p-3 ${needsChoice(c) ? 'border border-warn' : ''}`}>
       <div className="flex items-center gap-3">
         <input
           type="checkbox"
@@ -170,8 +170,10 @@ function ChangeRow({
           aria-labelledby={labelId}
           className="size-6 shrink-0 accent-[var(--color-accent)]"
         />
-        <FoodIcon category={target?.category ?? c.category} size={28} />
-        <p id={labelId} className="min-w-0 flex-1">
+        <span className={c.include && !problem ? '' : 'opacity-50'}>
+          <FoodIcon category={target?.category ?? c.category} size={28} />
+        </span>
+        <p id={labelId} className={`min-w-0 flex-1 ${c.include && !problem ? '' : 'text-muted line-through'}`}>
           {describe}
         </p>
       </div>

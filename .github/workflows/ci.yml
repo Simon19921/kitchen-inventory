@@ -39,3 +39,33 @@ jobs:
       # No mail catcher: tests create users through the admin API (and its port can clash on runners).
       - run: npx supabase start -x studio,imgproxy,storage-api,logflare,vector,supavisor,postgres-meta,mailpit
       - run: npm run test:rls
+
+  # Scan and typed-change flows in a real phone-size browser (e2e/ai.mjs): photo preparation,
+  # the AI functions with the fake AI, the database and live sync. Sign-in codes come from Mailpit.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: echo "AI_PROVIDER=fake" > supabase/functions/.env
+      - run: npx supabase start -x studio,imgproxy,storage-api,logflare,vector,supavisor,postgres-meta
+      # Playwright only for this job (not a project dependency).
+      - run: npm install --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+      - name: Start the app against the local stack
+        run: |
+          eval "$(npx supabase status -o env | grep -E '^(API_URL|PUBLISHABLE_KEY)=')"
+          VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_PUBLISHABLE_KEY="$PUBLISHABLE_KEY" nohup npm run dev > dev.log 2>&1 &
+          for _ in $(seq 1 30); do curl -sf http://localhost:5173/ > /dev/null && exit 0; sleep 1; done
+          cat dev.log; exit 1
+      - run: node e2e/ai.mjs e2e-shots
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-shots
+          path: e2e-shots/
+          if-no-files-found: ignore

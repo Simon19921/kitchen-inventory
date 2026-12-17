@@ -41,3 +41,11 @@ Short records of choices not fixed by the Development Plan. Newest last.
 - The SMTP key is entered only in the Supabase dashboard (Authentication → SMTP). `supabase/config.jsonc` declares no SMTP block, so `config push` never touches it.
 - Brevo rewrites a hotmail.com sender to a `brevosend.com` address. Acceptable for a household app; authenticating an owned domain is the fix if deliverability suffers.
 - Email rate limit raised to 30/hour (Supabase's default with custom SMTP).
+
+## 2026-12-17 (M1 addition, owner request): invite links and "Share the app"
+
+- **Invite link** `/join/CODE` and **app link** `/join`, shared through the phone's share sheet (`navigator.share`, clipboard fallback). No server-sent invite emails: nothing to store about the invitee, no Brevo quota used, no sending form to protect.
+- Order is **sign in → join → install**: the code is kept in `localStorage` and shown on screen. Installing first would lose it on iPhone (Home Screen apps don't share Safari's storage).
+- No household name before sign-in: showing it would need a function anyone could call with a code. The message itself names the household.
+- **Install guide** for the phone in hand: Chrome's install prompt on Android when offered (`beforeinstallprompt`), written steps otherwise; Safari steps on iPhone. Hidden in the installed app; dismissible on Home.
+- **Several households are supported** (family members create their own). Limits: one household per person (M10 for more), and the Gemini free quota is per Google project, so it is shared by all households: the planned per-household rate limit (M3) matters.

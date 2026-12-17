@@ -43,6 +43,11 @@
 - `npm test`: 13 UI tests (sign-in, setup, join errors, invite, sign out, load error, French).
 - Browser run (Pixel 7 size) against the local stack: two people signed in with emailed codes, one created a household, the other joined with the code, both saw 2 members; a third was refused; the email link also signs in.
 
+**Added before the phone test (owner request)**
+- Invite link (`/join/CODE`) and "Share the app" link (`/join`), both via the phone's share menu, with step-by-step messages in the sender's language.
+- Invite banner and code prefill after sign-in; install guide on the sign-in screen and Home (Android and iPhone steps).
+- 18 UI tests; browser run (local stack): an invite link opened on an iPhone-sized French browser, sign-in, code prefilled, joined, both members listed, saved code cleared.
+
 **Owner check**
 - [x] Hosted Supabase project created (`ihwebxsskudvqfnteylm`, Canada Central); migrations and Auth settings applied by the Deploy Supabase workflow.
 - [ ] Brevo connected as Supabase's SMTP; sign in on the phone with the emailed 6-digit code; create the household.

@@ -36,6 +36,14 @@ Both options are under **More** and open the phone's share menu (email, SMS, Mes
 
 On iPhone, the installed app asks to sign in once more (a new code); the person stays in the household.
 
+### Let someone test it
+
+- Use **More → Share the app** (their own household) or **More → Share the invite** (yours). Any email address can sign in. Sign-in emails go through Brevo: up to 30 per hour for the app and 300 per day.
+- Tell them to check their spam folder for the first sign-in email.
+- Each household is private: other households cannot see it.
+- The AI features (from M3) run on the Gemini free tier, shared by all households (about 20 photo scans a day on the best model, in total). Google may use the prompts and photos to improve its products, so only take photos of food, not people or documents.
+- Anyone with the link can create an account. Sign-up can be made invite-only if the link is shared widely.
+
 ---
 
 ## Status
@@ -43,7 +51,7 @@ On iPhone, the installed app asks to sign in once more (a new code); the person 
 | Milestone | What | State |
 | --- | --- | --- |
 | M0 | App shell, theme, bottom navigation, install, CI, hosting | Done |
-| M1 | Email sign-in, households, invite codes, security rules | Built; waiting for the hosted Supabase project |
+| M1 | Email sign-in, households, invite links, share the app, install guide, security rules | Built and deployed; waiting for the owner's phone test |
 | M2 | Inventory, real-time sync, Settings, offline reading | Next |
 | M3–M10 | Photo/text to inventory, expiry alerts, recipes, groceries, shopping list, prices, hardening, iPhone | Planned |
 

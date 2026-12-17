@@ -58,6 +58,9 @@ export function createFakeServices(opts: FakeOptions = {}) {
     mine: null as MyHousehold | null,
     invite: null as Invite | null,
     joinableCode: 'ABCDEFGH',
+    /** A "Share the app" code that starts a household; used once. */
+    appCode: 'HOME2345' as string | null,
+    appInvites: 0,
     sentEmails: [] as string[],
     failHouseholdLoad: opts.failHouseholdLoad ?? false,
     /** When true, every call that needs the network fails like it does offline. */
@@ -144,8 +147,10 @@ export function createFakeServices(opts: FakeOptions = {}) {
         if (state.failHouseholdLoad) throw new ServiceError('network')
         return state.mine
       },
-      create: async (name) => {
+      create: async (name, code) => {
         if (state.mine) throw new ServiceError('already_in_household')
+        if (code.replace(/[^A-Z0-9]/gi, '').toUpperCase() !== state.appCode) throw new ServiceError('invalid_invite')
+        state.appCode = null
         const household: Household = { id: 'h1', name, dietaryPreference: null }
         state.mine = { household, members: [me()] }
         return household
@@ -158,6 +163,16 @@ export function createFakeServices(opts: FakeOptions = {}) {
           members: [{ userId: 'u0', displayName: 'Alex', role: 'owner' }, me('member')],
         }
         return household
+      },
+      inviteKind: async (code) => {
+        online()
+        const c = code.replace(/[^A-Z0-9]/gi, '').toUpperCase()
+        return c === state.joinableCode ? 'join' : c === state.appCode ? 'new_household' : null
+      },
+      createAppInvite: async () => {
+        online()
+        state.appInvites++
+        return { code: 'SHARE234', expiresAt: new Date(Date.now() + 7 * 24 * 3600e3) }
       },
       createInvite: async () => {
         state.invite = { code: 'WXYZ2345', expiresAt: new Date(Date.now() + 72 * 3600e3) }

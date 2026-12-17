@@ -36,3 +36,15 @@ export async function deleteTestUsers(users: TestUser[]) {
   const admin = adminClient()
   for (const u of users) await admin.auth.admin.deleteUser(u.id)
 }
+
+/** A one-time code to start a household (sign-up is by invitation only). */
+export async function appInvite(): Promise<string> {
+  const { data, error } = await adminClient().rpc('admin_app_invite')
+  if (error) throw error
+  return (data as { code: string }).code
+}
+
+/** Creates a household for `user` with a fresh start-a-household code. */
+export async function createHousehold(user: TestUser, name: string) {
+  return user.client.rpc('create_household', { p_name: name, p_code: await appInvite() })
+}

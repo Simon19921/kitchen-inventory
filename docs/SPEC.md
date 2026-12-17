@@ -311,7 +311,7 @@ A text box where the user types an update (for example “add two liters of milk
 
 ### M3b. Sign-up by invitation only (owner decision, 2026-12-17)
 
-Small task between M3 and M4, before the AI functions are shared beyond the family. Creating a household needs a valid one-time code: "Share the app" makes one (new household) next to the existing household invite (join). Without a code, a signed-in account sees only a "You need an invitation" screen with a field for the code. Existing households and members are not affected. The database refuses `create_household` without a valid code, so the rule can't be skipped by calling the database directly. **Done when:** automated tests show that a new account without a code can't create a household or use the AI functions, that a "Share the app" code creates one household once, that a used or expired code is refused, and that existing members still work.
+Small task built with M3 and shipped in the same merge, so the AI functions are never live with open sign-up (owner decision). Creating a household needs a valid one-time code: "Share the app" makes one (new household) next to the existing household invite (join). Without a code, a signed-in account sees only a "You need an invitation" screen with a field for the code. Existing households and members are not affected. The database refuses `create_household` without a valid code, so the rule can't be skipped by calling the database directly. **Done when:** automated tests show that a new account without a code can't create a household or use the AI functions, that a "Share the app" code creates one household once, that a used or expired code is refused, and that existing members still work.
 
 ### M4. Expiry and notifications
 
@@ -399,7 +399,7 @@ iPhone support (verify the PWA, camera, and Web Push on iOS 16.4 or later and fi
 | Free Supabase projects can pause after about a week of inactivity (verify current policy) | Scheduled keep-alive call, or accept manual unpausing |
 | Store sites change or forbid scraping | Per-store plugins, manual price entry, flyer sources |
 | Photo recognition is wrong | The confirmation step and clarifying questions in M3 |
-| Anyone who finds the app's address can sign up and use the shared free AI quota (per Google project, not per household). No money at risk on the free tier, but the family's AI could be unavailable for the day. | Per-household daily limits (built) and sign-up by invitation only (owner decision, built right after M3; see below). Never turn on billing on the Google project without a budget cap. |
+| Anyone who finds the app's address can sign up and use the shared free AI quota (per Google project, not per household). No money at risk on the free tier, but the family's AI could be unavailable for the day. | Per-household daily limits (built) and sign-up by invitation only (owner decision, M3b, ships with M3). Never turn on billing on the Google project without a budget cap. |
 | Recipe suggestions use more AI than expected (every tab open) | One request for all sections, kept for the day; filters applied on the phone first; a recipe daily limit |
 | Free tiers are not allowed for a future European launch (Gemini free tier excludes EEA, UK, and Switzerland) | Move to a paid tier before any launch there |
 

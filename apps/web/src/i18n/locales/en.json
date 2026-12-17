@@ -111,16 +111,16 @@
     "intro": "Everyone in a household shares the same inventory and shopping list.",
     "yourName": "Your name",
     "yourNameHint": "Shown to the other members of your household.",
-    "createTitle": "Create a household",
     "householdName": "Household name",
     "defaultHouseholdName": "Our home",
     "create": "Create household",
-    "or": "or",
-    "joinTitle": "Join a household",
-    "inviteCode": "Invite code",
-    "inviteCodeHint": "Use the invite link, or ask a member for the 8-character code in More → Invite someone.",
+    "inviteCode": "Invitation code",
+    "inviteCodeHint": "8 characters, from the invitation link or message you received.",
     "join": "Join household",
-    "invitedHint": "You were invited to a household. Check your name, then tap “Join household”."
+    "joinHint": "This code invites you to join an existing household. You'll share its inventory and shopping list.",
+    "createHint": "This code lets you start your own household. Give it a name:",
+    "needInviteTitle": "You need an invitation",
+    "needInviteBody": "Kitchen Inventory is by invitation for now. Ask someone who uses it to send you one: More → Share the app (for your own household) or Invite someone (to join theirs)."
   },
   "household": {
     "members": "Members",
@@ -170,17 +170,18 @@
     "household_limit": "Your household has used today's AI requests. Add items by hand, or try again tomorrow.",
     "ai_busy": "The free AI is busy or has reached its limit for now. Try again in a minute, or add items by hand.",
     "ai_unavailable": "The AI is not available right now. Add items by hand, or try again later.",
-    "ai_bad_output": "The AI’s answer could not be read. Try again."
+    "ai_bad_output": "The AI’s answer could not be read. Try again.",
+    "too_many_invites": "You already have 10 invitations waiting. Wait until some are used or expire (7 days)."
   },
   "shareApp": {
     "title": "Share the app",
-    "body": "Invite family or friends to use Kitchen Inventory for their own home. They get a separate household: they won't see yours.",
+    "body": "Invite family or friends to use Kitchen Inventory for their own home. They get a separate household: they won't see yours. Each share makes a one-time invitation, valid 7 days.",
     "button": "Share the app",
-    "text": "Try Kitchen Inventory, a free app to track what's in your fridge, freezer and pantry.\n\n1. Open this link on your phone: {{url}}\n2. Sign in with your email (you'll get a 6-digit code; check spam if needed).\n3. Tap “Create household”.\n4. Install the app as shown on the screen."
+    "text": "Try Kitchen Inventory, a free app to track what's in your fridge, freezer and pantry.\n\n1. Open this link on your phone: {{url}}\n2. Sign in with your email (you'll get a 6-digit code; check spam if needed).\n3. Your invitation code ({{code}}) is filled in if you opened the link. Tap “Create household”.\n4. Install the app as shown on the screen."
   },
   "inviteLink": {
-    "title": "You're invited to a household",
-    "body": "Sign in with your email to accept. You'll join right after.",
+    "title": "You have an invitation",
+    "body": "Sign in with your email to accept it.",
     "keepCode": "Your invite code, in case you need it:"
   },
   "install": {

@@ -111,16 +111,16 @@
     "intro": "Les membres d’un foyer partagent le même inventaire et la même liste d’épicerie.",
     "yourName": "Votre nom",
     "yourNameHint": "Affiché aux autres membres de votre foyer.",
-    "createTitle": "Créer un foyer",
     "householdName": "Nom du foyer",
     "defaultHouseholdName": "Chez nous",
     "create": "Créer le foyer",
-    "or": "ou",
-    "joinTitle": "Rejoindre un foyer",
     "inviteCode": "Code d’invitation",
-    "inviteCodeHint": "Utilisez le lien d’invitation, ou demandez à un membre le code de 8 caractères dans Plus → Inviter quelqu’un.",
+    "inviteCodeHint": "8 caractères, dans le lien ou le message d’invitation reçu.",
     "join": "Rejoindre le foyer",
-    "invitedHint": "Vous avez été invité·e dans un foyer. Vérifiez votre nom, puis touchez « Rejoindre le foyer »."
+    "joinHint": "Ce code vous invite à rejoindre un foyer existant. Vous partagerez son inventaire et sa liste d’épicerie.",
+    "createHint": "Ce code vous permet de créer votre propre foyer. Donnez-lui un nom :",
+    "needInviteTitle": "Il vous faut une invitation",
+    "needInviteBody": "Inventaire cuisine fonctionne sur invitation pour l’instant. Demandez-en une à quelqu’un qui l’utilise : Plus → Partager l’application (pour votre propre foyer) ou Inviter quelqu’un (pour rejoindre le sien)."
   },
   "household": {
     "members": "Membres",
@@ -171,17 +171,18 @@
     "household_limit": "Votre foyer a utilisé ses demandes d’IA pour aujourd’hui. Ajoutez les aliments à la main, ou réessayez demain.",
     "ai_busy": "L’IA gratuite est occupée ou a atteint sa limite pour le moment. Réessayez dans une minute, ou ajoutez les aliments à la main.",
     "ai_unavailable": "L’IA n’est pas disponible pour le moment. Ajoutez les aliments à la main, ou réessayez plus tard.",
-    "ai_bad_output": "La réponse de l’IA est illisible. Réessayez."
+    "ai_bad_output": "La réponse de l’IA est illisible. Réessayez.",
+    "too_many_invites": "Vous avez déjà 10 invitations en attente. Attendez qu’elles soient utilisées ou expirées (7 jours)."
   },
   "shareApp": {
     "title": "Partager l’application",
-    "body": "Invitez votre famille ou vos amis à utiliser Inventaire cuisine pour leur propre maison. Ils auront un foyer séparé : ils ne verront pas le vôtre.",
+    "body": "Invitez votre famille ou vos amis à utiliser Inventaire cuisine pour leur propre maison. Ils auront un foyer séparé : ils ne verront pas le vôtre. Chaque partage crée une invitation à usage unique, valide 7 jours.",
     "button": "Partager l’application",
-    "text": "Essaie Inventaire cuisine, une appli gratuite pour suivre ce qu’il y a dans ton frigo, ton congélateur et ton garde-manger.\n\n1. Ouvre ce lien sur ton téléphone : {{url}}\n2. Connecte-toi avec ton courriel (tu recevras un code à 6 chiffres; vérifie les indésirables au besoin).\n3. Touche « Créer le foyer ».\n4. Installe l’application comme indiqué à l’écran."
+    "text": "Essaie Inventaire cuisine, une appli gratuite pour suivre ce qu’il y a dans ton frigo, ton congélateur et ton garde-manger.\n\n1. Ouvre ce lien sur ton téléphone : {{url}}\n2. Connecte-toi avec ton courriel (tu recevras un code à 6 chiffres; vérifie les indésirables au besoin).\n3. Ton code d’invitation ({{code}}) est déjà rempli si tu as ouvert le lien. Touche « Créer le foyer ».\n4. Installe l’application comme indiqué à l’écran."
   },
   "inviteLink": {
-    "title": "Vous êtes invité·e dans un foyer",
-    "body": "Connectez-vous avec votre courriel pour accepter. Vous rejoindrez le foyer juste après.",
+    "title": "Vous avez une invitation",
+    "body": "Connectez-vous avec votre courriel pour l’accepter.",
     "keepCode": "Votre code d’invitation, au cas où :"
   },
   "install": {

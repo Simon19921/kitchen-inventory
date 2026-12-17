@@ -3,7 +3,7 @@
 // The function tests need the edge runtime; locally they are skipped if it is not running,
 // in CI (CI=true) they must run.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { adminClient, anonClient, createTestUser, deleteTestUsers, type TestUser } from './helpers'
+import { adminClient, anonClient, createHousehold, createTestUser, deleteTestUsers, type TestUser } from './helpers'
 
 let alice: TestUser
 let bob: TestUser
@@ -27,10 +27,10 @@ beforeAll(async () => {
     createTestUser('Eve'),
     createTestUser('Loner'),
   ])
-  householdId = (await alice.client.rpc('create_household', { p_name: 'Maison' })).data.id
+  householdId = (await createHousehold(alice, 'Maison')).data.id
   const invite = await alice.client.rpc('create_invite')
   await bob.client.rpc('join_household', { p_code: invite.data.code })
-  await eve.client.rpc('create_household', { p_name: 'Eve home' })
+  await createHousehold(eve, 'Eve home')
 })
 
 afterAll(async () => {

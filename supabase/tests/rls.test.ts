@@ -2,7 +2,7 @@
 // Runs against the local Supabase stack through the real API (PostgREST + RLS), exactly as
 // the app does. Run: npm run test:rls
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { adminClient, anonClient, createTestUser, deleteTestUsers, type TestUser } from './helpers'
+import { adminClient, anonClient, appInvite, createHousehold, createTestUser, deleteTestUsers, type TestUser } from './helpers'
 
 let alice: TestUser
 let bob: TestUser
@@ -32,7 +32,7 @@ describe('sign-up', () => {
 
 describe('create household and invite', () => {
   it('Alice creates a household and becomes its owner', async () => {
-    const { data, error } = await alice.client.rpc('create_household', { p_name: '  Chez nous  ' })
+    const { data, error } = await createHousehold(alice, '  Chez nous  ')
     expect(error).toBeNull()
     expect(data.name).toBe('Chez nous')
     householdId = data.id
@@ -42,7 +42,7 @@ describe('create household and invite', () => {
   })
 
   it('a user cannot create a second household', async () => {
-    const { error } = await alice.client.rpc('create_household', { p_name: 'Second' })
+    const { error } = await createHousehold(alice, 'Second')
     expect(error?.message).toBe('already_in_household')
   })
 
@@ -185,7 +185,7 @@ describe('a third account cannot read or change the household', () => {
   })
 
   it('Eve can create her own household and still sees only hers', async () => {
-    const { data, error } = await eve.client.rpc('create_household', { p_name: 'Eve home' })
+    const { data, error } = await createHousehold(eve, 'Eve home')
     expect(error).toBeNull()
     const mine = await eve.client.from('households').select('id')
     expect(mine.data).toEqual([{ id: data.id }])
@@ -206,7 +206,9 @@ describe('signed-out visitors (anon role) get nothing', () => {
 
   it('cannot call household functions', async () => {
     const anon = anonClient()
-    expect((await anon.rpc('create_household', { p_name: 'x' })).error).not.toBeNull()
+    expect((await anon.rpc('create_household', { p_name: 'x', p_code: await appInvite() })).error).not.toBeNull()
+    expect((await anon.rpc('create_app_invite')).error).not.toBeNull()
+    expect((await anon.rpc('invite_kind', { p_code: inviteCode })).error).not.toBeNull()
     expect((await anon.rpc('join_household', { p_code: inviteCode })).error).not.toBeNull()
     expect((await anon.rpc('create_invite')).error).not.toBeNull()
   })

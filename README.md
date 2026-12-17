@@ -44,22 +44,26 @@ The installed app updates itself: after a new version is published, it switches 
 
 ### Invite someone
 
-Both options are under **More** and open the phone's share menu (email, SMS, Messenger…). The message explains every step.
+The app is **by invitation only**: a new account needs a code to start or join a household. Both options are under **More** and open the phone's share menu (email, SMS, Messenger…). The message explains every step and includes the code.
 
 | Option | Use it for | What the link does |
 | --- | --- | --- |
 | **Share the invite** | The person you live with: they join **your** household | `…/join/CODE`: sign in, the invite code is filled in, tap **Join household**, then install. The code works once and expires after 72 hours. |
-| **Share the app** | Family or friends: they get **their own, separate** household | `…/join`: sign in, tap **Create household**, then install. |
+| **Share the app** | Family or friends: they get **their own, separate** household | `…/join/CODE`: sign in, the code is filled in, name the household, tap **Create household**, then install. Each share makes a new one-time code, valid 7 days (at most 10 waiting at once). |
+
+Someone who signs in without a code sees **You need an invitation** and can type the code from the message.
+
+**No member left to invite (fresh project)?** In the Supabase dashboard → SQL Editor, run `select code from public.admin_app_invite();` and send the code; it starts one household and lasts 7 days.
 
 On iPhone, the installed app asks to sign in once more (a new code); the person stays in the household.
 
 ### Let someone test it
 
-- Use **More → Share the app** (their own household) or **More → Share the invite** (yours). Any email address can sign in. Sign-in emails go through Brevo: up to 30 per hour for the app and 300 per day.
+- Use **More → Share the app** (their own household) or **More → Share the invite** (yours). Any email address can sign in, but without an invitation code it can't do anything. Sign-in emails go through Brevo: up to 30 per hour for the app and 300 per day.
 - Tell them to check their spam folder for the first sign-in email.
 - Each household is private: other households cannot see it.
 - The AI features (from M3) run on the Gemini free tier, shared by all households: about 20 photo requests a day on each of the three Flash models, then the lighter Flash-Lite models (500 a day each) take over. Google may use the prompts and photos to improve its products, so only take photos of food, not people or documents.
-- Anyone with the link can create an account. Sign-up can be made invite-only if the link is shared widely.
+- Sign-up is by invitation only, so strangers who find the address can't use the app or its free AI quota.
 
 ---
 
@@ -71,7 +75,7 @@ On iPhone, the installed app asks to sign in once more (a new code); the person 
 | M1 | Email sign-in, households, invite links, share the app, install guide, security rules | Built and deployed; waiting for the owner's phone test |
 | M2 | Inventory (add, edit, move, remove, filter, search), real-time sync, Settings, offline reading | Built; two-browser sync test passes (under 1 s). Waiting for the owner's two-phone test |
 | M3 | Add food by photo (fridge, freezer, pantry) or by typing a sentence, with a review before saving | Built on branch `m3-ai`. AI eval: typed updates 100% (target 90%); photos waiting for the golden set |
-| M3b | Sign-up by invitation only: a new account needs an invitation code to start or join a household | Planned (right after M3) |
+| M3b | Sign-up by invitation only: a new account needs an invitation code to start or join a household | Built on branch `m3-ai`, ships with M3 |
 | M4–M10 | Expiry alerts, recipes (suggestions, filters, chat), groceries, shopping list and favorite recipes, prices, hardening, iPhone | Planned |
 
 Details and test results: [`docs/PROGRESS.md`](docs/PROGRESS.md).

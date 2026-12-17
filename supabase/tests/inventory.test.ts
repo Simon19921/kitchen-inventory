@@ -3,7 +3,7 @@
 // Run: npm run test:rls
 import type { RealtimeChannel, RealtimePostgresChangesPayload } from '@supabase/supabase-js'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { adminClient, anonClient, createTestUser, deleteTestUsers, type TestUser } from './helpers'
+import { adminClient, anonClient, createHousehold, createTestUser, deleteTestUsers, type TestUser } from './helpers'
 
 type Item = { id: string; household_id: string; name: string; location: string; deleted_at: string | null }
 
@@ -81,11 +81,11 @@ beforeAll(async () => {
     createTestUser('Carol'),
     createTestUser('Eve'),
   ])
-  const created = await alice.client.rpc('create_household', { p_name: 'Maison' })
+  const created = await createHousehold(alice, 'Maison')
   householdId = created.data.id
   await joinWithInvite(alice, bob)
   await joinWithInvite(alice, carol)
-  eveHouseholdId = (await eve.client.rpc('create_household', { p_name: 'Eve home' })).data.id
+  eveHouseholdId = (await createHousehold(eve, 'Eve home')).data.id
 })
 
 afterAll(async () => {
@@ -258,7 +258,7 @@ describe('remove member and leave household', () => {
   })
 
   it('a former member can start or join another household afterwards', async () => {
-    const { error } = await alice.client.rpc('create_household', { p_name: 'Nouveau départ' })
+    const { error } = await createHousehold(alice, 'Nouveau départ')
     expect(error).toBeNull()
   })
 

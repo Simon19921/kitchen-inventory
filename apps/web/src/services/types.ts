@@ -21,6 +21,9 @@ export type HouseholdPatch = Partial<Pick<Household, 'name' | 'dietaryPreference
 
 export type Invite = { code: string; expiresAt: Date }
 
+/** 'join': joins the inviter's household. 'new_household': starts a separate one ("Share the app"). */
+export type InviteKind = 'join' | 'new_household'
+
 export const LOCATIONS = ['fridge', 'freezer', 'pantry'] as const
 export type ItemLocation = (typeof LOCATIONS)[number]
 
@@ -76,6 +79,7 @@ export type ServiceErrorCode =
   | 'invalid_code'
   | 'already_in_household'
   | 'invalid_invite'
+  | 'too_many_invites'
   | 'not_in_household'
   | 'not_owner'
   | 'household_limit'
@@ -105,11 +109,16 @@ export interface AuthService {
 export interface HouseholdService {
   /** The signed-in user's household, or null if they have none yet. */
   getMine(): Promise<MyHousehold | null>
-  create(name: string): Promise<Household>
+  /** Starts a household. Sign-up is by invitation only: needs a 'new_household' code. */
+  create(name: string, code: string): Promise<Household>
   join(code: string): Promise<Household>
-  /** Creates a new invite code (replacing any unused one). */
+  /** What a code is for, or null if it is unknown, used or expired. */
+  inviteKind(code: string): Promise<InviteKind | null>
+  /** Creates a new invite code to join this household (replacing any unused one). */
   createInvite(): Promise<Invite>
-  /** The household's current unused, unexpired invite code, if any. */
+  /** "Share the app": a one-time code (7 days) to start a new, separate household. */
+  createAppInvite(): Promise<Invite>
+  /** The household's current unused, unexpired join code, if any. */
   getActiveInvite(): Promise<Invite | null>
   update(id: string, patch: HouseholdPatch): Promise<Household>
   /** Leaves the household. The oldest remaining member becomes owner; the last one out deletes it. */

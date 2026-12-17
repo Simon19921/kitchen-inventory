@@ -118,6 +118,23 @@
 - No blur or duplicate-photo detection on the phone (see `docs/DECISIONS.md`).
 - Expiry dates for scanned items come in M4.
 
+## M3b. Sign-up by invitation only — 2026-12-17 (owner decision; built on `m3-ai`, ships with M3)
+
+**Built**
+- Database (`…_invitation_only.sql`): invite codes now have a kind, `join` (household invite, 72 h) or `new_household` ("Share the app", 7 days). `create_household` needs a valid `new_household` code and uses it up; `join_household` accepts only `join` codes. New `create_app_invite` (members, at most 10 waiting per household), `invite_kind` (what a code is for), and `admin_app_invite` for the project owner (SQL editor) when no member can invite.
+- Setup screen: one **Invitation code** field (filled in from the link). A household invite shows **Join household**; a "Share the app" code asks for a household name and shows **Create household**; no code shows **You need an invitation** with how to get one.
+- **Share the app** now makes a fresh one-time code and puts it in the link and the message.
+- Existing households and members are not affected.
+
+**Verified here**
+- `npm run test:rls`: 66 tests (16 new for M3b): without a code, no household, no codes, no AI, nothing visible; a "Share the app" code starts one separate household, only once; expired, used and wrong-kind codes refused; a new household invite doesn't cancel waiting app codes; 10 waiting at most; members unaffected; signed-out visitors learn nothing.
+- `npm test`: 67 app tests (setup without a code, with an app code, with a household invite; Share the app sends a link with a fresh code).
+- Browser tests updated to start households with a code: scan/typed (`e2e/ai.mjs`), two-browser sync (worst 789 ms) and offline start all pass. Screens checked in English and French on a 360 px phone.
+
+**Owner check (after the merge)**
+- [ ] More → Share the app: the message has a link with a code; opening it on another phone, signing in and tapping **Create household** works.
+- [ ] Signing in with a new email and no code shows **You need an invitation**.
+
 ## Owner addition (during M3): accent color — 2026-12-17
 
 **Built:** Settings → Preferences → **Color**: 8 preset colors or any color from the phone's picker, applied at once to the whole app and remembered on the phone. Custom colors that would be hard to read on the dark background are lightened a little (the screen says so).

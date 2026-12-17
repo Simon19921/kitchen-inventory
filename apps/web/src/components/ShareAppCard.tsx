@@ -1,23 +1,52 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { formatInviteCode } from './HouseholdCard'
+import { inviteLink } from '../lib/pendingInvite'
 import { shareText } from '../lib/share'
+import { useServices } from '../services/ServicesContext'
+import { ServiceError } from '../services/types'
 import { Button, Card } from './ui'
 
-/** Invite someone to use the app with their own, separate household. */
+/**
+ * Invite someone to use the app with their own, separate household. Sign-up is by invitation
+ * only, so each share carries a fresh one-time code (7 days).
+ */
 export function ShareAppCard() {
   const { t } = useTranslation()
+  const { households } = useServices()
+  const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
   async function share() {
-    const result = await shareText(t('app.name'), t('shareApp.text', { url: `${window.location.origin}/join` }))
-    setCopied(result === 'copied')
+    setBusy(true)
+    setError(null)
+    try {
+      const invite = await households.createAppInvite()
+      const result = await shareText(
+        t('app.name'),
+        t('shareApp.text', { url: inviteLink(invite.code), code: formatInviteCode(invite.code) }),
+      )
+      setCopied(result === 'copied')
+    } catch (e) {
+      setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
+    } finally {
+      setBusy(false)
+    }
   }
+
   return (
     <Card className="flex flex-col gap-3">
       <h2 className="font-semibold">{t('shareApp.title')}</h2>
       <p className="text-muted">{t('shareApp.body')}</p>
-      <Button variant="secondary" onClick={() => void share()}>
+      <Button variant="secondary" busy={busy} disabled={busy} onClick={() => void share()}>
         {copied ? t('household.copied') : t('shareApp.button')}
       </Button>
+      {error && (
+        <p role="alert" className="text-sm text-warn">
+          {error}
+        </p>
+      )}
     </Card>
   )
 }

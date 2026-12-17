@@ -21,6 +21,7 @@ import {
   type ProposedItem,
   type ServiceErrorCode,
   type Invite,
+  type InviteKind,
   type ItemPatch,
   type Language,
   type Member,
@@ -52,7 +53,7 @@ type ItemRow = {
 const ITEM_COLUMNS =
   'id, household_id, name, canonical_name, category, quantity, unit, location, added_at, expires_on, status, confirmed, updated_at, deleted_at'
 
-const KNOWN_DB_ERRORS = ['already_in_household', 'invalid_invite', 'not_in_household', 'not_owner'] as const
+const KNOWN_DB_ERRORS = ['already_in_household', 'invalid_invite', 'not_in_household', 'not_owner', 'too_many_invites'] as const
 
 /** Last signed-in identity, so the app can open offline after the access token expired. */
 const LAST_SESSION_KEY = 'lastSession'
@@ -225,8 +226,8 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       }>).map((r) => ({ userId: r.user_id, role: r.role, displayName: r.profiles?.display_name ?? '' }))
       return { household: toHousehold(h.data as HouseholdRow), members }
     },
-    async create(name: string) {
-      const { data, error } = await sb.rpc('create_household', { p_name: name })
+    async create(name: string, code: string) {
+      const { data, error } = await sb.rpc('create_household', { p_name: name, p_code: code })
       if (error) throw toServiceError(error)
       return toHousehold(data as HouseholdRow)
     },
@@ -235,8 +236,18 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       if (error) throw toServiceError(error)
       return toHousehold(data as HouseholdRow)
     },
+    async inviteKind(code: string) {
+      const { data, error } = await sb.rpc('invite_kind', { p_code: code })
+      if (error) throw toServiceError(error)
+      return (data as InviteKind | null) ?? null
+    },
     async createInvite() {
       const { data, error } = await sb.rpc('create_invite')
+      if (error) throw toServiceError(error)
+      return toInvite(data as InviteRow)
+    },
+    async createAppInvite() {
+      const { data, error } = await sb.rpc('create_app_invite')
       if (error) throw toServiceError(error)
       return toInvite(data as InviteRow)
     },
@@ -244,6 +255,7 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       const { data, error } = await sb
         .from('invite_codes')
         .select('code, expires_at')
+        .eq('kind', 'join')
         .eq('used', false)
         .gt('expires_at', new Date().toISOString())
         .order('created_at', { ascending: false })

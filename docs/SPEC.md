@@ -288,7 +288,6 @@ Manual add, edit, delete, and move between fridge, freezer, and pantry. Realtime
 
 A text box where the user types an update (for example “add two liters of milk”, “we finished the chicken”, “move the peas to the freezer”), which a `parse-text-update` function turns into proposed add, update, remove, and move changes that the user confirms. Camera capture, resize, `analyze-photo` function, review screen to confirm, edit, or remove each item, clarifying questions, and the freezer prompt for items that could be frozen. **Done when:** on the golden set at least 80 percent of items are either correct or flagged with a question, and nothing is saved without confirmation. At least 9 of 10 sample typed updates, in English and in French, produce the correct proposed changes.
 
-**Owner addition (2026-12-17): store receipts.** The user can also photograph a grocery receipt. The AI reads the item lines (Québec receipts use short French abbreviations such as “LAIT 2% 2L”), turns them into proposed adds (or updates of matching items), and the user confirms them on the same review screen. Non-food lines (soap, bags, deposits) are left out or flagged. Prices printed on the receipt are ignored and never stored. Same rules as food photos: the photo is resized, sent once, and never kept. Added to the M3 golden set: a few real receipts from Métro, Super C, Maxi and IGA.
 
 ### M4. Expiry and notifications
 

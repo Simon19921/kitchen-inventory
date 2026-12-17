@@ -61,7 +61,7 @@ On iPhone, the installed app asks to sign in once more (a new code); the person 
 | M0 | App shell, theme, bottom navigation, install, CI, hosting | Done |
 | M1 | Email sign-in, households, invite links, share the app, install guide, security rules | Built and deployed; waiting for the owner's phone test |
 | M2 | Inventory (add, edit, move, remove, filter, search), real-time sync, Settings, offline reading | Built; two-browser sync test passes (under 1 s). Waiting for the owner's two-phone test |
-| M3 | Add food by photo (fridge, pantry, **store receipt**) or by typing a sentence | Next |
+| M3 | Add food by photo (fridge, freezer, pantry) or by typing a sentence | Next |
 | M4–M10 | Expiry alerts, recipes, groceries, shopping list, prices, hardening, iPhone | Planned |
 
 Details and test results: [`docs/PROGRESS.md`](docs/PROGRESS.md).
@@ -146,6 +146,7 @@ wrangler.jsonc         Cloudflare deploy config
 | [`docs/SPEC.md`](docs/SPEC.md) | Product spec and development plan (milestones M0–M10) |
 | [`docs/PROGRESS.md`](docs/PROGRESS.md) | What each milestone built and how it was tested |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Technical choices and why |
+| [`docs/BACKLOG.md`](docs/BACKLOG.md) | Ideas on hold until the owner asks for them |
 | [`docs/SERVICES.md`](docs/SERVICES.md) | Free-tier limits of every service, with dates checked |
 | [`docs/ui/mockup.png`](docs/ui/mockup.png) | Visual reference |
 | [`CLAUDE.md`](CLAUDE.md) | Working rules for the coding agent |

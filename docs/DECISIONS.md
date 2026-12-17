@@ -64,6 +64,6 @@ Short records of choices not fixed by the Development Plan. Newest last.
 - **Expiring Soon on Home:** past the date or within 3 days. M4 replaces this with the per-person "days before expiry" setting and estimated dates.
 - **Two "Save" buttons on Settings got distinct names** ("Save the name", "Save the preference") so screen readers can tell them apart.
 
-## 2026-12-17 (owner request): store receipts in M3
+## 2026-12-17 (owner request): store receipts on hold
 
-Added to M3 (Spec, M3 paragraph): photograph a grocery receipt and get proposed adds. Plan: same `analyze-photo` function with a `kind: 'receipt'` prompt, same review screen and matching against the inventory. Prices on the receipt are ignored (no prices in the shared database). **Conflict to note:** Spec section 9 says only food photos are sent to Gemini. A receipt can also show the store address, the last digits of a card and a loyalty number. The app will say so before the first receipt scan and in the privacy notice, and suggest framing only the item lines. One receipt = one AI request, so it is cheaper than several fridge photos.
+The owner asked for receipt photos, then put them on hold: they are in `docs/BACKLOG.md`, not in M3. The Spec already has receipts in Grocery mode (M6); nothing about receipts is built until the owner asks.

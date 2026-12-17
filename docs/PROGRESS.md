@@ -77,4 +77,4 @@
 **Known limits / notes**
 - Expiry dates are typed by hand for now (estimates come in M4). Expiring Soon uses a fixed 3 days until the M4 setting.
 - No offline editing (read-only, as planned).
-- Receipt scanning was added to M3 at the owner's request (see DECISIONS).
+- Receipt scanning: requested by the owner, then put on hold (`docs/BACKLOG.md`).

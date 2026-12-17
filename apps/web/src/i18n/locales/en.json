@@ -67,6 +67,21 @@
     "en": "English",
     "fr": "Français"
   },
+  "theme": {
+    "label": "Color",
+    "orange": "Orange",
+    "red": "Red",
+    "pink": "Pink",
+    "purple": "Purple",
+    "blue": "Blue",
+    "teal": "Teal",
+    "green": "Green",
+    "yellow": "Yellow",
+    "custom": "Choose any color",
+    "hint": "Used for buttons, the selected tab and highlights. Saved on this phone.",
+    "customHint": "Your own color. Saved on this phone.",
+    "adjusted": "Your own color, made a little lighter so text stays readable on the dark background. Saved on this phone."
+  },
   "version": "Version {{version}}",
   "common": {
     "loading": "Loading…",

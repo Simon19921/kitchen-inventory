@@ -8,9 +8,11 @@ import { Root } from './Root'
 import { servicesFromEnv } from './services/config'
 import { captureInviteFromUrl } from './lib/pendingInvite'
 import { captureInstallPrompt } from './lib/install'
+import { applyAccent, savedAccent } from './lib/theme'
 
 // Service worker: precaches the app shell so the app opens offline and can be installed.
 registerSW({ immediate: true })
+applyAccent(savedAccent())
 captureInstallPrompt()
 captureInviteFromUrl()
 

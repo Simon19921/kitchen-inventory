@@ -113,3 +113,12 @@
 - Google sometimes answers "503 overloaded"; the app then tries the next model, so an answer can take a few seconds longer.
 - No blur or duplicate-photo detection on the phone (see `docs/DECISIONS.md`).
 - Expiry dates for scanned items come in M4.
+
+## Owner addition (during M3): accent color — 2026-12-17
+
+**Built:** Settings → Preferences → **Color**: 8 preset colors or any color from the phone's picker, applied at once to the whole app and remembered on the phone. Custom colors that would be hard to read on the dark background are lightened a little (the screen says so).
+
+**Verified here:** 6 new tests (every preset readable, text on buttons readable, dark custom color lightened, saved value restored and checked, French labels); in a Pixel-size browser on the local stack, purple and teal recolor Settings and Home, the choice survives a reload, and a navy pick is lightened to a readable blue.
+
+**Owner check**
+- [ ] On the phone: More → Color, pick a color; the buttons, tabs and icons change, and the color is still there after closing and reopening the app.

@@ -329,7 +329,7 @@ Small task built with M3 and shipped in the same merge, so the AI functions are 
 
 ### M4. Expiry and notifications
 
-Shelf-life table, estimated expiry dates, “maybe gone bad” flag, user override, a setting for how many days before expiry to notify, daily check at a fixed morning time in the user’s time zone, a notification permission prompt at a sensible moment, Web Push. Researched 2026-12-17: services and limits in `docs/SERVICES.md`, proposed design and three owner choices in `docs/DECISIONS.md` ("M4 research"). **Done when:** a test item near expiry triggers a notification on the Android phone with the app installed.
+Shelf-life table, estimated expiry dates, “maybe gone bad” flag, user override, a setting for how many days before expiry to notify, daily check at a fixed morning time in the user’s time zone, a notification permission prompt at a sensible moment, Web Push. Researched 2026-12-17: services and limits in `docs/SERVICES.md`, design and the owner's choices in `docs/DECISIONS.md` ("M4 research"); FoodKeeper source data in `data/foodkeeper/`. **Done when:** a test item near expiry triggers a notification on the Android phone with the app installed.
 
 ### M5. Recipes: suggestions, filters and chat
 

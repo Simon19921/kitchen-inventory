@@ -169,7 +169,7 @@ Recommendation: **C** for M5. It keeps the app free, keeps every source real (th
 - **Choose ingredients (M5):** tick a few inventory items, optionally a site and the meal type; **Search the web** opens a Google search in the browser built by the app (no AI, no limit, no cost); **Suggest with the AI** uses them as "must use".
 - **Recipes from a shared or pasted link moved from M5 to M7**, together with Save Recipe, favorites and "Did you like it?", so a shared recipe can always be kept; it also keeps M5, the largest milestone, from growing. Until M7, recipes found in the browser are cooked from the browser. Swapping M6 and M7 stays possible later if the owner wants saved recipes sooner.
 
-## 2026-12-17: M4 research, expiry dates and notifications (docs only; proposals for the owner)
+## 2026-12-17: M4 research, expiry dates and notifications (docs only; owner choices made the same day, see the end)
 
 Facts and links: `docs/SERVICES.md`, "Scheduled job, Web Push and shelf-life data". Nothing is built; M4 starts only after M3 is merged. Proposed design, fitting the plan as written:
 
@@ -183,3 +183,8 @@ Facts and links: `docs/SERVICES.md`, "Scheduled job, Web Push and shelf-life dat
 1. **Shelf-life data:** the USDA site blocks automated downloads. Proposed: the owner downloads the FoodKeeper English JSON once in a browser and sends the file (it is public data, not a secret); Claude builds the compact bilingual table from it. Without it, the table would rely on Health Canada's shorter chart plus category defaults.
 2. **Push keys:** proposed: a one-time GitHub Actions workflow creates the VAPID keys and saves the private key straight into the Supabase function secrets with the existing deploy token, so nobody ever sees it; the public key is printed and committed (it is public). Alternative: the owner creates them on a computer and adds the private key in the Supabase dashboard.
 3. **Defaults:** notifications at 8:00 in the morning, for food expiring within 2 days (both changeable in Settings, as the plan says).
+
+**Owner answers (2026-12-17):**
+1. **Shelf-life data:** the owner downloaded the FoodKeeper English JSON; it is in `data/foodkeeper/` with its source and checksum. Checked: the real USDA file, 661 foods in 14 categories. Its own version sheet says version 128, modified 2018-09-06, although data.gov lists a 2025-01-22 update. Some foods give a rule instead of days (milk: "Package use-by date"), so the table will need category defaults for those.
+2. **Push keys:** automated with a one-time GitHub Actions workflow (built in M4) that creates the VAPID keys, saves the private key directly as a Supabase function secret with the existing deploy token, and prints only the public key to commit.
+3. **Defaults:** 8:00 in the morning, food expiring within 2 days; both changeable in Settings.

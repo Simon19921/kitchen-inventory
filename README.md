@@ -177,6 +177,7 @@ supabase/
   tests/               Row-Level Security, live-sync and AI-function tests
   config.jsonc         Local stack and hosted Auth settings
 ai/                    AI eval: typed-update cases, golden photos, scoring
+data/foodkeeper/       USDA FoodKeeper shelf-life source data (for the M4 table)
 e2e/                   Browser checks run against the local stack (Playwright)
 docs/                  Spec, progress, decisions, service limits, UI mockup
 wrangler.jsonc         Cloudflare deploy config

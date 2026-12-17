@@ -26,19 +26,19 @@ Source: `apps/docs/content/guides/platform/billing-on-supabase.mdx`, `free-proje
 
 Expected household use is far below every quota. Pausing is the real risk: a daily expiry-push job that queries the database (M4) also serves as a keep-alive.
 
-## Cloudflare Pages (Free plan): hosting
+## Cloudflare Workers with static assets (Free plan): hosting
 
-Source: `src/content/docs/pages/platform/limits.mdx`.
+Source: `cloudflare-docs` → `workers/static-assets/billing-and-limitations.mdx`, `workers/ci-cd/builds/limits-and-pricing.mdx`.
+
+The owner's dashboard created a Workers Builds project (Cloudflare's current default), not classic Pages. See `docs/DECISIONS.md`.
 
 | Item | Free plan |
 | --- | --- |
-| Builds | 500 / month, 1 at a time, 20-minute timeout |
-| Files per site | 20,000 (max 25 MiB per file) |
-| Preview deployments | Yes, one URL per branch/commit; kept 30 days unless among the 100 most recent deployments |
-| Bandwidth / static requests | Not metered for static assets |
-| HTTPS | Automatic on `*.pages.dev` (needed for camera, service worker, install) |
+| Requests to static assets | Free and unlimited (we run no Worker script) |
+| Builds | 3,000 build minutes / month, 1 at a time, 20-minute timeout (one build takes about 1 minute) |
+| HTTPS | Automatic on `*.workers.dev` (needed for camera, service worker, install) |
 
-Note: Cloudflare's docs now also promote Workers Static Assets for new sites. Pages remains supported and has the simplest Git-connected setup with per-branch previews, so we use Pages. Revisit only if Pages is deprecated.
+For comparison, classic Pages Free: 500 builds / month, 20,000 files per site, preview URL per branch.
 
 ## Google Gemini API (free tier): AI (needed from M3)
 

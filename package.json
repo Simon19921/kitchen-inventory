@@ -14,6 +14,15 @@
     "preview": "npm run preview -w apps/web",
     "lint": "npm run lint -w apps/web",
     "typecheck": "npm run typecheck -w apps/web",
-    "test": "npm run test -w apps/web"
+    "test": "npm run test -w apps/web",
+    "test:rls": "vitest run --config supabase/tests/vitest.config.ts",
+    "db:start": "supabase start -x studio,imgproxy,storage-api,edge-runtime,logflare,vector,supavisor,postgres-meta",
+    "db:reset": "supabase db reset",
+    "db:seed": "node supabase/tests/seed.ts"
+  },
+  "devDependencies": {
+    "@supabase/supabase-js": "^2.120.1",
+    "supabase": "^3.6.0",
+    "vitest": "^5.1.2"
   }
 }

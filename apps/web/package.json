@@ -13,6 +13,7 @@
     "generate-pwa-assets": "pwa-assets-generator"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
     "i18next": "^27.2.13",
     "i18next-browser-languagedetector": "^8.3.1",
     "react": "^19.3.1",

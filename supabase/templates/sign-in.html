@@ -1,0 +1,21 @@
+<!doctype html>
+<html>
+  <body style="font-family: system-ui, sans-serif; background: #0f0f0f; color: #f5f5f5; padding: 24px">
+    <h2 style="color: #ff7a00">Kitchen Inventory</h2>
+
+    <p>Your sign-in code is:</p>
+    <p style="font-size: 32px; font-weight: bold; letter-spacing: 6px">{{ .Token }}</p>
+    <p>Type it in the app, or <a href="{{ .ConfirmationURL }}" style="color: #ff7a00">tap here to sign in</a>.</p>
+
+    <hr style="border: none; border-top: 1px solid #2a2a2a; margin: 24px 0" />
+
+    <p>Votre code de connexion est :</p>
+    <p style="font-size: 32px; font-weight: bold; letter-spacing: 6px">{{ .Token }}</p>
+    <p>Entrez-le dans l’application, ou <a href="{{ .ConfirmationURL }}" style="color: #ff7a00">touchez ici pour vous connecter</a>.</p>
+
+    <p style="color: #a3a3a3; font-size: 13px">
+      The code expires in 1 hour. If you did not ask for it, ignore this email.<br />
+      Le code expire dans 1 heure. Si vous ne l’avez pas demandé, ignorez ce courriel.
+    </p>
+  </body>
+</html>

@@ -13,3 +13,16 @@ Short records of choices not fixed by the Development Plan. Newest last.
 - **PWA: `vite-plugin-pwa`** (Workbox `generateSW`, auto-update). Precaches the app shell so the app opens offline. App icons are generated from `apps/web/public/favicon.svg` with `npm run generate-pwa-assets -w apps/web`.
 - **Theme tokens** live once in `apps/web/src/index.css` (`@theme`, Tailwind 4). Each token is both a Tailwind utility and a CSS variable.
 - **Language:** the browser language picks the default (any `fr-*` gives `fr-CA`), and the choice is remembered on the device. A temporary language switch is on the More tab, so French can be tested now. M2 moves it into Settings.
+
+## 2026-12-17 (M1)
+
+- **Sign-in email carries a 6-digit code and a magic link.** Same Supabase `signInWithOtp` call as the plan's magic link; the email template adds the code. Reason: an iPhone Home Screen app does not share storage with Safari, and some mail apps (Outlook, Gmail) open links in their own browser, so a link alone can sign people in to the wrong place. Typing the code always signs in inside the installed app. Template: `supabase/templates/sign-in.html` (English and French).
+- **Implicit auth flow (supabase-js default), not PKCE**, so the link still works when it opens in a different browser from the one that asked for it.
+- **One household per user** in the MVP (unique `household_members.user_id`). Multi-household is M10.
+- **Access-granting rows are created only by `SECURITY DEFINER` functions** (`create_household`, `create_invite`, `join_household`), never by direct insert. Tables get explicit, column-level grants; `anon` gets nothing.
+- **Invite codes:** 8 characters from an alphabet without look-alikes (no 0/O, 1/I/L), single use, valid 72 hours, one live code per household. Unknown, used and expired codes all return the same `invalid_invite` error.
+- **`profiles` table** holds the Spec's User fields (display name, language, time zone, days before expiry). Email stays in `auth.users`.
+- **Hosted database changes are applied by GitHub Actions** (`deploy-supabase.yml`: `supabase db push` + `supabase config push`). Secrets live in GitHub Actions secrets. The agent's environment cannot reach supabase.co and never holds them.
+- **Production Supabase URL and publishable key are committed** in `apps/web/.env.production`. They are public by design (shipped to every browser anyway); Row-Level Security protects the data.
+- **Backend behind interfaces:** `apps/web/src/services/types.ts` (`AuthService`, `HouseholdService`, `ProfileService`), Supabase implementation in `services/supabase.ts`, in-memory fake for UI tests.
+- **Supabase CLI 3** is a root dev dependency; its config is `supabase/config.jsonc`.

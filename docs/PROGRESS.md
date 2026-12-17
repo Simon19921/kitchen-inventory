@@ -27,3 +27,23 @@
 - Sync status shows "Not synchronized yet" because sign-in and sync start in M1/M2.
 - Gemini free-tier numbers confirmed from the owner's AI Studio project (see `docs/SERVICES.md`): Flash 20/day, Flash-Lite 500/day, Gemma 4 14,400/day. Model fallback plan to settle in M3.
 - Supabase account created by the owner (project to be created in M1).
+
+## M1. Auth and household — 2026-12-17
+
+**Built**
+- Database (`supabase/migrations/…_households_and_members.sql`): `profiles`, `households`, `household_members`, `invite_codes`; Row-Level Security on every table; `create_household`, `create_invite`, `join_household` functions; a profile is created for every new account.
+- Sign-in by email: 6-digit code or link (one email, English and French).
+- First run: your name, then create a household or join one with an invite code.
+- More tab: household name and members, create/share/replace an invite code, signed-in email, sign out.
+- Every Supabase call goes through `services/` interfaces; UI tests use an in-memory fake.
+- CI runs the RLS tests against a local Supabase on every push; `deploy-supabase.yml` applies migrations and Auth settings to the hosted project.
+
+**Verified here**
+- `npm run test:rls`: 25 tests against a local Supabase. Two accounts see the same household and both members; a third account sees nothing, cannot edit, cannot add itself, cannot reuse, guess or use expired codes; signed-out visitors get nothing. Deliberately breaking one policy made 6 tests fail, so the tests do catch leaks.
+- `npm test`: 13 UI tests (sign-in, setup, join errors, invite, sign out, load error, French).
+- Browser run (Pixel 7 size) against the local stack: two people signed in with emailed codes, one created a household, the other joined with the code, both saw 2 members; a third was refused; the email link also signs in.
+
+**Owner check**
+- [ ] Hosted Supabase project created and connected (see the M1 setup steps).
+- [ ] Sign in on the phone with the emailed code; create the household.
+- [ ] Second person signs in and joins with the invite code; both see 2 members.

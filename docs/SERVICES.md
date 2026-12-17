@@ -24,6 +24,8 @@ Source: `apps/docs/content/guides/platform/billing-on-supabase.mdx`, `free-proje
 | Backups | **None on Free.** Supabase recommends regular `supabase db dump` exports. Confirms the Spec's Export data button is needed. |
 | Pausing | Paused after ~7 days of low database activity. Warning email ~1 week before. Restorable from the dashboard for up to 1 year. "A few user requests to the database each day" is enough to avoid it. |
 
+**Auth email (checked 2026-12-17, `auth/auth-smtp.mdx` and `packages/shared-data/config.ts`):** without a custom SMTP server, Supabase sends sign-in emails **only to members of the project's organization team**, and at most **2 emails per hour** for the whole project (same on every plan). Custom SMTP (any provider, works on Free) removes the team-only rule; the limit then defaults to 30/hour. Sessions last until sign-out (refresh tokens don't expire by default), so a household only needs a few emails a month.
+
 Expected household use is far below every quota. Pausing is the real risk: a daily expiry-push job that queries the database (M4) also serves as a keep-alive.
 
 ## Cloudflare Workers with static assets (Free plan): hosting

@@ -13,10 +13,22 @@
   "home": {
     "welcome": "Bienvenue!",
     "tiles": {
-      "inventory": { "title": "Inventaire", "subtitle": "Voir et gérer vos aliments" },
-      "recipes": { "title": "Recettes", "subtitle": "Trouver des idées de repas" },
-      "list": { "title": "Liste d’épicerie", "subtitle": "Ce qu’il vous faut" },
-      "prices": { "title": "Comparer les prix", "subtitle": "Trouver le meilleur prix" }
+      "inventory": {
+        "title": "Inventaire",
+        "subtitle": "Voir et gérer vos aliments"
+      },
+      "recipes": {
+        "title": "Recettes",
+        "subtitle": "Trouver des idées de repas"
+      },
+      "list": {
+        "title": "Liste d’épicerie",
+        "subtitle": "Ce qu’il vous faut"
+      },
+      "prices": {
+        "title": "Comparer les prix",
+        "subtitle": "Trouver le meilleur prix"
+      }
     },
     "expiringSoon": "Expire bientôt",
     "viewAll": "Tout voir",
@@ -26,7 +38,7 @@
     "notSynced": "Pas encore synchronisé",
     "offline": "Hors ligne",
     "offlineHint": "Affichage des dernières données enregistrées",
-    "onlineHint": "La connexion et la synchronisation arrivent à la prochaine mise à jour",
+    "onlineHint": "La synchronisation en direct arrive à la prochaine mise à jour",
     "refresh": "Actualiser"
   },
   "pages": {
@@ -49,5 +61,76 @@
     "en": "English",
     "fr": "Français"
   },
-  "version": "Version {{version}}"
+  "version": "Version {{version}}",
+  "common": {
+    "loading": "Chargement…",
+    "retry": "Réessayer"
+  },
+  "config": {
+    "missingTitle": "Application non configurée",
+    "missingBody": "Cette version a été construite sans ses paramètres de serveur. Réessayez plus tard."
+  },
+  "signIn": {
+    "title": "Connexion",
+    "intro": "Entrez votre courriel. Nous vous enverrons un code à 6 chiffres. Aucun mot de passe requis.",
+    "emailLabel": "Courriel",
+    "sendCode": "M’envoyer un code",
+    "checkEmailTitle": "Vérifiez vos courriels",
+    "checkEmailBody": "Nous avons envoyé un code à 6 chiffres à {{email}}. Entrez-le ci-dessous, ou touchez le lien dans le courriel.",
+    "codeLabel": "Code à 6 chiffres",
+    "verify": "Se connecter",
+    "changeEmail": "Utiliser un autre courriel",
+    "resend": "Envoyer un nouveau code",
+    "resendIn": "Nouveau code dans {{seconds}} s"
+  },
+  "setup": {
+    "title": "Configurez votre foyer",
+    "intro": "Les membres d’un foyer partagent le même inventaire et la même liste d’épicerie.",
+    "yourName": "Votre nom",
+    "yourNameHint": "Affiché aux autres membres de votre foyer.",
+    "createTitle": "Créer un foyer",
+    "householdName": "Nom du foyer",
+    "defaultHouseholdName": "Chez nous",
+    "create": "Créer le foyer",
+    "or": "ou",
+    "joinTitle": "Rejoindre un foyer",
+    "inviteCode": "Code d’invitation",
+    "inviteCodeHint": "Demandez à un membre le code de 8 caractères dans Plus → Inviter.",
+    "join": "Rejoindre le foyer"
+  },
+  "household": {
+    "members": "Membres",
+    "memberCount_one": "{{count}} membre",
+    "memberCount_many": "{{count}} membres",
+    "memberCount_other": "{{count}} membres",
+    "you": "vous",
+    "owner": "Propriétaire",
+    "inviteTitle": "Inviter quelqu’un",
+    "inviteIntro": "Créez un code et envoyez-le à la personne avec qui vous habitez. Elle se connecte à l’application et l’entre.",
+    "inviteHelp": "Envoyez ce code à la personne à ajouter. Il ne fonctionne qu’une fois.",
+    "inviteCodeIs": "Code d’invitation : {{code}}",
+    "inviteExpires": "Expire le {{date}}",
+    "createCode": "Créer un code d’invitation",
+    "newCode": "Remplacer par un nouveau code",
+    "share": "Partager le code",
+    "copied": "Copié!",
+    "shareText": "Rejoins notre foyer dans Inventaire cuisine : ouvre {{url}}, connecte-toi, puis entre le code {{code}}.",
+    "loadErrorTitle": "Impossible de charger votre foyer"
+  },
+  "account": {
+    "title": "Compte",
+    "signedInAs": "Connecté en tant que {{email}}",
+    "signOut": "Se déconnecter"
+  },
+  "errors": {
+    "network": "Aucune connexion. Vérifiez votre accès Internet et réessayez.",
+    "rate_limited": "Trop de tentatives. Attendez quelques minutes et réessayez.",
+    "email_not_allowed": "Cette adresse ne peut pas encore recevoir les courriels de connexion. Demandez au propriétaire de l’application de l’autoriser.",
+    "invalid_email": "Entrez une adresse courriel valide.",
+    "invalid_code": "Ce code est erroné ou expiré. Vérifiez le dernier courriel, ou demandez un nouveau code.",
+    "already_in_household": "Vous faites déjà partie d’un foyer.",
+    "invalid_invite": "Ce code d’invitation n’est pas valide. Il est peut-être mal tapé, déjà utilisé ou expiré. Demandez-en un nouveau.",
+    "not_in_household": "Vous ne faites pas encore partie d’un foyer.",
+    "unknown": "Une erreur s’est produite. Veuillez réessayer."
+  }
 }

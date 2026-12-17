@@ -10,3 +10,7 @@ coverage/
 .wrangler/
 playwright-report/
 test-results/
+supabase/.temp/
+supabase/.branches/
+supabase/functions/.env
+!apps/web/.env.production

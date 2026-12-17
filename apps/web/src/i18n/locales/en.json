@@ -13,10 +13,22 @@
   "home": {
     "welcome": "Welcome!",
     "tiles": {
-      "inventory": { "title": "Inventory", "subtitle": "View and manage your food" },
-      "recipes": { "title": "Recipes", "subtitle": "Get meal ideas" },
-      "list": { "title": "Shopping List", "subtitle": "What you need" },
-      "prices": { "title": "Price Check", "subtitle": "Compare prices" }
+      "inventory": {
+        "title": "Inventory",
+        "subtitle": "View and manage your food"
+      },
+      "recipes": {
+        "title": "Recipes",
+        "subtitle": "Get meal ideas"
+      },
+      "list": {
+        "title": "Shopping List",
+        "subtitle": "What you need"
+      },
+      "prices": {
+        "title": "Price Check",
+        "subtitle": "Compare prices"
+      }
     },
     "expiringSoon": "Expiring Soon",
     "viewAll": "View all",
@@ -26,7 +38,7 @@
     "notSynced": "Not synchronized yet",
     "offline": "Offline",
     "offlineHint": "Showing the last saved data",
-    "onlineHint": "Sign-in and sync arrive in the next update",
+    "onlineHint": "Live sync arrives in the next update",
     "refresh": "Refresh"
   },
   "pages": {
@@ -49,5 +61,75 @@
     "en": "English",
     "fr": "Français"
   },
-  "version": "Version {{version}}"
+  "version": "Version {{version}}",
+  "common": {
+    "loading": "Loading…",
+    "retry": "Try again"
+  },
+  "config": {
+    "missingTitle": "App not configured",
+    "missingBody": "This version was built without its server settings. Please try again later."
+  },
+  "signIn": {
+    "title": "Sign in",
+    "intro": "Enter your email. We will send you a 6-digit code. No password needed.",
+    "emailLabel": "Email",
+    "sendCode": "Send me a code",
+    "checkEmailTitle": "Check your email",
+    "checkEmailBody": "We sent a 6-digit code to {{email}}. Type it below, or tap the link in the email.",
+    "codeLabel": "6-digit code",
+    "verify": "Sign in",
+    "changeEmail": "Use another email",
+    "resend": "Send a new code",
+    "resendIn": "New code in {{seconds}} s"
+  },
+  "setup": {
+    "title": "Set up your household",
+    "intro": "Everyone in a household shares the same inventory and shopping list.",
+    "yourName": "Your name",
+    "yourNameHint": "Shown to the other members of your household.",
+    "createTitle": "Create a household",
+    "householdName": "Household name",
+    "defaultHouseholdName": "Our home",
+    "create": "Create household",
+    "or": "or",
+    "joinTitle": "Join a household",
+    "inviteCode": "Invite code",
+    "inviteCodeHint": "Ask a member for the 8-character code from More → Invite.",
+    "join": "Join household"
+  },
+  "household": {
+    "members": "Members",
+    "memberCount_one": "{{count}} member",
+    "memberCount_other": "{{count}} members",
+    "you": "you",
+    "owner": "Owner",
+    "inviteTitle": "Invite someone",
+    "inviteIntro": "Create a code and send it to the person you live with. They sign in to the app and enter it.",
+    "inviteHelp": "Send this code to the person you want to add. It works once.",
+    "inviteCodeIs": "Invite code: {{code}}",
+    "inviteExpires": "Expires {{date}}",
+    "createCode": "Create an invite code",
+    "newCode": "Replace with a new code",
+    "share": "Share the code",
+    "copied": "Copied!",
+    "shareText": "Join our household in Kitchen Inventory: open {{url}}, sign in, then enter the code {{code}}.",
+    "loadErrorTitle": "Could not load your household"
+  },
+  "account": {
+    "title": "Account",
+    "signedInAs": "Signed in as {{email}}",
+    "signOut": "Sign out"
+  },
+  "errors": {
+    "network": "No connection. Check your internet and try again.",
+    "rate_limited": "Too many attempts. Wait a few minutes and try again.",
+    "email_not_allowed": "This email address can’t receive sign-in emails yet. Ask the app owner to allow it.",
+    "invalid_email": "Enter a valid email address.",
+    "invalid_code": "That code is wrong or has expired. Check the latest email, or send a new code.",
+    "already_in_household": "You are already in a household.",
+    "invalid_invite": "This invite code is not valid. It may be mistyped, already used or expired. Ask for a new one.",
+    "not_in_household": "You are not in a household yet.",
+    "unknown": "Something went wrong. Please try again."
+  }
 }

@@ -1,0 +1,43 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { useServices } from '../services/ServicesContext'
+import type { Session } from '../services/types'
+
+type SessionState = { status: 'loading' } | { status: 'signedOut' } | { status: 'signedIn'; session: Session }
+
+const SessionContext = createContext<SessionState>({ status: 'loading' })
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const { auth } = useServices()
+  const [state, setState] = useState<SessionState>({ status: 'loading' })
+
+  useEffect(() => {
+    let active = true
+    const apply = (s: Session | null) => {
+      if (!active) return
+      setState((prev) => {
+        // Token refreshes re-send the same user: keep the same object to avoid re-renders.
+        if (s && prev.status === 'signedIn' && prev.session.userId === s.userId) return prev
+        return s ? { status: 'signedIn', session: s } : { status: 'signedOut' }
+      })
+    }
+    void auth.getSession().then(apply)
+    const unsubscribe = auth.onSessionChange(apply)
+    return () => {
+      active = false
+      unsubscribe()
+    }
+  }, [auth])
+
+  return <SessionContext.Provider value={state}>{children}</SessionContext.Provider>
+}
+
+export function useSession() {
+  return useContext(SessionContext)
+}
+
+/** The signed-in session. Only use below the sign-in gate. */
+export function useSignedInSession(): Session {
+  const s = useContext(SessionContext)
+  if (s.status !== 'signedIn') throw new Error('useSignedInSession used while signed out')
+  return s.session
+}

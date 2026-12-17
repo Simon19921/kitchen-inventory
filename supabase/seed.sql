@@ -1,0 +1,2 @@
+-- Test users are created through the Auth admin API, not SQL:
+-- see supabase/tests/seed.ts (`npm run db:seed`).

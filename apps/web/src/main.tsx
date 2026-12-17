@@ -4,7 +4,8 @@ import { BrowserRouter } from 'react-router-dom'
 import { registerSW } from 'virtual:pwa-register'
 import './i18n'
 import './index.css'
-import { App } from './App'
+import { Root } from './Root'
+import { servicesFromEnv } from './services/config'
 
 // Service worker: precaches the app shell so the app opens offline and can be installed.
 registerSW({ immediate: true })
@@ -12,7 +13,7 @@ registerSW({ immediate: true })
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <App />
+      <Root services={servicesFromEnv()} />
     </BrowserRouter>
   </StrictMode>,
 )

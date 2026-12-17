@@ -1,18 +1,24 @@
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
-import { EmptyState } from '../components/EmptyState'
-import { MoreIcon } from '../components/icons'
+import { HouseholdCard } from '../components/HouseholdCard'
+import { Button, Card } from '../components/ui'
+import { useServices } from '../services/ServicesContext'
+import { useSignedInSession } from '../state/session'
 import { SUPPORTED_LANGUAGES, type Language } from '../i18n'
 
 const LABEL: Record<Language, 'language.en' | 'language.fr'> = { en: 'language.en', 'fr-CA': 'language.fr' }
 
 export function MorePage() {
   const { t, i18n } = useTranslation()
+  const { auth } = useServices()
+  const session = useSignedInSession()
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title={t('pages.more')} />
 
-      <section className="rounded-card bg-card p-4">
+      <HouseholdCard />
+
+      <Card>
         <h2 className="mb-3 font-semibold" id="lang-label">
           {t('language.label')}
         </h2>
@@ -36,9 +42,15 @@ export function MorePage() {
             )
           })}
         </div>
-      </section>
+      </Card>
 
-      <EmptyState icon={<MoreIcon width={32} height={32} />}>{t('empty.more')}</EmptyState>
+      <Card className="flex flex-col gap-3">
+        <h2 className="font-semibold">{t('account.title')}</h2>
+        <p className="break-all text-muted">{t('account.signedInAs', { email: session.email })}</p>
+        <Button variant="secondary" onClick={() => void auth.signOut()}>
+          {t('account.signOut')}
+        </Button>
+      </Card>
 
       <p className="text-center text-sm text-muted">{t('version', { version: __APP_VERSION__ })}</p>
     </div>

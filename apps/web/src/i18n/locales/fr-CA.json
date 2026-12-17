@@ -32,7 +32,8 @@
     },
     "expiringSoon": "Expire bientôt",
     "viewAll": "Tout voir",
-    "nothingExpiring": "Rien n’expire bientôt."
+    "nothingExpiring": "Rien n’expire bientôt.",
+    "whoAmILabel": "Connecté·e en tant que {{name}}, foyer {{household}}. Ouvrir le foyer et le compte"
   },
   "sync": {
     "notSynced": "Pas encore synchronisé",

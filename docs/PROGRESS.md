@@ -46,7 +46,8 @@
 **Added before the phone test (owner request)**
 - Invite link (`/join/CODE`) and "Share the app" link (`/join`), both via the phone's share menu, with step-by-step messages in the sender's language.
 - Invite banner and code prefill after sign-in; install guide on the sign-in screen and Home (Android and iPhone steps).
-- 18 UI tests; browser run (local stack): an invite link opened on an iPhone-sized French browser, sign-in, code prefilled, joined, both members listed, saved code cleared.
+- Home shows who is signed in and their household (name, member count); tapping it opens More.
+- 19 UI tests; browser run (local stack): an invite link opened on an iPhone-sized French browser, sign-in, code prefilled, joined, both members listed, saved code cleared.
 
 **Owner check**
 - [x] Hosted Supabase project created (`ihwebxsskudvqfnteylm`, Canada Central); migrations and Auth settings applied by the Deploy Supabase workflow.

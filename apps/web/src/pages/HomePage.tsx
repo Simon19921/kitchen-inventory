@@ -4,6 +4,7 @@ import type { ComponentType, SVGProps } from 'react'
 import { BellIcon, CartIcon, ChefHatIcon, ChevronRightIcon, FridgeIcon, PotIcon, TagIcon } from '../components/icons'
 import { SyncStatus } from '../components/SyncStatus'
 import { InstallGuide } from '../components/InstallGuide'
+import { WhoAmI } from '../components/WhoAmI'
 
 type Tile = { to: string; key: 'inventory' | 'recipes' | 'list' | 'prices'; Icon: ComponentType<SVGProps<SVGSVGElement>> }
 
@@ -22,6 +23,8 @@ export function HomePage() {
         <ChefHatIcon width={56} height={56} className="shrink-0 text-accent" />
         <p className="text-2xl font-bold leading-tight">{t('app.name')}</p>
       </header>
+
+      <WhoAmI />
 
       <div className="text-center">
         <h1 className="text-2xl font-bold">{t('home.welcome')}</h1>

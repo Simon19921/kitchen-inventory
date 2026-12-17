@@ -78,9 +78,9 @@
     "green": "Vert",
     "yellow": "Jaune",
     "custom": "Choisir une autre couleur",
-    "hint": "Utilisée pour les boutons, l’onglet choisi et les éléments en évidence. Enregistrée sur ce téléphone.",
-    "customHint": "Votre propre couleur. Enregistrée sur ce téléphone.",
-    "adjusted": "Votre propre couleur, un peu éclaircie pour que le texte reste lisible sur le fond sombre. Enregistrée sur ce téléphone."
+    "hint": "Utilisée pour les boutons, l’onglet choisi, les éléments en évidence et l’icône de l’app. Enregistrée sur ce téléphone. Sur Android, l’app peut demander de mettre son icône à jour la prochaine fois qu’elle s’ouvre (Chrome vérifie environ une fois par jour).",
+    "customHint": "Votre propre couleur. Enregistrée sur ce téléphone. L’icône de l’app utilise la couleur la plus proche ci-dessus.",
+    "adjusted": "Votre propre couleur, un peu éclaircie pour que le texte reste lisible sur le fond sombre. Enregistrée sur ce téléphone. L’icône de l’app utilise la couleur la plus proche ci-dessus."
   },
   "version": "Version {{version}}",
   "common": {

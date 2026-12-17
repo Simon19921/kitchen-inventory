@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "generate-pwa-assets": "pwa-assets-generator"
+    "generate-pwa-assets": "pwa-assets-generator",
+    "generate-color-icons": "node scripts/color-icons.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.1",

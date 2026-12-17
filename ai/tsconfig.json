@@ -1,0 +1,6 @@
+{
+  // Type-checks the AI eval (run with Node, which strips the types).
+  "extends": "../supabase/functions/tsconfig.json",
+  "compilerOptions": { "types": ["node"] },
+  "include": ["*.ts", "../supabase/functions/_shared/ai/*.ts"]
+}

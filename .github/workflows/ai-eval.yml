@@ -1,0 +1,69 @@
+# AI eval (M3 "Done when"): scores the typed sentences (ai/text-cases.json) and the golden
+# photos (ai/golden/) on the real Gemini models, and lists the model IDs the key can use.
+# The report is on the run's Summary page and kept as the "ai-eval-report" artifact.
+# Needs the GEMINI_API_KEY repository secret; without it the run is skipped.
+# Free tier: one full run uses about 14 requests per text model and one per photo case per
+# vision model (docs/SERVICES.md). Full Flash models are not used for text unless named.
+name: AI eval
+
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: What to test
+        type: choice
+        options: [both, text, photos]
+        default: both
+      text_models:
+        description: Text models, comma-separated (empty = Flash-Lite and Gemma defaults)
+        required: false
+      vision_models:
+        description: Photo models, comma-separated (empty = defaults)
+        required: false
+  push:
+    paths:
+      - ai/**
+      - supabase/functions/_shared/ai/prompts.ts
+      - supabase/functions/_shared/ai/gemini.ts
+      - supabase/functions/_shared/ai/normalize.ts
+      - .github/workflows/ai-eval.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-eval
+  cancel-in-progress: false
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - if: env.GEMINI_API_KEY == ''
+        run: echo "No GEMINI_API_KEY secret yet: skipped." >> "$GITHUB_STEP_SUMMARY"
+      - if: env.GEMINI_API_KEY != ''
+        uses: actions/checkout@v4
+      - if: env.GEMINI_API_KEY != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: env.GEMINI_API_KEY != ''
+        run: npm ci
+      - if: env.GEMINI_API_KEY != ''
+        env:
+          ONLY: ${{ inputs.only || 'both' }}
+          TEXT_MODELS: ${{ inputs.text_models }}
+          VISION_MODELS: ${{ inputs.vision_models }}
+        run: |
+          node ai/eval.ts --only "$ONLY" --text-models "$TEXT_MODELS" --vision-models "$VISION_MODELS" --out ai-eval-report.md
+          cat ai-eval-report.md >> "$GITHUB_STEP_SUMMARY"
+      - if: always() && env.GEMINI_API_KEY != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-eval-report
+          path: ai-eval-report.md
+          if-no-files-found: ignore

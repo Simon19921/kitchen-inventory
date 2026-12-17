@@ -1,0 +1,167 @@
+// AI eval (M3 "Done when"): runs the typed sentences and the golden photos through each
+// Gemini model, using the same prompts and clean-up as the Edge Functions, and writes a
+// Markdown report. Run by the "AI eval" GitHub workflow with the GEMINI_API_KEY secret.
+//
+//   GEMINI_API_KEY=… node ai/eval.ts [--only text|photos] [--text-models a,b] [--vision-models a,b]
+//
+// Photos are read from ai/golden/ and sent to the API only; nothing is stored or logged.
+import { readFileSync, writeFileSync } from 'node:fs'
+import { parseArgs } from 'node:util'
+import { AIError, type InventoryContextItem } from '../supabase/functions/_shared/ai/provider.ts'
+import { DEFAULT_TEXT_MODELS, DEFAULT_VISION_MODELS, GeminiProvider, modelList } from '../supabase/functions/_shared/ai/gemini.ts'
+import { normalizeChanges, normalizeDetected } from '../supabase/functions/_shared/ai/normalize.ts'
+import { MAX_PHOTOS_PER_REQUEST } from '../supabase/functions/_shared/ai/schemas.ts'
+import { scorePhotos, scoreText, type PhotoCase, type TextCase } from './score.ts'
+
+const TEXT_TARGET = 0.9
+const PHOTO_TARGET = 0.8
+const dir = new URL('.', import.meta.url)
+
+const { values: args } = parseArgs({
+  options: {
+    only: { type: 'string' },
+    'text-models': { type: 'string' },
+    'vision-models': { type: 'string' },
+    out: { type: 'string', default: 'ai-eval-report.md' },
+  },
+})
+
+const apiKey = process.env.GEMINI_API_KEY
+if (!apiKey) {
+  console.error('GEMINI_API_KEY is not set.')
+  process.exit(1)
+}
+
+const lines: string[] = []
+const say = (l = '') => {
+  lines.push(l)
+  console.log(l)
+}
+
+/** Free-tier requests per minute (docs/SERVICES.md), as a pause between calls to one model. */
+function pauseMs(model: string): number {
+  if (model.startsWith('gemma')) return 2_500
+  if (model.includes('flash-lite')) return 4_500
+  return 13_000
+}
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+async function listModels(): Promise<string[]> {
+  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000', {
+    headers: { 'x-goog-api-key': apiKey! },
+  })
+  if (!res.ok) throw new Error(`models.list failed: HTTP ${res.status}`)
+  const body = (await res.json()) as { models?: { name: string; supportedGenerationMethods?: string[] }[] }
+  return (body.models ?? [])
+    .filter((m) => m.supportedGenerationMethods?.includes('generateContent'))
+    .map((m) => m.name.replace(/^models\//, ''))
+}
+
+const errorText = (e: unknown) => (e instanceof AIError ? `${e.code} (${e.message})` : String(e))
+const pct = (x: number) => `${Math.round(x * 100)}%`
+
+async function evalText(model: string, inventory: InventoryContextItem[], cases: TextCase[]) {
+  const provider = new GeminiProvider({ apiKey: apiKey!, visionModels: [model], textModels: [model] })
+  let passed = 0
+  const rows: string[] = []
+  for (const c of cases) {
+    try {
+      const raw = await provider.parseInventoryText(c.text, { language: c.language, inventory })
+      const result = scoreText(c.expect, normalizeChanges(raw.value, inventory, c.language))
+      if (result.pass) passed++
+      rows.push(`| ${c.id} | ${result.pass ? '✓' : '✗'} | ${result.problems.join('; ').replace(/\|/g, '/')} |`)
+    } catch (e) {
+      rows.push(`| ${c.id} | error | ${errorText(e)} |`)
+    }
+    await sleep(pauseMs(model))
+  }
+  const score = passed / cases.length
+  say(`### Typed updates: ${model} — ${passed}/${cases.length} (${pct(score)}) ${score >= TEXT_TARGET ? '✅' : '❌'}`)
+  say()
+  say('| Case | Result | Problems |')
+  say('|---|---|---|')
+  rows.forEach((r) => say(r))
+  say()
+  return score
+}
+
+async function evalPhotos(model: string, cases: PhotoCase[]) {
+  const provider = new GeminiProvider({ apiKey: apiKey!, visionModels: [model], textModels: [model] })
+  const total = { correct: 0, flagged: 0, wrong: 0, missed: 0 }
+  const rows: string[] = []
+  for (const c of cases) {
+    const photos = c.photos.map((p) => ({
+      base64Jpeg: readFileSync(new URL(`golden/${p.file}`, dir)).toString('base64'),
+      location: p.location,
+    }))
+    const started = Date.now()
+    try {
+      const raw = await provider.detectItems(photos, { language: 'en', inventory: [] })
+      const s = scorePhotos(c.items, normalizeDetected(raw.value, [], 'en', photos.length))
+      total.correct += s.correct
+      total.flagged += s.flagged
+      total.wrong += s.wrong
+      total.missed += s.missed
+      rows.push(`| ${c.id} | ${pct(s.score)} | ${((Date.now() - started) / 1000).toFixed(1)} s | ${s.details.join('<br>').replace(/\|/g, '/')} |`)
+    } catch (e) {
+      total.missed += c.items.length
+      rows.push(`| ${c.id} | error | | ${errorText(e)} |`)
+    }
+    await sleep(pauseMs(model))
+  }
+  const counted = total.correct + total.flagged + total.wrong + total.missed
+  const score = counted === 0 ? 0 : (total.correct + total.flagged) / counted
+  say(`### Photos: ${model} — ${pct(score)} correct or flagged ${score >= PHOTO_TARGET ? '✅' : '❌'}`)
+  say()
+  say(`${total.correct} correct, ${total.flagged} flagged with a question, ${total.wrong} wrong, ${total.missed} missed.`)
+  say()
+  say('| Case | Score | Time | Items |')
+  say('|---|---|---|---|')
+  rows.forEach((r) => say(r))
+  say()
+  return score
+}
+
+const available = await listModels()
+say('# AI eval')
+say()
+say('## Models this key can use')
+say()
+say(available.filter((m) => /gemini|gemma/.test(m)).map((m) => `\`${m}\``).join(', ') || '(none)')
+say()
+const missing = [...new Set([...DEFAULT_VISION_MODELS, ...DEFAULT_TEXT_MODELS])].filter((m) => !available.includes(m))
+if (missing.length) say(`Default models **not available**: ${missing.map((m) => `\`${m}\``).join(', ')}. Update the defaults in \`supabase/functions/_shared/ai/gemini.ts\`.`)
+else say('All default models are available.')
+say()
+
+const pick = (value: string | undefined, fallback: string[]) =>
+  modelList(value, fallback).filter((m) => available.includes(m) || (console.warn(`skipping ${m}: not available`), false))
+
+const summary: string[] = []
+if (args.only !== 'photos') {
+  const { inventory, cases } = JSON.parse(readFileSync(new URL('text-cases.json', dir), 'utf8')) as { inventory: InventoryContextItem[]; cases: TextCase[] }
+  say(`## Typed updates (${cases.length} sentences, target ${pct(TEXT_TARGET)})`)
+  say()
+  // Full Flash models allow only 20 requests a day: by default they are kept for photos.
+  const cheap = DEFAULT_TEXT_MODELS.filter((m) => m.includes('flash-lite') || m.startsWith('gemma'))
+  for (const model of pick(args['text-models'], cheap)) {
+    summary.push(`| typed | ${model} | ${pct(await evalText(model, inventory, cases))} |`)
+  }
+}
+if (args.only !== 'text') {
+  const cases = JSON.parse(readFileSync(new URL('golden/cases.json', dir), 'utf8')) as PhotoCase[]
+  const tooMany = cases.find((c) => c.photos.length > MAX_PHOTOS_PER_REQUEST)
+  if (tooMany) throw new Error(`${tooMany.id}: at most ${MAX_PHOTOS_PER_REQUEST} photos per case`)
+  say(`## Photos (${cases.length} cases, target ${pct(PHOTO_TARGET)})`)
+  say()
+  if (cases.length === 0) say('No golden photos yet: add them to `ai/golden/` (see `ai/README.md`).')
+  else for (const model of pick(args['vision-models'], DEFAULT_VISION_MODELS)) summary.push(`| photos | ${model} | ${pct(await evalPhotos(model, cases))} |`)
+  say()
+}
+say('## Summary')
+say()
+say('| Test | Model | Score |')
+say('|---|---|---|')
+summary.forEach((r) => say(r))
+
+writeFileSync(args.out!, lines.join('\n') + '\n')

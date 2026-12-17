@@ -68,6 +68,8 @@ jobs:
       - run: node e2e/ai.mjs e2e-shots
         env:
           APP_URL: http://localhost:4173
+          # The hosted app's security headers, applied to every page; any violation fails.
+          HEADERS_FILE: apps/web/dist/_headers
       - if: failure()
         uses: actions/upload-artifact@v7
         with:

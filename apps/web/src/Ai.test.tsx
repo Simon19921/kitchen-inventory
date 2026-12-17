@@ -152,6 +152,31 @@ describe('scan: photo, analysis, review', () => {
     ])
   })
 
+  it('"Not food" leaves the item out and unblocks Confirm; "Something else" takes a typed name', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    const ask = (name: string, question: string) =>
+      proposedItem({ name, canonicalName: 'leftovers', confidence: 0.4, question, choices: ['Soup', 'Chili'] })
+    fake.state.aiItems = [[ask('Box', 'What is in the box?'), ask('Jar', 'What is in the jar?')]]
+    renderApp(fake.services, '/scan')
+    fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
+    expect(await screen.findByText('Answer 2 questions first.')).toBeInTheDocument()
+
+    const box = screen.getByRole('group', { name: 'What is in the box?' })
+    fireEvent.click(within(box).getByRole('button', { name: 'Not food, skip it' }))
+    expect(screen.getByRole('checkbox', { name: 'Box' })).not.toBeChecked()
+
+    const jar = screen.getByRole('group', { name: 'What is in the jar?' })
+    fireEvent.click(within(jar).getByRole('button', { name: 'Something else' }))
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Pesto' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Pesto', expanded: true }))
+    expect(screen.queryByText(/Answer \d questions? first/)).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
+    await waitFor(() => expect(fake.state.items.map((i) => i.name)).toEqual(['Pesto']))
+    expect(fake.state.items[0].canonicalName).toBe('pesto')
+  })
+
   it('an item can be edited or left out before saving', async () => {
     const fake = createFakeServices({ signedIn: true, household: true })
     fake.state.aiItems = [[proposedItem({ name: 'Yogourt', canonicalName: 'yogurt' }), proposedItem({ name: 'Plate', canonicalName: 'plate' })]]

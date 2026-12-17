@@ -1,9 +1,10 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA, type ManifestOptions } from 'vite-plugin-pwa'
 import pkg from './package.json' with { type: 'json' }
+import { headersFile } from './src/lib/securityHeaders.ts'
 
 // Theme colours here must match the tokens in src/index.css.
 const BG = '#0F0F0F'
@@ -28,11 +29,23 @@ const manifest: Partial<ManifestOptions> = {
   ],
 }
 
-export default defineConfig({
+/** Writes dist/_headers (Cloudflare) with the security headers for this build's Supabase project. */
+function securityHeaders(supabaseUrl: string | undefined): Plugin {
+  return {
+    name: 'security-headers',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: '_headers', source: headersFile(supabaseUrl) })
+    },
+  }
+}
+
+export default defineConfig(({ mode }) => ({
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
     react(),
     tailwindcss(),
+    securityHeaders(loadEnv(mode, process.cwd(), 'VITE_').VITE_SUPABASE_URL ?? process.env.VITE_SUPABASE_URL),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon-180x180.png'],
@@ -48,4 +61,4 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
   },
-})
+}))

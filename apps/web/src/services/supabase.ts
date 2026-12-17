@@ -58,7 +58,8 @@ const KNOWN_DB_ERRORS = ['already_in_household', 'invalid_invite', 'not_in_house
 /** Last signed-in identity, so the app can open offline after the access token expired. */
 const LAST_SESSION_KEY = 'lastSession'
 
-function toServiceError(err: AuthError | PostgrestError | Error | null | unknown): ServiceError {
+/** Turns Supabase, network and database errors into the app's error codes (exported for tests). */
+export function toServiceError(err: AuthError | PostgrestError | Error | null | unknown): ServiceError {
   if (err instanceof ServiceError) return err
   const e = (err ?? {}) as { message?: string; code?: string; status?: number; name?: string }
   const message = e.message ?? ''
@@ -67,12 +68,15 @@ function toServiceError(err: AuthError | PostgrestError | Error | null | unknown
   }
   const known = KNOWN_DB_ERRORS.find((k) => message === k)
   if (known) return new ServiceError(known)
-  if (e.status === 429 || /rate limit/i.test(e.code ?? message)) return new ServiceError('rate_limited', message)
+  if (e.status === 429 || /rate[ _]?limit/i.test(`${e.code ?? ''} ${message}`)) return new ServiceError('rate_limited', message)
   if (/not authorized/i.test(message)) return new ServiceError('email_not_allowed', message)
   if (e.code === 'email_address_invalid' || /invalid.*email|email.*invalid/i.test(message)) {
     return new ServiceError('invalid_email', message)
   }
-  if (e.code === 'otp_expired' || /token has expired|invalid/i.test(message)) return new ServiceError('invalid_code', message)
+  // Only a sign-in code Supabase refused; other "invalid …" errors (database input) stay unknown.
+  if (e.code === 'otp_expired' || /token has expired or is invalid|invalid (otp|token)/i.test(message)) {
+    return new ServiceError('invalid_code', message)
+  }
   return new ServiceError('unknown', message)
 }
 

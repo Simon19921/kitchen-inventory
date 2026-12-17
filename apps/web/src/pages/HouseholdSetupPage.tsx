@@ -18,11 +18,13 @@ export function HouseholdSetupPage() {
   const [householdName, setHouseholdName] = useState('')
   const [code, setCode] = useState(() => getPendingInvite() ?? '')
   // The answer for the last code checked; only used while that code is still in the field.
-  const [lookup, setLookup] = useState<{ code: string; kind: InviteKind | null; error: string | null } | null>(null)
+  type Lookup = { code: string; attempt: number; kind: InviteKind | null; error: string | null; canRetry: boolean }
+  const [lookup, setLookup] = useState<Lookup | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const [busy, setBusy] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const clean = normalizeInviteCode(code)
-  const current = clean && lookup?.code === clean ? lookup : null
+  const current = clean && lookup?.code === clean && lookup.attempt === attempt ? lookup : null
   // What the code is for: undefined while unknown (incomplete or checking), null if not valid.
   const kind = current ? current.kind : undefined
   const error = submitError ?? current?.error ?? null
@@ -43,15 +45,17 @@ export function HouseholdSetupPage() {
     let active = true
     households
       .inviteKind(clean)
-      .then((k) => active && setLookup({ code: clean, kind: k, error: k ? null : t('errors.invalid_invite') }))
-      .catch(
-        (e) =>
-          active && setLookup({ code: clean, kind: null, error: t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`) }),
-      )
+      .then((k) => active && setLookup({ code: clean, attempt, kind: k, error: k ? null : t('errors.invalid_invite'), canRetry: false }))
+      .catch((e) => {
+        // Offline or a server hiccup: the code may be fine, so offer to check again.
+        if (!active) return
+        const code = e instanceof ServiceError ? e.code : 'unknown'
+        setLookup({ code: clean, attempt, kind: null, error: t(`errors.${code}`), canRetry: true })
+      })
     return () => {
       active = false
     }
-  }, [clean, households, t])
+  }, [clean, attempt, households, t])
 
   async function onSubmit(ev: FormEvent) {
     ev.preventDefault()
@@ -104,6 +108,11 @@ export function HouseholdSetupPage() {
           error={error ?? undefined}
           className="text-center text-xl tracking-[0.2em]"
         />
+        {current?.canRetry && (
+          <Button type="button" variant="secondary" onClick={() => setAttempt((a) => a + 1)}>
+            {t('common.retry')}
+          </Button>
+        )}
         {kind === 'join' && (
           <>
             <p>{t('setup.joinHint')}</p>

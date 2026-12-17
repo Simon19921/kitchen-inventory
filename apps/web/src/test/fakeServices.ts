@@ -61,6 +61,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
     /** A "Share the app" code that starts a household; used once. */
     appCode: 'HOME2345' as string | null,
     appInvites: 0,
+    appInviteError: null as ServiceError | null,
     sentEmails: [] as string[],
     failHouseholdLoad: opts.failHouseholdLoad ?? false,
     /** When true, every call that needs the network fails like it does offline. */
@@ -129,6 +130,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
         return () => listeners.delete(cb)
       },
       sendSignInEmail: async (email) => {
+        online()
         state.sentEmails.push(email)
       },
       verifyCode: async (email, code) => {
@@ -171,6 +173,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
       },
       createAppInvite: async () => {
         online()
+        if (state.appInviteError) throw state.appInviteError
         state.appInvites++
         return { code: 'SHARE234', expiresAt: new Date(Date.now() + 7 * 24 * 3600e3) }
       },

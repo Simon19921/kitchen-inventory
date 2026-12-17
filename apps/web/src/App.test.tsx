@@ -4,6 +4,7 @@ import { captureInviteFromUrl, getPendingInvite, savePendingInvite } from './lib
 import i18n from './i18n'
 import en from './i18n/locales/en.json'
 import fr from './i18n/locales/fr-CA.json'
+import { ServiceError } from './services/types'
 import { createFakeServices } from './test/fakeServices'
 import { renderApp } from './test/render'
 
@@ -88,6 +89,20 @@ describe('sign-in', () => {
     expect(await screen.findByRole('heading', { name: 'Set up your household' })).toBeInTheDocument()
   })
 
+  it('explains when the email cannot be sent, then lets you change the address', async () => {
+    const fake = createFakeServices()
+    renderApp(fake.services)
+    fake.state.offline = true
+    fireEvent.change(await screen.findByLabelText('Email'), { target: { value: 'me@example.com' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send me a code' }))
+    expect(await screen.findByText(en.errors.network)).toBeInTheDocument()
+    fake.state.offline = false
+    fireEvent.click(screen.getByRole('button', { name: 'Send me a code' }))
+    fireEvent.click(await screen.findByRole('button', { name: en.signIn.changeEmail }))
+    expect(screen.getByLabelText('Email')).toBeInTheDocument()
+    expect(fake.state.sentEmails).toEqual(['me@example.com'])
+  })
+
   it('refuses an invalid email without calling the server', async () => {
     const { services, state } = createFakeServices()
     renderApp(services)
@@ -136,6 +151,30 @@ describe('household setup', () => {
     expect(await screen.findByRole('navigation', { name: 'Main navigation' })).toBeInTheDocument()
   })
 
+  it('checks a code again after a lost connection', async () => {
+    const fake = createFakeServices({ signedIn: true })
+    renderApp(fake.services)
+    const field = await screen.findByLabelText('Invitation code')
+    fake.state.offline = true
+    fireEvent.change(field, { target: { value: 'HOME-2345' } })
+    expect(await screen.findByText(en.errors.network)).toBeInTheDocument()
+    fake.state.offline = false
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('button', { name: 'Create household' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+  })
+
+  it('a code used up meanwhile is explained when creating', async () => {
+    const fake = createFakeServices({ signedIn: true })
+    renderApp(fake.services)
+    fireEvent.change(await screen.findByLabelText('Invitation code'), { target: { value: 'HOME-2345' } })
+    const create = await screen.findByRole('button', { name: 'Create household' })
+    fake.state.appCode = 'OTHER234' // someone else used it in between
+    fireEvent.click(create)
+    expect(await screen.findByText(en.errors.invalid_invite)).toBeInTheDocument()
+    expect(fake.state.mine).toBeNull()
+  })
+
   it('shows an error with retry (never the setup screen) when the household cannot load', async () => {
     const fake = createFakeServices({ signedIn: true, household: true, failHouseholdLoad: true })
     renderApp(fake.services)
@@ -172,6 +211,14 @@ describe('More: household and invite', () => {
     expect(shared[1].text).toContain('Create household')
     expect(fake.state.appInvites).toBe(1)
     Reflect.deleteProperty(navigator, 'share')
+  })
+
+  it('Share the app explains when too many invitations are waiting', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.appInviteError = new ServiceError('too_many_invites')
+    renderApp(fake.services, '/more')
+    fireEvent.click(await screen.findByRole('button', { name: 'Share the app' }))
+    expect(await screen.findByText(en.errors.too_many_invites)).toBeInTheDocument()
   })
 
   it('signs out back to the sign-in screen', async () => {

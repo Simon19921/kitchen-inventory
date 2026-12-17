@@ -47,6 +47,7 @@ A mobile app (Android first, iPhone later) that tracks what is in a household’
 - **InviteCode**: id, household, code, expiry, used (bool).
 - **PushSubscription**: id, user, endpoint, keys (for expiry notifications).
 - **SavedRecipe** (Phase 2): id, household, title, time, difficulty, servings, ingredients, steps, saved by.
+- **RecipeFeedback** (owner addition 2026-12-17): id, household, recipe title (and a normalized key), kind (favorite / not for us), set by, date. Favorites are kept as SavedRecipes marked favorite; "not for us" titles are sent with every recipe prompt so they are no longer suggested. Shared by the household, editable (un-favorite, un-hide).
 
 Prices are **not** stored here. They live in the on-device cache. Quantities are approximate by design, so recipe deductions are best-effort and always editable.
 
@@ -63,7 +64,7 @@ Prices are **not** stored here. They live in the on-device cache. Quantities are
    - “I want a recipe with the leftover chicken.”
    - “I’d like a fish meal, but I have no fish. What works with what I have, and what fish should I buy?”
    - “What can I make tonight with what I have?” Each suggestion shows: total time, servings, difficulty/complexity, ingredients available, **ingredients missing**.
-   - **Owner addition (2026-12-17): suggestions by default, plus filters.** Opening the Recipes tab shows a few suggestions right away, made from what is in the inventory (items closest to expiry first), without typing anything. The chat/search field stays for asking something else. Two separate filters apply to both: **time** (prep + cook) and **difficulty** (easy / medium / hard). Seasonal and special-occasion suggestions (Christmas, etc.) come in a later phase (`docs/BACKLOG.md`).
+   - **Owner addition (2026-12-17): suggestions by default, plus filters.** Opening the Recipes tab shows a few suggestions right away, made from what is in the inventory (items closest to expiry first), without typing anything. The chat/search field stays for asking something else. Two separate filters apply to both: **time** (prep + cook) and **difficulty** (easy / medium / hard). Seasonal and special-occasion suggestions (Christmas, etc.) come in a later phase (`docs/BACKLOG.md`). **Favorites and "not for us":** a recipe the household tried and liked can be pinned as a favorite (kept with its steps, shown at the top of the Recipes tab, and suggested again when the ingredients are there); a recipe they didn't like can be marked "Don't suggest again", and the AI no longer proposes it (an "Hidden recipes" list in Settings can undo it).
 7. **Bilingual UI and replies.** English and French. The AI answers in the language the user writes in.
 
 ### Phase 2: Groceries and shopping
@@ -296,7 +297,7 @@ Shelf-life table, estimated expiry dates, “maybe gone bad” flag, user overri
 
 ### M5. Recipe chat
 
-Chat screen, prompts from Spec section 5, structured recipe cards with time, difficulty, and missing ingredients, and an “add missing to shopping list” action (this builds the basic shared shopping list, and M7 adds the rest). The household dietary preference is passed to the prompts. Owner addition: default suggestions when the tab opens, and time and difficulty filters (Spec section 5, feature 6). **Done when:** the three sample prompts in the Spec return valid cards in the user’s language.
+Chat screen, prompts from Spec section 5, structured recipe cards with time, difficulty, and missing ingredients, and an “add missing to shopping list” action (this builds the basic shared shopping list, and M7 adds the rest). The household dietary preference is passed to the prompts. Owner addition: default suggestions when the tab opens, time and difficulty filters, and "Don't suggest again" (Spec section 5, feature 6). **Done when:** the three sample prompts in the Spec return valid cards in the user’s language.
 
 ### M6. Grocery mode
 
@@ -304,7 +305,7 @@ Photo of groceries or receipt produces proposed inventory updates, freezer quest
 
 ### M7. Shopping list and substitutions
 
-Shopping list polish (category grouping, check-off, Clear, live editing by both users), substitution suggestions for missing ingredients, and the saved recipes list (Save Recipe). **Done when:** both users can edit the list at the same time without losing changes.
+Shopping list polish (category grouping, check-off, Clear, live editing by both users), substitution suggestions for missing ingredients, and the saved recipes list (Save Recipe), with favorites pinned at the top (owner addition). **Done when:** both users can edit the list at the same time without losing changes.
 
 ### M8. Price comparison
 

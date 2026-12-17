@@ -126,7 +126,7 @@ function ReviewRow({ item, photoUrl, onChange }: { item: ReviewItem; photoUrl?: 
         />
         <FoodIcon category={item.category} size={28} />
         <div className="min-w-0 flex-1">
-          <p id={nameId} className="truncate font-semibold">
+          <p id={nameId} className="font-semibold wrap-anywhere">
             {item.name}
           </p>
           <p className="text-sm text-muted">

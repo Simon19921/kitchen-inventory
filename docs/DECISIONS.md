@@ -107,4 +107,5 @@ The owner asked for receipt photos, then put them on hold: they are in `docs/BAC
 - **Plan brought in line with what was built:** sign-in by code or link (Brevo), Cloudflare Workers hosting, no `/packages/shared`, eval in `ai/` on GitHub Actions, browser tests in CI, `ai_usage` table, functions checking sign-in with `auth.getUser`.
 - **M6** now starts with photos of the groceries; receipts stay on hold until the owner asks. Its test no longer needs a receipt.
 - **Done-when tests added** for the new recipe features (M5, M7) so they are checked, not just built.
-- **New risk recorded:** open sign-up lets anyone with the address use the shared free AI quota; per-household limits soften it; invitation-only sign-up is the owner's call, M9 at the latest.
+- **New risk recorded:** open sign-up lets anyone with the address use the shared free AI quota; per-household limits soften it.
+- **Owner decision: sign-up by invitation only, for now** (plan M3b, right after M3). Creating a household needs a one-time code from "Share the app"; joining one already needs the household invite. Checked in the database (`create_household`), not only in the app. Signing in itself stays open (Supabase can't tie an email sign-in to a code without an auth hook), but an account without a household can't see data or use the AI.

@@ -161,6 +161,7 @@ Store pages and flyers are primarily in French, so matching must handle French p
 - **Saved recipes:** a small saved list, in Phase 2.
 - **Recipes (2026-12-17):** suggestions by default, time and difficulty filters, "Don't suggest again" (MVP, M5); favorites and the "You might like these" / "Something new to explore" sections with saved recipes (M7); seasonal and occasion suggestions later (backlog).
 - **Store receipts (2026-12-17):** on hold until the owner asks (`docs/BACKLOG.md`). Grocery mode (M6) starts with photos of the groceries.
+- **Sign-up by invitation only, for now (2026-12-17):** only people invited by a member can use the app. Anyone can still receive a sign-in email, but without an invitation they can't create or join a household, so they can't see anything or use the AI. Invitations: the existing household invite (join my household), and "Share the app", which now carries a one-time code to start a new household. Can be reopened later (product readiness, M10).
 - **Accent color (2026-12-17):** the user picks the app's accent color in Settings; the app icon stays a white chef's hat.
 
 ## 11. UI direction (from the mockup)
@@ -240,7 +241,7 @@ This plan turns the Product Spec into an ordered build: an installable web app o
 | Language support | react-i18next, locales `en` and `fr-CA`, French as a first-class language | Spec requires English and French in UI and AI replies |
 | Backend | Supabase free tier: Postgres, Auth, Realtime, Edge Functions | Shared household data and real-time sync with no server to run |
 | AI | Gemini API free tier, called only from a Supabase Edge Function | Keeps the API key secret. Provider sits behind an `AIProvider` interface. |
-| Auth | Supabase Auth by email: a 6-digit code or a link, in one email (sent through Brevo). Household joined by invite code or invite link. | No passwords to manage. The code works inside the installed app, where a link would open the browser. |
+| Auth | Supabase Auth by email: a 6-digit code or a link, in one email (sent through Brevo). Household joined by invite code or invite link. Invitation only, for now: creating a household needs a one-time code from "Share the app". | No passwords to manage. The code works inside the installed app, where a link would open the browser. Invitation only protects the shared free AI quota. |
 | Prices | Per-store fetcher plugins running in an Edge Function, results cached in the browser for about 3 days | Browsers cannot fetch store sites directly (CORS), and prices are not stored in the database |
 | Notifications | Web Push (VAPID) sent by a scheduled Supabase function | Free. Works on Android Chrome once the app is installed. On iPhone (later) it works only after the app is added to the Home Screen (iOS 16.4 or later). |
 | Hosting | Cloudflare Workers static assets (free), deployed from `main` | HTTPS is required for camera and PWA features |
@@ -306,6 +307,10 @@ Manual add, edit, delete, and move between fridge, freezer, and pantry. Realtime
 A text box where the user types an update (for example “add two liters of milk”, “we finished the chicken”, “move the peas to the freezer”), which a `parse-text-update` function turns into proposed add, update, remove, and move changes that the user confirms. Camera capture, resize, `analyze-photo` function, review screen to confirm, edit, or remove each item, clarifying questions, and the freezer prompt for items that could be frozen. **Done when:** on the golden set at least 80 percent of items are either correct or flagged with a question, and nothing is saved without confirmation. At least 9 of 10 sample typed updates, in English and in French, produce the correct proposed changes.
 
 
+### M3b. Sign-up by invitation only (owner decision, 2026-12-17)
+
+Small task between M3 and M4, before the AI functions are shared beyond the family. Creating a household needs a valid one-time code: "Share the app" makes one (new household) next to the existing household invite (join). Without a code, a signed-in account sees only a "You need an invitation" screen with a field for the code. Existing households and members are not affected. The database refuses `create_household` without a valid code, so the rule can't be skipped by calling the database directly. **Done when:** automated tests show that a new account without a code can't create a household or use the AI functions, that a "Share the app" code creates one household once, that a used or expired code is refused, and that existing members still work.
+
 ### M4. Expiry and notifications
 
 Shelf-life table, estimated expiry dates, “maybe gone bad” flag, user override, a setting for how many days before expiry to notify, daily check at a fixed morning time in the user’s time zone, a notification permission prompt at a sensible moment, Web Push. **Done when:** a test item near expiry triggers a notification on the Android phone with the app installed.
@@ -328,11 +333,11 @@ Details in section 7 of this plan. **Done when:** a shopping list of 10 items re
 
 ### M9. Hardening
 
-Error and empty states, accessibility pass, native French review by the owner, privacy notice in the app, cost check, end-to-end tests on a phone-sized viewport, Export data (JSON), a decision on who may sign up (see Risks), final documentation. **Done when:** the Spec’s MVP acceptance criteria (section 9) all pass on the Android phone and the monthly cost is 0 USD.
+Error and empty states, accessibility pass, native French review by the owner, privacy notice in the app, cost check, end-to-end tests on a phone-sized viewport, Export data (JSON), final documentation. **Done when:** the Spec’s MVP acceptance criteria (section 9) all pass on the Android phone and the monthly cost is 0 USD.
 
 ### M10. iPhone support and later options
 
-iPhone support (verify the PWA, camera, and Web Push on iOS 16.4 or later and fix iPhone-specific issues), Capacitor wrapper for the app stores, a local AI option on the PC, multi-household support, product-readiness review, seasonal and special-occasion recipes, and anything else in `docs/BACKLOG.md` the owner picks.
+iPhone support (verify the PWA, camera, and Web Push on iOS 16.4 or later and fix iPhone-specific issues), Capacitor wrapper for the app stores, a local AI option on the PC, multi-household support, product-readiness review (including whether sign-up opens to everyone), seasonal and special-occasion recipes, and anything else in `docs/BACKLOG.md` the owner picks.
 
 ## 7. Price module (M8)
 
@@ -392,7 +397,7 @@ iPhone support (verify the PWA, camera, and Web Push on iOS 16.4 or later and fi
 | Free Supabase projects can pause after about a week of inactivity (verify current policy) | Scheduled keep-alive call, or accept manual unpausing |
 | Store sites change or forbid scraping | Per-store plugins, manual price entry, flyer sources |
 | Photo recognition is wrong | The confirmation step and clarifying questions in M3 |
-| Anyone who finds the app's address can sign up and use the shared free AI quota (per Google project, not per household). No money at risk on the free tier, but the family's AI could be unavailable for the day. | Per-household daily limits (built). If it happens, or before sharing widely: sign-up by invitation only (decision for the owner, M9 at the latest). Never turn on billing on the Google project without a budget cap. |
+| Anyone who finds the app's address can sign up and use the shared free AI quota (per Google project, not per household). No money at risk on the free tier, but the family's AI could be unavailable for the day. | Per-household daily limits (built) and sign-up by invitation only (owner decision, built right after M3; see below). Never turn on billing on the Google project without a budget cap. |
 | Recipe suggestions use more AI than expected (every tab open) | One request for all sections, kept for the day; filters applied on the phone first; a recipe daily limit |
 | Free tiers are not allowed for a future European launch (Gemini free tier excludes EEA, UK, and Switzerland) | Move to a paid tier before any launch there |
 

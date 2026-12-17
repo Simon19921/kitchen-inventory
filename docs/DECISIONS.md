@@ -139,3 +139,21 @@ The owner asked for receipt photos, then put them on hold: they are in `docs/BAC
 - **M5 is now the largest milestone** (suggestions by meal and time of day, three filters, chat, hidden recipes, sources, basic shopping list, eval): suggested effort raised to High; free-tier limits are checked again before M5.
 - **Text brought up to date:** summary (family households by invitation), privacy principle (saved and hidden recipes, invite codes and AI counts are in the database), invite code kinds, receipts marked on hold in Phase 2, invitation-only in the security section and the MVP acceptance criteria, Share the app in Settings, at most 50 hidden titles sent to the AI (all filtered in code), M10 "multi-household" means one person in several households.
 - **No conflict between the Spec and the plan** remains that needs an owner decision.
+
+## 2026-12-17: M5 research, recipe sources (docs only; owner decision pending)
+
+Facts and links: `docs/SERVICES.md`, "Grounding with Google Search and URL context". What they mean for the recipe plan:
+
+**Where the plan and Google's grounding terms collide** (they apply only to recipes found with Google Search, not to recipes the AI writes itself):
+1. *Suggestions kept for the day and shared by the household* (Spec 5): grounded results may not be cached, and may be shown only to the person who asked. So grounded suggestions can't be reused for the day or shown to the other member; each person and each refresh would be a new request.
+2. *Saved and favorite recipes for the household* (M7): an end user may save an individual result that was shown to them, but results may not be used "to create a database". A household's shared saved list in Supabase is close to that line.
+3. *Favorite sites as preferred sources* ("You might like these" leaning toward them): learning from grounded links is not allowed.
+4. *Google's Search Suggestions* must be shown with every grounded result. They come as Google's own HTML and CSS, which the app's security policy (no inline styles) would block; it would need a policy exception or a sandboxed frame.
+5. *The link*: Google gives a redirect link and the site's domain, not the page's own address or title. The card can say "from ricardocuisine.com" with that link. Resolving the redirect to store the real address would count as collecting links.
+
+**Options for M5 (to choose before M5 starts)**
+- **A. Free, small:** grounding on Gemini 2.5 Flash-Lite, about 20 grounded requests a day for all households together, JSON from the prompt (no schema with search on 2.5), with points 1 to 4 handled as above (no daily cache for grounded suggestions, no preferred sites, Google's chip shown). Older model; its recipe quality would need the eval.
+- **B. Paid, small cost:** a separate Google project with billing, used only for grounded recipes, on Gemini 3 and newer: 5,000 search queries a month free, tokens billed (estimate $1–2 a month for one or two households). The same terms (points 1 to 5) apply. Photos and typed changes stay on the free project. Breaks the plan's "monthly cost 0 USD" target unless the owner accepts it.
+- **C. Free, no web search (recommended for M5):** suggestions say "Suggested by the AI" (already the plan's fallback), and sources come from the household itself. **Add a recipe from a link:** paste a link from any recipe site; the AI reads the page (URL context tool, free tier, current models) into a recipe card with the site's name and the real link. Those recipes are the household's own, so they can be saved, shared and favorited, and their sites can become the preferred sites. None of points 1 to 5 apply. Grounding (A or B) can be added later behind the same interface if wanted.
+
+Recommendation: **C** for M5. It keeps the app free, keeps every source real (the link the user gave), and keeps the M5 and M7 plans (daily shared suggestions, household favorites, preferred sites) as written. The owner's wish to know "which website it comes from" is met for the recipes they actually cook. To decide: A, B or C (or C now and B later).

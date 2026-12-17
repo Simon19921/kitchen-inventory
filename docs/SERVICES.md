@@ -90,6 +90,32 @@ Other: Gemini Embedding 1/2: 100 RPM, 30K TPM, 1K RPD (possibly useful for produ
 
 - Free tier not available in the EEA, UK or Switzerland. Canada works (the owner's project is on the free tier).
 
+### Grounding with Google Search and URL context (for M5 recipe sources)
+
+**Checked 2026-12-17** (before M5, as the plan asks) on Google's official pages: [pricing](https://ai.google.dev/gemini-api/docs/pricing), [Grounding with Google Search](https://ai.google.dev/gemini-api/docs/google-search) (and its generateContent version), [rate limits](https://ai.google.dev/gemini-api/docs/rate-limits), [structured outputs](https://ai.google.dev/gemini-api/docs/structured-output), [URL context](https://ai.google.dev/gemini-api/docs/url-context), [Gemini API terms](https://ai.google.dev/gemini-api/terms), plus the API's discovery document (revision 20261217). The docs moved: `ai.google.dev` now redirects to `aistudio.google.com/docs` (both hosts are allowed in this project's cloud environment since 2026-12-17).
+
+**Free tier**
+- Gemini 3 and newer (3.8 / 3.6 / 3 Flash, 3.5 / 3.1 Flash-Lite, 4.x): grounding **"Not available"** on the free tier. Matches the owner's AI Studio table ("Search grounding on Gemini 3 and newer: 0/day").
+- **Gemini 2.5 Flash-Lite** (`gemini-2.5-flash-lite`): grounding "Free of charge, up to 500 RPD (limit shared with Flash RPD)". But the model itself allows only **20 requests a day** on this project's free tier (owner's table), so in practice about **20 grounded requests a day for all households together**. Google notes that access to 2.5 Flash-Lite "requires prior Gemini 2.5 model usage"; this key does list `gemini-2.5-flash-lite` and `gemini-2.5-flash` (AI eval, 2026-12-17). 2.5 Flash-Lite is "not deprecated and remains available through the API until further notice".
+- Search together with a JSON schema (structured output + tools) is a preview **for Gemini 3 and 4 only**. On 2.5 Flash-Lite the JSON would come from the prompt and be checked in code (as for Gemma in M3).
+
+**Paid tier** (billing set up on the Google project)
+- Gemini 3 and newer: **5,000 free search queries a month** (shared across those models), then **$14 per 1,000**, capped by default at 1,500 grounded requests a day per project. Billed **per search query**, and one request can run several queries (every unique query counts, even those not cited). Gemini 2.5: 1,500 RPD free, then $35 per 1,000 grounded prompts.
+- On a paid project, every request is billed by tokens (no free tier for that project). Example: Gemini 3.1 Flash-Lite $0.25 per million input tokens, $1.50 per million output tokens. Rough estimate for recipes (about 3,000 tokens in, 2,000 out, 10 requests a day): about $1–2 a month. To be measured if chosen.
+- A separate Google project with billing, used only for recipe sources, would keep photos and typed changes on the free tier.
+- Paid-tier prompts are not used to improve Google's products (free-tier ones may be).
+
+**What the API returns** (generateContent): `groundingMetadata.groundingChunks[].web` with `uri` and `title`, where the uri is a **Google redirect link** (`vertexaisearch.cloud.google.com/...`) and the title is the **site's domain** (for example "uefa.com"), not the page title; `groundingSupports` link parts of the answer to chunks; `webSearchQueries` (not a billing count); `searchEntryPoint.renderedContent`, **an HTML and CSS snippet** for the required Search Suggestions.
+
+**Terms (Gemini API Additional Terms, "Grounding with Google Search")** that affect the recipe plan:
+- Grounded results may be shown **only with their Search Suggestions** (Google's snippet, up to 5) and **only to the end user who submitted the prompt**.
+- No caching, and no analyzing or learning from grounded results, Search Suggestions or links. Collecting links "for another purpose" is a violation.
+- Storing is not allowed, except: the text of displayed results for up to 2 years to evaluate and improve their display, or in the user's own chat history; and an end user may "copy and store individual Grounded Results that were displayed to them", as long as they are not collected by automated means or used to create a database.
+- No click or link tracking on grounded results.
+- Google keeps grounded prompts and outputs for 30 days.
+
+**URL context tool** (the model reads web pages the request gives it): on the free tier for 2.5 Flash-Lite and Gemini 3 and newer, including 3.1 Flash-Lite, the models used today; "Free of charge" on the free tier (charged as input tokens on paid); up to 20 public URLs per request. It does not search: it needs the link. These grounding terms cover Google Search, not URL context.
+
 ## GitHub (Free): source control and CI
 
 - Unlimited private repos. GitHub Actions: 2,000 minutes/month on private repos, unlimited on public repos (long-standing limits, not re-verified this session; CI here takes about 1 minute per run).

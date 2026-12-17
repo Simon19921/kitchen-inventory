@@ -67,3 +67,11 @@ Short records of choices not fixed by the Development Plan. Newest last.
 ## 2026-12-17 (owner request): store receipts on hold
 
 The owner asked for receipt photos, then put them on hold: they are in `docs/BACKLOG.md`, not in M3. The Spec already has receipts in Grocery mode (M6); nothing about receipts is built until the owner asks.
+
+## 2026-12-17 (owner request): choice of accent color
+
+- **Settings → Preferences → Color**: 8 preset colors (orange stays the default) plus any color from the phone's color picker. The Spec (section 11) names one orange accent; the owner asked for a choice, so orange is now the default rather than the only color.
+- **Only the accent changes.** The background stays dark (the Spec's dark-only MVP; a light theme can come later on the same tokens). Changing the color sets the three accent CSS variables (`--color-accent`, `--color-accent-strong`, `--color-on-accent`) on the page, so every screen follows without other code changes.
+- **Readable whatever is picked:** a custom color is lightened just enough to reach 4.5:1 contrast with the dark cards (WCAG AA), and the text on accent buttons is black or white, whichever contrasts more. A test checks every preset.
+- **Saved on the phone** (`localStorage` key `theme:accent`), like the language: it applies before the first screen draws, works signed out and offline, and survives sign-out. Not stored in the database.
+- The app icon and splash stay orange: an installed app's icon cannot change from inside the app.

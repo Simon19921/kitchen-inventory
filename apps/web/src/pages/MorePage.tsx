@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { HouseholdCard } from '../components/HouseholdCard'
 import { ShareAppCard } from '../components/ShareAppCard'
+import { ColorCard } from '../components/ColorCard'
 import { Button, Card, Segmented, TextField } from '../components/ui'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type Units } from '../services/types'
@@ -44,6 +45,7 @@ export function MorePage() {
 
       <Section title={t('settings.preferences')}>
         <LanguageCard />
+        <ColorCard />
         <UnitsCard />
         <DietaryCard />
       </Section>

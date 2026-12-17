@@ -140,7 +140,7 @@ The owner asked for receipt photos, then put them on hold: they are in `docs/BAC
 - **Text brought up to date:** summary (family households by invitation), privacy principle (saved and hidden recipes, invite codes and AI counts are in the database), invite code kinds, receipts marked on hold in Phase 2, invitation-only in the security section and the MVP acceptance criteria, Share the app in Settings, at most 50 hidden titles sent to the AI (all filtered in code), M10 "multi-household" means one person in several households.
 - **No conflict between the Spec and the plan** remains that needs an owner decision.
 
-## 2026-12-17: M5 research, recipe sources (docs only; owner decision pending)
+## 2026-12-17: M5 research, recipe sources (docs only; decided the same day, see the end)
 
 Facts and links: `docs/SERVICES.md`, "Grounding with Google Search and URL context". What they mean for the recipe plan:
 
@@ -157,3 +157,10 @@ Facts and links: `docs/SERVICES.md`, "Grounding with Google Search and URL conte
 - **C. Free, no web search (recommended for M5):** suggestions say "Suggested by the AI" (already the plan's fallback), and sources come from the household itself. **Add a recipe from a link:** paste a link from any recipe site; the AI reads the page (URL context tool, free tier, current models) into a recipe card with the site's name and the real link. Those recipes are the household's own, so they can be saved, shared and favorited, and their sites can become the preferred sites. None of points 1 to 5 apply. Grounding (A or B) can be added later behind the same interface if wanted.
 
 Recommendation: **C** for M5. It keeps the app free, keeps every source real (the link the user gave), and keeps the M5 and M7 plans (daily shared suggestions, household favorites, preferred sites) as written. The owner's wish to know "which website it comes from" is met for the recipes they actually cook. To decide: A, B or C (or C now and B later).
+
+**Owner decision (2026-12-17): a mix of A and C, all free.**
+- Asking for a site in the chat ("Give me a recipe for lunch from Ricardo") searches with Gemini 2.5 Flash-Lite, within its free limit (about 20 a day for all households). The answer follows Google's terms: shown to the asker only, with Google's search buttons, not cached, not shared, not used to learn preferred sites.
+- When those searches are used up (or find nothing), the app opens the same search in the browser (`site:ricardocuisine.com lunch ...`) and says why.
+- Sharing (Android) or pasting a recipe page into the app turns it into a recipe card with the real link; that is how a found recipe is kept (saved list and favorites in M7), and the sites of those recipes become the preferred sites.
+- The default suggestions don't search and stay shared for the day, as planned. The AI never puts a site's name on a recipe it wrote itself.
+- Option B (paid search on Gemini 3) stays possible later behind the same interface. Changes made in the Spec: section 5 "Source", the AI layer's "Recipe sources", M5's work list and "Done when", and the risk table.

@@ -116,6 +116,8 @@ Other: Gemini Embedding 1/2: 100 RPM, 30K TPM, 1K RPD (possibly useful for produ
 
 **URL context tool** (the model reads web pages the request gives it): on the free tier for 2.5 Flash-Lite and Gemini 3 and newer, including 3.1 Flash-Lite, the models used today; "Free of charge" on the free tier (charged as input tokens on paid); up to 20 public URLs per request. It does not search: it needs the link. These grounding terms cover Google Search, not URL context.
 
+**Chosen for M5 (owner, 2026-12-17):** grounding on `gemini-2.5-flash-lite` only for chat requests that name a site, within the free limit, then a browser search link; URL context for recipe pages the user shares or pastes. Details in `docs/SPEC.md` (AI layer, "Recipe sources") and `docs/DECISIONS.md`.
+
 ## GitHub (Free): source control and CI
 
 - Unlimited private repos. GitHub Actions: 2,000 minutes/month on private repos, unlimited on public repos (long-standing limits, not re-verified this session; CI here takes about 1 minute per run).

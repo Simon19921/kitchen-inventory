@@ -1,37 +1,37 @@
-import { useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CloudOffIcon, RefreshIcon } from './icons'
+import { useInventory } from '../state/inventory'
+import { formatWhen } from '../lib/when'
+import { CheckCircleIcon, CloudOffIcon, RefreshIcon } from './icons'
+import { Spinner } from './ui'
 
-function subscribe(cb: () => void) {
-  window.addEventListener('online', cb)
-  window.addEventListener('offline', cb)
-  return () => {
-    window.removeEventListener('online', cb)
-    window.removeEventListener('offline', cb)
-  }
-}
-
-export function useOnline() {
-  return useSyncExternalStore(subscribe, () => navigator.onLine, () => true)
-}
-
-/**
- * Reflects the real connection state. Until sync exists (M1/M2) there is no
- * "last synchronized" time to show, so it says so instead of inventing one.
- */
+/** Real sync state of the household inventory: synced (live), syncing, offline or failed. */
 export function SyncStatus() {
-  const { t } = useTranslation()
-  const online = useOnline()
+  const { t, i18n } = useTranslation()
+  const { sync, lastSyncedAt, refresh } = useInventory()
+  const when = lastSyncedAt ? formatWhen(lastSyncedAt, i18n.resolvedLanguage ?? 'en', t) : null
+
+  const view = {
+    synced: { icon: <CheckCircleIcon className="text-ok" />, title: t('sync.synced'), hint: when && t('sync.lastSynced', { when }) },
+    syncing: { icon: <Spinner className="text-accent" />, title: t('sync.syncing'), hint: when && t('sync.lastSynced', { when }) },
+    offline: {
+      icon: <CloudOffIcon className="text-warn" />,
+      title: t('sync.offline'),
+      hint: when ? t('sync.offlineSince', { when }) : t('sync.offlineNoData'),
+    },
+    error: { icon: <CloudOffIcon className="text-warn" />, title: t('sync.failed'), hint: t('sync.failedHint') },
+  }[sync]
+
   return (
-    <section className="flex items-center gap-3 rounded-card bg-card p-4" aria-live="polite">
-      <CloudOffIcon className={online ? 'text-muted' : 'text-warn'} />
+    <section className="flex items-center gap-3 rounded-card bg-card p-4" aria-live="polite" aria-label={t('sync.label')}>
+      <span className="flex size-6 shrink-0 items-center justify-center">{view.icon}</span>
       <div className="min-w-0 flex-1">
-        <p className="font-medium">{online ? t('sync.notSynced') : t('sync.offline')}</p>
-        <p className="text-sm text-muted">{online ? t('sync.onlineHint') : t('sync.offlineHint')}</p>
+        <p className="font-medium">{view.title}</p>
+        {view.hint && <p className="text-sm text-muted">{view.hint}</p>}
       </div>
       <button
         type="button"
-        disabled
+        onClick={() => void refresh()}
+        disabled={sync === 'offline' || sync === 'syncing'}
         aria-label={t('sync.refresh')}
         className="flex size-touch items-center justify-center rounded-pill text-accent disabled:opacity-40"
       >

@@ -53,3 +53,28 @@
 - [x] Hosted Supabase project created (`ihwebxsskudvqfnteylm`, Canada Central); migrations and Auth settings applied by the Deploy Supabase workflow.
 - [ ] Brevo connected as Supabase's SMTP; sign in on the phone with the emailed 6-digit code; create the household.
 - [ ] Second person signs in and joins with the invite code; both see 2 members.
+
+## M2. Inventory and sync — 2026-12-17
+
+**Built**
+- Database (`supabase/migrations/…_inventory_and_settings.sql`): `inventory_items` with Row-Level Security, column-level grants, soft delete, and Realtime; `profiles.units`; `leave_household()` and `remove_member()`.
+- Inventory screen: filter chips with counts (All, Fridge, Freezer, Pantry), search, soonest-expiry order, food pictures by category, "Expires in N days" / "Maybe gone bad" labels, Add item button. Add/edit form: name, place (moving = changing it), category, quantity and unit (comma or dot), optional expiry date; remove with confirmation.
+- Live sync between the phones of a household, with automatic reconnect and catch-up.
+- Real sync status on Home (up to date / synchronizing / offline / failed, last sync time, refresh) and a real Expiring Soon list.
+- Offline start from the cached household and inventory (read-only), including after the sign-in token expired.
+- Settings on the More tab: rename household, members with remove (owner), invite, leave household, language, units, dietary preference, share the app, sign out.
+
+**Verified here**
+- `npm run test:rls`: 45 tests. New: members add, edit, move and soft-delete items; bad values refused; items can't move to another household; no hard delete; an outsider can't read, add, change or remove items, even by id; a live change reaches the other member in under 2 s and **never reaches an outsider's subscription**; units; remove member (owner only); leaving hands ownership over; the last one out deletes everything. Loosening the read rule made 5 tests fail, including the live-sync one.
+- `npm test`: 40 UI tests (helpers, add/validate/filter/search/edit/move/remove, live changes, item removed while open, French plurals, sync status, offline start read-only, sign-out clears the cache, settings).
+- `e2e/sync.mjs`, two Pixel-size browsers on the local stack: add 184 ms, move 785 ms, remove 181 ms (each includes saving). **Done-when target (under 2 s) met.**
+- `e2e/offline.mjs`, production build with service worker: reload with no network and an expired token shows the cached inventory in under 0.1 s, read-only; editing returns online.
+
+**Owner check (the "Done when" test)**
+- [ ] On two phones (or a phone and a computer) in the same household: add an item on one, it appears on the other within 2 seconds; move it and remove it the same way.
+- [ ] Airplane mode: the installed app opens and shows the inventory; changes are disabled until the connection returns.
+
+**Known limits / notes**
+- Expiry dates are typed by hand for now (estimates come in M4). Expiring Soon uses a fixed 3 days until the M4 setting.
+- No offline editing (read-only, as planned).
+- Receipt scanning was added to M3 at the owner's request (see DECISIONS).

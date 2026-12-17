@@ -25,6 +25,14 @@ The installed app updates itself: after a new version is published, it switches 
 2. First time: enter your name, then **Create a household**.
 3. The Home screen shows how to install the app on this phone (dismiss with **Not now**).
 
+### Inventory (from M2)
+
+- **Home → Inventory**: everything in the fridge, freezer and pantry, soonest expiry first. Filter with **All / Fridge / Freezer / Pantry**, or search by name (accents don't matter).
+- **Add item**: name, where it is, category (sets the picture), approximate quantity and unit, optional expiry date. Tap an item to edit it, **move** it (change Fridge/Freezer/Pantry), or **remove** it.
+- Changes show up on the other phones of the household within about a second (live sync). Home shows **Expiring Soon** (past date or within 3 days) and the sync state with the last sync time.
+- **Offline**: the app opens with the last saved household and inventory, read-only, and catches up when the connection returns.
+- **More** is the Settings screen: household name, members (the owner can remove one), invite, **Leave household**, language, units (metric or imperial), dietary preference, share the app, sign out.
+
 ### Invite someone
 
 Both options are under **More** and open the phone's share menu (email, SMS, Messenger…). The message explains every step.
@@ -52,8 +60,9 @@ On iPhone, the installed app asks to sign in once more (a new code); the person 
 | --- | --- | --- |
 | M0 | App shell, theme, bottom navigation, install, CI, hosting | Done |
 | M1 | Email sign-in, households, invite links, share the app, install guide, security rules | Built and deployed; waiting for the owner's phone test |
-| M2 | Inventory, real-time sync, Settings, offline reading | Next |
-| M3–M10 | Photo/text to inventory, expiry alerts, recipes, groceries, shopping list, prices, hardening, iPhone | Planned |
+| M2 | Inventory (add, edit, move, remove, filter, search), real-time sync, Settings, offline reading | Built; two-browser sync test passes (under 1 s). Waiting for the owner's two-phone test |
+| M3 | Add food by photo (fridge, pantry, **store receipt**) or by typing a sentence | Next |
+| M4–M10 | Expiry alerts, recipes, groceries, shopping list, prices, hardening, iPhone | Planned |
 
 Details and test results: [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
@@ -103,6 +112,9 @@ npm run dev                          # http://localhost:5173
 npm run lint && npm run typecheck && npm test && npm run build
 npm run test:rls                     # database security tests (needs db:start)
 npm run db:seed                      # optional: two test users sharing one household
+
+node e2e/sync.mjs                    # two-browser live-sync timing (needs db:start + dev; Playwright)
+node e2e/offline.mjs shots/          # offline start of the built app (setup steps at the top of the file)
 ```
 
 Local sign-in emails are not sent: read them at http://127.0.0.1:54324 (Mailpit).
@@ -112,14 +124,17 @@ Local sign-in emails are not sent: read them at http://127.0.0.1:54324 (Mailpit)
 ```text
 apps/web               React + TypeScript + Vite + Tailwind PWA
   src/services/        Backend interfaces (types.ts) and the Supabase implementation
-  src/state/           Session and household state
+  src/state/           Session, household and inventory state (live sync, offline cache)
+  src/lib/             Pure helpers (expiry, sorting, invite links, install)
+  src/assets/food/     Food category pictures (Microsoft Fluent Emoji, MIT, see its LICENSE)
   src/pages/           Screens
   src/i18n/locales/    English (en) and French (fr-CA) text
 supabase/
   migrations/          Database tables, security rules, functions
   templates/           Sign-in email (English and French)
-  tests/               Row-Level Security tests
+  tests/               Row-Level Security and live-sync tests
   config.jsonc         Local stack and hosted Auth settings
+e2e/                   Browser checks run against the local stack (Playwright)
 docs/                  Spec, progress, decisions, service limits, UI mockup
 wrangler.jsonc         Cloudflare deploy config
 ```
@@ -134,3 +149,7 @@ wrangler.jsonc         Cloudflare deploy config
 | [`docs/SERVICES.md`](docs/SERVICES.md) | Free-tier limits of every service, with dates checked |
 | [`docs/ui/mockup.png`](docs/ui/mockup.png) | Visual reference |
 | [`CLAUDE.md`](CLAUDE.md) | Working rules for the coding agent |
+
+### Credits
+
+Food category pictures: [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) by Microsoft, MIT License (`apps/web/src/assets/food/LICENSE`).

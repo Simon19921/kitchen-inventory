@@ -1,32 +1,75 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { useServices } from '../services/ServicesContext'
-import { ServiceError, type MyHousehold } from '../services/types'
+import { ServiceError, type MyHousehold, type Profile } from '../services/types'
+import { readCache, writeCache, clearCache } from '../lib/cache'
 import { useSignedInSession } from './session'
 
-type HouseholdState =
-  | { status: 'loading' }
-  | { status: 'none' }
-  | { status: 'ready'; data: MyHousehold }
-  | { status: 'error'; error: ServiceError }
+type Ready = { status: 'ready'; data: MyHousehold; profile: Profile | null; fromCache: boolean }
 
-type HouseholdContextValue = { state: HouseholdState; reload: () => Promise<void> }
+type HouseholdState = { status: 'loading' } | { status: 'none' } | Ready | { status: 'error'; error: ServiceError }
+
+type HouseholdContextValue = {
+  state: HouseholdState
+  reload: () => Promise<void>
+  /** Applies a change already saved on the server (no reload needed). */
+  patch: (change: { data?: Partial<MyHousehold>; profile?: Partial<Profile> }) => void
+}
+
+type Cached = { data: MyHousehold; profile: Profile | null }
 
 const HouseholdContext = createContext<HouseholdContextValue | null>(null)
 
 export function HouseholdProvider({ children }: { children: ReactNode }) {
-  const { households } = useServices()
+  const { households, profiles } = useServices()
+  const { userId } = useSignedInSession()
+  const cacheKey = `household:${userId}`
   const [state, setState] = useState<HouseholdState>({ status: 'loading' })
 
   const reload = useCallback(async () => {
+    // No connection: open straight from the cache instead of waiting for requests to fail.
+    const offlineCache = navigator.onLine ? null : readCache<Cached>(cacheKey)
+    if (offlineCache) {
+      setState({ status: 'ready', ...offlineCache, fromCache: true })
+      return
+    }
     try {
-      const data = await households.getMine()
-      setState(data ? { status: 'ready', data } : { status: 'none' })
+      const [data, profile] = await Promise.all([households.getMine(), profiles.getMine().catch(() => null)])
+      if (data) {
+        writeCache<Cached>(cacheKey, { data, profile })
+        setState({ status: 'ready', data, profile, fromCache: false })
+      } else {
+        clearCache(cacheKey)
+        setState({ status: 'none' })
+      }
     } catch (e) {
+      const error = e instanceof ServiceError ? e : new ServiceError('unknown')
+      // Offline: open with the last saved household (read-only).
+      const cached = error.code === 'network' ? readCache<Cached>(cacheKey) : null
+      if (cached) {
+        setState({ status: 'ready', ...cached, fromCache: true })
+        return
+      }
       // Never fall through to "no household" on an error: that would offer to create a
       // second one. Show the error with a retry instead.
-      setState({ status: 'error', error: e instanceof ServiceError ? e : new ServiceError('unknown') })
+      setState({ status: 'error', error })
     }
-  }, [households])
+  }, [households, profiles, cacheKey])
+
+  const patch = useCallback<HouseholdContextValue['patch']>(
+    (change) => {
+      setState((prev) => {
+        if (prev.status !== 'ready') return prev
+        const next: Ready = {
+          ...prev,
+          data: { ...prev.data, ...change.data },
+          profile: prev.profile && change.profile ? { ...prev.profile, ...change.profile } : prev.profile,
+        }
+        writeCache<Cached>(cacheKey, { data: next.data, profile: next.profile })
+        return next
+      })
+    },
+    [cacheKey],
+  )
 
   useEffect(() => {
     // Initial load: reload() only sets state after the request resolves.
@@ -34,7 +77,16 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
     void reload()
   }, [reload])
 
-  return <HouseholdContext.Provider value={{ state, reload }}>{children}</HouseholdContext.Provider>
+  // Opened offline from the cache: load the real data once the connection is back.
+  const fromCache = state.status === 'ready' && state.fromCache
+  useEffect(() => {
+    if (!fromCache) return
+    const onOnline = () => void reload()
+    window.addEventListener('online', onOnline)
+    return () => window.removeEventListener('online', onOnline)
+  }, [fromCache, reload])
+
+  return <HouseholdContext.Provider value={{ state, reload, patch }}>{children}</HouseholdContext.Provider>
 }
 
 export function useHousehold(): HouseholdContextValue {
@@ -43,11 +95,20 @@ export function useHousehold(): HouseholdContextValue {
   return v
 }
 
+function useReady(): Ready {
+  const { state } = useHousehold()
+  if (state.status !== 'ready') throw new Error('household used before it loaded')
+  return state
+}
+
 /** The loaded household. Only use below the household gate. */
 export function useMyHousehold(): MyHousehold {
-  const { state } = useHousehold()
-  if (state.status !== 'ready') throw new Error('useMyHousehold used before the household loaded')
-  return state.data
+  return useReady().data
+}
+
+/** My profile, or null when it could not be loaded. */
+export function useMyProfile(): Profile | null {
+  return useReady().profile
 }
 
 /** The signed-in person's display name in their household (falls back to their email). */
@@ -55,4 +116,10 @@ export function useMyDisplayName(): string {
   const session = useSignedInSession()
   const { members } = useMyHousehold()
   return members.find((m) => m.userId === session.userId)?.displayName || session.email
+}
+
+export function useAmIOwner(): boolean {
+  const session = useSignedInSession()
+  const { members } = useMyHousehold()
+  return members.find((m) => m.userId === session.userId)?.role === 'owner'
 }

@@ -63,7 +63,7 @@ describe('home: who is signed in', () => {
     expect(within(card).getByText('Chez nous · 1 member')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Welcome, sasha!' })).toBeInTheDocument()
     fireEvent.click(card)
-    expect(await screen.findByRole('heading', { name: 'More' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument()
   })
 })
 

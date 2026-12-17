@@ -1,0 +1,124 @@
+import { useMemo } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { PageHeader } from '../components/PageHeader'
+import { EmptyState } from '../components/EmptyState'
+import { ExpiryLabel } from '../components/ExpiryLabel'
+import { FoodIcon } from '../components/FoodIcon'
+import { ChevronRightIcon, FridgeIcon, PlusIcon, SearchIcon } from '../components/icons'
+import { Spinner } from '../components/ui'
+import { filterItems, formatQuantity, sortBySoonestExpiry } from '../lib/inventory'
+import { LOCATIONS, type ItemLocation } from '../services/types'
+import { useInventory } from '../state/inventory'
+
+type Filter = ItemLocation | 'all'
+const FILTERS: Filter[] = ['all', ...LOCATIONS]
+
+export function InventoryPage() {
+  const { t, i18n } = useTranslation()
+  const locale = i18n.resolvedLanguage ?? 'en'
+  const { items, canEdit } = useInventory()
+  // Filter and search live in the URL so Back from an item returns to the same view.
+  const [params, setParams] = useSearchParams()
+  const filter: Filter = (FILTERS as string[]).includes(params.get('in') ?? '') ? (params.get('in') as Filter) : 'all'
+  const query = params.get('q') ?? ''
+
+  const setParam = (key: string, value: string) => {
+    const next = new URLSearchParams(params)
+    if (value && value !== 'all') next.set(key, value)
+    else next.delete(key)
+    setParams(next, { replace: true })
+  }
+
+  const sorted = useMemo(() => sortBySoonestExpiry(items ?? [], locale), [items, locale])
+  const shown = useMemo(() => filterItems(sorted, filter, query), [sorted, filter, query])
+  const count = (f: Filter) => (f === 'all' ? sorted.length : sorted.filter((i) => i.location === f).length)
+  const newLink = `/inventory/new${filter !== 'all' ? `?in=${filter}` : ''}`
+
+  return (
+    <div className="flex flex-col gap-4 pb-20">
+      <PageHeader title={t('pages.inventory')} back />
+
+      {!canEdit && (
+        <p role="status" className="rounded-card border border-warn px-4 py-3 text-sm">
+          {t('inventory.readOnly')}
+        </p>
+      )}
+
+      <div className="relative">
+        <SearchIcon className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" width={20} height={20} />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setParam('q', e.target.value)}
+          placeholder={t('inventory.search')}
+          aria-label={t('inventory.search')}
+          className="min-h-touch w-full rounded-pill border border-border bg-card pr-4 pl-11 text-base text-text placeholder:text-muted focus:border-accent focus:outline-none"
+        />
+      </div>
+
+      <div role="radiogroup" aria-label={t('inventory.filterLabel')} className="-mx-page flex gap-2 overflow-x-auto px-page">
+        {FILTERS.map((f) => {
+          const active = f === filter
+          return (
+            <button
+              key={f}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => setParam('in', f)}
+              className={`min-h-touch shrink-0 rounded-pill px-4 font-medium ${active ? 'bg-accent text-on-accent' : 'bg-card text-text'}`}
+            >
+              {t(`location.${f}`)} <span className={active ? '' : 'text-muted'}>{count(f)}</span>
+            </button>
+          )
+        })}
+      </div>
+
+      {items === null ? (
+        <div className="flex justify-center py-10">
+          <Spinner className="size-8 text-accent" />
+          <span className="sr-only">{t('common.loading')}</span>
+        </div>
+      ) : sorted.length === 0 ? (
+        <EmptyState icon={<FridgeIcon width={32} height={32} />}>{t('empty.inventory')}</EmptyState>
+      ) : shown.length === 0 ? (
+        <EmptyState icon={<SearchIcon width={32} height={32} />}>{t('inventory.noMatch')}</EmptyState>
+      ) : (
+        <ul className="flex flex-col gap-2" aria-label={t('inventory.listLabel')}>
+          {shown.map((item) => (
+            <li key={item.id}>
+              <Link to={`/inventory/${item.id}`} className="flex items-center gap-3 rounded-card bg-card p-2 pr-3 active:bg-card-raised">
+                <FoodIcon category={item.category} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">{item.name}</span>
+                  <span className="block text-sm">
+                    <ExpiryLabel expiresOn={item.expiresOn} />
+                  </span>
+                  <span className="block text-sm text-muted">
+                    {[formatQuantity(item, locale), filter === 'all' ? t(`location.${item.location}`) : '']
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                </span>
+                <ChevronRightIcon width={20} height={20} className="shrink-0 text-muted" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--spacing-nav)+env(safe-area-inset-bottom)+12px)] z-10 flex justify-center">
+        {canEdit ? (
+          <Link
+            to={newLink}
+            className="pointer-events-auto flex min-h-touch items-center gap-2 rounded-pill bg-accent px-6 font-semibold text-on-accent shadow-lg"
+          >
+            <PlusIcon width={20} height={20} />
+            {t('inventory.add')}
+          </Link>
+        ) : null}
+      </div>
+    </div>
+  )
+}

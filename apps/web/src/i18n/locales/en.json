@@ -36,10 +36,15 @@
     "whoAmILabel": "Signed in as {{name}}, household {{household}}. Open household and account"
   },
   "sync": {
-    "notSynced": "Not synchronized yet",
+    "label": "Sync status",
+    "synced": "Up to date",
+    "syncing": "Synchronizing…",
+    "lastSynced": "Last synchronized {{when}}",
     "offline": "Offline",
-    "offlineHint": "Showing the last saved data",
-    "onlineHint": "Live sync arrives in the next update",
+    "offlineSince": "Showing data saved {{when}}. Changes are paused.",
+    "offlineNoData": "No data saved on this device yet.",
+    "failed": "Could not synchronize",
+    "failedHint": "Tap refresh to try again.",
     "refresh": "Refresh"
   },
   "pages": {
@@ -48,14 +53,14 @@
     "list": "Shopping List",
     "prices": "Price Check",
     "more": "More",
-    "back": "Back"
+    "back": "Back",
+    "settings": "Settings"
   },
   "empty": {
-    "inventory": "Your inventory is empty. Soon you will add food by photo or by typing.",
+    "inventory": "Your inventory is empty. Tap “Add item” to add food. Adding by photo or by typing a sentence comes in the next update.",
     "recipes": "Ask for a recipe here once your inventory has some food in it.",
     "list": "Your shopping list is empty.",
-    "prices": "Price comparison for Métro, Super C, Maxi and IGA comes in a later update.",
-    "more": "Settings, household and privacy options will appear here."
+    "prices": "Price comparison for Métro, Super C, Maxi and IGA comes in a later update."
   },
   "language": {
     "label": "Language",
@@ -65,7 +70,9 @@
   "version": "Version {{version}}",
   "common": {
     "loading": "Loading…",
-    "retry": "Try again"
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "save": "Save"
   },
   "config": {
     "missingTitle": "App not configured",
@@ -116,7 +123,18 @@
     "share": "Share the invite",
     "copied": "Copied!",
     "shareText": "You're invited to join “{{household}}” in Kitchen Inventory, our shared fridge and grocery app.\n\n1. Open this link on your phone: {{url}}\n2. Sign in with your email (you'll get a 6-digit code; check spam if needed).\n3. Tap “Join household”. If asked, the invite code is {{code}}.\n4. Install the app as shown on the screen.\n\nThe code works once and expires in 3 days.",
-    "loadErrorTitle": "Could not load your household"
+    "loadErrorTitle": "Could not load your household",
+    "nameLabel": "Household name",
+    "rename": "Rename",
+    "removeMember": "Remove {{name}}",
+    "removeQuestion": "Remove {{name}} from the household? They lose access to its inventory and lists.",
+    "removeConfirm": "Remove",
+    "leave": "Leave household",
+    "leaveLast": "You are the last member. Leaving deletes the household and its inventory for good.",
+    "leaveOwner": "Leave this household? {{name}} becomes the owner. You can create or join another household afterwards.",
+    "leaveMember": "Leave this household? You lose access to its inventory. You can create or join another household afterwards.",
+    "leaveConfirm": "Leave",
+    "saveName": "Save the name"
   },
   "account": {
     "title": "Account",
@@ -132,7 +150,8 @@
     "already_in_household": "You are already in a household.",
     "invalid_invite": "This invite code is not valid. It may be mistyped, already used or expired. Ask for a new one.",
     "not_in_household": "You are not in a household yet.",
-    "unknown": "Something went wrong. Please try again."
+    "unknown": "Something went wrong. Please try again.",
+    "not_owner": "Only the household owner can do this."
   },
   "shareApp": {
     "title": "Share the app",
@@ -157,5 +176,85 @@
     "iosSignInAgain": "On iPhone, the installed app asks you to sign in once more (a new code by email). You stay in your household.",
     "other1": "Open this page on your phone (Chrome on Android, Safari on iPhone) to install the app.",
     "notNow": "Not now"
+  },
+  "when": {
+    "today": "today at {{time}}",
+    "yesterday": "yesterday at {{time}}",
+    "date": "{{date}} at {{time}}"
+  },
+  "inventory": {
+    "search": "Search",
+    "filterLabel": "Where",
+    "listLabel": "Items",
+    "noMatch": "Nothing matches.",
+    "add": "Add item",
+    "readOnly": "You are offline. You can look, but changes are paused until you reconnect."
+  },
+  "location": {
+    "all": "All",
+    "fridge": "Fridge",
+    "freezer": "Freezer",
+    "pantry": "Pantry"
+  },
+  "category": {
+    "produce": "Vegetables",
+    "fruit": "Fruit",
+    "dairy": "Dairy",
+    "eggs": "Eggs",
+    "meat": "Meat",
+    "seafood": "Fish and seafood",
+    "bakery": "Bakery",
+    "grains": "Grains and pasta",
+    "canned": "Canned food",
+    "condiments": "Condiments and spices",
+    "snacks": "Snacks",
+    "beverages": "Drinks",
+    "frozen": "Frozen food",
+    "leftovers": "Leftovers",
+    "other": "Other"
+  },
+  "expiry": {
+    "none": "No expiry date",
+    "today": "Expires today",
+    "tomorrow": "Expires tomorrow",
+    "inDays_one": "Expires in {{count}} day",
+    "inDays_other": "Expires in {{count}} days",
+    "maybeGone_one": "Maybe gone bad ({{count}} day past)",
+    "maybeGone_other": "Maybe gone bad ({{count}} days past)"
+  },
+  "item": {
+    "addTitle": "Add item",
+    "editTitle": "Edit item",
+    "gone": "This item is no longer in the inventory.",
+    "name": "Name",
+    "namePlaceholder": "e.g. Milk 2%",
+    "nameRequired": "Enter a name.",
+    "location": "Where",
+    "category": "Category",
+    "quantity": "Quantity",
+    "quantityPlaceholder": "e.g. 2",
+    "quantityInvalid": "Enter a number, like 2 or 0.5.",
+    "unit": "Unit",
+    "expiresOn": "Expiry date",
+    "expiresHint": "Optional. Automatic estimates come in a later update.",
+    "clearDate": "Remove the date",
+    "save": "Save",
+    "addButton": "Add to inventory",
+    "remove": "Remove from inventory",
+    "removeQuestion": "Remove “{{name}}” from the inventory?",
+    "removeConfirm": "Remove"
+  },
+  "settings": {
+    "household": "Household",
+    "preferences": "Preferences",
+    "offline": "You are offline. Settings can be changed once you reconnect.",
+    "units": "Units",
+    "metric": "Metric (g, kg, mL, L)",
+    "imperial": "Imperial (oz, lb, cups)",
+    "dietary": "Dietary preference",
+    "dietaryPlaceholder": "e.g. vegetarian",
+    "dietaryHint": "Shared with your household. Used for recipe suggestions.",
+    "saved": "Saved.",
+    "saveDietary": "Save the preference"
   }
 }

@@ -1,20 +1,55 @@
-import { createClient, type AuthError, type PostgrestError, type SupabaseClient } from '@supabase/supabase-js'
+import {
+  createClient,
+  isAuthRetryableFetchError,
+  type AuthError,
+  type PostgrestError,
+  type RealtimeChannel,
+  type Session as SbSession,
+  type SupabaseClient,
+} from '@supabase/supabase-js'
 import {
   ServiceError,
   type AuthService,
   type Household,
   type HouseholdService,
+  type InventoryItem,
+  type InventoryService,
   type Invite,
+  type ItemPatch,
   type Language,
   type Member,
+  type NewItem,
   type ProfileService,
   type Services,
+  type Session,
 } from './types'
 
 type HouseholdRow = { id: string; name: string; dietary_preference: string | null }
 type InviteRow = { code: string; expires_at: string }
+type ItemRow = {
+  id: string
+  household_id: string
+  name: string
+  canonical_name: string | null
+  category: InventoryItem['category']
+  quantity: number | string | null
+  unit: string | null
+  location: InventoryItem['location']
+  added_at: string
+  expires_on: string | null
+  status: InventoryItem['status']
+  confirmed: boolean
+  updated_at: string
+  deleted_at: string | null
+}
 
-const KNOWN_DB_ERRORS = ['already_in_household', 'invalid_invite', 'not_in_household'] as const
+const ITEM_COLUMNS =
+  'id, household_id, name, canonical_name, category, quantity, unit, location, added_at, expires_on, status, confirmed, updated_at, deleted_at'
+
+const KNOWN_DB_ERRORS = ['already_in_household', 'invalid_invite', 'not_in_household', 'not_owner'] as const
+
+/** Last signed-in identity, so the app can open offline after the access token expired. */
+const LAST_SESSION_KEY = 'lastSession'
 
 function toServiceError(err: AuthError | PostgrestError | Error | null | unknown): ServiceError {
   if (err instanceof ServiceError) return err
@@ -42,6 +77,58 @@ function toInvite(r: InviteRow): Invite {
   return { code: r.code, expiresAt: new Date(r.expires_at) }
 }
 
+function toItem(r: ItemRow): InventoryItem {
+  return {
+    id: r.id,
+    householdId: r.household_id,
+    name: r.name,
+    canonicalName: r.canonical_name,
+    category: r.category,
+    quantity: r.quantity === null ? null : Number(r.quantity),
+    unit: r.unit,
+    location: r.location,
+    addedAt: r.added_at,
+    expiresOn: r.expires_on,
+    status: r.status,
+    confirmed: r.confirmed,
+    updatedAt: r.updated_at,
+  }
+}
+
+function toItemColumns(i: ItemPatch) {
+  const row: Record<string, unknown> = {}
+  if (i.name !== undefined) row.name = i.name.trim()
+  if (i.category !== undefined) row.category = i.category
+  if (i.quantity !== undefined) row.quantity = i.quantity
+  if (i.unit !== undefined) row.unit = i.unit?.trim() || null
+  if (i.location !== undefined) row.location = i.location
+  if (i.expiresOn !== undefined) row.expires_on = i.expiresOn
+  if (i.status !== undefined) row.status = i.status
+  return row
+}
+
+function toSession(s: SbSession): Session {
+  return { userId: s.user.id, email: s.user.email ?? '' }
+}
+
+function rememberSession(s: Session | null) {
+  try {
+    if (s) localStorage.setItem(LAST_SESSION_KEY, JSON.stringify(s))
+    else localStorage.removeItem(LAST_SESSION_KEY)
+  } catch {
+    // Storage full or blocked: offline start just won't work.
+  }
+}
+
+function lastSession(): Session | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(LAST_SESSION_KEY) ?? 'null') as Session | null
+    return v?.userId ? v : null
+  } catch {
+    return null
+  }
+}
+
 export function createSupabaseServices(url: string, publishableKey: string): Services {
   const sb: SupabaseClient = createClient(url, publishableKey, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
@@ -55,13 +142,33 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
 
   const auth: AuthService = {
     async getSession() {
-      const { data } = await sb.auth.getSession()
-      const s = data.session
-      return s ? { userId: s.user.id, email: s.user.email ?? '' } : null
+      // Offline with an expired access token, the library retries the refresh for about
+      // 30 s before answering. A known identity lets the app open from its cache meanwhile.
+      const known = lastSession()
+      if (known && !navigator.onLine) return known
+      const pending = sb.auth.getSession()
+      const result = known
+        ? await Promise.race([pending, new Promise<null>((r) => setTimeout(() => r(null), 5000))])
+        : await pending
+      if (!result) return known
+      const { data, error } = result
+      if (data.session) {
+        const s = toSession(data.session)
+        rememberSession(s)
+        return s
+      }
+      // Offline with an expired access token: the library keeps the stored session and
+      // refreshes it once back online. Stay signed in meanwhile (cached data, read-only).
+      if (error && isAuthRetryableFetchError(error)) return lastSession()
+      return null
     },
     onSessionChange(cb) {
-      const { data } = sb.auth.onAuthStateChange((_event, s) => {
-        cb(s ? { userId: s.user.id, email: s.user.email ?? '' } : null)
+      const { data } = sb.auth.onAuthStateChange((event, s) => {
+        // The initial state comes from getSession(), which also handles the offline case.
+        if (event === 'INITIAL_SESSION') return
+        const session = s ? toSession(s) : null
+        rememberSession(session)
+        cb(session)
       })
       return () => data.subscription.unsubscribe()
     },
@@ -138,6 +245,22 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       if (error) throw toServiceError(error)
       return data ? toInvite(data as InviteRow) : null
     },
+    async update(id, patch) {
+      const row: Record<string, unknown> = {}
+      if (patch.name !== undefined) row.name = patch.name.trim()
+      if (patch.dietaryPreference !== undefined) row.dietary_preference = patch.dietaryPreference?.trim() || null
+      const { data, error } = await sb.from('households').update(row).eq('id', id).select('id, name, dietary_preference').single()
+      if (error) throw toServiceError(error)
+      return toHousehold(data as HouseholdRow)
+    },
+    async leave() {
+      const { error } = await sb.rpc('leave_household')
+      if (error) throw toServiceError(error)
+    },
+    async removeMember(userId) {
+      const { error } = await sb.rpc('remove_member', { p_user_id: userId })
+      if (error) throw toServiceError(error)
+    },
   }
 
   const profiles: ProfileService = {
@@ -145,11 +268,19 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       const me = await uid()
       const { data, error } = await sb
         .from('profiles')
-        .select('id, display_name, preferred_language')
+        .select('id, display_name, preferred_language, units')
         .eq('id', me)
         .single()
       if (error) throw toServiceError(error)
-      return { id: data.id, displayName: data.display_name, preferredLanguage: data.preferred_language }
+      return { id: data.id, displayName: data.display_name, preferredLanguage: data.preferred_language, units: data.units }
+    },
+    async update(patch) {
+      const me = await uid()
+      const row: Record<string, unknown> = {}
+      if (patch.preferredLanguage !== undefined) row.preferred_language = patch.preferredLanguage
+      if (patch.units !== undefined) row.units = patch.units
+      const { error } = await sb.from('profiles').update(row).eq('id', me)
+      if (error) throw toServiceError(error)
     },
     async updateDisplayName(name: string) {
       const me = await uid()
@@ -158,5 +289,84 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     },
   }
 
-  return { auth, households, profiles }
+  const inventory: InventoryService = {
+    async list(householdId) {
+      const { data, error } = await sb
+        .from('inventory_items')
+        .select(ITEM_COLUMNS)
+        .eq('household_id', householdId)
+        .is('deleted_at', null)
+      if (error) throw toServiceError(error)
+      return (data as ItemRow[]).map(toItem)
+    },
+    async add(householdId, item: NewItem) {
+      const { data, error } = await sb
+        .from('inventory_items')
+        .insert({ household_id: householdId, ...toItemColumns(item) })
+        .select(ITEM_COLUMNS)
+        .single()
+      if (error) throw toServiceError(error)
+      return toItem(data as ItemRow)
+    },
+    async update(id, patch) {
+      const { data, error } = await sb.from('inventory_items').update(toItemColumns(patch)).eq('id', id).select(ITEM_COLUMNS).single()
+      if (error) throw toServiceError(error)
+      return toItem(data as ItemRow)
+    },
+    async remove(id) {
+      // Soft delete: Realtime applies RLS to updates, not to deletes (see the M2 migration).
+      const { error } = await sb.from('inventory_items').update({ deleted_at: new Date().toISOString() }).eq('id', id)
+      if (error) throw toServiceError(error)
+    },
+    subscribe(householdId, onChange, onStatus) {
+      let channel: RealtimeChannel | null = null
+      let retry: ReturnType<typeof setTimeout> | undefined
+      let stopped = false
+
+      const start = () => {
+        if (stopped) return
+        const ch = sb.channel(`inventory:${householdId}:${crypto.randomUUID()}`)
+        channel = ch
+        ch.on<ItemRow>(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'inventory_items', filter: `household_id=eq.${householdId}` },
+          (p) => {
+            if (p.eventType === 'DELETE') {
+              if (p.old.id) onChange({ type: 'remove', id: p.old.id })
+            } else if (p.new.deleted_at) {
+              onChange({ type: 'remove', id: p.new.id })
+            } else {
+              onChange({ type: 'upsert', item: toItem(p.new) })
+            }
+          },
+        )
+          // Fires once the database subscription is in place, including after a reconnect.
+          .on('system', {}, (msg: { extension?: string; status?: string }) => {
+            if (channel === ch && msg.extension === 'postgres_changes' && msg.status === 'ok') onStatus('live')
+          })
+          .subscribe((status) => {
+            if (channel !== ch || stopped) return
+            if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+              // Rebuild the channel ourselves: after a dropped connection (phone asleep,
+              // network change) the built-in rejoin can take a long time.
+              onStatus('reconnecting')
+              channel = null
+              void sb.removeChannel(ch)
+              clearTimeout(retry)
+              retry = setTimeout(start, 3000)
+            }
+          })
+      }
+
+      void sb.realtime.setAuth().finally(start)
+      return () => {
+        stopped = true
+        clearTimeout(retry)
+        if (channel) void sb.removeChannel(channel)
+        channel = null
+      }
+    },
+  }
+
+  return { auth, households, profiles, inventory }
 }

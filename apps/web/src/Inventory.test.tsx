@@ -1,0 +1,291 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import i18n from './i18n'
+import { todayIso, daysUntil, sortBySoonestExpiry, parseQuantity, expiringSoon } from './lib/inventory'
+import { createFakeServices, fakeItem } from './test/fakeServices'
+import { renderApp } from './test/render'
+
+const isoIn = (days: number) => todayIso(new Date(Date.now() + days * 86_400_000))
+
+function setOnline(value: boolean) {
+  Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => value })
+  act(() => {
+    window.dispatchEvent(new Event(value ? 'online' : 'offline'))
+  })
+}
+
+beforeEach(async () => {
+  localStorage.clear()
+  setOnline(true)
+  await act(() => i18n.changeLanguage('en'))
+})
+
+afterEach(() => setOnline(true))
+
+const list = () => screen.getByRole('list', { name: 'Items' })
+const names = () => within(list()).getAllByRole('link').map((l) => l.querySelector('.font-semibold')?.textContent)
+
+describe('inventory helpers', () => {
+  it('counts days on the local calendar', () => {
+    const today = new Date(2026, 11, 17, 23, 30)
+    expect(daysUntil('2026-12-17', today)).toBe(0)
+    expect(daysUntil('2026-12-18', today)).toBe(1)
+    expect(daysUntil('2026-12-15', today)).toBe(-2)
+    expect(daysUntil('2027-01-01', today)).toBe(15)
+  })
+
+  it('sorts by soonest expiry, undated last, then by name', () => {
+    const items = [
+      fakeItem({ name: 'Rice' }),
+      fakeItem({ name: 'Milk', expiresOn: '2026-12-20' }),
+      fakeItem({ name: 'apples' }),
+      fakeItem({ name: 'Eggs', expiresOn: '2026-12-18' }),
+    ]
+    expect(sortBySoonestExpiry(items).map((i) => i.name)).toEqual(['Eggs', 'Milk', 'apples', 'Rice'])
+  })
+
+  it('reads quantities typed with a comma or a dot', () => {
+    expect(parseQuantity('0,5')).toBe(0.5)
+    expect(parseQuantity(' 2 ')).toBe(2)
+    expect(parseQuantity('')).toBeNull()
+    expect(parseQuantity('two')).toBeNaN()
+  })
+
+  it('expiring soon includes past items and the next few days only', () => {
+    const today = new Date(2026, 11, 17)
+    const items = [
+      fakeItem({ name: 'Old', expiresOn: '2026-12-10' }),
+      fakeItem({ name: 'Soon', expiresOn: '2026-12-19' }),
+      fakeItem({ name: 'Later', expiresOn: '2026-12-30' }),
+      fakeItem({ name: 'Undated' }),
+    ]
+    expect(expiringSoon(items, 3, today).map((i) => i.name)).toEqual(['Old', 'Soon'])
+  })
+})
+
+describe('inventory screen', () => {
+  it('starts empty, adds an item, and shows it on Home under Expiring soon', async () => {
+    const { services, state } = createFakeServices({ signedIn: true, household: true })
+    renderApp(services, '/inventory')
+    expect(await screen.findByText(/Your inventory is empty/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('link', { name: 'Add item' }))
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: ' Milk 2% ' } })
+    fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'dairy' } })
+    fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '2' } })
+    fireEvent.change(screen.getByLabelText('Unit'), { target: { value: 'L' } })
+    fireEvent.change(screen.getByLabelText('Expiry date'), { target: { value: isoIn(2) } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add to inventory' }))
+
+    expect(await screen.findByRole('list', { name: 'Items' })).toBeInTheDocument()
+    expect(state.items).toMatchObject([{ name: 'Milk 2%', category: 'dairy', quantity: 2, unit: 'L', location: 'fridge' }])
+    const row = within(list()).getByRole('link')
+    expect(row).toHaveTextContent('Milk 2%')
+    expect(row).toHaveTextContent('Expires in 2 days')
+    expect(row).toHaveTextContent('2 L · Fridge')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    fireEvent.click(await screen.findByRole('link', { name: 'Home' }))
+    const soon = await screen.findByRole('list', { name: 'Expiring Soon' })
+    expect(soon).toHaveTextContent('Milk 2%')
+  })
+
+  it('validates the name and the quantity', async () => {
+    const { services, state } = createFakeServices({ signedIn: true, household: true })
+    renderApp(services, '/inventory/new')
+    fireEvent.change(await screen.findByLabelText('Quantity'), { target: { value: 'lots' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add to inventory' }))
+    expect(await screen.findByText('Enter a name.')).toBeInTheDocument()
+    expect(screen.getByText('Enter a number, like 2 or 0.5.')).toBeInTheDocument()
+    expect(state.items).toEqual([])
+  })
+
+  it('sorts by soonest expiry, filters by place, and searches without accents', async () => {
+    const items = [
+      { name: 'Rice', location: 'pantry' as const, category: 'grains' as const },
+      { name: 'Pâté', location: 'fridge' as const, expiresOn: isoIn(6) },
+      { name: 'Peas', location: 'freezer' as const, expiresOn: isoIn(90) },
+      { name: 'Spinach', location: 'fridge' as const, expiresOn: isoIn(1), category: 'produce' as const },
+      { name: 'Old yogurt', location: 'fridge' as const, expiresOn: isoIn(-2) },
+    ]
+    renderApp(createFakeServices({ signedIn: true, household: true, items }).services, '/inventory')
+    await screen.findByRole('list', { name: 'Items' })
+    expect(names()).toEqual(['Old yogurt', 'Spinach', 'Pâté', 'Peas', 'Rice'])
+    expect(within(list()).getAllByRole('link')[0]).toHaveTextContent('Maybe gone bad (2 days past)')
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Fridge 3' }))
+    expect(names()).toEqual(['Old yogurt', 'Spinach', 'Pâté'])
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search' }), { target: { value: 'pate' } })
+    expect(names()).toEqual(['Pâté'])
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Pantry 1' }))
+    expect(screen.getByText('Nothing matches.')).toBeInTheDocument()
+  })
+
+  it('edits an item, moves it to the freezer, then removes it after confirming', async () => {
+    const { services, state } = createFakeServices({ signedIn: true, household: true, items: [{ id: 'peas', name: 'Peas' }] })
+    renderApp(services, '/inventory')
+    fireEvent.click(await screen.findByRole('link', { name: /Peas/ }))
+
+    fireEvent.click(await screen.findByRole('radio', { name: 'Freezer' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(state.items[0].location).toBe('freezer'))
+    fireEvent.click(await screen.findByRole('radio', { name: 'Freezer 1' }))
+    expect(names()).toEqual(['Peas'])
+
+    fireEvent.click(screen.getByRole('link', { name: /Peas/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove from inventory' }))
+    const dialog = screen.getByRole('alertdialog')
+    expect(dialog).toHaveTextContent('Remove “Peas” from the inventory?')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }))
+    await waitFor(() => expect(state.items).toEqual([]))
+    expect(await screen.findByText(/Your inventory is empty/)).toBeInTheDocument()
+  })
+
+  it('shows changes made on another device without reloading', async () => {
+    const { services, remoteChange } = createFakeServices({ signedIn: true, household: true, items: [{ id: 'a', name: 'Apples' }] })
+    renderApp(services, '/inventory')
+    await screen.findByRole('list', { name: 'Items' })
+
+    act(() => remoteChange({ type: 'upsert', item: fakeItem({ id: 'b', name: 'Bread', expiresOn: isoIn(1) }) }))
+    expect(names()).toEqual(['Bread', 'Apples'])
+
+    act(() => remoteChange({ type: 'remove', id: 'a' }))
+    expect(names()).toEqual(['Bread'])
+  })
+
+  it('says an item is gone when someone else removed it while it was open', async () => {
+    const { services, remoteChange } = createFakeServices({ signedIn: true, household: true, items: [{ id: 'a', name: 'Apples' }] })
+    renderApp(services, '/inventory/a')
+    expect(await screen.findByLabelText('Name')).toHaveValue('Apples')
+    act(() => remoteChange({ type: 'remove', id: 'a' }))
+    expect(screen.getByText('This item is no longer in the inventory.')).toBeInTheDocument()
+  })
+
+  it('uses French labels, with the right plurals', async () => {
+    await act(() => i18n.changeLanguage('fr-CA'))
+    const items = [{ name: 'Lait', expiresOn: isoIn(1) }, { name: 'Œufs', expiresOn: isoIn(5) }]
+    renderApp(createFakeServices({ signedIn: true, household: true, items }).services, '/inventory')
+    const rows = within(await screen.findByRole('list', { name: 'Aliments' })).getAllByRole('link')
+    expect(rows[0]).toHaveTextContent('Expire demain')
+    expect(rows[1]).toHaveTextContent('Expire dans 5 jours')
+    expect(screen.getByRole('link', { name: 'Ajouter un aliment' })).toBeInTheDocument()
+  })
+})
+
+describe('sync status and offline use', () => {
+  it('shows the real sync state on Home', async () => {
+    renderApp(createFakeServices({ signedIn: true, household: true }).services)
+    const status = await screen.findByRole('region', { name: 'Sync status' })
+    await waitFor(() => expect(status).toHaveTextContent('Up to date'))
+    expect(status).toHaveTextContent(/Last synchronized today at/)
+
+    setOnline(false)
+    expect(status).toHaveTextContent('Offline')
+    expect(status).toHaveTextContent('Changes are paused')
+  })
+
+  it('opens offline with the last saved household and inventory, read-only', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: [{ name: 'Cheese', location: 'fridge' }] })
+    const first = renderApp(fake.services, '/inventory')
+    await screen.findByRole('list', { name: 'Items' })
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Add item' })).toBeInTheDocument())
+    first.unmount()
+
+    // Next start: no connection at all.
+    fake.state.offline = true
+    setOnline(false)
+    renderApp(fake.services, '/inventory')
+    expect(await screen.findByText('Cheese')).toBeInTheDocument()
+    expect(screen.getByText(/You are offline/)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Add item' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('link', { name: /Cheese/ }))
+    expect(await screen.findByRole('button', { name: 'Save' })).toBeDisabled()
+
+    // Back online: editing comes back.
+    fake.state.offline = false
+    setOnline(true)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled())
+  })
+
+  it('without saved data, an offline start shows the error screen, not household setup', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.offline = true
+    setOnline(false)
+    renderApp(fake.services)
+    expect(await screen.findByRole('heading', { name: 'Could not load your household' })).toBeInTheDocument()
+  })
+
+  it('signing out clears the saved data', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: [{ name: 'Cheese' }] })
+    renderApp(fake.services, '/inventory')
+    await screen.findByText('Cheese')
+    await waitFor(() => expect(Object.keys(localStorage).some((k) => k.startsWith('cache:inventory'))).toBe(true))
+    await act(() => fake.services.auth.signOut())
+    expect(Object.keys(localStorage).filter((k) => k.startsWith('cache:'))).toEqual([])
+  })
+})
+
+describe('settings', () => {
+  const alex = { userId: 'u2', displayName: 'Alex', role: 'member' as const }
+
+  it('renames the household and saves the dietary preference', async () => {
+    const { services, state } = createFakeServices({ signedIn: true, household: true })
+    renderApp(services, '/more')
+    fireEvent.click(await screen.findByRole('button', { name: 'Rename' }))
+    fireEvent.change(screen.getByLabelText('Household name'), { target: { value: 'Le chalet' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save the name' }))
+    expect(await screen.findByRole('heading', { name: 'Le chalet' })).toBeInTheDocument()
+    expect(state.mine?.household.name).toBe('Le chalet')
+
+    fireEvent.change(screen.getByLabelText('Dietary preference'), { target: { value: 'vegetarian' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save the preference' }))
+    expect(await screen.findByText('Saved.')).toBeInTheDocument()
+    expect(state.mine?.household.dietaryPreference).toBe('vegetarian')
+  })
+
+  it('switches units', async () => {
+    const { services, state } = createFakeServices({ signedIn: true, household: true })
+    renderApp(services, '/more')
+    fireEvent.click(await screen.findByRole('radio', { name: 'Imperial (oz, lb, cups)' }))
+    await waitFor(() => expect(state.profile.units).toBe('imperial'))
+    expect(screen.getByRole('radio', { name: 'Imperial (oz, lb, cups)' })).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('the owner removes a member after confirming', async () => {
+    const { services, state } = createFakeServices({ signedIn: true, household: true, otherMembers: [alex] })
+    renderApp(services, '/more')
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove Alex' }))
+    const dialog = screen.getByRole('alertdialog')
+    expect(dialog).toHaveTextContent('Remove Alex from the household?')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }))
+    await waitFor(() => expect(state.mine?.members.map((m) => m.userId)).toEqual(['u1']))
+    await waitFor(() => expect(screen.queryByText('Alex')).not.toBeInTheDocument())
+  })
+
+  it('leaving says who becomes owner, then returns to household setup', async () => {
+    const { services } = createFakeServices({ signedIn: true, household: true, otherMembers: [alex] })
+    renderApp(services, '/more')
+    fireEvent.click(await screen.findByRole('button', { name: 'Leave household' }))
+    const dialog = screen.getByRole('alertdialog')
+    expect(dialog).toHaveTextContent('Alex becomes the owner')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Leave' }))
+    expect(await screen.findByRole('heading', { name: 'Set up your household' })).toBeInTheDocument()
+  })
+
+  it('the last member is warned that leaving deletes everything', async () => {
+    renderApp(createFakeServices({ signedIn: true, household: true }).services, '/more')
+    fireEvent.click(await screen.findByRole('button', { name: 'Leave household' }))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('deletes the household and its inventory')
+  })
+
+  it('a member (not owner) cannot remove anyone', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, otherMembers: [{ ...alex, role: 'owner' }] })
+    fake.state.mine!.members[0].role = 'member'
+    renderApp(fake.services, '/more')
+    await screen.findByRole('button', { name: 'Leave household' })
+    expect(screen.queryByRole('button', { name: /^Remove / })).not.toBeInTheDocument()
+  })
+})

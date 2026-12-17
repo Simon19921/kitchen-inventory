@@ -1,0 +1,151 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useServices } from '../services/ServicesContext'
+import {
+  ServiceError,
+  type InventoryChange,
+  type InventoryItem,
+  type ItemPatch,
+  type NewItem,
+} from '../services/types'
+import { readCache, writeCache } from '../lib/cache'
+import { useOnline } from '../lib/online'
+
+export type SyncState = 'syncing' | 'synced' | 'offline' | 'error'
+
+type InventoryContextValue = {
+  /** null until the first load (from the server or the offline cache). */
+  items: InventoryItem[] | null
+  sync: SyncState
+  lastSyncedAt: Date | null
+  /** Changes need the connection: the app is read-only offline. */
+  canEdit: boolean
+  refresh: () => Promise<void>
+  add: (item: NewItem) => Promise<InventoryItem>
+  update: (id: string, patch: ItemPatch) => Promise<InventoryItem>
+  remove: (id: string) => Promise<void>
+}
+
+type Cached = { items: InventoryItem[]; syncedAt: string }
+
+const InventoryContext = createContext<InventoryContextValue | null>(null)
+
+function apply(items: InventoryItem[], change: InventoryChange): InventoryItem[] {
+  if (change.type === 'remove') return items.filter((i) => i.id !== change.id)
+  const rest = items.filter((i) => i.id !== change.item.id)
+  return [...rest, change.item]
+}
+
+export function InventoryProvider({ householdId, children }: { householdId: string; children: ReactNode }) {
+  const { inventory } = useServices()
+  const online = useOnline()
+  const cacheKey = `inventory:${householdId}`
+  const [cached] = useState(() => readCache<Cached>(cacheKey))
+  const [items, setItems] = useState<InventoryItem[] | null>(cached?.items ?? null)
+  const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(cached ? new Date(cached.syncedAt) : null)
+  const [sync, setSync] = useState<SyncState>('syncing')
+
+  // Live changes that arrive while a full reload is in flight are replayed on top of it,
+  // so a slightly older snapshot never hides them.
+  const loading = useRef(0)
+  const buffered = useRef<InventoryChange[]>([])
+  const latestLoad = useRef(0)
+
+  const markSynced = useCallback(() => {
+    setLastSyncedAt(new Date())
+    setSync('synced')
+  }, [])
+
+  const refresh = useCallback(async () => {
+    const ticket = ++latestLoad.current
+    loading.current++
+    setSync('syncing')
+    try {
+      const list = await inventory.list(householdId)
+      if (ticket !== latestLoad.current) return
+      setItems(buffered.current.reduce(apply, list))
+      markSynced()
+    } catch (e) {
+      if (ticket !== latestLoad.current) return
+      const network = !navigator.onLine || (e instanceof ServiceError && e.code === 'network')
+      setSync(network ? 'offline' : 'error')
+    } finally {
+      if (--loading.current === 0) buffered.current = []
+    }
+  }, [inventory, householdId, markSynced])
+
+  // Save what we show, for the next offline start.
+  useEffect(() => {
+    if (items && lastSyncedAt) writeCache<Cached>(cacheKey, { items, syncedAt: lastSyncedAt.toISOString() })
+  }, [cacheKey, items, lastSyncedAt])
+
+  // Live feed. Every (re)connection reloads the list to catch changes missed meanwhile.
+  useEffect(() => {
+    return inventory.subscribe(
+      householdId,
+      (change) => {
+        if (loading.current > 0) buffered.current.push(change)
+        setItems((prev) => apply(prev ?? [], change))
+        markSynced()
+      },
+      (status) => {
+        if (status === 'live') void refresh()
+        else setSync(navigator.onLine ? 'syncing' : 'offline')
+      },
+    )
+  }, [inventory, householdId, refresh, markSynced])
+
+  // First load, and again whenever the connection comes back.
+  useEffect(() => {
+    // refresh() talks to the server, then sets state with the result.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (online) void refresh()
+  }, [online, refresh])
+
+  const shownSync: SyncState = online ? sync : 'offline'
+  const canEdit = shownSync !== 'offline'
+
+  const guard = useCallback(() => {
+    if (!navigator.onLine) throw new ServiceError('network')
+  }, [])
+
+  const add = useCallback(
+    async (item: NewItem) => {
+      guard()
+      const created = await inventory.add(householdId, item)
+      setItems((prev) => apply(prev ?? [], { type: 'upsert', item: created }))
+      return created
+    },
+    [guard, inventory, householdId],
+  )
+
+  const update = useCallback(
+    async (id: string, patch: ItemPatch) => {
+      guard()
+      const updated = await inventory.update(id, patch)
+      setItems((prev) => apply(prev ?? [], { type: 'upsert', item: updated }))
+      return updated
+    },
+    [guard, inventory],
+  )
+
+  const remove = useCallback(
+    async (id: string) => {
+      guard()
+      await inventory.remove(id)
+      setItems((prev) => apply(prev ?? [], { type: 'remove', id }))
+    },
+    [guard, inventory],
+  )
+
+  const value = useMemo(
+    () => ({ items, sync: shownSync, lastSyncedAt, canEdit, refresh, add, update, remove }),
+    [items, shownSync, lastSyncedAt, canEdit, refresh, add, update, remove],
+  )
+  return <InventoryContext.Provider value={value}>{children}</InventoryContext.Provider>
+}
+
+export function useInventory(): InventoryContextValue {
+  const v = useContext(InventoryContext)
+  if (!v) throw new Error('useInventory must be used inside <InventoryProvider>')
+  return v
+}

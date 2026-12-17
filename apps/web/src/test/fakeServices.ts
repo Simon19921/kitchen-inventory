@@ -1,29 +1,87 @@
 import {
   ServiceError,
+  type FeedStatus,
   type Household,
+  type InventoryChange,
+  type InventoryItem,
   type Invite,
   type Member,
   type MyHousehold,
+  type Profile,
   type Services,
   type Session,
 } from '../services/types'
 
+type FakeOptions = {
+  signedIn?: boolean
+  household?: boolean
+  failHouseholdLoad?: boolean
+  /** Extra members after "me" (u1). */
+  otherMembers?: Member[]
+  items?: Partial<InventoryItem>[]
+}
+
+let nextId = 1
+
+export function fakeItem(p: Partial<InventoryItem> = {}): InventoryItem {
+  const id = p.id ?? `i${nextId++}`
+  return {
+    id,
+    householdId: 'h1',
+    name: 'Item',
+    canonicalName: null,
+    category: 'other',
+    quantity: null,
+    unit: null,
+    location: 'fridge',
+    addedAt: '2026-12-01T12:00:00Z',
+    expiresOn: null,
+    status: 'ok',
+    confirmed: true,
+    updatedAt: '2026-12-01T12:00:00Z',
+    ...p,
+  }
+}
+
 /** In-memory backend for UI tests. Mirrors the rules enforced by the database. */
-export function createFakeServices(opts: { signedIn?: boolean; household?: boolean; failHouseholdLoad?: boolean } = {}) {
+export function createFakeServices(opts: FakeOptions = {}) {
   const VALID_CODE = '123456'
   const listeners = new Set<(s: Session | null) => void>()
+  const feeds = new Set<{ onChange: (c: InventoryChange) => void; onStatus: (s: FeedStatus) => void }>()
   const state = {
     session: (opts.signedIn ? { userId: 'u1', email: 'sasha@example.com' } : null) as Session | null,
     displayName: 'sasha',
+    profile: { preferredLanguage: 'en', units: 'metric' } as Pick<Profile, 'preferredLanguage' | 'units'>,
     mine: null as MyHousehold | null,
     invite: null as Invite | null,
     joinableCode: 'ABCDEFGH',
     sentEmails: [] as string[],
     failHouseholdLoad: opts.failHouseholdLoad ?? false,
+    /** When true, every call that needs the network fails like it does offline. */
+    offline: false,
+    items: (opts.items ?? []).map(fakeItem),
   }
   const emit = () => listeners.forEach((l) => l(state.session))
-  const me = (): Member => ({ userId: 'u1', displayName: state.displayName, role: 'owner' })
-  if (opts.household) state.mine = { household: { id: 'h1', name: 'Chez nous', dietaryPreference: null }, members: [me()] }
+  const me = (role: Member['role'] = 'owner'): Member => ({ userId: 'u1', displayName: state.displayName, role })
+  const online = () => {
+    if (state.offline) throw new ServiceError('network')
+  }
+  if (opts.household) {
+    state.mine = {
+      household: { id: 'h1', name: 'Chez nous', dietaryPreference: null },
+      members: [me(), ...(opts.otherMembers ?? [])],
+    }
+  }
+
+  /** Simulates a change made on another device, delivered through the live feed. */
+  function remoteChange(change: InventoryChange) {
+    if (change.type === 'upsert') {
+      state.items = [...state.items.filter((i) => i.id !== change.item.id), change.item]
+    } else {
+      state.items = state.items.filter((i) => i.id !== change.id)
+    }
+    feeds.forEach((f) => f.onChange(change))
+  }
 
   const services: Services = {
     auth: {
@@ -47,6 +105,7 @@ export function createFakeServices(opts: { signedIn?: boolean; household?: boole
     },
     households: {
       getMine: async () => {
+        online()
         if (state.failHouseholdLoad) throw new ServiceError('network')
         return state.mine
       },
@@ -61,7 +120,7 @@ export function createFakeServices(opts: { signedIn?: boolean; household?: boole
         const household: Household = { id: 'h2', name: 'Their home', dietaryPreference: null }
         state.mine = {
           household,
-          members: [{ userId: 'u0', displayName: 'Alex', role: 'owner' }, { ...me(), role: 'member' }],
+          members: [{ userId: 'u0', displayName: 'Alex', role: 'owner' }, me('member')],
         }
         return household
       },
@@ -70,13 +129,71 @@ export function createFakeServices(opts: { signedIn?: boolean; household?: boole
         return state.invite
       },
       getActiveInvite: async () => state.invite,
+      update: async (_id, patch) => {
+        online()
+        if (!state.mine) throw new ServiceError('not_in_household')
+        const h = { ...state.mine.household }
+        if (patch.name !== undefined) h.name = patch.name.trim()
+        if (patch.dietaryPreference !== undefined) h.dietaryPreference = patch.dietaryPreference?.trim() || null
+        state.mine = { ...state.mine, household: h }
+        return h
+      },
+      leave: async () => {
+        online()
+        if (!state.mine) throw new ServiceError('not_in_household')
+        state.mine = null
+        state.items = []
+      },
+      removeMember: async (userId) => {
+        online()
+        if (!state.mine) throw new ServiceError('not_in_household')
+        if (state.mine.members.find((m) => m.userId === 'u1')?.role !== 'owner') throw new ServiceError('not_owner')
+        state.mine = { ...state.mine, members: state.mine.members.filter((m) => m.userId !== userId) }
+      },
     },
     profiles: {
-      getMine: async () => ({ id: 'u1', displayName: state.displayName, preferredLanguage: 'en' }),
+      getMine: async () => {
+        online()
+        return { id: 'u1', displayName: state.displayName, ...state.profile }
+      },
       updateDisplayName: async (name) => {
         state.displayName = name.trim()
       },
+      update: async (patch) => {
+        online()
+        state.profile = { ...state.profile, ...patch }
+      },
+    },
+    inventory: {
+      list: async () => {
+        online()
+        return [...state.items]
+      },
+      add: async (householdId, item) => {
+        online()
+        const created = fakeItem({ ...item, name: item.name.trim(), householdId })
+        state.items = [...state.items, created]
+        return created
+      },
+      update: async (id, patch) => {
+        online()
+        const current = state.items.find((i) => i.id === id)
+        if (!current) throw new ServiceError('unknown')
+        const updated = { ...current, ...patch, updatedAt: new Date().toISOString() }
+        state.items = state.items.map((i) => (i.id === id ? updated : i))
+        return updated
+      },
+      remove: async (id) => {
+        online()
+        state.items = state.items.filter((i) => i.id !== id)
+      },
+      subscribe: (_householdId, onChange, onStatus) => {
+        const feed = { onChange, onStatus }
+        feeds.add(feed)
+        queueMicrotask(() => onStatus('live'))
+        return () => feeds.delete(feed)
+      },
     },
   }
-  return { services, state, VALID_CODE }
+  return { services, state, VALID_CODE, remoteChange }
 }

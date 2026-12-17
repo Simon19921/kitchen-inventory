@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { useServices } from '../services/ServicesContext'
 import type { Session } from '../services/types'
+import { clearAllCaches } from '../lib/cache'
 
 type SessionState = { status: 'loading' } | { status: 'signedOut' } | { status: 'signedIn'; session: Session }
 
@@ -14,6 +15,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     let active = true
     const apply = (s: Session | null) => {
       if (!active) return
+      // Signed out: drop cached household data so the next person on this phone sees nothing.
+      if (!s) clearAllCaches()
       setState((prev) => {
         // Token refreshes re-send the same user: keep the same object to avoid re-renders.
         if (s && prev.status === 'signedIn' && prev.session.userId === s.userId) return prev

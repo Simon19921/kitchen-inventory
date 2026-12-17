@@ -9,11 +9,60 @@ export type Household = { id: string; name: string; dietaryPreference: string | 
 
 export type Member = { userId: string; displayName: string; role: 'owner' | 'member' }
 
-export type Profile = { id: string; displayName: string; preferredLanguage: Language }
+export type Units = 'metric' | 'imperial'
+
+export type Profile = { id: string; displayName: string; preferredLanguage: Language; units: Units }
+
+export type ProfilePatch = Partial<Pick<Profile, 'preferredLanguage' | 'units'>>
 
 export type MyHousehold = { household: Household; members: Member[] }
 
+export type HouseholdPatch = Partial<Pick<Household, 'name' | 'dietaryPreference'>>
+
 export type Invite = { code: string; expiresAt: Date }
+
+export const LOCATIONS = ['fridge', 'freezer', 'pantry'] as const
+export type ItemLocation = (typeof LOCATIONS)[number]
+
+export const CATEGORIES = [
+  'produce', 'fruit', 'dairy', 'eggs', 'meat', 'seafood', 'bakery', 'grains',
+  'canned', 'condiments', 'snacks', 'beverages', 'frozen', 'leftovers', 'other',
+] as const
+export type Category = (typeof CATEGORIES)[number]
+
+export type ItemStatus = 'ok' | 'maybe_spoiled' | 'used_up'
+
+export type InventoryItem = {
+  id: string
+  householdId: string
+  name: string
+  /** Normalized English key for matching (filled by the AI from M3). */
+  canonicalName: string | null
+  category: Category
+  /** Approximate by design. */
+  quantity: number | null
+  unit: string | null
+  location: ItemLocation
+  addedAt: string
+  /** Local calendar date, YYYY-MM-DD. */
+  expiresOn: string | null
+  status: ItemStatus
+  confirmed: boolean
+  updatedAt: string
+}
+
+export type NewItem = Pick<InventoryItem, 'name' | 'category' | 'quantity' | 'unit' | 'location' | 'expiresOn'>
+
+export type ItemPatch = Partial<NewItem & Pick<InventoryItem, 'status'>>
+
+/** A change pushed by the server. Removals arrive as 'remove'. */
+export type InventoryChange = { type: 'upsert'; item: InventoryItem } | { type: 'remove'; id: string }
+
+/**
+ * 'live': the change feed is connected (fires again after every reconnect, so the caller
+ * can reload and catch anything missed while disconnected). 'reconnecting': it dropped.
+ */
+export type FeedStatus = 'live' | 'reconnecting'
 
 /** Error codes the UI knows how to explain. Anything else is 'unknown'. */
 export type ServiceErrorCode =
@@ -25,6 +74,7 @@ export type ServiceErrorCode =
   | 'already_in_household'
   | 'invalid_invite'
   | 'not_in_household'
+  | 'not_owner'
   | 'unknown'
 
 export class ServiceError extends Error {
@@ -54,15 +104,32 @@ export interface HouseholdService {
   createInvite(): Promise<Invite>
   /** The household's current unused, unexpired invite code, if any. */
   getActiveInvite(): Promise<Invite | null>
+  update(id: string, patch: HouseholdPatch): Promise<Household>
+  /** Leaves the household. The oldest remaining member becomes owner; the last one out deletes it. */
+  leave(): Promise<void>
+  /** Owner only. */
+  removeMember(userId: string): Promise<void>
 }
 
 export interface ProfileService {
   getMine(): Promise<Profile>
   updateDisplayName(name: string): Promise<void>
+  update(patch: ProfilePatch): Promise<void>
+}
+
+export interface InventoryService {
+  /** Current (not removed) items of the household. */
+  list(householdId: string): Promise<InventoryItem[]>
+  add(householdId: string, item: NewItem): Promise<InventoryItem>
+  update(id: string, patch: ItemPatch): Promise<InventoryItem>
+  remove(id: string): Promise<void>
+  /** Live changes made by anyone in the household. Returns a function that stops the feed. */
+  subscribe(householdId: string, onChange: (c: InventoryChange) => void, onStatus: (s: FeedStatus) => void): () => void
 }
 
 export type Services = {
   auth: AuthService
   households: HouseholdService
   profiles: ProfileService
+  inventory: InventoryService
 }

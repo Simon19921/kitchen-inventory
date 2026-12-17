@@ -49,3 +49,21 @@ Short records of choices not fixed by the Development Plan. Newest last.
 - No household name before sign-in: showing it would need a function anyone could call with a code. The message itself names the household.
 - **Install guide** for the phone in hand: Chrome's install prompt on Android when offered (`beforeinstallprompt`), written steps otherwise; Safari steps on iPhone. Hidden in the installed app; dismissible on Home.
 - **Several households are supported** (family members create their own). Limits: one household per person (M10 for more), and the Gemini free quota is per Google project, so it is shared by all households: the planned per-household rate limit (M3) matters.
+
+## 2026-12-17 (M2)
+
+- **Removing an item is a soft delete (`deleted_at`).** Supabase Realtime checks Row-Level Security for inserts and updates, but not for deletes: a hard delete either never reaches the other member (filtered subscription) or, with `replica identity full`, could reach other households. Setting `deleted_at` is an update, so it is checked like any change. Members have no DELETE privilege; whole households are still deleted (cascade) when the last member leaves. Purging old soft-deleted rows can come with Export data (after the MVP).
+- **Items cannot change household** (`household_id` is not updatable), and `created_by` / `updated_by` / `updated_at` are set by the database.
+- **Live sync:** one Realtime channel per open app, filtered on the household. On every (re)connection the app reloads the list, and changes that arrive during a reload are replayed on top of it. After a dropped connection (phone asleep, network change) the app rebuilds the channel itself after 3 s instead of waiting for the library's slower rejoin.
+- **Offline = read-only cache.** The household, profile and inventory are cached in `localStorage` (`cache:` keys; no photos, no prices) and cleared on sign-out. Offline, the app opens straight from the cache and disables changes. Queued offline edits were left out: they need conflict handling and the plan asks only for read-only.
+- **Offline start with an expired sign-in token:** the auth library retries the token refresh for about 30 s before answering. The app remembers the last signed-in identity and, when offline (or after 5 s), opens from the cache; the library refreshes the token once back online, or signs out if the session was revoked.
+- **Food pictures: Microsoft Fluent Emoji (flat), MIT**, one per category (15 SVGs, about 30 KB in all), bundled and precached. Categories are a fixed list in the database (`produce, fruit, dairy, eggs, meat, seafood, bakery, grains, canned, condiments, snacks, beverages, frozen, leftovers, other`).
+- **Settings live on the More tab**, titled "Settings" as in the mockup. Any member can rename the household and set the dietary preference; only the owner removes members. **Leaving:** the oldest remaining member becomes owner; the last one out deletes the household and its inventory (the confirmation says so).
+- **Language:** the phone's choice wins (stored on the device). It is also saved on the profile, for server-side texts later (notifications in M4).
+- **Units (metric or imperial)** are per person, on the profile. In M2 they only change the unit suggestions; quantities are stored as typed.
+- **Expiring Soon on Home:** past the date or within 3 days. M4 replaces this with the per-person "days before expiry" setting and estimated dates.
+- **Two "Save" buttons on Settings got distinct names** ("Save the name", "Save the preference") so screen readers can tell them apart.
+
+## 2026-12-17 (owner request): store receipts in M3
+
+Added to M3 (Spec, M3 paragraph): photograph a grocery receipt and get proposed adds. Plan: same `analyze-photo` function with a `kind: 'receipt'` prompt, same review screen and matching against the inventory. Prices on the receipt are ignored (no prices in the shared database). **Conflict to note:** Spec section 9 says only food photos are sent to Gemini. A receipt can also show the store address, the last digits of a card and a loyalty number. The app will say so before the first receipt scan and in the privacy notice, and suggest framing only the item lines. One receipt = one AI request, so it is cheaper than several fridge photos.

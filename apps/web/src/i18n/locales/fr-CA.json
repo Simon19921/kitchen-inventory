@@ -36,10 +36,15 @@
     "whoAmILabel": "Connecté·e en tant que {{name}}, foyer {{household}}. Ouvrir le foyer et le compte"
   },
   "sync": {
-    "notSynced": "Pas encore synchronisé",
+    "label": "État de la synchronisation",
+    "synced": "À jour",
+    "syncing": "Synchronisation…",
+    "lastSynced": "Dernière synchronisation : {{when}}",
     "offline": "Hors ligne",
-    "offlineHint": "Affichage des dernières données enregistrées",
-    "onlineHint": "La synchronisation en direct arrive à la prochaine mise à jour",
+    "offlineSince": "Données enregistrées {{when}}. Les modifications sont en pause.",
+    "offlineNoData": "Aucune donnée enregistrée sur cet appareil pour l’instant.",
+    "failed": "Synchronisation impossible",
+    "failedHint": "Touchez Actualiser pour réessayer.",
     "refresh": "Actualiser"
   },
   "pages": {
@@ -48,14 +53,14 @@
     "list": "Liste d’épicerie",
     "prices": "Comparer les prix",
     "more": "Plus",
-    "back": "Retour"
+    "back": "Retour",
+    "settings": "Paramètres"
   },
   "empty": {
-    "inventory": "Votre inventaire est vide. Bientôt, vous pourrez ajouter des aliments par photo ou par texte.",
+    "inventory": "Votre inventaire est vide. Touchez « Ajouter un aliment » pour commencer. L’ajout par photo ou par phrase arrive dans la prochaine mise à jour.",
     "recipes": "Demandez une recette ici dès que votre inventaire contient des aliments.",
     "list": "Votre liste d’épicerie est vide.",
-    "prices": "La comparaison des prix chez Métro, Super C, Maxi et IGA arrive dans une prochaine mise à jour.",
-    "more": "Les réglages, le foyer et les options de confidentialité apparaîtront ici."
+    "prices": "La comparaison des prix chez Métro, Super C, Maxi et IGA arrive dans une prochaine mise à jour."
   },
   "language": {
     "label": "Langue",
@@ -65,7 +70,9 @@
   "version": "Version {{version}}",
   "common": {
     "loading": "Chargement…",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "cancel": "Annuler",
+    "save": "Enregistrer"
   },
   "config": {
     "missingTitle": "Application non configurée",
@@ -117,7 +124,18 @@
     "share": "Partager l’invitation",
     "copied": "Copié!",
     "shareText": "Tu es invité·e à rejoindre « {{household}} » dans Inventaire cuisine, notre appli partagée de frigo et d’épicerie.\n\n1. Ouvre ce lien sur ton téléphone : {{url}}\n2. Connecte-toi avec ton courriel (tu recevras un code à 6 chiffres; vérifie les indésirables au besoin).\n3. Touche « Rejoindre le foyer ». Si on te le demande, le code d’invitation est {{code}}.\n4. Installe l’application comme indiqué à l’écran.\n\nLe code fonctionne une seule fois et expire dans 3 jours.",
-    "loadErrorTitle": "Impossible de charger votre foyer"
+    "loadErrorTitle": "Impossible de charger votre foyer",
+    "nameLabel": "Nom du foyer",
+    "rename": "Renommer",
+    "removeMember": "Retirer {{name}}",
+    "removeQuestion": "Retirer {{name}} du foyer? Cette personne perdra l’accès à l’inventaire et aux listes.",
+    "removeConfirm": "Retirer",
+    "leave": "Quitter le foyer",
+    "leaveLast": "Vous êtes le dernier membre. Quitter supprime définitivement le foyer et son inventaire.",
+    "leaveOwner": "Quitter ce foyer? {{name}} en deviendra propriétaire. Vous pourrez ensuite créer un foyer ou en rejoindre un autre.",
+    "leaveMember": "Quitter ce foyer? Vous perdrez l’accès à son inventaire. Vous pourrez ensuite créer un foyer ou en rejoindre un autre.",
+    "leaveConfirm": "Quitter",
+    "saveName": "Enregistrer le nom"
   },
   "account": {
     "title": "Compte",
@@ -133,7 +151,8 @@
     "already_in_household": "Vous faites déjà partie d’un foyer.",
     "invalid_invite": "Ce code d’invitation n’est pas valide. Il est peut-être mal tapé, déjà utilisé ou expiré. Demandez-en un nouveau.",
     "not_in_household": "Vous ne faites pas encore partie d’un foyer.",
-    "unknown": "Une erreur s’est produite. Veuillez réessayer."
+    "unknown": "Une erreur s’est produite. Veuillez réessayer.",
+    "not_owner": "Seul le propriétaire du foyer peut faire cela."
   },
   "shareApp": {
     "title": "Partager l’application",
@@ -158,5 +177,87 @@
     "iosSignInAgain": "Sur iPhone, l’application installée vous demande de vous connecter une fois de plus (un nouveau code par courriel). Vous restez dans votre foyer.",
     "other1": "Ouvrez cette page sur votre téléphone (Chrome sur Android, Safari sur iPhone) pour installer l’application.",
     "notNow": "Pas maintenant"
+  },
+  "when": {
+    "today": "aujourd’hui à {{time}}",
+    "yesterday": "hier à {{time}}",
+    "date": "le {{date}} à {{time}}"
+  },
+  "inventory": {
+    "search": "Rechercher",
+    "filterLabel": "Où",
+    "listLabel": "Aliments",
+    "noMatch": "Aucun résultat.",
+    "add": "Ajouter un aliment",
+    "readOnly": "Vous êtes hors ligne. Vous pouvez consulter, mais les modifications sont en pause jusqu’au retour de la connexion."
+  },
+  "location": {
+    "all": "Tout",
+    "fridge": "Frigo",
+    "freezer": "Congélateur",
+    "pantry": "Garde-manger"
+  },
+  "category": {
+    "produce": "Légumes",
+    "fruit": "Fruits",
+    "dairy": "Produits laitiers",
+    "eggs": "Œufs",
+    "meat": "Viande",
+    "seafood": "Poisson et fruits de mer",
+    "bakery": "Boulangerie",
+    "grains": "Céréales et pâtes",
+    "canned": "Conserves",
+    "condiments": "Condiments et épices",
+    "snacks": "Collations",
+    "beverages": "Boissons",
+    "frozen": "Surgelés",
+    "leftovers": "Restes",
+    "other": "Autre"
+  },
+  "expiry": {
+    "none": "Sans date d’expiration",
+    "today": "Expire aujourd’hui",
+    "tomorrow": "Expire demain",
+    "inDays_one": "Expire dans {{count}} jour",
+    "inDays_many": "Expire dans {{count}} jours",
+    "inDays_other": "Expire dans {{count}} jours",
+    "maybeGone_one": "Peut-être gâté (dépassé de {{count}} jour)",
+    "maybeGone_many": "Peut-être gâté (dépassé de {{count}} jours)",
+    "maybeGone_other": "Peut-être gâté (dépassé de {{count}} jours)"
+  },
+  "item": {
+    "addTitle": "Ajouter un aliment",
+    "editTitle": "Modifier l’aliment",
+    "gone": "Cet aliment n’est plus dans l’inventaire.",
+    "name": "Nom",
+    "namePlaceholder": "ex. Lait 2 %",
+    "nameRequired": "Entrez un nom.",
+    "location": "Où",
+    "category": "Catégorie",
+    "quantity": "Quantité",
+    "quantityPlaceholder": "ex. 2",
+    "quantityInvalid": "Entrez un nombre, comme 2 ou 0,5.",
+    "unit": "Unité",
+    "expiresOn": "Date d’expiration",
+    "expiresHint": "Facultatif. Les estimations automatiques arrivent dans une prochaine mise à jour.",
+    "clearDate": "Retirer la date",
+    "save": "Enregistrer",
+    "addButton": "Ajouter à l’inventaire",
+    "remove": "Retirer de l’inventaire",
+    "removeQuestion": "Retirer « {{name}} » de l’inventaire?",
+    "removeConfirm": "Retirer"
+  },
+  "settings": {
+    "household": "Foyer",
+    "preferences": "Préférences",
+    "offline": "Vous êtes hors ligne. Les paramètres pourront être modifiés au retour de la connexion.",
+    "units": "Unités",
+    "metric": "Métrique (g, kg, mL, L)",
+    "imperial": "Impériale (oz, lb, tasses)",
+    "dietary": "Préférence alimentaire",
+    "dietaryPlaceholder": "ex. végétarien",
+    "dietaryHint": "Commune à votre foyer. Utilisée pour les suggestions de recettes.",
+    "saved": "Enregistré.",
+    "saveDietary": "Enregistrer la préférence"
   }
 }

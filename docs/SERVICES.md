@@ -26,6 +26,8 @@ Source: `apps/docs/content/guides/platform/billing-on-supabase.mdx`, `free-proje
 
 **Auth email (checked 2026-12-17, `auth/auth-smtp.mdx` and `packages/shared-data/config.ts`):** without a custom SMTP server, Supabase sends sign-in emails **only to members of the project's organization team**, and at most **2 emails per hour** for the whole project (same on every plan). Custom SMTP (any provider, works on Free) removes the team-only rule; the limit then defaults to 30/hour. **Custom email templates also need custom SMTP on the Free plan** (the hosted API answers `entitlement_required: auth.email_templates`). Sessions last until sign-out (refresh tokens don't expire by default), so a household only needs a few emails a month.
 
+Realtime use (M2): each open app holds one connection and receives one message per inventory change, so a household uses a handful of the 200 connections and far less than 1% of the 2 million messages a month.
+
 Expected household use is far below every quota. Pausing is the real risk: a daily expiry-push job that queries the database (M4) also serves as a keep-alive.
 
 ## Cloudflare Workers with static assets (Free plan): hosting

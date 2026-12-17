@@ -6,6 +6,7 @@ import { SignInPage } from './pages/SignInPage'
 import { ServicesProvider } from './services/ServicesContext'
 import type { Services } from './services/types'
 import { HouseholdProvider, useHousehold } from './state/household'
+import { InventoryProvider } from './state/inventory'
 import { SessionProvider, useSession } from './state/session'
 
 /** Signed out → sign in. Signed in without household → setup. Otherwise the app. */
@@ -64,5 +65,11 @@ function HouseholdGate() {
       </FullScreenMessage>
     )
   }
-  return <App />
+  const householdId = state.data.household.id
+  return (
+    // Keyed by household so leaving one and joining another starts clean.
+    <InventoryProvider key={householdId} householdId={householdId}>
+      <App />
+    </InventoryProvider>
+  )
 }

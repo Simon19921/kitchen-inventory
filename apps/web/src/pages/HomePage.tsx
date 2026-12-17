@@ -6,6 +6,10 @@ import { SyncStatus } from '../components/SyncStatus'
 import { InstallGuide } from '../components/InstallGuide'
 import { WhoAmI } from '../components/WhoAmI'
 import { useMyDisplayName } from '../state/household'
+import { useInventory } from '../state/inventory'
+import { EXPIRING_SOON_DAYS, expiringSoon } from '../lib/inventory'
+import { ExpiryLabel } from '../components/ExpiryLabel'
+import { FoodIcon } from '../components/FoodIcon'
 
 type Tile = { to: string; key: 'inventory' | 'recipes' | 'list' | 'prices'; Icon: ComponentType<SVGProps<SVGSVGElement>> }
 
@@ -19,6 +23,8 @@ const TILES: Tile[] = [
 export function HomePage() {
   const { t } = useTranslation()
   const name = useMyDisplayName()
+  const { items } = useInventory()
+  const soon = expiringSoon(items ?? [], EXPIRING_SOON_DAYS).slice(0, 3)
   return (
     <div className="flex flex-col gap-6">
       <header className="flex items-center gap-3 pt-2">
@@ -60,10 +66,29 @@ export function HomePage() {
             <ChevronRightIcon width={18} height={18} />
           </Link>
         </div>
-        <div className="flex items-center gap-3 rounded-card bg-card p-4 text-muted">
-          <BellIcon className="text-muted" />
-          <p>{t('home.nothingExpiring')}</p>
-        </div>
+        {soon.length === 0 ? (
+          <div className="flex items-center gap-3 rounded-card bg-card p-4 text-muted">
+            <BellIcon className="text-muted" />
+            <p>{t('home.nothingExpiring')}</p>
+          </div>
+        ) : (
+          <ul className="flex flex-col gap-2" aria-label={t('home.expiringSoon')}>
+            {soon.map((item) => (
+              <li key={item.id}>
+                <Link to={`/inventory/${item.id}`} className="flex items-center gap-3 rounded-card bg-card p-2 pr-4 active:bg-card-raised">
+                  <FoodIcon category={item.category} size={32} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{item.name}</span>
+                    <span className="block text-sm">
+                      <ExpiryLabel expiresOn={item.expiresOn} />
+                    </span>
+                  </span>
+                  <BellIcon className="shrink-0 text-accent" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   )

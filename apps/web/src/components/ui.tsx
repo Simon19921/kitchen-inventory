@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
+import { useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react'
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'ghost'; busy?: boolean }
 
@@ -69,6 +69,121 @@ export function FullScreenMessage({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto flex min-h-full max-w-[480px] flex-col items-center justify-center gap-4 px-page text-center">
       {children}
+    </div>
+  )
+}
+
+type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & { label: string; options: { value: string; label: string }[] }
+
+export function SelectField({ label, options, id, className = '', ...rest }: SelectProps) {
+  const selectId = id ?? `s-${label.replace(/\W+/g, '-').toLowerCase()}`
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={selectId} className="font-medium">
+        {label}
+      </label>
+      <select
+        id={selectId}
+        className={`min-h-touch rounded-card border border-border bg-card-raised px-4 text-base text-text focus:border-accent focus:outline-none ${className}`}
+        {...rest}
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+}
+
+/** A row of pill buttons that behaves as a radio group. */
+export function Segmented<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  disabled = false,
+}: {
+  label: string
+  value: T
+  options: { value: T; label: string; lang?: string }[]
+  onChange: (v: T) => void
+  disabled?: boolean
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
+      {options.map((o) => {
+        const active = o.value === value
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            lang={o.lang}
+            disabled={disabled}
+            onClick={() => onChange(o.value)}
+            className={`min-h-touch rounded-pill px-5 font-medium disabled:opacity-50 ${
+              active ? 'bg-accent text-on-accent' : 'bg-card-raised text-text'
+            }`}
+          >
+            {o.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** A destructive action that asks for confirmation in place (no browser dialog). */
+export function ConfirmAction({
+  label,
+  question,
+  confirmLabel,
+  cancelLabel,
+  onConfirm,
+  disabled = false,
+}: {
+  label: string
+  question: ReactNode
+  confirmLabel: string
+  cancelLabel: string
+  onConfirm: () => Promise<void>
+  disabled?: boolean
+}) {
+  const [asking, setAsking] = useState(false)
+  const [busy, setBusy] = useState(false)
+  if (!asking) {
+    return (
+      <Button variant="secondary" className="border-warn text-warn" disabled={disabled} onClick={() => setAsking(true)}>
+        {label}
+      </Button>
+    )
+  }
+  return (
+    <div role="alertdialog" aria-label={label} className="flex flex-col gap-3 rounded-card border border-warn p-4">
+      <p>{question}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          className="flex-1 bg-warn text-on-accent"
+          busy={busy}
+          onClick={async () => {
+            setBusy(true)
+            try {
+              await onConfirm()
+            } finally {
+              setBusy(false)
+              setAsking(false)
+            }
+          }}
+        >
+          {confirmLabel}
+        </Button>
+        <Button variant="ghost" className="flex-1" onClick={() => setAsking(false)}>
+          {cancelLabel}
+        </Button>
+      </div>
     </div>
   )
 }

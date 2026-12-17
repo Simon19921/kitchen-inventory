@@ -341,7 +341,7 @@ Error and empty states, accessibility pass, native French review by the owner, p
 
 ### M10. iPhone support and later options
 
-iPhone support (verify the PWA, camera, and Web Push on iOS 16.4 or later and fix iPhone-specific issues), Capacitor wrapper for the app stores, a local AI option on the PC, multi-household support, product-readiness review (including whether sign-up opens to everyone, and a separate AI quota per household: see `docs/BACKLOG.md`), seasonal and special-occasion recipes, and anything else in `docs/BACKLOG.md` the owner picks.
+iPhone support (verify the PWA, camera, and Web Push on iOS 16.4 or later and fix iPhone-specific issues), Capacitor wrapper for the app stores, a local AI option on the PC, multi-household support, product-readiness review (including whether sign-up opens to everyone, a separate AI quota per household, and what store publishing needs: see `docs/BACKLOG.md`), seasonal and special-occasion recipes, and anything else in `docs/BACKLOG.md` the owner picks.
 
 ## 7. Price module (M8)
 

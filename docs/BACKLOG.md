@@ -41,3 +41,26 @@ Ideas on hold. Nothing here is built until the owner asks for it.
 | C. Paid AI, paid by the owner or charged to households | Turn on billing on the Google project (with a budget cap) and raise the limits; to charge households, add payments (for example Stripe) | Flash-Lite costs a fraction of a cent per request: a family likely well under 1 USD a month. Paid tier also means Google doesn't use the photos to train | Paying yourself: small. Charging others: large (payments, privacy policy, terms, taxes); it becomes a product (M10 product readiness) |
 
 **Suggestion if it is ever needed:** B. It keeps the app free, gives each household its own limits and its own privacy terms with Google, and fits the current stack. The cost is a few minutes of setup per household, with a guide in the app.
+
+## Publishing in the Google Play and Apple App Store (owner question 2026-12-17, information for later)
+
+**Today:** the app is an installable web app (PWA). On Android it installs from Chrome, updates itself and costs nothing. Store publishing is optional (plan M10). Store rules and prices change often: check them again before starting.
+
+**Google Play (Android)**
+- **How:** wrap the existing app as a Trusted Web Activity (Bubblewrap or PWABuilder). Same code, same updates from the website; the site publishes a small `assetlinks.json` file to prove it owns the app.
+- **Cost:** a Google Play developer account, 25 USD once.
+- **Rules to plan for:** new personal developer accounts must run a closed test with a minimum number of testers (12 for 14 days at the time of writing) before going public. Also needed: a privacy policy page, the Data safety form, content rating, store listing in English and French with screenshots, an in-app and web way to delete the account and its data, and a yearly update to the required Android version.
+- **Effort:** small (a day or two of work), plus the 14-day test.
+
+**Apple App Store (iPhone)**
+- **How:** Apple refuses apps that are only a website in a frame, so the app needs a native wrapper with real phone features: Capacitor (planned in M10) with the native camera and native notifications. Web Push doesn't work inside a wrapped app, so expiry notifications would move to Apple's push service (APNs), sent from the same scheduled function (through Firebase Cloud Messaging, free, or directly).
+- **Cost:** Apple Developer Program, 99 USD a year. Builds need macOS: a Mac, or a cloud build service with free minutes (for example Codemagic or GitHub's macOS runners; check their free limits).
+- **Rules to plan for:** App Review (can take a few rounds), privacy "nutrition labels", in-app account deletion, a support page, and screenshots for each iPhone size. Email sign-in is fine; "Sign in with Apple" is only required when Google or Facebook sign-in is offered.
+- **Effort:** medium (a week or two of work, plus review rounds).
+
+**Both stores**
+- **Payments:** if households ever pay for AI (see "A separate AI quota for each household", option C), selling it inside the app must go through Apple's and Google's in-app purchases, which take 15–30%. Bringing your own key (option B) avoids that.
+- **Product readiness (M10):** privacy policy, terms of use, a support email, a decision on who may sign up, the Gemini paid tier for a public app (the free tier lets Google use the content and isn't offered in the EU, UK and Switzerland), and the AI and email limits for more users.
+- **Updates:** web changes still reach the wrapped apps without review; native changes (plugins, permissions) go through store review each time.
+
+**Total to start:** about 25 USD once (Google) and 99 USD a year (Apple). Everything else can stay on the free tiers for a small number of users.

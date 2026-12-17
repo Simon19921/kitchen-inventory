@@ -6,7 +6,7 @@
 
 A mobile app (Android first, iPhone later) that tracks what is in a household’s fridge, freezer, and pantry from photos, suggests recipes from it, and helps buy what is missing at the best price among a short list of local grocery stores.
 
-**Users:** a two-person household sharing one inventory (Android first, iPhone later).\
+**Users:** a two-person household sharing one inventory (Android first, iPhone later). Family members can be invited to their own, separate households. Sign-up is by invitation only for now.\
 **Region:** Québec, Canada.\
 **Languages:** English and French (UI and AI replies).\
 **Budget:** as close to free as possible.
@@ -15,7 +15,7 @@ A mobile app (Android first, iPhone later) that tracks what is in a household’
 
 - **Phone-first and standalone.** The app must work without a PC. No PC is required, and PC mode is out of scope for now.
 - **Free tiers by default.** Use free hosted services and a free AI tier. Keep every external service behind a swappable interface.
-- **Nothing personal in the cloud.** The shared database holds only inventory, shopping list, store list, household membership, and minimal account data (email, display name, notification subscription). Photos are analyzed and discarded, never stored.
+- **Nothing personal in the cloud.** The shared database holds only inventory, shopping list, store list, saved and hidden recipes, household membership, invite codes, daily AI usage counts, and minimal account data (email, display name, notification subscription). Photos are analyzed and discarded, never stored.
 - **Ask, don’t guess.** If the AI is unsure about an item, it asks the user.
 - **Human confirms.** AI-detected items are shown for confirmation or correction before being saved.
 - **Works on a weak connection.** The app opens and shows the last synced inventory without a connection. Changes need a connection in the MVP.
@@ -44,7 +44,7 @@ A mobile app (Android first, iPhone later) that tracks what is in a household’
 - **InventoryItem**: id, household, name, canonical name (a normalized English key used for matching, shelf life, and recipes), category (produce, dairy, meat, pantry, etc.), quantity (approximate is fine), unit, location (fridge / freezer / pantry), date added, estimated expiry date, status (ok / maybe spoiled / used up), confirmed (bool).
 - **Store**: id, household, name, banner, address, flyer or price source info.
 - **ShoppingListItem**: id, household, name, category, quantity, linked recipe (optional), checked.
-- **InviteCode**: id, household, code, expiry, used (bool).
+- **InviteCode**: id, household, kind (join this household / start a new household), code, expiry, used (bool).
 - **PushSubscription**: id, user, endpoint, keys (for expiry notifications).
 - **SavedRecipe** (Phase 2): id, household, title, meal type, time, difficulty, servings, ingredients, steps, source (site name and link, optional), saved by, favorite (bool: tried and liked; owner addition 2026-12-17).
 - **HiddenRecipe** (owner addition 2026-12-17): id, household, title, normalized key, hidden by, date. Recipes marked "Don't suggest again"; their titles go with every recipe prompt. Shared by the household and can be undone.
@@ -70,16 +70,16 @@ Prices are **not** stored here. They live in the on-device cache. Quantities are
      - **Suggestions follow the time of day.** The default suggestions are for the next meal, by the phone's local time: breakfast until 10:30, lunch until 14:00, supper until 20:00, then dessert and snacks. The meal type can be changed in one tap.
      - **Filters**, separate and usable together, on suggestions and chat results: **meal type**, **time** (prep + cook; for example under 20 min, under 45 min, any) and **difficulty** (easy / medium / hard).
      - **Don't suggest again.** A recipe the household didn't like can be hidden; it is no longer suggested. A "Hidden recipes" list in Settings undoes it.
-     - **Favorites.** A recipe the household tried and liked can be starred: it is kept with its steps, pinned at the top of the Recipes tab, and suggested again when the ingredients are there. Marking a recipe as cooked asks "Did you like it?" (star, hide, or skip).
-     - **Sections, once there are favorites:** **From what you have** (the default suggestions), **You might like these** (close to the favorites: kinds of dishes, cuisines, ingredients) and **Something new to explore** (unlike the favorites, still inventory first).
+     - **Favorites** (with saved recipes, M7). A recipe the household tried and liked can be starred: it is kept with its steps, pinned at the top of the Recipes tab, and suggested again when the ingredients are there. Marking a recipe as cooked asks "Did you like it?" (star, hide, or skip).
+     - **Sections, once there are favorites (M7):** **From what you have** (the default suggestions), **You might like these** (close to the favorites: kinds of dishes, cuisines, ingredients) and **Something new to explore** (unlike the favorites, still inventory first).
      - **Quota:** all sections for one meal type come from one AI request, kept for the day and refreshed on demand or when the inventory has changed a lot (so a few requests a day per household, one per meal looked at). Recipe requests have their own household daily limit.
-     - **Source** (owner addition): when a recipe comes from a real web page, the card shows the site's name and a link to the original. A recipe the AI put together itself says "Suggested by the AI". A source is only shown if it comes from the web pages Google Search actually returned for the request, never from text the AI wrote, so a site or link can't be made up. The card shows the ingredients and short steps with the link, not a copy of the whole page. The sites of favorite recipes count as preferred sites: "You might like these" leans toward them.
+     - **Source** (M5 if Google's search grounding is available on the free tier, otherwise later): when a recipe comes from a real web page, the card shows the site's name and a link to the original. A recipe the AI put together itself says "Suggested by the AI". A source is only shown if it comes from the web pages Google Search actually returned for the request, never from text the AI wrote, so a site or link can't be made up. The card shows the ingredients and short steps with the link, not a copy of the whole page. The sites of favorite recipes count as preferred sites: "You might like these" leans toward them.
      - **Later phase:** seasonal and special-occasion suggestions (Christmas, sugar shack season, etc.); see `docs/BACKLOG.md`.
 7. **Bilingual UI and replies.** English and French. The AI answers in the language the user writes in.
 
 ### Phase 2: Groceries and shopping
 
-- **Grocery mode.** After shopping, the user photographs the groceries or the receipt. The AI proposes inventory updates, and the user confirms.
+- **Grocery mode.** After shopping, the user photographs the groceries (or the receipt: on hold, `docs/BACKLOG.md`). The AI proposes inventory updates, and the user confirms.
 - Freezer prompt (built for photo and text updates in the MVP, then extended to grocery mode): when an item is added and could be frozen (e.g. meat or bread), the app asks whether it goes in the freezer.
 - **Shopping list** auto-built from missing recipe ingredients, editable by both users.
 - **Substitution suggestions** when an ingredient is missing.
@@ -95,7 +95,7 @@ Prices are **not** stored here. They live in the on-device cache. Quantities are
 ### Phase 4 (optional, later)
 
 - Local AI mode via a PC (Ollama or similar) for unlimited free use and full privacy. Only if free AI limits become a problem.
-- Product readiness: public accounts, privacy policy, cost model, app-store requirements.
+- Product readiness: public accounts, privacy policy, cost model, app-store requirements (what the stores need, and a separate AI quota per household: `docs/BACKLOG.md`).
 
 ## 6. AI behavior requirements
 
@@ -108,6 +108,7 @@ Prices are **not** stored here. They live in the on-device cache. Quantities are
 - Never store photos. Delete after analysis.
 - Handle AI failures and rate limits gracefully: show a clear message and allow manual entry as a fallback.
 - Dietary preference (a simple household setting such as vegetarian) is passed into recipe prompts. Allergies are out of scope for now.
+- Never suggest a recipe the household hid. Never show a website or link the AI wrote itself: a source must come from the pages the search actually returned.
 
 ## 7. Stores and price checking (Québec)
 
@@ -150,6 +151,7 @@ Store pages and flyers are primarily in French, so matching must handle French p
 - A household dietary preference (for example vegetarian) is respected in recipe suggestions.
 - The screens in section 11 exist and follow its style, navigation, and deviations.
 - The whole app works in English and French.
+- Only invited people can start or join a household (owner decision, M3b).
 - Total running cost for the household is $0 under normal use.
 
 ## 10. Owner decisions
@@ -209,7 +211,7 @@ Bottom bar with four tabs: **Home**, **Recipes**, **List**, **More**. Settings l
 7. **Text update entry.** The mockup has no way to update the inventory by typing. Add a text input on the Inventory screen (a quick-add bar or a button) that opens the typed-update flow and its confirmation list.
 8. **Expiry states.** Show “maybe gone bad” on items past their estimate (warning color and label), in addition to “Expires in N days”.
 9. **Recipes tab.** The mockup shows only a result. The tab opens on suggestions from the inventory for the next meal by time of day (sections once there are favorites), with the meal type, time and difficulty filters, the chat prompt field with a few example prompts, and a list of results. Each recipe shows difficulty as well as time and servings, plus star (favorite) and "Don't suggest again" (Spec section 5, feature 6).
-10. **Settings additions.** Language (English or French), units (metric or imperial), accent color, stores (list with addresses), invite code for adding the second household member, how many days before expiry to notify, and hidden recipes.
+10. **Settings additions.** Language (English or French), units (metric or imperial), accent color, stores (list with addresses), invite code for adding the second household member, Share the app (a one-time code for a new household), how many days before expiry to notify, and hidden recipes.
 11. **Settings removals.** “Manage AI Providers (OpenRouter, etc.)” is not in the MVP: the developer picks the provider and keys stay on the server. “Backup & Restore” is not in the MVP: data lives in the shared database. An Export data button (JSON or CSV) is a cheap safeguard and should follow soon after the MVP, because the free tier may not include backups (verify). “Privacy Settings” becomes the privacy notice plus delete household data.
 12. **Expiry alert.** Push notifications are drawn by the phone, not the app. The notification carries the item name and days left, and tapping it opens the alert screen above. With several items expiring, send one digest notification.
 
@@ -222,7 +224,7 @@ Bottom bar with four tabs: **Home**, **Recipes**, **List**, **More**. Settings l
 
 # Development Plan and PC Requirements
 
-This plan turns the Product Spec into an ordered build: an installable web app on Supabase with Gemini for AI, delivered in eleven milestones (M0 to M10), Android first, each with a test that must pass before the next one starts.
+This plan turns the Product Spec into an ordered build: an installable web app on Supabase with Gemini for AI, delivered in eleven milestones (M0 to M10, plus the small M3b), Android first, each with a test that must pass before the next one starts.
 
 ## 1. Working rules for the agent
 
@@ -230,7 +232,7 @@ This plan turns the Product Spec into an ordered build: an installable web app o
 - Build one milestone at a time. Each ends with working, tested, committed code and a short note in `docs/PROGRESS.md`.
 - Never put secrets in the repo or in client code. Keep `.env.example` current.
 - Keep every external service (AI, database, price sources, push) behind an interface so it can be swapped.
-- Free-tier limits, prices, and model names change often. At the start of M0, and again before M3 and M8, read the official docs and record the current limits in `docs/SERVICES.md`.
+- Free-tier limits, prices, and model names change often. At the start of M0, and again before M3, M5 (recipes and search grounding) and M8, read the official docs and record the current limits in `docs/SERVICES.md`.
 - Ask the owner only when blocked or when a choice is not covered here. Batch the questions.
 - Prefer boring, well-documented libraries. No unnecessary dependencies.
 - Build screens to match the UI direction in Spec section 11 and the mockup image at `docs/ui/mockup.png`. Where the picture and the text differ, the text wins.
@@ -268,7 +270,7 @@ No `/packages/shared`: Edge Functions can only deploy code under `supabase/funct
 
 ## 4. Data model and security
 
-Tables follow Spec section 4: `profiles`, `households`, `household_members`, `invite_codes`, `inventory_items`, `ai_usage` (daily AI counts per household), and later `push_subscriptions` (user, endpoint, keys), `shopping_items`, `saved_recipes` (with `favorite`), `hidden_recipes` and `stores`.
+Tables follow Spec section 4: `profiles`, `households`, `household_members`, `invite_codes` (kind: join or new household), `inventory_items`, `ai_usage` (daily AI counts per household), and later `push_subscriptions` (user, endpoint, keys), `shopping_items`, `saved_recipes` (with `favorite`), `hidden_recipes` and `stores`.
 
 - Every household-owned row has `household_id`.
 - Row-Level Security on every table: a user can read and write a row only if they are in `household_members` for that household.
@@ -286,7 +288,7 @@ Tables follow Spec section 4: `profiles`, `households`, `household_members`, `in
 - **Images.** The browser resizes to at most 1280 px on the long side and sends JPEG. The function never stores or logs the image.
 - **Shelf life.** Ship a static table in the app (duplicated for the functions if they need it) of default shelf life by food category and location (fridge, freezer, pantry). Use it first. Call the AI only for items the table does not cover.
 - **Recipes.** Input is confirmed inventory with quantities and expiry dates, plus the user’s prompt and language. Output is a list of recipes with title, meal type (breakfast, lunch, supper, dessert, snack), total minutes, difficulty (easy, medium, hard), ingredients split into have and missing, and steps. Items closest to expiry are used first. The household dietary preference is included in the prompt.
-- **Recipe suggestions (owner additions).** One request per meal type returns the sections at once: from what you have; you might like these (given the favorites' titles); something new (unlike the favorites). The meal type comes from the phone's local time unless the user picks one. It also takes the filters (maximum minutes, difficulties) and the hidden titles, which must never come back (also filtered in code). Default suggestions are kept on the phone for the day, per meal type, and refreshed on demand or when the inventory has changed a lot. Filters first narrow what is already shown, and ask the AI again only when too few recipes are left.
+- **Recipe suggestions (owner additions).** One request per meal type returns the sections at once: from what you have; you might like these (given the favorites' titles); something new (unlike the favorites). The meal type comes from the phone's local time unless the user picks one. It also takes the filters (maximum minutes, difficulties) and the hidden titles (the 50 most recent; all of them are filtered out in code, so none ever comes back). Default suggestions are kept on the phone for the day, per meal type, and refreshed on demand or when the inventory has changed a lot. Filters first narrow what is already shown, and ask the AI again only when too few recipes are left.
 - **Recipe sources (owner addition).** Use Gemini's Grounding with Google Search so recipes can come from real pages. The source shown is taken from the API's grounding results (the pages it actually used), checked in code; a link the model writes itself is never shown. The sites of favorites go in the prompt as preferred sites. Before M5: check the current free-tier limit for grounded requests (it has its own daily cap) and whether the chosen models allow search together with structured JSON output. If grounding is not available or its free limit is used up, recipes still come, without a source ("Suggested by the AI").
 - **Language.** The reply language follows the language of the user’s message.
 - **Limits.** Per-household daily limit in each function (`ai_usage`; photos 30, typed changes 60, recipes to be set in M5 from the free quota). A request the AI fails to answer is given back. On rate-limit or provider errors the UI shows a clear message and offers manual entry.
@@ -321,15 +323,15 @@ Shelf-life table, estimated expiry dates, “maybe gone bad” flag, user overri
 
 ### M5. Recipes: suggestions, filters and chat
 
-Recipes tab that opens on suggestions from the inventory for the next meal by time of day, meal type, time and difficulty filters, chat with the prompts from Spec section 5, structured recipe cards with time, difficulty, servings, and have/missing ingredients, "Don't suggest again" with the Hidden recipes list, and an “add missing to shopping list” action (this builds the basic shared shopping list, and M7 adds the rest). The household dietary preference is passed to the prompts. Before starting, record the current free-tier limits and set the recipe daily limit. **Done when:** the three sample prompts in the Spec return valid cards in the user’s language; opening the tab shows suggestions for the right meal without typing (tested at a few times of day); each filter only returns matching recipes; a hidden recipe is not suggested again; and every source shown links to a page Google returned for that request (checked by an AI eval run, like M3).
+Recipes tab that opens on suggestions from the inventory for the next meal by time of day, meal type, time and difficulty filters, chat with the prompts from Spec section 5, structured recipe cards with time, difficulty, servings, and have/missing ingredients, "Don't suggest again" with the Hidden recipes list, recipe sources from real web pages (see AI layer; if search grounding is not available on the free tier, sources wait and recipes say "Suggested by the AI"), and an “add missing to shopping list” action (this builds the basic shared shopping list, and M7 adds the rest). The household dietary preference is passed to the prompts. Before starting, record the current free-tier limits and set the recipe daily limit. **Done when:** the three sample prompts in the Spec return valid cards in the user’s language; opening the tab shows suggestions for the right meal without typing (tested at a few times of day); each filter only returns matching recipes; a hidden recipe is not suggested again; and every source shown links to a page Google returned for that request (checked by an AI eval run, like M3).
 
 ### M6. Grocery mode
 
-Photo of the groceries produces proposed inventory updates (adds, or updates of matching items), freezer question, confirmation before saving. Receipts only if the owner takes them off hold (`docs/BACKLOG.md`). Marking a recipe as cooked deducts ingredients and asks "Did you like it?" (favorite or hide). **Done when:** a real groceries photo (or receipt, if in scope) updates the inventory after confirmation, and cooking a recipe deducts its ingredients after confirmation.
+Photo of the groceries produces proposed inventory updates (adds, or updates of matching items), freezer question, confirmation before saving. Receipts only if the owner takes them off hold (`docs/BACKLOG.md`). Marking a recipe as cooked deducts ingredients (with confirmation) and offers "Don't suggest again"; the full "Did you like it?" question (star or hide) comes with favorites in M7. **Done when:** a real groceries photo (or receipt, if in scope) updates the inventory after confirmation, and cooking a recipe deducts its ingredients after confirmation.
 
 ### M7. Shopping list, substitutions, saved and favorite recipes
 
-Shopping list polish (category grouping, check-off, Clear, live editing by both users), substitution suggestions for missing ingredients, and the saved recipes list (Save Recipe) shared by the household. Favorites (owner addition): star a recipe, favorites pinned at the top of the Recipes tab, and the "You might like these" / "Something new to explore" sections. **Done when:** both users can edit the list at the same time without losing changes, and with a few favorites the Recipes tab shows all three sections, none suggesting a hidden recipe.
+Shopping list polish (category grouping, check-off, Clear, live editing by both users), substitution suggestions for missing ingredients, and the saved recipes list (Save Recipe) shared by the household. Favorites (owner addition): star a recipe, "Did you like it?" after cooking, favorites pinned at the top of the Recipes tab, the "You might like these" / "Something new to explore" sections, and the favorites' websites as preferred sources. **Done when:** both users can edit the list at the same time without losing changes, and with a few favorites the Recipes tab shows all three sections, none suggesting a hidden recipe.
 
 ### M8. Price comparison
 
@@ -341,7 +343,7 @@ Error and empty states, accessibility pass, native French review by the owner, p
 
 ### M10. iPhone support and later options
 
-iPhone support (verify the PWA, camera, and Web Push on iOS 16.4 or later and fix iPhone-specific issues), Capacitor wrapper for the app stores, a local AI option on the PC, multi-household support, product-readiness review (including whether sign-up opens to everyone, a separate AI quota per household, and what store publishing needs: see `docs/BACKLOG.md`), seasonal and special-occasion recipes, and anything else in `docs/BACKLOG.md` the owner picks.
+iPhone support (verify the PWA, camera, and Web Push on iOS 16.4 or later and fix iPhone-specific issues), Capacitor wrapper for the app stores, a local AI option on the PC, one person in several households (multi-household), product-readiness review (including whether sign-up opens to everyone, a separate AI quota per household, and what store publishing needs: see `docs/BACKLOG.md`), seasonal and special-occasion recipes, and anything else in `docs/BACKLOG.md` the owner picks.
 
 ## 7. Price module (M8)
 
@@ -364,6 +366,7 @@ iPhone support (verify the PWA, camera, and Web Push on iOS 16.4 or later and fi
 ## 9. Security and privacy
 
 - API keys live only in Supabase secrets. Edge Functions check the user’s sign-in (`auth.getUser`) before doing anything.
+- Sign-up by invitation only (M3b): without a valid code an account can't start or join a household, so it sees nothing and can't use the AI. Enforced in the database.
 - No photos stored or logged. No prices stored. Personal data limited to email, display name, and notification subscription.
 - The Gemini free tier may use prompts to improve Google’s products, so only food photos, inventory text, and recipe prompts are sent. State this in the in-app privacy notice.
 - Before any public release: a real privacy policy, a review of provider terms, and a cost model.
@@ -418,8 +421,9 @@ iPhone support (verify the PWA, camera, and Web Push on iOS 16.4 or later and fi
 | M1 Auth and household | High | The database security rules must be right |
 | M2 Inventory and sync | Medium | Clear requirements |
 | M3 Photo and text to inventory | High | Prompts, matching, and structured output |
+| M3b Invitation only | Medium | Database rule plus setup screen (done) |
 | M4 Expiry and notifications | Medium | High only if Web Push misbehaves |
-| M5 Recipes: suggestions, filters, chat | Medium | Clear requirements; high for the prompt if the eval is weak |
+| M5 Recipes: suggestions, filters, chat, sources | High | Now the largest milestone: several sections, filters, search grounding and an eval |
 | M6 Grocery mode | Medium | Builds on M3 |
 | M7 Shopping list and favorites | Medium | Clear requirements |
 | M8 Price comparison | High | Fragile sources and fuzzy matching |

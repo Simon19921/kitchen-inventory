@@ -118,3 +118,11 @@ The owner asked for receipt photos, then put them on hold: they are in `docs/BAC
 - **Sign-in stays open:** Supabase creates the account on the first emailed code, and tying that to an invitation would need an auth hook. An account without a household sees no data and can't use the AI (`use_ai_quota` needs a household), which is what protects the free quota. Sign-in emails are already rate-limited by Supabase and Brevo.
 - **Bootstrap:** `admin_app_invite()`, callable only with the secret key (SQL editor, tests), makes a code when no member can (fresh project, or everyone left).
 - **Not changed:** existing households and members, the household invite flow, and old `/join` links (they now open the "You need an invitation" screen).
+
+## 2026-12-17: second plan review (after the recipe, invitation and store questions)
+
+- **Order fixed:** "Did you like it?" (star or hide) moved from M6 to M7, where favorites are built; M6 offers "Don't suggest again" only.
+- **Recipe sources** are now part of M5's work list; if Google's search grounding isn't usable on the free tier, M5 ships without them (recipes say "Suggested by the AI") and they follow later. Favorite websites as preferred sources come with favorites (M7).
+- **M5 is now the largest milestone** (suggestions by meal and time of day, three filters, chat, hidden recipes, sources, basic shopping list, eval): suggested effort raised to High; free-tier limits are checked again before M5.
+- **Text brought up to date:** summary (family households by invitation), privacy principle (saved and hidden recipes, invite codes and AI counts are in the database), invite code kinds, receipts marked on hold in Phase 2, invitation-only in the security section and the MVP acceptance criteria, Share the app in Settings, at most 50 hidden titles sent to the AI (all filtered in code), M10 "multi-household" means one person in several households.
+- **No conflict between the Spec and the plan** remains that needs an owner decision.

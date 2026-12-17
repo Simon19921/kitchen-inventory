@@ -44,6 +44,6 @@
 - Browser run (Pixel 7 size) against the local stack: two people signed in with emailed codes, one created a household, the other joined with the code, both saw 2 members; a third was refused; the email link also signs in.
 
 **Owner check**
-- [ ] Hosted Supabase project created and connected (see the M1 setup steps).
-- [ ] Sign in on the phone with the emailed code; create the household.
-- [ ] Second person signs in and joins with the invite code; both see 2 members.
+- [x] Hosted Supabase project created (`ihwebxsskudvqfnteylm`, Canada Central); migrations and Auth settings applied by the Deploy Supabase workflow.
+- [ ] Sign in on the phone with the emailed link; create the household.
+- [ ] Second person signs in and joins with the invite code; both see 2 members. (Needs their email on the Supabase team until custom SMTP is set up.)

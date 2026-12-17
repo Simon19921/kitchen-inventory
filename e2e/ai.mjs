@@ -7,6 +7,7 @@
 
 import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
+import { mkdir } from 'node:fs/promises'
 const { chromium, devices } = createRequire(import.meta.url)('playwright')
 const APP = process.env.APP_URL ?? 'http://localhost:5173'
 const SUPABASE = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321'
@@ -73,6 +74,15 @@ const browser = await chromium.launch()
 const ctx = await browser.newContext({ ...devices['Pixel 7'], locale: 'en-CA' })
 const page = await ctx.newPage()
 page.on('pageerror', (e) => console.log('PAGE ERROR', e.message))
+// On any failure, keep a picture of the screen for the CI artifact.
+process.on('uncaughtException', async (e) => {
+  console.error(e)
+  if (shots) {
+    await mkdir(shots, { recursive: true })
+    await page.screenshot({ path: `${shots}/failure.png` }).catch(() => {})
+  }
+  process.exit(1)
+})
 
 let sentPhotos = null
 await page.route('**/functions/v1/analyze-photo', async (route) => {

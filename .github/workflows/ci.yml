@@ -59,10 +59,15 @@ jobs:
       - name: Start the app against the local stack
         run: |
           eval "$(npx supabase status -o env | grep -E '^(API_URL|PUBLISHABLE_KEY)=')"
-          VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_PUBLISHABLE_KEY="$PUBLISHABLE_KEY" nohup npm run dev > dev.log 2>&1 &
-          for _ in $(seq 1 30); do curl -sf http://localhost:5173/ > /dev/null && exit 0; sleep 1; done
-          cat dev.log; exit 1
+          # The built app, not the dev server: the dev server compiles pages on first
+          # load and can reload the page in the middle of the test.
+          VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_PUBLISHABLE_KEY="$PUBLISHABLE_KEY" npm run build
+          nohup npm run preview > preview.log 2>&1 &
+          for _ in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && exit 0; sleep 1; done
+          cat preview.log; exit 1
       - run: node e2e/ai.mjs e2e-shots
+        env:
+          APP_URL: http://localhost:4173
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

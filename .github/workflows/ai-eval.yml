@@ -43,7 +43,7 @@ jobs:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
     steps:
       - if: env.GEMINI_API_KEY == ''
-        run: echo "No GEMINI_API_KEY secret yet: skipped." >> "$GITHUB_STEP_SUMMARY"
+        run: echo "No GEMINI_API_KEY secret yet, so the eval was skipped." >> "$GITHUB_STEP_SUMMARY"
       - if: env.GEMINI_API_KEY != ''
         uses: actions/checkout@v4
       - if: env.GEMINI_API_KEY != ''

@@ -55,7 +55,7 @@ Everything runs on free tiers (target: $0/month). Current limits: [`docs/SERVICE
 | --- | --- | --- |
 | **GitHub** | Code, automatic checks, database deploys | Repo: https://github.com/Simon19921/kitchen-inventory · Checks: https://github.com/Simon19921/kitchen-inventory/actions · Secrets: https://github.com/Simon19921/kitchen-inventory/settings/secrets/actions |
 | **Cloudflare** (Workers, static assets) | Hosting the app at `*.workers.dev`; rebuilds on every push to `main` | Dashboard: https://dash.cloudflare.com/?to=/:account/workers-and-pages · Limits: https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/ |
-| **Supabase** | Database, sign-in, real-time sync, server functions | Dashboard: https://supabase.com/dashboard · Access tokens: https://supabase.com/dashboard/account/tokens · Pricing: https://supabase.com/pricing · Docs: https://supabase.com/docs |
+| **Supabase** | Database, sign-in, real-time sync, server functions | Project (ref `ihwebxsskudvqfnteylm`, region Canada Central): https://supabase.com/dashboard/project/ihwebxsskudvqfnteylm · Auth users: https://supabase.com/dashboard/project/ihwebxsskudvqfnteylm/auth/users · Team (who can receive sign-in emails): https://supabase.com/dashboard/org/_/team · Access tokens: https://supabase.com/dashboard/account/tokens · Pricing: https://supabase.com/pricing · Docs: https://supabase.com/docs |
 | **Google AI Studio** (Gemini API) | Photo recognition, text updates, recipes (from M3) | API keys: https://aistudio.google.com/apikey · Usage and rate limits: https://aistudio.google.com/usage · Docs: https://ai.google.dev/gemini-api/docs/rate-limits |
 
 Who holds which secret (never in this repo or in the chat):

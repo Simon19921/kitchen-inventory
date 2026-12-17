@@ -46,7 +46,7 @@ A mobile app (Android first, iPhone later) that tracks what is in a household’
 - **ShoppingListItem**: id, household, name, category, quantity, linked recipe (optional), checked.
 - **InviteCode**: id, household, code, expiry, used (bool).
 - **PushSubscription**: id, user, endpoint, keys (for expiry notifications).
-- **SavedRecipe** (Phase 2): id, household, title, time, difficulty, servings, ingredients, steps, saved by, favorite (bool: tried and liked; owner addition 2026-12-17).
+- **SavedRecipe** (Phase 2): id, household, title, meal type, time, difficulty, servings, ingredients, steps, saved by, favorite (bool: tried and liked; owner addition 2026-12-17).
 - **HiddenRecipe** (owner addition 2026-12-17): id, household, title, normalized key, hidden by, date. Recipes marked "Don't suggest again"; their titles go with every recipe prompt. Shared by the household and can be undone.
 
 Prices are **not** stored here. They live in the on-device cache. Quantities are approximate by design, so recipe deductions are best-effort and always editable.
@@ -66,11 +66,13 @@ Prices are **not** stored here. They live in the on-device cache. Quantities are
    - “What can I make tonight with what I have?” Each suggestion shows: total time, servings, difficulty/complexity, ingredients available, **ingredients missing**.
    - **Owner additions (2026-12-17):**
      - **Suggestions by default.** Opening the Recipes tab shows a few suggestions right away, made from the inventory (items closest to expiry first), without typing anything. The chat/search field stays for asking something else.
-     - **Filters**, separate and usable together, on suggestions and chat results: **time** (prep + cook; for example under 20 min, under 45 min, any) and **difficulty** (easy / medium / hard).
+     - **Meal type**: breakfast, lunch, supper, dessert, snack (in Québec French: déjeuner, dîner, souper, dessert, collation). Every recipe has one.
+     - **Suggestions follow the time of day.** The default suggestions are for the next meal, by the phone's local time: breakfast until 10:30, lunch until 14:00, supper until 20:00, then dessert and snacks. The meal type can be changed in one tap.
+     - **Filters**, separate and usable together, on suggestions and chat results: **meal type**, **time** (prep + cook; for example under 20 min, under 45 min, any) and **difficulty** (easy / medium / hard).
      - **Don't suggest again.** A recipe the household didn't like can be hidden; it is no longer suggested. A "Hidden recipes" list in Settings undoes it.
      - **Favorites.** A recipe the household tried and liked can be starred: it is kept with its steps, pinned at the top of the Recipes tab, and suggested again when the ingredients are there. Marking a recipe as cooked asks "Did you like it?" (star, hide, or skip).
      - **Sections, once there are favorites:** **From what you have** (the default suggestions), **You might like these** (close to the favorites: kinds of dishes, cuisines, ingredients) and **Something new to explore** (unlike the favorites, still inventory first).
-     - **Quota:** all sections come from one AI request, kept for the day and refreshed on demand or when the inventory has changed a lot. Recipe requests have their own household daily limit.
+     - **Quota:** all sections for one meal type come from one AI request, kept for the day and refreshed on demand or when the inventory has changed a lot (so a few requests a day per household, one per meal looked at). Recipe requests have their own household daily limit.
      - **Later phase:** seasonal and special-occasion suggestions (Christmas, sugar shack season, etc.); see `docs/BACKLOG.md`.
 7. **Bilingual UI and replies.** English and French. The AI answers in the language the user writes in.
 
@@ -142,7 +144,7 @@ Store pages and flyers are primarily in French, so matching must handle French p
 - A fridge photo produces an item list that the user can correct and save in under about a minute.
 - Items get an estimated expiry, show a “maybe gone bad” flag when appropriate, and trigger a notification before they expire.
 - A recipe prompt returns suggestions with time, complexity, and missing ingredients.
-- Opening the Recipes tab shows suggestions from the inventory without typing, and the time and difficulty filters narrow them (owner addition).
+- Opening the Recipes tab shows suggestions from the inventory for the next meal by time of day, without typing, and the meal type, time and difficulty filters narrow them (owner addition).
 - A typed update such as “we finished the chicken” produces the correct proposed change in English and in French.
 - A household dietary preference (for example vegetarian) is respected in recipe suggestions.
 - The screens in section 11 exist and follow its style, navigation, and deviations.
@@ -159,7 +161,7 @@ Store pages and flyers are primarily in French, so matching must handle French p
 - **UI direction:** the mockup is the visual reference (section 11). Where the picture and the text differ, the text wins.
 - **Dietary preferences:** a simple household setting passed to recipe prompts, in the MVP. Allergies are out of scope for now.
 - **Saved recipes:** a small saved list, in Phase 2.
-- **Recipes (2026-12-17):** suggestions by default, time and difficulty filters, "Don't suggest again" (MVP, M5); favorites and the "You might like these" / "Something new to explore" sections with saved recipes (M7); seasonal and occasion suggestions later (backlog).
+- **Recipes (2026-12-17):** suggestions by default for the next meal by time of day, meal type (breakfast, lunch, supper, dessert, snack), time and difficulty filters, "Don't suggest again" (MVP, M5); favorites and the "You might like these" / "Something new to explore" sections with saved recipes (M7); seasonal and occasion suggestions later (backlog).
 - **Store receipts (2026-12-17):** on hold until the owner asks (`docs/BACKLOG.md`). Grocery mode (M6) starts with photos of the groceries.
 - **Sign-up by invitation only, for now (2026-12-17):** only people invited by a member can use the app. Anyone can still receive a sign-in email, but without an invitation they can't create or join a household, so they can't see anything or use the AI. Invitations: the existing household invite (join my household), and "Share the app", which now carries a one-time code to start a new household. Can be reopened later (product readiness, M10).
 - **Accent color (2026-12-17):** the user picks the app's accent color in Settings; the app icon stays a white chef's hat.
@@ -205,7 +207,7 @@ Bottom bar with four tabs: **Home**, **Recipes**, **List**, **More**. Settings l
 6. **Scan review must do more than confirm.** Each detected item can be edited or removed, shows a question when the AI is unsure, shows the freezer prompt when relevant, and is matched against existing inventory so it is proposed as an update rather than a duplicate. Confirm Items stays disabled until open questions are answered.
 7. **Text update entry.** The mockup has no way to update the inventory by typing. Add a text input on the Inventory screen (a quick-add bar or a button) that opens the typed-update flow and its confirmation list.
 8. **Expiry states.** Show “maybe gone bad” on items past their estimate (warning color and label), in addition to “Expires in N days”.
-9. **Recipes tab.** The mockup shows only a result. The tab opens on suggestions from the inventory (sections once there are favorites), with the time and difficulty filters, the chat prompt field with a few example prompts, and a list of results. Each recipe shows difficulty as well as time and servings, plus star (favorite) and "Don't suggest again" (Spec section 5, feature 6).
+9. **Recipes tab.** The mockup shows only a result. The tab opens on suggestions from the inventory for the next meal by time of day (sections once there are favorites), with the meal type, time and difficulty filters, the chat prompt field with a few example prompts, and a list of results. Each recipe shows difficulty as well as time and servings, plus star (favorite) and "Don't suggest again" (Spec section 5, feature 6).
 10. **Settings additions.** Language (English or French), units (metric or imperial), accent color, stores (list with addresses), invite code for adding the second household member, how many days before expiry to notify, and hidden recipes.
 11. **Settings removals.** “Manage AI Providers (OpenRouter, etc.)” is not in the MVP: the developer picks the provider and keys stay on the server. “Backup & Restore” is not in the MVP: data lives in the shared database. An Export data button (JSON or CSV) is a cheap safeguard and should follow soon after the MVP, because the free tier may not include backups (verify). “Privacy Settings” becomes the privacy notice plus delete household data.
 12. **Expiry alert.** Push notifications are drawn by the phone, not the app. The notification carries the item name and days left, and tapping it opens the alert screen above. With several items expiring, send one digest notification.
@@ -282,8 +284,8 @@ Tables follow Spec section 4: `profiles`, `households`, `household_members`, `in
 - **Matching existing items.** Detected items from photos and receipts are matched against the current inventory and proposed as updates, not duplicates. Names are normalized to a canonical English key first, so French and English entries match.
 - **Images.** The browser resizes to at most 1280 px on the long side and sends JPEG. The function never stores or logs the image.
 - **Shelf life.** Ship a static table in the app (duplicated for the functions if they need it) of default shelf life by food category and location (fridge, freezer, pantry). Use it first. Call the AI only for items the table does not cover.
-- **Recipes.** Input is confirmed inventory with quantities and expiry dates, plus the user’s prompt and language. Output is a list of recipes with title, total minutes, difficulty (easy, medium, hard), ingredients split into have and missing, and steps. Items closest to expiry are used first. The household dietary preference is included in the prompt.
-- **Recipe suggestions (owner additions).** One request returns the sections at once: from what you have; you might like these (given the favorites' titles); something new (unlike the favorites). It also takes the filters (maximum minutes, difficulties) and the hidden titles, which must never come back (also filtered in code). Default suggestions are kept on the phone for the day and refreshed on demand or when the inventory has changed a lot. Filters first narrow what is already shown, and ask the AI again only when too few recipes are left.
+- **Recipes.** Input is confirmed inventory with quantities and expiry dates, plus the user’s prompt and language. Output is a list of recipes with title, meal type (breakfast, lunch, supper, dessert, snack), total minutes, difficulty (easy, medium, hard), ingredients split into have and missing, and steps. Items closest to expiry are used first. The household dietary preference is included in the prompt.
+- **Recipe suggestions (owner additions).** One request per meal type returns the sections at once: from what you have; you might like these (given the favorites' titles); something new (unlike the favorites). The meal type comes from the phone's local time unless the user picks one. It also takes the filters (maximum minutes, difficulties) and the hidden titles, which must never come back (also filtered in code). Default suggestions are kept on the phone for the day, per meal type, and refreshed on demand or when the inventory has changed a lot. Filters first narrow what is already shown, and ask the AI again only when too few recipes are left.
 - **Language.** The reply language follows the language of the user’s message.
 - **Limits.** Per-household daily limit in each function (`ai_usage`; photos 30, typed changes 60, recipes to be set in M5 from the free quota). A request the AI fails to answer is given back. On rate-limit or provider errors the UI shows a clear message and offers manual entry.
 - **Golden tests.** The owner supplies about 10 real photos of the fridge, freezer, and pantry. They live in `ai/golden` with expected item lists and are scored by the AI eval workflow (GitHub Actions) to compare prompts and models.
@@ -317,7 +319,7 @@ Shelf-life table, estimated expiry dates, “maybe gone bad” flag, user overri
 
 ### M5. Recipes: suggestions, filters and chat
 
-Recipes tab that opens on suggestions from the inventory, time and difficulty filters, chat with the prompts from Spec section 5, structured recipe cards with time, difficulty, servings, and have/missing ingredients, "Don't suggest again" with the Hidden recipes list, and an “add missing to shopping list” action (this builds the basic shared shopping list, and M7 adds the rest). The household dietary preference is passed to the prompts. Before starting, record the current free-tier limits and set the recipe daily limit. **Done when:** the three sample prompts in the Spec return valid cards in the user’s language; opening the tab shows suggestions without typing; each filter only returns matching recipes; and a hidden recipe is not suggested again (checked by an AI eval run, like M3).
+Recipes tab that opens on suggestions from the inventory for the next meal by time of day, meal type, time and difficulty filters, chat with the prompts from Spec section 5, structured recipe cards with time, difficulty, servings, and have/missing ingredients, "Don't suggest again" with the Hidden recipes list, and an “add missing to shopping list” action (this builds the basic shared shopping list, and M7 adds the rest). The household dietary preference is passed to the prompts. Before starting, record the current free-tier limits and set the recipe daily limit. **Done when:** the three sample prompts in the Spec return valid cards in the user’s language; opening the tab shows suggestions for the right meal without typing (tested at a few times of day); each filter only returns matching recipes; and a hidden recipe is not suggested again (checked by an AI eval run, like M3).
 
 ### M6. Grocery mode
 

@@ -1,0 +1,104 @@
+import type { SVGProps } from 'react'
+
+// Small inline line icons (no icon dependency). Decorative by default.
+type IconProps = SVGProps<SVGSVGElement>
+
+function Icon({ children, ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="24"
+      height="24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      {...props}
+    >
+      {children}
+    </svg>
+  )
+}
+
+export const ChefHatIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M7 14.5c-2.5 0-4.5-2-4.5-4.5S4.5 5.5 7 5.5c.4 0 .9.1 1.3.2C9 3.6 10.4 2.5 12 2.5s3 1.1 3.7 3.2c.4-.1.9-.2 1.3-.2 2.5 0 4.5 2 4.5 4.5s-2 4.5-4.5 4.5" />
+    <path d="M7 14.5V20a1.5 1.5 0 0 0 1.5 1.5h7A1.5 1.5 0 0 0 17 20v-5.5M7 17.5h10" />
+  </Icon>
+)
+export const HomeIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M3 10.5 12 3l9 7.5" />
+    <path d="M5 9v11.5h5v-6h4v6h5V9" />
+  </Icon>
+)
+export const PotIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M3 9h18M5 9v8a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3V9M1.5 11H3M21 11h1.5M9 5.5c0-1 .5-2 1.5-2.5M14 5.5c0-1 .5-2 1.5-2.5" />
+  </Icon>
+)
+export const ListIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" />
+  </Icon>
+)
+export const MoreIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="5" cy="12" r="1.3" fill="currentColor" />
+    <circle cx="12" cy="12" r="1.3" fill="currentColor" />
+    <circle cx="19" cy="12" r="1.3" fill="currentColor" />
+  </Icon>
+)
+export const FridgeIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="5" y="2.5" width="14" height="19" rx="2" />
+    <path d="M5 10h14M8.5 6v1.5M8.5 13v3" />
+  </Icon>
+)
+export const CartIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M2.5 3.5h2.5l2.3 11h11l2-7.5H6.2" />
+    <circle cx="9" cy="19.5" r="1.5" />
+    <circle cx="17" cy="19.5" r="1.5" />
+  </Icon>
+)
+export const TagIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M3 12.5V4a1 1 0 0 1 1-1h8.5l8.5 8.5-9.5 9.5z" />
+    <circle cx="8" cy="8" r="1.5" />
+  </Icon>
+)
+export const CheckCircleIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="9.5" />
+    <path d="m8 12.5 2.8 2.8L16.5 9.5" />
+  </Icon>
+)
+export const CloudOffIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="m3 3 18 18M8.5 6.4A6 6 0 0 1 17.7 10H18a4 4 0 0 1 2.4 7.2M17 19H7a5 5 0 0 1-1.6-9.7" />
+  </Icon>
+)
+export const RefreshIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M20 12a8 8 0 1 1-2.3-5.7L20 8.5M20 3.5v5h-5" />
+  </Icon>
+)
+export const BellIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 8 2.5 8h-17S6 15 6 9M10 20.5a2.2 2.2 0 0 0 4 0" />
+  </Icon>
+)
+export const ChevronRightIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="m9 6 6 6-6 6" />
+  </Icon>
+)
+export const ArrowLeftIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M20 12H4M10 6l-6 6 6 6" />
+  </Icon>
+)

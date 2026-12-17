@@ -1,0 +1,53 @@
+{
+  "app": {
+    "name": "Inventaire cuisine",
+    "tagline": "Suivez vos aliments. Gaspillez moins. Cuisinez mieux."
+  },
+  "nav": {
+    "label": "Navigation principale",
+    "home": "Accueil",
+    "recipes": "Recettes",
+    "list": "Liste",
+    "more": "Plus"
+  },
+  "home": {
+    "welcome": "Bienvenue!",
+    "tiles": {
+      "inventory": { "title": "Inventaire", "subtitle": "Voir et gérer vos aliments" },
+      "recipes": { "title": "Recettes", "subtitle": "Trouver des idées de repas" },
+      "list": { "title": "Liste d’épicerie", "subtitle": "Ce qu’il vous faut" },
+      "prices": { "title": "Comparer les prix", "subtitle": "Trouver le meilleur prix" }
+    },
+    "expiringSoon": "Expire bientôt",
+    "viewAll": "Tout voir",
+    "nothingExpiring": "Rien n’expire bientôt."
+  },
+  "sync": {
+    "notSynced": "Pas encore synchronisé",
+    "offline": "Hors ligne",
+    "offlineHint": "Affichage des dernières données enregistrées",
+    "onlineHint": "La connexion et la synchronisation arrivent à la prochaine mise à jour",
+    "refresh": "Actualiser"
+  },
+  "pages": {
+    "inventory": "Inventaire",
+    "recipes": "Recettes",
+    "list": "Liste d’épicerie",
+    "prices": "Comparer les prix",
+    "more": "Plus",
+    "back": "Retour"
+  },
+  "empty": {
+    "inventory": "Votre inventaire est vide. Bientôt, vous pourrez ajouter des aliments par photo ou par texte.",
+    "recipes": "Demandez une recette ici dès que votre inventaire contient des aliments.",
+    "list": "Votre liste d’épicerie est vide.",
+    "prices": "La comparaison des prix chez Métro, Super C, Maxi et IGA arrive dans une prochaine mise à jour.",
+    "more": "Les réglages, le foyer et les options de confidentialité apparaîtront ici."
+  },
+  "language": {
+    "label": "Langue",
+    "en": "English",
+    "fr": "Français"
+  },
+  "version": "Version {{version}}"
+}

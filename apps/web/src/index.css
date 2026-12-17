@@ -1,0 +1,45 @@
+@import 'tailwindcss';
+
+/*
+ * Theme tokens (Spec section 11). Every colour, radius and spacing value the UI
+ * uses is defined here once. Tailwind turns each token into utilities
+ * (bg-bg, bg-card, text-accent, rounded-card...) and a CSS variable
+ * (--color-accent...), so a light theme or a rebrand only edits this block.
+ */
+@theme {
+  --color-bg: #0f0f0f;
+  --color-card: #1a1a1a;
+  --color-card-raised: #242424;
+  --color-border: #2a2a2a;
+  --color-text: #f5f5f5;
+  --color-muted: #a3a3a3;
+  --color-accent: #ff7a00;
+  --color-accent-strong: #ff8f26;
+  --color-on-accent: #0f0f0f;
+  --color-ok: #3fbf55;
+  --color-warn: #f5b400;
+
+  --radius-card: 14px;
+  --radius-pill: 9999px;
+
+  --spacing-touch: 44px;
+  --spacing-nav: 64px;
+  --spacing-page: 16px;
+
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}

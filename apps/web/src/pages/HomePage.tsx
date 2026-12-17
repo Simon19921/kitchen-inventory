@@ -1,0 +1,62 @@
+import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import type { ComponentType, SVGProps } from 'react'
+import { BellIcon, CartIcon, ChefHatIcon, ChevronRightIcon, FridgeIcon, PotIcon, TagIcon } from '../components/icons'
+import { SyncStatus } from '../components/SyncStatus'
+
+type Tile = { to: string; key: 'inventory' | 'recipes' | 'list' | 'prices'; Icon: ComponentType<SVGProps<SVGSVGElement>> }
+
+const TILES: Tile[] = [
+  { to: '/inventory', key: 'inventory', Icon: FridgeIcon },
+  { to: '/recipes', key: 'recipes', Icon: PotIcon },
+  { to: '/list', key: 'list', Icon: CartIcon },
+  { to: '/prices', key: 'prices', Icon: TagIcon },
+]
+
+export function HomePage() {
+  const { t } = useTranslation()
+  return (
+    <div className="flex flex-col gap-6">
+      <header className="flex items-center gap-3 pt-2">
+        <ChefHatIcon width={56} height={56} className="shrink-0 text-accent" />
+        <p className="text-2xl font-bold leading-tight">{t('app.name')}</p>
+      </header>
+
+      <div className="text-center">
+        <h1 className="text-2xl font-bold">{t('home.welcome')}</h1>
+        <p className="mt-1 text-muted">{t('app.tagline')}</p>
+      </div>
+
+      <ul className="grid grid-cols-2 gap-3">
+        {TILES.map(({ to, key, Icon }) => (
+          <li key={key}>
+            <Link
+              to={to}
+              className="flex h-full min-h-32 flex-col items-center justify-center gap-2 rounded-card bg-card p-4 text-center active:bg-card-raised"
+            >
+              <Icon width={40} height={40} className="text-accent" />
+              <span className="font-semibold">{t(`home.tiles.${key}.title`)}</span>
+              <span className="text-sm text-muted">{t(`home.tiles.${key}.subtitle`)}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+
+      <SyncStatus />
+
+      <section>
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="text-lg font-bold">{t('home.expiringSoon')}</h2>
+          <Link to="/inventory" className="flex min-h-touch items-center gap-1 text-accent">
+            {t('home.viewAll')}
+            <ChevronRightIcon width={18} height={18} />
+          </Link>
+        </div>
+        <div className="flex items-center gap-3 rounded-card bg-card p-4 text-muted">
+          <BellIcon className="text-muted" />
+          <p>{t('home.nothingExpiring')}</p>
+        </div>
+      </section>
+    </div>
+  )
+}

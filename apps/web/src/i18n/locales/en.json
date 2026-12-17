@@ -1,0 +1,53 @@
+{
+  "app": {
+    "name": "Kitchen Inventory",
+    "tagline": "Keep track. Waste less. Cook better."
+  },
+  "nav": {
+    "label": "Main navigation",
+    "home": "Home",
+    "recipes": "Recipes",
+    "list": "List",
+    "more": "More"
+  },
+  "home": {
+    "welcome": "Welcome!",
+    "tiles": {
+      "inventory": { "title": "Inventory", "subtitle": "View and manage your food" },
+      "recipes": { "title": "Recipes", "subtitle": "Get meal ideas" },
+      "list": { "title": "Shopping List", "subtitle": "What you need" },
+      "prices": { "title": "Price Check", "subtitle": "Compare prices" }
+    },
+    "expiringSoon": "Expiring Soon",
+    "viewAll": "View all",
+    "nothingExpiring": "Nothing is expiring soon."
+  },
+  "sync": {
+    "notSynced": "Not synchronized yet",
+    "offline": "Offline",
+    "offlineHint": "Showing the last saved data",
+    "onlineHint": "Sign-in and sync arrive in the next update",
+    "refresh": "Refresh"
+  },
+  "pages": {
+    "inventory": "Inventory",
+    "recipes": "Recipes",
+    "list": "Shopping List",
+    "prices": "Price Check",
+    "more": "More",
+    "back": "Back"
+  },
+  "empty": {
+    "inventory": "Your inventory is empty. Soon you will add food by photo or by typing.",
+    "recipes": "Ask for a recipe here once your inventory has some food in it.",
+    "list": "Your shopping list is empty.",
+    "prices": "Price comparison for Métro, Super C, Maxi and IGA comes in a later update.",
+    "more": "Settings, household and privacy options will appear here."
+  },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "fr": "Français"
+  },
+  "version": "Version {{version}}"
+}

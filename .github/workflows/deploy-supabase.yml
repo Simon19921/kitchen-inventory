@@ -1,8 +1,10 @@
 name: Deploy Supabase
 
-# Applies database migrations and Auth settings (supabase/config.jsonc) to the hosted
-# project. Secrets live only in GitHub: Settings → Secrets and variables → Actions.
-#   secret   SUPABASE_ACCESS_TOKEN  personal access token (supabase.com/dashboard/account/tokens)
+# Applies database migrations, Auth settings (supabase/config.jsonc) and Edge Functions to
+# the hosted project. The Gemini key is NOT here: it is an Edge Function secret set in the
+# Supabase dashboard (GEMINI_API_KEY). Secrets live only in GitHub: Settings → Secrets and variables → Actions.
+#   secret   SUPABASE_ACCESS_TOKEN  personal access token (supabase.com/dashboard/account/tokens),
+#                                   with Edge Functions read+write for the functions step
 #   secret   SUPABASE_DB_PASSWORD   the database password chosen when creating the project
 #   variable SUPABASE_PROJECT_REF   the project reference id (the first part of the project URL)
 
@@ -43,3 +45,5 @@ jobs:
         run: npx supabase db push --remote="$PROJECT_REF" --password="$SUPABASE_DB_PASSWORD" --yes
       - name: Apply Auth settings and email templates
         run: npx supabase config push --remote="$PROJECT_REF" --yes
+      - name: Deploy Edge Functions
+        run: npx supabase functions deploy --remote="$PROJECT_REF" --use-api --yes

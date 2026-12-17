@@ -23,7 +23,7 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  # Row-Level Security tests against a local Supabase stack (Docker) on the runner.
+  # Row-Level Security, live-sync and AI-function tests against a local Supabase stack (Docker).
   rls:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -34,6 +34,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # The AI functions run with the fake AI here (no key, no quota used).
+      - run: echo "AI_PROVIDER=fake" > supabase/functions/.env
       # No mail catcher: tests create users through the admin API (and its port can clash on runners).
-      - run: npx supabase start -x studio,imgproxy,storage-api,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit
+      - run: npx supabase start -x studio,imgproxy,storage-api,logflare,vector,supavisor,postgres-meta,mailpit
       - run: npm run test:rls

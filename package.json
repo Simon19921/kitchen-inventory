@@ -13,16 +13,19 @@
     "build": "npm run build -w apps/web",
     "preview": "npm run preview -w apps/web",
     "lint": "npm run lint -w apps/web",
-    "typecheck": "npm run typecheck -w apps/web",
-    "test": "npm run test -w apps/web",
+    "typecheck": "npm run typecheck -w apps/web && npm run typecheck:functions",
+    "typecheck:functions": "tsc -p supabase/functions/tsconfig.json",
+    "test": "npm run test -w apps/web && npm run test:functions",
+    "test:functions": "vitest run --config supabase/functions/vitest.config.ts",
     "test:rls": "vitest run --config supabase/tests/vitest.config.ts",
-    "db:start": "supabase start -x studio,imgproxy,storage-api,edge-runtime,logflare,vector,supavisor,postgres-meta",
+    "db:start": "supabase start -x studio,imgproxy,storage-api,logflare,vector,supavisor,postgres-meta",
     "db:reset": "supabase db reset",
     "db:seed": "node supabase/tests/seed.ts"
   },
   "devDependencies": {
     "@supabase/supabase-js": "^2.120.1",
     "supabase": "^3.6.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
   }
 }

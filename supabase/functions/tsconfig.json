@@ -1,0 +1,16 @@
+{
+  // Type-checks the Edge Functions with Node's TypeScript (Deno itself is not needed).
+  // Imports use .ts extensions, as Deno requires.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "types": []
+  },
+  "include": ["**/*.ts"]
+}

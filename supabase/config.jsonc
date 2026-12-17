@@ -462,6 +462,13 @@
     }
   },
 
+  // AI functions check the caller's token themselves (supabase.auth.getUser), which works with
+  // the project's new API keys; the gateway's legacy JWT check is turned off for them.
+  "functions": {
+    "analyze-photo": { "verify_jwt": false },
+    "parse-text-update": { "verify_jwt": false }
+  },
+
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.

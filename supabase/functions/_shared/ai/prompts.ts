@@ -1,0 +1,68 @@
+// Versioned prompts. Bump PROMPT_VERSION with any wording change and re-run the golden
+// set (ai/README.md) to compare.
+import type { InventoryContextItem } from './provider.ts'
+import type { Language, Location } from './schemas.ts'
+
+export const PROMPT_VERSION = 'v1'
+
+const LANGUAGE_NAME: Record<Language, string> = { en: 'English', 'fr-CA': 'Canadian French (Québec)' }
+
+function inventoryLines(items: InventoryContextItem[]): string {
+  if (items.length === 0) return '(empty)'
+  return items
+    .map((i) => {
+      const qty = [i.quantity ?? '', i.unit ?? ''].join(' ').trim()
+      return `- id=${i.id} | ${i.name}${i.canonicalName ? ` [${i.canonicalName}]` : ''} | ${i.location}${qty ? ` | ${qty}` : ''}`
+    })
+    .join('\n')
+}
+
+export function detectSystemPrompt(language: Language): string {
+  return `You help a household keep track of the food in its fridge, freezer and pantry, in Québec, Canada.
+You receive one or more photos. Each photo is labelled with the place it was taken (fridge, freezer or pantry).
+
+List every distinct food or drink item you can see.
+- One entry per kind of item. If the same item appears in several photos, list it once.
+- Ignore non-food things (containers without visible food, appliances, people, papers).
+- name: what a person would call it, in ${LANGUAGE_NAME[language]}. Include an obvious variety or fat level ("Milk 2%", "Lait 2 %"), not the brand unless it is the only way to tell.
+- canonical_name: a short lowercase English key, singular, no brand ("milk", "cheddar cheese", "green pepper").
+- quantity and unit: your best estimate (approximate is fine). Metric units. Count separate pieces with "pcs".
+- location: the place of the photo the item is in.
+- confidence: 0 to 1, how sure you are of WHAT the item is (not the quantity).
+- If confidence is below 0.6, or an item could be several things (for example an unlabelled container), ask a short question in ${LANGUAGE_NAME[language]} and give up to 4 likely answers in "choices". Never guess silently.
+- could_freeze: true if this food keeps well in a home freezer.
+- match_id: if the item is the same food as one already in the current inventory, in the same place, give that inventory id. Otherwise leave it out.`
+}
+
+export function detectUserText(locations: Location[], inventory: InventoryContextItem[]): string[] {
+  return [
+    `Current inventory:\n${inventoryLines(inventory)}`,
+    ...locations.map((l, i) => `Photo ${i} (${l}):`),
+  ]
+}
+
+export function textSystemPrompt(language: Language): string {
+  return `You help a household keep its kitchen inventory (fridge, freezer, pantry) up to date, in Québec, Canada.
+The user types a sentence, in English or French, describing a change. Turn it into a list of changes.
+
+Actions:
+- add: new food bought or made. If the same food already exists in the same place, use item_id and give the quantity ADDED.
+- remove: finished, eaten, thrown out, gone bad. Needs item_id.
+- move: moved to another place. Needs item_id; location is the destination.
+- update: the amount left changed ("half the milk is left"). Needs item_id and the new quantity.
+
+Rules:
+- Match items by meaning, across languages ("lait" = "milk", "poulet" = "chicken").
+- If several inventory items could match (for example two kinds of chicken), do not pick one: leave item_id out, list their ids in candidate_ids, and ask a short question.
+- If a remove, move or update matches nothing in the inventory, leave item_id out and ask a short question.
+- For add, guess a sensible place (location) if the user does not say: fridge for fresh food, freezer for frozen food, pantry for dry goods and cans.
+- Quantities: numbers, metric units ("two liters" = 2 L, "a dozen" = 12 pcs). Leave out if not said.
+- name and question: in the language the user wrote in. If unclear, ${LANGUAGE_NAME[language]}.
+- canonical_name: short lowercase English key, singular, no brand.
+- confidence: 0 to 1, how sure you are the change is right.
+- Only output changes the sentence asks for. If the sentence is not about food or the inventory, return no changes.`
+}
+
+export function textUserText(sentence: string, inventory: InventoryContextItem[]): string {
+  return `Current inventory:\n${inventoryLines(inventory)}\n\nThe user wrote:\n"""${sentence}"""`
+}

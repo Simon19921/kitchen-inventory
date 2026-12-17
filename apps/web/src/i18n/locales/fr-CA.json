@@ -11,7 +11,7 @@
     "more": "Plus"
   },
   "home": {
-    "welcome": "Bienvenue!",
+    "welcome": "Bienvenue, {{name}}!",
     "tiles": {
       "inventory": {
         "title": "Inventaire",

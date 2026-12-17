@@ -5,6 +5,7 @@ import { BellIcon, CartIcon, ChefHatIcon, ChevronRightIcon, FridgeIcon, PotIcon,
 import { SyncStatus } from '../components/SyncStatus'
 import { InstallGuide } from '../components/InstallGuide'
 import { WhoAmI } from '../components/WhoAmI'
+import { useMyDisplayName } from '../state/household'
 
 type Tile = { to: string; key: 'inventory' | 'recipes' | 'list' | 'prices'; Icon: ComponentType<SVGProps<SVGSVGElement>> }
 
@@ -17,6 +18,7 @@ const TILES: Tile[] = [
 
 export function HomePage() {
   const { t } = useTranslation()
+  const name = useMyDisplayName()
   return (
     <div className="flex flex-col gap-6">
       <header className="flex items-center gap-3 pt-2">
@@ -27,7 +29,7 @@ export function HomePage() {
       <WhoAmI />
 
       <div className="text-center">
-        <h1 className="text-2xl font-bold">{t('home.welcome')}</h1>
+        <h1 className="text-2xl font-bold">{t('home.welcome', { name })}</h1>
         <p className="mt-1 text-muted">{t('app.tagline')}</p>
       </div>
 

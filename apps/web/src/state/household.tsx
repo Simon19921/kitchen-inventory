@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type MyHousehold } from '../services/types'
+import { useSignedInSession } from './session'
 
 type HouseholdState =
   | { status: 'loading' }
@@ -47,4 +48,11 @@ export function useMyHousehold(): MyHousehold {
   const { state } = useHousehold()
   if (state.status !== 'ready') throw new Error('useMyHousehold used before the household loaded')
   return state.data
+}
+
+/** The signed-in person's display name in their household (falls back to their email). */
+export function useMyDisplayName(): string {
+  const session = useSignedInSession()
+  const { members } = useMyHousehold()
+  return members.find((m) => m.userId === session.userId)?.displayName || session.email
 }

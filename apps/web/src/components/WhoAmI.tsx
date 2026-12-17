@@ -1,16 +1,13 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { useMyHousehold } from '../state/household'
-import { useSignedInSession } from '../state/session'
+import { useMyDisplayName, useMyHousehold } from '../state/household'
 import { ChevronRightIcon, UserIcon } from './icons'
 
 /** Who is signed in and which household they are in. Opens More for details. */
 export function WhoAmI() {
   const { t } = useTranslation()
-  const session = useSignedInSession()
   const { household, members } = useMyHousehold()
-  const me = members.find((m) => m.userId === session.userId)
-  const name = me?.displayName || session.email
+  const name = useMyDisplayName()
   return (
     <Link
       to="/more"

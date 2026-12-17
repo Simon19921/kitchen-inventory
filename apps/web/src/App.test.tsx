@@ -61,6 +61,7 @@ describe('home: who is signed in', () => {
     const card = await screen.findByRole('link', { name: /Signed in as sasha, household Chez nous/ })
     expect(within(card).getByText('sasha')).toBeInTheDocument()
     expect(within(card).getByText('Chez nous · 1 member')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Welcome, sasha!' })).toBeInTheDocument()
     fireEvent.click(card)
     expect(await screen.findByRole('heading', { name: 'More' })).toBeInTheDocument()
   })

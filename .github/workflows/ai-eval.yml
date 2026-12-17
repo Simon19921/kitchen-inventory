@@ -20,6 +20,10 @@ on:
       vision_models:
         description: Photo models, comma-separated (empty = defaults)
         required: false
+      one_photo_per_request:
+        description: Send each golden photo on its own (to compare with batches)
+        type: boolean
+        default: false
   push:
     paths:
       - ai/**
@@ -58,8 +62,10 @@ jobs:
           ONLY: ${{ inputs.only || 'both' }}
           TEXT_MODELS: ${{ inputs.text_models }}
           VISION_MODELS: ${{ inputs.vision_models }}
+          SINGLE: ${{ inputs.one_photo_per_request && '--one-photo-per-request' || '' }}
         run: |
-          node ai/eval.ts --only "$ONLY" --text-models "$TEXT_MODELS" --vision-models "$VISION_MODELS" --out ai-eval-report.md
+          # shellcheck disable=SC2086 # SINGLE is one flag or empty
+          node ai/eval.ts --only "$ONLY" --text-models "$TEXT_MODELS" --vision-models "$VISION_MODELS" $SINGLE --out ai-eval-report.md
           cat ai-eval-report.md >> "$GITHUB_STEP_SUMMARY"
       - if: always() && env.GEMINI_API_KEY != ''
         uses: actions/upload-artifact@v4

@@ -78,3 +78,29 @@
 - Expiry dates are typed by hand for now (estimates come in M4). Expiring Soon uses a fixed 3 days until the M4 setting.
 - No offline editing (read-only, as planned).
 - Receipt scanning: requested by the owner, then put on hold (`docs/BACKLOG.md`).
+
+## M3. Photo and text to inventory — 2026-12-17 (built, waiting for the AI eval)
+
+**Built**
+- Edge Functions `analyze-photo` and `parse-text-update` behind `AIProvider` (Gemini with model fallback; a fake provider for tests). They check the caller's sign-in, apply the household's daily limit (30 photo requests, 60 typed changes; table `ai_usage`, function `use_ai_quota`), send the household's inventory so the AI updates items instead of duplicating them, and clean up the answer (unknown ids dropped, questions under 0.6 confidence). Photos and sentences are never stored or logged.
+- **Scan** screen (Inventory → Scan): choose Fridge / Freezer / Pantry, camera or gallery, up to 12 photos (sent 4 per request), progress, privacy note.
+- **Review** screen: tick/untick each item, edit name, place, amount, unit and category, answer questions (choices, "something else", "not food"), "already in inventory" updates, freezer suggestion for fridge items. Confirm stays disabled until every question is answered. Nothing is saved before Confirm.
+- **Type a change** screen: sentence in English or French with examples, proposed add/update/remove/move, pick the right item when several match, unmatched changes shown but not applied, Confirm.
+- Clear messages for daily limit, busy AI, AI unavailable and offline, each with "Add an item by hand instead".
+- **AI eval** (`ai/`, workflow **AI eval**): 14 typed sentences (7 English, 7 French) with expected changes, golden-photo scoring, model-ID check, batch vs one-photo-per-request comparison.
+- Deploy Supabase workflow now also deploys the Edge Functions.
+
+**Verified here**
+- `npm test`: 53 app tests (13 new: photos tagged with their place, 4 per request, questions block Confirm, answers and freezer choice saved, edit and untick before saving, matched item updated, AI limit message, French privacy note, typed change with a choice between two items, unmatched change left out, offline) and 35 function/eval tests (Gemini request options and fallback order, JSON clean-up, id checks, questions, sign-in, limits, error codes, scoring rules, app/function constants match).
+- CI on a local Supabase: 54 database tests, including the daily limit (counted per household, outsiders refused) and both functions end to end with the fake AI (signed-out refused, limit reached → 429).
+- Eval script dry-run against a stand-in API (both typed and photo paths). **The real AI has not run yet**: it needs the Gemini key.
+
+**Owner check (the "Done when" test)**
+- [ ] Gemini key added (Supabase function secret and GitHub secret), branch merged, functions deployed.
+- [ ] Golden photos sent; **AI eval** run: typed updates ≥ 90% (9 of 10), photos ≥ 80% correct or flagged.
+- [ ] On the phone: scan the fridge, answer the questions, confirm; type "We finished the milk" and confirm. Nothing appears in the inventory before Confirm.
+
+**Known limits / notes**
+- Gemini model IDs are defaults until the first eval lists the real ones.
+- No blur or duplicate-photo detection on the phone (see `docs/DECISIONS.md`).
+- Expiry dates for scanned items come in M4.

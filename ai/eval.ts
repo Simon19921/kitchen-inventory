@@ -23,6 +23,8 @@ const { values: args } = parseArgs({
     'text-models': { type: 'string' },
     'vision-models': { type: 'string' },
     out: { type: 'string', default: 'ai-eval-report.md' },
+    // Send each photo of a case on its own instead of together (to compare accuracy and requests).
+    'one-photo-per-request': { type: 'boolean', default: false },
   },
 })
 
@@ -96,8 +98,14 @@ async function evalPhotos(model: string, cases: PhotoCase[]) {
     }))
     const started = Date.now()
     try {
-      const raw = await provider.detectItems(photos, { language: 'en', inventory: [] })
-      const s = scorePhotos(c.items, normalizeDetected(raw.value, [], 'en', photos.length))
+      const ctx = { language: 'en' as const, inventory: [] }
+      const groups = args['one-photo-per-request'] ? photos.map((p) => [p]) : [photos]
+      const raw = []
+      for (const [i, group] of groups.entries()) {
+        if (i > 0) await sleep(pauseMs(model))
+        raw.push(...(await provider.detectItems(group, ctx)).value)
+      }
+      const s = scorePhotos(c.items, normalizeDetected(raw, [], 'en', photos.length))
       total.correct += s.correct
       total.flagged += s.flagged
       total.wrong += s.wrong
@@ -111,7 +119,8 @@ async function evalPhotos(model: string, cases: PhotoCase[]) {
   }
   const counted = total.correct + total.flagged + total.wrong + total.missed
   const score = counted === 0 ? 0 : (total.correct + total.flagged) / counted
-  say(`### Photos: ${model} — ${pct(score)} correct or flagged ${score >= PHOTO_TARGET ? '✅' : '❌'}`)
+  const mode = args['one-photo-per-request'] ? ', one photo per request' : ''
+  say(`### Photos: ${model}${mode} — ${pct(score)} correct or flagged ${score >= PHOTO_TARGET ? '✅' : '❌'}`)
   say()
   say(`${total.correct} correct, ${total.flagged} flagged with a question, ${total.wrong} wrong, ${total.missed} missed.`)
   say()
@@ -155,7 +164,7 @@ if (args.only !== 'text') {
   say(`## Photos (${cases.length} cases, target ${pct(PHOTO_TARGET)})`)
   say()
   if (cases.length === 0) say('No golden photos yet: add them to `ai/golden/` (see `ai/README.md`).')
-  else for (const model of pick(args['vision-models'], DEFAULT_VISION_MODELS)) summary.push(`| photos | ${model} | ${pct(await evalPhotos(model, cases))} |`)
+  else for (const model of pick(args['vision-models'], DEFAULT_VISION_MODELS)) summary.push(`| photos${args['one-photo-per-request'] ? ' (one per request)' : ''} | ${model} | ${pct(await evalPhotos(model, cases))} |`)
   say()
 }
 say('## Summary')

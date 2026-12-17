@@ -1,4 +1,6 @@
 import {
+  FunctionsFetchError,
+  FunctionsHttpError,
   createClient,
   isAuthRetryableFetchError,
   type AuthError,
@@ -14,6 +16,10 @@ import {
   type HouseholdService,
   type InventoryItem,
   type InventoryService,
+  type AIService,
+  type ProposedChange,
+  type ProposedItem,
+  type ServiceErrorCode,
   type Invite,
   type ItemPatch,
   type Language,
@@ -368,5 +374,34 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     },
   }
 
-  return { auth, households, profiles, inventory }
+  /** Calls an AI function; its error codes become ServiceErrors the screens can explain. */
+  async function callAI<T>(name: string, body: Record<string, unknown>): Promise<T> {
+    const { data, error } = await sb.functions.invoke<T>(name, { body })
+    if (!error) return data as T
+    if (error instanceof FunctionsFetchError) throw new ServiceError('network', error.message)
+    if (error instanceof FunctionsHttpError) {
+      const payload = (await (error.context as Response).json().catch(() => ({}))) as { error?: string }
+      const known: ServiceErrorCode[] = ['household_limit', 'ai_busy', 'ai_unavailable', 'ai_bad_output', 'not_in_household']
+      const code = known.find((k) => k === payload.error)
+      throw new ServiceError(code ?? 'unknown', payload.error)
+    }
+    throw toServiceError(error)
+  }
+
+  const ai: AIService = {
+    async analyzePhotos(photos, language) {
+      const r = await callAI<{ items: ProposedItem[]; used: number; limit: number }>('analyze-photo', {
+        photos: photos.map((p) => ({ data: p.jpegBase64, location: p.location })),
+        language,
+      })
+      return { items: r.items, usage: { used: r.used, limit: r.limit } }
+    },
+    async parseText(text, language) {
+      const r = await callAI<{ changes: ProposedChange[]; used: number; limit: number }>('parse-text-update', { text, language })
+      return { changes: r.changes, usage: { used: r.used, limit: r.limit } }
+    },
+  }
+
+  return { auth, households, profiles, inventory, ai }
 }
+

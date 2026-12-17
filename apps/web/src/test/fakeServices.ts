@@ -7,7 +7,10 @@ import {
   type Invite,
   type Member,
   type MyHousehold,
+  type PreparedPhoto,
   type Profile,
+  type ProposedChange,
+  type ProposedItem,
   type Services,
   type Session,
 } from '../services/types'
@@ -60,6 +63,12 @@ export function createFakeServices(opts: FakeOptions = {}) {
     /** When true, every call that needs the network fails like it does offline. */
     offline: false,
     items: (opts.items ?? []).map(fakeItem),
+    /** What the fake AI answers (per call for photos: one entry per request). */
+    aiItems: [] as ProposedItem[][],
+    aiChanges: [] as ProposedChange[],
+    aiError: null as ServiceError | null,
+    aiPhotoCalls: [] as PreparedPhoto[][],
+    aiTextCalls: [] as string[],
   }
   const emit = () => listeners.forEach((l) => l(state.session))
   const me = (role: Member['role'] = 'owner'): Member => ({ userId: 'u1', displayName: state.displayName, role })
@@ -83,6 +92,20 @@ export function createFakeServices(opts: FakeOptions = {}) {
     feeds.forEach((f) => f.onChange(change))
   }
 
+  const ai: Services['ai'] = {
+    analyzePhotos: async (photos) => {
+      online()
+      state.aiPhotoCalls.push(photos)
+      if (state.aiError) throw state.aiError
+      return { items: state.aiItems.shift() ?? [], usage: { used: state.aiPhotoCalls.length, limit: 30 } }
+    },
+    parseText: async (text) => {
+      online()
+      state.aiTextCalls.push(text)
+      if (state.aiError) throw state.aiError
+      return { changes: state.aiChanges, usage: { used: state.aiTextCalls.length, limit: 60 } }
+    },
+  }
   const services: Services = {
     auth: {
       getSession: async () => state.session,
@@ -194,6 +217,21 @@ export function createFakeServices(opts: FakeOptions = {}) {
         return () => feeds.delete(feed)
       },
     },
+    ai,
   }
   return { services, state, VALID_CODE, remoteChange }
+}
+
+export function proposedItem(p: Partial<ProposedItem> = {}): ProposedItem {
+  return {
+    name: 'Item', canonicalName: 'item', category: 'other', quantity: null, unit: null, location: 'fridge',
+    confidence: 0.9, couldFreeze: false, question: null, choices: [], matchId: null, photo: 0, ...p,
+  }
+}
+
+export function proposedChange(p: Partial<ProposedChange> = {}): ProposedChange {
+  return {
+    action: 'add', itemId: null, candidateIds: [], name: 'Item', canonicalName: 'item', category: 'other', quantity: null,
+    unit: null, location: null, confidence: 0.9, question: null, unmatched: false, ...p,
+  }
 }

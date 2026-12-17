@@ -5,6 +5,8 @@ import { MorePage } from './pages/MorePage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
 import { InventoryPage } from './pages/InventoryPage'
 import { ItemFormPage } from './pages/ItemFormPage'
+import { ScanPage } from './pages/ScanPage'
+import { TextUpdatePage } from './pages/TextUpdatePage'
 import { CartIcon, PotIcon, TagIcon } from './components/icons'
 
 const big = { width: 32, height: 32 }
@@ -18,7 +20,9 @@ export function App() {
         <Route path="list" element={<PlaceholderPage page="list" icon={<CartIcon {...big} />} />} />
         <Route path="more" element={<MorePage />} />
         <Route path="inventory" element={<InventoryPage />} />
+        <Route path="inventory/update" element={<TextUpdatePage />} />
         <Route path="inventory/:id" element={<ItemFormPage />} />
+        <Route path="scan" element={<ScanPage />} />
         <Route path="prices" element={<PlaceholderPage page="prices" back icon={<TagIcon {...big} />} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

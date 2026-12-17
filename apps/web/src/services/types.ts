@@ -75,6 +75,10 @@ export type ServiceErrorCode =
   | 'invalid_invite'
   | 'not_in_household'
   | 'not_owner'
+  | 'household_limit'
+  | 'ai_busy'
+  | 'ai_unavailable'
+  | 'ai_bad_output'
   | 'unknown'
 
 export class ServiceError extends Error {
@@ -127,9 +131,61 @@ export interface InventoryService {
   subscribe(householdId: string, onChange: (c: InventoryChange) => void, onStatus: (s: FeedStatus) => void): () => void
 }
 
+// ---- AI (M3) --------------------------------------------------------------
+
+/** One food item the AI saw in the photos, proposed for the inventory. */
+export type ProposedItem = {
+  name: string
+  canonicalName: string
+  category: Category
+  quantity: number | null
+  unit: string | null
+  location: ItemLocation
+  confidence: number
+  couldFreeze: boolean
+  /** The user must answer before saving. */
+  question: string | null
+  choices: string[]
+  /** Existing item this updates instead of adding a duplicate. */
+  matchId: string | null
+  photo: number
+}
+
+/** One change the AI read in a typed sentence. */
+export type ProposedChange = {
+  action: 'add' | 'remove' | 'move' | 'update'
+  itemId: string | null
+  /** Several items could match: the user picks one. */
+  candidateIds: string[]
+  name: string
+  canonicalName: string
+  category: Category
+  quantity: number | null
+  unit: string | null
+  location: ItemLocation | null
+  confidence: number
+  question: string | null
+  /** remove/move/update that matches nothing in the inventory. */
+  unmatched: boolean
+}
+
+export type AIUsage = { used: number; limit: number }
+
+/** A photo ready to send: JPEG, base64, about 1280 px on the long side. */
+export type PreparedPhoto = { jpegBase64: string; location: ItemLocation }
+
+export interface AIService {
+  /** Up to 4 photos per call. */
+  analyzePhotos(photos: PreparedPhoto[], language: Language): Promise<{ items: ProposedItem[]; usage: AIUsage }>
+  parseText(text: string, language: Language): Promise<{ changes: ProposedChange[]; usage: AIUsage }>
+}
+
+export const MAX_PHOTOS_PER_REQUEST = 4
+
 export type Services = {
   auth: AuthService
   households: HouseholdService
   profiles: ProfileService
   inventory: InventoryService
+  ai: AIService
 }

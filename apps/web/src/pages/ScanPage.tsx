@@ -1,0 +1,181 @@
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { PageHeader } from '../components/PageHeader'
+import { PhotoReview } from '../components/PhotoReview'
+import { CameraIcon, ImageIcon } from '../components/icons'
+import { Button, Segmented, Spinner } from '../components/ui'
+import { AIErrorMessage } from '../components/AIErrorMessage'
+import { batches, MAX_PHOTOS_PER_SCAN, preparePhoto } from '../lib/photos'
+import { mergeDetected, type ReviewItem } from '../lib/proposals'
+import { useServices } from '../services/ServicesContext'
+import { LOCATIONS, MAX_PHOTOS_PER_REQUEST, ServiceError, type ItemLocation, type ProposedItem } from '../services/types'
+import { useInventory } from '../state/inventory'
+import { aiLanguage } from '../lib/aiLanguage'
+
+type Shot = { id: string; file: Blob; url: string; location: ItemLocation }
+
+type Step = { kind: 'capture' } | { kind: 'analyzing'; done: number; total: number } | { kind: 'review'; items: ReviewItem[] }
+
+/** Photo → analysis → review (Spec section 5, feature 2). Photos are never stored. */
+export function ScanPage() {
+  const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const { ai } = useServices()
+  const { canEdit } = useInventory()
+  const startPlace = (LOCATIONS as readonly string[]).includes(params.get('in') ?? '') ? (params.get('in') as ItemLocation) : 'fridge'
+  const [location, setLocation] = useState<ItemLocation>(startPlace)
+  const [shots, setShots] = useState<Shot[]>([])
+  const [step, setStep] = useState<Step>({ kind: 'capture' })
+  const [error, setError] = useState<ServiceError | null>(null)
+  const cameraInput = useRef<HTMLInputElement>(null)
+  const galleryInput = useRef<HTMLInputElement>(null)
+
+  // Free the photo previews when leaving the screen.
+  const shotsRef = useRef(shots)
+  useEffect(() => {
+    shotsRef.current = shots
+  }, [shots])
+  useEffect(() => () => shotsRef.current.forEach((s) => URL.revokeObjectURL(s.url)), [])
+
+  function addFiles(e: ChangeEvent<HTMLInputElement>) {
+    const files = [...(e.target.files ?? [])].filter((f) => f.type.startsWith('image/'))
+    e.target.value = '' // allow picking the same photo again
+    setShots((prev) => [
+      ...prev,
+      ...files.slice(0, MAX_PHOTOS_PER_SCAN - prev.length).map((file) => ({ id: crypto.randomUUID(), file, url: URL.createObjectURL(file), location })),
+    ])
+  }
+
+  function removeShot(id: string) {
+    setShots((prev) => {
+      const gone = prev.find((s) => s.id === id)
+      if (gone) URL.revokeObjectURL(gone.url)
+      return prev.filter((s) => s.id !== id)
+    })
+  }
+
+  function retake() {
+    shots.forEach((s) => URL.revokeObjectURL(s.url))
+    setShots([])
+    setError(null)
+    setStep({ kind: 'capture' })
+  }
+
+  async function analyze() {
+    setError(null)
+    const groups = batches(shots, MAX_PHOTOS_PER_REQUEST)
+    setStep({ kind: 'analyzing', done: 0, total: groups.length })
+    try {
+      const results: ProposedItem[][] = []
+      for (const [n, group] of groups.entries()) {
+        const prepared = await Promise.all(group.map((s) => preparePhoto(s.file, s.location)))
+        const r = await ai.analyzePhotos(prepared, aiLanguage(i18n.resolvedLanguage))
+        // Photo indexes are per request: make them point into the whole scan.
+        results.push(r.items.map((it) => ({ ...it, photo: n * MAX_PHOTOS_PER_REQUEST + it.photo })))
+        setStep({ kind: 'analyzing', done: n + 1, total: groups.length })
+      }
+      const items = mergeDetected(results).map((it, i) => ({ ...it, key: `d${i}`, include: true, answered: false }))
+      setStep({ kind: 'review', items })
+    } catch (e) {
+      setError(e instanceof ServiceError ? e : new ServiceError('unknown'))
+      setStep({ kind: 'capture' })
+    }
+  }
+
+  if (step.kind === 'review') {
+    return (
+      <PhotoReview
+        items={step.items}
+        photoUrls={shots.map((s) => s.url)}
+        onChange={(items) => setStep({ kind: 'review', items })}
+        onRetake={retake}
+        onSaved={() => navigate('/inventory', { replace: true })}
+      />
+    )
+  }
+
+  const analyzing = step.kind === 'analyzing'
+  return (
+    <div className="flex flex-col gap-5">
+      <PageHeader title={t('scan.title')} back />
+
+      {!canEdit && (
+        <p role="status" className="rounded-card border border-warn px-4 py-3 text-sm">
+          {t('scan.offline')}
+        </p>
+      )}
+
+      <div className="flex flex-col gap-2">
+        <span className="font-medium" aria-hidden="true">
+          {t('scan.where')}
+        </span>
+        <Segmented
+          label={t('scan.where')}
+          value={location}
+          onChange={setLocation}
+          disabled={analyzing}
+          options={LOCATIONS.map((l) => ({ value: l, label: t(`location.${l}`) }))}
+        />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Button onClick={() => cameraInput.current?.click()} disabled={analyzing || shots.length >= MAX_PHOTOS_PER_SCAN}>
+          <CameraIcon width={20} height={20} />
+          {t('scan.takePhoto')}
+        </Button>
+        <Button variant="secondary" onClick={() => galleryInput.current?.click()} disabled={analyzing || shots.length >= MAX_PHOTOS_PER_SCAN}>
+          <ImageIcon width={20} height={20} />
+          {t('scan.choosePhotos')}
+        </Button>
+        <input ref={cameraInput} type="file" accept="image/*" capture="environment" className="hidden" onChange={addFiles} data-testid="camera-input" />
+        <input ref={galleryInput} type="file" accept="image/*" multiple className="hidden" onChange={addFiles} data-testid="gallery-input" />
+      </div>
+
+      {shots.length > 0 ? (
+        <ul className="grid grid-cols-3 gap-2" aria-label={t('scan.photosLabel')}>
+          {shots.map((s, i) => (
+            <li key={s.id} className="relative overflow-hidden rounded-card bg-card">
+              <img src={s.url} alt={t('scan.photoAlt', { n: i + 1, place: t(`location.${s.location}`) })} className="aspect-square w-full object-cover" />
+              <span className="absolute bottom-1 left-1 rounded-pill bg-bg/80 px-2 text-xs">{t(`location.${s.location}`)}</span>
+              {!analyzing && (
+                <button
+                  type="button"
+                  onClick={() => removeShot(s.id)}
+                  aria-label={t('scan.removePhoto', { n: i + 1 })}
+                  className="absolute top-0 right-0 flex size-touch items-center justify-center text-lg font-bold text-text [text-shadow:0_0_4px_#000]"
+                >
+                  ×
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-muted">{t('scan.intro')}</p>
+      )}
+
+      <p className="text-sm text-muted">{t('scan.tips', { max: MAX_PHOTOS_PER_SCAN })}</p>
+
+      {error && <AIErrorMessage error={error} />}
+
+      {analyzing ? (
+        <div role="status" className="flex items-center justify-center gap-3 py-2">
+          <Spinner className="text-accent" />
+          {t('scan.analyzing', { done: step.done, total: step.total })}
+        </div>
+      ) : (
+        <Button onClick={() => void analyze()} disabled={shots.length === 0 || !canEdit}>
+          {t('scan.analyze', { count: shots.length })}
+        </Button>
+      )}
+
+      <p className="text-xs text-muted">{t('scan.privacy')}</p>
+
+      <Link to="/inventory/new" className="self-center py-2 text-accent">
+        {t('scan.addByHand')}
+      </Link>
+    </div>
+  )
+}

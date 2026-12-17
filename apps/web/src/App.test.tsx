@@ -59,11 +59,11 @@ describe('sign-in', () => {
     renderApp(services)
 
     fireEvent.change(await screen.findByLabelText('Email'), { target: { value: ' Sasha@Example.com ' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Send me a sign-in email' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Send me a code' }))
     expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument()
     expect(state.sentEmails).toEqual(['sasha@example.com'])
 
-    const codeInput = screen.getByLabelText('Code from the email (if there is one)')
+    const codeInput = screen.getByLabelText('6-digit code')
     fireEvent.change(codeInput, { target: { value: '000000' } })
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     expect(await screen.findByText(en.errors.invalid_code)).toBeInTheDocument()
@@ -78,7 +78,7 @@ describe('sign-in', () => {
     const { services, state } = createFakeServices()
     renderApp(services)
     fireEvent.change(await screen.findByLabelText('Email'), { target: { value: 'not-an-email' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Send me a sign-in email' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Send me a code' }))
     expect(await screen.findByText(en.errors.invalid_email)).toBeInTheDocument()
     expect(state.sentEmails).toEqual([])
   })
@@ -137,7 +137,7 @@ describe('More: household and invite', () => {
     renderApp(services, '/more')
     const account = (await screen.findByRole('heading', { name: 'Account' })).parentElement!
     fireEvent.click(within(account).getByRole('button', { name: 'Sign out' }))
-    expect(await screen.findByRole('button', { name: 'Send me a sign-in email' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Send me a code' })).toBeInTheDocument()
   })
 })
 

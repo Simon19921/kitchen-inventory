@@ -34,3 +34,10 @@ Short records of choices not fixed by the Development Plan. Newest last.
 - **Collages (merging 4 photos into 1) are not the default:** they save tokens we don't need to save, and each item gets a quarter of the pixels, so labels become unreadable and items at the edges get split or confused. Keep as an experiment, and as a fallback for Gemma 4 (only 16K tokens/minute).
 - Plan for M3: the app resizes photos (≤1280 px), drops near-duplicates and very blurry shots on the phone, labels each photo with its location (fridge/freezer/pantry), and sends them in batches (size to be checked against the model's per-request image cap, which Vertex lists as 10–14 for some models). The AI returns one merged list without duplicates across photos.
 - Measure on the golden photos: 1 photo per request vs batches vs 2×2 collages (accuracy and requests used), and record the result here.
+
+## 2026-12-17 (M1, after hosting): sign-in emails through Brevo
+
+- **Brevo free (300/day) as Supabase's custom SMTP**, owner approved. Removes the built-in service's limits (team members only, 2/hour) and allows the custom bilingual template with the 6-digit code, which Supabase's Free plan refuses with its built-in email.
+- The SMTP key is entered only in the Supabase dashboard (Authentication → SMTP). `supabase/config.jsonc` declares no SMTP block, so `config push` never touches it.
+- Brevo rewrites a hotmail.com sender to a `brevosend.com` address. Acceptable for a household app; authenticating an owned domain is the fix if deliverability suffers.
+- Email rate limit raised to 30/hour (Supabase's default with custom SMTP).

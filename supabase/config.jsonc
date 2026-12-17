@@ -233,8 +233,9 @@
     // },
 
     "rate_limit": {
-      // Number of emails that can be sent per hour. Requires auth.email.smtp to be enabled.
-      "email_sent": 2,
+      // Number of emails that can be sent per hour. Applies with custom SMTP (Brevo, set in the
+      // dashboard). 30/hour is Supabase's default for custom SMTP; Brevo Free allows 300/day.
+      "email_sent": 30,
       // Number of SMS messages that can be sent per hour. Requires auth.sms to be enabled.
       "sms_sent": 30,
       // Number of anonymous sign-ins that can be made per hour per IP address. Requires enable_anonymous_sign_ins = true.
@@ -288,20 +289,19 @@
       //   "sender_name": "Admin"
       // },
 
-      // Custom sign-in email (link + 6-digit code, English and French): supabase/templates/sign-in.html.
-      // Not enabled yet: on the Free plan Supabase refuses template changes while the project uses
-      // its built-in email service. Re-enable this block once a custom SMTP provider is set up
-      // (see docs/DECISIONS.md, M1):
-      // "template": {
-      //   "magic_link": {
-      //     "subject": "Kitchen Inventory: your sign-in code / votre code de connexion",
-      //     "content_path": "./supabase/templates/sign-in.html"
-      //   },
-      //   "confirmation": {
-      //     "subject": "Kitchen Inventory: your sign-in code / votre code de connexion",
-      //     "content_path": "./supabase/templates/sign-in.html"
-      //   }
-      // },
+      // Sign-in email: 6-digit code + link, English and French. Needs the custom SMTP provider
+      // (Brevo) set in the Supabase dashboard: on the Free plan Supabase refuses template changes
+      // with its built-in email service. SMTP credentials are NOT in this file (dashboard only).
+      "template": {
+        "magic_link": {
+          "subject": "Kitchen Inventory: your sign-in code / votre code de connexion",
+          "content_path": "./supabase/templates/sign-in.html"
+        },
+        "confirmation": {
+          "subject": "Kitchen Inventory: your sign-in code / votre code de connexion",
+          "content_path": "./supabase/templates/sign-in.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

@@ -42,6 +42,18 @@ The owner's dashboard created a Workers Builds project (Cloudflare's current def
 
 For comparison, classic Pages Free: 500 builds / month, 20,000 files per site, preview URL per branch.
 
+## Brevo (Free plan): sign-in emails (custom SMTP for Supabase Auth)
+
+Checked 2026-12-17 (Brevo help center and third-party reviews; brevo.com is not reachable from the build environment).
+
+| Item | Free plan |
+| --- | --- |
+| Emails | 300 per day (transactional + marketing combined), resets at 00:00 UTC |
+| SMTP relay | `smtp-relay.brevo.com`, port 587; the login and the SMTP key come from Brevo → SMTP & API |
+| Sender address | Free-mail senders (gmail.com, hotmail.com…) cannot be authenticated, so Brevo rewrites them to a `brevosend.com` address. A domain we own and authenticate (DKIM, DMARC) would fix that later. |
+
+Supabase applies its own email rate limit on top: 30 per hour (set in `supabase/config.jsonc`, `auth.rate_limit.email_sent`).
+
 ## Google Gemini API (free tier): AI (needed from M3)
 
 **Verified 2026-12-17** by the owner from Google AI Studio → "Limite de débit de l'API Gemini", project *Kitchen-Inventory*, free tier ("Niveau sans frais"). Limits are per project and **per model** (each model has its own quota).

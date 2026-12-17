@@ -72,16 +72,16 @@
   },
   "signIn": {
     "title": "Sign in",
-    "intro": "Enter your email. We will send you a sign-in email. No password needed.",
+    "intro": "Enter your email. We will send you a 6-digit code. No password needed.",
     "emailLabel": "Email",
-    "sendCode": "Send me a sign-in email",
+    "sendCode": "Send me a code",
     "checkEmailTitle": "Check your email",
-    "checkEmailBody": "We sent an email to {{email}}. Tap the sign-in link in it. If the email shows a code, you can type it below instead.",
-    "codeLabel": "Code from the email (if there is one)",
+    "checkEmailBody": "We sent a 6-digit code to {{email}}. Type it below, or tap the link in the email. The email may come from a “brevosend.com” address; check your spam folder if you don’t see it.",
+    "codeLabel": "6-digit code",
     "verify": "Sign in",
     "changeEmail": "Use another email",
-    "resend": "Send a new email",
-    "resendIn": "New email in {{seconds}} s"
+    "resend": "Send a new code",
+    "resendIn": "New code in {{seconds}} s"
   },
   "setup": {
     "title": "Set up your household",

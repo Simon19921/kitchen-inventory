@@ -45,5 +45,5 @@
 
 **Owner check**
 - [x] Hosted Supabase project created (`ihwebxsskudvqfnteylm`, Canada Central); migrations and Auth settings applied by the Deploy Supabase workflow.
-- [ ] Sign in on the phone with the emailed link; create the household.
-- [ ] Second person signs in and joins with the invite code; both see 2 members. (Needs their email on the Supabase team until custom SMTP is set up.)
+- [ ] Brevo connected as Supabase's SMTP; sign in on the phone with the emailed 6-digit code; create the household.
+- [ ] Second person signs in and joins with the invite code; both see 2 members.

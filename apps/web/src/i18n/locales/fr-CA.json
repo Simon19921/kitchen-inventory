@@ -72,16 +72,16 @@
   },
   "signIn": {
     "title": "Connexion",
-    "intro": "Entrez votre courriel. Nous vous enverrons un courriel de connexion. Aucun mot de passe requis.",
+    "intro": "Entrez votre courriel. Nous vous enverrons un code à 6 chiffres. Aucun mot de passe requis.",
     "emailLabel": "Courriel",
-    "sendCode": "M’envoyer un courriel de connexion",
+    "sendCode": "M’envoyer un code",
     "checkEmailTitle": "Vérifiez vos courriels",
-    "checkEmailBody": "Nous avons envoyé un courriel à {{email}}. Touchez le lien de connexion qu’il contient. Si le courriel affiche un code, vous pouvez plutôt l’entrer ci-dessous.",
-    "codeLabel": "Code du courriel (s’il y en a un)",
+    "checkEmailBody": "Nous avons envoyé un code à 6 chiffres à {{email}}. Entrez-le ci-dessous, ou touchez le lien dans le courriel. Le courriel peut venir d’une adresse « brevosend.com »; vérifiez vos indésirables si vous ne le voyez pas.",
+    "codeLabel": "Code à 6 chiffres",
     "verify": "Se connecter",
     "changeEmail": "Utiliser un autre courriel",
-    "resend": "Envoyer un nouveau courriel",
-    "resendIn": "Nouveau courriel dans {{seconds}} s"
+    "resend": "Envoyer un nouveau code",
+    "resendIn": "Nouveau code dans {{seconds}} s"
   },
   "setup": {
     "title": "Configurez votre foyer",

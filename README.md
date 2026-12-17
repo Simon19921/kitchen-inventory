@@ -21,15 +21,15 @@ The installed app updates itself: after a new version is published, it switches 
 
 ### Sign in and share a household (from M1)
 
-1. Enter your email and tap **Send me a sign-in email**, then tap the link in the email (on Android it opens Chrome; go back to the installed app, it is signed in too). Once a custom email service is set up, the email also shows a **6-digit code** to type in the app, which is the way to sign in on iPhone (a Home Screen app does not share sign-in with Safari).
+1. Enter your email and tap **Send me a code**. The email (sent through Brevo, possibly from a `…brevosend.com` address: check spam the first time) has a **6-digit code** to type in the app, and a link. On iPhone, use the code: a Home Screen app does not share sign-in with Safari.
 2. First time: enter your name, then **Create a household**.
 3. To add someone: **More** → **Create an invite code** → **Share the code**. The code works once and expires after 72 hours.
 4. The other person installs the app, signs in, and enters the code under **Join a household**.
 
 ### Let someone test it
 
-- **Sign-in emails:** until a custom email service is set up, Supabase only sends sign-in emails to people who are **members of the Supabase organization team**, and at most 2 emails per hour for the whole app. To add a tester, invite their email at Supabase → Organization → **Team** first (they get access to the project dashboard). See `docs/SERVICES.md`.
-- Then send them the live link and an invite code.
+- Send them the live link and an invite code. Any email address can sign in (sign-in emails go through Brevo: up to 30 per hour for the app and 300 per day).
+- Tell them to check their spam folder for the first sign-in email.
 - The AI features (from M3) run on the Gemini free tier: Google may use the prompts and photos to improve its products. Only take photos of food, not people or documents.
 
 ---
@@ -56,6 +56,7 @@ Everything runs on free tiers (target: $0/month). Current limits: [`docs/SERVICE
 | **GitHub** | Code, automatic checks, database deploys | Repo: https://github.com/Simon19921/kitchen-inventory · Checks: https://github.com/Simon19921/kitchen-inventory/actions · Secrets: https://github.com/Simon19921/kitchen-inventory/settings/secrets/actions |
 | **Cloudflare** (Workers, static assets) | Hosting the app at `*.workers.dev`; rebuilds on every push to `main` | Dashboard: https://dash.cloudflare.com/?to=/:account/workers-and-pages · Limits: https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/ |
 | **Supabase** | Database, sign-in, real-time sync, server functions | Project (ref `ihwebxsskudvqfnteylm`, region Canada Central): https://supabase.com/dashboard/project/ihwebxsskudvqfnteylm · Auth users: https://supabase.com/dashboard/project/ihwebxsskudvqfnteylm/auth/users · Team (who can receive sign-in emails): https://supabase.com/dashboard/org/_/team · Access tokens: https://supabase.com/dashboard/account/tokens · Pricing: https://supabase.com/pricing · Docs: https://supabase.com/docs |
+| **Brevo** (free email) | Sending sign-in emails (custom SMTP for Supabase) | Dashboard: https://app.brevo.com · SMTP key: Brevo → your name (top right) → **SMTP & API** → **SMTP** tab · Supabase SMTP settings: https://supabase.com/dashboard/project/ihwebxsskudvqfnteylm/auth/smtp |
 | **Google AI Studio** (Gemini API) | Photo recognition, text updates, recipes (from M3) | API keys: https://aistudio.google.com/apikey · Usage and rate limits: https://aistudio.google.com/usage · Docs: https://ai.google.dev/gemini-api/docs/rate-limits |
 
 Who holds which secret (never in this repo or in the chat):
@@ -63,6 +64,7 @@ Who holds which secret (never in this repo or in the chat):
 | Secret | Where it lives |
 | --- | --- |
 | Supabase access token, database password | GitHub → Settings → Secrets and variables → Actions (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`; **variable** `SUPABASE_PROJECT_REF` = `ihwebxsskudvqfnteylm`, in the Variables tab) |
+| Brevo SMTP key | Supabase → Authentication → SMTP settings only (not in GitHub, not in `supabase/config.jsonc`) |
 | Gemini API key (M3), Web Push private key (M4) | Supabase → Edge Functions → Secrets |
 | Supabase URL and publishable key | Committed in `apps/web/.env.production`: public by design, the database's Row-Level Security protects the data |
 

@@ -1,0 +1,5 @@
+Read CLAUDE.md and docs/SPEC.md, and look at docs/ui/mockup.png.
+
+Then do milestone M0 only (setup and verification). Before writing code, list the accounts and keys you need from me and the current free-tier limits you verified, and ask me for anything you are missing in one batch.
+
+Stop when M0's "Done when" test passes (the deployed URL opens in Chrome on my Android phone and installs to the Home Screen), and tell me what to test.

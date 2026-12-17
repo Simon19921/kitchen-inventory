@@ -31,9 +31,9 @@ The installed app updates itself: after a new version is published, it switches 
 - **Add item**: name, where it is, category (sets the picture), approximate quantity and unit, optional expiry date. Tap an item to edit it, **move** it (change Fridge/Freezer/Pantry), or **remove** it.
 - Changes show up on the other phones of the household within about a second (live sync). Home shows **Expiring Soon** (past date or within 3 days) and the sync state with the last sync time.
 - **Offline**: the app opens with the last saved household and inventory, read-only, and catches up when the connection returns.
-- **More** is the Settings screen: household name, members (the owner can remove one), invite, **Leave household**, language, **color** (8 colors or any color you pick; saved on this phone; the app icon follows it, see below), units (metric or imperial), dietary preference, share the app, sign out.
+- **More** is the Settings screen: household name, members (the owner can remove one), invite, **Leave household**, language, **color** (8 colors or any color you pick; saved on this phone), units (metric or imperial), dietary preference, share the app, sign out.
 
-**App icon color:** the icon follows the color chosen in Settings (a custom color uses the closest of the 8). On Android, Chrome checks for a new icon about once a day when the app opens and may ask **to update the app icon**: accept. On iPhone, the icon is fixed when the app is added to the Home Screen: pick the color first, or remove and add the app again.
+**App icon:** a white chef's hat on a dark background, whatever color is chosen in the app.
 
 ### Add food by photo or by typing (from M3)
 
@@ -125,7 +125,6 @@ npm run lint && npm run typecheck && npm test && npm run build
 npm run test:rls                     # database security tests (needs db:start)
 npm run db:seed                      # optional: two test users sharing one household
 GEMINI_API_KEY=… npm run ai:eval -- --only text   # AI eval with your own key (uses its free quota)
-npm run generate-color-icons -w apps/web  # after changing public/favicon.svg or the colors in src/lib/accents.ts
 
 node e2e/sync.mjs                    # two-browser live-sync timing (needs db:start + dev; Playwright)
 node e2e/offline.mjs shots/          # offline start of the built app (setup steps at the top of the file)

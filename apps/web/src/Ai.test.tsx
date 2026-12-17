@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
-import { mergeDetected, photoOperations, textOperations, type ReviewChange, type ReviewItem } from './lib/proposals'
+import { mergeDetected, photoOperations, rematch, textOperations, type ReviewChange, type ReviewItem } from './lib/proposals'
 import { batches } from './lib/photos'
 import { ServiceError } from './services/types'
 import { createFakeServices, fakeItem, proposedChange, proposedItem } from './test/fakeServices'
@@ -30,48 +30,75 @@ describe('proposal logic', () => {
     expect(batches([1, 2, 3, 4, 5, 6, 7, 8, 9], 4)).toEqual([[1, 2, 3, 4], [5, 6, 7, 8], [9]])
   })
 
-  it('merges batches: same food in the same place once, keeping the surer one', () => {
+  it('merges batches: the same product in the same place once (the surer one); other products stay', () => {
     const merged = mergeDetected([
-      [proposedItem({ canonicalName: 'milk', question: 'Milk?' })],
-      [proposedItem({ canonicalName: 'Milk' }), proposedItem({ canonicalName: 'milk', location: 'freezer' })],
+      [proposedItem({ name: 'Milk 2%', canonicalName: 'milk', question: 'Milk?' })],
+      [
+        proposedItem({ name: 'milk 2%', canonicalName: 'milk' }),
+        proposedItem({ name: 'Skim milk', canonicalName: 'milk' }),
+        proposedItem({ name: 'Milk 2%', canonicalName: 'milk', location: 'freezer' }),
+      ],
     ])
-    expect(merged.map((m) => [m.location, m.question])).toEqual([
-      ['fridge', null],
-      ['freezer', null],
+    expect(merged.map((m) => [m.name, m.location, m.question])).toEqual([
+      ['milk 2%', 'fridge', null],
+      ['Skim milk', 'fridge', null],
+      ['Milk 2%', 'freezer', null],
     ])
   })
 
-  it('photo items: a match updates the existing item, others are added, unticked ones are left out', () => {
+  it('photo items: a match updates the existing item without erasing an amount the AI did not read', () => {
     const ops = photoOperations([
-      review({ name: 'Milk', matchId: 'm1', quantity: 1, unit: 'L' }),
-      review({ name: 'Eggs', canonicalName: 'egg', quantity: 12, unit: 'pcs', category: 'eggs' }),
-      review({ name: 'Plate', include: false }),
+      review({ key: 'a', name: 'Milk', matchId: 'm1', quantity: 1, unit: 'L' }),
+      review({ key: 'b', name: 'Eggs', matchId: 'e1', quantity: null, unit: null, location: 'fridge' }),
+      review({ key: 'c', name: 'Butter', canonicalName: 'butter', quantity: 1, unit: 'pcs', category: 'dairy' }),
+      review({ key: 'd', name: 'Plate', include: false }),
     ])
     expect(ops).toEqual([
-      { kind: 'update', id: 'm1', patch: { quantity: 1, unit: 'L', location: 'fridge' } },
-      { kind: 'add', item: { name: 'Eggs', canonicalName: 'egg', category: 'eggs', quantity: 12, unit: 'pcs', location: 'fridge', expiresOn: null } },
+      { kind: 'update', source: 'a', id: 'm1', patch: { quantity: 1, unit: 'L', location: 'fridge' } },
+      { kind: 'update', source: 'b', id: 'e1', patch: { location: 'fridge' } },
+      { kind: 'add', source: 'c', item: { name: 'Butter', canonicalName: 'butter', category: 'dairy', quantity: 1, unit: 'pcs', location: 'fridge', expiresOn: null } },
     ])
   })
 
-  it('typed changes: adding to an existing item sums the same unit; remove, move and update use the item', () => {
-    const inventory = [fakeItem({ id: 'milk', name: 'Milk', quantity: 1, unit: 'L' }), fakeItem({ id: 'peas', name: 'Peas' })]
+  it('a different answer updates the item with that name, or adds a new one', () => {
+    const inventory = [fakeItem({ id: 'milk', name: 'Milk' }), fakeItem({ id: 'cream', name: 'Cream', canonicalName: 'cream' }), fakeItem({ id: 'jam', name: 'Jam', location: 'pantry' })]
+    expect(rematch({ location: 'fridge' }, 'cream', inventory)).toBe('cream')
+    expect(rematch({ location: 'fridge' }, 'Jam', inventory)).toBeNull()
+    expect(rematch({ location: 'fridge' }, 'Yogurt', inventory)).toBeNull()
+  })
+
+  it('typed changes: amounts add up in the stored unit; remove, move and update use the item', () => {
+    const inventory = [
+      fakeItem({ id: 'milk', name: 'Milk', quantity: 1, unit: 'L' }),
+      fakeItem({ id: 'flour', name: 'Flour', quantity: 2, unit: 'kg' }),
+      fakeItem({ id: 'chips', name: 'Chips', quantity: 1, unit: 'bag' }),
+      fakeItem({ id: 'peas', name: 'Peas' }),
+    ]
     const ops = textOperations(
       [
-        rchange({ action: 'add', itemId: 'milk', quantity: 2, unit: 'l' }),
-        rchange({ action: 'move', itemId: 'peas', location: 'freezer' }),
-        rchange({ action: 'remove', itemId: 'milk' }),
-        rchange({ action: 'update', itemId: 'milk', quantity: 0.5 }),
-        rchange({ action: 'add', name: 'Bread', canonicalName: 'bread', category: 'bakery', location: 'pantry' }),
-        rchange({ action: 'remove', unmatched: true, include: false }),
+        rchange({ key: '1', action: 'add', itemId: 'milk', quantity: 2, unit: 'l' }),
+        rchange({ key: '2', action: 'add', itemId: 'milk', quantity: 500, unit: 'mL' }),
+        rchange({ key: '3', action: 'add', itemId: 'flour', quantity: 250, unit: 'g' }),
+        rchange({ key: '4', action: 'add', itemId: 'chips', quantity: 2, unit: 'cans' }),
+        rchange({ key: '5', action: 'add', itemId: 'peas', quantity: 500, unit: 'g' }),
+        rchange({ key: '6', action: 'move', itemId: 'peas', location: 'freezer' }),
+        rchange({ key: '7', action: 'remove', itemId: 'milk' }),
+        rchange({ key: '8', action: 'update', itemId: 'milk', quantity: 0.5 }),
+        rchange({ key: '9', action: 'add', name: 'Bread', canonicalName: 'bread', category: 'bakery', location: 'pantry' }),
+        rchange({ key: '10', action: 'remove', unmatched: true, include: false }),
       ],
       inventory,
     )
     expect(ops).toEqual([
-      { kind: 'update', id: 'milk', patch: { quantity: 3, unit: 'L' } },
-      { kind: 'update', id: 'peas', patch: { location: 'freezer' } },
-      { kind: 'remove', id: 'milk' },
-      { kind: 'update', id: 'milk', patch: { quantity: 0.5 } },
-      { kind: 'add', item: { name: 'Bread', canonicalName: 'bread', category: 'bakery', quantity: null, unit: null, location: 'pantry', expiresOn: null } },
+      { kind: 'update', source: '1', id: 'milk', patch: { quantity: 3, unit: 'L' } },
+      { kind: 'update', source: '2', id: 'milk', patch: { quantity: 1.5, unit: 'L' } },
+      { kind: 'update', source: '3', id: 'flour', patch: { quantity: 2.25, unit: 'kg' } },
+      // "cans" do not convert to "bag": the stored amount stays.
+      { kind: 'update', source: '5', id: 'peas', patch: { quantity: 500, unit: 'g' } },
+      { kind: 'update', source: '6', id: 'peas', patch: { location: 'freezer' } },
+      { kind: 'remove', source: '7', id: 'milk' },
+      { kind: 'update', source: '8', id: 'milk', patch: { quantity: 0.5 } },
+      { kind: 'add', source: '9', item: { name: 'Bread', canonicalName: 'bread', category: 'bakery', quantity: null, unit: null, location: 'pantry', expiresOn: null } },
     ])
   })
 })
@@ -144,6 +171,51 @@ describe('scan: photo, analysis, review', () => {
     expect(fake.state.items).toMatchObject([{ name: 'Greek yogurt', quantity: 0.75, unit: 'kg' }])
   })
 
+  it('a different answer never overwrites the item the AI matched', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: [{ id: 'm1', name: 'Milk', quantity: 2, unit: 'L' }] })
+    fake.state.aiItems = [
+      [proposedItem({ name: 'Milk', canonicalName: 'milk', matchId: 'm1', quantity: 1, unit: 'L', confidence: 0.4, question: 'Is this milk?', choices: ['Milk', 'Cream'] })],
+    ]
+    renderApp(fake.services, '/scan')
+    fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
+    fireEvent.click(within(await screen.findByRole('group', { name: 'Is this milk?' })).getByRole('button', { name: 'Cream' }))
+    expect(screen.queryByText(/Already in inventory/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
+    await screen.findByRole('list', { name: 'Items' })
+    expect(fake.state.items.map((i) => [i.name, i.quantity])).toEqual([
+      ['Milk', 2],
+      ['Cream', 1],
+    ])
+  })
+
+  it('keeps what was read when one request of a scan fails', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.aiItems = [[proposedItem({ name: 'Eggs', canonicalName: 'egg' })], new ServiceError('ai_busy')]
+    renderApp(fake.services, '/scan')
+    fireEvent.change(await screen.findByTestId('gallery-input'), { target: { files: Array.from({ length: 6 }, photo) } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 6 photos' }))
+    expect(await screen.findByRole('heading', { name: 'Detected items' })).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('2 photos could not be read.')
+    expect(screen.getByRole('checkbox', { name: 'Eggs' })).toBeChecked()
+  })
+
+  it('a save that stops partway is not saved twice on retry', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.aiItems = [[proposedItem({ name: 'Eggs', canonicalName: 'egg' }), proposedItem({ name: 'Butter', canonicalName: 'butter' })]]
+    renderApp(fake.services, '/scan')
+    fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
+    await screen.findByRole('heading', { name: 'Detected items' })
+    fake.state.writesBeforeFailure = 1
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 2 items' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: 'Eggs' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
+    await screen.findByRole('list', { name: 'Items' })
+    expect(fake.state.items.map((i) => i.name)).toEqual(['Eggs', 'Butter'])
+  })
+
   it('sends at most 4 photos per request', async () => {
     const fake = createFakeServices({ signedIn: true, household: true })
     renderApp(fake.services, '/scan')
@@ -214,6 +286,26 @@ describe('typed updates', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 change' }))
     await screen.findByRole('list', { name: 'Items' })
     expect(fake.state.items).toMatchObject([{ name: 'Milk', quantity: 2, unit: 'L', location: 'fridge' }])
+  })
+
+  it('a save that stops partway keeps only the changes not yet saved', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: [{ id: 'milk', name: 'Milk', quantity: 1, unit: 'L' }] })
+    fake.state.aiChanges = [
+      proposedChange({ action: 'add', itemId: 'milk', name: 'milk', quantity: 2, unit: 'L' }),
+      proposedChange({ action: 'add', name: 'Bread', category: 'bakery', location: 'pantry' }),
+    ]
+    renderApp(fake.services, '/inventory/update')
+    fireEvent.change(await screen.findByLabelText('What changed? (English or French)'), { target: { value: 'bought 2 L milk and bread' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Read my change' }))
+    await screen.findByRole('button', { name: 'Confirm 2 changes' })
+    fake.state.writesBeforeFailure = 1
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 2 changes' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm 1 change' }))
+    await screen.findByRole('list', { name: 'Items' })
+    expect(fake.state.items.map((i) => [i.name, i.quantity])).toEqual([
+      ['Milk', 3],
+      ['Bread', null],
+    ])
   })
 
   it('is unavailable offline', async () => {

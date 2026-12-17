@@ -112,4 +112,25 @@ describe('helpers', () => {
     expect(modelList(' x , y ,', ['d'])).toEqual(['x', 'y'])
     expect(modelList(undefined, ['d'])).toEqual(['d'])
   })
+
+  it('never starts or runs a call past the overall budget', async () => {
+    const seen: number[] = []
+    // Every model hangs until its call is cut off.
+    const hang = (async (_url: string, init: RequestInit) => {
+      const t0 = Date.now()
+      return new Promise<Response>((_, reject) =>
+        init.signal!.addEventListener('abort', () => {
+          seen.push(Date.now() - t0)
+          reject(Object.assign(new Error('timeout'), { name: 'TimeoutError' }))
+        }),
+      )
+    }) as unknown as typeof fetch
+    const p = new GeminiProvider({ apiKey: 'k', visionModels: [], textModels: ['a', 'b', 'c'], fetch: hang, timeoutMs: 120, budgetMs: 200, minCallMs: 30 })
+    const t0 = Date.now()
+    await expect(p.parseInventoryText('x', ctx)).rejects.toMatchObject({ code: 'ai_unavailable' })
+    expect(Date.now() - t0).toBeLessThan(260)
+    // The first call gets its full time, the second only what is left; no third call.
+    expect(seen).toHaveLength(2)
+    expect(seen[1]).toBeLessThan(110)
+  })
 })

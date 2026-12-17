@@ -43,9 +43,14 @@ describe('photo results', () => {
   })
 
   it('lists the same food in the same place once, and keeps photo indexes in range', () => {
-    const items = normalizeDetected([det({ canonical_name: 'egg', photo: 7 }), det({ canonical_name: 'Egg' })], [], 'en', 2)
+    const items = normalizeDetected([det({ name: 'Eggs', canonical_name: 'egg', photo: 7 }), det({ name: 'eggs', canonical_name: 'Egg' })], [], 'en', 2)
     expect(items).toHaveLength(1)
     expect(items[0].photo).toBe(1)
+  })
+
+  it('keeps different products that share a simple name', () => {
+    const items = normalizeDetected([det({ name: 'Milk 2%', canonical_name: 'milk' }), det({ name: 'Skim milk', canonical_name: 'milk' })], [], 'en', 1)
+    expect(items.map((i) => i.name)).toEqual(['Milk 2%', 'Skim milk'])
   })
 })
 

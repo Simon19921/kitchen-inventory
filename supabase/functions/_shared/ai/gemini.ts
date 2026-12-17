@@ -22,6 +22,8 @@ export type GeminiConfig = {
   timeoutMs?: number
   /** Overall budget across fallbacks, in ms. */
   budgetMs?: number
+  /** No new call with less time than this left in the budget: it could not finish. */
+  minCallMs?: number
 }
 
 type Part = { text: string } | { inlineData: { mimeType: string; data: string } }
@@ -63,6 +65,7 @@ export class GeminiProvider implements AIProvider {
       log: () => undefined,
       timeoutMs: 45_000,
       budgetMs: 110_000,
+      minCallMs: 5_000,
       ...cfg,
     }
   }
@@ -97,11 +100,13 @@ export class GeminiProvider implements AIProvider {
     const started = Date.now()
     const attempts: Attempt[] = []
 
-    for (const model of models) {
+    models: for (const model of models) {
       for (let tryNo = 0; tryNo < 2; tryNo++) {
-        if (Date.now() - started > this.cfg.budgetMs) break
+        // Each call ends within the budget, so the function answers before the platform's limit.
+        const left = this.cfg.budgetMs - (Date.now() - started)
+        if (left < this.cfg.minCallMs) break models
         const t0 = Date.now()
-        const outcome = await this.call(model, system, parts, schema, withImages)
+        const outcome = await this.call(model, system, parts, schema, withImages, Math.min(this.cfg.timeoutMs, left))
         const ms = Date.now() - t0
         if (outcome.kind === 'ok') {
           const parsed = parseJson(outcome.text)
@@ -132,6 +137,7 @@ export class GeminiProvider implements AIProvider {
     parts: Part[],
     schema: object,
     withImages: boolean,
+    timeoutMs: number,
   ): Promise<{ kind: 'ok'; text: string } | { kind: 'fail'; status: Attempt['status'] }> {
     const gemma = model.startsWith('gemma')
     const body = {
@@ -145,7 +151,7 @@ export class GeminiProvider implements AIProvider {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-goog-api-key': this.cfg.apiKey },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(this.cfg.timeoutMs),
+        signal: AbortSignal.timeout(timeoutMs),
       })
       if (!res.ok) {
         await res.body?.cancel()

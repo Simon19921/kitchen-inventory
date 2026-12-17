@@ -67,7 +67,9 @@ export function normalizeDetected(raw: DetectedItemOut[], inventory: InventoryCo
   const seen = new Set<string>()
   const out: ProposedItem[] = []
   for (const r of raw) {
-    const dedupe = `${key(r.canonical_name)}|${r.location}`
+    // Same product named twice (from two photos): keep one. Different products with the same
+    // simple name ("Milk 2%", "Skim milk") both stay.
+    const dedupe = `${key(r.name)}|${r.location}`
     if (seen.has(dedupe)) continue
     seen.add(dedupe)
 

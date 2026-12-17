@@ -31,16 +31,37 @@ function publicKey(): string {
   }
 }
 
+/** The project's secret key, for the one server-only call (refund_ai_quota). */
+function secretKey(): string {
+  const legacy = env('SUPABASE_SERVICE_ROLE_KEY')
+  if (legacy) return legacy
+  try {
+    const keys = JSON.parse(env('SUPABASE_SECRET_KEYS') ?? '{}') as Record<string, string>
+    return Object.values(keys)[0] ?? ''
+  } catch {
+    return ''
+  }
+}
+
 function userDb(authorization: string): UserDb {
   const sb = createClient(env('SUPABASE_URL')!, publicKey(), {
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false, autoRefreshToken: false },
   })
   const token = authorization.replace(/^Bearer\s+/i, '')
+  let user: string | null = null
   return {
     async userId() {
       const { data, error } = await sb.auth.getUser(token)
-      return error ? null : (data.user?.id ?? null)
+      user = error ? null : (data.user?.id ?? null)
+      return user
+    },
+    async refundQuota(kind) {
+      const key = secretKey()
+      if (!user || !key) throw new Error('no secret key')
+      const admin = createClient(env('SUPABASE_URL')!, key, { auth: { persistSession: false, autoRefreshToken: false } })
+      const { error } = await admin.rpc('refund_ai_quota', { p_user_id: user, p_kind: kind })
+      if (error) throw new Error(error.message)
     },
     async useQuota(kind) {
       const { data, error } = await sb.rpc('use_ai_quota', { p_kind: kind })

@@ -11,7 +11,7 @@ import { needsChoice, textOperations, type ReviewChange } from '../lib/proposals
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type InventoryItem } from '../services/types'
 import { useInventory } from '../state/inventory'
-import { useApplyOperations } from '../state/applyOperations'
+import { ApplyError, useApplyOperations } from '../state/applyOperations'
 
 /** Type a change in English or French; the AI proposes it; nothing changes until Confirm. */
 export function TextUpdatePage() {
@@ -51,7 +51,11 @@ export function TextUpdatePage() {
       await apply(textOperations(changes, inventory ?? []))
       navigate('/inventory', { replace: true })
     } catch (err) {
-      setError(err instanceof ServiceError ? err : new ServiceError('unknown'))
+      // What was saved leaves the list, so trying again does not save it twice.
+      if (err instanceof ApplyError) {
+        setChanges(changes.filter((c) => !err.saved.includes(c.key)))
+        setError(err.reason)
+      } else setError(err instanceof ServiceError ? err : new ServiceError('unknown'))
       setSaving(false)
     }
   }

@@ -63,8 +63,10 @@ export function createFakeServices(opts: FakeOptions = {}) {
     /** When true, every call that needs the network fails like it does offline. */
     offline: false,
     items: (opts.items ?? []).map(fakeItem),
-    /** What the fake AI answers (per call for photos: one entry per request). */
-    aiItems: [] as ProposedItem[][],
+    /** What the fake AI answers (per call for photos: one entry per request; an error fails that request). */
+    aiItems: [] as (ProposedItem[] | ServiceError)[],
+    /** Inventory writes (add, update, remove) left before the next one fails like a dropped connection. */
+    writesBeforeFailure: null as number | null,
     aiChanges: [] as ProposedChange[],
     aiError: null as ServiceError | null,
     aiPhotoCalls: [] as PreparedPhoto[][],
@@ -74,6 +76,14 @@ export function createFakeServices(opts: FakeOptions = {}) {
   const me = (role: Member['role'] = 'owner'): Member => ({ userId: 'u1', displayName: state.displayName, role })
   const online = () => {
     if (state.offline) throw new ServiceError('network')
+  }
+  const write = () => {
+    online()
+    if (state.writesBeforeFailure === 0) {
+      state.writesBeforeFailure = null
+      throw new ServiceError('network')
+    }
+    if (state.writesBeforeFailure !== null) state.writesBeforeFailure--
   }
   if (opts.household) {
     state.mine = {
@@ -97,7 +107,9 @@ export function createFakeServices(opts: FakeOptions = {}) {
       online()
       state.aiPhotoCalls.push(photos)
       if (state.aiError) throw state.aiError
-      return { items: state.aiItems.shift() ?? [], usage: { used: state.aiPhotoCalls.length, limit: 30 } }
+      const next = state.aiItems.shift() ?? []
+      if (next instanceof ServiceError) throw next
+      return { items: next, usage: { used: state.aiPhotoCalls.length, limit: 30 } }
     },
     parseText: async (text) => {
       online()
@@ -193,13 +205,13 @@ export function createFakeServices(opts: FakeOptions = {}) {
         return [...state.items]
       },
       add: async (householdId, item) => {
-        online()
+        write()
         const created = fakeItem({ ...item, name: item.name.trim(), householdId })
         state.items = [...state.items, created]
         return created
       },
       update: async (id, patch) => {
-        online()
+        write()
         const current = state.items.find((i) => i.id === id)
         if (!current) throw new ServiceError('unknown')
         const updated = { ...current, ...patch, updatedAt: new Date().toISOString() }
@@ -207,7 +219,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
         return updated
       },
       remove: async (id) => {
-        online()
+        write()
         state.items = state.items.filter((i) => i.id !== id)
       },
       subscribe: (_householdId, onChange, onStatus) => {

@@ -4,13 +4,15 @@ import { PageHeader } from './PageHeader'
 import { FoodIcon } from './FoodIcon'
 import { Button, Segmented, SelectField, TextField } from './ui'
 import { formatQuantity, parseQuantity } from '../lib/inventory'
-import { needsAnswer, photoOperations, type ReviewItem } from '../lib/proposals'
+import { needsAnswer, photoOperations, rematch, type ReviewItem } from '../lib/proposals'
 import { CATEGORIES, LOCATIONS, ServiceError, type Category } from '../services/types'
 import { useInventory } from '../state/inventory'
-import { useApplyOperations } from '../state/applyOperations'
+import { ApplyError, useApplyOperations } from '../state/applyOperations'
 
 type Props = {
   items: ReviewItem[]
+  /** Photos that could not be read in this scan, and why. */
+  unread?: { count: number; reason: ServiceError }
   photoUrls: string[]
   onChange: (items: ReviewItem[]) => void
   onRetake: () => void
@@ -22,14 +24,22 @@ type Props = {
  * question, food that freezes well offers the freezer, and food already in the inventory is
  * proposed as an update. Nothing is saved until Confirm (Spec section 11, deviation 6).
  */
-export function PhotoReview({ items, photoUrls, onChange, onRetake, onSaved }: Props) {
+export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSaved }: Props) {
   const { t } = useTranslation()
-  const { canEdit } = useInventory()
+  const { canEdit, items: inventory } = useInventory()
   const apply = useApplyOperations()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const set = (key: string, patch: Partial<ReviewItem>) => onChange(items.map((i) => (i.key === key ? { ...i, ...patch } : i)))
+  // A new name (an answer or an edit) is a different food: it updates the item with that name, if any.
+  const set = (key: string, patch: Partial<ReviewItem>) =>
+    onChange(
+      items.map((i) => {
+        if (i.key !== key) return i
+        const next = { ...i, ...patch }
+        return patch.name !== undefined && patch.name !== i.name ? { ...next, matchId: rematch(next, patch.name, inventory ?? []) } : next
+      }),
+    )
   const included = items.filter((i) => i.include)
   const open = items.filter(needsAnswer).length
 
@@ -40,7 +50,10 @@ export function PhotoReview({ items, photoUrls, onChange, onRetake, onSaved }: P
       await apply(photoOperations(items))
       onSaved()
     } catch (e) {
-      setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
+      // What was saved leaves the list, so trying again does not save it twice.
+      if (e instanceof ApplyError) onChange(items.filter((i) => !e.saved.includes(i.key)))
+      const code = e instanceof ApplyError ? e.reason.code : e instanceof ServiceError ? e.code : 'unknown'
+      setError(t(`errors.${code}`))
       setBusy(false)
     }
   }
@@ -48,6 +61,12 @@ export function PhotoReview({ items, photoUrls, onChange, onRetake, onSaved }: P
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title={t('review.title')} back />
+
+      {unread && (
+        <p role="alert" className="rounded-card border border-warn/60 p-3 text-sm">
+          {t('review.unread', { count: unread.count })} {t(`errors.${unread.reason.code}`)}
+        </p>
+      )}
 
       {items.length === 0 ? (
         <p className="rounded-card bg-card p-4 text-muted">{t('review.nothingFound')}</p>

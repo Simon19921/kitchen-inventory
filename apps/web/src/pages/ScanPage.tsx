@@ -15,7 +15,11 @@ import { aiLanguage } from '../lib/aiLanguage'
 
 type Shot = { id: string; file: Blob; url: string; location: ItemLocation }
 
-type Step = { kind: 'capture' } | { kind: 'analyzing'; done: number; total: number } | { kind: 'review'; items: ReviewItem[] }
+/** `unread`: photos whose request failed while others worked (their results are still shown). */
+type Step =
+  | { kind: 'capture' }
+  | { kind: 'analyzing'; done: number; total: number }
+  | { kind: 'review'; items: ReviewItem[]; unread?: { count: number; reason: ServiceError } }
 
 /** Photo → analysis → review (Spec section 5, feature 2). Photos are never stored. */
 export function ScanPage() {
@@ -67,21 +71,33 @@ export function ScanPage() {
     setError(null)
     const groups = batches(shots, MAX_PHOTOS_PER_REQUEST)
     setStep({ kind: 'analyzing', done: 0, total: groups.length })
-    try {
-      const results: ProposedItem[][] = []
-      for (const [n, group] of groups.entries()) {
+    const results: ProposedItem[][] = []
+    let unread: { count: number; reason: ServiceError } | undefined
+    for (const [n, group] of groups.entries()) {
+      try {
         const prepared = await Promise.all(group.map((s) => preparePhoto(s.file, s.location)))
         const r = await ai.analyzePhotos(prepared, aiLanguage(i18n.resolvedLanguage))
         // Photo indexes are per request: make them point into the whole scan.
         results.push(r.items.map((it) => ({ ...it, photo: n * MAX_PHOTOS_PER_REQUEST + it.photo })))
-        setStep({ kind: 'analyzing', done: n + 1, total: groups.length })
+      } catch (e) {
+        const reason = e instanceof ServiceError ? e : new ServiceError('unknown')
+        // Over the limit or offline: the next requests would fail the same way.
+        if (results.length === 0 || reason.code === 'household_limit' || reason.code === 'network') {
+          if (results.length === 0) {
+            setError(reason)
+            setStep({ kind: 'capture' })
+            return
+          }
+          unread = { count: shots.length - n * MAX_PHOTOS_PER_REQUEST, reason }
+          break
+        }
+        unread = { count: (unread?.count ?? 0) + group.length, reason }
       }
-      const items = mergeDetected(results).map((it, i) => ({ ...it, key: `d${i}`, include: true, answered: false }))
-      setStep({ kind: 'review', items })
-    } catch (e) {
-      setError(e instanceof ServiceError ? e : new ServiceError('unknown'))
-      setStep({ kind: 'capture' })
+      setStep({ kind: 'analyzing', done: n + 1, total: groups.length })
     }
+    // Photos that were read are kept even if others failed: their requests are already counted.
+    const items = mergeDetected(results).map((it, i) => ({ ...it, key: `d${i}`, include: true, answered: false }))
+    setStep({ kind: 'review', items, unread })
   }
 
   if (step.kind === 'review') {
@@ -89,7 +105,8 @@ export function ScanPage() {
       <PhotoReview
         items={step.items}
         photoUrls={shots.map((s) => s.url)}
-        onChange={(items) => setStep({ kind: 'review', items })}
+        unread={step.unread}
+        onChange={(items) => setStep({ ...step, items })}
         onRetake={retake}
         onSaved={() => navigate('/inventory', { replace: true })}
       />

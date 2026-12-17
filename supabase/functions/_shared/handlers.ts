@@ -11,6 +11,8 @@ export interface UserDb {
   userId(): Promise<string | null>
   /** Counts one AI request for the caller's household; returns the day's total. */
   useQuota(kind: QuotaKind): Promise<number>
+  /** Gives back one request after the AI failed (server-side only). */
+  refundQuota(kind: QuotaKind): Promise<void>
   inventory(): Promise<InventoryContextItem[]>
 }
 
@@ -84,6 +86,12 @@ async function prepare<T>(
   return { body: parsed.data, db, used, limit }
 }
 
+/** The AI did not answer: the household gets its request back, then the error is reported. */
+async function refundThenFail(e: unknown, p: Prepared<unknown>, kind: QuotaKind, deps: Deps, fn: string): Promise<Response> {
+  await p.db.refundQuota(kind).catch((err) => deps.log?.(`${fn} refund failed: ${(err as Error)?.message ?? 'unknown'}`))
+  return aiFailure(e, deps, fn)
+}
+
 function aiFailure(e: unknown, deps: Deps, fn: string): Response {
   if (e instanceof AIError) {
     deps.log?.(`${fn} ${e.code}: ${e.message}`)
@@ -104,7 +112,7 @@ export async function handleAnalyzePhoto(req: Request, deps: Deps): Promise<Resp
       const items = normalizeDetected(r.value, inventory, p.body.language, photos.length)
       return json(200, { items, model: r.model, used: p.used, limit: p.limit })
     } catch (e) {
-      return aiFailure(e, deps, 'analyze-photo')
+      return await refundThenFail(e, p, 'photo', deps, 'analyze-photo')
     }
   } catch (e) {
     return aiFailure(e, deps, 'analyze-photo')
@@ -121,7 +129,7 @@ export async function handleParseText(req: Request, deps: Deps): Promise<Respons
       const changes = normalizeChanges(r.value, inventory, p.body.language)
       return json(200, { changes, model: r.model, used: p.used, limit: p.limit })
     } catch (e) {
-      return aiFailure(e, deps, 'parse-text-update')
+      return await refundThenFail(e, p, 'text', deps, 'parse-text-update')
     }
   } catch (e) {
     return aiFailure(e, deps, 'parse-text-update')

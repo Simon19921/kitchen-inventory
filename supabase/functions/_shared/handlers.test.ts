@@ -8,7 +8,11 @@ const PHOTO = 'A'.repeat(200)
 
 function deps(opts: { user?: string | null; used?: number; noHousehold?: boolean; provider?: AIProvider | null } = {}) {
   const seen: string[] = []
+  const refunds: string[] = []
   const db: UserDb = {
+    refundQuota: async (kind) => {
+      refunds.push(kind)
+    },
     userId: async () => (opts.user === undefined ? 'u1' : opts.user),
     useQuota: async () => {
       if (opts.noHousehold) throw new Error('not_in_household')
@@ -25,7 +29,7 @@ function deps(opts: { user?: string | null; used?: number; noHousehold?: boolean
       return db
     },
   }
-  return { d, seen }
+  return { d, seen, refunds }
 }
 
 const post = (body: unknown, auth: string | null = 'Bearer token') =>
@@ -112,5 +116,24 @@ describe('AI functions: results', () => {
     expect(await status('ai_busy')).toEqual({ status: 429, body: { error: 'ai_busy' } })
     expect(await status('ai_unavailable')).toEqual({ status: 503, body: { error: 'ai_unavailable' } })
     expect(await status('ai_bad_output')).toEqual({ status: 502, body: { error: 'ai_bad_output' } })
+  })
+
+  it('gives the request back when the AI fails, but not when it answers', async () => {
+    const busy: AIProvider = {
+      detectItems: async () => {
+        throw new AIError('ai_busy')
+      },
+      parseInventoryText: async () => {
+        throw new AIError('ai_unavailable')
+      },
+    }
+    const failing = deps({ provider: busy })
+    expect((await handleAnalyzePhoto(post({ photos: [{ data: PHOTO, location: 'fridge' }], language: 'en' }), failing.d)).status).toBe(429)
+    expect((await handleParseText(post({ text: 'we finished the milk', language: 'en' }), failing.d)).status).toBe(503)
+    expect(failing.refunds).toEqual(['photo', 'text'])
+
+    const ok = deps()
+    expect((await handleParseText(post({ text: 'we finished the milk', language: 'en' }), ok.d)).status).toBe(200)
+    expect(ok.refunds).toEqual([])
   })
 })

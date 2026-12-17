@@ -72,6 +72,24 @@ describe('AI quota (database)', () => {
   })
 })
 
+describe('AI quota refund (failed AI requests)', () => {
+  const photoCount = async () =>
+    (await alice.client.from('ai_usage').select('count').eq('kind', 'photo').eq('day', today()).single()).data?.count
+
+  it('only the server can give a request back, and never below zero', async () => {
+    const before = await photoCount()
+    const byMember = await alice.client.rpc('refund_ai_quota', { p_user_id: alice.id, p_kind: 'photo' })
+    expect(byMember.error?.code).toBe('42501')
+    expect((await anonClient().rpc('refund_ai_quota', { p_user_id: alice.id, p_kind: 'photo' })).error).not.toBeNull()
+    expect(await photoCount()).toBe(before)
+
+    expect((await adminClient().rpc('refund_ai_quota', { p_user_id: bob.id, p_kind: 'photo' })).error).toBeNull()
+    expect(await photoCount()).toBe(before - 1)
+    for (let i = 0; i < before + 2; i++) await adminClient().rpc('refund_ai_quota', { p_user_id: bob.id, p_kind: 'photo' })
+    expect(await photoCount()).toBe(0)
+  })
+})
+
 describe.skipIf(!up)('AI functions (edge runtime, fake AI)', () => {
   it('refuses calls without a signed-in user', async () => {
     const { error } = await anonClient().functions.invoke('parse-text-update', { body: { text: 'add milk', language: 'en' } })

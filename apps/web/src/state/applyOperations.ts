@@ -1,20 +1,35 @@
 import { useCallback } from 'react'
 import type { Operation } from '../lib/proposals'
+import { ServiceError } from '../services/types'
 import { useInventory } from './inventory'
 
-/** Saves confirmed AI proposals one by one. Returns how many were saved before any failure. */
+/** Saving stopped partway: `saved` lists the review entries already saved (not to save twice). */
+export class ApplyError extends Error {
+  readonly saved: string[]
+  readonly reason: ServiceError
+  constructor(saved: string[], reason: ServiceError) {
+    super(reason.message)
+    this.saved = saved
+    this.reason = reason
+  }
+}
+
+/** Saves confirmed AI proposals one by one. Throws ApplyError at the first failure. */
 export function useApplyOperations() {
   const { add, update, remove } = useInventory()
   return useCallback(
-    async (ops: Operation[]): Promise<number> => {
-      let done = 0
+    async (ops: Operation[]): Promise<void> => {
+      const saved: string[] = []
       for (const op of ops) {
-        if (op.kind === 'add') await add(op.item)
-        else if (op.kind === 'update') await update(op.id, op.patch)
-        else await remove(op.id)
-        done++
+        try {
+          if (op.kind === 'add') await add(op.item)
+          else if (op.kind === 'update') await update(op.id, op.patch)
+          else await remove(op.id)
+        } catch (e) {
+          throw new ApplyError(saved, e instanceof ServiceError ? e : new ServiceError('unknown'))
+        }
+        saved.push(op.source)
       }
-      return done
     },
     [add, update, remove],
   )

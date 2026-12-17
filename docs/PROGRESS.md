@@ -98,6 +98,7 @@
   - Gemini 3.1 Flash-Lite: **14/14 (100%)**.
   - Gemini 3.5 Flash-Lite: 11/11 answers correct; 3 calls got "503 overloaded" from Google. In the app those fall back to 3.1 Flash-Lite.
   - Gemma 4 31B: 0/14 (503 or invalid JSON every time), so it was removed from the defaults.
+  - Second run (after the model fixes): 3.1 Flash-Lite 14/14 again; 3.5 Flash-Lite right on all 9 it answered, 503 on 5. So 3.1 Flash-Lite now goes first for typed changes.
   - **Typed-update target (9 of 10) met.** Photos: waiting for the golden photos.
 - Model IDs checked against the key's model list: all defaults exist except `gemini-3-flash`, which is `gemini-3-flash-preview` (fixed).
 

@@ -164,3 +164,7 @@ Recommendation: **C** for M5. It keeps the app free, keeps every source real (th
 - Sharing (Android) or pasting a recipe page into the app turns it into a recipe card with the real link; that is how a found recipe is kept (saved list and favorites in M7), and the sites of those recipes become the preferred sites.
 - The default suggestions don't search and stay shared for the day, as planned. The AI never puts a site's name on a recipe it wrote itself.
 - Option B (paid search on Gemini 3) stays possible later behind the same interface. Changes made in the Spec: section 5 "Source", the AI layer's "Recipe sources", M5's work list and "Done when", and the risk table.
+
+**Follow-up (owner, 2026-12-17):**
+- **Choose ingredients (M5):** tick a few inventory items, optionally a site and the meal type; **Search the web** opens a Google search in the browser built by the app (no AI, no limit, no cost); **Suggest with the AI** uses them as "must use".
+- **Recipes from a shared or pasted link moved from M5 to M7**, together with Save Recipe, favorites and "Did you like it?", so a shared recipe can always be kept; it also keeps M5, the largest milestone, from growing. Until M7, recipes found in the browser are cooked from the browser. Swapping M6 and M7 stays possible later if the owner wants saved recipes sooner.

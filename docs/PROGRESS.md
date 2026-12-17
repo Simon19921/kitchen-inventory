@@ -25,4 +25,5 @@
 
 **Known limits / notes**
 - Sync status shows "Not synchronized yet" because sign-in and sync start in M1/M2.
-- Gemini free-tier numbers in `docs/SERVICES.md` are unverified (owner to confirm in AI Studio before M3). Reported ~20 requests/day on Flash is a risk for the $0 goal.
+- Gemini free-tier numbers confirmed from the owner's AI Studio project (see `docs/SERVICES.md`): Flash 20/day, Flash-Lite 500/day, Gemma 4 14,400/day. Model fallback plan to settle in M3.
+- Supabase account created by the owner (project to be created in M1).

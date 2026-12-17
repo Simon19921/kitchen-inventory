@@ -4,7 +4,7 @@ Free-tier limits change often. Re-check this page at the start of M3 and M8 (Dev
 
 **Last checked:** 2026-12-17 (M0).
 
-**How it was checked:** this build environment cannot open supabase.com, developers.cloudflare.com or ai.google.dev directly. For Supabase and Cloudflare, the numbers below come from the official documentation source files in the vendors' public GitHub repos (`supabase/supabase` and `cloudflare/cloudflare-docs`), which is the same text the docs sites publish. Gemini's docs are not published that way, so its numbers are **unverified** until the owner confirms them in Google AI Studio.
+**How it was checked:** this build environment cannot open supabase.com, developers.cloudflare.com or ai.google.dev directly. For Supabase and Cloudflare, the numbers below come from the official documentation source files in the vendors' public GitHub repos (`supabase/supabase` and `cloudflare/cloudflare-docs`), which is the same text the docs sites publish. Gemini's numbers were read by the owner from their own Google AI Studio project.
 
 ## Supabase (Free plan): database, auth, realtime, Edge Functions
 
@@ -42,21 +42,31 @@ For comparison, classic Pages Free: 500 builds / month, 20,000 files per site, p
 
 ## Google Gemini API (free tier): AI (needed from M3)
 
-**Unverified** (official page not reachable from the build environment). Third-party reports from Sept–Nov 2026 agree roughly on:
+**Verified 2026-12-17** by the owner from Google AI Studio → "Limite de débit de l'API Gemini", project *Kitchen-Inventory*, free tier ("Niveau sans frais"). Limits are per project and **per model** (each model has its own quota).
 
-| Model (free tier) | Requests/min | Requests/day |
-| --- | --- | --- |
-| Gemini Flash (current: reported as 3.8 Flash) | ~5 | ~20 |
-| Gemini Flash-Lite | ~15 | ~500 |
-| Pro models | 0 (not on free tier) | 0 |
+Text-output models that matter for this app:
 
-- Limits apply per Google Cloud project, not per API key.
+| Model | RPM | TPM | RPD |
+| --- | --- | --- | --- |
+| Gemini 3.8 Flash | 5 | 250K | 20 |
+| Gemini 3.6 Flash | 5 | 250K | 20 |
+| Gemini 3 Flash | 5 | 250K | 20 |
+| Gemini 4 Hydrogen | 5 | 250K | 20 |
+| Gemini 3.5 Flash Lite | 15 | 250K | 500 |
+| Gemini 3.1 Flash Lite | 15 | 250K | 500 |
+| Gemini 2.5 Flash Lite | 10 | 250K | 20 |
+| Gemma 4 26B / Gemma 4 31B (open models) | 30 | 16K | 14,400 |
+| Gemini 3.1 Pro, Gemini 4 Neon, Gemini 4 Carbon, Gemini 2 Flash / Flash Lite | 0 | 0 | 0 (not on free tier) |
+
+Other: Gemini Embedding 1/2: 100 RPM, 30K TPM, 1K RPD (possibly useful for product matching in M8). Search grounding on Gemini 3 and newer: 0/day.
+
+**What this means for the app (to settle in M3):**
+- Flash-class models: about 20 requests/day each. Too few to rely on one alone for a household.
+- Flash-Lite models: 500/day each. Likely the default for typed updates, recipe chat and matching.
+- Gemma 4: 14,400/day but only 16K tokens per minute. A strong fallback if it handles photos and JSON well enough. Test it on the golden photos in M3.
+- Plan: an ordered model list per task inside the Gemini provider (best model first, then fall back to the next model when one returns a rate-limit error), plus a clear "daily AI limit reached" message with manual entry. All behind `AIProvider`.
 - Free-tier prompts may be used by Google to improve its products (Spec section 3). Only food photos, inventory text and recipe prompts are sent.
-- The free tier is not available in the EEA, UK or Switzerland. Canada is believed to be eligible; the owner confirms by creating a key.
-
-**Risk:** ~20 requests/day on Flash is tight for a household (each photo scan, typed update and recipe question is one request, plus one retry on invalid JSON). Plan for M3: default to Flash-Lite for text updates, use Flash for photos and recipes, show a clear "daily AI limit reached" message with manual entry (Spec section 6). The `AIProvider` interface lets us swap provider if this proves too small.
-
-**Owner action before M3:** open Google AI Studio → your project → Rate limits, and confirm the real numbers so this table can be corrected.
+- Free tier not available in the EEA, UK or Switzerland. Canada works (the owner's project is on the free tier).
 
 ## GitHub (Free): source control and CI
 

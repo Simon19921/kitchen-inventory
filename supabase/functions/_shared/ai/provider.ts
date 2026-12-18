@@ -20,9 +20,10 @@ export type InventoryContextItem = {
 /** A photo and what it shows: a place, or groceries just bought (M6). */
 export type PhotoInput = { base64Jpeg: string; location: PhotoSource }
 
-export type DetectContext = { language: Language; inventory: InventoryContextItem[] }
+/** language: the person's; foodLanguage: the household's, for food names (default: language). */
+export type DetectContext = { language: Language; foodLanguage?: Language; inventory: InventoryContextItem[] }
 
-export type TextContext = { language: Language; inventory: InventoryContextItem[] }
+export type TextContext = { language: Language; foodLanguage?: Language; inventory: InventoryContextItem[] }
 
 export type AIResult<T> = { value: T; model: string }
 

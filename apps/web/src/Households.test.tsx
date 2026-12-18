@@ -9,7 +9,7 @@ beforeEach(async () => {
   await act(() => i18n.changeLanguage('en'))
 })
 
-const chalet = { id: 'h3', name: 'Le chalet', dietaryPreference: null }
+const chalet = { id: 'h3', name: 'Le chalet', dietaryPreference: null, language: 'fr-CA' as const }
 
 /** Ann's home (h1, with milk) and the cottage (h3, with maple syrup). */
 function twoHouseholds() {
@@ -112,7 +112,7 @@ describe('one person in several households', () => {
   it('at 5 households, says it is the most and offers no more', async () => {
     const fake = createFakeServices({ signedIn: true, household: true })
     fake.state.others = [2, 3, 4, 5].map((n) => ({
-      household: { id: `h${n + 10}`, name: `House ${n}`, dietaryPreference: null },
+      household: { id: `h${n + 10}`, name: `House ${n}`, dietaryPreference: null, language: 'fr-CA' as const },
       members: [{ userId: 'u1', displayName: 'Me', role: 'owner' as const }],
     }))
     renderApp(fake.services, '/more')

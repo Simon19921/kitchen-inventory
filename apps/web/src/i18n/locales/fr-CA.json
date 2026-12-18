@@ -373,7 +373,9 @@
     "dietaryPlaceholder": "ex. végétarien",
     "dietaryHint": "Commune à votre foyer. Utilisée pour les suggestions de recettes.",
     "saved": "Enregistré.",
-    "saveDietary": "Enregistrer la préférence"
+    "saveDietary": "Enregistrer la préférence",
+    "foodLanguage": "Langue des noms d’aliments",
+    "foodLanguageHint": "Partagée avec votre foyer. Les aliments trouvés dans les photos et les phrases sont nommés dans cette langue, pour que la liste soit la même sur tous les téléphones. L’application reste dans votre langue."
   },
   "scan": {
     "title": "Photo de l’inventaire",
@@ -395,6 +397,7 @@
     "analyze_one": "Analyser {{count}} photo",
     "analyze_other": "Analyser {{count}} photos",
     "analyzing": "Analyse des photos… ({{done}} sur {{total}})",
+    "pacing": "L’IA gratuite lit 15 photos par minute : les autres suivent dans un instant.",
     "privacy": "Les photos sont envoyées une fois à l’IA Gemini de Google pour reconnaître les aliments, puis effacées : elles ne sont jamais enregistrées. Sur le service gratuit, Google peut s’en servir pour améliorer ses produits : photographiez seulement des aliments.",
     "addByHand": "Ajouter un aliment à la main",
     "offline": "Vous êtes hors ligne. L’IA a besoin d’une connexion.",
@@ -768,7 +771,7 @@
   "privacy": {
     "title": "Confidentialité et vos données",
     "savedTitle": "Ce que l’application conserve",
-    "saved": "Les données de votre foyer sont conservées sur le serveur de l’application (Supabase, au Canada) : le nom et le régime du foyer, l’inventaire, la liste d’épicerie, les recettes enregistrées et masquées, les sites de recettes et les magasins, le nom de chaque membre et son courriel s’il en a ajouté un, le nombre de demandes à l’IA de la journée et, si les alertes sont activées, l’adresse que votre téléphone fournit pour les notifications. Seuls les membres de votre foyer peuvent les voir.",
+    "saved": "Les données de votre foyer sont conservées sur le serveur de l’application (Supabase, au Canada) : le nom, le régime et la langue du foyer, l’inventaire, la liste d’épicerie, les recettes enregistrées et masquées, les sites de recettes et les magasins, le nom de chaque membre et son courriel s’il en a ajouté un, le nombre de demandes à l’IA de la journée et, si les alertes sont activées, l’adresse que votre téléphone fournit pour les notifications. Seuls les membres de votre foyer peuvent les voir.",
     "aiTitle": "Ce qui est envoyé à l’IA de Google",
     "ai": "Les photos d’aliments, les changements tapés, le nom des aliments de votre inventaire (pour reconnaître les articles et suggérer des recettes), le régime du foyer et les liens de recettes que vous partagez sont envoyés à l’IA Gemini de Google pour obtenir une réponse. Les photos ne sont jamais conservées. Avec le service gratuit, Google peut utiliser ce qui est envoyé pour améliorer ses produits : photographiez seulement des aliments. Les noms et les courriels ne sont jamais envoyés.",
     "phoneTitle": "Ce qui reste sur ce téléphone",

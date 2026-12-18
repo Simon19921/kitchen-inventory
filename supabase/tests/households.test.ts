@@ -2,7 +2,7 @@
 // household they are for, and the database checks the person is a member of it.
 // Run: npm run test:rls (local Supabase stack).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { adminClient, createHousehold, createTestUser, deleteTestUsers, type TestUser } from './helpers'
+import { adminClient, createGuest, createHousehold, createTestUser, deleteTestUsers, type TestUser } from './helpers'
 
 let ann: TestUser // owner of A, member of B
 let bea: TestUser // owner of B
@@ -125,5 +125,33 @@ describe('one person in several households', () => {
     expect((await cal.client.rpc('remove_member', { p_user_id: bea.id, p_household_id: b })).error?.message).toBe('not_owner')
     expect((await ann.client.rpc('remove_member', { p_user_id: cal.id, p_household_id: b })).error?.message).toBe('not_owner')
     expect((await ann.client.rpc('remove_member', { p_user_id: cal.id, p_household_id: a })).error?.message).toBe('not_a_member')
+  })
+})
+
+describe('the household’s language (for the food names the AI writes)', () => {
+  it('starts in its creator’s language; members change it; others can’t; only en or fr-CA', async () => {
+    // Test users are made in French (the profile default); a guest picks English.
+    const guest = await createGuest('en')
+    try {
+      const own = await createHousehold(guest, 'English home')
+      expect(own.error).toBeNull()
+      expect(own.data.language).toBe('en')
+      const fr = await ann.client.from('households').select('language').eq('id', a).single()
+      expect(fr.data!.language).toBe('fr-CA')
+
+      const set = await cal.client.from('households').update({ language: 'en' }).eq('id', b).select('language').single()
+      expect(set.error).toBeNull()
+      expect(set.data!.language).toBe('en')
+
+      // Nora is in no household: the update reaches no row.
+      const other = await nora.client.from('households').update({ language: 'en' }).eq('id', a).select('id')
+      expect(other.data).toEqual([])
+      expect((await ann.client.from('households').select('language').eq('id', a).single()).data!.language).toBe('fr-CA')
+
+      const bad = await cal.client.from('households').update({ language: 'es' }).eq('id', b)
+      expect(bad.error).not.toBeNull()
+    } finally {
+      await deleteTestUsers([guest])
+    }
   })
 })

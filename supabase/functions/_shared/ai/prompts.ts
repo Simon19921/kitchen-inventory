@@ -3,7 +3,7 @@
 import type { InventoryContextItem } from './provider.ts'
 import type { Language, PhotoSource } from './schemas.ts'
 
-export const PROMPT_VERSION = 'v4'
+export const PROMPT_VERSION = 'v5'
 
 const LANGUAGE_NAME: Record<Language, string> = { en: 'English', 'fr-CA': 'Canadian French (Québec)' }
 
@@ -17,7 +17,11 @@ function inventoryLines(items: InventoryContextItem[]): string {
     .join('\n')
 }
 
-export function detectSystemPrompt(language: Language, sources: PhotoSource[] = []): string {
+/**
+ * `language` is the person's (questions to them); `foodLanguage` the household's (the food
+ * names that go in the shared inventory, and the answers offered, which become names).
+ */
+export function detectSystemPrompt(language: Language, sources: PhotoSource[] = [], foodLanguage: Language = language): string {
   const base = `You help a household keep track of the food in its fridge, freezer and pantry, in Québec, Canada.
 You receive one or more photos. Each photo is labelled with the place it was taken (fridge, freezer or pantry).
 
@@ -28,12 +32,12 @@ List every distinct food or drink item you can see.
 - Containers are often reused, especially in freezers: a yogurt, ice cream or margarine tub, a jar or a deli container may hold something else (sauce, soup, leftovers). Name it from the label only when what you see inside matches the label; otherwise ask what is in it.
 - A handwritten label on a container says what is inside: use it.
 - Ignore non-food things (containers without visible food, appliances, people, papers).
-- name: what a person would call it, in ${LANGUAGE_NAME[language]}. Include an obvious variety or fat level ("Milk 2%", "Lait 2 %"), not the brand unless it is the only way to tell.
+- name: what a person would call it, in ${LANGUAGE_NAME[foodLanguage]}. Include an obvious variety or fat level ("Milk 2%", "Lait 2 %"), not the brand unless it is the only way to tell.
 - canonical_name: a short lowercase English key, singular, no brand ("milk", "cheddar cheese", "green pepper").
 - quantity and unit: your best estimate (approximate is fine). Metric units. Count separate pieces with "pcs".
 - location: the place of the photo the item is in.
 - confidence: 0 to 1, how sure you are of WHAT the item is (not the quantity).
-- If confidence is below 0.6, or an item could be several things (for example an unlabelled container), ask a short question in ${LANGUAGE_NAME[language]} and give up to 4 likely answers in "choices". Never guess silently.
+- If confidence is below 0.6, or an item could be several things (for example an unlabelled container), ask a short question in ${LANGUAGE_NAME[language]} and give up to 4 likely answers in "choices", as item names in ${LANGUAGE_NAME[foodLanguage]}. Never guess silently.
 - box_2d: with every question, where that item is in its photo, as [ymin, xmin, ymax, xmax] from 0 to 1000, so the person can see what you mean.
 - could_freeze: true if this food keeps well in a home freezer.
 - match_id: if the item is the same food as one already in the current inventory, in the same place, give that inventory id. Otherwise leave it out.`
@@ -54,7 +58,8 @@ export function detectUserText(locations: PhotoSource[], inventory: InventoryCon
   ]
 }
 
-export function textSystemPrompt(language: Language): string {
+/** `language` is the person's, `foodLanguage` the household's (as for photos). */
+export function textSystemPrompt(language: Language, foodLanguage: Language = language): string {
   return `You help a household keep its kitchen inventory (fridge, freezer, pantry) up to date, in Québec, Canada.
 The user types a sentence, in English or French, describing a change. Turn it into a list of changes.
 
@@ -70,7 +75,8 @@ Rules:
 - If a remove, move or update matches nothing in the inventory, leave item_id out and ask a short question.
 - For add, guess a sensible place (location) if the user does not say: fridge for fresh food, freezer for frozen food, pantry for dry goods and cans.
 - Quantities: numbers, metric units ("two liters" = 2 L, "a dozen" = 12 pcs). Leave out if not said.
-- name and question: in the language the user wrote in. If unclear, ${LANGUAGE_NAME[language]}.
+- name: in ${LANGUAGE_NAME[foodLanguage]}, the household's language, even when the user writes in another language.
+- question: in the language the user wrote in. If unclear, ${LANGUAGE_NAME[language]}.
 - canonical_name: short lowercase English key, singular, no brand.
 - confidence: 0 to 1, how sure you are the change is right.
 - Only output changes the sentence asks for. If the sentence is not about food or the inventory, return no changes.`

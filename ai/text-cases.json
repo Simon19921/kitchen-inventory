@@ -40,6 +40,8 @@
     { "id": "fr-update", "language": "fr-CA", "text": "Il reste 4 pommes",
       "expect": [{ "action": "update", "item": "apples", "quantity": 4 }] },
     { "id": "fr-only-one-change", "language": "fr-CA", "text": "Le riz est au garde-manger, mais j’ai mis le bœuf haché au congélateur",
-      "expect": [{ "action": "move", "item": "beef", "location": "freezer" }] }
+      "expect": [{ "action": "move", "item": "beef", "location": "freezer" }] },
+    {"id": "en-in-french-household", "language": "en", "foodLanguage": "fr-CA", "text": "Put 2 cans of chickpeas in the pantry", "expect": [{"action": "add", "name": ["chickpea"], "shown": ["pois chiche"], "location": "pantry", "quantity": 2}]},
+    {"id": "fr-in-english-household", "language": "fr-CA", "foodLanguage": "en", "text": "Acheté 3 kg de patates", "expect": [{"action": "add", "name": ["potato"], "shown": ["potato"], "quantity": 3, "unit": "kg"}]}
   ]
 }

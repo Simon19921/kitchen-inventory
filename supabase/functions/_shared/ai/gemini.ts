@@ -103,13 +103,13 @@ export class GeminiProvider implements AIProvider {
       parts.push({ text: labels[i + 1] })
       parts.push({ inlineData: { mimeType: 'image/jpeg', data: p.base64Jpeg } })
     })
-    const r = await this.run(this.cfg.visionModels, detectSystemPrompt(ctx.language, photos.map((p) => p.location)), parts, detectJsonSchema, detectOut, true)
+    const r = await this.run(this.cfg.visionModels, detectSystemPrompt(ctx.language, photos.map((p) => p.location), ctx.foodLanguage), parts, detectJsonSchema, detectOut, true)
     return { value: r.value.items, model: r.model }
   }
 
   async parseInventoryText(sentence: string, ctx: TextContext): Promise<AIResult<ChangeOut[]>> {
     const parts: Part[] = [{ text: textUserText(sentence, ctx.inventory) }]
-    const r = await this.run(this.cfg.textModels, textSystemPrompt(ctx.language), parts, textJsonSchema, textOut, false)
+    const r = await this.run(this.cfg.textModels, textSystemPrompt(ctx.language, ctx.foodLanguage), parts, textJsonSchema, textOut, false)
     return { value: r.value.changes, model: r.model }
   }
 

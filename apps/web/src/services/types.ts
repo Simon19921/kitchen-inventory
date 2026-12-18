@@ -6,7 +6,8 @@ export type Language = 'en' | 'fr-CA'
 /** `anonymous`: a guest account, signed in with an invitation code and no email yet. */
 export type Session = { userId: string; email: string; anonymous: boolean }
 
-export type Household = { id: string; name: string; dietaryPreference: string | null }
+/** language: the household's, for the food names the AI writes (owner request 2026-12-18). */
+export type Household = { id: string; name: string; dietaryPreference: string | null; language: Language }
 
 export type Member = { userId: string; displayName: string; role: 'owner' | 'member' }
 
@@ -33,7 +34,7 @@ export type HouseholdSummary = { id: string; name: string; role: 'owner' | 'memb
 /** The household open on this phone, its members, and every household the person is in. */
 export type MyHousehold = { household: Household; members: Member[]; all: HouseholdSummary[] }
 
-export type HouseholdPatch = Partial<Pick<Household, 'name' | 'dietaryPreference'>>
+export type HouseholdPatch = Partial<Pick<Household, 'name' | 'dietaryPreference' | 'language'>>
 
 export type Invite = { code: string; expiresAt: Date }
 

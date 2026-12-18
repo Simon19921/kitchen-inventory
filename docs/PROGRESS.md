@@ -451,3 +451,17 @@ Asked after the second member joined: "Receive the invitation with the code / do
 
 **Owner checks**
 - [ ] Open the app once (it updates), pick Blue, close it fully, reopen: the home screen icon turns blue (accept Chrome's prompt or ⋮ → Review app update if shown).
+
+## M10 household language and 20 photos per scan — built 2026-12-18 on branch `m10-household-language` (owner decisions of 2026-12-18)
+
+**Built**
+- **Language of food names** (More → Preferences): one per household, shared by its members. Food the AI finds in photos and typed sentences is named in it (and the answers it offers), whatever language each person uses the app in; its questions stay in the person's language. A new household starts in its creator's language; existing households took their creator's. Migration `20261218230000_household_language.sql`; prompt v5.
+- **Up to 20 photos per scan** (was 12). Requests are paced (13 a minute at most); when a big scan waits, the screen says the free AI reads 15 photos a minute.
+
+**Verified here**
+- Database tests 131 passed, 11 skipped (new: starts in the creator's language, members change it, outsiders can't, only en or fr-CA). 144 function tests (new: names in the household's language and the question in the person's; prompt wording). 262 app tests (new: the setting, pacing never starts more than 13 in a minute). Lint and types clean.
+- Browser: accessibility audit clean in English and French; AI flow e2e passes; French screenshot checked.
+
+**Owner checks**
+- [ ] More → Language of food names → English, then scan or type "j'ai acheté du lait": the new item is "Milk"; the question (if any) is in French.
+- [ ] Scan 19 photos at once: a short pause message, then the review.

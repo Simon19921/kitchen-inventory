@@ -55,6 +55,7 @@ export function MorePage() {
         <ColorCard />
         <UnitsCard />
         <DietaryCard />
+        <FoodLanguageCard />
       </Section>
 
       <Section title={t('pages.recipes')}>
@@ -138,6 +139,43 @@ function UnitsCard() {
           { value: 'imperial', label: t('settings.imperial') },
         ]}
       />
+      {error && (
+        <p role="alert" className="text-sm text-warn">
+          {error}
+        </p>
+      )}
+    </Card>
+  )
+}
+
+/** The household's language for the food names the AI writes (shared, saved at once). */
+function FoodLanguageCard() {
+  const { t } = useTranslation()
+  const { households } = useServices()
+  const { household } = useMyHousehold()
+  const { patch } = useHousehold()
+  const online = useOnline()
+  const [error, setError] = useState<string | null>(null)
+  async function choose(language: Language) {
+    setError(null)
+    try {
+      const updated = await households.update(household.id, { language })
+      patch({ data: { household: updated } })
+    } catch (e) {
+      setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
+    }
+  }
+  return (
+    <Card className="flex flex-col gap-3">
+      <h3 className="font-semibold">{t('settings.foodLanguage')}</h3>
+      <Segmented
+        label={t('settings.foodLanguage')}
+        value={household.language}
+        onChange={(l) => void choose(l)}
+        disabled={!online}
+        options={SUPPORTED_LANGUAGES.map((l) => ({ value: l, label: t(LABEL[l]), lang: l }))}
+      />
+      <p className="text-sm text-muted">{t('settings.foodLanguageHint')}</p>
       {error && (
         <p role="alert" className="text-sm text-warn">
           {error}

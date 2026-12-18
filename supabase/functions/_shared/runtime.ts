@@ -69,6 +69,14 @@ function userDb(authorization: string): UserDb {
         }),
       )
     },
+    async foodLanguage(householdId) {
+      // Without an id the caller has one household (useQuota checked), the only row they can read.
+      let query = sb.from('households').select('language')
+      if (householdId) query = query.eq('id', householdId)
+      const { data, error } = await query.limit(1).single()
+      if (error) throw new Error(error.message)
+      return data.language === 'en' ? 'en' : 'fr-CA'
+    },
   }
 }
 

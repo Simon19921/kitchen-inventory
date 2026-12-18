@@ -11,12 +11,15 @@ export type ExpectedChange = {
   ask?: string[]
   /** For a new item: any of these words in its name (accents and case ignored). */
   name?: string[]
+  /** Any of these words in the name shown to people (not the English key): the household's language. */
+  shown?: string[]
   location?: Location
   quantity?: number
   unit?: string
 }
 
-export type TextCase = { id: string; language: 'en' | 'fr-CA'; text: string; expect: ExpectedChange[] }
+/** language: the person's; foodLanguage: the household's (default: the same). */
+export type TextCase = { id: string; language: 'en' | 'fr-CA'; foodLanguage?: 'en' | 'fr-CA'; text: string; expect: ExpectedChange[] }
 
 const fold = (s: string | null | undefined) => (s ?? '').trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
 const sameUnit = (a: string | null, b: string) => fold(a).replace(/\.$/, '') === fold(b)
@@ -42,6 +45,7 @@ export function changeMismatch(want: ExpectedChange, got: ProposedChange): strin
     return `added to existing item ${got.itemId}, wanted a new item`
   }
   if (want.name && !nameMatches(want.name, got.name, got.canonicalName)) return `name “${got.name}”, wanted ${want.name.join(' / ')}`
+  if (want.shown && !nameMatches(want.shown, got.name)) return `name “${got.name}”, wanted it in the household’s language: ${want.shown.join(' / ')}`
   if (want.location && got.location !== want.location) return `place ${got.location ?? '-'}, wanted ${want.location}`
   if (want.quantity !== undefined && got.quantity !== want.quantity) return `quantity ${got.quantity ?? '-'}, wanted ${want.quantity}`
   if (want.unit && !sameUnit(got.unit, want.unit)) return `unit ${got.unit ?? '-'}, wanted ${want.unit}`

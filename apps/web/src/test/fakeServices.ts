@@ -175,7 +175,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
   }
   if (opts.household) {
     state.mine = {
-      household: { id: 'h1', name: 'Chez nous', dietaryPreference: null },
+      household: { id: 'h1', name: 'Chez nous', dietaryPreference: null, language: 'fr-CA' },
       members: [me(), ...(opts.otherMembers ?? [])],
     }
   }
@@ -499,7 +499,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
         if ((clean || !state.mine) && clean !== state.appCode) throw new ServiceError('invalid_invite')
         if (pool().length >= 5) throw new ServiceError('too_many_households')
         if (clean) state.appCode = null
-        const household: Household = { id: state.mine ? `h${pool().length + 10}` : 'h1', name, dietaryPreference: null }
+        const household: Household = { id: state.mine ? `h${pool().length + 10}` : 'h1', name, dietaryPreference: null, language: 'fr-CA' }
         addMembership({ household, members: [me()] })
         return household
       },
@@ -508,7 +508,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
         if (code.replace(/[^A-Z0-9]/gi, '').toUpperCase() !== state.joinableCode) throw new ServiceError('invalid_invite')
         if (pool().some((h) => h.household.id === 'h2')) throw new ServiceError('already_member')
         if (pool().length >= 5) throw new ServiceError('too_many_households')
-        const household: Household = { id: 'h2', name: 'Their home', dietaryPreference: null }
+        const household: Household = { id: 'h2', name: 'Their home', dietaryPreference: null, language: 'fr-CA' }
         addMembership({ household, members: [{ userId: 'u0', displayName: 'Alex', role: 'owner' }, me('member')] })
         return household
       },
@@ -539,6 +539,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
         const household = { ...h.household }
         if (patch.name !== undefined) household.name = patch.name.trim()
         if (patch.dietaryPreference !== undefined) household.dietaryPreference = patch.dietaryPreference?.trim() || null
+        if (patch.language !== undefined) household.language = patch.language
         replaceMembership(id, { ...h, household })
         return household
       },

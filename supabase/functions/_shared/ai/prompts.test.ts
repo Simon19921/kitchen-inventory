@@ -1,0 +1,21 @@
+import { describe, expect, it } from 'vitest'
+import { detectSystemPrompt, textSystemPrompt } from './prompts.ts'
+
+describe('prompts: the household’s language for food names, the person’s for questions', () => {
+  it('photos: names and answers in the household’s language, the question in the person’s', () => {
+    const p = detectSystemPrompt('en', ['fridge'], 'fr-CA')
+    expect(p).toContain('- name: what a person would call it, in Canadian French (Québec).')
+    expect(p).toContain('ask a short question in English and give up to 4 likely answers in "choices", as item names in Canadian French (Québec).')
+  })
+
+  it('typed changes: names in the household’s language even when the person writes in another', () => {
+    const p = textSystemPrompt('fr-CA', 'en')
+    expect(p).toContain("- name: in English, the household's language, even when the user writes in another language.")
+    expect(p).toContain('- question: in the language the user wrote in. If unclear, Canadian French (Québec).')
+  })
+
+  it('without a household language, everything is in the person’s', () => {
+    expect(detectSystemPrompt('fr-CA')).not.toContain('English.')
+    expect(textSystemPrompt('en')).toContain('- name: in English,')
+  })
+})

@@ -42,6 +42,14 @@ describe('typed update scoring', () => {
     expect(scoreText([{ action: 'add', name: ['creme'] }], [change({ name: 'Crème sure' })]).pass).toBe(true)
     expect(scoreText([{ action: 'add', name: ['chickpea'] }], [change({ name: 'Chickpeas', itemId: 'beans' })]).pass).toBe(false)
   })
+
+  it('the household’s language is checked on the name shown, not the English key', () => {
+    const want = [{ action: 'add' as const, name: ['chickpea'], shown: ['pois chiche'] }]
+    expect(scoreText(want, [change({ name: 'Pois chiches', canonicalName: 'chickpea' })]).pass).toBe(true)
+    expect(scoreText(want, [change({ name: 'Chickpeas', canonicalName: 'chickpea' })]).problems).toEqual([
+      'name “Chickpeas”, wanted it in the household’s language: pois chiche',
+    ])
+  })
 })
 
 describe('photo scoring', () => {

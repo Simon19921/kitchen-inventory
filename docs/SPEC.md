@@ -130,7 +130,8 @@ Initial store list, all near the owner's home:
 Tasks for the agent:
 
 - Find the **nearest location of each banner** and store its address in the store list. The owner does not need to provide addresses.
-- Research the most reliable price source for each banner: official online flyer, online grocery site, or a flyer aggregator. Most grocers have **no public price API**, so scraping or flyer parsing is likely.
+- **Official API first** (owner addition 2026-12-18): for each banner, first check for an official API or data feed (developer portal, partner or affiliate program, published product or flyer feed) whose terms allow this use. If one exists, it is the preferred source.
+- Otherwise, research the most reliable price source for each banner: official online flyer, online grocery site, or a flyer aggregator. Most grocers have **no public price API**, so scraping or flyer parsing is likely.
 - Check each source’s terms of use before building on it, and prefer the least fragile option.
 - Build the price fetcher as a **per-store plugin** with a common interface, so one store breaking doesn’t break the rest.
 - Match shopping-list items to store products approximately (names will not match exactly), and let the user correct bad matches.
@@ -303,6 +304,7 @@ Tables follow Spec section 4: `profiles`, `households`, `household_members`, `in
   - **Fallback:** when grounding is used up, fails or returns no usable source, the app opens a normal Google search link (`site:<domain> <dish words>`) in the browser. The search words come from the same AI request or a cheap Flash-Lite one; it is only a link the user taps.
   - **Shared pages (M7):** the installed app registers as an Android share target (Web Share Target in the web manifest); iPhone and desktop paste the link. A function reads the page with the URL context tool (free tier, current Flash-Lite models) into a structured recipe card; the link is the one the user gave. It counts toward the household's recipe limit. Pages that can't be read (paywall, login, not a recipe) give a clear message.
   - The sites of saved and favorite recipes (the household's own, M7) go in the prompt as preferred sites. Grounded links are never used for that.
+  - **Official API first** (owner addition 2026-12-18). Before M7, for each default recipe site (Ricardo, Trois fois par jour, Coup de Pouce, Allrecipes), check for an official API or feed (developer API, partner program, RSS) whose terms allow this use, and record the result in `docs/DECISIONS.md`. Where one exists, "from <site>" requests and shared links use it before Google Search grounding or AI page reading. For shared links, the recipe's structured data published in the page for machines (schema.org `Recipe`, the format search engines read) is read first, and the AI only fills what is missing; the page is read once, because the user shared it.
 - **Language.** The reply language follows the language of the user’s message.
 - **Limits.** Per-household daily limit in each function (`ai_usage`; photos 30, typed changes 60, recipes to be set in M5 from the free quota). A request the AI fails to answer is given back. On rate-limit or provider errors the UI shows a clear message and offers manual entry.
 - **Golden tests.** The owner supplies about 10 real photos of the fridge, freezer, and pantry. They live in `ai/golden` with expected item lists and are scored by the AI eval workflow (GitHub Actions) to compare prompts and models.
@@ -360,7 +362,7 @@ iPhone support (verify the PWA, camera, and Web Push on iOS 16.4 or later and fi
 
 ## 7. Price module (M8)
 
-1. **Research first.** For each of Métro, Super C, Maxi, and IGA, pick the most reliable source: an official online flyer or online grocery site, or a flyer aggregator. Read the site’s terms of use and robots rules, and record the decision and the reasoning in `docs/PRICES.md`. Prefer the least fragile source.
+1. **Research first.** For each of Métro, Super C, Maxi, and IGA, pick the most reliable source, in this order (owner addition 2026-12-18): (a) an official API or data feed whose terms allow this use; (b) an aggregator's API or feed whose terms allow it; (c) the official online flyer or online grocery site, where its terms and robots rules allow automated reading; (d) otherwise manual price entry for that store (owner decision 2026-12-18: respect each site's terms). Read the site’s terms of use and robots rules, and record the decision and the reasoning in `docs/PRICES.md`. Prefer the least fragile source.
 2. **Find the stores.** Locate the nearest location of each banner to the owner's home and save it in the `stores` table.
 3. **Plugin interface.** Each store implements `findProducts(query)` and returns name, size, price, unit price, sale flag, source URL, and fetch time. One plugin per store, in its own file.
 4. **Matching.** Normalize French product names, then match shopping items to candidates with the AI `matchProducts` call. The user can correct a match, and the correction is remembered per household (it contains no personal data).

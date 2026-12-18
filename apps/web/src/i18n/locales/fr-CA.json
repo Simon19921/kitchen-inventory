@@ -508,7 +508,6 @@
     "servings_one": "{{count}} portion",
     "servings_other": "{{count}} portions",
     "suggestedByAI": "Suggérée par l’IA",
-    "from": "Source : {{site}}",
     "openSource": "Ouvrir la recette sur {{site}}",
     "foundWithGoogle": "Trouvée avec la recherche Google. Visible seulement par vous, et non gardée.",
     "searchSuggestions": "Suggestions de recherche Google",
@@ -558,7 +557,7 @@
     "intro": "Les recettes que votre foyer ne veut plus se faire suggérer.",
     "none": "Aucune recette masquée.",
     "showAgain": "Suggérer de nouveau",
-    "showAgainLabel": "Suggérer « {{title}} » de nouveau"
+    "showAgainLabel": "Suggérer de nouveau : « {{title}} »"
   },
   "shopping": {
     "addLabel": "Ajouter un article",

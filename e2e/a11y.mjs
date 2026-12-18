@@ -44,6 +44,29 @@ const photoAnswer = {
   ],
   model: 'stand-in', used: 1, limit: 30,
 }
+const recipe = (title, minutes, difficulty, source = null) => ({
+  title, mealType: 'supper', minutes, difficulty, servings: 4, source,
+  ingredients: [
+    { name: 'Chili', quantity: '500 g', status: 'have', itemId: null },
+    { name: 'Rice', quantity: '1 cup', status: 'missing', itemId: null },
+    { name: 'Salt', quantity: null, status: 'staple', itemId: null },
+  ],
+  steps: ['Warm the chili.', 'Cook the rice.', 'Serve.'],
+})
+// What the function answers: suggestions, or one recipe found with Google Search (with Google's
+// search suggestions, here a stand-in in the same shape) when a site is named.
+function recipeAnswer(body) {
+  if (/ricardo/i.test(body?.text ?? ''))
+    return {
+      recipes: [recipe('Chili con carne (Ricardo)', 45, 'medium', { site: 'ricardocuisine.com', url: 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/a11y' })],
+      cached: false, model: 'stand-in',
+      search: { html: '<style>.chip{display:inline-block;padding:8px 16px;border:1px solid #ccc;border-radius:16px;color:#1f1f1f;background:#fff;font:14px sans-serif;text-decoration:none}</style><a class="chip" href="https://www.google.com/search?q=chili+ricardo">chili ricardo</a>' },
+    }
+  return {
+    recipes: [recipe('Chili bowls', 20, 'easy'), recipe('Chili mac', 30, 'medium'), recipe('Stuffed peppers', 50, 'hard')],
+    cached: false, model: 'stand-in', used: 1, limit: 40,
+  }
+}
 const change = { itemId: null, candidateIds: [], quantity: null, unit: null, location: null, confidence: 0.9, question: null, unmatched: false }
 const textAnswer = {
   changes: [
@@ -72,7 +95,12 @@ async function audit(page, lang, screen) {
 async function run(lang) {
   const t = translator(strings(lang))
   const ctx = await browser.newContext({ ...devices['Pixel 7'], locale: lang })
-  await ctx.addInitScript((l) => localStorage.setItem('lang', l), lang)
+  await ctx.addInitScript((l) => {
+    // Also runs in the sandboxed Search Suggestions frame, which has no storage.
+    try {
+      localStorage.setItem('lang', l)
+    } catch {}
+  }, lang)
   // Headless Chromium answers "denied" to notifications: look like a phone not asked yet, so the
   // Inventory shows its alerts question.
   await ctx.addInitScript(() => Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'default' }))
@@ -80,6 +108,9 @@ async function run(lang) {
   page.on('pageerror', (e) => console.log('PAGE ERROR', e.message))
   await page.route('**/functions/v1/analyze-photo', (route) => route.fulfill({ json: photoAnswer }))
   await page.route('**/functions/v1/parse-text-update', (route) => route.fulfill({ json: textAnswer }))
+  await page.route('**/functions/v1/suggest-recipes', (route) =>
+    route.request().method() === 'POST' ? route.fulfill({ json: recipeAnswer(route.request().postDataJSON()) }) : route.fallback(),
+  )
   const email = `a11y-${lang.toLowerCase()}-${Math.random().toString(36).slice(2, 8)}@test.local`
 
   await page.goto(APP)
@@ -135,6 +166,28 @@ async function run(lang) {
   await page.getByText('“caviar” is not in the inventory.').waitFor({ timeout: 20_000 })
   await audit(page, lang, 'typed change')
 
+  // Recipes (the inventory now has food), then the shopping list it fills.
+  await page.goto(APP + '/recipes')
+  await page.getByRole('article').first().waitFor()
+  await audit(page, lang, 'recipes: suggestions')
+  await page.getByRole('button', { name: t('recipe.hide') }).nth(2).click()
+  await page.getByRole('button', { name: t('recipe.undo') }).waitFor()
+  await audit(page, lang, 'recipes: hidden, with undo')
+  await page.getByRole('button', { name: t('choose.title') }).click()
+  await page.getByRole('button', { name: t('choose.suggest') }).waitFor()
+  await audit(page, lang, 'recipes: choose ingredients')
+  await page.getByLabel(t('recipes.askLabel')).fill('A supper recipe from Ricardo')
+  await page.getByRole('button', { name: t('recipes.ask'), exact: true }).click()
+  await page.getByTitle(t('recipe.searchSuggestions')).waitFor()
+  await audit(page, lang, 'recipes: from a site, with search suggestions')
+  await page.getByRole('button', { name: t('recipe.addMissing_one', { count: 1 }) }).click()
+  await page.getByText(t('recipe.added')).waitFor()
+  await page.goto(APP + '/list')
+  await page.getByRole('list', { name: t('shopping.listLabel') }).waitFor()
+  await page.getByRole('checkbox').first().check()
+  await page.getByRole('button', { name: t('shopping.clearChecked_one', { count: 1 }) }).waitFor()
+  await audit(page, lang, 'shopping list with a checked item')
+
   await page.goto(APP + '/inventory?in=fridge')
   await page.getByRole('button', { name: t('clear.button', { place: t('clear.place.fridge') }) }).click()
   await page.getByLabel(t('clear.typeLabel', { word: t('location.fridge') })).fill(t('location.fridge'))
@@ -173,7 +226,12 @@ async function run(lang) {
 async function runGuest(lang) {
   const t = translator(strings(lang))
   const ctx = await browser.newContext({ ...devices['Pixel 7'], locale: lang })
-  await ctx.addInitScript((l) => localStorage.setItem('lang', l), lang)
+  await ctx.addInitScript((l) => {
+    // Also runs in the sandboxed Search Suggestions frame, which has no storage.
+    try {
+      localStorage.setItem('lang', l)
+    } catch {}
+  }, lang)
   const page = await ctx.newPage()
   page.on('pageerror', (e) => console.log('PAGE ERROR', e.message))
   const email = `a11y-guest-${lang.toLowerCase()}-${Math.random().toString(36).slice(2, 8)}@test.local`

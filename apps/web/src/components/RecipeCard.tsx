@@ -58,9 +58,8 @@ export function RecipeCard({
             target="_blank"
             rel="noopener noreferrer"
             className="font-semibold text-accent underline"
-            aria-label={t('recipe.openSource', { site: recipe.source.site })}
           >
-            {t('recipe.from', { site: recipe.source.site })}
+            {t('recipe.openSource', { site: recipe.source.site })}
           </a>
         </p>
       ) : (

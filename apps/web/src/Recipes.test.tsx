@@ -406,7 +406,7 @@ describe('More: recipe sites and hidden recipes', () => {
     fake.state.hiddenRecipes = [{ id: 'h1', title: 'Liver and onions', createdAt: new Date().toISOString() }]
     renderApp(fake.services, '/more')
     const hidden = await screen.findByRole('list', { name: 'Hidden recipes' })
-    fireEvent.click(within(hidden).getByRole('button', { name: 'Suggest “Liver and onions” again' }))
+    fireEvent.click(within(hidden).getByRole('button', { name: 'Suggest again: “Liver and onions”' }))
     expect(await screen.findByText('No hidden recipes.')).toBeInTheDocument()
     expect(fake.state.hiddenRecipes).toHaveLength(0)
   })

@@ -263,3 +263,10 @@ The second member found joining hard (email, code, then the invite). Owner's cho
 - **Abuse:** Supabase allows 30 guest sign-ins per hour per IP. No CAPTCHA (it would add a third-party service and a step for every new person); a guest without a code can do nothing. Supabase never deletes guests by itself, so `private.delete_stale_guests()` runs daily (Supabase Cron, 9:23 UTC) and deletes guests older than 2 days that are in no household.
 - **Signing out a guest** loses the account (no email to come back with): the app asks first and suggests adding an email.
 - **Spec conflict, flagged:** the Spec's M1 says "Email sign-in"; email is now optional for invited people. Behaviour is the Spec's domain, and this is the owner's own change, recorded in the Spec as an owner addition.
+
+## 2026-12-18 (owner request): official API first, for recipe sites and grocery stores
+
+For each recipe site (Ricardo, Trois fois par jour, Coup de Pouce, Allrecipes) and each store (Métro, Super C, Maxi, IGA), the first check is for an official API or data feed whose terms allow this use (developer portal, partner or affiliate program, published feed). Where one exists, it comes before any other way of reading the site.
+
+- **Stores (M8):** the order is an official API or feed, then an aggregator's API or feed whose terms allow it, then the store's own flyer or grocery pages where their terms and robots rules allow automated reading, then manual prices for that store (owner decision of 2026-12-18: respect the terms). Results go in `docs/PRICES.md`.
+- **Recipe sites (checked before M7):** an official API, where there is one, comes before Google Search grounding for "from <site>" requests and before AI page reading for shared links. One addition of mine: for a shared link, the recipe's structured data that sites publish for search engines (schema.org `Recipe` in the page) is read first. It is exact, costs no AI request, and the AI only fills what is missing. Results go here.

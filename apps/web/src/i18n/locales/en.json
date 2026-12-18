@@ -499,7 +499,6 @@
     "servings_one": "{{count}} serving",
     "servings_other": "{{count}} servings",
     "suggestedByAI": "Suggested by the AI",
-    "from": "From {{site}}",
     "openSource": "Open the recipe on {{site}}",
     "foundWithGoogle": "Found with Google Search. Shown only to you, and not kept.",
     "searchSuggestions": "Google Search suggestions",
@@ -549,7 +548,7 @@
     "intro": "Recipes your household doesn’t want suggested again.",
     "none": "No hidden recipes.",
     "showAgain": "Suggest again",
-    "showAgainLabel": "Suggest “{{title}}” again"
+    "showAgainLabel": "Suggest again: “{{title}}”"
   },
   "shopping": {
     "addLabel": "Add an item",

@@ -11,6 +11,10 @@ The feature is live since 2026-12-18 and passes all automated tests; this is the
 3. Still on that phone: More → Account → add an email, type the code from the email (check spam). It should then say "Signed in as …".
 4. Sign out, then sign in again with that email: the household is still there.
 
+## Owner test: a real groceries photo (M6, added 2026-12-18, when photos exist)
+
+No grocery photos for now (owner, 2026-12-18). M6 is built and tested with the existing fridge photos and stand-in AI answers. Its last "Done when" check (a real groceries photo updates the inventory after confirmation) and the grocery accuracy run in the AI eval wait for 3 to 5 real photos of groceries on the counter after shopping. Nothing after M6 depends on them.
+
 ## Store receipts → inventory (requested 2026-12-17, on hold)
 
 **Request:** photograph a grocery receipt; the app reads it and proposes the new food that was bought.

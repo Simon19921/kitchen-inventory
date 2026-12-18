@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import { todayIso } from './lib/inventory'
-import { browserSearchLink, cleanDomain, filterRecipes, mealForTime, titleKey } from './lib/recipes'
+import { browserSearchLink, cleanDomain, filterRecipes, mealForTime, missingForList, titleKey } from './lib/recipes'
 import { ServiceError } from './services/types'
 import { createFakeServices, fakeRecipe } from './test/fakeServices'
 import { renderApp } from './test/render'
@@ -50,6 +50,10 @@ function openRecipes(opts: Parameters<typeof createFakeServices>[0] = {}) {
 }
 
 describe('recipe helpers', () => {
+  it('missing ingredients become list lines marked with the recipe; staples and what you have stay off', () => {
+    expect(missingForList(fakeRecipe({ title: 'Soup' }))).toEqual([{ name: 'Leek', quantity: '1', recipeTitle: 'Soup' }])
+  })
+
   it('picks the next meal by the phone’s clock', () => {
     expect(mealForTime(at(7))).toBe('breakfast')
     expect(mealForTime(at(10, 29))).toBe('breakfast')

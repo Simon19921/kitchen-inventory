@@ -17,11 +17,11 @@ export const REQUESTS_PER_MINUTE = 13
 /** Resizes to at most 1280 px on the long side (keeping the camera's rotation) and encodes JPEG. */
 export async function preparePhoto(file: Blob, location: PhotoSource): Promise<PreparedPhoto> {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
+  const canvas = document.createElement('canvas')
   try {
     const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height))
     const width = Math.max(1, Math.round(bitmap.width * scale))
     const height = Math.max(1, Math.round(bitmap.height * scale))
-    const canvas = document.createElement('canvas')
     canvas.width = width
     canvas.height = height
     const ctx = canvas.getContext('2d')
@@ -30,9 +30,9 @@ export async function preparePhoto(file: Blob, location: PhotoSource): Promise<P
     const blob = await new Promise<Blob>((resolve, reject) =>
       canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode failed'))), 'image/jpeg', JPEG_QUALITY),
     )
-    canvas.width = 0 // release the pixels
     return { jpegBase64: await toBase64(blob), location }
   } finally {
+    canvas.width = 0 // release the pixels, also when encoding failed
     bitmap.close()
   }
 }

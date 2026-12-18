@@ -26,7 +26,7 @@ import {
   type RecipeRequest,
   type RecipeSite,
 } from '../services/types'
-import { filterRecipes, mealForTime, TIME_FILTERS, titleKey, type TimeFilter } from '../lib/recipes'
+import { filterRecipes, mealForTime, missingForList, TIME_FILTERS, titleKey, type TimeFilter } from '../lib/recipes'
 import { occasionsFor } from '../lib/occasions'
 import { aiLanguage } from '../lib/aiLanguage'
 import { useInventory } from '../state/inventory'
@@ -175,11 +175,7 @@ export function RecipesPage() {
   }
 
   async function addMissing(recipe: Recipe) {
-    await shopping.add(
-      recipe.ingredients
-        .filter((g) => g.status === 'missing')
-        .map((g) => ({ name: g.name, quantity: g.quantity, recipeTitle: recipe.title })),
-    )
+    await shopping.add(missingForList(recipe))
   }
 
   const heading = !shown

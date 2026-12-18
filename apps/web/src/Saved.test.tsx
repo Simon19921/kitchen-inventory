@@ -211,6 +211,22 @@ describe('saved recipes: the list', () => {
     expect(screen.getByRole('region', { name: 'Your favorites' })).toBeInTheDocument()
   })
 
+  it('from a kept recipe: add what is missing to the list, and after cooking, don’t suggest it again', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    fake.state.savedRecipes = [saved('Old soup', false)]
+    renderApp(fake.services, '/recipes/saved')
+    fireEvent.click(await screen.findByRole('button', { name: /^Old soup/ }))
+    const card = screen.getByRole('article', { name: 'Old soup' })
+    fireEvent.click(within(card).getByRole('button', { name: 'Add 1 missing item to the list' }))
+    await waitFor(() => expect(fake.state.shoppingItems.map((i) => [i.name, i.recipeTitle])).toEqual([['Leek', 'Old soup']]))
+
+    fireEvent.click(within(card).getByRole('button', { name: 'I made it' }))
+    fireEvent.click(within(card).getByRole('button', { name: 'Update the inventory' }))
+    fireEvent.click(await within(card).findByRole('button', { name: 'Don’t suggest again' }))
+    expect(await screen.findByText(/won’t be suggested again/)).toBeInTheDocument()
+    expect(fake.state.hiddenRecipes.map((h) => h.title)).toEqual(['Old soup'])
+  })
+
   it('says how to save when the list is empty, in French too', async () => {
     renderApp(createFakeServices({ signedIn: true, household: true, items: food }).services, '/recipes/saved')
     expect(await screen.findByText(/No saved recipes yet/)).toBeInTheDocument()

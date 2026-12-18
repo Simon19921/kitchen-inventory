@@ -11,6 +11,8 @@ import { renderApp } from './test/render'
 vi.mock('./lib/photos', async (orig) => ({
   ...(await orig<typeof import('./lib/photos')>()),
   preparePhoto: async (_file: Blob, location: string) => ({ jpegBase64: 'AAAA', location }),
+  // The minute-by-minute pacing has its own test (runLimited); screens here don't wait a minute.
+  REQUESTS_PER_MINUTE: 1000,
 }))
 
 beforeEach(async () => {
@@ -416,6 +418,27 @@ describe('scan: photo, analysis, review', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
     await screen.findByRole('list', { name: 'Items' })
     expect(fake.state.items.map((i) => i.name)).toEqual(['Eggs', 'Butter'])
+  })
+
+  it('a photo can be removed before sending; at most 20 per scan; Retake starts over and frees the photos', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.aiItems = [[proposedItem({ name: 'Eggs', canonicalName: 'egg' })]]
+    renderApp(fake.services, '/scan')
+    fireEvent.change(await screen.findByTestId('gallery-input'), { target: { files: Array.from({ length: 25 }, photo) } })
+    const photos = screen.getByRole('list', { name: 'Photos to analyze' })
+    expect(within(photos).getAllByRole('listitem')).toHaveLength(20)
+    expect(screen.getByRole('button', { name: 'Choose photos' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove photo 3' }))
+    expect(within(photos).getAllByRole('listitem')).toHaveLength(19)
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: 'Choose photos' })).toBeEnabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 19 photos' }))
+    expect(await screen.findByRole('heading', { name: 'Detected items' }, { timeout: 5000 })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Retake photos' }))
+    expect(await screen.findByRole('button', { name: 'Choose photos' })).toBeEnabled()
+    expect(screen.queryByRole('list', { name: 'Photos to analyze' })).not.toBeInTheDocument()
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(20)
   })
 
   it('sends each photo on its own, at most 4 requests at a time', async () => {

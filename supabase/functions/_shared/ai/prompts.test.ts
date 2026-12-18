@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { detectSystemPrompt, textSystemPrompt } from './prompts.ts'
+import { detectSystemPrompt, detectUserText, textSystemPrompt, textUserText } from './prompts.ts'
 
 describe('prompts: the household’s language for food names, the person’s for questions', () => {
   it('photos: names and answers in the household’s language, the question in the person’s', () => {
@@ -17,5 +17,16 @@ describe('prompts: the household’s language for food names, the person’s for
   it('without a household language, everything is in the person’s', () => {
     expect(detectSystemPrompt('fr-CA')).not.toContain('English.')
     expect(textSystemPrompt('en')).toContain('- name: in English,')
+  })
+
+  it('the inventory is sent one line per item, with its id, food name, place and amount', () => {
+    const milk = { id: 'a1', name: 'Lait 2 %', canonicalName: 'milk', category: 'dairy' as const, quantity: 2, unit: 'L', location: 'fridge' as const }
+    const salt = { id: 'b2', name: 'Salt', canonicalName: null, category: 'condiments' as const, quantity: null, unit: null, location: 'pantry' as const }
+    expect(detectUserText(['fridge', 'groceries'], [milk, salt])).toEqual([
+      'Current inventory:\n- id=a1 | Lait 2 % [milk] | fridge | 2 L\n- id=b2 | Salt | pantry',
+      'Photo 0 (fridge):',
+      'Photo 1 (groceries):',
+    ])
+    expect(textUserText('used the milk', [])).toBe('Current inventory:\n(empty)\n\nThe user wrote:\n"""used the milk"""')
   })
 })

@@ -20,15 +20,18 @@
     "test:functions": "vitest run --config supabase/functions/vitest.config.ts",
     "test:rls": "vitest run --config supabase/tests/vitest.config.ts",
     "test:a11y": "node e2e/a11y.mjs",
+    "coverage": "npm run coverage -w apps/web && vitest run --config supabase/functions/vitest.config.ts --coverage --coverage.provider=v8 --coverage.include='ai/**/*.ts' --coverage.include='supabase/functions/**/*.ts' --coverage.exclude='**/*.test.ts' --coverage.exclude='supabase/functions/*/index.ts' --coverage.exclude='ai/eval.ts' --coverage.exclude='**/runtime.ts' --coverage.exclude='**/keys.ts' --coverage.exclude='**/webpush.ts' --coverage.reportsDirectory=coverage/functions",
     "db:start": "supabase start -x studio,imgproxy,storage-api,logflare,vector,supavisor,postgres-meta",
     "db:reset": "supabase db reset",
     "db:seed": "node supabase/tests/seed.ts"
   },
   "devDependencies": {
     "@supabase/supabase-js": "^2.120.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "axe-core": "4.14.1",
     "supabase": "^3.6.0",
     "vitest": "^5.1.2",
+    "web-push": "^4.0.0",
     "zod": "^4.6.7"
   }
 }

@@ -122,6 +122,19 @@ describe('send-expiry-push', () => {
     expect(subs.u2).toHaveLength(1)
   })
 
+  it('a server error still answers with CORS headers (never looks like "no connection")', async () => {
+    const lines: string[] = []
+    const db = { userId: async () => 'u1', keys: async () => { throw new Error('permission denied for function push_keys') } } as unknown as PushDb
+    const res = await handleExpiryPush(
+      new Request('http://x', { method: 'POST', body: JSON.stringify({ action: 'key' }), headers: { authorization: 'Bearer good' } }),
+      { db, sender: {} as PushSender, functionUrl: null, log: (l) => lines.push(l) },
+    )
+    expect(res.status).toBe(500)
+    expect(res.headers.get('access-control-allow-origin')).toBe('*')
+    expect(await res.json()).toEqual({ error: 'server_error' })
+    expect(lines).toEqual(['push: request failed: permission denied for function push_keys'])
+  })
+
   it('refuses a body that is not JSON', async () => {
     const { calls } = setup()
     const res = await handleExpiryPush(new Request('http://x', { method: 'POST', body: '{' }), {

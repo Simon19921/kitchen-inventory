@@ -11,6 +11,25 @@ import { useHousehold, useMyProfile } from './household'
  */
 export type AlertsStatus = 'loading' | 'unsupported' | 'ios_needs_install' | 'blocked' | 'off' | 'on'
 
+/** Turning alerts on failed: on the phone (its push service) or on our server. */
+export class AlertSetupError extends Error {
+  readonly step: 'phone' | 'server'
+  readonly original: unknown
+  constructor(step: 'phone' | 'server', original: unknown) {
+    super(`${step}: ${(original as Error)?.message ?? String(original)}`)
+    this.step = step
+    this.original = original
+  }
+}
+
+async function step<T>(where: 'phone' | 'server', run: () => Promise<T>): Promise<T> {
+  try {
+    return await run()
+  } catch (e) {
+    throw new AlertSetupError(where, e)
+  }
+}
+
 /** 'unanswered': the phone's question was closed without an answer (ask again later). */
 export type TurnOnResult = 'on' | 'blocked' | 'unanswered'
 
@@ -56,8 +75,9 @@ export function usePushAlerts() {
       return 'blocked'
     }
     if (permission !== 'granted') return 'unanswered'
-    const address = await device.subscribe(await push.publicKey())
-    await push.save(address)
+    const key = await step('server', () => push.publicKey())
+    const address = await step('phone', () => device.subscribe(key))
+    await step('server', () => push.save(address))
     await saveTimeZone(profiles, profile, (timeZone) => patch({ profile: { timeZone } }))
     setStatus('on')
     return 'on'

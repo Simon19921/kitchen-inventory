@@ -80,6 +80,30 @@ describe('Settings: expiry alerts', () => {
     expect(state.pushAddresses).toEqual([])
   })
 
+  it('a server that fails is not called a lost connection; the details show what failed', async () => {
+    const { services, state, device } = setup()
+    renderApp(services, '/more', device)
+    const button = await screen.findByRole('button', { name: 'Turn on alerts' })
+    state.offline = true // the fake's calls fail like an unreachable server, while the phone is online
+    fireEvent.click(button)
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('The app’s server could not turn on alerts.')
+    expect(alert).toHaveTextContent('Details: network')
+    expect(alert).not.toHaveTextContent('No connection')
+  })
+
+  it('says when the phone’s own push service fails, with the details', async () => {
+    const { services, device } = setup()
+    device.subscribe = async () => {
+      throw new DOMException('Registration failed - push service error', 'AbortError')
+    }
+    renderApp(services, '/more', device)
+    fireEvent.click(await screen.findByRole('button', { name: 'Turn on alerts' }))
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('This phone could not sign up for alerts.')
+    expect(alert).toHaveTextContent('Details: AbortError: Registration failed - push service error')
+  })
+
   it('a question closed without an answer is not a no: it can be asked again', async () => {
     const { services, device, d } = setup({ answer: 'default' })
     renderApp(services, '/more', device)

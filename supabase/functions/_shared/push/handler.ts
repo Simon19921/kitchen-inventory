@@ -53,7 +53,21 @@ async function notify(deps: PushDeps, userId: string, notice: Notice, keys: Vapi
   return counts
 }
 
+/**
+ * Never lets an error escape: an uncaught error would come back without the CORS headers, and
+ * the browser would report it as "no connection". Logs the error (database or push errors carry
+ * no item names), answers 500 server_error.
+ */
 export async function handleExpiryPush(req: Request, deps: PushDeps): Promise<Response> {
+  try {
+    return await handle(req, deps)
+  } catch (e) {
+    deps.log?.(`push: request failed: ${(e as Error)?.message ?? String(e)}`)
+    return json(500, { error: 'server_error' })
+  }
+}
+
+async function handle(req: Request, deps: PushDeps): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS })
   if (req.method !== 'POST') return json(405, { error: 'bad_request' })
   let action: unknown

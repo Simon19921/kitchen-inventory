@@ -7,6 +7,7 @@ import { RecipeCard } from '../components/RecipeCard'
 import { SearchSuggestions } from '../components/SearchSuggestions'
 import { ChooseIngredients } from '../components/ChooseIngredients'
 import { FavoritesSection } from '../components/FavoritesSection'
+import { FoundRecipe } from '../components/FoundRecipe'
 import { SavedGoneNotice } from '../components/SavedGoneNotice'
 import { ChevronRightIcon, PotIcon } from '../components/icons'
 import { Button, Card, Segmented, Spinner } from '../components/ui'
@@ -56,6 +57,8 @@ export function RecipesPage() {
   const [difficulties, setDifficulties] = useState<Difficulty[]>([])
   const [text, setText] = useState('')
   const [choosing, setChoosing] = useState(false)
+  // A recipe search opened in the browser: offer to bring the recipe back (M10).
+  const [searched, setSearched] = useState(false)
   const [sites, setSites] = useState<RecipeSite[]>([])
   // The season and holidays, in date order from today (M10).
   const occasions = useMemo(() => occasionsFor(new Date()), [])
@@ -315,9 +318,12 @@ export function RecipesPage() {
             meal={meal}
             disabled={loading}
             onSuggest={(itemIds, site) => void ask({ mode: 'ingredients', mealType: meal, itemIds, site: site ?? undefined })}
+            onBrowserSearch={() => setSearched(true)}
           />
         )}
       </Card>
+
+      {searched && <FoundRecipe onClose={() => setSearched(false)} />}
 
       <section aria-labelledby="recipes-results" aria-busy={loading} className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
@@ -361,6 +367,7 @@ export function RecipesPage() {
               href={answer.fallback.url}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => setSearched(true)}
               className="flex min-h-touch items-center justify-center rounded-pill bg-accent px-4 text-center font-semibold text-on-accent"
             >
               {t('fallback.open', { site: answer.fallback.site })}

@@ -148,7 +148,7 @@ describe('suggest-recipes: suggestions kept for the day', () => {
 
   it('an occasion request needs its occasion', async () => {
     expect((await call(setup(), { mode: 'occasion' })).status).toBe(400)
-    expect((await call(setup(), { mode: 'occasion', occasion: 'halloween' })).status).toBe(400)
+    expect((await call(setup(), { mode: 'occasion', occasion: 'birthday' })).status).toBe(400)
   })
 
   it('"Quick" asks for 30 minutes at most', async () => {

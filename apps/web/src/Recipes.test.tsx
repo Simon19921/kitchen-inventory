@@ -186,7 +186,7 @@ describe('Recipes tab', () => {
     await waitFor(() => expect(cards()).toHaveLength(4))
     const row = screen.getByRole('region', { name: 'Seasons and holidays' })
     const chips = within(row).getAllByRole('button')
-    expect(chips).toHaveLength(7)
+    expect(chips).toHaveLength(10)
     expect(chips[0]).toHaveTextContent(/^(Winter|Spring|Summer|Fall) dishes$/)
     fireEvent.click(within(row).getByRole('button', { name: 'Christmas & Réveillon' }))
     await screen.findByRole('heading', { name: 'Christmas & Réveillon' })
@@ -267,6 +267,34 @@ describe('Recipes tab', () => {
     expect(await screen.findByText('Recipes from Ricardo open in your browser: the search is ready below.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Search Ricardo in the browser' })).toHaveAttribute('target', '_blank')
     expect(fake.state.webSearchesLeft).toBe(5)
+  })
+
+  it('after a search in the browser, the recipe found there comes back by its link', async () => {
+    const fake = openRecipes()
+    fake.state.canSearch = false
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    expect(screen.queryByText(/Found one\?/)).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Ask for a recipe'), { target: { value: 'A lunch recipe from Ricardo' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Ask' }))
+    fireEvent.click(await screen.findByRole('link', { name: 'Search Ricardo in the browser' }))
+    const found = screen.getByRole('region', { name: 'Found one? Share it to the app or paste its link here.' })
+    const read = within(found).getByRole('button', { name: 'Read the recipe' })
+    expect(read).toBeDisabled()
+    fireEvent.change(within(found).getByLabelText('Link to the recipe page'), { target: { value: 'https://www.ricardocuisine.com/recettes/1234-pate-chinois' } })
+    fireEvent.click(read)
+    await screen.findByRole('heading', { name: 'Recipe from a link' })
+    await waitFor(() => expect(fake.state.linkCalls).toEqual(['https://www.ricardocuisine.com/recettes/1234-pate-chinois']))
+  })
+
+  it('the offer to bring a recipe back also follows Search the web, and closes', async () => {
+    openRecipes()
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    fireEvent.click(screen.getByRole('button', { name: 'Choose ingredients' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Chicken/ }))
+    fireEvent.click(screen.getByRole('link', { name: 'Search the web' }))
+    const found = screen.getByRole('region', { name: /Found one\?/ })
+    fireEvent.click(within(found).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('region', { name: /Found one\?/ })).not.toBeInTheDocument()
   })
 
   it('a hidden recipe disappears, can be undone, and is not suggested again', async () => {

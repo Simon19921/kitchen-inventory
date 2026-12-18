@@ -270,7 +270,7 @@ export type Difficulty = (typeof DIFFICULTIES)[number]
 export const PROMPT_KEYS = ['expiring', 'quick', 'freezer', 'leftovers'] as const
 export type PromptKey = (typeof PROMPT_KEYS)[number]
 /** Seasons and Québec holidays (M10); the order shown comes from lib/occasions.ts. */
-export const OCCASIONS = ['winter', 'spring', 'summer', 'fall', 'christmas', 'newyear', 'sugar', 'easter', 'thanksgiving', 'bbq'] as const
+export const OCCASIONS = ['winter', 'spring', 'summer', 'fall', 'christmas', 'newyear', 'valentine', 'sugar', 'easter', 'stjean', 'bbq', 'thanksgiving', 'halloween'] as const
 export type Occasion = (typeof OCCASIONS)[number]
 
 export type RecipeIngredient = {

@@ -505,10 +505,13 @@
       "fall": "Fall dishes",
       "christmas": "Christmas & Réveillon",
       "newyear": "New Year’s",
+      "valentine": "Valentine’s Day",
       "sugar": "Sugar shack season",
       "easter": "Easter",
+      "stjean": "Saint-Jean",
+      "bbq": "Barbecue",
       "thanksgiving": "Thanksgiving",
-      "bbq": "Barbecue"
+      "halloween": "Halloween"
     },
     "forChat": "For “{{text}}”",
     "forIngredients": "With the ingredients you chose",
@@ -601,6 +604,11 @@
     "unreadable": "The app couldn’t read the page on {{site}}. Some sites don’t allow it: open the page to cook from it, or check the link.",
     "not_recipe": "No recipe was found on this page on {{site}}.",
     "open": "Open the page on {{site}}"
+  },
+  "found": {
+    "title": "Found one? Share it to the app or paste its link here.",
+    "label": "Link to the recipe page",
+    "close": "Close"
   },
   "fallback": {
     "search_off": "Recipes from {{site}} open in your browser: the search is ready below.",

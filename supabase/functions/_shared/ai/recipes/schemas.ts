@@ -12,7 +12,7 @@ export const PROMPT_KEYS = ['expiring', 'quick', 'freezer', 'leftovers'] as cons
 export type PromptKey = (typeof PROMPT_KEYS)[number]
 /** Seasons and Québec holidays (M10, owner request 2026-12-17). The app offers the current
  *  season and the holidays in date order; the season comes from the app, not the server. */
-export const OCCASIONS = ['winter', 'spring', 'summer', 'fall', 'christmas', 'newyear', 'sugar', 'easter', 'thanksgiving', 'bbq'] as const
+export const OCCASIONS = ['winter', 'spring', 'summer', 'fall', 'christmas', 'newyear', 'valentine', 'sugar', 'easter', 'stjean', 'bbq', 'thanksgiving', 'halloween'] as const
 export type Occasion = (typeof OCCASIONS)[number]
 /** Default suggestions once the household has favorites (M7): from what you have, close to the
  *  favorites, and unlike them. */

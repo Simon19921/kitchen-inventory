@@ -514,10 +514,13 @@
       "fall": "Plats d’automne",
       "christmas": "Noël et réveillon",
       "newyear": "Jour de l’An",
+      "valentine": "Saint-Valentin",
       "sugar": "Temps des sucres",
       "easter": "Pâques",
+      "stjean": "Saint-Jean",
+      "bbq": "Barbecue",
       "thanksgiving": "Action de grâce",
-      "bbq": "Barbecue"
+      "halloween": "Halloween"
     },
     "forChat": "Pour « {{text}} »",
     "forIngredients": "Avec les ingrédients choisis",
@@ -613,6 +616,11 @@
     "unreadable": "L’application n’a pas pu lire la page de {{site}}. Certains sites ne le permettent pas : ouvrez la page pour cuisiner à partir de celle-ci, ou vérifiez le lien.",
     "not_recipe": "Aucune recette trouvée sur cette page de {{site}}.",
     "open": "Ouvrir la page sur {{site}}"
+  },
+  "found": {
+    "title": "Vous en avez trouvé une ? Partagez-la à l’application ou collez son lien ici.",
+    "label": "Lien vers la page de la recette",
+    "close": "Fermer"
   },
   "fallback": {
     "search_off": "Les recettes de {{site}} s’ouvrent dans votre navigateur : la recherche est prête ci-dessous.",

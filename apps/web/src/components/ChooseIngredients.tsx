@@ -20,12 +20,15 @@ export function ChooseIngredients({
   sites,
   meal,
   onSuggest,
+  onBrowserSearch,
   disabled = false,
 }: {
   items: InventoryItem[]
   sites: RecipeSite[]
   meal: MealType
   onSuggest: (itemIds: string[], site: string | null) => void
+  /** The search opened in the browser: the page then offers to bring the recipe back (M10). */
+  onBrowserSearch?: () => void
   disabled?: boolean
 }) {
   const { t, i18n } = useTranslation()
@@ -91,6 +94,7 @@ export function ChooseIngredients({
             href={browserSearchLink(names, aiLanguage(i18n.resolvedLanguage), meal, site || null)}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={onBrowserSearch}
             className="flex min-h-touch items-center justify-center rounded-pill border border-accent px-4 text-center font-semibold text-accent"
           >
             {t('choose.searchWeb')}

@@ -392,3 +392,17 @@ Asked after the second member joined: "Receive the invitation with the code / do
 **Owner checks**
 - [ ] Recipes → the season and holiday buttons show, the current season first; Christmas & Réveillon gives festive ideas from what you have, in English and French.
 
+## M10 recipe extras — built 2026-12-18 on branch `m10-recipe-extras` (not merged; owner request of 2026-12-18)
+
+**Built**
+- **Found one?** After a recipe search opens in the browser (a site's search, or Choose ingredients → Search the web), Recipes shows "Found one? Share it to the app or paste its link here." with a link box: the pasted link opens Recipe from a link, which reads the page into a card. Close hides it.
+- **More holidays:** Valentine's Day (Feb 1–14, ideas for two), Saint-Jean (June 10–24, Québec classics to share outdoors) and Halloween (Oct 15–31), in date order with the others.
+
+**Verified here**
+- 240 app tests (new: the box after both kinds of browser search, pasting a link reads it, Close; the new holidays' dates and order), 128 function tests. Lint and types clean.
+- AI eval: one new case (Valentine's Day dessert); results below once run.
+
+**Owner checks**
+- [ ] Recipes → "a lunch recipe from Ricardo" → open the search, pick a recipe, copy its link, come back: paste it in **Found one?** and get the card.
+- [ ] Recipes → the holiday row shows Valentine's Day, Saint-Jean and Halloween too.
+

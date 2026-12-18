@@ -48,14 +48,17 @@ function windows(y: number): Record<Holiday, [number, number]> {
   return {
     christmas: [dayOf(y, 11, 25), dayOf(y, 12, 25)],
     newyear: [dayOf(y, 12, 26), dayOf(y + 1, 1, 1)],
+    valentine: [dayOf(y, 2, 1), dayOf(y, 2, 14)],
     sugar: [dayOf(y, 3, 1), dayOf(y, 4, 30)],
     easter: [sunday - 21, sunday + 1],
     thanksgiving: [tg - 14, tg],
+    stjean: [dayOf(y, 6, 10), dayOf(y, 6, 24)],
     bbq: [dayOf(y, 5, 15), dayOf(y, 9, 7)],
+    halloween: [dayOf(y, 10, 15), dayOf(y, 10, 31)],
   }
 }
 
-export const HOLIDAYS: Holiday[] = ['christmas', 'newyear', 'sugar', 'easter', 'thanksgiving', 'bbq']
+export const HOLIDAYS: Holiday[] = ['christmas', 'newyear', 'valentine', 'sugar', 'easter', 'stjean', 'bbq', 'thanksgiving', 'halloween']
 
 /** The season, the holidays happening now, then the coming ones, soonest first. */
 export function occasionsFor(date: Date): { key: Occasion; now: boolean }[] {

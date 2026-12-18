@@ -24,16 +24,19 @@ describe('seasons and holidays (M10)', () => {
   })
 
   it('puts the season first, then what is on now, then the next holidays in date order', () => {
-    expect(keys('2026-12-18')).toEqual(['winter', 'christmas', 'newyear', 'sugar', 'easter', 'bbq', 'thanksgiving'])
+    expect(keys('2026-12-18')).toEqual(['winter', 'christmas', 'newyear', 'valentine', 'sugar', 'easter', 'bbq', 'stjean', 'thanksgiving', 'halloween'])
     expect(now('2026-12-18')).toEqual(['winter', 'christmas'])
     expect(now('2026-12-31')).toEqual(['winter', 'newyear'])
-    expect(keys('2027-01-02')[1]).toBe('sugar')
+    expect(keys('2027-01-02')[1]).toBe('valentine')
+    expect(now('2027-02-10')).toEqual(['winter', 'valentine'])
     // Easter 2027 is March 28: in sugar shack season too.
     expect(now('2027-03-20')).toEqual(['spring', 'sugar', 'easter'])
+    expect(now('2027-06-20')).toEqual(['summer', 'bbq', 'stjean'])
     expect(now('2027-07-01')).toEqual(['summer', 'bbq'])
-    expect(keys('2027-09-20')).toEqual(['fall', 'thanksgiving', 'christmas', 'newyear', 'sugar', 'easter', 'bbq'])
+    expect(keys('2027-09-20')).toEqual(['fall', 'thanksgiving', 'halloween', 'christmas', 'newyear', 'valentine', 'sugar', 'easter', 'bbq', 'stjean'])
     expect(now('2027-10-05')).toEqual(['fall', 'thanksgiving'])
+    expect(now('2027-10-20')).toEqual(['fall', 'halloween'])
     // Every holiday is offered all year, once.
-    for (const d of ['2027-01-15', '2027-05-01', '2027-08-31', '2027-11-24']) expect(new Set(keys(d)).size).toBe(7)
+    for (const d of ['2027-01-15', '2027-05-01', '2027-08-31', '2027-11-24']) expect(new Set(keys(d)).size).toBe(10)
   })
 })

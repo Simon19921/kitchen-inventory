@@ -203,3 +203,24 @@
 **Owner checks (live now)**
 - [ ] Scan screen shows the photo tips.
 - [ ] Inventory → Freezer → **Clear the freezer…**: the button stays locked until you type "Freezer" (or "Congélateur" in French); after clearing, **Undo** brings everything back. The other phone sees both changes.
+
+## M4: Expiry and notifications — built 2026-12-18 (branch `m4-expiry`, waiting for the owner's OK to merge)
+
+**Built**
+- **Estimated expiry dates** for food added by hand, by photo or by typing, from a shelf-life table (USDA FoodKeeper, Health Canada for meat, fish and leftovers, a default per category for the rest). The item form says how long the food keeps ("Keeps about 1 week in the fridge") and whether the date is the app's estimate. Moving an item re-estimates its date; a date a person picked is never changed. Past the date: **Maybe gone bad** (as before).
+- **Morning alerts (Web Push):** one notification per person, at their chosen time (default 8:00, their phone's time zone), listing the household's food expiring from today to N days ahead (default 2). Tapping it opens the **alert screen** (bell, "Milk is expiring soon! Expires tomorrow", **View item** / **View all**, **Dismiss**).
+- **Asking at a sensible moment:** a card on the Inventory once there is food with a date (**Turn on alerts** / **Not now**). **More → Expiry alerts:** on/off for this phone, morning time, days before, **Send a test now**, and clear steps when notifications are blocked, unsupported, or on an iPhone outside the installed app.
+- Server: the `send-expiry-push` function, an hourly Supabase Cron job, push addresses with Row-Level Security; push keys and the job's secret made automatically and kept in Supabase Vault (no secret for the owner to add). Design: `docs/DECISIONS.md`.
+
+**Verified here**
+- 133 app tests (21 new: alerts in Settings, the Inventory card, sign-out, the alert screen in English and French, estimates in the item form, the shelf-life table), 56 function tests (13 new: request handling, who gets what, phones that are gone, notification texts in both languages), 96 database tests (16 new: push addresses are private and capped, settings limits, server-only functions, the morning window in the person's time zone, once a day, own household only).
+- In CI, in Supabase's own edge runtime: the function makes the push keys, sends a test (encryption and a request to Google's push service), refuses wrong secrets, and the Cron job's database call reaches the function (HTTP 200).
+- `web-push` checked under Deno 2.9: a notification it encrypts decrypts back correctly, and Google's push service answers a made-up phone with 410 ("gone"), which the function handles.
+- Accessibility audit: 44 screen checks (22 screens × 2 languages) with no problems, now including the alerts card, the alert screen (one item and several) and Settings with alerts on. Screenshots checked at phone size in both languages. Lint and type checks clean; CI green (run 50207381177).
+- Not possible here: a real notification on a phone (only the owner can do this).
+
+**Owner checks (after the merge, Android phone, installed app)**
+- [ ] Add "Milk" in the fridge without a date: it gets a date about a week ahead and the form says it was estimated.
+- [ ] Inventory: the **Get a heads-up before food goes bad?** card shows; **Turn on alerts** and allow notifications.
+- [ ] More → Expiry alerts → **Send a test now**: a notification arrives within seconds; tapping it opens the alert screen. **This is the M4 "done when" test.**
+- [ ] Set an item's date to tomorrow: the next morning at the chosen time, one notification lists it.

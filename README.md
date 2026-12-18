@@ -28,7 +28,7 @@ The installed app updates itself: after a new version is published, it switches 
 ### Inventory (from M2)
 
 - **Home → Inventory**: everything in the fridge, freezer and pantry, soonest expiry first. Filter with **All / Fridge / Freezer / Pantry**, or search by name (accents don't matter).
-- **Add item**: name, where it is, category (sets the picture), approximate quantity and unit, optional expiry date. Tap an item to edit it, **move** it (change Fridge/Freezer/Pantry), or **remove** it.
+- **Add item**: name, where it is, category (sets the picture), approximate quantity and unit, optional expiry date (left empty, the app estimates it, from M4). Tap an item to edit it, **move** it (change Fridge/Freezer/Pantry), or **remove** it.
 - Changes show up on the other phones of the household within about a second (live sync). Home shows **Expiring Soon** (past date or within 3 days) and the sync state with the last sync time.
 - **Offline**: the app opens with the last saved household and inventory, read-only, and catches up when the connection returns.
 - **More** is the Settings screen: household name, members (the owner can remove one), invite, **Leave household**, language, **color** (8 colors or any color you pick; saved on this phone), units (metric or imperial), dietary preference, share the app, sign out.
@@ -76,7 +76,15 @@ On iPhone, the installed app asks to sign in once more (a new code); the person 
 | M2 | Inventory (add, edit, move, remove, filter, search), real-time sync, Settings, offline reading | Built; two-browser sync test passes (under 1 s). Waiting for the owner's two-phone test |
 | M3 | Add food by photo (fridge, freezer, pantry) or by typing a sentence, with a review before saving | Merged and deployed 2026-12-18. AI eval: typed updates 100% (target 90%); photos 85% right (target 80%), 74% of the food found. Waiting for the owner's phone test |
 | M3b | Sign-up by invitation only: a new account needs an invitation code to start or join a household | Merged and deployed with M3 (2026-12-18). Waiting for the owner's phone test |
-| M4–M10 | Expiry alerts, recipes (suggestions, filters, chat), groceries, shopping list and favorite recipes, prices, hardening, iPhone | Planned |
+| M4 | Estimated expiry dates and a morning notification before food expires (Web Push) | Built on branch `m4-expiry`; waiting for the owner's OK to merge, then the phone test |
+| M5–M10 | Recipes (suggestions, filters, chat), groceries, shopping list and favorite recipes, prices, hardening, iPhone | Planned |
+
+### Expiry dates and morning alerts (from M4)
+
+- **Estimated dates:** food added by hand, by photo or by typing gets an expiry date estimated from what it is and where it is kept (USDA FoodKeeper and Health Canada times; a default per category for anything else). The item form says "Keeps about 1 week in the fridge". Moving an item re-estimates its date; a date you pick yourself is never changed by the app. Past the date, the item shows **Maybe gone bad**.
+- **Alerts:** once there is food with a date, the Inventory asks **Get a heads-up before food goes bad?** (**Turn on alerts** / **Not now**). The same switch is in **More → Expiry alerts**, with the morning time (5:00 to 21:00, in the phone's time zone), how many days before (on the day, 1, 2, 3, 5 or 7) and **Send a test now**.
+- Each morning, one notification per person lists the household's food expiring in that window ("Milk is expiring soon! Expires tomorrow", or "3 items expire soon"). Tapping it opens the alert screen with **View item** / **View all** and **Dismiss**.
+- Works on Android with the app installed (Chrome). On iPhone, only in the app added to the Home Screen (M10). Signing out stops this person's alerts on that phone.
 
 Details and test results: [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
@@ -98,6 +106,12 @@ All the checks that need a real phone, in one place. Tick them in [`docs/PROGRES
 - [ ] Inventory → Type a change: "We finished the milk", confirm; the milk is removed.
 - [ ] More → Share the app: the message has a link with a code; on another phone, open it, sign in and tap **Create household**.
 - [ ] Sign in with a new email and no code: the app shows **You need an invitation**.
+
+**M4, expiry alerts (after the merge; on the Android phone, in the installed app)**
+- [ ] Add an item by hand without a date (for example "Milk" in the fridge): it gets a date about a week ahead, and the form says it was estimated.
+- [ ] Inventory: the **Get a heads-up before food goes bad?** card shows; tap **Turn on alerts** and allow notifications.
+- [ ] More → Expiry alerts → **Send a test now**: a notification arrives within a few seconds; tapping it opens the alert screen. (This is the M4 "done when" test.)
+- [ ] Set an item's date to tomorrow; the next morning at the chosen time (8:00 by default) one notification lists it.
 
 **Photo tips and clear a place (live since 2026-12-18)**
 - [ ] Inventory → Scan: the **Tips for good photos** list is shown.
@@ -124,7 +138,7 @@ Who holds which secret (never in this repo or in the chat):
 | Supabase access token, database password | GitHub → Settings → Secrets and variables → Actions (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`; **variable** `SUPABASE_PROJECT_REF` = `ihwebxsskudvqfnteylm`, in the Variables tab) |
 | Brevo SMTP key | Supabase → Authentication → SMTP settings only (not in GitHub, not in `supabase/config.jsonc`) |
 | Gemini API key (M3) | Two copies: Supabase → Edge Functions → Secrets (`GEMINI_API_KEY`, used by the app) and GitHub → Actions secrets (`GEMINI_API_KEY`, used only by the **AI eval** workflow). Optional Supabase secrets `GEMINI_VISION_MODELS` / `GEMINI_TEXT_MODELS` (comma-separated model IDs, best first) override the default model lists without a code change |
-| Web Push private key (M4) | Supabase → Edge Functions → Secrets |
+| Web Push keys and the hourly job's secret (M4) | Made automatically (no one types or sees them) and kept in Supabase Vault (project dashboard → **Integrations → Vault**). The public key is sent to the app on request. The hourly job and its past runs: **Integrations → Cron** |
 | Supabase URL and publishable key | Committed in `apps/web/.env.production`: public by design, the database's Row-Level Security protects the data |
 
 ---
@@ -132,7 +146,7 @@ Who holds which secret (never in this repo or in the chat):
 ## How deployment works
 
 - **App:** push to `main` → Cloudflare builds (`npm run build`) and publishes `apps/web/dist` (config: `wrangler.jsonc`). Other branches get preview versions.
-- **Database, sign-in settings and server functions:** push to `main` that changes `supabase/` → GitHub Actions workflow **Deploy Supabase** (`.github/workflows/deploy-supabase.yml`) applies new migrations, the Auth settings and email templates from `supabase/config.jsonc`, and deploys the Edge Functions (`analyze-photo`, `parse-text-update`). It can also be run by hand from the Actions tab. The Supabase access token needs Edge Functions read and write.
+- **Database, sign-in settings and server functions:** push to `main` that changes `supabase/` → GitHub Actions workflow **Deploy Supabase** (`.github/workflows/deploy-supabase.yml`) applies new migrations, the Auth settings and email templates from `supabase/config.jsonc`, and deploys the Edge Functions (`analyze-photo`, `parse-text-update`, `send-expiry-push`). The hourly expiry job (Supabase Cron, `expiry-alerts`) is created by a migration and calls `send-expiry-push` once someone has turned alerts on. It can also be run by hand from the Actions tab. The Supabase access token needs Edge Functions read and write.
 - **AI eval:** GitHub Actions workflow **AI eval** (`.github/workflows/ai-eval.yml`) scores the AI on the typed sentences and golden photos in `ai/` and lists the Gemini model IDs the key can use. Run it from the Actions tab; it also runs when `ai/` or a prompt changes. See [`ai/README.md`](ai/README.md).
 - **Checks:** every push runs lint, type checks, unit tests, build, the database security tests against a local Supabase, and a phone-size browser test of scanning and typed changes on the built app with its security headers on, and an accessibility check of every screen in English and French (`.github/workflows/ci.yml`).
 - **Security headers:** the build writes `apps/web/dist/_headers` (Content-Security-Policy and others) for its Supabase project; Cloudflare serves them with every page (`apps/web/src/lib/securityHeaders.ts`).
@@ -169,19 +183,20 @@ Local sign-in emails are not sent: read them at http://127.0.0.1:54324 (Mailpit)
 apps/web               React + TypeScript + Vite + Tailwind PWA
   src/services/        Backend interfaces (types.ts) and the Supabase implementation
   src/state/           Session, household and inventory state (live sync, offline cache)
-  src/lib/             Pure helpers (expiry, sorting, invite links, install)
+  src/lib/             Pure helpers (expiry, shelf life, push, sorting, invite links, install)
   src/assets/food/     Food category pictures (Microsoft Fluent Emoji, MIT, see its LICENSE)
   src/pages/           Screens
   src/i18n/locales/    English (en) and French (fr-CA) text
 supabase/
-  functions/           Edge Functions: analyze-photo, parse-text-update
+  functions/           Edge Functions: analyze-photo, parse-text-update, send-expiry-push
     _shared/ai/        AIProvider interface, Gemini and fake providers, prompts, output schemas
+    _shared/push/      Expiry alerts: request handling, notification texts, Web Push sender
   migrations/          Database tables, security rules, functions
   templates/           Sign-in email (English and French)
-  tests/               Row-Level Security, live-sync and AI-function tests
+  tests/               Row-Level Security, live-sync, AI-function and expiry-alert tests
   config.jsonc         Local stack and hosted Auth settings
 ai/                    AI eval: typed-update cases, golden photos, scoring
-data/foodkeeper/       USDA FoodKeeper shelf-life source data (for the M4 table)
+data/foodkeeper/       USDA FoodKeeper source data and build_shelf_life.py (makes apps/web/src/lib/shelfLife.data.json)
 e2e/                   Browser checks run against the local stack (Playwright)
 docs/                  Spec, progress, decisions, service limits, UI mockup
 .claude/skills/        Instructions Claude follows every session: milestone-done, local-stack, ai-eval, add-ui-text,

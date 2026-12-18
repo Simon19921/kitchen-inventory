@@ -1,5 +1,5 @@
 // Sign-in with an invitation code (owner choice 2026-12-18): guest (anonymous) accounts.
-// Run: npm run test:rls (local Supabase stack, anonymous sign-ins on in supabase/config.jsonc).
+// Run: npm run test:rls (local Supabase stack with Mailpit, anonymous sign-ins on in supabase/config.jsonc).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { adminClient, appInvite, createGuest, createHousehold, createTestUser, deleteTestUsers, psql, type TestUser } from './helpers'
 
@@ -73,13 +73,7 @@ describe('adding an email to a guest account', () => {
   it('the email is not on the account until the emailed code is typed', async () => {
     const g = await guest()
     const address = `guest-${Date.now()}@test.local`
-    // Right after the local stack starts, the auth server may not have loaded the email
-    // templates yet and answers "Error sending email" (retryable): wait for it, a few seconds.
-    let asked = await g.client.auth.updateUser({ email: address })
-    for (let i = 0; i < 20 && asked.error?.name === 'AuthRetryableFetchError'; i++) {
-      await new Promise((r) => setTimeout(r, 500))
-      asked = await g.client.auth.updateUser({ email: address })
-    }
+    const asked = await g.client.auth.updateUser({ email: address })
     expect(asked.error).toBeNull()
     // Still a guest with no email: claiming an address needs its code.
     const before = await adminClient().auth.admin.getUserById(g.id)

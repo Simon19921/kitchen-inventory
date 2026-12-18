@@ -37,7 +37,8 @@ jobs:
       # The AI functions run with the fake AI here (no key, no quota used).
       - run: echo "AI_PROVIDER=fake" > supabase/functions/.env
       # No mail catcher: tests create users through the admin API (and its port can clash on runners).
-      - run: npx supabase start -x studio,imgproxy,storage-api,logflare,vector,supavisor,postgres-meta,mailpit
+      # Mailpit catches the emails (the guest add-email test reads its code).
+      - run: npx supabase start -x studio,imgproxy,storage-api,logflare,vector,supavisor,postgres-meta
       - run: npm run test:rls
       # When something fails, the Edge Functions' own log says why (a function that does not start, for example).
       - name: Edge Functions log

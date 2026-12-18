@@ -583,3 +583,18 @@ Asked after the second member joined: "Receive the invitation with the code / do
 **Owner checks**
 - [ ] With the household in French and your phone in English: Recipes → a suggestion lists ingredients in French; Add missing adds French lines to the list.
 - [ ] More → Food and recipes → change the language of food names: the app offers to translate the saved names; Translate names, uncheck one, Rename: the inventory and the list show the new names, the unchecked one stays.
+
+## Weekly backup — built 2026-12-18 on branch `m10-more` (owner answers of 2026-12-18)
+
+**Built**
+- A **Backup** workflow copies the whole hosted database every Sunday (and on demand), encrypts it with the owner's passphrase and keeps each copy 90 days in GitHub (Actions → Backup → Artifacts).
+- `supabase/backup/restore.sh` puts a backup back into an empty database; README → "How deployment works" → Backups has the steps.
+
+**Verified here**
+- On the local stack: the same dump commands, then encrypt, then restore into an empty database: 154 accounts, 788 households and 618 items came back. A wrong passphrase stops with "Could not open the backup"; a database that already has households is refused.
+- The workflow itself can only run from `main` with the real secrets: it runs once by hand right after the merge.
+
+**Owner checks**
+- [ ] After the merge: GitHub → Actions → Backup shows a green run with a `backup-…` artifact.
+- [ ] Keep `BACKUP_PASSPHRASE` in your password manager: without it no backup can be opened.
+

@@ -208,6 +208,8 @@ Who holds which secret (never in this repo or in the chat):
 | Brevo SMTP key | Supabase → Authentication → SMTP settings only (not in GitHub, not in `supabase/config.jsonc`) |
 | Gemini API key (M3) | Two copies: Supabase → Edge Functions → Secrets (`GEMINI_API_KEY`, used by the app) and GitHub → Actions secrets (`GEMINI_API_KEY`, used only by the **AI eval** workflow). Optional Supabase secrets `GEMINI_VISION_MODELS` / `GEMINI_TEXT_MODELS` / `GEMINI_RECIPE_MODELS` / `GEMINI_SEARCH_MODELS` (comma-separated model IDs, best first) override the default model lists without a code change |
 | Web Push keys and the hourly job's secret (M4) | Made automatically (no one types or sees them) and kept in Supabase Vault (project dashboard → **Integrations → Vault**). The public key is sent to the app on request. The hourly job and its past runs: **Integrations → Cron** |
+| Backup passphrase | GitHub → Actions secrets (`BACKUP_PASSPHRASE`), made up by the owner and kept in their password manager: without it no backup can be opened |
+| Cloudflare Workers AI (second AI) | Two copies: Supabase → Edge Functions → Secrets and GitHub → Actions secrets (`CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`; a Workers AI token, Read and Edit) |
 | Supabase URL and publishable key | Committed in `apps/web/.env.production`: public by design, the database's Row-Level Security protects the data |
 
 ---
@@ -216,6 +218,12 @@ Who holds which secret (never in this repo or in the chat):
 
 - **App:** push to `main` → Cloudflare builds (`npm run build`) and publishes `apps/web/dist` (config: `wrangler.jsonc`). Other branches get preview versions.
 - **Database, sign-in settings and server functions:** push to `main` that changes `supabase/` → GitHub Actions workflow **Deploy Supabase** (`.github/workflows/deploy-supabase.yml`) applies new migrations, the Auth settings and email templates from `supabase/config.jsonc`, and deploys the Edge Functions (`analyze-photo`, `parse-text-update`, `translate-names`, `suggest-recipes`, `read-recipe-link`, `send-expiry-push`). Three Supabase Cron jobs are created by migrations: `expiry-alerts` (hourly, calls `send-expiry-push` once someone has turned alerts on), `delete-stale-guests` (daily, guest accounts that never joined a household) and `purge-old-rows` (daily: removed items and list lines after 7 days, old suggestions, AI counts and invitation codes). It can also be run by hand from the Actions tab. The Supabase access token needs Edge Functions read and write.
+- **Backups:** GitHub Actions workflow **Backup** (`.github/workflows/backup.yml`) copies the whole hosted database every Sunday (roles, schema and every row, sign-in accounts included), encrypts it with `BACKUP_PASSPHRASE` (AES-256) and keeps it 90 days as the run's artifact (Actions → Backup → a run → Artifacts). It can also be run by hand. Supabase's free plan keeps no backups. **To restore** (a deleted household, a bad update, a lost project):
+  1. Have an empty database with the app's tables: a new Supabase project, with `SUPABASE_PROJECT_REF` and `SUPABASE_DB_PASSWORD` updated in GitHub and the **Deploy Supabase** workflow run on it, and the Edge Function secrets added again (Gemini, Cloudflare).
+  2. Download the backup artifact and unzip it: `backup-YYYY-MM-DD.tgz.gpg`.
+  3. Run `supabase/backup/restore.sh backup-YYYY-MM-DD.tgz.gpg "<database URL>"` (the URL from the new project's **Connect** button, with its password) and type the passphrase. It refuses a database that already has households, and loads everything in one go or nothing.
+  4. If it is a new project, point the app to it (`apps/web/.env.production`) and merge. Push alerts must be turned on again on each phone (their keys stay in the old project's Vault).
+  Restore tested on the local stack (2026-12-18): accounts, households, items, lists and counts all came back.
 - **CI:** every push runs lint, types, tests, the database tests and the browser tests (`.github/workflows/ci.yml`), except docs-only pushes; a newer push to a branch cancels the older run. The repo is private: Actions minutes are limited (2,000 a month, see `docs/SERVICES.md`).
 - **AI eval:** GitHub Actions workflow **AI eval** (`.github/workflows/ai-eval.yml`) scores the AI on the typed sentences and golden photos in `ai/` and lists the Gemini model IDs the key can use. Run it from the Actions tab; it also runs when `ai/` or a prompt changes. See [`ai/README.md`](ai/README.md).
 - **Checks:** every push runs lint, type checks, unit tests, build, the database security tests against a local Supabase, and a phone-size browser test of scanning and typed changes on the built app with its security headers on, and an accessibility check of every screen in English and French (`.github/workflows/ci.yml`).
@@ -266,6 +274,7 @@ supabase/
     _shared/push/      Expiry alerts: request handling, notification texts, Web Push sender
   migrations/          Database tables, security rules, functions
   templates/           Sign-in and add-email emails (English and French)
+  backup/              restore.sh: puts a weekly backup back into an empty database
   tests/               Row-Level Security, live-sync, AI-function, expiry-alert, app-service and function-runtime tests (local stack)
   config.jsonc         Local stack and hosted Auth settings
 ai/                    AI eval: typed-update cases, golden photos, scoring

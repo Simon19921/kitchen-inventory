@@ -21,6 +21,15 @@ import type { z } from 'zod'
 
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models'
 
+/** No second look when the first answer took longer: both must fit in the function's time. */
+const SECOND_LOOK_AFTER_MS = 45_000
+
+/** The second look: what is already listed, and the request for anything else. */
+function secondLookText(items: DetectedItemOut[]): string {
+  const listed = items.map((it) => `- ${it.name} (photo ${it.photo})`).join('\n') || '(nothing yet)'
+  return `Already listed from these photos:\n${listed}\n\nLook again, shelf by shelf, door bin by door bin, including the back, the corners and items partly hidden behind others. List only food or drinks that are NOT in the list above, with the same rules. If there are none, return an empty list.`
+}
+
 export type GeminiConfig = {
   apiKey: string
   /** Best first. Photo analysis needs image input. */
@@ -38,27 +47,35 @@ export type GeminiConfig = {
   timeoutMs?: number
   /** Overall budget across fallbacks, in ms. */
   budgetMs?: number
-  /** How finely photos are read (default high: it reads small labels on crowded shelves better). */
+  /** How finely photos are read (default high: it reads small labels on crowded shelves better).
+   *  Ultra high (about 2,240 tokens a photo) can only be set on each photo, not for the request. */
   mediaResolution?: MediaResolution
+  /** Thinking for photos (default low). Higher may find more food but takes longer. */
+  photoThinking?: ThinkingLevel
+  /** A second request per photo asking only for food the first answer missed (default off). */
+  secondLook?: boolean
   /** No new call with less time than this left in the budget: it could not finish. */
   minCallMs?: number
 }
 
-export type MediaResolution = 'MEDIA_RESOLUTION_MEDIUM' | 'MEDIA_RESOLUTION_HIGH'
+export type MediaResolution = 'MEDIA_RESOLUTION_MEDIUM' | 'MEDIA_RESOLUTION_HIGH' | 'MEDIA_RESOLUTION_ULTRA_HIGH'
+export type ThinkingLevel = 'LOW' | 'MEDIUM' | 'HIGH'
 
-type Part = { text: string } | { inlineData: { mimeType: string; data: string } }
+type Part = { text: string } | { inlineData: { mimeType: string; data: string }; mediaResolution?: { level: MediaResolution } }
 
 type Attempt = { model: string; status: number | 'timeout' | 'bad_output' | 'network' }
 
 /** Options each model family accepts. Gemma models take no thinking or schema settings. */
-function generationConfig(model: string, schema: object, withImages: boolean, mediaResolution: MediaResolution) {
+function generationConfig(model: string, schema: object, withImages: boolean, mediaResolution: MediaResolution, thinkingLevel: ThinkingLevel = 'LOW') {
   const gemma = model.startsWith('gemma')
+  // Ultra high is set on each photo instead (the request-wide setting doesn't take it).
+  const requestWide = withImages && !gemma && mediaResolution !== 'MEDIA_RESOLUTION_ULTRA_HIGH'
   return {
     responseMimeType: 'application/json',
     ...(gemma ? {} : { responseJsonSchema: schema }),
-    ...(withImages && !gemma ? { mediaResolution } : {}),
+    ...(requestWide ? { mediaResolution } : {}),
     // Fast, cheap answers: these tasks need little reasoning.
-    ...(gemma ? {} : { thinkingConfig: { thinkingLevel: 'LOW' } }),
+    ...(gemma ? {} : { thinkingConfig: { thinkingLevel } }),
   }
 }
 
@@ -81,7 +98,7 @@ export class GeminiProvider implements AIProvider {
     return this.cfg.searchModels.length > 0
   }
 
-  private readonly cfg: Required<Omit<GeminiConfig, 'log'>> & { log: (l: string) => void }
+  private readonly cfg: Required<Omit<GeminiConfig, 'log' | 'photoThinking'>> & { log: (l: string) => void; photoThinking?: ThinkingLevel }
 
   constructor(cfg: GeminiConfig) {
     this.cfg = {
@@ -96,6 +113,7 @@ export class GeminiProvider implements AIProvider {
       budgetMs: 110_000,
       minCallMs: 5_000,
       mediaResolution: 'MEDIA_RESOLUTION_HIGH',
+      secondLook: false,
       ...cfg,
     }
   }
@@ -104,12 +122,29 @@ export class GeminiProvider implements AIProvider {
     const labels = detectUserText(photos.map((p) => p.location), ctx.inventory)
     // Inventory first, then each photo right after its label.
     const parts: Part[] = [{ text: labels[0] }]
+    const ultra = this.cfg.mediaResolution === 'MEDIA_RESOLUTION_ULTRA_HIGH'
     photos.forEach((p, i) => {
       parts.push({ text: labels[i + 1] })
-      parts.push({ inlineData: { mimeType: 'image/jpeg', data: p.base64Jpeg } })
+      parts.push({
+        inlineData: { mimeType: 'image/jpeg', data: p.base64Jpeg },
+        ...(ultra ? { mediaResolution: { level: 'MEDIA_RESOLUTION_ULTRA_HIGH' as const } } : {}),
+      })
     })
-    const r = await this.run(this.cfg.visionModels, detectSystemPrompt(ctx.language, photos.map((p) => p.location), ctx.foodLanguage), parts, detectJsonSchema, detectOut, true)
-    return { value: r.value.items, model: r.model }
+    const system = detectSystemPrompt(ctx.language, photos.map((p) => p.location), ctx.foodLanguage)
+    const started = Date.now()
+    const r = await this.run(this.cfg.visionModels, system, parts, detectJsonSchema, detectOut, true, this.cfg.photoThinking)
+    if (!this.cfg.secondLook || Date.now() - started > SECOND_LOOK_AFTER_MS) return { value: r.value.items, model: r.model }
+    // A second look on the same model, for food the first answer missed. Its failure keeps the first answer.
+    try {
+      const again = await this.run([r.model], system, [...parts, { text: secondLookText(r.value.items) }], detectJsonSchema, detectOut, true,
+        this.cfg.photoThinking, this.cfg.budgetMs - (Date.now() - started))
+      const seen = new Set(r.value.items.map((it) => `${it.photo}:${it.canonical_name.toLowerCase()}`))
+      const more = again.value.items.filter((it) => !seen.has(`${it.photo}:${it.canonical_name.toLowerCase()}`))
+      return { value: [...r.value.items, ...more], model: r.model }
+    } catch (e) {
+      this.cfg.log(`second look failed: ${(e as Error).message}`)
+      return { value: r.value.items, model: r.model }
+    }
   }
 
   async parseInventoryText(sentence: string, ctx: TextContext): Promise<AIResult<ChangeOut[]>> {
@@ -254,6 +289,8 @@ export class GeminiProvider implements AIProvider {
     schema: object,
     validator: z.ZodType<T>,
     withImages: boolean,
+    thinking?: ThinkingLevel,
+    budgetMs = this.cfg.budgetMs,
   ): Promise<AIResult<T>> {
     if (!this.cfg.apiKey) throw new AIError('ai_unavailable', 'no API key')
     const started = Date.now()
@@ -262,10 +299,10 @@ export class GeminiProvider implements AIProvider {
     models: for (const model of models) {
       for (let tryNo = 0; tryNo < 2; tryNo++) {
         // Each call ends within the budget, so the function answers before the platform's limit.
-        const left = this.cfg.budgetMs - (Date.now() - started)
+        const left = budgetMs - (Date.now() - started)
         if (left < this.cfg.minCallMs) break models
         const t0 = Date.now()
-        const outcome = await this.call(model, system, parts, schema, withImages, Math.min(this.cfg.timeoutMs, left))
+        const outcome = await this.call(model, system, parts, schema, withImages, Math.min(this.cfg.timeoutMs, left), thinking)
         const ms = Date.now() - t0
         if (outcome.kind === 'ok') {
           const parsed = parseJson(outcome.text)
@@ -297,13 +334,14 @@ export class GeminiProvider implements AIProvider {
     schema: object,
     withImages: boolean,
     timeoutMs: number,
+    thinking?: ThinkingLevel,
   ): Promise<{ kind: 'ok'; text: string } | { kind: 'fail'; status: Attempt['status'] }> {
     const gemma = model.startsWith('gemma')
     const body = {
       // Gemma has no system role on this API: the instructions go first in the user turn.
       ...(gemma ? {} : { systemInstruction: { parts: [{ text: system }] } }),
       contents: [{ role: 'user', parts: gemma ? [{ text: `${system}\n\nAnswer with JSON only.` }, ...parts] : parts }],
-      generationConfig: generationConfig(model, schema, withImages, this.cfg.mediaResolution),
+      generationConfig: generationConfig(model, schema, withImages, this.cfg.mediaResolution, thinking),
     }
     try {
       const res = await this.cfg.fetch(`${ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {

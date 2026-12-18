@@ -9,7 +9,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { AIError, type InventoryContextItem } from '../supabase/functions/_shared/ai/provider.ts'
-import { DEFAULT_SEARCH_MODELS, DEFAULT_TEXT_MODELS, DEFAULT_VISION_MODELS, GeminiProvider, modelList } from '../supabase/functions/_shared/ai/gemini.ts'
+import { DEFAULT_SEARCH_MODELS, DEFAULT_TEXT_MODELS, DEFAULT_VISION_MODELS, GeminiProvider, modelList, type GeminiConfig } from '../supabase/functions/_shared/ai/gemini.ts'
 import { normalizeChanges, normalizeDetected } from '../supabase/functions/_shared/ai/normalize.ts'
 import { MAX_PHOTOS_PER_REQUEST } from '../supabase/functions/_shared/ai/schemas.ts'
 import { scorePhotos, scoreText, type PhotoCase, type TextCase } from './score.ts'
@@ -38,8 +38,31 @@ const { values: args } = parseArgs({
     // all photos of a case in one request, and medium resolution.
     together: { type: 'boolean', default: false },
     'medium-resolution': { type: 'boolean', default: false },
+    // Several photo settings in one run, separated by ";", each a comma list of: base,
+    // ultra-high, medium-resolution, thinking=low|medium|high, second-look.
+    // Example: "base;ultra-high;thinking=medium;second-look".
+    'photo-variants': { type: 'string' },
   },
 })
+
+type PhotoVariant = { label: string; options: Pick<GeminiConfig, 'mediaResolution' | 'photoThinking' | 'secondLook'> }
+
+function photoVariants(value: string | undefined): PhotoVariant[] {
+  const base: PhotoVariant['options'] = args['medium-resolution'] ? { mediaResolution: 'MEDIA_RESOLUTION_MEDIUM' } : {}
+  if (!value?.trim()) return [{ label: args['medium-resolution'] ? 'medium resolution' : '', options: base }]
+  return value.split(';').map((v) => v.trim()).filter(Boolean).map((v) => {
+    const options: PhotoVariant['options'] = {}
+    for (const word of v.split(',').map((w) => w.trim())) {
+      if (word === 'base') continue
+      else if (word === 'ultra-high') options.mediaResolution = 'MEDIA_RESOLUTION_ULTRA_HIGH'
+      else if (word === 'medium-resolution') options.mediaResolution = 'MEDIA_RESOLUTION_MEDIUM'
+      else if (word === 'second-look') options.secondLook = true
+      else if (/^thinking=(low|medium|high)$/.test(word)) options.photoThinking = word.split('=')[1].toUpperCase() as 'LOW' | 'MEDIUM' | 'HIGH'
+      else throw new Error(`Unknown photo setting: ${word}`)
+    }
+    return { label: v, options }
+  })
+}
 
 const apiKey = process.env.GEMINI_API_KEY
 if (!apiKey) {
@@ -103,13 +126,8 @@ async function evalText(model: string, inventory: InventoryContextItem[], cases:
   return score
 }
 
-async function evalPhotos(model: string, cases: PhotoCase[]) {
-  const provider = new GeminiProvider({
-    apiKey: apiKey!,
-    visionModels: [model],
-    textModels: [model],
-    ...(args['medium-resolution'] ? { mediaResolution: 'MEDIA_RESOLUTION_MEDIUM' as const } : {}),
-  })
+async function evalPhotos(model: string, cases: PhotoCase[], variant: PhotoVariant) {
+  const provider = new GeminiProvider({ apiKey: apiKey!, visionModels: [model], textModels: [model], ...variant.options })
   const total = { correct: 0, flagged: 0, wrong: 0, missed: 0, expected: 0, misplaced: 0 }
   let asked = 0
   let located = 0
@@ -152,7 +170,7 @@ async function evalPhotos(model: string, cases: PhotoCase[]) {
   const proposed = total.correct + total.flagged + total.wrong
   const right = proposed === 0 ? 0 : (total.correct + total.flagged) / proposed
   const found = total.expected === 0 ? 0 : (total.expected - total.missed) / total.expected
-  const mode = (args.together ? ', photos together' : '') + (args['medium-resolution'] ? ', medium resolution' : '')
+  const mode = (args.together ? ', photos together' : '') + (variant.label ? `, ${variant.label}` : '')
   // The M3 pass mark is on Right (owner decision 2026-12-18); Found is tracked to improve.
   say(`### Photos: ${model}${mode} — ${pct(right)} right ${right >= PHOTO_TARGET ? '✅' : '❌'}, ${pct(found)} found`)
   say()
@@ -244,8 +262,10 @@ if (only.has('photos')) {
   const cheapVision = DEFAULT_VISION_MODELS.filter((m) => m.includes('flash-lite'))
   if (cases.length === 0) say('No golden photos yet: add them to `ai/golden/` (see `ai/README.md`).')
   else for (const model of pick(args['vision-models'], cheapVision)) {
-      const r = await evalPhotos(model, cases)
-      summary.push(`| photos${args.together ? ' (together)' : ''}${args['medium-resolution'] ? ' (medium resolution)' : ''} | ${model} | right ${pct(r.right)}, found ${pct(r.found)} (score ${pct(r.score)}) |`)
+      for (const variant of photoVariants(args['photo-variants'])) {
+        const r = await evalPhotos(model, cases, variant)
+        summary.push(`| photos${args.together ? ' (together)' : ''}${variant.label ? ` (${variant.label})` : ''} | ${model} | right ${pct(r.right)}, found ${pct(r.found)} (score ${pct(r.score)}) |`)
+      }
     }
   say()
 }

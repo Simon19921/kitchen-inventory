@@ -343,4 +343,4 @@ For each recipe site (Ricardo, Trois fois par jour, Coup de Pouce, Allrecipes) a
 - **Export is made on the phone** from the same reads the app already does (no new server code), and includes the prices typed on that phone. Members appear by name and role only.
 - **Crash screen without crash reporting:** a crash is shown and logged on the phone only. A reporting service would send data elsewhere; not worth it for one household.
 - **CI saves Actions minutes** (private repo, 2,000 a month): docs-only pushes skip CI, and a newer push cancels an older run on the same branch. Making the repo public would remove the limit (no secrets are in it); owner's call.
-
+- **Libraries in their own files** (`apps/web/vite.config.ts`, Rolldown `codeSplitting` groups): React and the router, Supabase, and the other libraries each get a file that keeps its name until that library is updated. An app update then downloads the app's own code (about 87 kB compressed) instead of everything (about 245 kB). Screens are not loaded on demand: the installed app keeps every file for offline use anyway.

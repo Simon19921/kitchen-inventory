@@ -361,6 +361,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - **Crash screen:** a screen that crashes shows "Something went wrong" with **Reload** and **Home**; the bottom bar keeps working, and moving to another screen clears it. Nothing is sent anywhere.
 - **More screen sections are named** for screen readers (each is a region named by its heading).
 - **Cost check** (`docs/SERVICES.md`): every service is on a free plan, $0 a month. The one limit that came close is **GitHub Actions minutes** (private repo: 2,000 a month; about 1,200 used by December 18, mostly by the night's milestones). CI now skips docs-only pushes and cancels outdated runs.
+- **Smaller updates:** the libraries (React, Supabase, the rest) are now separate files the phone keeps between app versions, so an update downloads about 87 kB instead of about 245 kB.
 - **End-to-end tests at phone size:** all browser suites pass on the local stack: `ai.mjs` (stand-in AI), `a11y.mjs` (every screen, English and French), `offline.mjs` (opens offline, edits paused, back online), `sync.mjs` (two phones: every live change in under 2 s, worst 790 ms).
 
 **Verified here**

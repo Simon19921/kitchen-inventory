@@ -8,12 +8,16 @@ import {
   type Member,
   type MyHousehold,
   type PreparedPhoto,
+  type PushAddress,
   type Profile,
   type ProposedChange,
   type ProposedItem,
   type Services,
   type Session,
 } from '../services/types'
+
+/** A made-up public push key (65 bytes, base64url), as the server would give. */
+export const FAKE_PUSH_KEY = 'B' + 'A'.repeat(86)
 
 type FakeOptions = {
   signedIn?: boolean
@@ -55,7 +59,16 @@ export function createFakeServices(opts: FakeOptions = {}) {
   const state = {
     session: (opts.signedIn ? { userId: 'u1', email: 'sasha@example.com' } : null) as Session | null,
     displayName: 'sasha',
-    profile: { preferredLanguage: 'en', units: 'metric' } as Pick<Profile, 'preferredLanguage' | 'units'>,
+    profile: {
+      preferredLanguage: 'en',
+      units: 'metric',
+      timeZone: 'America/Toronto',
+      notifyTime: '08:00',
+      notifyDaysBefore: 2,
+    } as Omit<Profile, 'id' | 'displayName'>,
+    /** Phones saved for alerts (push addresses). */
+    pushAddresses: [] as PushAddress[],
+    pushTests: 0,
     mine: null as MyHousehold | null,
     invite: null as Invite | null,
     joinableCode: 'ABCDEFGH',
@@ -278,6 +291,26 @@ export function createFakeServices(opts: FakeOptions = {}) {
       },
     },
     ai,
+    push: {
+      publicKey: async () => {
+        online()
+        return FAKE_PUSH_KEY
+      },
+      save: async (a) => {
+        online()
+        state.pushAddresses = [...state.pushAddresses.filter((p) => p.endpoint !== a.endpoint), a]
+      },
+      remove: async (endpoint) => {
+        online()
+        state.pushAddresses = state.pushAddresses.filter((p) => p.endpoint !== endpoint)
+      },
+      sendTest: async () => {
+        online()
+        if (state.pushAddresses.length === 0) throw new ServiceError('no_subscription')
+        state.pushTests++
+        return { sent: state.pushAddresses.length, gone: 0, failed: 0 }
+      },
+    },
   }
   return { services, state, VALID_CODE, remoteChange }
 }

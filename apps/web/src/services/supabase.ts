@@ -27,6 +27,8 @@ import {
   type Member,
   type NewItem,
   type ProfileService,
+  type PushService,
+  type PushTestResult,
   type Services,
   type Session,
 } from './types'
@@ -299,17 +301,28 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       const me = await uid()
       const { data, error } = await sb
         .from('profiles')
-        .select('id, display_name, preferred_language, units')
+        .select('id, display_name, preferred_language, units, time_zone, notify_time, notify_days_before')
         .eq('id', me)
         .single()
       if (error) throw toServiceError(error)
-      return { id: data.id, displayName: data.display_name, preferredLanguage: data.preferred_language, units: data.units }
+      return {
+        id: data.id,
+        displayName: data.display_name,
+        preferredLanguage: data.preferred_language,
+        units: data.units,
+        timeZone: data.time_zone,
+        notifyTime: String(data.notify_time ?? '08:00').slice(0, 5),
+        notifyDaysBefore: data.notify_days_before,
+      }
     },
     async update(patch) {
       const me = await uid()
       const row: Record<string, unknown> = {}
       if (patch.preferredLanguage !== undefined) row.preferred_language = patch.preferredLanguage
       if (patch.units !== undefined) row.units = patch.units
+      if (patch.timeZone !== undefined) row.time_zone = patch.timeZone
+      if (patch.notifyTime !== undefined) row.notify_time = patch.notifyTime
+      if (patch.notifyDaysBefore !== undefined) row.notify_days_before = patch.notifyDaysBefore
       const { error } = await sb.from('profiles').update(row).eq('id', me)
       if (error) throw toServiceError(error)
     },
@@ -425,14 +438,14 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     },
   }
 
-  /** Calls an AI function; its error codes become ServiceErrors the screens can explain. */
-  async function callAI<T>(name: string, body: Record<string, unknown>): Promise<T> {
+  /** Calls an Edge Function; its error codes become ServiceErrors the screens can explain. */
+  async function callFunction<T>(name: string, body: Record<string, unknown>): Promise<T> {
     const { data, error } = await sb.functions.invoke<T>(name, { body })
     if (!error) return data as T
     if (error instanceof FunctionsFetchError) throw new ServiceError('network', error.message)
     if (error instanceof FunctionsHttpError) {
       const payload = (await (error.context as Response).json().catch(() => ({}))) as { error?: string }
-      const known: ServiceErrorCode[] = ['household_limit', 'ai_busy', 'ai_unavailable', 'ai_bad_output', 'not_in_household']
+      const known: ServiceErrorCode[] = ['household_limit', 'ai_busy', 'ai_unavailable', 'ai_bad_output', 'not_in_household', 'no_subscription']
       const code = known.find((k) => k === payload.error)
       throw new ServiceError(code ?? 'unknown', payload.error)
     }
@@ -441,18 +454,35 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
 
   const ai: AIService = {
     async analyzePhotos(photos, language) {
-      const r = await callAI<{ items: ProposedItem[]; used: number; limit: number }>('analyze-photo', {
+      const r = await callFunction<{ items: ProposedItem[]; used: number; limit: number }>('analyze-photo', {
         photos: photos.map((p) => ({ data: p.jpegBase64, location: p.location })),
         language,
       })
       return { items: r.items, usage: { used: r.used, limit: r.limit } }
     },
     async parseText(text, language) {
-      const r = await callAI<{ changes: ProposedChange[]; used: number; limit: number }>('parse-text-update', { text, language })
+      const r = await callFunction<{ changes: ProposedChange[]; used: number; limit: number }>('parse-text-update', { text, language })
       return { changes: r.changes, usage: { used: r.used, limit: r.limit } }
     },
   }
 
-  return { auth, households, profiles, inventory, ai }
+  const push: PushService = {
+    async publicKey() {
+      return (await callFunction<{ publicKey: string }>('send-expiry-push', { action: 'key' })).publicKey
+    },
+    async save(a) {
+      const { error } = await sb.rpc('save_push_subscription', { p_endpoint: a.endpoint, p_p256dh: a.p256dh, p_auth: a.auth })
+      if (error) throw toServiceError(error)
+    },
+    async remove(endpoint) {
+      const { error } = await sb.from('push_subscriptions').delete().eq('endpoint', endpoint)
+      if (error) throw toServiceError(error)
+    },
+    async sendTest() {
+      return callFunction<PushTestResult>('send-expiry-push', { action: 'test' })
+    },
+  }
+
+  return { auth, households, profiles, inventory, ai, push }
 }
 

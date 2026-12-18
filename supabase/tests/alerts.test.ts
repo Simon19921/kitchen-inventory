@@ -209,8 +209,12 @@ describe('the morning check', () => {
 // not running; in CI (CI=true) it must run. The "phone" is a made-up Google push address, so
 // Google answers "gone" (or the send fails without network): the encryption still runs.
 const FN = `${process.env.SUPABASE_URL}/functions/v1/send-expiry-push`
-const fnUp = (await fetch(FN, { method: 'OPTIONS' }).catch(() => null))?.status === 204
-if (!fnUp && process.env.CI) throw new Error('Edge functions are not running in CI')
+const probe = await fetch(FN, { method: 'OPTIONS' }).catch((e: Error) => e)
+const fnUp = probe instanceof Response && probe.status === 204
+if (!fnUp && process.env.CI) {
+  const detail = probe instanceof Response ? `${probe.status} ${await probe.text()}` : String(probe)
+  throw new Error(`send-expiry-push is not running in CI: ${detail.slice(0, 500)}`)
+}
 
 describe.skipIf(!fnUp)('send-expiry-push (edge runtime)', () => {
   let pia: TestUser

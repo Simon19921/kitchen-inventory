@@ -1,0 +1,232 @@
+// M4: expiry alerts on this phone (Settings, the Inventory question, sign-out) and the alert screen.
+import { beforeEach, describe, expect, it } from 'vitest'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import i18n from './i18n'
+import { todayIso } from './lib/inventory'
+import type { PushDevice, PushPermission, PushSupport } from './lib/push'
+import type { PushAddress } from './services/types'
+import { createFakeServices, FAKE_PUSH_KEY, fakeItem } from './test/fakeServices'
+import { renderApp } from './test/render'
+
+const isoIn = (days: number) => todayIso(new Date(Date.now() + days * 86_400_000))
+const PHONE: PushAddress = { endpoint: 'https://push.example.test/phone-1', p256dh: 'p', auth: 'a' }
+
+/** A phone: `answer` is what the person picks when the phone asks. */
+function fakeDevice(o: { support?: PushSupport; permission?: PushPermission; answer?: PushPermission; subscribed?: boolean } = {}) {
+  const d = {
+    supportValue: o.support ?? ('ok' as PushSupport),
+    permissionValue: o.permission ?? ('default' as PushPermission),
+    address: o.subscribed ? PHONE : (null as PushAddress | null),
+    asked: 0,
+    keyUsed: null as string | null,
+  }
+  const device: PushDevice = {
+    support: () => d.supportValue,
+    permission: () => d.permissionValue,
+    requestPermission: async () => {
+      d.asked++
+      const answer = o.answer ?? 'granted'
+      if (answer !== 'default') d.permissionValue = answer
+      return answer
+    },
+    current: async () => d.address,
+    subscribe: async (key) => {
+      d.keyUsed = key
+      d.address = PHONE
+      return PHONE
+    },
+    unsubscribe: async () => {
+      const e = d.address?.endpoint ?? null
+      d.address = null
+      return e
+    },
+    onPermissionChange: () => () => undefined,
+  }
+  return { device, d }
+}
+
+function setup(o: Parameters<typeof fakeDevice>[0] = {}, items = [fakeItem({ id: 'm', name: 'Milk', expiresOn: isoIn(1) })]) {
+  const fake = createFakeServices({ signedIn: true, household: true, items })
+  const phone = fakeDevice(o)
+  if (o.subscribed) fake.state.pushAddresses = [PHONE]
+  return { ...fake, ...phone }
+}
+
+beforeEach(async () => {
+  localStorage.clear()
+  await act(() => i18n.changeLanguage('en'))
+})
+
+describe('Settings: expiry alerts', () => {
+  it('turns alerts on: asks the phone, saves it with the server key and the phone’s time zone', async () => {
+    const { services, state, device, d } = setup()
+    renderApp(services, '/more', device)
+    expect(await screen.findByText(/^Off\./)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Turn on alerts' }))
+    expect(await screen.findByText(/^On\./)).toBeInTheDocument()
+    expect(d.asked).toBe(1)
+    expect(d.keyUsed).toBe(FAKE_PUSH_KEY)
+    expect(state.pushAddresses).toEqual([PHONE])
+    expect(state.profile.timeZone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone)
+  })
+
+  it('explains how to unblock when the person said no', async () => {
+    const { services, state, device } = setup({ answer: 'denied' })
+    renderApp(services, '/more', device)
+    fireEvent.click(await screen.findByRole('button', { name: 'Turn on alerts' }))
+    expect(await screen.findByText('Notifications are blocked for this app on this phone.')).toBeInTheDocument()
+    expect(screen.getByText(/open the phone’s Settings/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Turn on alerts' })).not.toBeInTheDocument()
+    expect(state.pushAddresses).toEqual([])
+  })
+
+  it('a question closed without an answer is not a no: it can be asked again', async () => {
+    const { services, device, d } = setup({ answer: 'default' })
+    renderApp(services, '/more', device)
+    fireEvent.click(await screen.findByRole('button', { name: 'Turn on alerts' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('choose “Allow”')
+    fireEvent.click(screen.getByRole('button', { name: 'Turn on alerts' }))
+    await waitFor(() => expect(d.asked).toBe(2))
+  })
+
+  it('when on: a test, the morning time and days before, and turning off', async () => {
+    const { services, state, device } = setup({ permission: 'granted', subscribed: true })
+    renderApp(services, '/more', device)
+    fireEvent.click(await screen.findByRole('button', { name: 'Send a test now' }))
+    expect(await screen.findByText(/^Sent\./)).toBeInTheDocument()
+    expect(state.pushTests).toBe(1)
+
+    fireEvent.change(screen.getByLabelText('Morning alert time'), { target: { value: '07:30' } })
+    await waitFor(() => expect(state.profile.notifyTime).toBe('07:30'))
+    const days = screen.getByLabelText('Alert me')
+    expect(days).toHaveDisplayValue('2 days before')
+    fireEvent.change(days, { target: { value: '0' } })
+    await waitFor(() => expect(state.profile.notifyDaysBefore).toBe(0))
+    expect(days).toHaveDisplayValue('On the day it expires')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Turn off on this phone' }))
+    expect(await screen.findByText(/^Off\./)).toBeInTheDocument()
+    expect(state.pushAddresses).toEqual([])
+    expect(screen.queryByLabelText('Morning alert time')).not.toBeInTheDocument()
+  })
+
+  it('a test to a phone the server no longer has says to turn alerts on again', async () => {
+    const { services, state, device } = setup({ permission: 'granted', subscribed: true })
+    renderApp(services, '/more', device)
+    const button = await screen.findByRole('button', { name: 'Send a test now' })
+    await waitFor(() => expect(state.pushAddresses).toHaveLength(1)) // saved again on opening
+    state.pushAddresses = [] // then forgotten by the server
+    fireEvent.click(button)
+    expect(await screen.findByRole('alert')).toHaveTextContent('no longer works')
+  })
+
+  it('says what to do on a browser without alerts, and on an iPhone outside the installed app', async () => {
+    const a = setup({ support: 'unsupported' })
+    const { unmount } = renderApp(a.services, '/more', a.device)
+    expect(await screen.findByText(/This browser can’t show alerts/)).toBeInTheDocument()
+    unmount()
+    const b = setup({ support: 'ios_needs_install' })
+    renderApp(b.services, '/more', b.device)
+    expect(await screen.findByText(/On iPhone, alerts work only in the installed app/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Turn on alerts' })).not.toBeInTheDocument()
+  })
+
+  it('in French', async () => {
+    await act(() => i18n.changeLanguage('fr-CA'))
+    const { services, device } = setup({ permission: 'granted', subscribed: true })
+    renderApp(services, '/more', device)
+    expect(await screen.findByRole('heading', { name: 'Alertes d’expiration' })).toBeInTheDocument()
+    expect(await screen.findByLabelText('M’avertir')).toHaveDisplayValue('2 jours avant')
+  })
+
+  it('signing out stops this person’s alerts on this phone', async () => {
+    const { services, state, device, d } = setup({ permission: 'granted', subscribed: true })
+    renderApp(services, '/more', device)
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
+    await waitFor(() => expect(state.session).toBeNull())
+    expect(state.pushAddresses).toEqual([])
+    expect(d.address).toBeNull()
+  })
+
+  it('opening the app with alerts on saves this phone again', async () => {
+    const { services, state, device } = setup({ permission: 'granted', subscribed: true })
+    state.pushAddresses = []
+    renderApp(services, '/', device)
+    await waitFor(() => expect(state.pushAddresses).toEqual([PHONE]))
+  })
+})
+
+describe('Inventory: the alerts question', () => {
+  it('asks once there is food with a date; “Not now” is remembered on this phone', async () => {
+    const { services, device } = setup()
+    const { unmount } = renderApp(services, '/inventory', device)
+    expect(await screen.findByRole('heading', { name: 'Get a heads-up before food goes bad?' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
+    expect(screen.queryByRole('heading', { name: 'Get a heads-up before food goes bad?' })).not.toBeInTheDocument()
+    unmount()
+    renderApp(services, '/inventory', device)
+    await screen.findByText('Milk')
+    expect(screen.queryByRole('heading', { name: 'Get a heads-up before food goes bad?' })).not.toBeInTheDocument()
+  })
+
+  it('turns alerts on from the card', async () => {
+    const { services, state, device } = setup()
+    renderApp(services, '/inventory', device)
+    fireEvent.click(await screen.findByRole('button', { name: 'Turn on alerts' }))
+    expect(await screen.findByText(/Alerts are on/)).toBeInTheDocument()
+    expect(state.pushAddresses).toEqual([PHONE])
+  })
+
+  it('does not ask without dated food, when alerts are on, or when blocked', async () => {
+    for (const o of [{}, { permission: 'granted' as const, subscribed: true }, { permission: 'denied' as const }]) {
+      const items = Object.keys(o).length === 0 ? [fakeItem({ name: 'Rice' })] : undefined
+      const { services, device } = setup(o, items)
+      const { unmount } = renderApp(services, '/inventory', device)
+      await screen.findByText(items ? 'Rice' : 'Milk')
+      await act(async () => undefined)
+      expect(screen.queryByRole('heading', { name: 'Get a heads-up before food goes bad?' })).not.toBeInTheDocument()
+      unmount()
+    }
+  })
+})
+
+describe('The alert screen (from a notification)', () => {
+  const items = [
+    fakeItem({ id: 'a', name: 'Lettuce', expiresOn: isoIn(2), category: 'produce' }),
+    fakeItem({ id: 'b', name: 'Milk', expiresOn: isoIn(0), category: 'dairy' }),
+    fakeItem({ id: 'c', name: 'Rice' }),
+  ]
+
+  it('one item: its name, days left, View item and Dismiss', async () => {
+    const { services, device } = setup({}, items)
+    renderApp(services, '/alert?items=a', device)
+    expect(await screen.findByRole('heading', { name: 'Lettuce is expiring soon!' })).toBeInTheDocument()
+    expect(screen.getByText('Expires in 2 days')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'View item' })).toHaveAttribute('href', '/inventory/a')
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+    expect(await screen.findByRole('heading', { level: 1, name: /Welcome/ })).toBeInTheDocument()
+  })
+
+  it('several items: soonest first, each linked, and View all', async () => {
+    const { services, device } = setup({}, items)
+    renderApp(services, '/alert?items=a,b,gone', device)
+    expect(await screen.findByRole('heading', { name: '2 items expire soon' })).toBeInTheDocument()
+    const links = screen.getAllByRole('link').filter((l) => l.getAttribute('href')?.startsWith('/inventory/'))
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/inventory/b', '/inventory/a'])
+    expect(screen.getByRole('link', { name: 'View all' })).toHaveAttribute('href', '/inventory')
+  })
+
+  it('food already used or removed: nothing to do', async () => {
+    const { services, device } = setup({}, items)
+    renderApp(services, '/alert?items=gone', device)
+    expect(await screen.findByRole('heading', { name: /no longer in the inventory/ })).toBeInTheDocument()
+  })
+
+  it('in French', async () => {
+    await act(() => i18n.changeLanguage('fr-CA'))
+    const { services, device } = setup({}, items)
+    renderApp(services, '/alert?items=b', device)
+    expect(await screen.findByRole('heading', { name: 'Milk expire bientôt\u00a0!' })).toBeInTheDocument()
+    expect(screen.getByText('Expire aujourd’hui')).toBeInTheDocument()
+  })
+})

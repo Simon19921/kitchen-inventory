@@ -11,9 +11,20 @@ export type Member = { userId: string; displayName: string; role: 'owner' | 'mem
 
 export type Units = 'metric' | 'imperial'
 
-export type Profile = { id: string; displayName: string; preferredLanguage: Language; units: Units }
+export type Profile = {
+  id: string
+  displayName: string
+  preferredLanguage: Language
+  units: Units
+  /** IANA name, for example America/Toronto: the morning alert follows it. */
+  timeZone: string
+  /** Morning alert time, HH:MM, 05:00 to 21:00. */
+  notifyTime: string
+  /** Alert for food expiring from today to this many days ahead (0 to 14). */
+  notifyDaysBefore: number
+}
 
-export type ProfilePatch = Partial<Pick<Profile, 'preferredLanguage' | 'units'>>
+export type ProfilePatch = Partial<Pick<Profile, 'preferredLanguage' | 'units' | 'timeZone' | 'notifyTime' | 'notifyDaysBefore'>>
 
 export type MyHousehold = { household: Household; members: Member[] }
 
@@ -92,6 +103,7 @@ export type ServiceErrorCode =
   | 'ai_busy'
   | 'ai_unavailable'
   | 'ai_bad_output'
+  | 'no_subscription'
   | 'unknown'
 
 export class ServiceError extends Error {
@@ -206,10 +218,28 @@ export interface AIService {
 
 export const MAX_PHOTOS_PER_REQUEST = 4
 
+// ---- Expiry alerts (M4) ---------------------------------------------------
+
+/** A phone's Web Push address and keys, as the browser gives them. */
+export type PushAddress = { endpoint: string; p256dh: string; auth: string }
+
+export type PushTestResult = { sent: number; gone: number; failed: number }
+
+export interface PushService {
+  /** The server's public push key (made on first use). */
+  publicKey(): Promise<string>
+  /** Saves this phone for the signed-in person's alerts. */
+  save(address: PushAddress): Promise<void>
+  remove(endpoint: string): Promise<void>
+  /** Sends the person's alert now to their phones. ServiceError 'no_subscription' when none. */
+  sendTest(): Promise<PushTestResult>
+}
+
 export type Services = {
   auth: AuthService
   households: HouseholdService
   profiles: ProfileService
   inventory: InventoryService
   ai: AIService
+  push: PushService
 }

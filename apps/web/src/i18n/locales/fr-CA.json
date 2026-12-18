@@ -172,7 +172,8 @@
     "ai_busy": "L’IA gratuite est occupée ou a atteint sa limite pour le moment. Réessayez dans une minute, ou ajoutez les aliments à la main.",
     "ai_unavailable": "L’IA n’est pas disponible pour le moment. Ajoutez les aliments à la main, ou réessayez plus tard.",
     "ai_bad_output": "La réponse de l’IA est illisible. Réessayez.",
-    "too_many_invites": "Vous avez déjà 10 invitations en attente. Attendez qu’elles soient utilisées ou expirées (7 jours)."
+    "too_many_invites": "Vous avez déjà 10 invitations en attente. Attendez qu’elles soient utilisées ou expirées (7 jours).",
+    "no_subscription": "Aucun téléphone n’a encore les alertes activées. Activez-les d’abord."
   },
   "shareApp": {
     "title": "Partager l’application",
@@ -396,5 +397,42 @@
       "noPlace": "Aucun endroit indiqué : impossible de le déplacer. Ce changement est mis de côté.",
       "gone": "Cet article n’est plus dans l’inventaire. Ce changement est mis de côté."
     }
+  },
+  "alerts": {
+    "title": "Alertes d’expiration",
+    "onThisPhone": "Alertes sur ce téléphone",
+    "statusOn": "Activées. Vous recevez une alerte le matin quand un aliment va bientôt expirer.",
+    "statusOff": "Désactivées. Activez-les pour recevoir une alerte le matin quand un aliment va bientôt expirer.",
+    "turnOn": "Activer les alertes",
+    "turnOff": "Désactiver sur ce téléphone",
+    "unanswered": "Le téléphone n’a pas eu de réponse. Touchez « Activer les alertes » de nouveau et choisissez « Autoriser ».",
+    "blocked": "Les notifications sont bloquées pour cette application sur ce téléphone.",
+    "blockedHowTo": "Pour les autoriser : ouvrez les Paramètres du téléphone, puis Applications, puis Kitchen (ou Chrome), puis Notifications, et activez-les. Revenez ensuite ici.",
+    "unsupported": "Ce navigateur ne peut pas afficher d’alertes. Sur Android, utilisez Chrome avec l’application installée.",
+    "iosInstall": "Sur iPhone, les alertes fonctionnent seulement dans l’application installée : dans Safari, touchez Partager, puis « Sur l’écran d’accueil », et ouvrez l’application à partir de son icône.",
+    "failed": "Les alertes n’ont pas pu être activées. Vérifiez la connexion et réessayez.",
+    "time": "Heure de l’alerte du matin",
+    "timeHint": "Selon le fuseau horaire de ce téléphone ({{zone}}).",
+    "daysBefore": "M’avertir",
+    "daysBeforeHint": "S’applique à tous vos téléphones.",
+    "sameDay": "Le jour même",
+    "daysBefore_one": "{{count}} jour avant",
+    "daysBefore_many": "{{count}} jours avant",
+    "daysBefore_other": "{{count}} jours avant",
+    "test": "Envoyer un essai maintenant",
+    "testSent": "Envoyé. L’alerte devrait s’afficher dans quelques secondes.",
+    "testGone": "L’adresse d’alerte de ce téléphone ne fonctionne plus. Désactivez les alertes, puis réactivez-les.",
+    "testFailed": "L’alerte n’a pas pu être envoyée. Réessayez dans quelques minutes.",
+    "saveFailed": "Non enregistré. Vérifiez la connexion et réessayez.",
+    "promptTitle": "Être averti avant que les aliments se gâtent ?",
+    "promptBody": "Une alerte le matin quand un aliment va bientôt expirer. Vous choisissez l’heure dans Plus.",
+    "promptOn": "Les alertes sont activées. Vous pouvez changer l’heure dans Plus.",
+    "notNow": "Pas maintenant",
+    "alertOne": "{{name}} expire bientôt !",
+    "alertMany": "{{count}} aliments expirent bientôt",
+    "viewItem": "Voir l’aliment",
+    "viewAll": "Tout voir",
+    "dismiss": "Fermer",
+    "nothingLeft": "Ces aliments ne sont plus dans l’inventaire. Rien à faire !"
   }
 }

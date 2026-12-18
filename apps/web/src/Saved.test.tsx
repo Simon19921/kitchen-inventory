@@ -4,7 +4,7 @@ import i18n from './i18n'
 import { isSearchResult, missingCount, withInventory } from './lib/recipes'
 import { createFakeServices, fakeItem, fakeRecipe } from './test/fakeServices'
 import { renderApp } from './test/render'
-import type { SavedRecipe } from './services/types'
+import { ServiceError, type SavedRecipe } from './services/types'
 
 beforeEach(async () => {
   localStorage.clear()
@@ -94,6 +94,23 @@ describe('saved recipes: on the Recipes tab', () => {
     fireEvent.click(star)
     await waitFor(() => expect(star).toHaveAttribute('aria-pressed', 'false'))
     expect(fake.state.savedRecipes).toHaveLength(2)
+  })
+
+  it('a star the server refuses goes back off, with the reason', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    renderApp(fake.services, '/recipes')
+    await waitFor(() => expect(screen.getAllByRole('article').length).toBeGreaterThan(1))
+    const first = screen.getAllByRole('article')[0]
+    fireEvent.click(within(first).getByRole('button', { name: 'Save recipe' }))
+    await within(first).findByText('Saved in your recipes.')
+    fake.services.recipes.setStarred = async () => {
+      throw new ServiceError('network')
+    }
+    const star = within(first).getByRole('button', { name: 'Favorite' })
+    fireEvent.click(star)
+    expect(await within(first).findByText(i18n.t('errors.network'))).toBeInTheDocument()
+    expect(star).toHaveAttribute('aria-pressed', 'false')
+    expect(fake.state.savedRecipes[0].starred).toBe(false)
   })
 
   it('pins at most 3 favorites, the ones you have everything for first, and opens one into its card', async () => {

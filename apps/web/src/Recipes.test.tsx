@@ -452,6 +452,20 @@ describe('Shopping list', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it('a tick the server refuses is undone, with the reason', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.shoppingItems = [{ id: 'm', name: 'Milk', quantity: null, recipeTitle: null, checked: false, createdAt: new Date().toISOString() }]
+    fake.services.shopping.update = async () => {
+      throw new ServiceError('network')
+    }
+    renderApp(fake.services, '/list')
+    const box = await screen.findByRole('checkbox', { name: /Milk/ })
+    fireEvent.click(box)
+    expect(await screen.findByRole('alert')).toHaveTextContent(i18n.t('errors.network'))
+    expect(screen.getByRole('checkbox', { name: /Milk/ })).not.toBeChecked()
+    expect(screen.getByText('1 item to buy')).toBeInTheDocument()
+  })
+
   it('is read-only offline, from what was last loaded', async () => {
     const fake = createFakeServices({ signedIn: true, household: true })
     fake.state.shoppingItems = [{ id: 'a', name: 'Bread', quantity: null, recipeTitle: null, checked: false, createdAt: new Date().toISOString() }]

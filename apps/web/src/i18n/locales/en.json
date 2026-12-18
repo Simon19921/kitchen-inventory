@@ -706,7 +706,7 @@
     "other": "Other"
   },
   "prices": {
-    "manualNote": "The stores don’t let apps read their prices, so you type the prices you see in the flyer or at the store. They stay on this phone.",
+    "manualNote": "The app can’t look prices up: Maxi, Metro, Super C, IGA and the others don’t let apps read their prices. Type the prices you see in the flyer or at the store, and the app finds the cheapest. They stay on this phone.",
     "websites": "Store websites",
     "openSite": "{{name}} website (opens in your browser)",
     "summary": "Summary",
@@ -741,7 +741,8 @@
     "remove": "Remove the price",
     "noStores": "Add your stores in More → Stores to compare prices.",
     "listLink": "Compare prices",
-    "addStores": "Add your stores"
+    "addStores": "Add your stores",
+    "manualTitle": "You type the prices"
   },
   "stores": {
     "title": "Stores",

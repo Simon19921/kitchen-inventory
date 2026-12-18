@@ -27,6 +27,26 @@ choice, every store is **manual price entry** (Plan §7 step 6). The M8 "Done wh
 from at least three of Métro, Super C, Maxi and IGA") can't be met by fetching. It is met with
 prices typed by hand. Flagged to the owner.
 
+## Owner's leads, December 2026 (owner request 2026-12-18: "is the price comparison supposed to work?")
+
+**Short answer.** Price Check never looked prices up: they are typed by hand (the screen now says so in a card at the top). No allowed, free source gives per-store prices for Maxi, Metro, Super C and IGA. Read through search engines on 2026-12-18 (the services' own sites aren't reachable from this session yet):
+
+| Source | What it is | Québec stores | Free? | Allowed? | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| Apify actor `sunny_eternity/canada-grocery-price-comparison` | A scraper run on Apify | No: Loblaws, Superstore, No Frills, Save-On-Foods, PriceSmart, T&T | No: about $50 per 1,000 searches (Apify's monthly free credit covers about 100) | Reads store sites the stores don't open to apps: against the owner's rule to follow each site's rules | No |
+| Instacart Developer Platform | Shoppable recipe and list pages hosted by Instacart | Retailers in Canada | Free | The public API returns no prices, only a link to Instacart; prices need the Partner API (Instacart's review) | No (unless Instacart approves a partner app) |
+| DoorDash (Drive, Marketplace) | Delivery booking; catalogs for approved retailers | n/a | n/a | Drive has no product prices; the catalog APIs are for retailers, "not open-access" | No |
+| GroceryPulse (grocerypulse.ca), Savvi Prices, OpenPriceEngine | Price APIs named by the owner | Unknown | Unknown | Unknown | Search engines know nothing about them: their sites must be read (needs the owner to allow them) |
+| HuntPrice (huntprice.ca) | Price API listed in an API directory (unverified) | Unknown | Listed as free | Unknown | To check with the three above |
+| **Statistics Canada, table 18-10-0245-01** | Monthly average retail prices for 110 foods, from the retailers' own checkout data | Province averages (not per store) | Free, Open Government Licence | Yes: official open data | **Yes, for an expected price per food** |
+| Open Prices (Open Food Facts) | Prices typed by volunteers, public API, ODbL licence | Few in Québec | Free | Yes | Maybe later, as a second source |
+
+**Plugins and connectors.** The Claude plugin and connector directories have Apify (general scraping) and Instacart (search products, fill a cart). A plugin or connector only helps Claude while it works; the app itself would call a public API from a server function, so the API's own terms decide.
+
+**Proposed (owner's fallback).** Show an **expected price per food and a total for the list** from Statistics Canada's monthly averages, kept in the app like the shelf-life table (no prices in the shared database), updated by a script each month. Prices typed by hand stay possible to compare stores. Waiting for the owner: allow `www150.statcan.gc.ca` (and the leads' sites, to check them) in this environment's network settings.
+
+Sources: [Apify actor](https://apify.com/sunny_eternity/canada-grocery-price-comparison), [Instacart developer platform](https://company.instacart.com/business/developers), [Instacart developer terms](https://docs.instacart.com/developer_platform_api/guide/terms_and_policies/developer_terms), [DoorDash integration options](https://developer.doordash.com/en-US/docs/marketplace/retail/about/integration_options), [DoorDash Drive requirements](https://developer.doordash.com/en-US/docs/drive/overview/integration_requirements), [HuntPrice listing](https://apis.io/providers/huntprice-ca/), [Statistics Canada monthly average retail prices](https://www.statcan.gc.ca/o1/en/node/2146), [Open Prices API](https://openfoodfacts.github.io/open-prices/guides/API/).
+
 ## How it is built
 
 - **A price source per store, behind one interface** (`apps/web/src/lib/prices.ts`,

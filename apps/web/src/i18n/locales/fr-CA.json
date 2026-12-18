@@ -718,7 +718,7 @@
     "other": "Autres"
   },
   "prices": {
-    "manualNote": "Les épiceries ne permettent pas aux applications de lire leurs prix : vous entrez les prix vus dans la circulaire ou en magasin. Ils restent sur ce téléphone.",
+    "manualNote": "L’app ne peut pas trouver les prix elle-même : Maxi, Metro, Super C, IGA et les autres ne permettent pas aux applications de lire leurs prix. Entrez les prix vus dans la circulaire ou en magasin, et l’app trouve le moins cher. Ils restent sur ce téléphone.",
     "websites": "Sites des magasins",
     "openSite": "Site de {{name}} (s’ouvre dans votre navigateur)",
     "summary": "Résumé",
@@ -755,7 +755,8 @@
     "remove": "Retirer le prix",
     "noStores": "Ajoutez vos magasins dans Plus → Magasins pour comparer les prix.",
     "listLink": "Comparer les prix",
-    "addStores": "Ajouter vos magasins"
+    "addStores": "Ajouter vos magasins",
+    "manualTitle": "Vous entrez les prix"
   },
   "stores": {
     "title": "Magasins",

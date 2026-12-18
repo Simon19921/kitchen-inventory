@@ -60,7 +60,12 @@ export function PricesPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title={t('pages.prices')} back />
-      <p className="text-sm text-muted">{t('prices.manualNote')}</p>
+      <section aria-labelledby="prices-manual" className="flex flex-col gap-1 rounded-card border border-accent/40 bg-card p-4">
+        <h2 id="prices-manual" className="font-semibold">
+          {t('prices.manualTitle')}
+        </h2>
+        <p className="text-sm text-muted">{t('prices.manualNote')}</p>
+      </section>
 
       {!stores || !result ? (
         <Spinner className="self-center text-accent" />

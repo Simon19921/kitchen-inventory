@@ -12,8 +12,8 @@ const inventory: RecipeInventoryItem[] = [
   { id: BEEF, name: 'Ground beef', canonicalName: 'beef', quantity: 450, unit: 'g', location: 'fridge', expiresOn: '2026-12-20' },
 ]
 
-function setup(opts: { provider?: AIProvider | null; household?: boolean; used?: number } = {}) {
-  const calls = { quota: 0, refunds: 0, urls: [] as string[] }
+function setup(opts: { provider?: AIProvider | null; household?: boolean; several?: boolean; used?: number } = {}) {
+  const calls = { quota: 0, refunds: 0, urls: [] as string[], households: [] as string[] }
   const fake = new FakeProvider()
   const provider: AIProvider = {
     ...fake,
@@ -29,11 +29,17 @@ function setup(opts: { provider?: AIProvider | null; household?: boolean; used?:
   }
   const db: RecipeDb = {
     userId: async () => 'u1',
-    context: async () =>
-      opts.household === false ? null : { householdId: 'h1', dietaryPreference: null, inventory, hiddenTitles: ['Pate chinois'], sites: [], favorites: [] },
+    context: async (wanted) => {
+      if (opts.household === false) return null
+      if (opts.several && !wanted) return 'choose_household'
+      return { householdId: wanted ?? 'h1', dietaryPreference: null, inventory, hiddenTitles: ['Pate chinois'], sites: [], favorites: [] }
+    },
     kept: async () => null,
     keep: async () => undefined,
-    useRecipeQuota: async () => opts.used ?? ++calls.quota,
+    useRecipeQuota: async (h) => {
+      calls.households.push(h)
+      return opts.used ?? ++calls.quota
+    },
     refundRecipeQuota: async () => void calls.refunds++,
     useWebSearch: async () => false,
     refundWebSearch: async () => undefined,
@@ -51,6 +57,21 @@ async function call(s: ReturnType<typeof setup>, url: string, auth?: string | nu
   const r = await handleReadRecipeLink(post({ language: 'en', url }, auth), s.deps)
   return { status: r.status, body: await r.json() }
 }
+
+describe('read-recipe-link: one person in several households', () => {
+  const H2 = '44444444-4444-4444-8444-444444444444'
+  const page = 'https://www.ricardocuisine.com/recettes/5678-pate-chinois'
+  it('counts the request for the household named in it', async () => {
+    const s = setup({ several: true })
+    const r = await handleReadRecipeLink(post({ language: 'en', url: page, household_id: H2 }), s.deps)
+    expect(r.status).toBe(200)
+    expect(s.calls.households).toEqual([H2])
+  })
+
+  it('asks which household when none is named and the person is in several', async () => {
+    expect(await call(setup({ several: true }), page)).toEqual({ status: 400, body: { error: 'choose_household' } })
+  })
+})
 
 describe('shared links', () => {
   it('finds the https link in what Android shares, without its #fragment', () => {

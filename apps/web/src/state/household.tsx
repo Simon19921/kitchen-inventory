@@ -11,6 +11,9 @@ type HouseholdState = { status: 'loading' } | { status: 'none' } | Ready | { sta
 type HouseholdContextValue = {
   state: HouseholdState
   reload: () => Promise<void>
+  /** Opens another of the person's households on this phone (needs the connection). Throws a
+   *  ServiceError and keeps the current one when it fails. */
+  switchTo: (householdId: string) => Promise<void>
   /** Applies a change already saved on the server (no reload needed). */
   patch: (change: { data?: Partial<MyHousehold>; profile?: Partial<Profile> }) => void
 }
@@ -23,7 +26,18 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
   const { households, profiles } = useServices()
   const { userId } = useSignedInSession()
   const cacheKey = `household:${userId}`
+  /** Which household this phone opens, for a person in several (M10). */
+  const choiceKey = `household-choice:${userId}`
   const [state, setState] = useState<HouseholdState>({ status: 'loading' })
+
+  const show = useCallback(
+    (data: MyHousehold, profile: Profile | null) => {
+      writeCache<Cached>(cacheKey, { data, profile })
+      writeCache<string>(choiceKey, data.household.id)
+      setState({ status: 'ready', data, profile, fromCache: false })
+    },
+    [cacheKey, choiceKey],
+  )
 
   const reload = useCallback(async () => {
     // No connection: open straight from the cache instead of waiting for requests to fail.
@@ -33,10 +47,9 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
       return
     }
     try {
-      const [data, profile] = await Promise.all([households.getMine(), profiles.getMine().catch(() => null)])
+      const [data, profile] = await Promise.all([households.getMine(readCache<string>(choiceKey)), profiles.getMine().catch(() => null)])
       if (data) {
-        writeCache<Cached>(cacheKey, { data, profile })
-        setState({ status: 'ready', data, profile, fromCache: false })
+        show(data, profile)
       } else {
         clearCache(cacheKey)
         setState({ status: 'none' })
@@ -53,7 +66,16 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
       // second one. Show the error with a retry instead.
       setState({ status: 'error', error })
     }
-  }, [households, profiles, cacheKey])
+  }, [households, profiles, cacheKey, choiceKey, show])
+
+  const switchTo = useCallback(
+    async (householdId: string) => {
+      const [data, profile] = await Promise.all([households.getMine(householdId), profiles.getMine().catch(() => null)])
+      if (!data) throw new ServiceError('not_in_household')
+      show(data, profile)
+    },
+    [households, profiles, show],
+  )
 
   const patch = useCallback<HouseholdContextValue['patch']>(
     (change) => {
@@ -86,7 +108,7 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('online', onOnline)
   }, [fromCache, reload])
 
-  return <HouseholdContext.Provider value={{ state, reload, patch }}>{children}</HouseholdContext.Provider>
+  return <HouseholdContext.Provider value={{ state, reload, switchTo, patch }}>{children}</HouseholdContext.Provider>
 }
 
 export function useHousehold(): HouseholdContextValue {

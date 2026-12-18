@@ -12,10 +12,12 @@ import { useServices } from '../services/ServicesContext'
 import { ServiceError, type InventoryItem } from '../services/types'
 import { useInventory } from '../state/inventory'
 import { ApplyError, useApplyOperations } from '../state/applyOperations'
+import { useMyHousehold } from '../state/household'
 
 /** Type a change in English or French; the AI proposes it; nothing changes until Confirm. */
 export function TextUpdatePage() {
   const { t, i18n } = useTranslation()
+  const householdId = useMyHousehold().household.id
   const navigate = useNavigate()
   const routerLocation = useLocation()
   const { ai } = useServices()
@@ -34,7 +36,7 @@ export function TextUpdatePage() {
     setError(null)
     setChanges(null)
     try {
-      const r = await ai.parseText(text.trim(), aiLanguage(i18n.resolvedLanguage))
+      const r = await ai.parseText(householdId, text.trim(), aiLanguage(i18n.resolvedLanguage))
       setChanges(r.changes.map((c, i) => ({ ...c, key: `c${i}`, include: !c.unmatched })))
     } catch (err) {
       setError(err instanceof ServiceError ? err : new ServiceError('unknown'))

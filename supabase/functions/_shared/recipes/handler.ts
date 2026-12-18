@@ -34,16 +34,17 @@ export type KeptAnswer = { day: string; language: string; recipes: Recipe[]; inv
 /** Database access as the calling member (Row-Level Security applies). */
 export interface RecipeDb {
   userId(): Promise<string | null>
-  /** null when the caller is in no household. */
-  context(): Promise<RecipeContext | null>
+  /** The household asked for (or the caller's only one). null when the caller is not in it (or in
+   *  none); 'choose_household' when no id was given and the caller is in several. */
+  context(householdId?: string): Promise<RecipeContext | null | 'choose_household'>
   kept(householdId: string, key: string): Promise<KeptAnswer | null>
   keep(householdId: string, key: string, answer: KeptAnswer): Promise<void>
-  useRecipeQuota(): Promise<number>
+  useRecipeQuota(householdId: string): Promise<number>
   /** Server-side: gives the request back after the AI failed. */
-  refundRecipeQuota(): Promise<void>
+  refundRecipeQuota(householdId: string): Promise<void>
   /** false when the household's share or the project's daily searches are used up. */
-  useWebSearch(perHousehold: number, project: number): Promise<boolean>
-  refundWebSearch(): Promise<void>
+  useWebSearch(householdId: string, perHousehold: number, project: number): Promise<boolean>
+  refundWebSearch(householdId: string): Promise<void>
 }
 
 export type RecipeDeps = {
@@ -94,7 +95,8 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
     if (!parsed.success) return fail(400, 'bad_request')
     const b = parsed.data
 
-    const ctx = await db.context()
+    const ctx = await db.context(b.household_id)
+    if (ctx === 'choose_household') return fail(400, 'choose_household')
     if (!ctx) return fail(403, 'not_in_household')
     if (!deps.provider) return fail(503, 'ai_unavailable')
     const provider = deps.provider
@@ -147,13 +149,13 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
         json(200, { recipes: [], cached: false, fallback: { reason, site: site.name, url: searchLink(words, site.domain) } })
       // No search model set (the free tier has none): the browser search at once, nothing counted.
       if (!provider.canSearch) return fallback('search_off')
-      if (!(await db.useWebSearch(WEB_SEARCHES.perHousehold, WEB_SEARCHES.project))) return fallback('search_limit')
+      if (!(await db.useWebSearch(ctx.householdId, WEB_SEARCHES.perHousehold, WEB_SEARCHES.project))) return fallback('search_limit')
       let found
       try {
         found = await provider.searchRecipe(input, site)
       } catch (e) {
         log(`suggest-recipes search ${e instanceof AIError ? e.code : 'error'}: ${(e as Error)?.message ?? 'unknown'}`)
-        await db.refundWebSearch().catch((err) => log(`suggest-recipes search refund failed: ${(err as Error)?.message}`))
+        await db.refundWebSearch(ctx.householdId).catch((err) => log(`suggest-recipes search refund failed: ${(err as Error)?.message}`))
         return fallback('search_failed')
       }
       const source = pickSource(found.value.grounding, site.domain)
@@ -176,7 +178,7 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
       }
     }
 
-    const used = await db.useRecipeQuota()
+    const used = await db.useRecipeQuota(ctx.householdId)
     const limit = DAILY_LIMITS.recipe
     if (used > limit) return fail(429, 'household_limit', { limit })
     let recipes: Recipe[]
@@ -186,7 +188,7 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
       recipes = normalizeRecipes(r.value, ctx.inventory, filters).map(({ section, ...x }) => (sections ? { ...x, section: section ?? 'have' } : x))
       model = r.model
     } catch (e) {
-      await db.refundRecipeQuota().catch((err) => log(`suggest-recipes refund failed: ${(err as Error)?.message}`))
+      await db.refundRecipeQuota(ctx.householdId).catch((err) => log(`suggest-recipes refund failed: ${(err as Error)?.message}`))
       if (e instanceof AIError) {
         log(`suggest-recipes ${e.code}: ${e.message}`)
         return fail(AI_STATUS[e.code], e.code)

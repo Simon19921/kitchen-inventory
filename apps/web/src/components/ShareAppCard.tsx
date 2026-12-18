@@ -6,6 +6,7 @@ import { shareText } from '../lib/share'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError } from '../services/types'
 import { Button, Card } from './ui'
+import { useMyHousehold } from '../state/household'
 
 /**
  * Invite someone to use the app with their own, separate household. Sign-up is by invitation
@@ -15,6 +16,7 @@ import { Button, Card } from './ui'
 export function ShareAppCard() {
   const { t } = useTranslation()
   const { households } = useServices()
+  const { household } = useMyHousehold()
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -23,7 +25,7 @@ export function ShareAppCard() {
     setBusy(true)
     setError(null)
     try {
-      const invite = await households.createAppInvite()
+      const invite = await households.createAppInvite(household.id)
       const result = await shareText(
         t('app.name'),
         t('shareApp.text', { url: inviteLink(invite.code), code: formatInviteCode(invite.code) }),

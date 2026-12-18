@@ -49,6 +49,7 @@ export function RecipesPage() {
   const language = aiLanguage(i18n.resolvedLanguage)
   const { recipes } = useServices()
   const { household } = useMyHousehold()
+  const householdId = household.id
   const { items } = useInventory()
   const shopping = useShopping()
 
@@ -79,7 +80,7 @@ export function RecipesPage() {
       setError(null)
       setLastAsked({ request, filtered })
       try {
-        const answer = await recipes.suggest(request, language)
+        const answer = await recipes.suggest(householdId, request, language)
         if (mine !== ticket.current) return
         setShown({ request, answer, filtered })
       } catch (e) {
@@ -89,7 +90,7 @@ export function RecipesPage() {
         if (mine === ticket.current) setLoading(false)
       }
     },
-    [recipes, language],
+    [recipes, language, householdId],
   )
 
   // Suggestions for the meal as soon as the tab opens (kept for the day: usually no AI request).

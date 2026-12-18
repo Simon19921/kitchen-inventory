@@ -89,6 +89,8 @@ const DOMAIN = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+
 export const suggestRecipesRequest = z
   .object({
     language: z.enum(LANGUAGES),
+    /** The household asking; needed only when the person is in several. */
+    household_id: z.uuid().optional(),
     /** suggest: the default suggestions; prompt: a ready-made prompt; chat: a typed request;
      *  ingredients: "Choose ingredients" → Suggest with the AI; occasion: a season or holiday. */
     mode: z.enum(['suggest', 'prompt', 'chat', 'ingredients', 'occasion']),

@@ -326,6 +326,19 @@ async function run(lang) {
   await page.goto(APP + '/more')
   await page.getByLabel(t('alerts.time')).waitFor()
   await audit(page, lang, 'settings: alerts on')
+
+  // M10: start a second household from More, then the switcher on Home and an alert for food
+  // in the other household.
+  await page.getByRole('textbox', { name: t('households.newName') }).fill('Le chalet')
+  await page.getByRole('button', { name: t('households.start') }).click()
+  await page.getByText(t('households.openNow')).waitFor()
+  await audit(page, lang, 'more: two households')
+  await page.goto(APP + '/')
+  await page.getByRole('list', { name: t('households.switcherLabel') }).waitFor()
+  await audit(page, lang, 'home: household switcher')
+  await page.goto(`${APP}/alert?items=${ids.join(',')}`)
+  await page.getByText(t('alerts.otherHousehold')).waitFor()
+  await audit(page, lang, 'alert: food in another household')
   await ctx.close()
 }
 

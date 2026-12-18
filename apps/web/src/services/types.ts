@@ -27,7 +27,11 @@ export type Profile = {
 
 export type ProfilePatch = Partial<Pick<Profile, 'preferredLanguage' | 'units' | 'timeZone' | 'notifyTime' | 'notifyDaysBefore'>>
 
-export type MyHousehold = { household: Household; members: Member[] }
+/** One of the households the person belongs to (M10: up to 5). */
+export type HouseholdSummary = { id: string; name: string; role: 'owner' | 'member' }
+
+/** The household open on this phone, its members, and every household the person is in. */
+export type MyHousehold = { household: Household; members: Member[]; all: HouseholdSummary[] }
 
 export type HouseholdPatch = Partial<Pick<Household, 'name' | 'dietaryPreference'>>
 
@@ -102,6 +106,9 @@ export type ServiceErrorCode =
   | 'invalid_invite'
   | 'too_many_invites'
   | 'not_in_household'
+  | 'choose_household'
+  | 'too_many_households'
+  | 'already_member'
   | 'not_owner'
   | 'household_limit'
   | 'ai_busy'
@@ -145,29 +152,32 @@ export interface AuthService {
 }
 
 export interface HouseholdService {
-  /** The signed-in user's household, or null if they have none yet. */
-  getMine(): Promise<MyHousehold | null>
-  /** Starts a household. Sign-up is by invitation only: needs a 'new_household' code. */
+  /** The household to open (`preferredId` when the person is still in it, else their first one),
+   *  or null if they have none yet. */
+  getMine(preferredId?: string | null): Promise<MyHousehold | null>
+  /** Starts a household. Sign-up is by invitation only: needs a 'new_household' code, except for
+   *  someone already in a household ('' then). At most 5 per person ('too_many_households'). */
   create(name: string, code: string): Promise<Household>
+  /** Joins with a code; 'already_member' when already in that household. */
   join(code: string): Promise<Household>
   /** What a code is for, or null if it is unknown, used or expired. */
   inviteKind(code: string): Promise<InviteKind | null>
   /** Creates a new invite code to join this household (replacing any unused one). */
-  createInvite(): Promise<Invite>
+  createInvite(householdId: string): Promise<Invite>
   /** "Share the app": a one-time code (7 days) to start a new, separate household. */
-  createAppInvite(): Promise<Invite>
+  createAppInvite(householdId: string): Promise<Invite>
   /** Deletes an unused code of this household (a share that was cancelled). */
   revokeInvite(code: string): Promise<void>
   /** The household's current unused, unexpired join code, if any. */
-  getActiveInvite(): Promise<Invite | null>
+  getActiveInvite(householdId: string): Promise<Invite | null>
   update(id: string, patch: HouseholdPatch): Promise<Household>
   /** Leaves the household. The oldest remaining member becomes owner; the last one out deletes it. */
-  leave(): Promise<void>
+  leave(householdId: string): Promise<void>
   /** Owner only. */
-  removeMember(userId: string): Promise<void>
+  removeMember(householdId: string, userId: string): Promise<void>
   /** Owner only: deletes the household and everything in it. The household's name must be typed
    *  again (ServiceError 'wrong_name'); 'not_owner' for a member. */
-  deleteAll(confirmName: string): Promise<void>
+  deleteAll(householdId: string, confirmName: string): Promise<void>
 }
 
 export interface ProfileService {
@@ -237,8 +247,8 @@ export type PreparedPhoto = { jpegBase64: string; location: PhotoSource }
 
 export interface AIService {
   /** Up to 4 photos per call. */
-  analyzePhotos(photos: PreparedPhoto[], language: Language): Promise<{ items: ProposedItem[]; usage: AIUsage }>
-  parseText(text: string, language: Language): Promise<{ changes: ProposedChange[]; usage: AIUsage }>
+  analyzePhotos(householdId: string, photos: PreparedPhoto[], language: Language): Promise<{ items: ProposedItem[]; usage: AIUsage }>
+  parseText(householdId: string, text: string, language: Language): Promise<{ changes: ProposedChange[]; usage: AIUsage }>
 }
 
 export const MAX_PHOTOS_PER_REQUEST = 4
@@ -345,9 +355,9 @@ export type SavedRecipe = { id: string; recipe: Recipe; starred: boolean; create
 export type RecipeSite = { id: string; name: string; domain: string }
 
 export interface RecipeService {
-  suggest(request: RecipeRequest, language: Language): Promise<RecipeAnswer>
+  suggest(householdId: string, request: RecipeRequest, language: Language): Promise<RecipeAnswer>
   /** Reads the recipe on a shared page (the first https link in `text`). ServiceError 'bad_link'. */
-  readLink(text: string, language: Language): Promise<LinkAnswer>
+  readLink(householdId: string, text: string, language: Language): Promise<LinkAnswer>
   /** Most recent first. */
   hidden(householdId: string): Promise<HiddenRecipe[]>
   hide(householdId: string, title: string): Promise<HiddenRecipe>

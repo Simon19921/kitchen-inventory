@@ -10,11 +10,14 @@ import { CORS_HEADERS } from './cors.ts'
 export interface UserDb {
   /** null when the token is missing, expired or invalid. */
   userId(): Promise<string | null>
-  /** Counts `amount` toward the caller's household limit (photos, or typed requests); returns the day's total. */
-  useQuota(kind: QuotaKind, amount: number): Promise<number>
+  /** Counts `amount` toward the household's limit (photos, or typed requests); returns the day's total.
+   *  Without a household id the caller's only household is used; with several it throws
+   *  'choose_household', and with an id the caller is not in, 'not_in_household'. */
+  useQuota(kind: QuotaKind, amount: number, householdId?: string): Promise<number>
   /** Gives back `amount` after the AI failed (server-side only). */
-  refundQuota(kind: QuotaKind, amount: number): Promise<void>
-  inventory(): Promise<InventoryContextItem[]>
+  refundQuota(kind: QuotaKind, amount: number, householdId?: string): Promise<void>
+  /** The household's items (its only one when no id is given: useQuota has checked there is one). */
+  inventory(householdId?: string): Promise<InventoryContextItem[]>
 }
 
 export type Deps = {
@@ -29,6 +32,7 @@ export { CORS_HEADERS }
 export type ErrorCode =
   | 'not_authenticated'
   | 'not_in_household'
+  | 'choose_household'
   | 'bad_request'
   | 'household_limit'
   | 'ai_busy'
@@ -43,14 +47,14 @@ const fail = (status: number, error: ErrorCode, extra: Record<string, unknown> =
 
 const AI_STATUS: Record<AIError['code'], number> = { ai_busy: 429, ai_unavailable: 503, ai_bad_output: 502 }
 
-type Prepared<T> = { body: T; db: UserDb; used: number; limit: number; amount: number }
+type Prepared<T> = { body: T; db: UserDb; used: number; limit: number; amount: number; householdId?: string }
 
 /** Shared steps: CORS, method, sign-in, input check, household quota. */
 async function prepare<T>(
   req: Request,
   deps: Deps,
   kind: QuotaKind,
-  parse: (raw: unknown) => { success: true; data: T } | { success: false },
+  parse: (raw: unknown) => { success: true; data: T & { household_id?: string } } | { success: false },
   amountOf: (body: T) => number,
 ): Promise<Response | Prepared<T>> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS })
@@ -73,21 +77,24 @@ async function prepare<T>(
   if (!deps.provider) return fail(503, 'ai_unavailable')
 
   const amount = amountOf(parsed.data)
+  const householdId = parsed.data.household_id
   let used: number
   try {
-    used = await db.useQuota(kind, amount)
+    used = await db.useQuota(kind, amount, householdId)
   } catch (e) {
-    if ((e as Error).message === 'not_in_household') return fail(403, 'not_in_household')
+    const message = (e as Error).message
+    if (message === 'not_in_household') return fail(403, 'not_in_household')
+    if (message === 'choose_household') return fail(400, 'choose_household')
     throw e
   }
   const limit = DAILY_LIMITS[kind]
   if (used > limit) return fail(429, 'household_limit', { limit })
-  return { body: parsed.data, db, used, limit, amount }
+  return { body: parsed.data, db, used, limit, amount, householdId }
 }
 
 /** The AI did not answer: the household gets its count back, then the error is reported. */
 async function refundThenFail(e: unknown, p: Prepared<unknown>, kind: QuotaKind, deps: Deps, fn: string): Promise<Response> {
-  await p.db.refundQuota(kind, p.amount).catch((err) => deps.log?.(`${fn} refund failed: ${(err as Error)?.message ?? 'unknown'}`))
+  await p.db.refundQuota(kind, p.amount, p.householdId).catch((err) => deps.log?.(`${fn} refund failed: ${(err as Error)?.message ?? 'unknown'}`))
   return aiFailure(e, deps, fn)
 }
 
@@ -108,7 +115,7 @@ export async function handleAnalyzePhoto(req: Request, deps: Deps): Promise<Resp
     const photos = p.body.photos.map((ph) => ({ base64Jpeg: ph.data, location: ph.location }))
     // From here on the request is counted: any failure gives it back.
     try {
-      const inventory = await p.db.inventory()
+      const inventory = await p.db.inventory(p.householdId)
       const r = await deps.provider!.detectItems(photos, { language: p.body.language, inventory })
       const items = normalizeDetected(r.value, inventory, p.body.language, photos.map((ph) => ph.location))
       return json(200, { items, model: r.model, used: p.used, limit: p.limit })
@@ -126,7 +133,7 @@ export async function handleParseText(req: Request, deps: Deps): Promise<Respons
     if (p instanceof Response) return p
     // From here on the request is counted: any failure gives it back.
     try {
-      const inventory = await p.db.inventory()
+      const inventory = await p.db.inventory(p.householdId)
       const r = await deps.provider!.parseInventoryText(p.body.text, { language: p.body.language, inventory })
       const changes = normalizeChanges(r.value, inventory, p.body.language)
       return json(200, { changes, model: r.model, used: p.used, limit: p.limit })

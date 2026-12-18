@@ -37,25 +37,25 @@ function userDb(authorization: string): UserDb {
       user = error ? null : (data.user?.id ?? null)
       return user
     },
-    async refundQuota(kind, amount) {
+    async refundQuota(kind, amount, householdId) {
       const key = secretKey()
       if (!user || !key) throw new Error('no secret key')
       const admin = createClient(env('SUPABASE_URL')!, key, { auth: { persistSession: false, autoRefreshToken: false } })
-      const { error } = await admin.rpc('refund_ai_quota', { p_user_id: user, p_kind: kind, p_amount: amount })
+      const { error } = await admin.rpc('refund_ai_quota', { p_user_id: user, p_kind: kind, p_amount: amount, p_household_id: householdId ?? null })
       if (error) throw new Error(error.message)
     },
-    async useQuota(kind, amount) {
-      const { data, error } = await sb.rpc('use_ai_quota', { p_kind: kind, p_amount: amount })
+    async useQuota(kind, amount, householdId) {
+      const { data, error } = await sb.rpc('use_ai_quota', { p_kind: kind, p_amount: amount, p_household_id: householdId ?? null })
       if (error) throw new Error(error.message)
       return data as number
     },
-    async inventory() {
-      const { data, error } = await sb
+    async inventory(householdId) {
+      let query = sb
         .from('inventory_items')
         .select('id, name, canonical_name, category, quantity, unit, location')
         .is('deleted_at', null)
-        .order('name')
-        .limit(300)
+      if (householdId) query = query.eq('household_id', householdId)
+      const { data, error } = await query.order('name').limit(300)
       if (error) throw new Error(error.message)
       return (data ?? []).map(
         (r): InventoryContextItem => ({
@@ -103,10 +103,13 @@ function recipeDb(authorization: string): RecipeDb {
       user = error ? null : (data.user?.id ?? null)
       return user
     },
-    async context() {
-      const member = check(await sb.from('household_members').select('household_id').eq('user_id', user!).maybeSingle())
-      if (!member) return null
-      const householdId = member.household_id as string
+    async context(wanted) {
+      let query = sb.from('household_members').select('household_id').eq('user_id', user!)
+      if (wanted) query = query.eq('household_id', wanted)
+      const members = check(await query.limit(2)) ?? []
+      if (members.length === 0) return null
+      if (members.length > 1) return 'choose_household'
+      const householdId = members[0].household_id as string
       const [household, items, hidden, sites, favorites] = await Promise.all([
         sb.from('households').select('dietary_preference').eq('id', householdId).single(),
         sb.from('inventory_items')
@@ -145,17 +148,17 @@ function recipeDb(authorization: string): RecipeDb {
         household_id: householdId, cache_key: key, day: a.day, language: a.language, recipes: a.recipes, inventory_ids: a.inventoryIds,
       }))
     },
-    async useRecipeQuota() {
-      return check(await sb.rpc('use_ai_quota', { p_kind: 'recipe', p_amount: 1 })) as number
+    async useRecipeQuota(householdId) {
+      return check(await sb.rpc('use_ai_quota', { p_kind: 'recipe', p_amount: 1, p_household_id: householdId })) as number
     },
-    async refundRecipeQuota() {
-      check(await admin().rpc('refund_ai_quota', { p_user_id: user, p_kind: 'recipe', p_amount: 1 }))
+    async refundRecipeQuota(householdId) {
+      check(await admin().rpc('refund_ai_quota', { p_user_id: user, p_kind: 'recipe', p_amount: 1, p_household_id: householdId }))
     },
-    async useWebSearch(perHousehold, project) {
-      return check(await sb.rpc('use_web_search', { p_household_limit: perHousehold, p_project_limit: project })) === true
+    async useWebSearch(householdId, perHousehold, project) {
+      return check(await sb.rpc('use_web_search', { p_household_limit: perHousehold, p_project_limit: project, p_household_id: householdId })) === true
     },
-    async refundWebSearch() {
-      check(await admin().rpc('refund_web_search', { p_user_id: user }))
+    async refundWebSearch(householdId) {
+      check(await admin().rpc('refund_web_search', { p_user_id: user, p_household_id: householdId }))
     },
   }
 }

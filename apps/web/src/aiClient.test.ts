@@ -28,14 +28,17 @@ async function failure(p: Promise<unknown>) {
   return 'no error'
 }
 
+/** The household the request is for. */
+const H = '55555555-5555-4555-8555-555555555555'
+
 describe('AI functions client', () => {
   it('sends the photos with their place and returns items and the day’s count', async () => {
     const { services, calls } = withNetwork(async () => json(200, { items: [{ name: 'Milk' }], used: 3, limit: 30 }))
-    const r = await services.ai.analyzePhotos([{ jpegBase64: 'AAAA', location: 'freezer' }], 'fr-CA')
+    const r = await services.ai.analyzePhotos(H, [{ jpegBase64: 'AAAA', location: 'freezer' }], 'fr-CA')
     expect(r.usage).toEqual({ used: 3, limit: 30 })
     expect(r.items).toHaveLength(1)
     const call = calls.find((c) => c.url.endsWith('/functions/v1/analyze-photo'))
-    expect(call?.body).toEqual({ photos: [{ data: 'AAAA', location: 'freezer' }], language: 'fr-CA' })
+    expect(call?.body).toEqual({ photos: [{ data: 'AAAA', location: 'freezer' }], language: 'fr-CA', household_id: H })
   })
 
   it('turns each error the functions send into its message', async () => {
@@ -45,12 +48,13 @@ describe('AI functions client', () => {
       [503, 'ai_unavailable', 'ai_unavailable'],
       [502, 'ai_bad_output', 'ai_bad_output'],
       [403, 'not_in_household', 'not_in_household'],
+      [400, 'choose_household', 'choose_household'],
       [401, 'not_authenticated', 'unknown'],
       [500, 'something new', 'unknown'],
     ]
     for (const [status, error, expected] of cases) {
       const { services } = withNetwork(async () => json(status, { error }))
-      expect(await failure(services.ai.parseText('on a fini le lait', 'fr-CA')), `${status} ${error}`).toBe(expected)
+      expect(await failure(services.ai.parseText(H, 'on a fini le lait', 'fr-CA')), `${status} ${error}`).toBe(expected)
     }
   })
 
@@ -58,6 +62,6 @@ describe('AI functions client', () => {
     const { services } = withNetwork(async () => {
       throw new TypeError('Failed to fetch')
     })
-    expect(await failure(services.ai.parseText('add milk', 'en'))).toBe('network')
+    expect(await failure(services.ai.parseText(H, 'add milk', 'en'))).toBe('network')
   })
 })

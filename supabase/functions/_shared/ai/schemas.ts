@@ -133,9 +133,12 @@ export const MAX_PHOTOS_PER_REQUEST = 4
 export const analyzePhotoRequest = z.object({
   photos: z.array(photoIn).min(1).max(MAX_PHOTOS_PER_REQUEST),
   language: z.enum(LANGUAGES),
+  /** The household the photo is for; needed only when the person is in several. */
+  household_id: z.uuid().optional(),
 })
 
 export const parseTextRequest = z.object({
   text: z.string().trim().min(1).max(500),
   language: z.enum(LANGUAGES),
+  household_id: z.uuid().optional(),
 })

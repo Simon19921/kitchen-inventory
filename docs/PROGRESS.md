@@ -406,3 +406,22 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] Recipes → "a lunch recipe from Ricardo" → open the search, pick a recipe, copy its link, come back: paste it in **Found one?** and get the card.
 - [ ] Recipes → the holiday row shows Valentine's Day, Saint-Jean and Halloween too.
 
+## M10 one person in several households — built 2026-12-18 on branch `m10-households`, stacked on `m10-plans` (not merged; owner request of 2026-12-18: "assuming you can do it on your own, do so")
+
+**Built**
+- **Database** (migration `20261218210000_several_households.sql`): the one-household rule is gone; at most 5 households per person (`too_many_households`). Joining a household you are already in says `already_member` and leaves the code unused. Starting another household needs no code once you are in one. Every function that used to find "your household" (invites, share the app, leave, remove a member, delete, AI limits, web searches and their refunds) takes the household; without one, a person in a single household works as before, and a person in several gets `choose_household`. Morning alerts carry each item's household name. The security rules are unchanged: they already check membership per household.
+- **Functions:** analyze-photo, parse-text-update, suggest-recipes and read-recipe-link take `household_id`, count and read that household only, and refund the same one. The morning notification lists "Milk (Maison, today), Bread (Chalet, tomorrow)" when items come from more than one household.
+- **App:** More → **Your households** (open another, join with a code, start another, the 5 limit); a switcher on Home with two or more; the open household is remembered on the phone and everything (inventory, list, recipes, live updates) reloads on switch; every AI request names the open household. An invite link opened while already in a household waits on Home. Leaving one opens another. An alert for food in another household says so and offers to open it.
+
+**Verified here**
+- Database tests: 130 passed, 11 skipped (new `households.test.ts`: joining a second household, already a member, each household sees only its own data, choose_household and not_in_household, AI limits and refunds per household, starting without a code, the 5 limit, alerts naming households, leaving and deleting one keeps the other, removing a member).
+- 137 function tests (new: household from the request, choose_household, refund to the same household, alert text with household names).
+- 249 app tests (new `Households.test.tsx`: no switcher with one household; switching shows each inventory and sends AI requests for the open one; the choice is remembered; starting and joining another; the waiting invitation; leaving opens the other; the limit; French; the alert for food elsewhere).
+- Browser: accessibility audit clean in English and French with 3 new screens (More with two households, Home switcher, alert for food in another household); AI flows, live sync and offline e2e pass. Lint and types clean.
+- Not run here: the real Edge Functions locally (their runtime image can't be downloaded in this container); CI runs them.
+
+**Owner checks**
+- [ ] More → Your households → **Start another household** ("Le chalet"): it opens, empty; Home shows **Chez nous** and **Le chalet** buttons.
+- [ ] Add an item in the chalet, switch back: it isn't in Chez nous. The other member's phone (Chez nous only) never sees it.
+- [ ] Leave the chalet: the app opens Chez nous.
+

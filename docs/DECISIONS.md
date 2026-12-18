@@ -356,3 +356,10 @@ For each recipe site (Ricardo, Trois fois par jour, Coup de Pouce, Allrecipes) a
 - Google's search service for apps (Custom Search JSON API, 100 free a day) is, as far as known, closed to new users and ends on January 1, 2027 (not checked on Google's site: blocked from the sessions). Reading google.com result pages would go against Google's terms and its blocking: not done.
 - **Owner decision, same day: keep following each website's rules.** Our server doesn't download recipe pages (Allrecipes links keep opening in the browser), and store prices stay typed by hand: no Flipp, Maxi or Metro reading while their rules forbid it. To revisit only if a site offers an allowed way (official API or feed, or terms that permit it).
 
+## M10 one person in several households (2026-12-18, owner OK: "assuming you can do it on your own, do so")
+- At most 5 households per person, checked in the database.
+- The household shown is chosen on each phone and sent with every request; the server checks membership every time. Without a household id, a person in one household works as before (safe while phones update); in several, the server answers `choose_household` instead of guessing.
+- Someone already in a household can start another without a "Share the app" code: they were invited once already, and the 5 limit caps it.
+- Joining a household you are already in keeps the code unused (`already_member`).
+- Morning alerts stay one notification per person per morning, naming each item's household when there are several (fewer notifications than one per household). The alert screen offers to open the other household when the food isn't in the open one.
+

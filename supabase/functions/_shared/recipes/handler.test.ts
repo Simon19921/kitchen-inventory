@@ -12,9 +12,9 @@ const inventory = (): RecipeInventoryItem[] => [
   { id: RICE, name: 'Basmati rice', canonicalName: 'rice', quantity: 2, unit: 'kg', location: 'pantry', expiresOn: null },
 ]
 
-function setup(opts: { provider?: AIProvider | null; household?: boolean; used?: number; searchesLeft?: number; hidden?: string[]; favorites?: RecipeContext['favorites'] } = {}) {
+function setup(opts: { provider?: AIProvider | null; household?: boolean; several?: boolean; used?: number; searchesLeft?: number; hidden?: string[]; favorites?: RecipeContext['favorites'] } = {}) {
   const kept = new Map<string, KeptAnswer>()
-  const calls = { quota: 0, refunds: 0, searches: 0, searchRefunds: 0, provider: 0 }
+  const calls = { quota: 0, refunds: 0, searches: 0, searchRefunds: 0, provider: 0, households: [] as string[] }
   let searchesLeft = opts.searchesLeft ?? 5
   const ctx: RecipeContext = {
     householdId: 'h1',
@@ -26,15 +26,25 @@ function setup(opts: { provider?: AIProvider | null; household?: boolean; used?:
   }
   const db: RecipeDb = {
     userId: async () => 'u1',
-    context: async () => (opts.household === false ? null : ctx),
+    context: async (wanted) => {
+      if (opts.household === false) return null
+      if (opts.several && !wanted) return 'choose_household'
+      calls.households.push(`context ${wanted ?? '-'}`)
+      return wanted ? { ...ctx, householdId: wanted } : ctx
+    },
     kept: async (_h, key) => kept.get(key) ?? null,
     keep: async (_h, key, a) => void kept.set(key, a),
-    useRecipeQuota: async () => {
+    useRecipeQuota: async (h) => {
+      calls.households.push(`quota ${h}`)
       calls.quota++
       return opts.used ?? calls.quota
     },
-    refundRecipeQuota: async () => void calls.refunds++,
-    useWebSearch: async () => {
+    refundRecipeQuota: async (h) => {
+      calls.households.push(`refund ${h}`)
+      calls.refunds++
+    },
+    useWebSearch: async (h) => {
+      calls.households.push(`search ${h}`)
       if (searchesLeft <= 0) return false
       searchesLeft--
       calls.searches++
@@ -88,6 +98,19 @@ describe('suggest-recipes: access', () => {
     expect((await call(setup({ household: false }))).body).toEqual({ error: 'not_in_household' })
     expect((await call(setup({ provider: null }))).status).toBe(503)
     expect((await handleSuggestRecipes(new Request('http://x', { method: 'OPTIONS' }), setup().deps)).status).toBe(204)
+  })
+})
+
+describe('suggest-recipes: one person in several households', () => {
+  const H2 = '33333333-3333-4333-8333-333333333333'
+  it('uses the household named in the request for the context and the count', async () => {
+    const s = setup({ several: true })
+    expect((await call(s, { household_id: H2 })).status).toBe(200)
+    expect(s.calls.households).toEqual([`context ${H2}`, `quota ${H2}`])
+  })
+
+  it('asks which household when none is named and the person is in several', async () => {
+    expect(await call(setup({ several: true }))).toEqual({ status: 400, body: { error: 'choose_household' } })
   })
 })
 

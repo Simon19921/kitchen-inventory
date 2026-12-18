@@ -3,7 +3,8 @@
 // open when tapped (Spec section 11, deviation 12).
 export type Language = 'en' | 'fr-CA'
 
-export type AlertItem = { id: string; name: string; daysLeft: number }
+/** household: its name, so a person in several households knows where the food is. */
+export type AlertItem = { id: string; name: string; daysLeft: number; household?: string }
 
 export type Notice = { title: string; body: string; url: string; tag: string }
 
@@ -27,7 +28,9 @@ export function expiryNotice(lang: Language, items: AlertItem[]): Notice | null 
       ? { title: `${i.name} expire bientôt !`, body: `Expire ${when(lang, i.daysLeft)}.`, url, tag: 'expiry' }
       : { title: `${i.name} is expiring soon!`, body: `Expires ${when(lang, i.daysLeft)}.`, url, tag: 'expiry' }
   }
-  const listed = items.slice(0, MAX_IN_BODY).map((i) => `${i.name} (${when(lang, i.daysLeft)})`)
+  // Items from more than one household: each names its household.
+  const several = new Set(items.map((i) => i.household ?? '')).size > 1
+  const listed = items.slice(0, MAX_IN_BODY).map((i) => `${i.name} (${several && i.household ? `${i.household}, ` : ''}${when(lang, i.daysLeft)})`)
   const more = items.length - listed.length
   const tail = more > 0 ? (lang === 'fr-CA' ? ` et ${more} autre${more > 1 ? 's' : ''}` : ` and ${more} more`) : ''
   return lang === 'fr-CA'

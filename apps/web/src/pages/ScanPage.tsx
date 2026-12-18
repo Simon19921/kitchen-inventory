@@ -12,6 +12,7 @@ import { useServices } from '../services/ServicesContext'
 import { PHOTO_SOURCES, ServiceError, type PhotoSource, type ProposedItem } from '../services/types'
 import { useInventory } from '../state/inventory'
 import { aiLanguage } from '../lib/aiLanguage'
+import { useMyHousehold } from '../state/household'
 
 type Shot = { id: string; file: Blob; url: string; location: PhotoSource }
 
@@ -24,6 +25,7 @@ type Step =
 /** Photo → analysis → review (Spec section 5, feature 2). Photos are never stored. */
 export function ScanPage() {
   const { t, i18n } = useTranslation()
+  const householdId = useMyHousehold().household.id
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const { ai } = useServices()
@@ -82,7 +84,7 @@ export function ScanPage() {
         try {
           if (stop) throw stop
           const prepared = await preparePhoto(shot.file, shot.location)
-          const r = await ai.analyzePhotos([prepared], aiLanguage(i18n.resolvedLanguage))
+          const r = await ai.analyzePhotos(householdId, [prepared], aiLanguage(i18n.resolvedLanguage))
           // One photo per request: point each item at its photo in the whole scan.
           read[n] = r.items.map((it) => ({ ...it, photo: n }))
         } catch (e) {

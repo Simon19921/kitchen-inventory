@@ -170,6 +170,17 @@ describe('expiry messages', () => {
     expect(fr.body).toBe('A (aujourd’hui), B (demain), C (dans 2 jours), D (aujourd’hui) et 1 autre.')
   })
 
+  it('names the household of each item when they come from more than one', () => {
+    const items = [
+      { id: 'a', name: 'Milk', daysLeft: 0, household: 'Maison' },
+      { id: 'b', name: 'Bread', daysLeft: 1, household: 'Chalet' },
+    ]
+    expect(expiryNotice('en', items)!.body).toBe('Milk (Maison, today), Bread (Chalet, tomorrow).')
+    expect(expiryNotice('fr-CA', items)!.body).toBe('Milk (Maison, aujourd’hui), Bread (Chalet, demain).')
+    // One household: no need to say which.
+    expect(expiryNotice('en', items.map((i) => ({ ...i, household: 'Maison' })))!.body).toBe('Milk (today), Bread (tomorrow).')
+  })
+
   it('links at most 20 items and nothing when nothing expires', () => {
     const items = Array.from({ length: 25 }, (_, i) => ({ id: `id${i}`, name: `n${i}`, daysLeft: 1 }))
     expect(expiryNotice('en', items)!.url.split(',')).toHaveLength(20)

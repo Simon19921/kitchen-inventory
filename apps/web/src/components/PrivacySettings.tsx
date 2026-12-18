@@ -114,8 +114,8 @@ function DeleteHouseholdCard() {
             onConfirm={async () => {
               setError(null)
               try {
-                await households.deleteAll(typed)
-                await reload() // No household any more: back to the setup screen.
+                await households.deleteAll(household.id, typed)
+                await reload() // Opens another household, or the setup screen when none is left.
               } catch (e) {
                 setError(t(errorKey(e)))
               }

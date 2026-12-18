@@ -50,6 +50,7 @@ import {
 } from './types'
 import { titleKey } from '../lib/recipes'
 import { reportRequestError } from '../lib/errorLog'
+import { openFoodFacts } from '../lib/barcode'
 
 type HouseholdRow = { id: string; name: string; dietary_preference: string | null; language: string }
 type InviteRow = { code: string; expires_at: string }
@@ -836,6 +837,6 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     },
   }
 
-  return { diagnostics, auth, households, profiles, inventory, ai, push, recipes, shopping, stores }
+  return { diagnostics, products: openFoodFacts(), auth, households, profiles, inventory, ai, push, recipes, shopping, stores }
 }
 

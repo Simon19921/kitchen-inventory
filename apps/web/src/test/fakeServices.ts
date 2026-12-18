@@ -1,3 +1,4 @@
+import type { FoundProduct } from '../lib/barcode'
 import type { ErrorLine } from '../lib/errorLog'
 import {
   ServiceError,
@@ -163,6 +164,9 @@ export function createFakeServices(opts: FakeOptions = {}) {
     regulars: [] as RegularItem[],
     aiTranslateCalls: [] as string[][],
     errorLines: [] as ErrorLine[],
+    /** Barcodes the fake product database knows; lookups asked. */
+    products: {} as Record<string, FoundProduct>,
+    productLookups: [] as string[],
     /** This month's counts (used up, thrown out). */
     outcomes: { used: 0, thrown: 0 },
     stores: [
@@ -486,6 +490,13 @@ export function createFakeServices(opts: FakeOptions = {}) {
     diagnostics: {
       async logError(line) {
         state.errorLines.push(line)
+      },
+    },
+    products: {
+      async find(code) {
+        state.productLookups.push(code)
+        if (code === '00000000') throw new Error('offline')
+        return state.products[code] ?? null
       },
     },
     recipes,

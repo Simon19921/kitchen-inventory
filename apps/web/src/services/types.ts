@@ -1,4 +1,5 @@
 import type { ErrorLine } from '../lib/errorLog'
+import type { ProductLookup } from '../lib/barcode'
 // App-facing interfaces for the backend. The UI only talks to these, so Supabase can be
 // swapped (or faked in tests) without touching screens.
 
@@ -466,6 +467,8 @@ export interface DiagnosticsService {
 
 export type Services = {
   diagnostics: DiagnosticsService
+  /** Packaged food by barcode (Open Food Facts), called from the phone. */
+  products: ProductLookup
   auth: AuthService
   households: HouseholdService
   profiles: ProfileService

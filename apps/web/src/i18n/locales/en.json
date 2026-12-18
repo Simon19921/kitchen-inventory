@@ -812,7 +812,9 @@
     "deleteConfirm": "Yes, delete everything",
     "ownerOnly": "Only the household’s owner can delete its data. You can leave the household instead (Household, above).",
     "pricesTitle": "What goes to GroceryPulse",
-    "prices": "Only if you choose a city in Price Check: the city and the numbers of the products on your list that GroceryPulse follows (like “chicken”), never your list, your household or your account. Its prices are kept on this phone for the day."
+    "prices": "Only if you choose a city in Price Check: the city and the numbers of the products on your list that GroceryPulse follows (like “chicken”), never your list, your household or your account. Its prices are kept on this phone for the day.",
+    "barcodeTitle": "What goes to Open Food Facts",
+    "barcode": "Only if you scan a barcode: its number, to get the product’s name and size. The camera picture is never saved or sent."
   },
   "crash": {
     "title": "Something went wrong",
@@ -911,5 +913,15 @@
     "failed_other": "{{count}} names could not be renamed. Rename them by hand, or try again later.",
     "allThere": "The saved names are already in {{language}}.",
     "close": "Close"
+  },
+  "barcode": {
+    "scan": "Scan a barcode",
+    "point": "Point the camera at the barcode",
+    "camera": "Camera view",
+    "looking": "Looking up the product…",
+    "filled": "Filled in from Open Food Facts. Check the name and the amount, then save.",
+    "notFound": "Open Food Facts doesn’t know this product. Type its name below.",
+    "noCamera": "The camera isn’t available. Allow it for this app in the phone’s settings, or type the name.",
+    "failed": "Couldn’t look up the product (no connection?). Type its name below."
   }
 }

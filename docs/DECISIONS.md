@@ -458,3 +458,9 @@ On the four cases where the second look ran, it found much more with right still
 - **The reminder** is a bordered note shown as soon as Receipt is chosen, before any photo: only the list of items; fold or cover the card number, name, membership or loyalty number. The photo is never stored, as for every photo.
 - **Prices from a receipt** (answers the Metro and Super C question): the AI returns the price of one package, or per kg for food sold by weight. They are kept **on the phone only**, as typed prices, for the store the person picks (nothing is kept by default), under the food's name and under the list lines it covers, so Price Check finds them. The Spec rule (no prices in the shared database) holds.
 
+## Barcodes (2026-12-18, owner answer: "Sure" / "Alright")
+
+- **Reading**: the browser's own BarcodeDetector on the live camera (Chrome on Android), EAN-13, EAN-8, UPC-A and UPC-E. No library, no photo: frames stay in memory, the camera stops as soon as a code is read or on Cancel. The button only shows where the browser can read barcodes (not iPhone Safari yet: M10 iPhone plan).
+- **Product data**: Open Food Facts' read API, called from the phone (no key, CORS open, about 100 reads a minute per user; ODbL data). Only the number is sent; the app's server isn't involved. The name follows the household's food language (`product_name_fr` / `_en`), the size becomes the amount ("1,89 L", "400 g ℮", "33 cl" → 330 mL), the categories become the app's kind of food. Unknown products and errors say to type the name. Behind `ProductLookup` in `lib/barcode.ts`, so another database could replace it.
+- `connect-src` allows `https://world.openfoodfacts.org`; the privacy notice has a "What goes to Open Food Facts" part.
+

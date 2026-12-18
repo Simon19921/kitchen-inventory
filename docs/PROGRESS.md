@@ -624,3 +624,15 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] Price Check: that store shows the receipt's prices for the matching list items.
 - [ ] If you're OK with it, send me one receipt photo with only the item lines (no card number, no name) to add to the golden photos, so the AI eval measures receipts too.
 
+## Barcodes — built 2026-12-18 on branch `m10-more` (owner answer of 2026-12-18)
+
+**Built**
+- Add an item → **Scan a barcode**: the camera reads the barcode live (nothing saved); Open Food Facts fills in the name, the amount and the kind of food; you check and save.
+
+**Verified here**
+- App tests (new `Barcode.test.tsx`, with a stand-in camera and reader): the form is filled and saved; the camera stops after a read and on Cancel; unknown product and no connection say to type the name; no button without barcode support; Open Food Facts gets only the number, the name follows the household's language; sizes and kinds of food. A real lookup from here (Nutella, 3017620422003) returned the name, "400 g ℮" and its categories.
+
+**Owner checks**
+- [ ] Inventory → Add an item → Scan a barcode: allow the camera; point at a packaged food (milk, a can, cereal). The name and size fill in. Save.
+- [ ] A product Open Food Facts doesn't know says to type its name.
+

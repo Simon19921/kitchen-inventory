@@ -4,15 +4,15 @@ import { contentSecurityPolicy, headersFile, SEARCH_SUGGESTIONS_POLICY } from '.
 describe('security headers', () => {
   it('allows only the app itself and its Supabase project (HTTPS and live sync)', () => {
     const csp = contentSecurityPolicy('https://abcd.supabase.co')
-    expect(csp).toContain("connect-src 'self' https://abcd.supabase.co wss://abcd.supabase.co https://grocerypulse.ca;")
+    expect(csp).toContain("connect-src 'self' https://abcd.supabase.co wss://abcd.supabase.co https://grocerypulse.ca https://world.openfoodfacts.org;")
     expect(csp).toContain("script-src 'self';")
     expect(csp).not.toContain('unsafe')
     expect(csp).toContain("frame-ancestors 'none'")
   })
 
   it('still writes a safe policy when the build has no Supabase address', () => {
-    expect(contentSecurityPolicy(undefined)).toContain("connect-src 'self' https://grocerypulse.ca;")
-    expect(contentSecurityPolicy('not a url')).toContain("connect-src 'self' https://grocerypulse.ca;")
+    expect(contentSecurityPolicy(undefined)).toContain("connect-src 'self' https://grocerypulse.ca https://world.openfoodfacts.org;")
+    expect(contentSecurityPolicy('not a url')).toContain("connect-src 'self' https://grocerypulse.ca https://world.openfoodfacts.org;")
   })
 
   it('applies to every page and blocks framing and type sniffing', () => {

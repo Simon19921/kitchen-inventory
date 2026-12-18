@@ -2,7 +2,7 @@
 // WCAG 2.1/2.2 A and AA rules plus best practices. Any problem fails (exit 1) and is listed.
 // The AI functions are answered in the browser (this test is about the screens, not the AI).
 // Run: npm run db:start, then build and preview the app (or npm run dev), then
-//   node e2e/a11y.mjs [screenshot-folder]      APP_URL (default http://localhost:5173)
+//   node e2e/a11y.mjs [screenshot-folder]      APP_URL (default http://localhost:5173); SHOTS_ALL=1 keeps every screen
 
 import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
@@ -86,7 +86,8 @@ async function audit(page, lang, screen) {
   for (const v of r.violations)
     for (const n of v.nodes) problems.push({ lang, screen, id: v.id, impact: v.impact, help: v.help, target: n.target.join(' '), html: n.html.slice(0, 160) })
   console.log(`${r.violations.length ? 'FAIL' : 'ok  '} ${lang} ${screen}`)
-  if (shots && r.violations.length) {
+  // SHOTS_ALL=1 keeps a picture of every screen (to look at new screens), else only failures.
+  if (shots && (r.violations.length || process.env.SHOTS_ALL)) {
     await mkdir(shots, { recursive: true })
     await page.screenshot({ path: `${shots}/a11y-${lang}-${screen.replace(/\W+/g, '-')}.png`, fullPage: true })
   }

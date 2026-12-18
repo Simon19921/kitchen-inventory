@@ -99,14 +99,14 @@ export function RecipeCard({
         </ol>
       </details>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-col gap-1">
         {missing.length > 0 &&
           (added ? (
             <p role="status" className="min-h-touch content-center text-sm">
               {t('recipe.added')}
             </p>
           ) : (
-            <Button variant="secondary" busy={adding} disabled={disabled} onClick={() => void addMissing()} className="flex-1">
+            <Button variant="secondary" busy={adding} disabled={disabled} onClick={() => void addMissing()} className="text-center">
               {t('recipe.addMissing', { count: missing.length })}
             </Button>
           ))}

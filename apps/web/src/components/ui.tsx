@@ -104,15 +104,18 @@ export function Segmented<T extends string>({
   options,
   onChange,
   disabled = false,
+  scroll = false,
 }: {
   label: string
   value: T
   options: { value: T; label: string; lang?: string }[]
   onChange: (v: T) => void
   disabled?: boolean
+  /** One row that scrolls sideways (edge to edge) instead of wrapping. */
+  scroll?: boolean
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
+    <div role="radiogroup" aria-label={label} className={scroll ? '-mx-page flex gap-2 overflow-x-auto px-page' : 'flex flex-wrap gap-2'}>
       {options.map((o) => {
         const active = o.value === value
         return (
@@ -124,7 +127,7 @@ export function Segmented<T extends string>({
             lang={o.lang}
             disabled={disabled}
             onClick={() => onChange(o.value)}
-            className={`min-h-touch rounded-pill px-5 font-medium disabled:opacity-50 ${
+            className={`min-h-touch shrink-0 rounded-pill px-5 font-medium disabled:opacity-50 ${
               active ? 'bg-accent text-on-accent' : 'bg-card-raised text-text'
             }`}
           >

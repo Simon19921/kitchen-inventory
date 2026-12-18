@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode, type TouchEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type TouchEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
@@ -6,7 +6,7 @@ import { EmptyState } from '../components/EmptyState'
 import { RecipeCard } from '../components/RecipeCard'
 import { SearchSuggestions } from '../components/SearchSuggestions'
 import { ChooseIngredients } from '../components/ChooseIngredients'
-import { PotIcon } from '../components/icons'
+import { ChevronRightIcon, PotIcon } from '../components/icons'
 import { Button, Card, Segmented, Spinner } from '../components/ui'
 import { useServices } from '../services/ServicesContext'
 import {
@@ -199,42 +199,39 @@ export function RecipesPage() {
     <div className="flex flex-col gap-4" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <PageHeader title={t('pages.recipes')} />
 
-      <Card className="flex flex-col gap-4">
-        <Filter label={t('recipes.mealLabel')}>
-          <Segmented
-            label={t('recipes.mealLabel')}
-            value={meal}
-            onChange={setMeal}
-            options={MEAL_TYPES.map((m) => ({ value: m, label: t(`recipes.meal.${m}`) }))}
-          />
-        </Filter>
-        <Filter label={t('recipes.timeLabel')}>
-          <Segmented
-            label={t('recipes.timeLabel')}
-            value={String(time)}
-            onChange={(v) => changeFilter(() => setTime(v === 'any' ? 'any' : (Number(v) as TimeFilter)))}
-            options={TIME_FILTERS.map((f) => ({ value: String(f), label: t(`recipes.time.${f}`) }))}
-          />
-        </Filter>
-        <Filter label={t('recipes.difficultyLabel')}>
-          <div role="group" aria-label={t('recipes.difficultyLabel')} className="flex flex-wrap gap-2">
-            {DIFFICULTIES.map((d) => {
-              const on = difficulties.includes(d)
-              return (
-                <button
-                  key={d}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => changeFilter(() => setDifficulties((ds) => (on ? ds.filter((x) => x !== d) : [...ds, d])))}
-                  className={`min-h-touch rounded-pill px-5 font-medium ${on ? 'bg-accent text-on-accent' : 'bg-card-raised text-text'}`}
-                >
-                  {t(`recipes.difficulty.${d}`)}
-                </button>
-              )
-            })}
-          </div>
-        </Filter>
-      </Card>
+      {/* Three sideways-scrolling rows: the recipes start on the first screen. Each row is named for screen readers. */}
+      <div className="flex flex-col gap-2">
+        <Segmented
+          scroll
+          label={t('recipes.mealLabel')}
+          value={meal}
+          onChange={setMeal}
+          options={MEAL_TYPES.map((m) => ({ value: m, label: t(`recipes.meal.${m}`) }))}
+        />
+        <Segmented
+          scroll
+          label={t('recipes.timeLabel')}
+          value={String(time)}
+          onChange={(v) => changeFilter(() => setTime(v === 'any' ? 'any' : (Number(v) as TimeFilter)))}
+          options={TIME_FILTERS.map((f) => ({ value: String(f), label: t(`recipes.time.${f}`) }))}
+        />
+        <div role="group" aria-label={t('recipes.difficultyLabel')} className="-mx-page flex gap-2 overflow-x-auto px-page">
+          {DIFFICULTIES.map((d) => {
+            const on = difficulties.includes(d)
+            return (
+              <button
+                key={d}
+                type="button"
+                aria-pressed={on}
+                onClick={() => changeFilter(() => setDifficulties((ds) => (on ? ds.filter((x) => x !== d) : [...ds, d])))}
+                className={`min-h-touch shrink-0 rounded-pill border px-5 font-medium ${on ? 'border-accent bg-accent text-on-accent' : 'border-border text-text'}`}
+              >
+                {t(`recipes.difficulty.${d}`)}
+              </button>
+            )
+          })}
+        </div>
+      </div>
 
       <form onSubmit={submitChat} className="flex flex-col gap-2">
         <label htmlFor="recipe-ask" className="font-medium">
@@ -272,10 +269,16 @@ export function RecipesPage() {
         ))}
       </section>
 
-      <Card className="flex flex-col gap-3">
-        <Button variant="ghost" aria-expanded={choosing} onClick={() => setChoosing((c) => !c)} className="justify-start px-0">
+      <Card className="flex flex-col gap-3 py-1">
+        <button
+          type="button"
+          aria-expanded={choosing}
+          onClick={() => setChoosing((c) => !c)}
+          className="flex min-h-touch w-full items-center justify-between gap-2 font-semibold text-accent"
+        >
           {t('choose.title')}
-        </Button>
+          <ChevronRightIcon width={20} height={20} className={`shrink-0 transition-transform ${choosing ? 'rotate-90' : ''}`} />
+        </button>
         {choosing && (
           <ChooseIngredients
             items={items ?? []}
@@ -362,13 +365,3 @@ export function RecipesPage() {
   )
 }
 
-function Filter({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <span aria-hidden="true" className="text-sm font-medium text-muted">
-        {label}
-      </span>
-      {children}
-    </div>
-  )
-}

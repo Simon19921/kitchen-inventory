@@ -94,7 +94,7 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | M3b | Sign-up by invitation only: a new account needs an invitation code to start or join a household | Merged and deployed with M3 (2026-12-18). Waiting for the owner's phone test |
 | M4 | Estimated expiry dates and a morning notification before food expires (Web Push) | Done 2026-12-18: a test alert reached the owner's Android phone |
 | Owner request | Join with the invitation code alone (no email), add an email later (optional) | Merged and deployed 2026-12-18. Phone test in `docs/BACKLOG.md` (not urgent) |
-| M5 | Recipes: suggestions for the next meal, filters, ready-made prompts, chat, recipes from a site with real sources, Choose ingredients, Don't suggest again, add missing to a basic shared shopping list | Built on branch `m5-recipes`, not merged yet (waiting for the owner's OK) |
+| M5 | Recipes: suggestions for the next meal, filters, ready-made prompts, chat, Choose ingredients, Don't suggest again, add missing to a basic shared shopping list | Built on branch `m5-recipes`, not merged yet (waiting for the owner's OK). AI eval: recipes 100% (target 90%). In-app site search off: no free Google Search for this project (decision pending) |
 | M6–M10 | Groceries, shopping list and favorite recipes, prices, hardening, iPhone | Planned |
 
 ### Expiry dates and morning alerts (from M4)

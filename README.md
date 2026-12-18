@@ -42,10 +42,11 @@ The installed app updates itself: after a new version is published, it switches 
 - **Inventory → Type a change…**: write a sentence in English or French ("We finished the milk", "J'ai mis la soupe au congélateur", "Bought 6 eggs"), tap **Read my change**, check the proposed changes (pick the right item when several match), then **Confirm**.
 - Photos are resized on the phone, sent to the AI and never stored or logged. Each household can use 100 photos and 60 typed changes a day; when the AI is busy or the limit is reached, the app says so and offers **Add an item by hand**. Needs a connection.
 
-### Recipes and the shopping list (from M5, on branch `m5-recipes` until merged)
+### Recipes and the shopping list (from M5)
 
 - **Recipes** opens on a few ideas for the next meal by the phone's clock (breakfast until 10:30, lunch until 14:00, supper until 20:00, then a snack), made from what you have, closest to expiry first. Pick another **meal**, or narrow by **time** (under 20 or 45 min) and **difficulty**.
 - The ideas are kept for the day and shared with your household: reopening the tab costs no AI request. **New ideas** (or pulling down at the top) makes new ones; they are also redone when the inventory changes a lot.
+- **Seasons and holidays** (M10, on branch `m10-seasonal` until merged): a row of buttons under Quick ideas. The current season comes first (Winter dishes in December), then the holidays happening now (outlined in the accent color), then the next ones by date: Christmas & Réveillon, New Year's, sugar shack season, Easter, Thanksgiving, barbecue. Each gives four ideas for the chosen meal, still made from what you have, kept for the day like the other ideas. The usual ideas also follow the time of year.
 - **Quick ideas** buttons: use what expires soon, a quick meal, something from the freezer, the leftovers. Or **ask** in a sentence, in English or French ("I want a recipe with the leftover chicken").
 - **A recipe from a site:** name one of your recipe sites ("a lunch recipe from Ricardo"): the app opens that search in the browser (**Search Ricardo in the browser**). Searching inside the app, with a real recipe card and its link, is built but off: Google offers no free search to this project (see `docs/DECISIONS.md`, owner decision pending).
 - **Choose ingredients:** tick a few items, then **Search the web** (a Google search in the browser, free) or **Suggest with the AI**, optionally from one site.
@@ -54,12 +55,12 @@ The installed app updates itself: after a new version is published, it switches 
 - **More → Recipe sites:** Ricardo, Trois fois par jour, Coup de Pouce and Allrecipes to start; add a site (name and address) or remove one. Shared by the household.
 - Each household can make 40 recipe requests a day.
 
-### Groceries and "I made it" (from M6, on branch `m6-grocery` until merged)
+### Groceries and "I made it" (from M6)
 
 - **After shopping:** List → **Back from the store? Scan your groceries** (or Scan → **Groceries**). Spread what you bought on the counter, labels up, and take a photo. The app proposes where each item goes; food you already have is **topped up** ("Adds to Milk 2% (1 L): 3 L after saving"), and food that keeps frozen asks **Fridge or freezer?**. Nothing is saved before **Confirm**. Groceries photos count in the same 100 photos a day.
 - **I made it** on a recipe card: the app shows what is left of each ingredient it took from your inventory (an estimate from the recipe, editable; **All used** or 0 takes the item out; untick what you didn't use), then **Update the inventory**. Afterwards it asks **Did you like it?** (add to favorites, or don't suggest again; favorites from M7).
 
-### Favorites, recipes from a link, the list by aisle (from M7, on branch `m7-favorites` until merged)
+### Favorites, recipes from a link, the list by aisle (from M7)
 
 - **Star** a recipe to make it a favorite, or **Save recipe** to keep it. Up to 3 favorites show at the top of **Recipes** (the ones you have everything for first); **All saved** opens the household's saved recipes, each checked against what you have now.
 - Once there is a favorite, the day's ideas come in three parts: from what you have, **You might like these** and **Something new to explore**.
@@ -67,7 +68,7 @@ The installed app updates itself: after a new version is published, it switches 
 - **A recipe from a web page:** on Android, open the recipe in Chrome → **Share → Kitchen Inventory**. On iPhone or a computer: Recipes → **Add a recipe from a link**, paste the link. The app turns the page into a card (what you have, what is missing, the link to the page), ready to save or star. Works with Ricardo and Trois fois par jour; **Allrecipes doesn't allow it** (the app offers to open the page instead). Counts as a recipe request.
 - **List** is grouped by store aisle (fruits and vegetables, dairy and eggs, meat and fish, bakery, pantry, frozen, drinks, other), what is left to buy first.
 
-### Price Check (from M8, on branch `m8-prices` until merged)
+### Price Check (from M8)
 
 - **Home → Price Check**, or **List → Compare prices**: every item still to buy, with its price at each store. Tap a store to type the price you see in the flyer or at the store (and the size, like "4 L", to get the price per litre or per kg; tick **On sale** if it is).
 - The top shows the **cheapest single store** (once a store has a price for every item), the total if you buy **each item where it's cheapest**, and what splitting the list saves.
@@ -75,7 +76,7 @@ The installed app updates itself: after a new version is published, it switches 
 - Why typed by hand: Metro, Super C, Maxi and IGA don't allow apps to read their prices (details in [`docs/PRICES.md`](docs/PRICES.md)). Each store's website opens from the screen.
 - **More → Stores**: the household's stores (Metro, Super C, Maxi, IGA to start), with their address; add, edit or remove.
 
-### Privacy and your data (from M9, on branch `m9-hardening` until merged)
+### Privacy and your data (from M9)
 
 - **More → Privacy and your data** says what the app keeps (on its server in Canada), what goes to Google's AI (food photos, typed changes, food names; photos are never saved) and what stays on the phone (typed prices).
 - **Export data** saves a file (JSON) with everything of the household: inventory, list, saved and hidden recipes, recipe sites, stores, and the prices on that phone. Keep it as a backup.
@@ -127,7 +128,7 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | M7 | Favorites and saved recipes, "Did you like it?", three suggestion sections, substitutes, recipes from a shared link, shopping list by aisle | Live since 2026-12-18; owner phone check pending. AI eval: recipes 26/26 (100%) with links and sections. Allrecipes pages can't be read (decision pending) |
 | M8 | Price Check: prices typed by hand (no store allows reading its prices), best price per item, cheapest store, saving from splitting; More → Stores | Live since 2026-12-18; owner phone check pending |
 | M9 | Hardening: privacy notice, Export data, delete household data, crash screen, cost check (GitHub Actions minutes), all browser tests | Live since 2026-12-18. Done only after the owner's phone check of the MVP criteria and a French read-through |
-| M10 | iPhone and later options | Planned |
+| M10 | iPhone and later options. Started: seasonal and holiday recipes | Seasonal recipes built on branch `m10-seasonal`, not merged yet. Other M10 items: owner's choice |
 
 ### Expiry dates and morning alerts (from M4)
 

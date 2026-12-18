@@ -344,3 +344,10 @@ For each recipe site (Ricardo, Trois fois par jour, Coup de Pouce, Allrecipes) a
 - **Crash screen without crash reporting:** a crash is shown and logged on the phone only. A reporting service would send data elsewhere; not worth it for one household.
 - **CI saves Actions minutes** (private repo, 2,000 a month): docs-only pushes skip CI, and a newer push cancels an older run on the same branch. Making the repo public would remove the limit (no secrets are in it); owner's call.
 - **Libraries in their own files** (`apps/web/vite.config.ts`, Rolldown `codeSplitting` groups): React and the router, Supabase, and the other libraries each get a file that keeps its name until that library is updated. An app update then downloads the app's own code (about 87 kB compressed) instead of everything (about 245 kB). Screens are not loaded on demand: the installed app keeps every file for offline use anyway.
+
+## M10 seasonal and holiday recipes (2026-12-18, owner request 2026-12-17)
+- **A row of buttons, not a fourth filter row:** the Recipes tab already has three filter rows; a season or holiday works like a quick idea (four recipes for the chosen meal, kept for the day), so it gets its own row below the quick ideas.
+- **The phone picks the season and the order** (meteorological seasons: December to February is winter), and the server only words the request. Holiday windows: Christmas from Nov 25, New Year's Dec 26 to Jan 1, sugar shack season March and April, Easter from three weeks before, Thanksgiving from two weeks before, barbecue mid-May to Labour Day. Every holiday stays available all year.
+- **The usual suggestions follow the time of year too** (prompt r3, one rule): the request already carries today's date.
+- Valentine's Day, Halloween and Saint-Jean-Baptiste are easy to add (one key, two labels, one line of prompt) if the owner wants them.
+

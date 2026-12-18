@@ -28,6 +28,12 @@ describe('recipe eval scoring', () => {
     expect(bad.join(' ')).toMatch(/is supper.*takes 30 min.*is easy.*doesn't use/)
   })
 
+  it('an occasion needs at least one recipe that fits it', () => {
+    const two = { recipes: [recipe(), recipe({ title: 'Maple pancakes' })] }
+    expect(scoreRecipes(ask({ anyTitleMatches: 'maple' }), two, undefined)).toEqual([])
+    expect(scoreRecipes(ask({ anyTitleMatches: 'grill' }), two, undefined)).toEqual(['no recipe fits the occasion'])
+  })
+
   it('fails errors, fallbacks, too few recipes and the wrong language', () => {
     expect(scoreRecipes(ask({}), { error: 'ai_busy' }, undefined)).toEqual(['error ai_busy'])
     expect(scoreRecipes(ask({}), { recipes: [], fallback: { reason: 'search_empty', url: '' } }, undefined)).toEqual(['fallback search_empty'])

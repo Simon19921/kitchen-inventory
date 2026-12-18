@@ -26,6 +26,7 @@ import {
   type RecipeSite,
 } from '../services/types'
 import { filterRecipes, mealForTime, TIME_FILTERS, titleKey, type TimeFilter } from '../lib/recipes'
+import { occasionsFor } from '../lib/occasions'
 import { aiLanguage } from '../lib/aiLanguage'
 import { useInventory } from '../state/inventory'
 import { useMyHousehold } from '../state/household'
@@ -56,6 +57,8 @@ export function RecipesPage() {
   const [text, setText] = useState('')
   const [choosing, setChoosing] = useState(false)
   const [sites, setSites] = useState<RecipeSite[]>([])
+  // The season and holidays, in date order from today (M10).
+  const occasions = useMemo(() => occasionsFor(new Date()), [])
 
   const [shown, setShown] = useState<Shown | null>(null)
   const [loading, setLoading] = useState(false)
@@ -179,6 +182,8 @@ export function RecipesPage() {
     ? t(`recipes.forMeal.${meal}`)
     : shown.request.mode === 'prompt' && shown.request.promptKey
       ? t(`recipes.prompt.${shown.request.promptKey}`)
+      : shown.request.mode === 'occasion' && shown.request.occasion
+        ? t(`recipes.occasion.${shown.request.occasion}`)
       : shown.request.mode === 'chat'
         ? t('recipes.forChat', { text: shown.request.text })
         : shown.request.mode === 'ingredients'
@@ -275,6 +280,20 @@ export function RecipesPage() {
             className="min-h-touch shrink-0 rounded-pill border border-border bg-card px-4 font-medium disabled:opacity-50"
           >
             {t(`recipes.prompt.${key}`)}
+          </button>
+        ))}
+      </section>
+
+      <section aria-label={t('recipes.occasionsLabel')} className="-mx-page flex gap-2 overflow-x-auto px-page">
+        {occasions.map(({ key, now }) => (
+          <button
+            key={key}
+            type="button"
+            disabled={loading}
+            onClick={() => void ask({ mode: 'occasion', mealType: meal, occasion: key })}
+            className={`min-h-touch shrink-0 rounded-pill border bg-card px-4 font-medium disabled:opacity-50 ${now ? 'border-accent text-accent' : 'border-border'}`}
+          >
+            {t(`recipes.occasion.${key}`)}
           </button>
         ))}
       </section>

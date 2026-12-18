@@ -549,6 +549,7 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
         mode: r.mode,
         meal_type: r.mealType,
         prompt_key: r.promptKey,
+        occasion: r.occasion,
         text: r.text,
         item_ids: r.itemIds,
         site: r.site,

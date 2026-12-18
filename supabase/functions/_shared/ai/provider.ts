@@ -3,7 +3,7 @@
 import type { Category, ChangeOut, DetectedItemOut, Language, Location, PhotoSource } from './schemas.ts'
 import type { GroundingMetadata } from './recipes/grounding.ts'
 import type { RecipeAsk, RecipeInventoryItem } from './recipes/prompts.ts'
-import type { PromptKey, RecipeOut } from './recipes/schemas.ts'
+import type { Occasion, PromptKey, RecipeOut } from './recipes/schemas.ts'
 import type { RecipeSite } from './recipes/sites.ts'
 
 /** What the AI is told about the current inventory, to propose updates instead of duplicates. */
@@ -35,6 +35,8 @@ export type RecipeInput = {
   /** A typed request (chat). */
   text?: string
   promptKey?: PromptKey
+  /** A season or holiday (M10). */
+  occasion?: Occasion
   /** Chosen ingredients that every recipe must use. */
   mustUse?: RecipeInventoryItem[]
 }

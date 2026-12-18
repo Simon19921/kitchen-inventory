@@ -1,9 +1,9 @@
 // Recipe prompts, versioned like the photo and typed-change prompts. Bump RECIPE_PROMPT_VERSION
 // with any wording change and re-run the recipe eval (ai/README.md).
 import type { Language } from '../schemas.ts'
-import type { Difficulty, MealType, PromptKey } from './schemas.ts'
+import type { Difficulty, MealType, Occasion, PromptKey } from './schemas.ts'
 
-export const RECIPE_PROMPT_VERSION = 'r2'
+export const RECIPE_PROMPT_VERSION = 'r3'
 
 const LANGUAGE_NAME: Record<Language, string> = { en: 'English', 'fr-CA': 'Canadian French (Québec)' }
 
@@ -83,6 +83,7 @@ Rules:
 - Give exactly ${a.count} different recipes${a.mealFixed ? ` for ${MEAL_NAME[a.mealType]}` : `. If the user does not say which meal, make them for ${MEAL_NAME[a.mealType]}`}.
 ${limits.join('\n')}
 - Realistic home cooking: common techniques, ingredients found in a Québec grocery store, honest times.
+- Suit the time of year in Québec (today's date is in the request): dishes for the season, with what is in season locally when it fits.
 - For each ingredient taken from the inventory, give its item_id. An ingredient the household does not have has no item_id: it is missing and will go on the shopping list, so keep missing ingredients few (at most 4 per recipe), and none at all when the user asks to use only what they have.
 - Water, salt, pepper and cooking oil: mark them staple and give no item_id.
 - For a missing ingredient, give one common substitute when there is a good one, preferably an inventory item (then give its substitute_item_id). Leave it out otherwise.
@@ -128,11 +129,26 @@ const READY_DETAIL: Record<PromptKey, string> = {
   leftovers: 'Each recipe must use leftovers or already-cooked food from the inventory (category leftovers, or cooked dishes) as a main ingredient. If there are none, use what expires soonest.',
 }
 
+/** What each season and holiday asks (M10). Typical dishes are examples, not a list to copy. */
+export const OCCASION_DETAIL: Record<Occasion, string> = {
+  winter: 'Winter dishes for Québec: warm comfort food (soups, stews, braises, baked dishes) with what keeps or is in season in winter (root vegetables, cabbage, squash, apples, citrus).',
+  spring: 'Spring dishes for Québec: lighter dishes with spring produce (asparagus, fiddleheads, rhubarb, radishes, new herbs, maple syrup).',
+  summer: 'Summer dishes for Québec: fresh, light or grilled dishes with summer produce (berries, corn, tomatoes, zucchini, cucumbers, fresh herbs); little time at the stove.',
+  fall: 'Fall dishes for Québec: hearty harvest dishes (apples, squash, pumpkin, cauliflower, Brussels sprouts, cranberries, root vegetables).',
+  christmas: 'Christmas and the Réveillon in Québec: festive dishes to share, traditional or modern (for example tourtière, ragoût de boulettes, roast turkey or ham, cretons, bûche de Noël, sugar pie).',
+  newyear: "New Year's (Jour de l'An) in Québec: festive dishes to share with family, a brunch, finger food, or traditional dishes like tourtière and ragoût.",
+  sugar: 'Sugar shack season (temps des sucres) in Québec: dishes with maple syrup (for example pancakes, eggs or ham in maple syrup, baked beans, pouding chômeur, maple pie).',
+  easter: 'Easter: a festive meal or brunch (for example glazed ham, lamb, eggs, spring vegetables, a chocolate or lemon dessert).',
+  thanksgiving: 'Thanksgiving (Action de grâce, October in Canada): a harvest meal (for example roast turkey or chicken, squash, apples, cranberries, root vegetables, apple or pumpkin pie).',
+  bbq: 'A summer barbecue: dishes cooked on the barbecue (grilled meat, fish, vegetables, skewers, burgers, corn) and cold sides or salads to go with them.',
+}
+
 export function recipeUserText(opts: {
   inventory: RecipeInventoryItem[]
   today: string
   ask?: string
   promptKey?: PromptKey
+  occasion?: Occasion
   language: Language
   mustUse?: RecipeInventoryItem[]
   hiddenTitles?: string[]
@@ -146,8 +162,9 @@ export function recipeUserText(opts: {
   }
   if (opts.mustUse?.length) parts.push(`Each recipe must use all of these items: ${opts.mustUse.map((i) => `${i.name} (id=${i.id})`).join(', ')}.`)
   if (opts.promptKey) parts.push(`The user tapped "${READY_PROMPTS[opts.promptKey][opts.language]}". ${READY_DETAIL[opts.promptKey]}`)
+  if (opts.occasion) parts.push(`The user asked for recipes for this season or occasion. ${OCCASION_DETAIL[opts.occasion]} Every recipe must clearly belong to it: a typical dish, or its key ingredient (for example maple syrup for the sugar shack season), even if that ingredient is missing and must be bought. Use the inventory for the rest.`)
   if (opts.ask) parts.push(`The user wrote:\n"""${opts.ask}"""`)
-  if (!opts.ask && !opts.promptKey && !opts.mustUse?.length) parts.push('Suggest recipes for this meal from what the household has.')
+  if (!opts.ask && !opts.promptKey && !opts.occasion && !opts.mustUse?.length) parts.push('Suggest recipes for this meal from what the household has.')
   return parts.join('\n\n')
 }
 

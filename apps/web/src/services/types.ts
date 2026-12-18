@@ -269,6 +269,9 @@ export type Difficulty = (typeof DIFFICULTIES)[number]
 /** The ready-made prompt buttons. */
 export const PROMPT_KEYS = ['expiring', 'quick', 'freezer', 'leftovers'] as const
 export type PromptKey = (typeof PROMPT_KEYS)[number]
+/** Seasons and Québec holidays (M10); the order shown comes from lib/occasions.ts. */
+export const OCCASIONS = ['winter', 'spring', 'summer', 'fall', 'christmas', 'newyear', 'sugar', 'easter', 'thanksgiving', 'bbq'] as const
+export type Occasion = (typeof OCCASIONS)[number]
 
 export type RecipeIngredient = {
   name: string
@@ -298,10 +301,12 @@ export type Recipe = {
 }
 
 export type RecipeRequest = {
-  /** suggest: default suggestions; prompt: a ready-made prompt; chat: typed; ingredients: chosen items. */
-  mode: 'suggest' | 'prompt' | 'chat' | 'ingredients'
+  /** suggest: default suggestions; prompt: a ready-made prompt; chat: typed; ingredients: chosen
+   *  items; occasion: a season or holiday. */
+  mode: 'suggest' | 'prompt' | 'chat' | 'ingredients' | 'occasion'
   mealType: MealType
   promptKey?: PromptKey
+  occasion?: Occasion
   text?: string
   itemIds?: string[]
   /** With chosen items: a site to search. */

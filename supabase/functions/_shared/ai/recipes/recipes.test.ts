@@ -3,8 +3,8 @@ import { GeminiProvider } from '../gemini.ts'
 import type { RecipeInput } from '../provider.ts'
 import { pickSource, sameSite, searchSuggestions } from './grounding.ts'
 import { inventoryChanged, keep, normalizeRecipes, type RecipeFilters } from './normalize.ts'
-import { inventoryLines, READY_PROMPTS, recipeSystemPrompt, recipeUserText, searchSystemPrompt, type RecipeInventoryItem } from './prompts.ts'
-import { recipesOut, suggestRecipesRequest, type RecipeOut } from './schemas.ts'
+import { inventoryLines, OCCASION_DETAIL, READY_PROMPTS, recipeSystemPrompt, recipeUserText, searchSystemPrompt, type RecipeInventoryItem } from './prompts.ts'
+import { OCCASIONS, recipesOut, suggestRecipesRequest, type RecipeOut } from './schemas.ts'
 import { findSite, searchLink, searchWords, titleKey } from './sites.ts'
 
 const SITES = [
@@ -117,6 +117,16 @@ describe('recipe prompts', () => {
     expect(p).toContain('exactly 1 different recipes')
     expect(p).not.toContain('Never claim')
     expect(p).toContain('{"recipes":[')
+  })
+
+  it('spells out each season and holiday, and every recipe follows the time of year', () => {
+    for (const o of OCCASIONS) {
+      const text = recipeUserText({ inventory: inv, today: '2026-12-18', occasion: o, language: 'en' })
+      expect(text).toContain(OCCASION_DETAIL[o])
+      expect(text).not.toContain('Suggest recipes for this meal')
+    }
+    const p = recipeSystemPrompt({ language: 'en', count: 4, mealType: 'supper', mealFixed: true, dietaryPreference: null, hiddenTitles: [] })
+    expect(p).toContain('Suit the time of year in Québec')
   })
 
   it('spells out each ready-made prompt in both languages', () => {

@@ -30,7 +30,7 @@ No grocery photos for now (owner, 2026-12-18). M6 is built and tested with the e
 - Quota: one receipt is one AI request.
 - Testing: add 3–4 real receipts (Métro, Super C, Maxi, IGA) to the golden set.
 
-## Seasonal and special-occasion recipes (requested 2026-12-17, later phase)
+## Seasonal and special-occasion recipes (requested 2026-12-17; built in M10 on branch `m10-seasonal`, see PROGRESS)
 
 **Request:** recipe suggestions that follow the time of year and special occasions (Christmas, etc.), as an extra filter or a section on the Recipes tab.
 

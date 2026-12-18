@@ -506,6 +506,19 @@
       "freezer": "Quelque chose du congélateur",
       "leftovers": "Un repas avec les restes"
     },
+    "occasionsLabel": "Saisons et fêtes",
+    "occasion": {
+      "winter": "Plats d’hiver",
+      "spring": "Plats de printemps",
+      "summer": "Plats d’été",
+      "fall": "Plats d’automne",
+      "christmas": "Noël et réveillon",
+      "newyear": "Jour de l’An",
+      "sugar": "Temps des sucres",
+      "easter": "Pâques",
+      "thanksgiving": "Action de grâce",
+      "bbq": "Barbecue"
+    },
     "forChat": "Pour « {{text}} »",
     "forIngredients": "Avec les ingrédients choisis",
     "refresh": "Nouvelles idées",

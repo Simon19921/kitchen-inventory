@@ -497,6 +497,19 @@
       "freezer": "Something from the freezer",
       "leftovers": "A meal with the leftovers"
     },
+    "occasionsLabel": "Seasons and holidays",
+    "occasion": {
+      "winter": "Winter dishes",
+      "spring": "Spring dishes",
+      "summer": "Summer dishes",
+      "fall": "Fall dishes",
+      "christmas": "Christmas & Réveillon",
+      "newyear": "New Year’s",
+      "sugar": "Sugar shack season",
+      "easter": "Easter",
+      "thanksgiving": "Thanksgiving",
+      "bbq": "Barbecue"
+    },
     "forChat": "For “{{text}}”",
     "forIngredients": "With the ingredients you chose",
     "refresh": "New ideas",

@@ -94,11 +94,14 @@ export class FakeProvider implements AIProvider {
       const section = sectionOf(n)
       const base = main?.name ?? (fr ? 'Légumes' : 'Vegetables')
       const used = input.mustUse?.length ? input.mustUse : main ? [main] : []
+      // An occasion (M10) shows in the title, so tests can tell the answers apart.
+      const occasion = input.occasion ? `${input.occasion[0].toUpperCase()}${input.occasion.slice(1)}: ` : ''
       recipes.push({
         title:
-          section === 'like' ? `${fr ? 'Comme' : 'Like'} ${favorite} — ${base} ${n + 1}`
+          occasion +
+          (section === 'like' ? `${fr ? 'Comme' : 'Like'} ${favorite} — ${base} ${n + 1}`
           : section === 'new' ? `${fr ? 'Nouveau' : 'New'}: ${fr ? 'cari' : 'curry'} — ${base} ${n + 1}`
-          : `${fr ? ['Poêlée', 'Soupe', 'Salade', 'Gratin'][n % 4] : ['Skillet', 'Soup', 'Salad', 'Bake'][n % 4]} — ${base}${n >= pool.length ? ` ${n + 1}` : ''}`,
+          : `${fr ? ['Poêlée', 'Soupe', 'Salade', 'Gratin'][n % 4] : ['Skillet', 'Soup', 'Salad', 'Bake'][n % 4]} — ${base}${n >= pool.length ? ` ${n + 1}` : ''}`),
         ...(section ? { section } : {}),
         meal_type: input.ask.mealType,
         total_minutes: minutes,

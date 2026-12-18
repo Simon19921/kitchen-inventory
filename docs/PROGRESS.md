@@ -305,3 +305,26 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] Recipes → a card → **I made it**: check the amounts left, fix one, tap **All used** on another, **Update the inventory**; check the inventory, then try **Don't suggest again**.
 - [ ] The M6 "Done when" with a real groceries photo stays in `docs/BACKLOG.md` until photos exist.
 
+## M7. Shopping list, substitutions, saved and favorite recipes, recipes from a link — built 2026-12-18 on branch `m7-favorites`, stacked on `m6-grocery` (not merged)
+
+**Built**
+- **Save and star recipes.** Every recipe card has a **star** (favorite) and **Save recipe**. Saved recipes are shared by the household (at most 200). **Recipes** shows up to 3 favorites at the top (the ones you have everything for first, "You have everything" or "2 to buy") and **All saved (N)**, which opens the saved list: favorites, then the others, each one opening into its card checked against the inventory as it is now, with **Remove from saved**.
+- **Did you like it?** After **I made it** and the inventory update, the card asks **Did you like it?**: **Yes, add to favorites** (or "It's in your favorites."), **Don't suggest again**, or **Skip**.
+- **Three sections** once the household has a favorite: the day's suggestions come in one AI request as **From what you have** (3), **You might like these** (2, close to the favorites, in the style of their sites) and **Something new to explore** (2). A favorite is never suggested again (it is pinned already) and hidden recipes stay out.
+- **Substitutes:** a missing ingredient can show **Instead: shallot**, and **(you have it)** when the substitute is in the inventory (checked against real items, and again for saved recipes).
+- **A recipe from a link.** On Android, **Share → Kitchen Inventory** from the browser opens the app on the page's recipe; on iPhone and computers, **Add a recipe from a link** (Recipes tab and saved list) reads a pasted link. Google reads the page (the app's server never downloads it) and the card shows what you have and what is missing, with **Open the recipe on ricardocuisine.com**, ready to save or star. If the page can't be read, is for subscribers only or has no recipe, the app says so and offers to open it in the browser. Each link counts as one of the household's 40 recipe requests a day.
+- **Shopping list by aisle:** fruits and vegetables, dairy and eggs, meat and fish, bakery, pantry, frozen, drinks, other, in a store's order; what is left to buy comes first in each aisle. A line ticked on one phone while the other removed it now disappears instead of coming back.
+- Database: one new table, `saved_recipes` (members read and change their household's; only the star can be changed after saving; https links only; 200 at most). New Edge Function `read-recipe-link`. Recipe prompt r2.
+
+**Verified here**
+- 211 app tests (new: star and Save, favorites pinned and sorted, the saved list, a recipe from Google Search can't be kept, Did you like it, the link screen shared and pasted, a page that can't be read, retry, sections and their French titles, substitutes, the shopping list by aisle, an item removed on the other phone), 122 function and eval-scoring tests (the link function: sign-in, bad links, the page's recipe matched to the inventory, a page Google didn't read gives no card, limits and refunds; the Gemini URL context call; sections, favorites never repeated, substitutes), 115 database tests (saved recipes for members only, https only, 200 limit; both members editing the list at once lose nothing). Lint and types clean.
+- Browser tests: `e2e/ai.mjs` with the stand-in AI passes; accessibility: **no problems on any screen in English and French**, with the new screens (favorite pinned, saved list, a saved recipe open, a shared link, a page that can't be read, not a link, Did you like it). New screens checked at phone size in French.
+- **AI eval with the real model** (Gemini 3.1 Flash-Lite): run 50258251304, recipe prompt r2, **26/26 (100%)**, including both section cases (English, French with a hidden recipe) and the link cases. Link runs 50256490055 and 50257333715: a Ricardo page (in English, card asked in French) and a Trois fois par jour page (in French, card asked in English) were read correctly in 5 to 10 s; a page with no recipe gave no card; **Allrecipes refuses Google's page reader** (twice), so its links show "couldn't read the page" with a button to open it (owner question below).
+
+**Owner checks (after merging; Android phone, installed app)**
+- [ ] Recipes → star a suggestion, **Save recipe** on another: both appear under **Your favorites** / **All saved**; the other phone sees them.
+- [ ] With a favorite, pull down for **New ideas**: the tab shows **You might like these** and **Something new to explore**.
+- [ ] In Chrome, open a Ricardo or Trois fois par jour recipe → **Share → Kitchen Inventory**: the app opens on the recipe card with its site and link; star it.
+- [ ] **I made it** on a recipe → **Update the inventory** → **Did you like it?** → **Yes, add to favorites**.
+- [ ] List: add items from two phones at the same time, tick and remove on both; nothing is lost and the aisles make sense.
+

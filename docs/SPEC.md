@@ -55,7 +55,7 @@ Prices are **not** stored here. They live in the on-device cache. Quantities are
 
 ### Phase 1: MVP
 
-1. **Household account and sharing.** Two users join one household and see the same inventory in real time.
+1. **Household account and sharing.** Two users join one household and see the same inventory in real time. *Owner addition 2026-12-18:* one person can be in up to 5 households (for example a home and a cottage), each kept separate, and switches between them; someone already in a household can start another without a code.
 2. **Photo to inventory.** The user photographs the fridge, freezer, or pantry. The AI lists the items it sees. The user confirms, edits, or removes each one before saving. A detected item that matches one already in the inventory is proposed as an update, not as a duplicate.
 3. **Text update.** The user types an inventory change, such as “add two liters of milk”, “we finished the chicken”, or “move the peas to the freezer”, in English or French. The AI turns it into proposed adds, updates, removals, and moves, and the user confirms them before saving.
 4. **Clarifying questions.** If an item is ambiguous (e.g. unlabeled container), the AI asks the user instead of guessing.

@@ -114,7 +114,8 @@ export function ScanPage() {
     }
     // Photos that were read are kept even if others failed: their requests are already counted.
     const unread = failures.length > 0 ? { count: failures.length, reason: stop ?? failures[0] } : undefined
-    const items = mergeDetected(results).map((it, i) => ({ ...it, key: `d${i}`, include: true, answered: false }))
+    const receiptPhotos = new Set(shots.flatMap((s, n) => (s.location === 'receipt' ? [n] : [])))
+    const items = mergeDetected(results, receiptPhotos).map((it, i) => ({ ...it, key: `d${i}`, include: true, answered: false }))
     setStep({ kind: 'review', items, unread })
   }
 

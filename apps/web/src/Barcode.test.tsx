@@ -68,6 +68,31 @@ describe('barcode', () => {
     expect(stopped).toHaveBeenCalledTimes(3)
   })
 
+  it('a lookup slower than a screen update still fills in the form', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.products['3017620422003'] = { name: 'Nutella', quantity: 400, unit: 'g', category: 'condiments' }
+    fake.state.productDelayMs = 80
+    reads = [['3017620422003']]
+    renderApp(fake.services, '/inventory/new')
+    fireEvent.click(await screen.findByRole('button', { name: 'Scan a barcode' }))
+    expect(await screen.findByRole('button', { name: /Looking up the product/ })).toBeInTheDocument()
+    expect(await screen.findByText(/Filled in from Open Food Facts/, {}, { timeout: 3000 })).toBeInTheDocument()
+    expect(screen.getByLabelText('Name')).toHaveValue('Nutella')
+  })
+
+  it('leaving while the camera permission is asked turns the camera off when it starts', async () => {
+    let allow: (s: unknown) => void = () => {}
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: vi.fn(() => new Promise((done) => (allow = done))) },
+    })
+    const view = renderApp(createFakeServices({ signedIn: true, household: true }).services, '/inventory/new')
+    fireEvent.click(await screen.findByRole('button', { name: 'Scan a barcode' }))
+    view.unmount()
+    await act(async () => allow({ getTracks: () => [{ stop: stopped }] }))
+    expect(stopped).toHaveBeenCalledTimes(1)
+  })
+
   it('no button where the browser can’t read barcodes (iPhone Safari today)', async () => {
     delete (window as { BarcodeDetector?: unknown }).BarcodeDetector
     renderApp(createFakeServices({ signedIn: true, household: true }).services, '/inventory/new')

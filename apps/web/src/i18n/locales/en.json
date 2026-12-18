@@ -406,7 +406,7 @@
       "labels": "Turn labels toward the camera and pull drawers out.",
       "light": "Good light, and hold still so the photo is sharp.",
       "place": "Pick the place before each photo: you can mix fridge, freezer and pantry, up to {{max}} photos per scan.",
-      "receipt": "Receipt: lay it flat in good light. A long receipt takes one photo per part, top to bottom. Each food goes to its place, what you already have is topped up, and the prices can go to Price Check."
+      "receipt": "Receipt: lay it flat in good light. A long receipt takes one photo per part, top to bottom; a line that shows in two photos counts once. Each food goes to its place, what you already have is topped up, and the prices can go to Price Check."
     },
     "analyze_one": "Analyze {{count}} photo",
     "analyze_other": "Analyze {{count}} photos",

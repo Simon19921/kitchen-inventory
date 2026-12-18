@@ -23,12 +23,21 @@ export function BarcodeScan({ onFound }: { onFound: (product: FoundProduct) => v
   const [step, setStep] = useState<Step>('idle')
   const video = useRef<HTMLVideoElement>(null)
   const stream = useRef<MediaStream | null>(null)
+  // The lookup outlives the camera step (it sets the next step itself), so it checks that the
+  // component is still on screen rather than that the step is unchanged.
+  const mounted = useRef(true)
 
   const stopCamera = () => {
     stream.current?.getTracks().forEach((track) => track.stop())
     stream.current = null
   }
-  useEffect(() => stopCamera, [])
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      stopCamera()
+    }
+  }, [])
 
   useEffect(() => {
     if (step !== 'camera') return
@@ -50,13 +59,13 @@ export function BarcodeScan({ onFound }: { onFound: (product: FoundProduct) => v
       setStep('looking')
       try {
         const product = await products.find(code, language)
-        if (!live) return
+        if (!mounted.current) return
         if (product) {
           onFound(product)
           setStep('idle')
         } else setStep('notFound')
       } catch {
-        if (live) setStep('failed')
+        if (mounted.current) setStep('failed')
       }
     }
     void look()
@@ -68,7 +77,13 @@ export function BarcodeScan({ onFound }: { onFound: (product: FoundProduct) => v
 
   async function start() {
     try {
-      stream.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
+      const camera = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
+      // Left the screen while the permission prompt was open: turn the camera straight off.
+      if (!mounted.current) {
+        camera.getTracks().forEach((track) => track.stop())
+        return
+      }
+      stream.current = camera
       setStep('camera')
       // The video element appears with this step; attach the camera once it is there.
       requestAnimationFrame(() => {
@@ -78,7 +93,7 @@ export function BarcodeScan({ onFound }: { onFound: (product: FoundProduct) => v
         }
       })
     } catch {
-      setStep('noCamera')
+      if (mounted.current) setStep('noCamera')
     }
   }
 

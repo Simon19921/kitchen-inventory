@@ -90,6 +90,18 @@ describe('a grocery receipt', () => {
     for (const store of ['st-metro', 'st-superc', 'st-maxi', 'st-iga']) expect(manualPrice('h1', store, 'Milk')).toBeNull()
   })
 
+  it('a Confirm that fails keeps no price (typed prices stay as they were)', async () => {
+    const fake = receiptFake()
+    renderApp(fake.services, '/scan')
+    await scanReceipt()
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Keep them in Price Check for' }), { target: { value: 'st-superc' } })
+    fake.state.offline = true
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 3 items' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(manualPrice('h1', 'st-superc', 'Milk 2%')).toBeNull()
+    expect(manualPrice('h1', 'st-superc', 'Bananas')).toBeNull()
+  })
+
   it('in French', async () => {
     await act(() => i18n.changeLanguage('fr-CA'))
     renderApp(receiptFake().services, '/scan')

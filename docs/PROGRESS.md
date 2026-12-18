@@ -648,3 +648,13 @@ Asked after the second member joined: "Receive the invitation with the code / do
 **Owner checks**
 - [ ] Nothing to do on the phone: it only shows when Gemini is busy. Cloudflare dashboard → AI → Workers AI shows its use (it should stay near 0).
 
+
+## Review pass on `m10-more` — 2026-12-18 (built-in code review, owner request to try review tools)
+
+**Fixed** (each with a test that failed before the fix)
+- Barcode: on a real phone the lookup answer came after the screen changed to "Looking up the product…" and was dropped, so the button kept spinning. It now fills in the form however long Open Food Facts takes.
+- Barcode: leaving the screen while Android asks for the camera no longer leaves the camera on once it is allowed.
+- Receipt: the prices are kept for Price Check only after Confirm has saved; a failed Confirm (offline) leaves typed prices as they were.
+- Receipt in several photos: a line that shows in two photos (where the parts overlap) counts once instead of doubling the amount. The tip says so.
+
+**Verified here:** app 336, functions 166, database 170 passed (12 skipped); lint and types clean.

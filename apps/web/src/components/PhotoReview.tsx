@@ -88,9 +88,9 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
   }
 
   /** The receipt's prices, under the food's name and the list lines it covers (Price Check reads by line). */
-  function keepPrices() {
+  function keepPrices(saved?: string[]) {
     if (!priceStore) return
-    for (const item of priced) {
+    for (const item of priced.filter((i) => !saved || saved.includes(i.key))) {
       const { amount, per } = item.price!
       const names = new Set([item.name, ...(shopping.items ? boughtLines(shopping.items, [item]).map((l) => l.name) : [])])
       for (const name of names) setManualPrice(householdId, priceStore, name, { price: amount, size: per === 'kg' ? '1 kg' : null, onSale: false })
@@ -101,12 +101,16 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
     setBusy(true)
     setError(null)
     try {
-      keepPrices()
       await apply(photoOperations(items, inventory ?? []))
+      // Prices are kept only once the change is saved: a failed Confirm leaves typed prices as they were.
+      keepPrices()
       onSaved(await tickBought())
     } catch (e) {
-      // What was saved leaves the list, so trying again does not save it twice.
-      if (e instanceof ApplyError) onChange(items.filter((i) => !e.saved.includes(i.key)))
+      // What was saved leaves the list, so trying again does not save it twice; its price is kept now.
+      if (e instanceof ApplyError) {
+        keepPrices(e.saved)
+        onChange(items.filter((i) => !e.saved.includes(i.key)))
+      }
       const code = e instanceof ApplyError ? e.reason.code : e instanceof ServiceError ? e.code : 'unknown'
       setError(t(`errors.${code}`))
       setBusy(false)

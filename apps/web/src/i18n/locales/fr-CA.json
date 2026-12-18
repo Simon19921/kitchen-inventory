@@ -409,7 +409,7 @@
       "labels": "Tournez les étiquettes vers l’appareil et sortez les tiroirs.",
       "light": "Un bon éclairage, et ne bougez pas pour que la photo soit nette.",
       "place": "Choisissez l’endroit avant chaque photo : vous pouvez mélanger frigo, congélateur et garde-manger, jusqu’à {{max}} photos par analyse.",
-      "receipt": "Reçu : posez-le à plat, bien éclairé. Un long reçu se prend en une photo par partie, de haut en bas. Chaque aliment va à sa place, ce que vous avez déjà est complété et les prix peuvent aller dans Comparer les prix."
+      "receipt": "Reçu : posez-le à plat, bien éclairé. Un long reçu se prend en une photo par partie, de haut en bas ; une ligne qui paraît sur deux photos compte une fois. Chaque aliment va à sa place, ce que vous avez déjà est complété et les prix peuvent aller dans Comparer les prix."
     },
     "analyze_one": "Analyser {{count}} photo",
     "analyze_other": "Analyser {{count}} photos",

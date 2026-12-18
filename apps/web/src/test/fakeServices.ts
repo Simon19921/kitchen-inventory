@@ -167,6 +167,8 @@ export function createFakeServices(opts: FakeOptions = {}) {
     /** Barcodes the fake product database knows; lookups asked. */
     products: {} as Record<string, FoundProduct>,
     productLookups: [] as string[],
+    /** Milliseconds each product lookup takes (a real network answer arrives after React re-renders). */
+    productDelayMs: 0,
     /** This month's counts (used up, thrown out). */
     outcomes: { used: 0, thrown: 0 },
     stores: [
@@ -495,6 +497,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
     products: {
       async find(code) {
         state.productLookups.push(code)
+        if (state.productDelayMs) await new Promise((done) => setTimeout(done, state.productDelayMs))
         if (code === '00000000') throw new Error('offline')
         return state.products[code] ?? null
       },

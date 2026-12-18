@@ -7,14 +7,18 @@ export const fold = (s: string | null | undefined) => (s ?? '').trim().toLowerCa
  * Merges results of several photo requests: the same product in the same place once. Compared
  * by name, not by the simple name, so "Milk 2%" and "Skim milk" both stay. An inventory item is
  * updated by one detected item at most: the others are added as new.
+ *
+ * `receiptPhotos` are the photos of one receipt taken in parts: the same line (name, amount and
+ * price) in two of them is where the parts overlap, so it counts once.
  */
-export function mergeDetected(batches: ProposedItem[][]): ProposedItem[] {
+export function mergeDetected(batches: ProposedItem[][], receiptPhotos: ReadonlySet<number> = new Set()): ProposedItem[] {
   const seen = new Map<string, ProposedItem>()
   for (const item of batches.flat()) {
     // Bought food stays apart from food seen in a place (one tops up, the other replaces).
     const key = `${fold(item.name)}|${item.location}|${item.bought ? 'bought' : ''}`
     const prev = seen.get(key)
     if (prev && item.bought) {
+      if (prev.photo !== item.photo && receiptPhotos.has(prev.photo) && receiptPhotos.has(item.photo) && sameLine(prev, item)) continue
       // The same food in two groceries photos (two bags): the amounts add up, or both stay.
       const sum = addAmounts(prev, item)
       seen.set(sum ? key : `${key}|${seen.size}`, sum ? { ...prev, ...sum } : item)
@@ -31,6 +35,8 @@ export function mergeDetected(batches: ProposedItem[][]): ProposedItem[] {
     return item
   })
 }
+
+const sameLine = (a: ProposedItem, b: ProposedItem) => a.quantity === b.quantity && a.unit === b.unit && a.price?.amount === b.price?.amount
 
 /** A detected item as the user edits it on the review screen. */
 export type ReviewItem = ProposedItem & {

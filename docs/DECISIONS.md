@@ -416,3 +416,10 @@ For each recipe site (Ricardo, Trois fois par jour, Coup de Pouce, Allrecipes) a
 - **Regulars are a shared table** (`regular_items`, names and an optional amount, at most 100), usable by every level that uses the list. "Add to the list" skips names already on the list and not ticked.
 - **Ticking off after a groceries photo** is done by the app after saving: a list line is ticked when every word of it (amounts and units aside) is in the bought food's name or the AI's English name, so "Milk" matches "Milk 2%" bought but "Cream cheese" doesn't match "Cheese". The inventory then says which lines were ticked; a wrong tick is undone on the list.
 
+
+## Recipe ingredients in the household's language (2026-12-18, owner answer: "Yes" to recipe shopping lines following the household language)
+
+- When the person's language differs from the household's language for food, the recipe prompts ask for ingredient and substitute names in the household's language; titles, steps and amounts stay in the person's language. Add missing then puts lines on the shared list in the same language as the inventory, and ingredient matching compares like with like.
+- The household's language is read by the server (as for photos and typed changes), never sent by the phone.
+- Kept answers (suggestions kept for the day) note the food language in their key (`…:food-en`) only when it differs, so existing kept answers stay valid and a person in the other language never gets a card written for someone else.
+- Two eval cases (English person in a French household and the reverse) check that missing and staple names contain no food words of the person's language.

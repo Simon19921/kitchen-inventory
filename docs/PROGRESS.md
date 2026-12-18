@@ -570,3 +570,14 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] Shopping list → Regulars: add milk and bread, then "Add 2 regulars to the list".
 - [ ] With "Milk" on the list, scan a groceries photo with milk: the line is ticked and the inventory says so.
 
+
+## Recipe ingredients in the household's language — built 2026-12-18 on branch `m10-next` (owner answer of 2026-12-18; waiting for the owner's OK to merge)
+
+**Built**
+- A person who uses the app in English in a French household (or the reverse) gets recipe ingredient names in the household's language, so Add missing puts lines on the shared list in the same language as the inventory. Titles and steps stay in the person's language. Recipes from a link follow the same rule.
+
+**Verified here**
+- Function tests 149 passed (new: the prompt asks for the household's language only when it differs; kept answers are kept apart by food language). App tests 317 passed. Lint and types clean.
+
+**Owner checks**
+- [ ] With the household in French and your phone in English: Recipes → a suggestion lists ingredients in French; Add missing adds French lines to the list.

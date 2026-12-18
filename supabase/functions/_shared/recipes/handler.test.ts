@@ -19,6 +19,7 @@ function setup(opts: { provider?: AIProvider | null; household?: boolean; severa
   const ctx: RecipeContext = {
     householdId: 'h1',
     dietaryPreference: null,
+    foodLanguage: 'en',
     inventory: inventory(),
     hiddenTitles: opts.hidden ?? [],
     sites: [{ name: 'Ricardo', domain: 'ricardocuisine.com' }],
@@ -154,7 +155,7 @@ describe('suggest-recipes: suggestions kept for the day', () => {
     await call(s, { mode: 'prompt', prompt_key: 'quick', language: 'fr-CA' })
     await call(s)
     expect(s.calls.provider).toBe(3)
-    expect([...s.kept.keys()].sort()).toEqual(['prompt:quick:supper:::en', 'prompt:quick:supper:::fr-CA', 'suggest::supper:::en'])
+    expect([...s.kept.keys()].sort()).toEqual(['prompt:quick:supper:::en', 'prompt:quick:supper:::fr-CA:food-en', 'suggest::supper:::en'])
   })
 
   it('an occasion is kept for the day apart from the rest, and reaches the AI', async () => {

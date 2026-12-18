@@ -112,7 +112,8 @@ describe('two members see the same household', () => {
     }
   })
 
-  it('a member can rename the household and set the dietary preference', async () => {
+  it('a manager can rename the household and set the dietary preference', async () => {
+    expect((await alice.client.rpc('set_member_role', { p_household_id: householdId, p_user_id: bob.id, p_role: 'manager' })).error).toBeNull()
     const { error } = await bob.client
       .from('households')
       .update({ name: 'Chez nous', dietary_preference: 'vegetarian' })

@@ -195,6 +195,45 @@ For pantry items with a barcode (cans, boxes, sauces, cereal), point the camera 
 
 ---
 
+## 6b. Member rights (owner request 2026-12-18)
+
+### What it means
+Today a household has one owner and members who can do everything except remove people or delete the household. The owner wants levels: someone with the same rights as the owner without being the owner, and people who can ask for recipes without changing the settings or the inventory. The owner (or a manager) can also rename members.
+
+### The levels
+| | Owner | Manager | Member | Recipes and list |
+|---|---|---|---|---|
+| See the inventory, the list, recipes | ✓ | ✓ | ✓ | ✓ |
+| Ask for recipes, save, star, "Don't suggest again" | ✓ | ✓ | ✓ | ✓ |
+| Use the shopping list (add, tick, remove) | ✓ | ✓ | ✓ | ✓ |
+| Change the inventory: add, edit, remove, scan photos, typed changes, "I made it" | ✓ | ✓ | ✓ | — |
+| Household settings: name, diet, food-name language, recipe sites, stores | ✓ | ✓ | — | — |
+| Invite people, share the app, change levels, rename and remove members | ✓ | ✓ (never the owner) | — | — |
+| Delete the household, hand over ownership | ✓ | — | — | — |
+
+- **Fixed levels, not one switch per right:** four choices with one line each are easy to understand on a phone; switches per right can come later if a real need shows up.
+- **Nobody loses anything on the day it ships:** today's members become **managers** (they can already change settings and invite). New people join as **members**; the owner or a manager changes it after.
+- **Handing over ownership:** the owner picks another member, who becomes owner; the old owner becomes manager. There is always exactly one owner.
+- **Renaming:** a name chosen for this household only (the person may be in other households under their own name). Owners and managers can rename anyone; the name falls back to the person's own name when cleared.
+- **Each person's own settings** (their language, alerts, color, leaving) never depend on the level.
+
+### How it shows
+- More → Household: each member shows their name and level. An owner or manager taps a member to open a small panel: the name field, the four levels as a choice with one line each, Remove. The owner also sees "Make owner".
+- "What can each level do?" opens the table above.
+- What a level can't do is hidden or greyed with one line saying why ("Only the owner or a manager can change this"). For example, a "Recipes and list" person sees no Add or Scan button and the inventory without edit buttons.
+
+### Rules in the database (the app only hides buttons; the server decides)
+- `household_members.role` becomes owner, manager, member or recipes, and `household_members.display_name` is the name for this household.
+- Helper functions `can_edit_inventory(household)` and `can_manage_household(household)` replace "is a member" in the write rules: inventory (add, change), household settings, recipe sites, stores, invitation codes.
+- The photo and typed-change limits are taken only for people who can change the inventory (`use_ai_quota`), so a "Recipes and list" person can't use the AI to change the inventory.
+- New functions `set_member_role` and `set_member_name` check the caller's level; a manager can never change or remove the owner; only the owner can hand over ownership.
+
+**Done when:** each level can do exactly what the table says, checked by database tests (allowed and refused for each level) and app tests for what each level sees.
+
+**Cost:** free. **Effort:** medium.
+
+---
+
 ## 7. Smaller ideas (no plan needed yet)
 
 | Idea | What it gives | Effort |

@@ -19,16 +19,21 @@ function sql(query: string): string[][] {
 
 /** Functions the app may call when signed in. */
 const CALLABLE = [
+  'can_edit_inventory',
+  'can_manage_household',
   'create_app_invite',
   'create_household',
   'create_invite',
   'delete_household',
+  'household_role',
   'invite_kind',
   'is_household_member',
   'join_household',
   'leave_household',
   'remove_member',
   'save_push_subscription',
+  'set_member_name',
+  'set_member_role',
   'shares_household_with',
   'use_ai_quota',
   'use_web_search',

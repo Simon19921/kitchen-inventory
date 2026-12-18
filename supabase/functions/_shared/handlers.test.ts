@@ -14,7 +14,7 @@ const unused = {
   readRecipePage: () => Promise.reject(new Error('not used')),
 }
 
-function deps(opts: { user?: string | null; used?: number; noHousehold?: boolean; several?: boolean; provider?: AIProvider | null; inventoryFails?: boolean; foodLanguage?: 'en' | 'fr-CA' } = {}) {
+function deps(opts: { user?: string | null; used?: number; noHousehold?: boolean; notAllowed?: boolean; several?: boolean; provider?: AIProvider | null; inventoryFails?: boolean; foodLanguage?: 'en' | 'fr-CA' } = {}) {
   const seen: string[] = []
   const refunds: string[] = []
   const counted: number[] = []
@@ -30,6 +30,7 @@ function deps(opts: { user?: string | null; used?: number; noHousehold?: boolean
       households.push(`quota ${household ?? '-'}`)
       counted.push(amount)
       if (opts.noHousehold) throw new Error('not_in_household')
+      if (opts.notAllowed) throw new Error('not_allowed')
       if (opts.several && !household) throw new Error('choose_household')
       return opts.used ?? 1
     },
@@ -147,6 +148,10 @@ describe('AI functions: access and input', () => {
       status: 503,
       body: { error: 'ai_unavailable' },
     })
+  })
+
+  it('refuses someone whose level can’t change the inventory', async () => {
+    expect(await read(await handleParseText(post({ text: 'x', language: 'en' }), deps({ notAllowed: true }).d))).toEqual({ status: 403, body: { error: 'not_allowed' } })
   })
 
   it('refuses someone without a household', async () => {

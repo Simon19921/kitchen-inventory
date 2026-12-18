@@ -26,6 +26,7 @@ beforeAll(async () => {
   home = (await createHousehold(ann, 'Maison A')).data.id
   const invite = await ann.client.rpc('create_invite')
   await ben.client.rpc('join_household', { p_code: invite.data.code })
+  await ann.client.rpc('set_member_role', { p_household_id: home, p_user_id: ben.id, p_role: 'manager' })
   other = (await createHousehold(olga, 'Maison O')).data.id
 })
 

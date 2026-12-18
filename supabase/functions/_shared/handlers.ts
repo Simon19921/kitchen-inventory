@@ -35,6 +35,7 @@ export type ErrorCode =
   | 'not_authenticated'
   | 'not_in_household'
   | 'choose_household'
+  | 'not_allowed'
   | 'bad_request'
   | 'household_limit'
   | 'ai_busy'
@@ -87,6 +88,8 @@ async function prepare<T>(
     const message = (e as Error).message
     if (message === 'not_in_household') return fail(403, 'not_in_household')
     if (message === 'choose_household') return fail(400, 'choose_household')
+    // A "recipes and list" member can't change the inventory (member rights).
+    if (message === 'not_allowed') return fail(403, 'not_allowed')
     throw e
   }
   const limit = DAILY_LIMITS[kind]

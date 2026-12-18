@@ -74,8 +74,8 @@ On iPhone, the installed app asks to sign in once more (a new code); the person 
 | M0 | App shell, theme, bottom navigation, install, CI, hosting | Done |
 | M1 | Email sign-in, households, invite links, share the app, install guide, security rules | Built and deployed; waiting for the owner's phone test |
 | M2 | Inventory (add, edit, move, remove, filter, search), real-time sync, Settings, offline reading | Built; two-browser sync test passes (under 1 s). Waiting for the owner's two-phone test |
-| M3 | Add food by photo (fridge, freezer, pantry) or by typing a sentence, with a review before saving | Built on branch `m3-ai`. AI eval: typed updates 100% (target 90%); photos waiting for the golden set |
-| M3b | Sign-up by invitation only: a new account needs an invitation code to start or join a household | Built on branch `m3-ai`, ships with M3 |
+| M3 | Add food by photo (fridge, freezer, pantry) or by typing a sentence, with a review before saving | Merged and deployed 2026-12-18. AI eval: typed updates 100% (target 90%); photos 85% right (target 80%), 74% of the food found. Waiting for the owner's phone test |
+| M3b | Sign-up by invitation only: a new account needs an invitation code to start or join a household | Merged and deployed with M3 (2026-12-18). Waiting for the owner's phone test |
 | M4–M10 | Expiry alerts, recipes (suggestions, filters, chat), groceries, shopping list and favorite recipes, prices, hardening, iPhone | Planned |
 
 Details and test results: [`docs/PROGRESS.md`](docs/PROGRESS.md).
@@ -93,7 +93,7 @@ All the checks that need a real phone, in one place. Tick them in [`docs/PROGRES
 - [ ] They sign in with the emailed 6-digit code and join with your invite (More → Share the invite); both see 2 members.
 - [ ] Add an item on one phone: it appears on the other within 2 seconds. Same for moving and removing it.
 
-**After the M3 + M3b merge**
+**M3 + M3b (live since 2026-12-18)**
 - [ ] Inventory → Scan: photograph the fridge, answer the questions, confirm. Nothing appears in the inventory before Confirm.
 - [ ] Inventory → Type a change: "We finished the milk", confirm; the milk is removed.
 - [ ] More → Share the app: the message has a link with a code; on another phone, open it, sign in and tap **Create household**.

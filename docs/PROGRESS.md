@@ -79,7 +79,7 @@
 - No offline editing (read-only, as planned).
 - Receipt scanning: requested by the owner, then put on hold (`docs/BACKLOG.md`).
 
-## M3. Photo and text to inventory — 2026-12-17 (typed updates and photos pass; waiting for merge approval)
+## M3. Photo and text to inventory — 2026-12-17 (eval passes; merged 2026-12-18; waiting for the owner's phone test)
 
 **Built**
 - Edge Functions `analyze-photo` and `parse-text-update` behind `AIProvider` (Gemini with model fallback; a fake provider for tests). They check the caller's sign-in, apply the household's daily limit (30 photo requests, 60 typed changes; table `ai_usage`, function `use_ai_quota`), send the household's inventory so the AI updates items instead of duplicating them, and clean up the answer (unknown ids dropped, questions under 0.6 confidence). Photos and sentences are never stored or logged.
@@ -117,8 +117,8 @@
 **Owner check (the "Done when" test)**
 - [x] Gemini key added (Supabase function secret and GitHub secret). Supabase token checked: it can read and write Edge Functions.
 - [x] AI eval, typed updates ≥ 90% (9 of 10): 100% on Gemini 3.1 Flash-Lite.
-- [x] Golden photos sent (19, 2026-12-17); uncertain items answered. AI eval photos ≥ 80% right (pass mark on Right, owner decision 2026-12-18). The owner may still check the full list (`ai/golden/cases.json`).
-- [ ] Branch merged, functions deployed.
+- [x] Golden photos sent (19, 2026-12-17); uncertain items answered. AI eval photos ≥ 80% right (pass mark on Right, owner decision 2026-12-18). The owner checked the full list (readable copy: `ai/golden/LIST.md`): good.
+- [x] Branch merged (owner approved 2026-12-18). Deploy Supabase run 50197508859 applied the 4 new database updates and deployed both functions; the live app serves the new build.
 - [ ] On the phone: scan the fridge, answer the questions, confirm; type "We finished the milk" and confirm. Nothing appears in the inventory before Confirm.
 
 **Known limits / notes**
@@ -126,7 +126,7 @@
 - No blur or duplicate-photo detection on the phone (see `docs/DECISIONS.md`).
 - Expiry dates for scanned items come in M4.
 
-## M3b. Sign-up by invitation only — 2026-12-17 (owner decision; built on `m3-ai`, ships with M3)
+## M3b. Sign-up by invitation only — 2026-12-17 (owner decision; merged and deployed with M3 on 2026-12-18)
 
 **Built**
 - Database (`…_invitation_only.sql`): invite codes now have a kind, `join` (household invite, 72 h) or `new_household` ("Share the app", 7 days). `create_household` needs a valid `new_household` code and uses it up; `join_household` accepts only `join` codes. New `create_app_invite` (members, at most 10 waiting per household), `invite_kind` (what a code is for), and `admin_app_invite` for the project owner (SQL editor) when no member can invite.

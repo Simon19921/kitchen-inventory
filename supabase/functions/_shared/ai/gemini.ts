@@ -5,12 +5,13 @@
 // next one. Output must match the JSON schema; a bad answer is retried once on the same model.
 // Photos and text are never logged: only model, status and timing.
 import {
-  AIError, type AIProvider, type AIResult, type DetectContext, type PhotoInput, type RecipeInput, type SearchResult, type TextContext,
+  AIError, type AIProvider, type AIResult, type DetectContext, type PageResult, type PhotoInput, type RecipeInput, type SearchResult, type TextContext,
+  type UrlRetrieval,
 } from './provider.ts'
 import { detectSystemPrompt, detectUserText, textSystemPrompt, textUserText } from './prompts.ts'
 import { detectJsonSchema, detectOut, textJsonSchema, textOut, type ChangeOut, type DetectedItemOut } from './schemas.ts'
 import type { GroundingMetadata } from './recipes/grounding.ts'
-import { recipeSystemPrompt, recipeUserText, searchSystemPrompt } from './recipes/prompts.ts'
+import { linkSystemPrompt, linkUserText, recipeSystemPrompt, recipeUserText, searchSystemPrompt } from './recipes/prompts.ts'
 import { recipesJsonSchema, recipesOut, type RecipeOut } from './recipes/schemas.ts'
 import type { RecipeSite } from './recipes/sites.ts'
 import type { z } from 'zod'
@@ -26,6 +27,8 @@ export type GeminiConfig = {
   recipeModels?: string[]
   /** Recipes found with Google Search: only models with free grounding (Gemini 2.5 Flash-Lite). */
   searchModels?: string[]
+  /** Shared recipe links, read with the URL context tool (default: the recipe models; Gemma has no tools). */
+  linkModels?: string[]
   fetch?: typeof fetch
   log?: (line: string) => void
   /** Per call, in ms. The whole function must stay under the platform limit (150 s). */
@@ -80,6 +83,7 @@ export class GeminiProvider implements AIProvider {
   constructor(cfg: GeminiConfig) {
     this.cfg = {
       recipeModels: cfg.textModels,
+      linkModels: (cfg.recipeModels ?? cfg.textModels).filter((m) => !m.startsWith('gemma')),
       searchModels: DEFAULT_SEARCH_MODELS,
       fetch: globalThis.fetch.bind(globalThis),
       log: () => undefined,
@@ -168,6 +172,70 @@ export class GeminiProvider implements AIProvider {
     throw new AIError('ai_unavailable', summary(attempts))
   }
 
+  /**
+   * URL context: Google fetches the shared page (from its index, else live) and the model reads
+   * it. Gemini 3 can combine the tool with a JSON schema (a preview feature): a model that refuses
+   * it (HTTP 400) is asked once more with the shape in the prompt only. One request per model,
+   * no retry on a bad answer: each one fetches the page again.
+   */
+  async readRecipePage(input: RecipeInput, url: string): Promise<AIResult<PageResult>> {
+    if (!this.cfg.apiKey) throw new AIError('ai_unavailable', 'no API key')
+    const started = Date.now()
+    const attempts: Attempt[] = []
+    models: for (const model of this.cfg.linkModels) {
+      for (const withSchema of [true, false]) {
+        const left = this.cfg.budgetMs - (Date.now() - started)
+        if (left < this.cfg.minCallMs) break models
+        const t0 = Date.now()
+        const body = {
+          systemInstruction: { parts: [{ text: linkSystemPrompt(input.ask) }] },
+          contents: [{ role: 'user', parts: [{ text: linkUserText(url, input.inventory, input.today) }] }],
+          tools: [{ urlContext: {} }],
+          generationConfig: {
+            ...(withSchema ? { responseMimeType: 'application/json', responseJsonSchema: recipesJsonSchema } : {}),
+            thinkingConfig: { thinkingLevel: 'LOW' },
+          },
+        }
+        try {
+          const res = await this.cfg.fetch(`${ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'x-goog-api-key': this.cfg.apiKey },
+            body: JSON.stringify(body),
+            signal: AbortSignal.timeout(Math.min(this.cfg.timeoutMs, left)),
+          })
+          if (!res.ok) {
+            const why = await res.json().then((j) => String((j as { error?: { message?: unknown } })?.error?.message ?? '').slice(0, 200), () => '')
+            this.cfg.log(`ai link fail model=${model} status=${res.status} schema=${withSchema} ms=${Date.now() - t0}${why ? ` google="${why}"` : ''}`)
+            if (res.status === 401 || res.status === 403) throw new AIError('ai_unavailable', `key refused (${res.status})`)
+            attempts.push({ model, status: res.status })
+            if (res.status === 400 && withSchema) continue // the same model, without the schema
+            continue models
+          }
+          const json = await res.json()
+          const retrieved = urlRetrievals(json)
+          const text = extractJsonText(json)
+          const checked = text === null ? null : recipesOut.safeParse(parseJson(text.replace(/^[^{]*/, '').replace(/[^}]*$/, '')))
+          if (!checked?.success) {
+            this.cfg.log(`ai link bad_output model=${model} ms=${Date.now() - t0} fetched=${retrieved.map((r) => r.status).join('+') || 'none'}`)
+            attempts.push({ model, status: 'bad_output' })
+            continue models
+          }
+          this.cfg.log(`ai link ok model=${model} ms=${Date.now() - t0} fetched=${retrieved.map((r) => r.status).join('+') || 'none'}`)
+          return { value: { recipes: checked.data.recipes, retrieved }, model }
+        } catch (e) {
+          if (e instanceof AIError) throw e
+          const status = (e as Error)?.name === 'TimeoutError' ? 'timeout' : 'network'
+          this.cfg.log(`ai link fail model=${model} status=${status} ms=${Date.now() - t0}`)
+          attempts.push({ model, status })
+          continue models
+        }
+      }
+    }
+    if (attempts.some((a) => a.status === 429)) throw new AIError('ai_busy', summary(attempts))
+    if (attempts.length > 0 && attempts.every((a) => a.status === 'bad_output')) throw new AIError('ai_bad_output', summary(attempts))
+    throw new AIError('ai_unavailable', summary(attempts))
+  }
+
   private async run<T>(
     models: string[],
     system: string,
@@ -243,6 +311,16 @@ export class GeminiProvider implements AIProvider {
       return { kind: 'fail', status: (e as Error)?.name === 'TimeoutError' ? 'timeout' : 'network' }
     }
   }
+}
+
+/** urlContextMetadata.urlMetadata of the first candidate: what Google could fetch. */
+export function urlRetrievals(body: unknown): UrlRetrieval[] {
+  const list = (body as { candidates?: { urlContextMetadata?: { urlMetadata?: { retrievedUrl?: unknown; urlRetrievalStatus?: unknown }[] } }[] })
+    ?.candidates?.[0]?.urlContextMetadata?.urlMetadata
+  if (!Array.isArray(list)) return []
+  return list
+    .filter((m) => typeof m?.retrievedUrl === 'string' && typeof m?.urlRetrievalStatus === 'string')
+    .map((m) => ({ url: m.retrievedUrl as string, status: m.urlRetrievalStatus as string }))
 }
 
 function parseJson(text: string): unknown {

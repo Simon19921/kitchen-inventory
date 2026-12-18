@@ -113,6 +113,7 @@ export type ServiceErrorCode =
   | 'site_exists'
   | 'list_full'
   | 'saved_full'
+  | 'bad_link'
   | 'unknown'
 
 export class ServiceError extends Error {
@@ -309,6 +310,16 @@ export type RecipeAnswer = {
   fallback: { reason: 'search_off' | 'search_limit' | 'search_empty' | 'search_failed'; site: string; url: string } | null
 }
 
+/** The recipe on a shared page (M7), or why there is none: Google could not fetch the page
+ *  (paywall, unreadable) or it holds no recipe. */
+export type LinkAnswer = {
+  recipe: Recipe | null
+  reason: 'paywall' | 'unreadable' | 'not_recipe' | null
+  /** The link's site, e.g. ricardocuisine.com. */
+  site: string
+  usage: AIUsage | null
+}
+
 export type HiddenRecipe = { id: string; title: string; createdAt: string }
 /** A recipe the household kept (M7); starred = favorite. */
 export type SavedRecipe = { id: string; recipe: Recipe; starred: boolean; createdAt: string }
@@ -316,6 +327,8 @@ export type RecipeSite = { id: string; name: string; domain: string }
 
 export interface RecipeService {
   suggest(request: RecipeRequest, language: Language): Promise<RecipeAnswer>
+  /** Reads the recipe on a shared page (the first https link in `text`). ServiceError 'bad_link'. */
+  readLink(text: string, language: Language): Promise<LinkAnswer>
   /** Most recent first. */
   hidden(householdId: string): Promise<HiddenRecipe[]>
   hide(householdId: string, title: string): Promise<HiddenRecipe>

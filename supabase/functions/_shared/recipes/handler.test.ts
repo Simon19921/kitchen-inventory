@@ -54,6 +54,10 @@ function setup(opts: { provider?: AIProvider | null; household?: boolean; used?:
       calls.provider++
       return fake.searchRecipe(i, s)
     },
+    readRecipePage: (i, url) => {
+      calls.provider++
+      return fake.readRecipePage(i, url)
+    },
   }
   let day = '2026-12-18'
   const deps = {
@@ -188,7 +192,7 @@ describe('suggest-recipes: limits and failures', () => {
     const failing = (code: AIError['code']): AIProvider => ({
       ...new FakeProvider(),
       detectItems: new FakeProvider().detectItems,
-      parseInventoryText: new FakeProvider().parseInventoryText,
+      parseInventoryText: new FakeProvider().parseInventoryText, readRecipePage: new FakeProvider().readRecipePage,
       searchRecipe: new FakeProvider().searchRecipe,
       suggestRecipes: () => Promise.reject(new AIError(code)),
     })
@@ -231,7 +235,7 @@ describe('suggest-recipes: a recipe from a site', () => {
     expect(empty.body.fallback.reason).toBe('search_empty')
 
     const broken: AIProvider = { ...new FakeProvider(), suggestRecipes: new FakeProvider().suggestRecipes, detectItems: new FakeProvider().detectItems,
-      parseInventoryText: new FakeProvider().parseInventoryText, searchRecipe: () => Promise.reject(new AIError('ai_busy')) }
+      parseInventoryText: new FakeProvider().parseInventoryText, readRecipePage: new FakeProvider().readRecipePage, searchRecipe: () => Promise.reject(new AIError('ai_busy')) }
     const s = setup({ provider: broken })
     const failed = await call(s, { mode: 'chat', text: 'a recipe from Ricardo' })
     expect(failed.body.fallback.reason).toBe('search_failed')
@@ -251,7 +255,7 @@ describe('suggest-recipes: a recipe from a site', () => {
   it('never shows a source that is not a page Google returned from that site', async () => {
     const other: AIProvider = {
       ...new FakeProvider(), suggestRecipes: new FakeProvider().suggestRecipes, detectItems: new FakeProvider().detectItems,
-      parseInventoryText: new FakeProvider().parseInventoryText,
+      parseInventoryText: new FakeProvider().parseInventoryText, readRecipePage: new FakeProvider().readRecipePage,
       searchRecipe: async (i, site) => {
         const r = await new FakeProvider().searchRecipe(i, site)
         return { ...r, value: { ...r.value, grounding: { groundingChunks: [{ web: { uri: 'https://vertexaisearch.cloud.google.com/x', title: 'otherblog.com' } }] } } }

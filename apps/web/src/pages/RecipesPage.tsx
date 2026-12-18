@@ -256,6 +256,10 @@ export function RecipesPage() {
         <p id="recipe-ask-hint" className="text-sm text-muted">
           {t('recipes.askHint')}
         </p>
+        <Link to="/recipes/link" className="flex min-h-touch items-center gap-1 self-start text-accent">
+          {t('favorites.fromLink')}
+          <ChevronRightIcon width={18} height={18} />
+        </Link>
       </form>
 
       <section aria-label={t('recipes.promptsLabel')} className="-mx-page flex gap-2 overflow-x-auto px-page">

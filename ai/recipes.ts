@@ -2,6 +2,7 @@
 // handler with the real Gemini provider and a stand-in database (the cases' inventory, no
 // kept answers, no limits), so the prompts, clean-up, filters and source checks are the app's own.
 import { handleSuggestRecipes, type RecipeDb } from '../supabase/functions/_shared/recipes/handler.ts'
+import { handleReadRecipeLink } from '../supabase/functions/_shared/recipes/link.ts'
 import type { AIProvider, RecipeInput } from '../supabase/functions/_shared/ai/provider.ts'
 import type { Recipe } from '../supabase/functions/_shared/ai/recipes/normalize.ts'
 import type { RecipeInventoryItem } from '../supabase/functions/_shared/ai/recipes/prompts.ts'
@@ -27,12 +28,19 @@ export type RecipeExpect = {
   source?: string
   /** No recipe: the browser search on this site instead (set by the eval when no search model is set). */
   browserSearch?: string
+  /** A shared link (M7): the title matches this pattern (case-insensitive). */
+  titleMatches?: string
+  /** A shared link that is not a recipe page: no card at all (nothing made up from the link). */
+  noRecipe?: boolean
 }
 
 export type RecipeCase = {
   id: string
   /** Uses Google Search (counted against the small daily search limit). */
   search?: boolean
+  /** A shared recipe page (M7), read with the URL context tool through the read-recipe-link code.
+   *  The recipe's source must be this link. */
+  link?: string
   hidden?: string[]
   request: Record<string, unknown> & { language: 'en' | 'fr-CA' }
   expect: RecipeExpect
@@ -40,6 +48,8 @@ export type RecipeCase = {
 
 export type RecipeAnswer = {
   recipes?: Recipe[]
+  /** A shared link with no recipe: why. */
+  reason?: string
   search?: { html: string }
   fallback?: { reason: string; url: string }
   error?: string
@@ -65,6 +75,8 @@ export function scoreRecipes(c: RecipeCase, a: RecipeAnswer, grounding: Groundin
     return ok && !a.recipes?.length ? [] : [`expected the browser search on ${e.browserSearch}, got ${a.fallback?.reason ?? `${a.recipes?.length ?? 0} recipe(s)`}`]
   }
   if (a.fallback) return [`fallback ${a.fallback.reason}`]
+  if (c.link && e.noRecipe) return a.recipes?.length ? [`made up “${a.recipes[0].title}” from a page with no recipe`] : []
+  if (c.link && !a.recipes?.length) return [`no recipe (${a.reason ?? 'unknown'})`]
   const list = a.recipes ?? []
   const min = e.minCards ?? 1
   if (list.length < min) p.push(`${list.length} recipe(s), expected at least ${min}`)
@@ -77,7 +89,10 @@ export function scoreRecipes(c: RecipeCase, a: RecipeAnswer, grounding: Groundin
     if (e.difficulties && !e.difficulties.includes(r.difficulty)) p.push(`${name} is ${r.difficulty}`)
     for (const id of e.uses ?? []) if (!r.ingredients.some((g) => g.itemId === id)) p.push(`${name} doesn't use ${id.slice(-2)}`)
     if (e.notTitles && new RegExp(e.notTitles, 'i').test(r.title)) p.push(`${name} was hidden`)
-    if (!e.source && r.source) p.push(`${name} has a source without a search`)
+    if (c.link) {
+      if (r.source?.url !== c.link) p.push(`${name} source is ${r.source?.url ?? 'missing'}, not the shared link`)
+      if (e.titleMatches && !new RegExp(e.titleMatches, 'i').test(r.title)) p.push(`${name} is not the page's recipe`)
+    } else if (!e.source && r.source) p.push(`${name} has a source without a search`)
   }
   if (e.usesAny && !list.some((r) => r.ingredients.some((g) => g.itemId && e.usesAny!.includes(g.itemId)))) p.push('no recipe uses the expected items')
   if (e.missingMatches) {
@@ -108,6 +123,7 @@ export function recording(provider: AIProvider) {
     detectItems: (...a) => provider.detectItems(...a),
     parseInventoryText: (...a) => provider.parseInventoryText(...a),
     suggestRecipes: (input: RecipeInput) => provider.suggestRecipes(input),
+    readRecipePage: (input: RecipeInput, url: string) => provider.readRecipePage(input, url),
     searchRecipe: async (input: RecipeInput, site: RecipeSite) => {
       const r = await provider.searchRecipe(input, site)
       seen.grounding = r.value.grounding
@@ -137,13 +153,26 @@ export async function runRecipeCase(
     useWebSearch: async () => true,
     refundWebSearch: async () => undefined,
   }
+  const deps = { provider, db: () => db, today: () => today, log: (l: string) => console.log(`  (${l})`) }
+  if (c.link) {
+    const res = await handleReadRecipeLink(
+      new Request('http://eval/read-recipe-link', {
+        method: 'POST',
+        headers: { authorization: 'Bearer eval', 'content-type': 'application/json' },
+        body: JSON.stringify({ language: c.request.language, url: c.link }),
+      }),
+      deps,
+    )
+    const a = (await res.json()) as { recipe?: Recipe | null; reason?: string; error?: string }
+    return a.error ? { error: a.error } : { recipes: a.recipe ? [a.recipe] : [], reason: a.reason }
+  }
   const res = await handleSuggestRecipes(
     new Request('http://eval/suggest-recipes', {
       method: 'POST',
       headers: { authorization: 'Bearer eval', 'content-type': 'application/json' },
       body: JSON.stringify(c.request),
     }),
-    { provider, db: () => db, today: () => today, log: (l) => console.log(`  (${l})`) },
+    deps,
   )
   return (await res.json()) as RecipeAnswer
 }

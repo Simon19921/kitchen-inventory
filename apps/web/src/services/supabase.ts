@@ -33,6 +33,7 @@ import {
   type Session,
   type FeedStatus,
   type HiddenRecipe,
+  type LinkAnswer,
   type Recipe,
   type RecipeAnswer,
   type RecipeService,
@@ -487,7 +488,7 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     if (error instanceof FunctionsFetchError) throw new ServiceError('network', error.message)
     if (error instanceof FunctionsHttpError) {
       const payload = (await (error.context as Response).json().catch(() => ({}))) as { error?: string }
-      const known: ServiceErrorCode[] = ['household_limit', 'ai_busy', 'ai_unavailable', 'ai_bad_output', 'not_in_household', 'no_subscription']
+      const known: ServiceErrorCode[] = ['household_limit', 'ai_busy', 'ai_unavailable', 'ai_bad_output', 'not_in_household', 'no_subscription', 'bad_link']
       if (payload.error === 'server_error') throw new ServiceError('unknown', payload.error)
       const code = known.find((k) => k === payload.error)
       throw new ServiceError(code ?? 'unknown', payload.error)
@@ -555,6 +556,17 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
         usage: a.used !== undefined && a.limit !== undefined ? { used: a.used, limit: a.limit } : null,
         searchSuggestionsHtml: a.search?.html ?? null,
         fallback: a.fallback ?? null,
+      }
+    },
+    async readLink(text, language) {
+      const a = await callFunction<{ recipe: Recipe | null; reason?: LinkAnswer['reason']; site: string; used?: number; limit?: number }>(
+        'read-recipe-link', { url: text, language },
+      )
+      return {
+        recipe: a.recipe,
+        reason: a.reason ?? null,
+        site: a.site,
+        usage: a.used !== undefined && a.limit !== undefined ? { used: a.used, limit: a.limit } : null,
       }
     },
     async hidden(householdId) {

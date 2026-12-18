@@ -1,6 +1,6 @@
 // Deterministic stand-in for the AI, for local development, CI and browser tests.
 // Selected only with the AI_PROVIDER=fake secret; never the default.
-import type { AIProvider, AIResult, DetectContext, PhotoInput, RecipeInput, SearchResult, TextContext } from './provider.ts'
+import type { AIProvider, AIResult, DetectContext, PageResult, PhotoInput, RecipeInput, SearchResult, TextContext } from './provider.ts'
 import { detectOut, textOut, type ChangeOut, type DetectedItemOut, type Location } from './schemas.ts'
 import { byExpiry } from './recipes/prompts.ts'
 import { recipesOut, type RecipeOut } from './recipes/schemas.ts'
@@ -124,6 +124,20 @@ export class FakeProvider implements AIProvider {
       },
       model: 'fake',
     }
+  }
+
+  /** The recipe "on" a shared page, named after the link's last part ("…/1234-pate-chinois" →
+   *  "Pate chinois"). A link with "paywall" or "unreadable" can't be fetched; "not-a-recipe" is
+   *  fetched but has no recipe. */
+  async readRecipePage(input: RecipeInput, url: string): Promise<AIResult<PageResult>> {
+    if (/paywall/.test(url)) return { value: { recipes: [], retrieved: [{ url, status: 'URL_RETRIEVAL_STATUS_PAYWALL' }] }, model: 'fake' }
+    if (/unreadable/.test(url)) return { value: { recipes: [], retrieved: [{ url, status: 'URL_RETRIEVAL_STATUS_ERROR' }] }, model: 'fake' }
+    const retrieved = [{ url, status: 'URL_RETRIEVAL_STATUS_SUCCESS' }]
+    if (/not-a-recipe/.test(url)) return { value: { recipes: [], retrieved }, model: 'fake' }
+    const slug = (new URL(url).pathname.split('/').filter(Boolean).pop() ?? '').replace(/\.[a-z]+$/, '').replace(/^\d+-?/, '').replace(/-/g, ' ').trim()
+    const [recipe] = (await this.suggestRecipes({ ...input, ask: { ...input.ask, count: 1 } })).value
+    const title = slug ? slug[0].toUpperCase() + slug.slice(1) : recipe.title
+    return { value: { recipes: [{ ...recipe, title }], retrieved }, model: 'fake' }
   }
 }
 

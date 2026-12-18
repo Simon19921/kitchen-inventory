@@ -15,6 +15,7 @@ import {
   type Services,
   type Session,
   type HiddenRecipe,
+  type LinkAnswer,
   type Recipe,
   type RecipeAnswer,
   type RecipeRequest,
@@ -23,7 +24,7 @@ import {
   type ShoppingChange,
   type ShoppingItem,
 } from '../services/types'
-import { titleKey } from '../lib/recipes'
+import { findLink, titleKey } from '../lib/recipes'
 
 /** A made-up public push key (65 bytes, base64url), as the server would give. */
 export const FAKE_PUSH_KEY = 'B' + 'A'.repeat(86)
@@ -139,6 +140,9 @@ export function createFakeServices(opts: FakeOptions = {}) {
     webSearchesLeft: 5,
     hiddenRecipes: [] as HiddenRecipe[],
     savedRecipes: [] as SavedRecipe[],
+    /** Shared links read so far (the text sent), and scripted answers (else a recipe named after the link). */
+    linkCalls: [] as string[],
+    linkAnswers: [] as (Partial<LinkAnswer> | ServiceError)[],
     sites: [
       { id: 's1', name: 'Ricardo', domain: 'ricardocuisine.com' },
       { id: 's2', name: 'Allrecipes', domain: 'allrecipes.com' },
@@ -259,6 +263,20 @@ export function createFakeServices(opts: FakeOptions = {}) {
       const made = (next ?? madeRecipes(r, count)).filter((x) => !hidden.has(titleKey(x.title)))
       if (keepable) state.keptRecipes.set(key, made)
       return { recipes: made, cached: false, usage: { used: state.recipeAiCalls, limit: 40 }, searchSuggestionsHtml: null, fallback: null }
+    },
+    readLink: async (text): Promise<LinkAnswer> => {
+      online()
+      state.linkCalls.push(text)
+      await new Promise((res) => setTimeout(res, 0))
+      const url = findLink(text)
+      if (!url) throw new ServiceError('bad_link')
+      const site = new URL(url).hostname.replace(/^www\./, '')
+      const next = state.linkAnswers.shift()
+      if (next instanceof ServiceError) throw next
+      state.recipeAiCalls++
+      const slug = (new URL(url).pathname.split('/').filter(Boolean).pop() ?? '').replace(/^\d+-?/, '').replace(/-/g, ' ') || 'recipe from the page'
+      const recipe = fakeRecipe({ title: slug[0].toUpperCase() + slug.slice(1), source: { site, url } })
+      return { recipe, reason: null, site, usage: { used: state.recipeAiCalls, limit: 40 }, ...next }
     },
     hidden: async () => {
       online()

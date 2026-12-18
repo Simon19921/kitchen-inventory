@@ -41,6 +41,10 @@ export type RecipeInput = {
 
 export type SearchResult = { recipes: RecipeOut[]; grounding: GroundingMetadata | undefined }
 
+/** What Google reports for each link the URL context tool tried to fetch. */
+export type UrlRetrieval = { url: string; status: string }
+export type PageResult = { recipes: RecipeOut[]; retrieved: UrlRetrieval[] }
+
 export interface AIProvider {
   detectItems(photos: PhotoInput[], context: DetectContext): Promise<AIResult<DetectedItemOut[]>>
   parseInventoryText(text: string, context: TextContext): Promise<AIResult<ChangeOut[]>>
@@ -50,6 +54,9 @@ export interface AIProvider {
   readonly canSearch: boolean
   /** One real recipe from `site`, found with Google Search; the source comes from `grounding`. */
   searchRecipe(input: RecipeInput, site: RecipeSite): Promise<AIResult<SearchResult>>
+  /** The recipe on a page the user shared (M7), read by Google with the URL context tool.
+   *  `retrieved` says whether Google could fetch it: only then is the link shown as the source. */
+  readRecipePage(input: RecipeInput, url: string): Promise<AIResult<PageResult>>
 }
 
 export type AIErrorCode =

@@ -106,3 +106,22 @@ export function withInventory(recipe: Recipe, inventory: InventoryItem[]): Recip
 
 export const missingCount = (recipe: Recipe) => recipe.ingredients.filter((g) => g.status === 'missing').length
 
+
+/** The first https link in shared or pasted text, without its #fragment; null when there is
+ *  none or Google could not reach it. A copy of supabase/functions/_shared/ai/recipes/links.ts. */
+export function findLink(text: string): string | null {
+  const m = text.match(/https:\/\/[^\s<>"'«»]+/i)
+  if (!m) return null
+  let url: URL
+  try {
+    url = new URL(m[0].replace(/[).,;:!?»]+$/, ''))
+  } catch {
+    return null
+  }
+  const host = url.hostname.toLowerCase()
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) return null
+  if (!host.includes('.') || host.endsWith('.local') || host.endsWith('.internal') || /^[\d.]+$/.test(host) || host.includes(':')) return null
+  url.hash = ''
+  const clean = url.toString()
+  return clean.length <= 2000 ? clean : null
+}

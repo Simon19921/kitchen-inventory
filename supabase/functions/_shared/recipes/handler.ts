@@ -54,11 +54,11 @@ export type RecipeDeps = {
 
 const COUNT = { suggest: 4, prompt: 4, chat: 3, ingredients: 3 } as const
 
-function json(status: number, body: unknown): Response {
+export function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { ...CORS_HEADERS, 'content-type': 'application/json' } })
 }
-const fail = (status: number, error: string, extra: Record<string, unknown> = {}) => json(status, { error, ...extra })
-const AI_STATUS: Record<AIError['code'], number> = { ai_busy: 429, ai_unavailable: 503, ai_bad_output: 502 }
+export const fail = (status: number, error: string, extra: Record<string, unknown> = {}) => json(status, { error, ...extra })
+export const AI_STATUS: Record<AIError['code'], number> = { ai_busy: 429, ai_unavailable: 503, ai_bad_output: 502 }
 
 export function quebecToday(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)

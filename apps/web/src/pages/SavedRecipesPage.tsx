@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { SavedRecipeRow } from '../components/SavedRecipeRow'
 import { Spinner } from '../components/ui'
+import { ChevronRightIcon } from '../components/icons'
 import { ServiceError, type Recipe } from '../services/types'
 import { useServices } from '../services/ServicesContext'
 import { useMyHousehold } from '../state/household'
@@ -57,6 +59,10 @@ export function SavedRecipesPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title={t('favorites.pageTitle')} back />
+      <Link to="/recipes/link" className="flex min-h-touch items-center gap-1 self-start text-accent">
+        {t('favorites.fromLink')}
+        <ChevronRightIcon width={18} height={18} />
+      </Link>
       {message && (
         <p role="status" className="rounded-card bg-card p-3 text-sm">
           {message}

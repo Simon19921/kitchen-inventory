@@ -90,6 +90,14 @@ function recipeAnswer(body) {
     cached: false, model: 'stand-in', used: 1, limit: 40,
   }
 }
+// A shared recipe page (M7): the recipe with the shared link as its source, or why there is none.
+const LINK = 'https://www.ricardocuisine.com/recettes/5541-pate-chinois'
+function linkAnswer(body) {
+  const url = body?.url?.match(/https:\/\/\S+/)?.[0]
+  const site = new URL(url).hostname.replace(/^www\./, '')
+  if (/paywall/.test(url)) return { recipe: null, reason: 'paywall', site, used: 2, limit: 40 }
+  return { recipe: { ...recipe('Pâté chinois', 60, 'easy', { site, url }), mealType: 'supper' }, site, used: 2, limit: 40 }
+}
 const change = { itemId: null, candidateIds: [], quantity: null, unit: null, location: null, confidence: 0.9, question: null, unmatched: false }
 const textAnswer = {
   changes: [
@@ -134,6 +142,10 @@ async function run(lang) {
     route.fulfill({ json: route.request().postDataJSON().photos[0].location === 'groceries' ? await groceriesAnswer(route) : photoAnswer }),
   )
   await page.route('**/functions/v1/parse-text-update', (route) => route.fulfill({ json: textAnswer }))
+  await page.route('**/functions/v1/read-recipe-link', (route) => {
+    if (route.request().method() !== 'POST') return route.fallback()
+    return route.fulfill({ json: linkAnswer(route.request().postDataJSON()) })
+  })
   await page.route('**/functions/v1/suggest-recipes', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback()
     // "Have" ingredients point at this household's items, so "I made it" has something to show.
@@ -229,8 +241,35 @@ async function run(lang) {
   await page.getByRole('button', { name: t('cooked.confirm') }).waitFor()
   await audit(page, lang, 'recipes: I made it, what is left')
   await page.getByRole('button', { name: t('cooked.confirm') }).click()
-  await page.getByRole('button', { name: t('cooked.keep') }).waitFor()
-  await audit(page, lang, 'recipes: I made it, saved')
+  await page.getByText(t('cooked.liked')).waitFor()
+  await audit(page, lang, 'recipes: I made it, did you like it')
+
+  // Favorites and saved recipes (M7): star one suggestion, save another.
+  await page.goto(APP + '/recipes')
+  await page.getByRole('article').first().waitFor()
+  await page.getByRole('article').nth(0).getByRole('button', { name: t('recipe.favorite') }).click()
+  await page.getByRole('article').nth(1).getByRole('button', { name: t('recipe.save') }).click()
+  await page.getByRole('link', { name: t('favorites.all_other', { count: 2 }) }).waitFor()
+  await audit(page, lang, 'recipes: a favorite pinned at the top')
+  await page.goto(APP + '/recipes/saved')
+  await page.getByRole('heading', { name: t('favorites.others') }).waitFor()
+  await audit(page, lang, 'saved recipes')
+  await page.getByRole('region', { name: t('favorites.title') }).getByRole('button', { expanded: false }).first().click()
+  await page.getByRole('button', { name: t('recipe.unsave') }).waitFor()
+  await audit(page, lang, 'saved recipes: one open')
+
+  // A recipe page shared from the browser (Android share target), then pasted links.
+  await page.goto(`${APP}/recipes/link?title=${encodeURIComponent('Pâté chinois | RICARDO')}&text=${encodeURIComponent(`Pâté chinois ${LINK}`)}`)
+  await page.getByRole('article').waitFor()
+  await audit(page, lang, 'recipe from a shared link')
+  await page.getByLabel(t('link.label')).fill('https://www.coupdepouce.com/recettes/paywall')
+  await page.getByRole('button', { name: t('link.read') }).click()
+  await page.getByRole('link', { name: t('link.open', { site: 'coupdepouce.com' }) }).waitFor()
+  await audit(page, lang, 'recipe from a link: the page could not be read')
+  await page.getByLabel(t('link.label')).fill('pâté chinois')
+  await page.getByRole('button', { name: t('link.read') }).click()
+  await page.getByRole('alert').waitFor()
+  await audit(page, lang, 'recipe from a link: not a link')
   await page.goto(APP + '/list')
   await page.getByRole('list', { name: t('shopping.listLabel') }).waitFor()
   await page.getByRole('checkbox').first().check()

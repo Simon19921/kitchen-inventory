@@ -488,7 +488,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 **Owner checks**
 - [ ] Nothing new to check on the phone: after the merge, More → Privacy mentions the 7 days.
 
-## Member levels and names — built 2026-12-18 on branch `m10-next` (owner request of 2026-12-18; waiting for the owner's OK to merge)
+## Member levels and names — built 2026-12-18 on branch `m10-next` (owner request of 2026-12-18; merged and deployed 2026-12-18)
 
 **Built**
 - **Four levels** (More → Household → **Manage** next to a person):
@@ -511,7 +511,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] Set someone to **Recipes and list**: on their phone, Inventory shows the food without **Add item** or **Scan**; Recipes has no **I made it**; More shows no invite.
 - [ ] Give someone a name in this household: everyone in the household sees the new name.
 
-## Settings in sections — built 2026-12-18 on branch `m10-next` (owner request of 2026-12-18; waiting for the owner's OK to merge)
+## Settings in sections — built 2026-12-18 on branch `m10-next` (owner request of 2026-12-18; merged and deployed 2026-12-18)
 
 **Built**
 - More is now a short menu that fits on one screen: 7 rows in 3 groups, each with an icon, its name and what is set now (for example "Our home · 2 members", "English · Blue · Metric", "Off on this phone"):
@@ -529,7 +529,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] Open More: every section fits on one screen and each row says what is set.
 - [ ] Open a section, then the back arrow (or the phone's back gesture): you are back on the menu.
 
-## Price Check online prices — built 2026-12-18 on branch `m10-next` (owner request of 2026-12-18; waiting for the owner's OK to merge)
+## Price Check online prices — built 2026-12-18 on branch `m10-next` (owner request of 2026-12-18; merged and deployed 2026-12-18)
 
 **Built**
 - Price Check opens with **Where the prices come from**: choose your city (16 cities, Montréal and Québec among them) to see the prices GroceryPulse reads on the Maxi, Metro, Super C and IGA websites for about 95 common foods, with the size, price per kg or L, sale flag and the date read ("Chain price read on Dec 17 (GroceryPulse)"). No city: prices are typed by hand, as before.
@@ -547,7 +547,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] Type a price at one store for one of them: yours replaces the online one.
 - [ ] A food GroceryPulse doesn't follow (saffron) still asks you to type the price.
 
-## Smaller ideas — built 2026-12-18 on branch `m10-next` (owner decision of 2026-12-18; waiting for the owner's OK to merge)
+## Smaller ideas — built 2026-12-18 on branch `m10-next` (owner decision of 2026-12-18; merged and deployed 2026-12-18)
 
 **Built**
 - **Servings** on every recipe card (− and +, back to the recipe's number); amounts, Add missing, I made it and cooking mode use them.
@@ -571,7 +571,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] With "Milk" on the list, scan a groceries photo with milk: the line is ticked and the inventory says so.
 
 
-## Recipe ingredients in the household's language — built 2026-12-18 on branch `m10-next` (owner answer of 2026-12-18; waiting for the owner's OK to merge)
+## Recipe ingredients in the household's language — built 2026-12-18 on branch `m10-next` (owner answer of 2026-12-18; merged and deployed 2026-12-18)
 
 **Built**
 - A person who uses the app in English in a French household (or the reverse) gets recipe ingredient names in the household's language, so Add missing puts lines on the shared list in the same language as the inventory. Titles and steps stay in the person's language. Recipes from a link follow the same rule.

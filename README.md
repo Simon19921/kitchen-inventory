@@ -68,6 +68,15 @@ The installed app updates itself: after a new version is published, it switches 
 - **A recipe from a web page:** on Android, open the recipe in Chrome → **Share → Kitchen Inventory**. On iPhone or a computer: Recipes → **Add a recipe from a link**, paste the link. The app turns the page into a card (what you have, what is missing, the link to the page), ready to save or star. Works with Ricardo and Trois fois par jour; **Allrecipes doesn't allow it** (the app offers to open the page instead). Counts as a recipe request.
 - **List** is grouped by store aisle (fruits and vegetables, dairy and eggs, meat and fish, bakery, pantry, frozen, drinks, other), what is left to buy first.
 
+### Everyday helpers (owner ideas, 2026-12-18)
+
+- **Servings**: on a recipe card, **−** and **+** change the number of servings; the amounts, **Add missing to the list**, **I made it** and cooking mode follow.
+- **Cooking mode**: the recipe full screen in big text, the ingredients first, then one step at a time; the screen stays on while it is open. The last step offers **I made it**.
+- **Running low**: on an item, **Running low? Add to the shopping list**. **Remove from inventory** asks why: **Used it all**, **Threw it out** or **Added by mistake**, and can put the food on the list too.
+- **This month** on Home: how many foods were used up and thrown out (from the removals that said why, and from I made it).
+- **Regulars** on the shopping list: the weekly basics (milk, bread, eggs), shared by the household; one tap adds those not already on the list.
+- **After a groceries photo**, the list lines for the food just bought are ticked off, and the inventory says which.
+
 ### Price Check (from M8)
 
 - **Home → Price Check**, or **List → Compare prices**: every item still to buy, with its price at each store. Tap a store to type the price you see in the flyer or at the store (and the size, like "4 L", to get the price per litre or per kg; tick **On sale** if it is).
@@ -136,6 +145,7 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | Owner request | Member levels (Owner, Manager, Member, Recipes and list) and a name per household, in More → Household | On branch `m10-next`, waiting for the owner's OK to merge |
 | Owner request | Settings (More) in sections: a short menu of 7 sections, each showing what is set, opening its own page | On branch `m10-next`, waiting for the owner's OK to merge |
 | Owner request | Price Check online prices: chain prices from GroceryPulse (free) for about 95 common foods, by city; typed prices still win | On branch `m10-next`, waiting for the owner's OK to merge |
+| Owner ideas | Servings, cooking mode, running low, used up or thrown out with a monthly count on Home, regulars, list ticked off after a groceries photo | On branch `m10-next`, waiting for the owner's OK to merge |
 
 ### Expiry dates and morning alerts (from M4)
 

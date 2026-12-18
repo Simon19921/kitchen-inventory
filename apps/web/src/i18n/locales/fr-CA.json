@@ -33,7 +33,12 @@
     "expiringSoon": "Expire bientôt",
     "viewAll": "Tout voir",
     "nothingExpiring": "Rien n’expire bientôt.",
-    "whoAmIPrefix": "Connecté·e en tant que"
+    "whoAmIPrefix": "Connecté·e en tant que",
+    "thisMonth": "Ce mois-ci",
+    "used_one": "{{count}} aliment utilisé au complet",
+    "used_other": "{{count}} aliments utilisés au complet",
+    "thrown_one": "{{count}} jeté",
+    "thrown_other": "{{count}} jetés"
   },
   "sync": {
     "label": "État de la synchronisation",
@@ -220,7 +225,9 @@
     "choose_household": "Choisissez le foyer visé, puis réessayez.",
     "too_many_households": "Vous faites déjà partie de 5 foyers, le maximum. Quittez-en un d’abord.",
     "already_member": "Vous faites déjà partie de ce foyer.",
-    "not_allowed": "Votre niveau dans ce foyer ne permet pas ceci. Demandez au propriétaire ou à un gestionnaire."
+    "not_allowed": "Votre niveau dans ce foyer ne permet pas ceci. Demandez au propriétaire ou à un gestionnaire.",
+    "regulars_full": "Le foyer a 100 habituels, le maximum. Retirez-en un d’abord.",
+    "regular_exists": "C’est déjà dans vos habituels."
   },
   "shareApp": {
     "title": "Partager l’application",
@@ -363,8 +370,13 @@
     "save": "Enregistrer",
     "addButton": "Ajouter à l’inventaire",
     "remove": "Retirer de l’inventaire",
-    "removeQuestion": "Retirer « {{name}} » de l’inventaire?",
-    "removeConfirm": "Retirer"
+    "runningLow": "Il en reste peu ? Ajouter à la liste d’épicerie",
+    "onList": "Sur la liste d’épicerie.",
+    "removeWhy": "Pourquoi « {{name}} » quitte-t-il l’inventaire ?",
+    "alsoList": "L’ajouter aussi à la liste d’épicerie",
+    "usedUp": "Tout utilisé",
+    "thrownOut": "Jeté",
+    "mistake": "Ajouté par erreur"
   },
   "settings": {
     "household": "Foyer",
@@ -787,7 +799,7 @@
   "privacy": {
     "title": "Confidentialité et vos données",
     "savedTitle": "Ce que l’application conserve",
-    "saved": "Les données de votre foyer sont conservées sur le serveur de l’application (Supabase, au Canada) : le nom, le régime et la langue du foyer, l’inventaire, la liste d’épicerie, les recettes enregistrées et masquées, les sites de recettes et les magasins, le nom de chaque membre et son courriel s’il en a ajouté un, le nombre de demandes à l’IA de la journée et, si les alertes sont activées, l’adresse que votre téléphone fournit pour les notifications. Seuls les membres de votre foyer peuvent les voir. Les aliments et les articles de liste retirés sont supprimés pour de bon après 7 jours.",
+    "saved": "Les données de votre foyer sont conservées sur le serveur de l’application (Supabase, au Canada) : le nom, le régime et la langue du foyer, l’inventaire, la liste d’épicerie et ses habituels, le nombre d’aliments utilisés ou jetés chaque mois, les recettes enregistrées et masquées, les sites de recettes et les magasins, le nom de chaque membre et son courriel s’il en a ajouté un, le nombre de demandes à l’IA de la journée et, si les alertes sont activées, l’adresse que votre téléphone fournit pour les notifications. Seuls les membres de votre foyer peuvent les voir. Les aliments et les articles de liste retirés sont supprimés pour de bon après 7 jours.",
     "aiTitle": "Ce qui est envoyé à l’IA de Google",
     "ai": "Les photos d’aliments, les changements tapés, le nom des aliments de votre inventaire (pour reconnaître les articles et suggérer des recettes), le régime du foyer et les liens de recettes que vous partagez sont envoyés à l’IA Gemini de Google pour obtenir une réponse. Les photos ne sont jamais conservées. Avec le service gratuit, Google peut utiliser ce qui est envoyé pour améliorer ses produits : photographiez seulement des aliments. Les noms et les courriels ne sont jamais envoyés.",
     "phoneTitle": "Ce qui reste sur ce téléphone",
@@ -869,5 +881,20 @@
     "next": "Étape suivante",
     "start": "Commencer",
     "done": "Terminé"
+  },
+  "regulars": {
+    "title": "Habituels",
+    "titleCount_one": "Habituels ({{count}})",
+    "titleCount_other": "Habituels ({{count}})",
+    "intro": "Ce que vous achetez chaque semaine, comme le lait, le pain et les œufs. Partagé avec votre foyer.",
+    "offline": "Vos habituels s’affichent quand le téléphone est connecté.",
+    "addAll_one": "Ajouter {{count}} habituel à la liste",
+    "addAll_other": "Ajouter {{count}} habituels à la liste",
+    "added_one": "{{count}} habituel ajouté à la liste.",
+    "added_other": "{{count}} habituels ajoutés à la liste.",
+    "allThere": "Vos habituels sont déjà tous sur la liste.",
+    "remove": "Retirer {{name}} de vos habituels",
+    "addLabel": "Ajouter un habituel",
+    "add": "Ajouter aux habituels"
   }
 }

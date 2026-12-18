@@ -33,7 +33,12 @@
     "expiringSoon": "Expiring Soon",
     "viewAll": "View all",
     "nothingExpiring": "Nothing is expiring soon.",
-    "whoAmIPrefix": "Signed in as"
+    "whoAmIPrefix": "Signed in as",
+    "thisMonth": "This month",
+    "used_one": "{{count}} item used up",
+    "used_other": "{{count}} items used up",
+    "thrown_one": "{{count}} thrown out",
+    "thrown_other": "{{count}} thrown out"
   },
   "sync": {
     "label": "Sync status",
@@ -219,7 +224,9 @@
     "choose_household": "Choose which household this is for, then try again.",
     "too_many_households": "You are already in 5 households, the most allowed. Leave one first.",
     "already_member": "You are already in this household.",
-    "not_allowed": "Your level in this household doesn’t allow this. Ask the owner or a manager."
+    "not_allowed": "Your level in this household doesn’t allow this. Ask the owner or a manager.",
+    "regulars_full": "The household has 100 regulars, the most it can have. Remove one first.",
+    "regular_exists": "It’s already in your regulars."
   },
   "shareApp": {
     "title": "Share the app",
@@ -360,8 +367,13 @@
     "save": "Save",
     "addButton": "Add to inventory",
     "remove": "Remove from inventory",
-    "removeQuestion": "Remove “{{name}}” from the inventory?",
-    "removeConfirm": "Remove"
+    "runningLow": "Running low? Add to the shopping list",
+    "onList": "On the shopping list.",
+    "removeWhy": "Why is “{{name}}” leaving the inventory?",
+    "alsoList": "Add it to the shopping list too",
+    "usedUp": "Used it all",
+    "thrownOut": "Threw it out",
+    "mistake": "Added by mistake"
   },
   "settings": {
     "household": "Household",
@@ -773,7 +785,7 @@
   "privacy": {
     "title": "Privacy and your data",
     "savedTitle": "What the app keeps",
-    "saved": "Your household’s data is kept on the app’s server (Supabase, in Canada): the household’s name, diet and language, the inventory, the shopping list, saved and hidden recipes, recipe sites and stores, each member’s name and email if one was added, each day’s AI request count, and, if alerts are on, the address your phone gives for notifications. Only members of your household can see it. Removed food and list items are deleted for good after 7 days.",
+    "saved": "Your household’s data is kept on the app’s server (Supabase, in Canada): the household’s name, diet and language, the inventory, the shopping list and its regulars, how many foods were used up or thrown out each month, saved and hidden recipes, recipe sites and stores, each member’s name and email if one was added, each day’s AI request count, and, if alerts are on, the address your phone gives for notifications. Only members of your household can see it. Removed food and list items are deleted for good after 7 days.",
     "aiTitle": "What goes to Google’s AI",
     "ai": "Food photos, typed changes, the names of the food in your inventory (to match items and suggest recipes), the household’s diet, and recipe links you share are sent to Google’s Gemini AI to get an answer. Photos are never saved. On the free service, Google may use what is sent to improve its products, so photograph only food. Names and emails are never sent.",
     "phoneTitle": "What stays on this phone",
@@ -855,5 +867,20 @@
     "next": "Next step",
     "start": "Start",
     "done": "Done"
+  },
+  "regulars": {
+    "title": "Regulars",
+    "titleCount_one": "Regulars ({{count}})",
+    "titleCount_other": "Regulars ({{count}})",
+    "intro": "The basics you buy every week, like milk, bread and eggs. Shared with your household.",
+    "offline": "Your regulars show when the phone is connected.",
+    "addAll_one": "Add {{count}} regular to the list",
+    "addAll_other": "Add {{count}} regulars to the list",
+    "added_one": "{{count}} regular added to the list.",
+    "added_other": "{{count}} regulars added to the list.",
+    "allThere": "Your regulars are all on the list already.",
+    "remove": "Remove {{name}} from your regulars",
+    "addLabel": "Add a regular",
+    "add": "Add to regulars"
   }
 }

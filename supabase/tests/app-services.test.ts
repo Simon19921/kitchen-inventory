@@ -115,6 +115,22 @@ describe('the app’s database code, against the real database', () => {
     expect(await app.shopping.update(added[0].id, { checked: false })).toBeNull()
   })
 
+  it('used up or thrown out, counted for this month; regulars', async () => {
+    expect(await app.inventory.outcomes(h)).toEqual({ used: 0, thrown: 0 })
+    const a = await app.inventory.add(h, { name: 'Yogurt', category: 'dairy', quantity: 1, unit: null, location: 'fridge' })
+    const b = await app.inventory.add(h, { name: 'Lettuce', category: 'produce', quantity: 1, unit: null, location: 'fridge' })
+    await app.inventory.remove(a.id, 'used')
+    await app.inventory.remove(b.id, 'thrown')
+    expect(await app.inventory.outcomes(h)).toEqual({ used: 1, thrown: 1 })
+
+    const milk = await app.shopping.addRegular(h, { name: 'Milk', quantity: '4 L' })
+    expect(milk).toEqual({ id: expect.any(String), name: 'Milk', quantity: '4 L' })
+    expect(await code(app.shopping.addRegular(h, { name: 'milk' }))).toBe('regular_exists')
+    expect((await app.shopping.regulars(h)).map((r) => r.name)).toEqual(['Milk'])
+    await app.shopping.removeRegular(milk.id)
+    expect(await app.shopping.regulars(h)).toEqual([])
+  })
+
   it('recipes: default sites, add and remove a site, hide and unhide, save and star', async () => {
     const sites = await app.recipes.sites(h)
     expect(sites.map((s) => s.domain)).toContain('ricardocuisine.com')

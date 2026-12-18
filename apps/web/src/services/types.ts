@@ -136,6 +136,8 @@ export type ServiceErrorCode =
   | 'too_many_stores'
   | 'store_exists'
   | 'wrong_name'
+  | 'regulars_full'
+  | 'regular_exists'
   | 'unknown'
 
 export class ServiceError extends Error {
@@ -201,12 +203,19 @@ export interface ProfileService {
   update(patch: ProfilePatch): Promise<void>
 }
 
+/** Why an item left the inventory (counted per month for "what we threw away"). */
+export type RemovedAs = 'used' | 'thrown'
+export type FoodOutcomes = { used: number; thrown: number }
+
 export interface InventoryService {
   /** Current (not removed) items of the household. */
   list(householdId: string): Promise<InventoryItem[]>
   add(householdId: string, item: NewItem): Promise<InventoryItem>
   update(id: string, patch: ItemPatch): Promise<InventoryItem>
-  remove(id: string): Promise<void>
+  /** `as`: used up or thrown out, counted for the month (nothing said: not counted). */
+  remove(id: string, as?: RemovedAs): Promise<void>
+  /** How many items the household used up and threw out this month. */
+  outcomes(householdId: string): Promise<FoodOutcomes>
   /** Removes every current item in one place of the household (a big cleanup). Returns the ids removed, for undo. */
   clearLocation(householdId: string, location: ItemLocation): Promise<string[]>
   /** Puts removed items back (undo of clearLocation). Returns the items restored. */
@@ -405,6 +414,9 @@ export type ShoppingItem = {
 export type NewShoppingItem = { name: string; quantity?: string | null; recipeTitle?: string | null }
 export type ShoppingChange = { type: 'upsert'; item: ShoppingItem } | { type: 'remove'; id: string }
 
+/** The household's weekly basics, added to the list in one tap. */
+export type RegularItem = { id: string; name: string; quantity: string | null }
+
 export interface ShoppingService {
   list(householdId: string): Promise<ShoppingItem[]>
   /** ServiceError 'list_full' past 300 items. */
@@ -412,6 +424,10 @@ export interface ShoppingService {
   /** null when the item is gone (removed on another phone meanwhile). */
   update(id: string, patch: Partial<Pick<ShoppingItem, 'name' | 'quantity' | 'checked'>>): Promise<ShoppingItem | null>
   remove(ids: string[]): Promise<void>
+  regulars(householdId: string): Promise<RegularItem[]>
+  /** ServiceError 'regular_exists' (same name) or 'regulars_full' (100). */
+  addRegular(householdId: string, item: { name: string; quantity?: string | null }): Promise<RegularItem>
+  removeRegular(id: string): Promise<void>
   /** Live changes, as for the inventory. */
   subscribe(householdId: string, onChange: (c: ShoppingChange) => void, onStatus: (s: FeedStatus) => void): () => void
 }

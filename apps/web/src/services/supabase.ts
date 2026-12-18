@@ -16,6 +16,7 @@ import {
   type Role,
   type HouseholdService,
   type HouseholdSummary,
+  type RegularItem,
   type InventoryItem,
   type InventoryService,
   type AIService,
@@ -72,8 +73,16 @@ const ITEM_COLUMNS =
   'id, household_id, name, canonical_name, category, quantity, unit, location, added_at, expires_on, expiry_estimated, status, confirmed, updated_at, deleted_at'
 
 const KNOWN_DB_ERRORS = [
-  'already_in_household', 'already_member', 'too_many_households', 'choose_household', 'invalid_invite', 'not_in_household', 'not_owner', 'not_allowed', 'too_many_invites', 'too_many_sites', 'list_full', 'saved_full', 'too_many_stores', 'wrong_name',
+  'already_in_household', 'already_member', 'too_many_households', 'choose_household', 'invalid_invite', 'not_in_household', 'not_owner', 'not_allowed', 'too_many_invites', 'too_many_sites', 'list_full', 'saved_full', 'too_many_stores', 'wrong_name', 'regulars_full',
 ] as const
+
+/** The first day of this month in Québec time, as the database counts months (food_outcomes). */
+export function quebecMonth(now = new Date()): string {
+  const [y, m] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit' })
+    .format(now)
+    .split('-')
+  return `${y}-${m}-01`
+}
 
 /** Last signed-in identity, so the app can open offline after the access token expired. */
 const LAST_SESSION_KEY = 'lastSession'
@@ -418,10 +427,24 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       if (error) throw toServiceError(error)
       return toItem(data as ItemRow)
     },
-    async remove(id) {
-      // Soft delete: Realtime applies RLS to updates, not to deletes (see the M2 migration).
-      const { error } = await sb.from('inventory_items').update({ deleted_at: new Date().toISOString() }).eq('id', id)
+    async remove(id, as) {
+      // Soft delete: Realtime applies RLS to updates, not to deletes (see the M2 migration). With a
+      // reason, the database counts it for the month.
+      const { error } = await sb
+        .from('inventory_items')
+        .update({ deleted_at: new Date().toISOString(), ...(as ? { removed_as: as } : {}) })
+        .eq('id', id)
       if (error) throw toServiceError(error)
+    },
+    async outcomes(householdId) {
+      const { data, error } = await sb
+        .from('food_outcomes')
+        .select('used, thrown')
+        .eq('household_id', householdId)
+        .eq('month', quebecMonth())
+        .maybeSingle()
+      if (error) throw toServiceError(error)
+      return { used: data?.used ?? 0, thrown: data?.thrown ?? 0 }
     },
     async clearLocation(householdId, location) {
       // One soft-delete UPDATE: all or nothing. RLS limits it to the user's own household.
@@ -739,6 +762,24 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
         const { error } = await sb.from('shopping_list_items').update({ deleted_at: new Date().toISOString() }).in('id', ids.slice(i, i + 100))
         if (error) throw toServiceError(error)
       }
+    },
+    async regulars(householdId) {
+      const { data, error } = await sb.from('regular_items').select('id, name, quantity').eq('household_id', householdId).order('created_at')
+      if (error) throw toServiceError(error)
+      return data as RegularItem[]
+    },
+    async addRegular(householdId, item) {
+      const { data, error } = await sb
+        .from('regular_items')
+        .insert({ household_id: householdId, name: item.name, quantity: item.quantity ?? null })
+        .select('id, name, quantity')
+        .single()
+      if (error) throw error.code === '23505' ? new ServiceError('regular_exists', error.message) : toServiceError(error)
+      return data as RegularItem
+    },
+    async removeRegular(id) {
+      const { error } = await sb.from('regular_items').delete().eq('id', id)
+      if (error) throw toServiceError(error)
     },
     subscribe(householdId, onChange, onStatus) {
       return liveTable<ShoppingRow>('shopping_list_items', householdId, {

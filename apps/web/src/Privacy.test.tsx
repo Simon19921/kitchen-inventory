@@ -32,6 +32,8 @@ describe('Export data', () => {
   it('puts everything of the household in the file, with no emails or account ids', async () => {
     const fake = createFakeServices({ signedIn: true, household: true, items: food, otherMembers: [{ userId: 'u2', displayName: 'Ben', role: 'member' }] })
     fake.state.shoppingItems = [{ id: 's', name: 'Eggs', quantity: '12', recipeTitle: null, checked: false, createdAt: '2026-12-18T00:00:00Z' }]
+    fake.state.regulars = [{ id: 'r', name: 'Bread', quantity: null }]
+    fake.state.outcomes = { used: 4, thrown: 1 }
     setManualPrice('h1', 'st-metro', 'Eggs', { price: 3.99, size: null, onSale: false })
     const data = await buildExport(fake.services, fake.state.mine!, new Date('2026-12-18T12:00:00Z'))
     expect(data).toMatchObject({
@@ -42,6 +44,8 @@ describe('Export data', () => {
       members: [{ name: expect.any(String), role: 'owner' }, { name: 'Ben', role: 'member' }],
       inventory: [expect.objectContaining({ name: 'Milk', location: 'fridge' })],
       shoppingList: [expect.objectContaining({ name: 'Eggs', quantity: '12' })],
+      regulars: [{ name: 'Bread', quantity: null }],
+      thisMonth: { used: 4, thrown: 1 },
       stores: expect.arrayContaining([expect.objectContaining({ name: 'Metro' })]),
       pricesOnThisPhone: { 'st-metro': { egg: expect.objectContaining({ price: 3.99 }) } },
     })

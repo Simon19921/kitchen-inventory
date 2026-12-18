@@ -6,6 +6,7 @@ import {
   type InventoryItem,
   type ItemLocation,
   type ItemPatch,
+  type RemovedAs,
   type NewItem,
 } from '../services/types'
 import { readCache, writeCache } from '../lib/cache'
@@ -27,7 +28,8 @@ type InventoryContextValue = {
   refresh: () => Promise<void>
   add: (item: NewItem) => Promise<InventoryItem>
   update: (id: string, patch: ItemPatch) => Promise<InventoryItem>
-  remove: (id: string) => Promise<void>
+  /** `as`: used up or thrown out (counted for the month). */
+  remove: (id: string, as?: RemovedAs) => Promise<void>
   /** Removes every item in one place. Returns the ids removed, for undo. */
   clearLocation: (location: ItemLocation) => Promise<string[]>
   restore: (ids: string[]) => Promise<void>
@@ -144,9 +146,9 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
   )
 
   const remove = useCallback(
-    async (id: string) => {
+    async (id: string, as?: RemovedAs) => {
       guard()
-      await inventory.remove(id)
+      await inventory.remove(id, as)
       setItems((prev) => apply(prev ?? [], { type: 'remove', id }))
     },
     [guard, inventory],

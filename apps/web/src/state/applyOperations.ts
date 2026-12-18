@@ -24,7 +24,7 @@ export function useApplyOperations() {
         try {
           if (op.kind === 'add') await add(op.item)
           else if (op.kind === 'update') await update(op.id, op.patch)
-          else await remove(op.id)
+          else await remove(op.id, op.as)
         } catch (e) {
           throw new ApplyError(saved, e instanceof ServiceError ? e : new ServiceError('unknown'))
         }

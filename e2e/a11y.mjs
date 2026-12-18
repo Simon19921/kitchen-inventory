@@ -217,6 +217,10 @@ async function run(lang) {
   await page.getByRole('list', { name: t('inventory.listLabel'), exact: true }).getByRole('link').first().click()
   await page.getByRole('button', { name: t('item.save') }).waitFor()
   await audit(page, lang, 'item form')
+  await page.getByRole('button', { name: t('item.remove') }).click()
+  await page.getByRole('button', { name: t('item.thrownOut') }).waitFor()
+  await audit(page, lang, 'item: why it leaves (used, thrown out, mistake)')
+  await page.getByRole('button', { name: t('common.cancel') }).click()
 
   // Groceries: the place choice, the review with a top-up and the fridge-or-freezer question.
   await page.goto(APP + '/scan?in=groceries')
@@ -240,6 +244,16 @@ async function run(lang) {
   await page.goto(APP + '/recipes')
   await page.getByRole('article').first().waitFor()
   await audit(page, lang, 'recipes: suggestions')
+  // Servings and cooking mode (owner ideas, 2026-12-18).
+  await page.getByRole('article').first().getByRole('button', { name: t('recipe.more') }).click()
+  await page.getByRole('article').first().getByRole('button', { name: t('cooking.open') }).click()
+  await page.getByRole('dialog').waitFor()
+  await audit(page, lang, 'cooking mode: ingredients')
+  await page.getByRole('button', { name: t('cooking.start') }).click()
+  await page.getByRole('dialog').getByRole('heading', { name: new RegExp('^' + t('cooking.step', { n: 1, total: 99 }).replace('99', '\\d+')) }).waitFor()
+  await audit(page, lang, 'cooking mode: a step')
+  await page.getByRole('button', { name: t('cooking.close') }).click()
+  await page.getByRole('dialog').waitFor({ state: 'detached' })
   await page.getByRole('button', { name: t('recipe.hide') }).nth(2).click()
   await page.getByRole('button', { name: t('recipe.undo') }).waitFor()
   await audit(page, lang, 'recipes: hidden, with undo')
@@ -294,6 +308,11 @@ async function run(lang) {
   await page.getByRole('checkbox').first().check()
   await page.getByRole('button', { name: t('shopping.clearChecked_one', { count: 1 }) }).waitFor()
   await audit(page, lang, 'shopping list with a checked item')
+  await page.locator('summary', { hasText: t('regulars.title') }).click()
+  await page.getByLabel(t('regulars.addLabel')).fill('Bread')
+  await page.getByRole('button', { name: t('regulars.add') }).click()
+  await page.getByRole('button', { name: t('regulars.addAll_one', { count: 1 }) }).waitFor()
+  await audit(page, lang, 'shopping list: regulars')
 
   // Price Check (M8): a price typed for one item, then the form open for another store.
   await page.getByLabel(t('shopping.addLabel')).fill('Cheddar')

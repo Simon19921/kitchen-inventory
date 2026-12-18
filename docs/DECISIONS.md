@@ -408,3 +408,11 @@ For each recipe site (Ricardo, Trois fois par jour, Coup de Pouce, Allrecipes) a
 - **Statistics Canada averages not built**: GroceryPulse already gives an expected price for the common foods; StatCan stays the option for the rest if the owner wants it.
 - **"œ" is read as "oe"** when matching food names (the app's shared name folding), so "Œufs" finds eggs. The server-side matchers keep "œ" as it is on both sides, so they were not changed.
 
+## Smaller ideas (2026-12-18, owner: "All of them are good ideas. Implement them all but make sure they fit in the existing plan")
+
+- **Servings and cooking mode stay on the phone**: the scaled recipe is worked out on the card (no AI request); the recipe is saved as it came. Amounts become fractions for cups, spoons and counts (½, ⅓, ¼, ⅛) and are rounded for grams and millilitres (steps of 5 above 100 g). Cooking mode keeps the screen on with the browser's Screen Wake Lock (Chrome on Android, Safari on iPhone since iOS 16.4); without it, the mode works and says nothing.
+- **Why an item leaves** is asked in the Remove panel (used it all, threw it out, added by mistake): a mistake is not counted. I made it counts as used. Typed changes ("no more milk") and clearing a place are not counted, since they don't say whether the food was eaten or thrown out.
+- **The monthly count is kept by the database** (`food_outcomes`, one row per household and month, Québec time), written only by a trigger on the inventory, because removed items are deleted for good after 7 days. Undo takes the item off the count. Members read it; nobody writes it directly.
+- **Regulars are a shared table** (`regular_items`, names and an optional amount, at most 100), usable by every level that uses the list. "Add to the list" skips names already on the list and not ticked.
+- **Ticking off after a groceries photo** is done by the app after saving: a list line is ticked when every word of it (amounts and units aside) is in the bought food's name or the AI's English name, so "Milk" matches "Milk 2%" bought but "Cream cheese" doesn't match "Cheese". The inventory then says which lines were ticked; a wrong tick is undone on the list.
+

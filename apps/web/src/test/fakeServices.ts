@@ -24,6 +24,7 @@ import {
   type SavedRecipe,
   type ShoppingChange,
   type ShoppingItem,
+  type RegularItem,
 } from '../services/types'
 import { findLink, titleKey } from '../lib/recipes'
 
@@ -155,6 +156,9 @@ export function createFakeServices(opts: FakeOptions = {}) {
       { id: 's2', name: 'Allrecipes', domain: 'allrecipes.com' },
     ] as RecipeSite[],
     shoppingItems: [] as ShoppingItem[],
+    regulars: [] as RegularItem[],
+    /** This month's counts (used up, thrown out). */
+    outcomes: { used: 0, thrown: 0 },
     stores: [
       { id: 'st-metro', banner: 'metro', name: 'Metro', address: '100, rue Principale', website: 'https://www.metro.ca' },
       { id: 'st-superc', banner: 'superc', name: 'Super C', address: null, website: 'https://www.superc.ca' },
@@ -406,6 +410,23 @@ export function createFakeServices(opts: FakeOptions = {}) {
       write()
       state.shoppingItems = state.shoppingItems.filter((i) => !ids.includes(i.id))
     },
+    regulars: async () => {
+      online()
+      return [...state.regulars]
+    },
+    addRegular: async (_h, item) => {
+      write()
+      const name = item.name.trim()
+      if (state.regulars.some((r) => r.name.toLowerCase() === name.toLowerCase())) throw new ServiceError('regular_exists')
+      if (state.regulars.length >= 100) throw new ServiceError('regulars_full')
+      const added = { id: `reg-${nextId++}`, name, quantity: item.quantity ?? null }
+      state.regulars = [...state.regulars, added]
+      return added
+    },
+    removeRegular: async (id) => {
+      write()
+      state.regulars = state.regulars.filter((r) => r.id !== id)
+    },
     subscribe: (_h, onChange, onStatus) => {
       const feed = { onChange, onStatus }
       shoppingFeeds.add(feed)
@@ -632,9 +653,14 @@ export function createFakeServices(opts: FakeOptions = {}) {
         state.items = state.items.map((i) => (i.id === id ? updated : i))
         return updated
       },
-      remove: async (id) => {
+      remove: async (id, as) => {
         write()
         state.items = state.items.filter((i) => i.id !== id)
+        if (as) state.outcomes = { ...state.outcomes, [as]: state.outcomes[as] + 1 }
+      },
+      outcomes: async () => {
+        online()
+        return { ...state.outcomes }
       },
       clearLocation: async (_householdId, location) => {
         write()

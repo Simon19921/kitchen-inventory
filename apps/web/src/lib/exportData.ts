@@ -8,9 +8,11 @@ export const EXPORT_VERSION = 1
 /** Everything of the household, read from the server, plus the prices typed on this phone. */
 export async function buildExport(services: Services, mine: Pick<MyHousehold, 'household' | 'members'>, now = new Date()) {
   const id = mine.household.id
-  const [inventory, shoppingList, savedRecipes, hiddenRecipes, recipeSites, stores] = await Promise.all([
+  const [inventory, shoppingList, regulars, thisMonth, savedRecipes, hiddenRecipes, recipeSites, stores] = await Promise.all([
     services.inventory.list(id),
     services.shopping.list(id),
+    services.shopping.regulars(id),
+    services.inventory.outcomes(id),
     services.recipes.saved(id),
     services.recipes.hidden(id),
     services.recipes.sites(id),
@@ -29,6 +31,8 @@ export async function buildExport(services: Services, mine: Pick<MyHousehold, 'h
       return copy
     }),
     shoppingList,
+    regulars: regulars.map(({ name, quantity }) => ({ name, quantity })),
+    thisMonth,
     savedRecipes,
     hiddenRecipes,
     recipeSites,

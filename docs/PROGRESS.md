@@ -547,3 +547,26 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] Type a price at one store for one of them: yours replaces the online one.
 - [ ] A food GroceryPulse doesn't follow (saffron) still asks you to type the price.
 
+## Smaller ideas — built 2026-12-18 on branch `m10-next` (owner decision of 2026-12-18; waiting for the owner's OK to merge)
+
+**Built**
+- **Servings** on every recipe card (− and +, back to the recipe's number); amounts, Add missing, I made it and cooking mode use them.
+- **Cooking mode**: full screen, big text, ingredients then one step at a time, screen kept on; I made it at the end (for those who may change the inventory).
+- **Running low**: "Add to the shopping list" on an item. **Remove from inventory** asks why (used it all, threw it out, added by mistake) and can add the food to the list.
+- **This month** on Home: foods used up and thrown out (database migration `20261219020000_food_outcomes_and_regulars.sql`: a count per household and month kept by a trigger, Undo takes it back).
+- **Regulars** on the shopping list, shared by the household; one tap adds the missing ones.
+- **After a groceries photo**, the list lines for what was bought are ticked off; the inventory says which.
+- Export data includes the regulars and this month's counts; the privacy notice mentions them.
+
+**Verified here**
+- App tests 317 passed (new `Scale.test.ts`, `CookingMode.test.tsx`, `Bought.test.ts`, `Regulars.test.tsx`; groceries, inventory, cooked and export tests extended).
+- Database tests 164 passed, 11 skipped (new `outcomes.test.ts`: counting, Undo, a reason can't be changed afterwards, members read and nobody writes, regulars for every level, outsiders nothing; the app's own code against the local database).
+- Browser: accessibility audit clean in English and French with new screens (cooking mode: ingredients and a step; why an item leaves; regulars). Lint and types clean.
+
+**Owner checks**
+- [ ] A recipe card: + and − change the servings and the amounts.
+- [ ] Cooking mode: the screen stays on while you read a step; I made it at the end opens the review.
+- [ ] An item: Running low adds it to the list; Remove → Threw it out, then Home shows "This month".
+- [ ] Shopping list → Regulars: add milk and bread, then "Add 2 regulars to the list".
+- [ ] With "Milk" on the list, scan a groceries photo with milk: the line is ticked and the inventory says so.
+

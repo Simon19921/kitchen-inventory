@@ -136,11 +136,42 @@ describe('inventory screen', () => {
 
     fireEvent.click(screen.getByRole('link', { name: /Peas/ }))
     fireEvent.click(await screen.findByRole('button', { name: 'Remove from inventory' }))
-    const dialog = screen.getByRole('alertdialog')
-    expect(dialog).toHaveTextContent('Remove “Peas” from the inventory?')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }))
+    const panel = screen.getByRole('group', { name: 'Remove from inventory' })
+    expect(panel).toHaveTextContent('Why is “Peas” leaving the inventory?')
+    fireEvent.click(within(panel).getByRole('checkbox', { name: 'Add it to the shopping list too' }))
+    fireEvent.click(within(panel).getByRole('button', { name: 'Threw it out' }))
     await waitFor(() => expect(state.items).toEqual([]))
     expect(await screen.findByText(/Your inventory is empty/)).toBeInTheDocument()
+    expect(state.outcomes).toEqual({ used: 0, thrown: 1 })
+    expect(state.shoppingItems.map((i) => i.name)).toEqual(['Peas'])
+  })
+
+  it('running low adds the food to the list once; used up is counted, added by mistake is not', async () => {
+    const { services, state } = createFakeServices({ signedIn: true, household: true, items: [{ id: 'milk', name: 'Milk' }, { id: 'kale', name: 'Kale' }] })
+    renderApp(services, '/inventory/milk')
+    fireEvent.click(await screen.findByRole('button', { name: 'Running low? Add to the shopping list' }))
+    expect(await screen.findByText('On the shopping list.')).toBeInTheDocument()
+    expect(state.shoppingItems.map((i) => i.name)).toEqual(['Milk'])
+    expect(state.items).toHaveLength(2)
+
+    // Already on the list: no second line is offered.
+    fireEvent.click(screen.getByRole('button', { name: 'Remove from inventory' }))
+    let panel = screen.getByRole('group', { name: 'Remove from inventory' })
+    expect(within(panel).queryByRole('checkbox')).not.toBeInTheDocument()
+    fireEvent.click(within(panel).getByRole('button', { name: 'Used it all' }))
+    await waitFor(() => expect(state.items.map((i) => i.id)).toEqual(['kale']))
+    expect(state.outcomes).toEqual({ used: 1, thrown: 0 })
+
+    fireEvent.click(await screen.findByRole('link', { name: /Kale/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove from inventory' }))
+    panel = screen.getByRole('group', { name: 'Remove from inventory' })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('group', { name: 'Remove from inventory' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove from inventory' }))
+    fireEvent.click(within(screen.getByRole('group', { name: 'Remove from inventory' })).getByRole('button', { name: 'Added by mistake' }))
+    await waitFor(() => expect(state.items).toEqual([]))
+    expect(state.outcomes).toEqual({ used: 1, thrown: 0 })
+    expect(state.shoppingItems).toHaveLength(1)
   })
 
   it('shows changes made on another device without reloading', async () => {

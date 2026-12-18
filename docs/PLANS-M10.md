@@ -257,15 +257,15 @@ Today a household has one owner and members who can do everything except remove 
 - Design review (frontend-design skill): plain row names ("Language, color and units", not "Preferences"); one card per group with divided rows; group headings only where they tell who a setting is for; no repeated title inside a section page; summaries keep the app's existing " · " separator for consistency.
 - Why pages rather than folding sections (accordions): one thing on screen at a time, the phone's back gesture works, a link can open a section, and each page stays short. Search isn't needed with 7 rows.
 
-## 7. Smaller ideas (no plan needed yet)
+## 7. Smaller ideas (owner, 2026-12-18: "implement them all"; the first five are built)
 
 | Idea | What it gives | Effort |
 |---|---|---|
-| **Running low → shopping list** | Marking milk, eggs or butter as used up (or "running low") offers to add it to the list; a "regulars" list re-adds weekly basics | Small |
-| **Tick off bought items after a groceries photo** | After a groceries scan, items on the list with the same name are ticked off (already in the backlog) | Small |
-| **Cooking mode** | Big text, one step at a time, screen kept awake while cooking (Wake Lock, supported by both phones) | Small |
-| **Scale a recipe** | 2, 4, 6 servings: amounts adjust, and so does "what is missing" | Small |
-| **What we threw away** | A "thrown out" button next to "used up"; a monthly line on Home ("3 items thrown out this month, 21 used") to see progress on the app's goal, waste less | Small |
+| **Running low → shopping list** | Marking milk, eggs or butter as used up (or "running low") offers to add it to the list; a "regulars" list re-adds weekly basics | Built 2026-12-18 (m10-next) |
+| **Tick off bought items after a groceries photo** | After a groceries scan, items on the list with the same name are ticked off (already in the backlog) | Built 2026-12-18 (m10-next) |
+| **Cooking mode** | Big text, one step at a time, screen kept awake while cooking (Wake Lock, supported by both phones) | Built 2026-12-18 (m10-next) |
+| **Scale a recipe** | 2, 4, 6 servings: amounts adjust, and so does "what is missing" | Built 2026-12-18 (m10-next) |
+| **What we threw away** | A "thrown out" button next to "used up"; a monthly line on Home ("3 items thrown out this month, 21 used") to see progress on the app's goal, waste less | Built 2026-12-18 (m10-next) |
 | **Week plan** | Pick suppers for the week from ideas and favorites; their missing items go on the list at once | Medium |
 | **Morning email digest** | The expiry alert by email, for anyone without notifications (also the iPhone fallback) | Small |
 | **Receipt photos** | On hold (owner, 2026-12-17): see `docs/BACKLOG.md` | Medium |

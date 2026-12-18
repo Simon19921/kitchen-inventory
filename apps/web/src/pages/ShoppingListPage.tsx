@@ -9,6 +9,7 @@ import { Button, Spinner, TextField } from '../components/ui'
 import { ServiceError } from '../services/types'
 import { useShopping } from '../state/shopping'
 import { AISLES, aisleOf } from '../lib/shelfLife'
+import { Regulars } from '../components/Regulars'
 
 /**
  * The household's shopping list: add, tick, remove, live on both phones (M5), grouped by store
@@ -78,6 +79,8 @@ export function ShoppingListPage() {
           {t('shopping.add')}
         </Button>
       </form>
+
+      <Regulars />
 
       {error && (
         <p role="alert" className="text-sm text-warn">

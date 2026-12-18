@@ -169,7 +169,8 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
     if (keepable && !b.refresh) {
       const kept = await db.kept(ctx.householdId, key).catch(() => null)
       if (kept && kept.day === today && !inventoryChanged(kept.recipes, kept.inventoryIds, currentIds)) {
-        const recipes = kept.recipes.filter((r) => !filters.hiddenKeys.has(titleKey(r.title)))
+        // Hidden or starred since the answer was kept: hidden ones go, favorites are pinned already.
+        const recipes = kept.recipes.filter((r) => !filters.hiddenKeys.has(titleKey(r.title)) && !filters.favoriteKeys?.has(titleKey(r.title)))
         return json(200, { recipes, cached: true })
       }
     }

@@ -45,6 +45,22 @@ describe('saved recipes: helpers', () => {
     expect(missingCount(r)).toBe(1)
   })
 
+  it('matches the same food only: a cut or another word for it, not a different product', () => {
+    const status = (ingredient: string, item: string, lang = 'en') =>
+      withInventory(fakeRecipe({ ingredients: [{ name: ingredient, quantity: null, status: 'missing', itemId: null }] }), [fakeItem({ id: 'i', name: item, canonicalName: lang === 'en' ? item : null })])
+        .ingredients[0].status
+    expect(status('Chicken', 'Frozen chicken breasts')).toBe('have')
+    expect(status('Red onion', 'Onions')).toBe('have')
+    expect(status('Poulet', 'Cuisses de poulet', 'fr')).toBe('have')
+    expect(status('Butter', 'Peanut butter')).toBe('missing')
+    expect(status('Peanut butter', 'Butter')).toBe('missing')
+    expect(status('Chicken broth', 'Chicken')).toBe('missing')
+    expect(status('Chicken', 'Chicken broth')).toBe('missing')
+    expect(status('Coconut milk', 'Milk')).toBe('missing')
+    expect(status('Beurre', 'Beurre d’arachide', 'fr')).toBe('missing')
+    expect(status('Onion', 'Shallots')).toBe('missing')
+  })
+
   it('a recipe found with Google Search cannot be kept; one from a shared page can', () => {
     expect(isSearchResult(fakeRecipe({ source: { site: 'ricardocuisine.com', url: 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/x' } }))).toBe(true)
     expect(isSearchResult(fakeRecipe({ source: { site: 'ricardocuisine.com', url: 'https://www.ricardocuisine.com/recettes/1' } }))).toBe(false)
@@ -179,6 +195,20 @@ describe('saved recipes: the list', () => {
     fireEvent.click(within(card).getByRole('button', { name: 'Remove from saved' }))
     expect(await screen.findByText('“Old soup” was removed from your saved recipes.')).toBeInTheDocument()
     expect(fake.state.savedRecipes.map((s) => s.recipe.title)).toEqual(['Chicken bowl', 'New soup'])
+  })
+
+  it('a recipe removed on another phone: starring it says so and the list catches up', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    fake.state.savedRecipes = [saved('Chicken bowl', true), saved('Old soup', false)]
+    renderApp(fake.services, '/recipes/saved')
+    const others = await screen.findByRole('region', { name: 'Other saved recipes' })
+    fireEvent.click(within(others).getByRole('button', { name: /^Old soup/ }))
+    const card = within(others).getByRole('article', { name: 'Old soup' })
+    fake.state.savedRecipes = fake.state.savedRecipes.filter((s) => s.recipe.title !== 'Old soup')
+    fireEvent.click(within(card).getByRole('button', { name: 'Favorite' }))
+    expect(await screen.findByText("“Old soup” was removed from the saved recipes, maybe on another phone. The list is up to date now.")).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Other saved recipes' })).not.toBeInTheDocument())
+    expect(screen.getByRole('region', { name: 'Your favorites' })).toBeInTheDocument()
   })
 
   it('says how to save when the list is empty, in French too', async () => {

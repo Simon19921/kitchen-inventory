@@ -632,10 +632,13 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       return toSaved(existing.data as SavedRow)
     },
     async setStarred(id, starred) {
-      const { error } = await sb.from('saved_recipes').update({ starred }).eq('id', id)
+      const { data, error } = await sb.from('saved_recipes').update({ starred }).eq('id', id).select('id')
       if (error) throw toServiceError(error)
+      // Removed by someone else in the household: say so instead of pretending it worked.
+      if (!data?.length) throw new ServiceError('saved_gone')
     },
     async unsave(id) {
+      // Already removed elsewhere counts as done.
       const { error } = await sb.from('saved_recipes').delete().eq('id', id)
       if (error) throw toServiceError(error)
     },

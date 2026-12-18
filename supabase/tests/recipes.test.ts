@@ -119,6 +119,10 @@ describe('saved and favorite recipes (M7)', () => {
       select '${home}', 'R' || g, 'r' || g, '{}'::jsonb from generate_series(1, 200) g`)
     const r = await ann.client.from('saved_recipes').insert(row(home, 'One more', 'one more'))
     expect(r.error?.message).toContain('saved_full')
+    // Saving one that is already there (to star it) still works when the list is full.
+    const again = await ben.client.from('saved_recipes').upsert(row(home, 'R5', 'r5'), { onConflict: 'household_id,title_key', ignoreDuplicates: true })
+    expect(again.error).toBeNull()
+    expect((await ben.client.from('saved_recipes').update({ starred: true }).eq('household_id', home).eq('title_key', 'r5').select('starred')).data).toEqual([{ starred: true }])
     psql(`delete from public.saved_recipes where household_id = '${home}'`)
   })
 })

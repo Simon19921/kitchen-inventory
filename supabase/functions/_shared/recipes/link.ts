@@ -3,7 +3,8 @@
 // Google reads the page with Gemini's URL context tool; this server never fetches it. The
 // recipe is matched to the household's inventory and counts toward the day's recipe requests.
 // The shared link becomes the recipe's source only when Google reports it fetched that site's
-// page; otherwise nothing is shown (the model could have written a recipe from the link alone).
+// page; otherwise nothing is shown (the model could have written a recipe from the link alone)
+// and the request is given back.
 // Never logs links, recipes or inventory.
 import { z } from 'zod'
 import { AIError, type RecipeInput } from '../ai/provider.ts'
@@ -76,8 +77,11 @@ export async function handleReadRecipeLink(req: Request, deps: RecipeDeps): Prom
     const site = linkSite(url)
     const extra = { site, used, limit, model: page.model }
     if (!fetchedLink(page.value.retrieved, url)) {
+      // Google couldn't read the page (some sites refuse it every time): the request is given back,
+      // as when the AI fails. A page that was read but holds no recipe still counts.
       log(`read-recipe-link not fetched: ${page.value.retrieved.map((r) => r.status).join('+') || 'none'}`)
-      return json(200, { recipe: null, reason: unreadReason(page.value.retrieved), ...extra })
+      await db.refundRecipeQuota().catch((err) => log(`read-recipe-link refund failed: ${(err as Error)?.message}`))
+      return json(200, { recipe: null, reason: unreadReason(page.value.retrieved), ...extra, used: used - 1 })
     }
     // The page's recipe as it is: no meal, time, difficulty or hidden-recipe filter.
     const [recipe] = normalizeRecipes(page.value.recipes, ctx.inventory, { mealType: 'supper', mealFixed: false, hiddenKeys: new Set() })

@@ -114,7 +114,7 @@ export class GeminiProvider implements AIProvider {
   }
 
   async suggestRecipes(input: RecipeInput): Promise<AIResult<RecipeOut[]>> {
-    const parts: Part[] = [{ text: recipeUserText({ ...input, ask: input.text, language: input.ask.language }) }]
+    const parts: Part[] = [{ text: recipeUserText({ ...input, ask: input.text, language: input.ask.language, hiddenTitles: input.ask.hiddenTitles, favorites: input.ask.favorites }) }]
     const r = await this.run(this.cfg.recipeModels, recipeSystemPrompt(input.ask), parts, recipesJsonSchema, recipesOut, false)
     return { value: r.value.recipes, model: r.model }
   }
@@ -129,7 +129,7 @@ export class GeminiProvider implements AIProvider {
     const attempts: Attempt[] = []
     const body = {
       systemInstruction: { parts: [{ text: searchSystemPrompt(input.ask, site) }] },
-      contents: [{ role: 'user', parts: [{ text: recipeUserText({ ...input, ask: input.text, language: input.ask.language }) }] }],
+      contents: [{ role: 'user', parts: [{ text: recipeUserText({ ...input, ask: input.text, language: input.ask.language, hiddenTitles: input.ask.hiddenTitles, favorites: input.ask.favorites }) }] }],
       tools: [{ google_search: {} }],
     }
     for (const model of this.cfg.searchModels) {

@@ -190,7 +190,8 @@
     "site_exists": "Ce site est déjà dans la liste.",
     "list_full": "La liste d’épicerie est pleine (300 articles). Retirez d’abord les articles cochés.",
     "saved_full": "Vous avez 200 recettes enregistrées, le maximum. Retirez-en d’abord.",
-    "bad_link": "Ce n’est pas un lien vers une page de recette. Il doit commencer par https://."
+    "bad_link": "Ce n’est pas un lien vers une page de recette. Il doit commencer par https://.",
+    "saved_gone": "Cette recette a été retirée des recettes enregistrées, peut-être sur un autre téléphone. La liste est maintenant à jour."
   },
   "shareApp": {
     "title": "Partager l’application",
@@ -582,7 +583,8 @@
     "missing_many": "{{count}} à acheter",
     "missing_other": "{{count}} à acheter",
     "removed": "« {{title}} » a été retirée de vos recettes enregistrées.",
-    "fromLink": "Ajouter une recette à partir d’un lien"
+    "fromLink": "Ajouter une recette à partir d’un lien",
+    "gone": "« {{title}} » a été retirée des recettes enregistrées, peut-être sur un autre téléphone. La liste est maintenant à jour."
   },
   "link": {
     "title": "Recette à partir d’un lien",

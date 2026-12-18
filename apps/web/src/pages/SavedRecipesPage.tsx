@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { SavedRecipeRow } from '../components/SavedRecipeRow'
+import { SavedGoneNotice } from '../components/SavedGoneNotice'
 import { Spinner } from '../components/ui'
 import { ChevronRightIcon } from '../components/icons'
 import { ServiceError, type Recipe } from '../services/types'
@@ -63,6 +64,7 @@ export function SavedRecipesPage() {
         {t('favorites.fromLink')}
         <ChevronRightIcon width={18} height={18} />
       </Link>
+      <SavedGoneNotice />
       {message && (
         <p role="status" className="rounded-card bg-card p-3 text-sm">
           {message}

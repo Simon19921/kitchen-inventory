@@ -333,6 +333,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
     },
     setStarred: async (id, starred) => {
       online()
+      if (!state.savedRecipes.some((s) => s.id === id)) throw new ServiceError('saved_gone')
       state.savedRecipes = state.savedRecipes.map((s) => (s.id === id ? { ...s, starred } : s))
     },
     unsave: async (id) => {

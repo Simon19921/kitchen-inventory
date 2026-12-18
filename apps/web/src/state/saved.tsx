@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useServices } from '../services/ServicesContext'
-import type { Recipe, SavedRecipe } from '../services/types'
+import { ServiceError, type Recipe, type SavedRecipe } from '../services/types'
 import { readCache, writeCache } from '../lib/cache'
 import { useOnline } from '../lib/online'
 import { titleKey } from '../lib/recipes'
@@ -16,6 +16,9 @@ type SavedContextValue = {
   setStarred: (id: string, starred: boolean) => Promise<void>
   unsave: (id: string) => Promise<void>
   reload: () => Promise<void>
+  /** Title of a recipe that turned out to be removed on another phone (shown once, then cleared). */
+  gone: string | null
+  clearGone: () => void
 }
 
 const SavedContext = createContext<SavedContextValue | null>(null)
@@ -29,6 +32,8 @@ export function SavedRecipesProvider({ householdId, children }: { householdId: s
   const online = useOnline()
   const cacheKey = `saved:${householdId}`
   const [saved, setSaved] = useState<SavedRecipe[] | null>(() => readCache<SavedRecipe[]>(cacheKey))
+  const [gone, setGone] = useState<string | null>(null)
+  const clearGone = useCallback(() => setGone(null), [])
 
   // Only the latest load is shown (an older answer arriving late never replaces it).
   const latest = useRef(0)
@@ -66,15 +71,22 @@ export function SavedRecipesProvider({ householdId, children }: { householdId: s
   const setStarred = useCallback(
     async (id: string, starred: boolean) => {
       const flip = (to: boolean) => setSaved((prev) => prev && order(prev.map((s) => (s.id === id ? { ...s, starred: to } : s))))
+      const title = saved?.find((s) => s.id === id)?.recipe.title ?? ''
       flip(starred)
       try {
         await recipes.setStarred(id, starred)
       } catch (e) {
-        flip(!starred)
-        throw e
+        if (!(e instanceof ServiceError && e.code === 'saved_gone')) {
+          flip(!starred)
+          throw e
+        }
+        // Removed on another phone: its card may vanish with it, so the screen says why; then catch up.
+        setSaved((prev) => prev && prev.filter((s) => s.id !== id))
+        setGone(title)
+        void reload()
       }
     },
-    [recipes],
+    [recipes, reload, saved],
   )
 
   const unsave = useCallback(
@@ -86,8 +98,8 @@ export function SavedRecipesProvider({ householdId, children }: { householdId: s
   )
 
   const value = useMemo(
-    () => ({ saved, canEdit: online, find, save, setStarred, unsave, reload }),
-    [saved, online, find, save, setStarred, unsave, reload],
+    () => ({ saved, canEdit: online, find, save, setStarred, unsave, reload, gone, clearGone }),
+    [saved, online, find, save, setStarred, unsave, reload, gone, clearGone],
   )
   return <SavedContext.Provider value={value}>{children}</SavedContext.Provider>
 }

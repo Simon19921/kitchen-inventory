@@ -1,7 +1,7 @@
 // Recipe helpers for the app. titleKey and the search link match the function's copies
 // (supabase/functions/_shared/ai/recipes/sites.ts) and are tested with the same cases.
 import type { Difficulty, InventoryItem, Language, MealType, Recipe } from '../services/types'
-import { normalizeFoodName } from './shelfLife'
+import { findFood, normalizeFoodName } from './shelfLife'
 
 /** Lowercase, no accents, no punctuation, single spaces: "Pâté chinois!" → "pate chinois". */
 export function titleKey(title: string): string {
@@ -85,16 +85,36 @@ export function isSearchResult(recipe: Recipe): boolean {
 const words = (s: string | null | undefined) => new Set(normalizeFoodName(s ?? '').split(' ').filter(Boolean))
 const within = (a: Set<string>, b: Set<string>) => a.size > 0 && [...a].every((w) => b.has(w))
 
-/** The inventory item with the same name (all the words of one in the other). */
+/** Words that say which cut or what state, not which food: "chicken thighs" is still chicken.
+ *  Normalized (no accents, no plural s). */
+const SAME_FOOD = new Set(
+  (
+    'fresh frozen organic whole large small medium boneless skinless thigh breast leg drumstick wing fillet filet raw ripe baby ' +
+    'frais fraiche surgele congele bio entier entiere gro petit petite moyen cuisse haut poitrine pilon aile desosse de du des d'
+  ).split(' '),
+)
+
+/** Two names for the same food: all the words of one are in the other, and the extra words only
+ *  say the cut or state, or both names are the same food in the shelf-life table ("basmati rice"
+ *  and "rice"). Not "butter" and "peanut butter", nor "chicken" and "chicken broth". */
+function sameFood(a: string, b: string): boolean {
+  const [x, y] = [words(a), words(b)]
+  const [small, big] = x.size <= y.size ? [x, y] : [y, x]
+  if (!within(small, big)) return false
+  if ([...big].every((w) => small.has(w) || SAME_FOOD.has(w))) return true
+  const f = findFood(a)
+  return f !== null && f === findFood(b)
+}
+
+/** The inventory item that is this food (by its name or the AI's English name). */
 function matching(name: string, inventory: InventoryItem[]): InventoryItem | undefined {
-  const n = words(name)
-  return inventory.find((i) => [words(i.name), words(i.canonicalName)].some((w) => within(w, n) || within(n, w)))
+  return inventory.find((i) => [i.name, i.canonicalName].some((n) => n && sameFood(name, n)))
 }
 
 /**
  * A kept recipe against the inventory as it is now: an ingredient is "have" when its item is
- * still there, or when an item has the same name (all the words of one in the other: "chicken"
- * and "chicken thighs"). Basics stay basics.
+ * still there, or when an item is the same food ("chicken" and "chicken thighs", see sameFood).
+ * Basics stay basics.
  */
 export function withInventory(recipe: Recipe, inventory: InventoryItem[]): Recipe {
   const ids = new Set(inventory.map((i) => i.id))

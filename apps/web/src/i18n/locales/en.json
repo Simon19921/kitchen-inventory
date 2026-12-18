@@ -189,7 +189,8 @@
     "site_exists": "This site is already on the list.",
     "list_full": "The shopping list is full (300 items). Remove checked items first.",
     "saved_full": "You have 200 saved recipes, the most there can be. Remove some first.",
-    "bad_link": "That isn’t a link to a recipe page. It must start with https://."
+    "bad_link": "That isn’t a link to a recipe page. It must start with https://.",
+    "saved_gone": "This recipe was removed from the saved recipes, maybe on another phone. The list is up to date now."
   },
   "shareApp": {
     "title": "Share the app",
@@ -570,7 +571,8 @@
     "missing_one": "{{count}} to buy",
     "missing_other": "{{count}} to buy",
     "removed": "“{{title}}” was removed from your saved recipes.",
-    "fromLink": "Add a recipe from a link"
+    "fromLink": "Add a recipe from a link",
+    "gone": "“{{title}}” was removed from the saved recipes, maybe on another phone. The list is up to date now."
   },
   "link": {
     "title": "Recipe from a link",

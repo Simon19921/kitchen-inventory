@@ -114,6 +114,7 @@ export type ServiceErrorCode =
   | 'list_full'
   | 'saved_full'
   | 'bad_link'
+  | 'saved_gone'
   | 'unknown'
 
 export class ServiceError extends Error {

@@ -7,6 +7,7 @@ import { RecipeCard } from '../components/RecipeCard'
 import { SearchSuggestions } from '../components/SearchSuggestions'
 import { ChooseIngredients } from '../components/ChooseIngredients'
 import { FavoritesSection } from '../components/FavoritesSection'
+import { SavedGoneNotice } from '../components/SavedGoneNotice'
 import { ChevronRightIcon, PotIcon } from '../components/icons'
 import { Button, Card, Segmented, Spinner } from '../components/ui'
 import { useServices } from '../services/ServicesContext'
@@ -201,6 +202,7 @@ export function RecipesPage() {
     <div className="flex flex-col gap-4" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <PageHeader title={t('pages.recipes')} />
 
+      <SavedGoneNotice />
       <FavoritesSection onAddMissing={addMissing} onHide={(x) => void hide(x)} disabled={!shopping.canEdit} />
 
       {/* Three sideways-scrolling rows: the recipes start on the first screen. Each row is named for screen readers. */}

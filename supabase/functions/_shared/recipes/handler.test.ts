@@ -297,6 +297,15 @@ describe('suggest-recipes: sections and substitutes (M7)', () => {
     expect(p.body.recipes.every((x: object) => !('section' in x))).toBe(true)
   })
 
+  it('a suggestion starred after the day’s answer was kept is not shown again in the sections', async () => {
+    const s = setup({ favorites: [{ title: 'Pâté chinois', site: null }] })
+    const first = (await call(s)).body.recipes as { title: string }[]
+    s.ctx.favorites = [{ title: first[3].title, site: null }, ...s.ctx.favorites]
+    const again = await call(s)
+    expect(again.body.cached).toBe(true)
+    expect(again.body.recipes.map((r: { title: string }) => r.title)).toEqual(first.filter((_, i) => i !== 3).map((r) => r.title))
+  })
+
   it('never suggests a favorite again, and keeps a substitute only for a missing ingredient', async () => {
     const fake = new FakeProvider()
     const provider: AIProvider = Object.assign(Object.create(fake), {

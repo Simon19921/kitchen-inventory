@@ -40,7 +40,8 @@ revoke execute on function public.touch_saved_recipe() from public, anon, authen
 create trigger saved_recipes_touch before insert or update on public.saved_recipes
   for each row execute function public.touch_saved_recipe();
 
--- At most 200 saved recipes per household.
+-- At most 200 saved recipes per household. A recipe already saved is not counted again: saving it
+-- once more (to add the star, "on conflict") must still work when the list is full.
 create function public.limit_saved_recipes()
 returns trigger
 language plpgsql
@@ -48,6 +49,9 @@ security definer
 set search_path = ''
 as $$
 begin
+  if exists (select 1 from public.saved_recipes r where r.household_id = new.household_id and r.title_key = new.title_key) then
+    return new;
+  end if;
   if (select count(*) from public.saved_recipes r where r.household_id = new.household_id) >= 200 then
     raise exception 'saved_full' using errcode = 'P0001';
   end if;

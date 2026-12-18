@@ -31,7 +31,8 @@ describe('recipe from a link: the screen', () => {
     renderApp(fake.services, `/recipes/link?title=${encodeURIComponent('Pâté chinois | RICARDO')}&text=${encodeURIComponent(`Pâté chinois ${PAGE}`)}`)
     expect(await screen.findByRole('textbox', { name: 'Link to a recipe page' })).toHaveValue(PAGE)
     const card = await screen.findByRole('article', { name: 'Pate chinois' })
-    expect(fake.state.linkCalls).toHaveLength(1)
+    // Only the link is sent, not the shared title around it.
+    expect(fake.state.linkCalls).toEqual([PAGE])
     expect(within(card).getByRole('link', { name: 'Open the recipe on ricardocuisine.com' })).toHaveAttribute('href', PAGE)
     expect(screen.getByText('1 of 40 recipe requests used today by your household.')).toBeInTheDocument()
 

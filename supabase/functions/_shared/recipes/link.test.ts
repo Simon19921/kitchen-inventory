@@ -103,9 +103,13 @@ describe('read-recipe-link', () => {
   })
 
   it('shows no recipe when Google could not fetch the page, or it holds no recipe', async () => {
-    expect((await call(setup(), 'https://www.coupdepouce.com/paywall/1')).body).toMatchObject({ recipe: null, reason: 'paywall', site: 'coupdepouce.com' })
+    const paywalled = setup()
+    expect((await call(paywalled, 'https://www.coupdepouce.com/paywall/1')).body).toMatchObject({ recipe: null, reason: 'paywall', site: 'coupdepouce.com', used: 0 })
+    expect(paywalled.calls.refunds).toBe(1) // Google couldn't read it: given back
     expect((await call(setup(), 'https://www.coupdepouce.com/unreadable/1')).body).toMatchObject({ recipe: null, reason: 'unreadable' })
-    expect((await call(setup(), 'https://www.coupdepouce.com/not-a-recipe')).body).toMatchObject({ recipe: null, reason: 'not_recipe' })
+    const noRecipe = setup()
+    expect((await call(noRecipe, 'https://www.coupdepouce.com/not-a-recipe')).body).toMatchObject({ recipe: null, reason: 'not_recipe' })
+    expect(noRecipe.calls.refunds).toBe(0) // read, but no recipe: it counts
 
     // A recipe the model wrote while Google fetched another site's page is not shown.
     const fake = new FakeProvider()

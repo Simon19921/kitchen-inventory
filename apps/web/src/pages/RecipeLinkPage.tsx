@@ -37,14 +37,16 @@ export function RecipeLinkPage() {
       const mine = ++ticket.current
       setAnswer(null)
       setMessage(null)
-      if (!findLink(value)) {
+      // Only the link leaves the phone, not the rest of the shared text.
+      const link = findLink(value)
+      if (!link) {
         setError(new ServiceError('bad_link'))
         return
       }
       setError(null)
       setLoading(true)
       try {
-        const a = await recipes.readLink(value, language)
+        const a = await recipes.readLink(link, language)
         if (mine === ticket.current) setAnswer(a)
       } catch (e) {
         if (mine === ticket.current) setError(e instanceof ServiceError ? e : new ServiceError('unknown'))

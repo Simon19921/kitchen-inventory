@@ -804,7 +804,7 @@
     "ai": "Les photos d’aliments, les changements tapés, le nom des aliments de votre inventaire et de votre liste (pour reconnaître les articles, suggérer des recettes et traduire les noms quand vous changez la langue du foyer), le régime du foyer et les liens de recettes que vous partagez sont envoyés à l’IA Gemini de Google pour obtenir une réponse. Les photos ne sont jamais conservées. Avec le service gratuit, Google peut utiliser ce qui est envoyé pour améliorer ses produits : photographiez seulement des aliments. Les noms et les courriels ne sont jamais envoyés.",
     "phoneTitle": "Ce qui reste sur ce téléphone",
     "phone": "Les prix entrés dans Comparer les prix, et une copie de vos listes pour ouvrir l’application sans connexion. La déconnexion les efface.",
-    "never": "Aucune publicité et aucun pistage. Les courriels de connexion sont envoyés par Brevo.",
+    "never": "Aucune publicité et aucun pistage. Quand un écran plante ou qu’une demande échoue, l’app note un code d’erreur, l’écran et la version de l’app pour corriger le problème : jamais ce que vous avez tapé, des noms, des aliments, des photos ni qui vous êtes. Ces notes sont effacées après 30 jours. Les courriels de connexion sont envoyés par Brevo.",
     "exportTitle": "Exporter vos données",
     "exportIntro": "Enregistre un fichier (JSON) avec toutes les données de votre foyer dans l’application, et les prix entrés sur ce téléphone. Gardez-le comme copie de sauvegarde.",
     "export": "Exporter les données",

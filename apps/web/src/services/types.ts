@@ -1,3 +1,4 @@
+import type { ErrorLine } from '../lib/errorLog'
 // App-facing interfaces for the backend. The UI only talks to these, so Supabase can be
 // swapped (or faked in tests) without touching screens.
 
@@ -454,7 +455,14 @@ export interface StoreService {
   remove(id: string): Promise<void>
 }
 
+/** The error log for debugging: one line per unexpected failure, with codes only (lib/errorLog.ts). */
+export interface DiagnosticsService {
+  /** Adds one line when someone is signed in; does nothing otherwise. */
+  logError(line: ErrorLine): Promise<void>
+}
+
 export type Services = {
+  diagnostics: DiagnosticsService
   auth: AuthService
   households: HouseholdService
   profiles: ProfileService

@@ -1,3 +1,4 @@
+import type { ErrorLine } from '../lib/errorLog'
 import {
   ServiceError,
   type Store,
@@ -161,6 +162,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
     shoppingItems: [] as ShoppingItem[],
     regulars: [] as RegularItem[],
     aiTranslateCalls: [] as string[][],
+    errorLines: [] as ErrorLine[],
     /** This month's counts (used up, thrown out). */
     outcomes: { used: 0, thrown: 0 },
     stores: [
@@ -481,6 +483,11 @@ export function createFakeServices(opts: FakeOptions = {}) {
   }
 
   const services: Services = {
+    diagnostics: {
+      async logError(line) {
+        state.errorLines.push(line)
+      },
+    },
     recipes,
     shopping,
     stores,

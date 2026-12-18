@@ -1,0 +1,40 @@
+name: Error log
+
+# Prints the app's error log (crashes and unexpected failed requests, last 30 days) on this run's
+# Summary page, for the owner and Claude to debug (owner answer 2026-12-18). Run it by hand:
+# Actions → Error log → Run workflow. It only reads: a data-only dump of the diagnostics schema
+# with the same Supabase CLI and secrets as the deploy, no SQL is run on the hosted project.
+# The lines hold codes, screens, versions and code positions only, never names, food or emails.
+
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: 'Count errors over the last … days'
+        default: '7'
+
+permissions:
+  contents: read
+
+jobs:
+  errors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      DAYS: ${{ inputs.days }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Read the error log
+        run: |
+          case "$DAYS" in ''|*[!0-9]*) DAYS=7 ;; esac
+          npx supabase db dump --remote="$PROJECT_REF" --password="$SUPABASE_DB_PASSWORD" --data-only --use-copy --schema diagnostics -f "$RUNNER_TEMP/errors.sql"
+          python3 supabase/diagnostics/report.py "$RUNNER_TEMP/errors.sql" "$DAYS" | tee -a "$GITHUB_STEP_SUMMARY"
+          rm -f "$RUNNER_TEMP/errors.sql"

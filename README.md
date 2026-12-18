@@ -224,6 +224,7 @@ Who holds which secret (never in this repo or in the chat):
   3. Run `supabase/backup/restore.sh backup-YYYY-MM-DD.tgz.gpg "<database URL>"` (the URL from the new project's **Connect** button, with its password) and type the passphrase. It refuses a database that already has households, and loads everything in one go or nothing.
   4. If it is a new project, point the app to it (`apps/web/.env.production`) and merge. Push alerts must be turned on again on each phone (their keys stay in the old project's Vault).
   Restore tested on the local stack (2026-12-18): accounts, households, items, lists and counts all came back.
+- **Error log (for debugging):** when a screen crashes or a request fails for an unexpected reason, the app writes one line to the hosted database (the kind, an error code, the screen, the app version and, for a crash, where in the app's code; never what was typed, names, food, photos or who it was). Lines are kept 30 days and nobody can read them through the app. To see them: GitHub → Actions → **Error log** → Run workflow; the run's Summary lists the most frequent errors and the latest 100. Claude reads the same summary with `gh run view`.
 - **CI:** every push runs lint, types, tests, the database tests and the browser tests (`.github/workflows/ci.yml`), except docs-only pushes; a newer push to a branch cancels the older run. The repo is private: Actions minutes are limited (2,000 a month, see `docs/SERVICES.md`).
 - **AI eval:** GitHub Actions workflow **AI eval** (`.github/workflows/ai-eval.yml`) scores the AI on the typed sentences and golden photos in `ai/` and lists the Gemini model IDs the key can use. Run it from the Actions tab; it also runs when `ai/` or a prompt changes. See [`ai/README.md`](ai/README.md).
 - **Checks:** every push runs lint, type checks, unit tests, build, the database security tests against a local Supabase, and a phone-size browser test of scanning and typed changes on the built app with its security headers on, and an accessibility check of every screen in English and French (`.github/workflows/ci.yml`).
@@ -275,6 +276,7 @@ supabase/
   migrations/          Database tables, security rules, functions
   templates/           Sign-in and add-email emails (English and French)
   backup/              restore.sh: puts a weekly backup back into an empty database
+  diagnostics/         report.py: turns the error log into the Error log workflow's summary
   tests/               Row-Level Security, live-sync, AI-function, expiry-alert, app-service and function-runtime tests (local stack)
   config.jsonc         Local stack and hosted Auth settings
 ai/                    AI eval: typed-update cases, golden photos, scoring

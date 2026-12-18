@@ -30,6 +30,7 @@ const CALLABLE = [
   'is_household_member',
   'join_household',
   'leave_household',
+  'log_app_error',
   'remove_member',
   'save_push_subscription',
   'set_member_name',

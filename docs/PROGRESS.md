@@ -598,3 +598,15 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] After the merge: GitHub → Actions → Backup shows a green run with a `backup-…` artifact.
 - [ ] Keep `BACKUP_PASSPHRASE` in your password manager: without it no backup can be opened.
 
+## Error log — built 2026-12-18 on branch `m10-more` (owner answer of 2026-12-18)
+
+**Built**
+- A crash (the "Something went wrong" screen) or a request that fails for an unexpected reason writes one line: an error code, the screen and the app version, never what was typed, names, food or who it was. Kept 30 days. More → Privacy and your data says so.
+- GitHub → Actions → **Error log** → Run workflow prints the most frequent errors and the latest 100 on the run's Summary page.
+
+**Verified here**
+- Database tests (new `supabase/tests/errors.test.ts`): a signed-in person adds a line with no user on it; free text (spaces, an email, quotes) is refused; a visitor who isn't signed in can't write; nobody reads it, not even with the server key through the API; 200 lines an hour at most; lines older than 30 days go. All database tests: 170 passed, 12 skipped. App tests: a crash sends its type and code places, never its message; database errors send only their code; network and known errors send nothing; once a minute, 20 per load, nothing offline. The report script was tried on a local dump.
+
+**Owner checks**
+- [ ] After the merge: Actions → Error log → Run workflow: the Summary says "No errors recorded" or lists them.
+

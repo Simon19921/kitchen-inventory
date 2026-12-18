@@ -405,7 +405,8 @@
       "groceries": "Groceries: spread what you bought on the counter, labels up. Each item goes to its place, and what you already have is topped up.",
       "labels": "Turn labels toward the camera and pull drawers out.",
       "light": "Good light, and hold still so the photo is sharp.",
-      "place": "Pick the place before each photo: you can mix fridge, freezer and pantry, up to {{max}} photos per scan."
+      "place": "Pick the place before each photo: you can mix fridge, freezer and pantry, up to {{max}} photos per scan.",
+      "receipt": "Receipt: lay it flat in good light. A long receipt takes one photo per part, top to bottom. Each food goes to its place, what you already have is topped up, and the prices can go to Price Check."
     },
     "analyze_one": "Analyze {{count}} photo",
     "analyze_other": "Analyze {{count}} photos",
@@ -413,7 +414,9 @@
     "pacing": "The free AI reads 15 photos a minute: the rest start in a moment.",
     "privacy": "Photos are sent once to Google’s Gemini AI to recognize the food, then discarded: they are never saved. On the free service, Google may use them to improve its products, so photograph only food.",
     "addByHand": "Add an item by hand instead",
-    "offline": "You are offline. The AI needs a connection."
+    "offline": "You are offline. The AI needs a connection.",
+    "receipt": "Receipt",
+    "receiptWarning": "Photograph only the list of items. Fold or cover the rest of the receipt: card number, name, membership or loyalty number. The AI reads only the food lines, and the photo is never saved."
   },
   "review": {
     "title": "Detected items",
@@ -443,7 +446,13 @@
     "photoOpen": "Enlarge the photo of {{name}}",
     "photoTitle": "Photo of {{name}}",
     "photoClose": "Close the photo",
-    "photoHint": "Outlined: the item the question is about."
+    "photoHint": "Outlined: the item the question is about.",
+    "pricePerKg": "{{price}}/kg",
+    "pricesTitle_one": "The price of {{count}} item on this receipt",
+    "pricesTitle_other": "The prices of {{count}} items on this receipt",
+    "pricesStore": "Keep them in Price Check for",
+    "pricesNone": "Don’t keep the prices",
+    "pricesHint": "They are kept on this phone only, like the prices you type, and replace the ones there for that store."
   },
   "textUpdate": {
     "title": "Update by text",
@@ -787,7 +796,7 @@
     "savedTitle": "What the app keeps",
     "saved": "Your household’s data is kept on the app’s server (Supabase, in Canada): the household’s name, diet and language, the inventory, the shopping list and its regulars, how many foods were used up or thrown out each month, saved and hidden recipes, recipe sites and stores, each member’s name and email if one was added, each day’s AI request count, and, if alerts are on, the address your phone gives for notifications. Only members of your household can see it. Removed food and list items are deleted for good after 7 days.",
     "aiTitle": "What goes to Google’s AI",
-    "ai": "Food photos, typed changes, the names of the food in your inventory and on your list (to match items, suggest recipes, and translate names when you change the household’s language), the household’s diet, and recipe links you share are sent to Google’s Gemini AI to get an answer. Photos are never saved. On the free service, Google may use what is sent to improve its products, so photograph only food. Names and emails are never sent.",
+    "ai": "Food photos, receipt photos (only the list of items: fold away the card number and anything personal), typed changes, the names of the food in your inventory and on your list (to match items, suggest recipes, and translate names when you change the household’s language), the household’s diet, and recipe links you share are sent to Google’s Gemini AI to get an answer. Photos are never saved. On the free service, Google may use what is sent to improve its products, so photograph only food. Names and emails are never sent.",
     "phoneTitle": "What stays on this phone",
     "phone": "The prices you type in Price Check, and a copy of your lists so the app opens without a connection. Signing out clears them.",
     "never": "No ads and no tracking. When a screen crashes or a request fails, the app records an error code, the screen and the app version to fix the problem: never what you typed, names, food, photos or who you are. These are deleted after 30 days. Sign-in emails are sent through Brevo.",

@@ -4,8 +4,9 @@
 import { z } from 'zod'
 
 export const LOCATIONS = ['fridge', 'freezer', 'pantry'] as const
-/** What a photo shows: a place, or groceries just bought, not put away yet (M6). */
-export const PHOTO_SOURCES = [...LOCATIONS, 'groceries'] as const
+/** What a photo shows: a place, groceries just bought and not put away yet (M6), or the
+ * receipt of a grocery trip (owner request 2026-12-18). */
+export const PHOTO_SOURCES = [...LOCATIONS, 'groceries', 'receipt'] as const
 export type PhotoSource = (typeof PHOTO_SOURCES)[number]
 export const CATEGORIES = [
   'produce', 'fruit', 'dairy', 'eggs', 'meat', 'seafood', 'bakery', 'grains',
@@ -44,6 +45,8 @@ export const detectJsonSchema = {
             items: { type: 'integer' },
             description: 'Where the item is in that photo: [ymin, xmin, ymax, xmax], each from 0 to 1000. Give it with every question.',
           },
+          price: { type: 'number', description: 'Receipts only: the price of one package in dollars, or the price per kg for food sold by weight.' },
+          price_per: { type: 'string', enum: ['item', 'kg'], description: 'Receipts only: what the price is for.' },
         },
         required: ['name', 'canonical_name', 'category', 'location', 'confidence', 'could_freeze', 'photo'],
       },
@@ -76,6 +79,9 @@ export const detectedItemOut = z.object({
     .nullish()
     .catch(undefined)
     .transform((v) => v ?? undefined),
+  /** Receipts: a price in dollars that makes sense for groceries; anything else is dropped. */
+  price: z.number().positive().max(1000).nullish().catch(undefined).transform((v) => v ?? undefined),
+  price_per: z.enum(['item', 'kg']).nullish().catch(undefined).transform((v) => v ?? undefined),
 })
 export const detectOut = z.object({ items: z.array(detectedItemOut).max(100) })
 export type DetectedItemOut = z.infer<typeof detectedItemOut>

@@ -610,3 +610,17 @@ Asked after the second member joined: "Receive the invitation with the code / do
 **Owner checks**
 - [ ] After the merge: Actions → Error log → Run workflow: the Summary says "No errors recorded" or lists them.
 
+## Grocery receipts — built 2026-12-18 on branch `m10-more` (owner request of 2026-12-18)
+
+**Built**
+- Scan → **Receipt**: a reminder to photograph only the list of items (card number, name and loyalty number folded away), then the review: the food lines as items with the price paid, topped up and ticked off like groceries. **Keep them in Price Check for** a store keeps the prices on this phone for Price Check.
+- Price Check no longer says GroceryPulse covers Metro and Super C (it doesn't in Québec; docs/PRICES.md has every source checked).
+
+**Verified here**
+- App tests (new `Receipt.test.tsx`): the reminder in English and French, prices shown ($6.49, $1.74/kg), top-up, list line ticked, prices kept only for the store picked (under the food's and the line's name), none without a store. Function tests: receipt prices kept and rounded, dropped from other photos or when they make no sense; receipt rules only sent with a receipt photo. App 327, functions 160, database 170 passed. Accessibility audit clean in English and French with two new screens (receipt with the reminder, receipt review). The real AI hasn't read a receipt yet: no receipt in the golden photos (see owner checks).
+
+**Owner checks**
+- [ ] Scan → Receipt: the reminder shows. Photograph the item lines of a real receipt (fold the bottom). Check the names, amounts and prices; pick the store; Confirm.
+- [ ] Price Check: that store shows the receipt's prices for the matching list items.
+- [ ] If you're OK with it, send me one receipt photo with only the item lines (no card number, no name) to add to the golden photos, so the AI eval measures receipts too.
+

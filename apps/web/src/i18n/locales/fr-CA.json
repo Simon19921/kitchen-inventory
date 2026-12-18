@@ -408,7 +408,8 @@
       "groceries": "Épicerie : étalez vos achats sur le comptoir, étiquettes vers le haut. Chaque aliment va à sa place, et ce que vous avez déjà est complété.",
       "labels": "Tournez les étiquettes vers l’appareil et sortez les tiroirs.",
       "light": "Un bon éclairage, et ne bougez pas pour que la photo soit nette.",
-      "place": "Choisissez l’endroit avant chaque photo : vous pouvez mélanger frigo, congélateur et garde-manger, jusqu’à {{max}} photos par analyse."
+      "place": "Choisissez l’endroit avant chaque photo : vous pouvez mélanger frigo, congélateur et garde-manger, jusqu’à {{max}} photos par analyse.",
+      "receipt": "Reçu : posez-le à plat, bien éclairé. Un long reçu se prend en une photo par partie, de haut en bas. Chaque aliment va à sa place, ce que vous avez déjà est complété et les prix peuvent aller dans Comparer les prix."
     },
     "analyze_one": "Analyser {{count}} photo",
     "analyze_other": "Analyser {{count}} photos",
@@ -417,7 +418,9 @@
     "privacy": "Les photos sont envoyées une fois à l’IA Gemini de Google pour reconnaître les aliments, puis effacées : elles ne sont jamais enregistrées. Sur le service gratuit, Google peut s’en servir pour améliorer ses produits : photographiez seulement des aliments.",
     "addByHand": "Ajouter un aliment à la main",
     "offline": "Vous êtes hors ligne. L’IA a besoin d’une connexion.",
-    "analyze_many": "Analyser {{count}} photos"
+    "analyze_many": "Analyser {{count}} photos",
+    "receipt": "Reçu",
+    "receiptWarning": "Photographiez seulement la liste des articles. Pliez ou cachez le reste du reçu : numéro de carte, nom, numéro de membre ou de fidélité. L’IA lit seulement les lignes d’aliments, et la photo n’est jamais enregistrée."
   },
   "review": {
     "title": "Aliments détectés",
@@ -450,7 +453,13 @@
     "photoOpen": "Agrandir la photo ({{name}})",
     "photoTitle": "Photo ({{name}})",
     "photoClose": "Fermer la photo",
-    "photoHint": "Encadré : l’aliment visé par la question."
+    "photoHint": "Encadré : l’aliment visé par la question.",
+    "pricePerKg": "{{price}}/kg",
+    "pricesTitle_one": "Le prix de {{count}} article sur ce reçu",
+    "pricesTitle_other": "Les prix de {{count}} articles sur ce reçu",
+    "pricesStore": "Les garder dans Comparer les prix pour",
+    "pricesNone": "Ne pas garder les prix",
+    "pricesHint": "Ils sont gardés sur ce téléphone seulement, comme les prix que vous entrez, et remplacent ceux de ce magasin."
   },
   "textUpdate": {
     "title": "Mise à jour par écrit",
@@ -801,7 +810,7 @@
     "savedTitle": "Ce que l’application conserve",
     "saved": "Les données de votre foyer sont conservées sur le serveur de l’application (Supabase, au Canada) : le nom, le régime et la langue du foyer, l’inventaire, la liste d’épicerie et ses habituels, le nombre d’aliments utilisés ou jetés chaque mois, les recettes enregistrées et masquées, les sites de recettes et les magasins, le nom de chaque membre et son courriel s’il en a ajouté un, le nombre de demandes à l’IA de la journée et, si les alertes sont activées, l’adresse que votre téléphone fournit pour les notifications. Seuls les membres de votre foyer peuvent les voir. Les aliments et les articles de liste retirés sont supprimés pour de bon après 7 jours.",
     "aiTitle": "Ce qui est envoyé à l’IA de Google",
-    "ai": "Les photos d’aliments, les changements tapés, le nom des aliments de votre inventaire et de votre liste (pour reconnaître les articles, suggérer des recettes et traduire les noms quand vous changez la langue du foyer), le régime du foyer et les liens de recettes que vous partagez sont envoyés à l’IA Gemini de Google pour obtenir une réponse. Les photos ne sont jamais conservées. Avec le service gratuit, Google peut utiliser ce qui est envoyé pour améliorer ses produits : photographiez seulement des aliments. Les noms et les courriels ne sont jamais envoyés.",
+    "ai": "Les photos d’aliments, les photos de reçus (seulement la liste des articles : pliez le numéro de carte et ce qui est personnel), les changements tapés, le nom des aliments de votre inventaire et de votre liste (pour reconnaître les articles, suggérer des recettes et traduire les noms quand vous changez la langue du foyer), le régime du foyer et les liens de recettes que vous partagez sont envoyés à l’IA Gemini de Google pour obtenir une réponse. Les photos ne sont jamais conservées. Avec le service gratuit, Google peut utiliser ce qui est envoyé pour améliorer ses produits : photographiez seulement des aliments. Les noms et les courriels ne sont jamais envoyés.",
     "phoneTitle": "Ce qui reste sur ce téléphone",
     "phone": "Les prix entrés dans Comparer les prix, et une copie de vos listes pour ouvrir l’application sans connexion. La déconnexion les efface.",
     "never": "Aucune publicité et aucun pistage. Quand un écran plante ou qu’une demande échoue, l’app note un code d’erreur, l’écran et la version de l’app pour corriger le problème : jamais ce que vous avez tapé, des noms, des aliments, des photos ni qui vous êtes. Ces notes sont effacées après 30 jours. Les courriels de connexion sont envoyés par Brevo.",

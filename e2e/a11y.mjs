@@ -64,6 +64,18 @@ async function groceriesAnswer(route) {
     model: 'stand-in', used: 2, limit: 30,
   }
 }
+// A receipt: bought food with the prices paid.
+async function receiptAnswer(route) {
+  const ids = await householdItems(route)
+  const bought = { ...base, bought: true, photo: 0 }
+  return {
+    items: [
+      { ...bought, name: 'Milk 2%', canonicalName: 'milk', category: 'dairy', quantity: 4, unit: 'L', location: 'fridge', couldFreeze: true, matchId: ids['Milk 2%'] ?? null, price: { amount: 6.49, per: 'item' } },
+      { ...bought, name: 'Bananas', canonicalName: 'banana', category: 'fruit', quantity: 1200, unit: 'g', location: 'pantry', price: { amount: 1.74, per: 'kg' } },
+    ],
+    model: 'stand-in', used: 3, limit: 30,
+  }
+}
 let chiliId = null
 let milkId = null
 const recipe = (title, minutes, difficulty, source = null) => ({
@@ -139,7 +151,7 @@ async function run(lang) {
   const page = await ctx.newPage()
   page.on('pageerror', (e) => console.log('PAGE ERROR', e.message))
   await page.route('**/functions/v1/analyze-photo', async (route) =>
-    route.fulfill({ json: route.request().postDataJSON().photos[0].location === 'groceries' ? await groceriesAnswer(route) : photoAnswer }),
+    route.fulfill({ json: (await { groceries: () => groceriesAnswer(route), receipt: () => receiptAnswer(route) }[route.request().postDataJSON().photos[0].location]?.()) ?? photoAnswer }),
   )
   await page.route('**/functions/v1/parse-text-update', (route) => route.fulfill({ json: textAnswer }))
   await page.route('**/functions/v1/read-recipe-link', (route) => {
@@ -233,6 +245,16 @@ async function run(lang) {
   await audit(page, lang, 'groceries review (top-up, fridge or freezer)')
   await page.getByRole('button', { name: t('review.confirm_other', { count: 3 }) }).click()
   await page.waitForURL('**/inventory')
+
+  // A receipt: the reminder to photograph only the items, then the review with prices and the store.
+  await page.goto(APP + '/scan?in=receipt')
+  await page.getByTestId('camera-input').setInputFiles(PHOTO)
+  await page.getByRole('button', { name: t('scan.analyze_one', { count: 1 }) }).waitFor()
+  await audit(page, lang, 'scan: receipt with the reminder')
+  await page.getByRole('button', { name: t('scan.analyze_one', { count: 1 }) }).click()
+  await page.getByRole('heading', { name: t('review.title') }).waitFor({ timeout: 20_000 })
+  await audit(page, lang, 'receipt review (prices, store)')
+  await page.getByRole('button', { name: t('review.retake') }).click()
 
   await page.goto(APP + '/inventory/update')
   await page.getByLabel(t('textUpdate.label')).fill('add bread, no more caviar')

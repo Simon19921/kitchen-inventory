@@ -53,8 +53,9 @@ export type InviteKind = 'join' | 'new_household'
 
 export const LOCATIONS = ['fridge', 'freezer', 'pantry'] as const
 export type ItemLocation = (typeof LOCATIONS)[number]
-/** What a scan photo shows: a place, or groceries just bought and not put away yet (M6). */
-export const PHOTO_SOURCES = [...LOCATIONS, 'groceries'] as const
+/** What a scan photo shows: a place, groceries just bought and not put away yet (M6), or the
+ * receipt of a grocery trip (owner request 2026-12-18). */
+export const PHOTO_SOURCES = [...LOCATIONS, 'groceries', 'receipt'] as const
 export type PhotoSource = (typeof PHOTO_SOURCES)[number]
 
 export const CATEGORIES = [
@@ -245,8 +246,10 @@ export type ProposedItem = {
   photo: number
   /** Where the item is in its photo, [ymin, xmin, ymax, xmax] from 0 to 1000 (given with questions). */
   box?: [number, number, number, number]
-  /** From a photo of groceries: the amount adds to the matched item instead of replacing it. */
+  /** From a photo of groceries or a receipt: the amount adds to the matched item instead of replacing it. */
   bought?: boolean
+  /** From a receipt: the price paid, for one package or per kg (kept on the phone only, for Price Check). */
+  price?: { amount: number; per: 'item' | 'kg' }
 }
 
 /** One change the AI read in a typed sentence. */

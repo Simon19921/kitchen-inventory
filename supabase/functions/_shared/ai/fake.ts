@@ -49,6 +49,10 @@ export class FakeProvider implements AIProvider {
         items.push(item(fr ? 'Lait 2 %' : 'Milk 2%', 'milk', 'dairy', 2, 'L', 'fridge', 0.95, true, photo))
         items.push(item(fr ? 'Poitrines de poulet' : 'Chicken breasts', 'chicken breast', 'meat', 600, 'g', 'fridge', 0.9, true, photo))
         items.push(item(fr ? 'Pommes' : 'Apples', 'apple', 'produce', 6, 'pcs', 'fridge', 0.9, false, photo))
+      } else if (p.location === 'receipt') {
+        // A receipt: the food lines with their prices (one sold by weight); milk matches the fridge's.
+        items.push({ ...item(fr ? 'Lait 2 %' : 'Milk 2%', 'milk', 'dairy', 4, 'L', 'fridge', 0.95, true, photo), price: 6.49, price_per: 'item' })
+        items.push({ ...item(fr ? 'Bananes' : 'Bananas', 'banana', 'fruit', 1200, 'g', 'pantry', 0.9, true, photo), price: 1.74, price_per: 'kg' })
       } else if (p.location === 'freezer') {
         items.push(item(fr ? 'Petits pois surgelés' : 'Frozen peas', 'pea', 'frozen', 500, 'g', p.location, 0.9, true, photo))
       } else {

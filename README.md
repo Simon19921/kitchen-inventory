@@ -58,6 +58,7 @@ The installed app updates itself: after a new version is published, it switches 
 ### Groceries and "I made it" (from M6)
 
 - **After shopping:** List → **Back from the store? Scan your groceries** (or Scan → **Groceries**). Spread what you bought on the counter, labels up, and take a photo. The app proposes where each item goes; food you already have is **topped up** ("Adds to Milk 2% (1 L): 3 L after saving"), and food that keeps frozen asks **Fridge or freezer?**. Nothing is saved before **Confirm**. Groceries photos count in the same 100 photos a day.
+- **Receipt:** Scan → **Receipt**. Photograph only the list of items (fold or cover the card number, your name and your loyalty number: the app reminds you). The AI reads the food lines (abbreviations like "QUEBON LAIT 2% 4L" become "Lait 2 %"), skips taxes, deposits and totals, and works like a groceries photo: each food goes to its place, what you have is topped up, list lines are ticked off. Pick the store under **Keep them in Price Check for** to keep the prices paid on this phone for Price Check (Super C and Metro included); they are never sent to the shared database.
 - **I made it** on a recipe card: the app shows what is left of each ingredient it took from your inventory (an estimate from the recipe, editable; **All used** or 0 takes the item out; untick what you didn't use), then **Update the inventory**. Afterwards it asks **Did you like it?** (add to favorites, or don't suggest again; favorites from M7).
 
 ### Favorites, recipes from a link, the list by aisle (from M7)

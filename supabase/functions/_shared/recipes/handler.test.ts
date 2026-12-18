@@ -43,6 +43,7 @@ function setup(opts: { provider?: AIProvider | null; household?: boolean; used?:
   }
   const fake = new FakeProvider()
   const counting: AIProvider = {
+    canSearch: true,
     detectItems: (...a) => fake.detectItems(...a),
     parseInventoryText: (...a) => fake.parseInventoryText(...a),
     suggestRecipes: (i) => {
@@ -235,6 +236,16 @@ describe('suggest-recipes: a recipe from a site', () => {
     const failed = await call(s, { mode: 'chat', text: 'a recipe from Ricardo' })
     expect(failed.body.fallback.reason).toBe('search_failed')
     expect(s.calls.searchRefunds).toBe(1)
+  })
+
+  it('with no search model, opens the browser search at once and counts nothing', async () => {
+    const s = setup({ provider: new FakeProvider({ canSearch: false }) })
+    const r = await call(s, { mode: 'chat', text: 'a lunch recipe from Ricardo' })
+    expect(r.status).toBe(200)
+    expect(r.body.recipes).toEqual([])
+    expect(r.body.fallback.reason).toBe('search_off')
+    expect(r.body.fallback.url).toMatch(/^https:\/\/www\.google\.com\/search\?q=site%3Aricardocuisine\.com/)
+    expect(s.calls.searches).toBe(0)
   })
 
   it('never shows a source that is not a page Google returned from that site', async () => {

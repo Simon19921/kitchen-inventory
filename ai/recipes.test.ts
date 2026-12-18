@@ -48,6 +48,14 @@ describe('recipe eval scoring', () => {
     expect(scoreRecipes(ask({}), found, meta)[0]).toMatch(/source without a search/)
   })
 
+  it('without a search model, expects the browser search on the site', () => {
+    const c = ask({ browserSearch: 'ricardocuisine.com' })
+    const url = 'https://www.google.com/search?q=site%3Aricardocuisine.com%20lunch'
+    expect(scoreRecipes(c, { recipes: [], fallback: { reason: 'search_off', url } }, undefined)).toEqual([])
+    expect(scoreRecipes(c, { recipes: [], fallback: { reason: 'search_failed', url } }, undefined)[0]).toMatch(/got search_failed/)
+    expect(scoreRecipes(c, { recipes: [recipe()] }, undefined)[0]).toMatch(/got 1 recipe/)
+  })
+
   it('checks hidden titles and the missing ingredient to buy', () => {
     expect(scoreRecipes(ask({ notTitles: 'omelette' }), { recipes: [recipe({ title: 'Spinach omelette' })] }, undefined)[0]).toMatch(/was hidden/)
     const fish = recipe({ ingredients: [{ name: 'Cod fillet', quantity: '400 g', status: 'missing', itemId: null }] })

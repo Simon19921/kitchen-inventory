@@ -177,8 +177,10 @@ async function evalRecipes(model: string, searchModels: string[], items: CaseIte
     const { provider, seen } = recording(gemini)
     const started = Date.now()
     try {
-      const answer = await runRecipeCase(provider, c, items, sites, today)
-      const problems = scoreRecipes(c, answer, seen.grounding)
+      // Without a search model, a "from <site>" case must open the browser search instead.
+      const asked = searchModels.length === 0 && c.expect.source ? { ...c, expect: { browserSearch: c.expect.source } } : c
+      const answer = await runRecipeCase(provider, asked, items, sites, today)
+      const problems = scoreRecipes(asked, answer, seen.grounding)
       if (problems.length === 0) passed++
       const shown = (answer.recipes ?? []).map((r) => `${r.title} (${r.minutes} min, ${r.difficulty}${r.source ? `, ${r.source.site}` : ''})`).join('; ')
       rows.push(`| ${c.id} | ${problems.length ? '✗' : '✓'} | ${((Date.now() - started) / 1000).toFixed(1)} s | ${shown.replace(/\|/g, '/')} | ${problems.join('; ').replace(/\|/g, '/')} |`)
@@ -188,7 +190,7 @@ async function evalRecipes(model: string, searchModels: string[], items: CaseIte
     await sleep(pauseMs(c.search ? searchModels[0] : model))
   }
   const score = cases.length ? passed / cases.length : 0
-  say(`### Recipes: ${model} (search: ${searchModels.join(', ')}) — ${passed}/${cases.length} (${pct(score)}) ${score >= RECIPE_TARGET ? '✅' : '❌'}`)
+  say(`### Recipes: ${model} (search: ${searchModels.join(', ') || 'none'}) — ${passed}/${cases.length} (${pct(score)}) ${score >= RECIPE_TARGET ? '✅' : '❌'}`)
   say()
   say('| Case | Result | Time | Recipes | Problems |')
   say('|---|---|---|---|---|')
@@ -247,9 +249,10 @@ if (only.has('recipes')) {
   say()
   const cheap = DEFAULT_TEXT_MODELS.filter((m) => m.includes('flash-lite'))
   const searchModels = pick(args['search-models'], DEFAULT_SEARCH_MODELS)
-  if (searchModels.length === 0) say('No search model available: the search cases will fail.')
+  if (searchModels.length === 0) say('No search model set (the free tier has none): the "from <site>" cases check that the app opens the browser search instead.')
+
   for (const model of pick(args['recipe-models'], cheap.slice(0, 1))) {
-    summary.push(`| recipes | ${model} | ${pct(await evalRecipes(model, searchModels.length ? searchModels : DEFAULT_SEARCH_MODELS, file.inventory, file.sites, cases))} |`)
+    summary.push(`| recipes | ${model} | ${pct(await evalRecipes(model, searchModels, file.inventory, file.sites, cases))} |`)
   }
 }
 say('## Summary')

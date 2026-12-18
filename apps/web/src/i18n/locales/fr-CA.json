@@ -484,7 +484,7 @@
       "hard": "Difficile"
     },
     "askLabel": "Demander une recette",
-    "askHint": "Ex. : « Je veux une recette avec le reste de poulet. » Nommez un site, comme Ricardo, pour obtenir une vraie recette de ce site.",
+    "askHint": "Ex. : « Je veux une recette avec le reste de poulet. » Nommez un site, comme Ricardo, pour chercher sur ce site.",
     "ask": "Demander",
     "promptsLabel": "Idées rapides",
     "prompt": {
@@ -524,6 +524,7 @@
     "undo": "Annuler"
   },
   "fallback": {
+    "search_off": "Les recettes de {{site}} s’ouvrent dans votre navigateur : la recherche est prête ci-dessous.",
     "search_limit": "Les recherches Web de l’application sont épuisées pour aujourd’hui. Cherchez plutôt sur {{site}} dans votre navigateur.",
     "search_empty": "L’application n’a trouvé aucune recette de {{site}} pour cette demande. Essayez la recherche dans votre navigateur.",
     "search_failed": "La recherche sur {{site}} n’a pas fonctionné pour le moment. Essayez-la dans votre navigateur.",

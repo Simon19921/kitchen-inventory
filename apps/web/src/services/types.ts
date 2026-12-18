@@ -298,8 +298,9 @@ export type RecipeAnswer = {
   usage: AIUsage | null
   /** A recipe found with Google Search: Google's search suggestions (HTML), shown with it. */
   searchSuggestionsHtml: string | null
-  /** The site could not be searched in the app: open this search in the browser. */
-  fallback: { reason: 'search_limit' | 'search_empty' | 'search_failed'; site: string; url: string } | null
+  /** The site is not searched in the app (no search model, searches used up, nothing found or an
+   * error): open this search in the browser. */
+  fallback: { reason: 'search_off' | 'search_limit' | 'search_empty' | 'search_failed'; site: string; url: string } | null
 }
 
 export type HiddenRecipe = { id: string; title: string; createdAt: string }

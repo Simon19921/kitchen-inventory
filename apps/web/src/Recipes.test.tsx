@@ -237,6 +237,17 @@ describe('Recipes tab', () => {
     expect(cards()).toHaveLength(0)
   })
 
+  it('without in-app search (the free tier has none), “from Ricardo” opens the browser search at once', async () => {
+    const fake = openRecipes()
+    fake.state.canSearch = false
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    fireEvent.change(screen.getByLabelText('Ask for a recipe'), { target: { value: 'A lunch recipe from Ricardo' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Ask' }))
+    expect(await screen.findByText('Recipes from Ricardo open in your browser: the search is ready below.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Search Ricardo in the browser' })).toHaveAttribute('target', '_blank')
+    expect(fake.state.webSearchesLeft).toBe(5)
+  })
+
   it('a hidden recipe disappears, can be undone, and is not suggested again', async () => {
     const fake = openRecipes()
     await waitFor(() => expect(cards()).toHaveLength(4))

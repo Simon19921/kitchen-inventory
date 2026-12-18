@@ -45,6 +45,8 @@ export interface AIProvider {
   parseInventoryText(text: string, context: TextContext): Promise<AIResult<ChangeOut[]>>
   /** Recipes the AI writes itself from the inventory (no web search). */
   suggestRecipes(input: RecipeInput): Promise<AIResult<RecipeOut[]>>
+  /** False when no search model is set: "from <site>" then opens a browser search at once. */
+  readonly canSearch: boolean
   /** One real recipe from `site`, found with Google Search; the source comes from `grounding`. */
   searchRecipe(input: RecipeInput, site: RecipeSite): Promise<AIResult<SearchResult>>
 }

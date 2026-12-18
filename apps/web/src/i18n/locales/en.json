@@ -475,7 +475,7 @@
       "hard": "Hard"
     },
     "askLabel": "Ask for a recipe",
-    "askHint": "For example: “I want a recipe with the leftover chicken.” Name a site, like Ricardo, to get a real recipe from it.",
+    "askHint": "For example: “I want a recipe with the leftover chicken.” Name a site, like Ricardo, to search that site.",
     "ask": "Ask",
     "promptsLabel": "Quick ideas",
     "prompt": {
@@ -515,6 +515,7 @@
     "undo": "Undo"
   },
   "fallback": {
+    "search_off": "Recipes from {{site}} open in your browser: the search is ready below.",
     "search_limit": "The app’s web searches for today are used up. Search {{site}} in your browser instead.",
     "search_empty": "The app found no recipe from {{site}} for this. Try the search in your browser.",
     "search_failed": "The search on {{site}} didn’t work just now. Try it in your browser.",

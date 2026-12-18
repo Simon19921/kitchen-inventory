@@ -71,6 +71,10 @@ export function extractJsonText(body: unknown): string | null {
 }
 
 export class GeminiProvider implements AIProvider {
+  get canSearch(): boolean {
+    return this.cfg.searchModels.length > 0
+  }
+
   private readonly cfg: Required<Omit<GeminiConfig, 'log'>> & { log: (l: string) => void }
 
   constructor(cfg: GeminiConfig) {
@@ -270,6 +274,8 @@ export const DEFAULT_VISION_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash
 // right every time it answered but Google returned 503 (overloaded) on 8 of 28 calls; Gemma 4
 // answered 503 or invalid JSON to all 14, so it is left out.
 export const DEFAULT_TEXT_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.8-flash']
-// Grounding with Google Search is free only on Gemini 2.5 Flash-Lite (checked 2026-12-18,
-// docs/SERVICES.md): about 20 requests a day for the project.
-export const DEFAULT_SEARCH_MODELS = ['gemini-2.5-flash-lite']
+// Grounding with Google Search: none by default. On the free tier it exists only on Gemini 2.5
+// Flash-Lite, which Google no longer opens to new projects ("no longer available to new users",
+// HTTP 404 for this key, 2026-12-18); Gemini 3 and newer answer 429 (a free quota of 0). Set
+// GEMINI_SEARCH_MODELS (e.g. on a project with billing) to turn "from <site>" searches on.
+export const DEFAULT_SEARCH_MODELS: string[] = []

@@ -8,6 +8,7 @@ const PHOTO = 'A'.repeat(200)
 
 /** Recipe methods, not used by these functions. */
 const unused = {
+  canSearch: false,
   suggestRecipes: () => Promise.reject(new Error('not used')),
   searchRecipe: () => Promise.reject(new Error('not used')),
 }

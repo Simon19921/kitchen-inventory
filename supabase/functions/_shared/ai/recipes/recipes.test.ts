@@ -215,12 +215,12 @@ describe('Gemini recipes', () => {
     expect(calls[1].body.tools).toBeUndefined()
   })
 
-  it('searches with Google Search on Gemini 2.5 Flash-Lite, reads JSON from the text, and returns the grounding', async () => {
+  it('searches with Google Search on the search model, reads JSON from the text, and returns the grounding', async () => {
     let body: Record<string, unknown> = {}
     let url = ''
     const meta = { groundingChunks: [{ web: { uri: 'https://vertexaisearch.cloud.google.com/x', title: 'ricardocuisine.com' } }] }
     const gemini = new GeminiProvider({
-      apiKey: 'k', visionModels: [], textModels: ['m1'],
+      apiKey: 'k', visionModels: [], textModels: ['m1'], searchModels: ['gemini-2.5-flash-lite'],
       fetch: (async (u: string, init: RequestInit) => {
         url = u
         body = JSON.parse(String(init.body))
@@ -235,10 +235,15 @@ describe('Gemini recipes', () => {
     expect(r.value.grounding).toEqual(meta)
   })
 
+  it('has no search model by default (none is free for this project), and says so', () => {
+    expect(new GeminiProvider({ apiKey: 'k', visionModels: [], textModels: ['m1'] }).canSearch).toBe(false)
+    expect(new GeminiProvider({ apiKey: 'k', visionModels: [], textModels: ['m1'], searchModels: ['s'] }).canSearch).toBe(true)
+  })
+
   it('does not retry a search that answered badly (each try is a search)', async () => {
     let calls = 0
     const gemini = new GeminiProvider({
-      apiKey: 'k', visionModels: [], textModels: ['m1'],
+      apiKey: 'k', visionModels: [], textModels: ['m1'], searchModels: ['gemini-2.5-flash-lite'],
       fetch: (async () => {
         calls++
         return answer('I could not find anything.')

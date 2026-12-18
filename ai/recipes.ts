@@ -25,6 +25,8 @@ export type RecipeExpect = {
   notTitles?: string
   /** A recipe found with Google Search on this site. */
   source?: string
+  /** No recipe: the browser search on this site instead (set by the eval when no search model is set). */
+  browserSearch?: string
 }
 
 export type RecipeCase = {
@@ -58,6 +60,10 @@ export function scoreRecipes(c: RecipeCase, a: RecipeAnswer, grounding: Groundin
   const p: string[] = []
   const e = c.expect
   if (a.error) return [`error ${a.error}`]
+  if (e.browserSearch) {
+    const ok = a.fallback?.reason === 'search_off' && a.fallback.url.startsWith(`https://www.google.com/search?q=${encodeURIComponent(`site:${e.browserSearch}`)}`)
+    return ok && !a.recipes?.length ? [] : [`expected the browser search on ${e.browserSearch}, got ${a.fallback?.reason ?? `${a.recipes?.length ?? 0} recipe(s)`}`]
+  }
   if (a.fallback) return [`fallback ${a.fallback.reason}`]
   const list = a.recipes ?? []
   const min = e.minCards ?? 1
@@ -98,6 +104,7 @@ export function scoreRecipes(c: RecipeCase, a: RecipeAnswer, grounding: Groundin
 export function recording(provider: AIProvider) {
   const seen: { grounding: GroundingMetadata | undefined } = { grounding: undefined }
   const wrapped: AIProvider = {
+    canSearch: provider.canSearch,
     detectItems: (...a) => provider.detectItems(...a),
     parseInventoryText: (...a) => provider.parseInventoryText(...a),
     suggestRecipes: (input: RecipeInput) => provider.suggestRecipes(input),

@@ -135,6 +135,8 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
       const words = b.mode === 'chat' ? searchWords(b.text ?? '', site) : (mustUse ?? []).map((i) => i.name).join(' ')
       const fallback = (reason: string) =>
         json(200, { recipes: [], cached: false, fallback: { reason, site: site.name, url: searchLink(words, site.domain) } })
+      // No search model set (the free tier has none): the browser search at once, nothing counted.
+      if (!provider.canSearch) return fallback('search_off')
       if (!(await db.useWebSearch(WEB_SEARCHES.perHousehold, WEB_SEARCHES.project))) return fallback('search_limit')
       let found
       try {

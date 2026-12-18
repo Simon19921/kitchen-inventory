@@ -18,6 +18,12 @@ const PLACES: Record<string, Location> = {
 const NUMBERS: Record<string, number> = { a: 1, an: 1, one: 1, un: 1, une: 1, two: 2, deux: 2, three: 3, trois: 3, dozen: 12, douzaine: 12 }
 
 export class FakeProvider implements AIProvider {
+  readonly canSearch: boolean
+
+  constructor(opts: { canSearch?: boolean } = {}) {
+    this.canSearch = opts.canSearch ?? true
+  }
+
   async detectItems(photos: PhotoInput[], ctx: DetectContext): Promise<AIResult<DetectedItemOut[]>> {
     const fr = ctx.language === 'fr-CA'
     const items: RawItem[] = []

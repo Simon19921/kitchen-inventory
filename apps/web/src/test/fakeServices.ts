@@ -133,6 +133,8 @@ export function createFakeServices(opts: FakeOptions = {}) {
     recipeAnswers: [] as (Recipe[] | ServiceError)[],
     /** Answers kept for the day, by request key (as the function does). */
     keptRecipes: new Map<string, Recipe[]>(),
+    /** false: like the live function with no search model (its default, as none is free). */
+    canSearch: true,
     webSearchesLeft: 5,
     hiddenRecipes: [] as HiddenRecipe[],
     sites: [
@@ -233,6 +235,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
         : r.mode === 'ingredients' && r.site ? state.sites.find((s) => s.domain === r.site) : undefined
       if (site) {
         const url = `https://www.google.com/search?q=${encodeURIComponent(`site:${site.domain} search`)}`
+        if (!state.canSearch) return { recipes: [], cached: false, ...none, fallback: { reason: 'search_off', site: site.name, url } }
         if (state.webSearchesLeft <= 0) return { recipes: [], cached: false, ...none, fallback: { reason: 'search_limit', site: site.name, url } }
         state.webSearchesLeft--
         const [found] = madeRecipes(r, 1)

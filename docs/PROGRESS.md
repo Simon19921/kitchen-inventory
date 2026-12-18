@@ -252,7 +252,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] On that phone, More → Account → add an email, type the code from the email: it then says "Signed in as …".
 - [ ] Sign out on that phone and sign in again with that email: the household is still there.
 
-## M5. Recipes: suggestions, filters and chat — built 2026-12-18 on branch `m5-recipes` (not merged: the owner chose "stack, don't merge" for the night)
+## M5. Recipes: suggestions, filters and chat — built 2026-12-18 on branch `m5-recipes` (merged and deployed 2026-12-18 with M6–M9, owner's OK)
 
 **Built**
 - **Recipes tab:** opens on ideas for the next meal by the phone's clock (breakfast, lunch, supper, then a snack after 20:00), closest-to-expiry food first. Meal, time (under 20 or 45 min) and difficulty filters; the filters narrow what is shown and ask again only when fewer than 2 are left.
@@ -284,7 +284,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] **Don't suggest again** on a card; it shows under More → Hidden recipes; **Suggest again** brings it back.
 - [ ] More → Recipe sites: add a site (name and address), then remove it.
 
-## M6. Grocery mode and "I made it" — built 2026-12-18 on branch `m6-grocery`, stacked on `m5-recipes` (not merged)
+## M6. Grocery mode and "I made it" — built 2026-12-18 on branch `m6-grocery`, stacked on `m5-recipes` (merged and deployed 2026-12-18)
 
 **Built**
 - **Groceries photos.** The scan screen has a fourth choice, **Groceries**, next to Fridge, Freezer and Pantry (the List tab also links to it: "Back from the store? Scan your groceries"). The AI puts each item where it belongs (fridge, freezer, pantry) and recognizes food you already have **in any place**.
@@ -305,7 +305,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] Recipes → a card → **I made it**: check the amounts left, fix one, tap **All used** on another, **Update the inventory**; check the inventory, then try **Don't suggest again**.
 - [ ] The M6 "Done when" with a real groceries photo stays in `docs/BACKLOG.md` until photos exist.
 
-## M7. Shopping list, substitutions, saved and favorite recipes, recipes from a link — built 2026-12-18 on branch `m7-favorites`, stacked on `m6-grocery` (not merged)
+## M7. Shopping list, substitutions, saved and favorite recipes, recipes from a link — built 2026-12-18 on branch `m7-favorites`, stacked on `m6-grocery` (merged and deployed 2026-12-18)
 
 **Built**
 - **Save and star recipes.** Every recipe card has a **star** (favorite) and **Save recipe**. Saved recipes are shared by the household (at most 200). **Recipes** shows up to 3 favorites at the top (the ones you have everything for first, "You have everything" or "2 to buy") and **All saved (N)**, which opens the saved list: favorites, then the others, each one opening into its card checked against the inventory as it is now, with **Remove from saved**.
@@ -328,7 +328,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] **I made it** on a recipe → **Update the inventory** → **Did you like it?** → **Yes, add to favorites**.
 - [ ] List: add items from two phones at the same time, tick and remove on both; nothing is lost and the aisles make sense.
 
-## M8. Price comparison — built 2026-12-18 on branch `m8-prices`, stacked on `m7-favorites` (not merged)
+## M8. Price comparison — built 2026-12-18 on branch `m8-prices`, stacked on `m7-favorites` (merged and deployed 2026-12-18)
 
 **Research first** (`docs/PRICES.md`): no store has an official price API, and Flipp's is for partners only. Super C and IGA block automated clients outright. Metro's robots rules forbid its search pages, and its terms allow personal, non-commercial use only. Loblaw's price API behind Maxi disallows every robot except Google. Following the owner's choice ("respect each site's rules, otherwise manual price"), **every store uses manual prices**.
 
@@ -352,7 +352,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] With about 10 items on the list: **Compare prices**, type prices from three stores' flyers, check the best prices, the cheapest store and the saving.
 - [ ] The next day, the same items show the same prices; the other phone has its own prices (they aren't shared).
 
-## M9. Hardening — built 2026-12-18 on branch `m9-hardening`, stacked on `m8-prices` (not merged; "Done when" needs the owner's phone)
+## M9. Hardening — built 2026-12-18 on branch `m9-hardening`, stacked on `m8-prices` (merged and deployed 2026-12-18; "Done when" needs the owner's phone)
 
 **Built**
 - **More → Privacy and your data:** what the app keeps and where (Supabase, Canada), what goes to Google's Gemini (food photos never saved, typed changes, food names, the diet, shared links; free-tier use by Google; no names or emails), what stays on the phone, no ads or tracking, sign-in emails through Brevo. Checked against the code: no names or emails reach the AI functions.

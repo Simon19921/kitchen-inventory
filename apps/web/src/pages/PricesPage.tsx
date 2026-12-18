@@ -115,7 +115,7 @@ export function PricesPage() {
                         type="button"
                         aria-expanded={open}
                         onClick={() => setEditing(open ? null : { item, store })}
-                        className="flex min-h-touch items-center gap-2 rounded-card bg-card-raised px-3 py-2 text-left"
+                        className={`flex min-h-touch items-center gap-2 rounded-card bg-card-raised px-3 py-2 text-left ${open ? 'rounded-b-none border border-b-0 border-accent' : ''}`}
                       >
                         <span className="min-w-0 flex-1">
                           {/* Spoken as "Change the price at Metro, …, $3.99, Best price": the visible text stays part of the name. */}
@@ -209,7 +209,7 @@ function PriceForm({ householdId, item, store, quote, onDone }: { householdId: s
   }
 
   return (
-    <form onSubmit={save} aria-label={t('prices.formTitle', { item: item.name, store: store.name })} className="mt-2 flex flex-col gap-3 rounded-card border border-border p-3">
+    <form onSubmit={save} aria-label={t('prices.formTitle', { item: item.name, store: store.name })} className="flex flex-col gap-3 rounded-b-card border border-t-0 border-accent bg-card-raised p-3">
       <TextField id={`${id}-price`} label={t('prices.priceLabel')} value={price} inputMode="decimal" autoComplete="off" maxLength={10} onChange={(e) => setPrice(e.target.value)} error={error} autoFocus />
       <TextField id={`${id}-size`} label={t('prices.sizeLabel')} value={size} autoComplete="off" maxLength={40} onChange={(e) => setSize(e.target.value)} hint={t('prices.sizeHint')} />
       <label className="flex min-h-touch items-center gap-3">

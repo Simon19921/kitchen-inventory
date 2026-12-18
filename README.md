@@ -145,10 +145,11 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | M9 | Hardening: privacy notice, Export data, delete household data, crash screen, cost check (GitHub Actions minutes), all browser tests | Live since 2026-12-18. Done only after the owner's phone check of the MVP criteria and a French read-through |
 | M10 | iPhone and later options. Started: seasonal and holiday recipes; one person in several households; photo zoom; icon in the chosen color | Seasonal recipes live since 2026-12-18. Found one? box, Valentine's Day, Saint-Jean and Halloween, several households, the photo zoom on questions, the app icon in the chosen color, the household's language for food names and 20 photos per scan live since 2026-12-18. Member levels, settings in sections, online prices, the everyday helpers (servings, cooking mode, running low, This month, regulars, list ticked after groceries), recipe ingredients in the household's language and translating saved names live since 2026-12-18 (owner phone checks pending: `docs/PHONE-TESTS.md`). Other M10 items: owner's choice (`docs/PLANS-M10.md`) |
 | Review | Whole-app review (tests for every part, fixes, daily clean-up of removed items after 7 days, architecture guide) | Merged and deployed 2026-12-18 |
-| Owner request | Member levels (Owner, Manager, Member, Recipes and list) and a name per household, in More → Household | On branch `m10-next`, waiting for the owner's OK to merge |
-| Owner request | Settings (More) in sections: a short menu of 7 sections, each showing what is set, opening its own page | On branch `m10-next`, waiting for the owner's OK to merge |
-| Owner request | Price Check online prices: chain prices from GroceryPulse (free) for about 95 common foods, by city; typed prices still win | On branch `m10-next`, waiting for the owner's OK to merge |
-| Owner ideas | Servings, cooking mode, running low, used up or thrown out with a monthly count on Home, regulars, list ticked off after a groceries photo | On branch `m10-next`, waiting for the owner's OK to merge |
+| Owner request | Member levels (Owner, Manager, Member, Recipes and list) and a name per household, in More → Household | Live since 2026-12-18 |
+| Owner request | Settings (More) in sections: a short menu of 7 sections, each showing what is set, opening its own page | Live since 2026-12-18 |
+| Owner request | Price Check online prices: chain prices from GroceryPulse (free) for about 95 common foods, by city; typed prices still win | Live since 2026-12-18 |
+| Owner ideas | Servings, cooking mode, running low, used up or thrown out with a monthly count on Home, regulars, list ticked off after a groceries photo | Live since 2026-12-18 |
+| Owner requests | Scan a grocery receipt (items and prices), scan a barcode (Open Food Facts), weekly encrypted backup, error log (codes only), Cloudflare Workers AI when Gemini is busy | Live since 2026-12-18 (branch `m10-more`). First backup and error log runs green. Owner phone checks: `docs/PROGRESS.md` |
 
 ### Expiry dates and morning alerts (from M4)
 

@@ -584,7 +584,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] With the household in French and your phone in English: Recipes → a suggestion lists ingredients in French; Add missing adds French lines to the list.
 - [ ] More → Food and recipes → change the language of food names: the app offers to translate the saved names; Translate names, uncheck one, Rename: the inventory and the list show the new names, the unchecked one stays.
 
-## Weekly backup — built 2026-12-18 on branch `m10-more` (owner answers of 2026-12-18)
+## Weekly backup — built 2026-12-18 on branch `m10-more`, live since 2026-12-18 (owner answers of 2026-12-18)
 
 **Built**
 - A **Backup** workflow copies the whole hosted database every Sunday (and on demand), encrypts it with the owner's passphrase and keeps each copy 90 days in GitHub (Actions → Backup → Artifacts).
@@ -595,10 +595,10 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - The workflow itself can only run from `main` with the real secrets: it runs once by hand right after the merge.
 
 **Owner checks**
-- [ ] After the merge: GitHub → Actions → Backup shows a green run with a `backup-…` artifact.
+- [ ] After the merge: GitHub → Actions → Backup shows a green run with a `backup-…` artifact. (First run 50413580597 green on 2026-12-18, 27 KB artifact; you can check it is there.)
 - [ ] Keep `BACKUP_PASSPHRASE` in your password manager: without it no backup can be opened.
 
-## Error log — built 2026-12-18 on branch `m10-more` (owner answer of 2026-12-18)
+## Error log — built 2026-12-18 on branch `m10-more`, live since 2026-12-18 (owner answer of 2026-12-18)
 
 **Built**
 - A crash (the "Something went wrong" screen) or a request that fails for an unexpected reason writes one line: an error code, the screen and the app version, never what was typed, names, food or who it was. Kept 30 days. More → Privacy and your data says so.
@@ -608,9 +608,9 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - Database tests (new `supabase/tests/errors.test.ts`): a signed-in person adds a line with no user on it; free text (spaces, an email, quotes) is refused; a visitor who isn't signed in can't write; nobody reads it, not even with the server key through the API; 200 lines an hour at most; lines older than 30 days go. All database tests: 170 passed, 12 skipped. App tests: a crash sends its type and code places, never its message; database errors send only their code; network and known errors send nothing; once a minute, 20 per load, nothing offline. The report script was tried on a local dump.
 
 **Owner checks**
-- [ ] After the merge: Actions → Error log → Run workflow: the Summary says "No errors recorded" or lists them.
+- [ ] After the merge: Actions → Error log → Run workflow: the Summary says "No errors recorded" or lists them. (First run 50413583292 on 2026-12-18: "No errors recorded".)
 
-## Grocery receipts — built 2026-12-18 on branch `m10-more` (owner request of 2026-12-18)
+## Grocery receipts — built 2026-12-18 on branch `m10-more`, live since 2026-12-18 (owner request of 2026-12-18)
 
 **Built**
 - Scan → **Receipt**: a reminder to photograph only the list of items (card number, name and loyalty number folded away), then the review: the food lines as items with the price paid, topped up and ticked off like groceries. **Keep them in Price Check for** a store keeps the prices on this phone for Price Check.
@@ -624,7 +624,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] Price Check: that store shows the receipt's prices for the matching list items.
 - [ ] If you're OK with it, send me one receipt photo with only the item lines (no card number, no name) to add to the golden photos, so the AI eval measures receipts too.
 
-## Barcodes — built 2026-12-18 on branch `m10-more` (owner answer of 2026-12-18)
+## Barcodes — built 2026-12-18 on branch `m10-more`, live since 2026-12-18 (owner answer of 2026-12-18)
 
 **Built**
 - Add an item → **Scan a barcode**: the camera reads the barcode live (nothing saved); Open Food Facts fills in the name, the amount and the kind of food; you check and save.
@@ -636,7 +636,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] Inventory → Add an item → Scan a barcode: allow the camera; point at a packaged food (milk, a can, cereal). The name and size fill in. Save.
 - [ ] A product Open Food Facts doesn't know says to type its name.
 
-## Second AI (Cloudflare Workers AI) — built 2026-12-18 on branch `m10-more` (owner answer of 2026-12-18)
+## Second AI (Cloudflare Workers AI) — built 2026-12-18 on branch `m10-more`, live since 2026-12-18 (owner answer of 2026-12-18)
 
 **Built**
 - When every Gemini model is busy or its free quota is used up, a photo or a typed change goes to Cloudflare Workers AI instead of showing "the AI is busy". Same screens, same review. Recipe-site search and recipe links stay on Gemini. The privacy notice names Cloudflare.

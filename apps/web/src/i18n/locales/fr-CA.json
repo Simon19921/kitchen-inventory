@@ -265,7 +265,10 @@
     "scan": "Photo",
     "scanPhoto": "Prendre une photo",
     "addByText": "Écrire",
-    "typeChange": "Écrivez un changement, ex. « on a fini le lait »"
+    "typeChange": "Écrivez un changement, ex. « on a fini le lait »",
+    "ticked_one": "Coché sur la liste d’épicerie : {{list}}.",
+    "ticked_other": "Cochés sur la liste d’épicerie ({{count}}) : {{list}}.",
+    "openList": "Ouvrir la liste d’épicerie"
   },
   "clear": {
     "place": {
@@ -596,7 +599,12 @@
     "inFavorites": "Dans vos favoris.",
     "unsave": "Retirer des recettes enregistrées",
     "substitute": "Sinon : {{name}}",
-    "substituteHave": "Sinon : {{name}} (vous en avez)"
+    "substituteHave": "Sinon : {{name}} (vous en avez)",
+    "servingsLabel": "Portions",
+    "fewer": "Moins de portions",
+    "more": "Plus de portions",
+    "servingsReset_one": "Revenir à {{count}}",
+    "servingsReset_other": "Revenir à {{count}}"
   },
   "cooked": {
     "button": "J’ai fait cette recette",
@@ -847,5 +855,19 @@
     "alertsOn": "Activées sur ce téléphone",
     "alertsOff": "Désactivées sur ce téléphone",
     "guest": "Invité, sans courriel"
+  },
+  "cooking": {
+    "open": "Mode cuisine",
+    "title": "Mode cuisine : {{title}}",
+    "close": "Fermer le mode cuisine",
+    "ingredients_one": "Ingrédients pour {{count}} portion",
+    "ingredients_other": "Ingrédients pour {{count}} portions",
+    "step": "Étape {{n}} sur {{total}}",
+    "missing": "Pas dans votre inventaire",
+    "awake": "L’écran reste allumé pendant que vous cuisinez.",
+    "previous": "Précédent",
+    "next": "Étape suivante",
+    "start": "Commencer",
+    "done": "Terminé"
   }
 }

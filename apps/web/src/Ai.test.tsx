@@ -516,6 +516,8 @@ describe('groceries (M6)', () => {
         proposedItem({ name: 'Rice', canonicalName: 'rice', quantity: 2, unit: 'kg', location: 'pantry', couldFreeze: true, bought: true }),
       ],
     ]
+    const line = (id: string, name: string, checked = false) => ({ id, name, quantity: null, recipeTitle: null, checked, createdAt: `2026-12-18T00:00:0${id}Z` })
+    fake.state.shoppingItems = [line('1', 'Lait 2 % 4 L'), line('2', 'Chicken'), line('3', 'Cream cheese'), line('4', 'Bananas'), line('5', 'Rice', true)]
     renderApp(fake.services, '/list')
     fireEvent.click(await screen.findByRole('link', { name: 'Back from the store? Scan your groceries' }))
     expect(await screen.findByRole('radio', { name: 'Groceries' })).toBeChecked()
@@ -545,6 +547,18 @@ describe('groceries (M6)', () => {
       ['Eggs', 'fridge', 1, 'kg'],
       ['Rice', 'pantry', 2, 'kg'],
     ])
+    // The list lines for food just bought are ticked off ("Chicken" is in "Chicken breasts"), never a
+    // more precise line ("Cream cheese"), one in another language ("Lait"), or one already ticked.
+    expect(screen.getByText('Ticked off on the shopping list: Chicken.')).toBeInTheDocument()
+    expect(fake.state.shoppingItems.map((i) => [i.name, i.checked])).toEqual([
+      ['Lait 2 % 4 L', false],
+      ['Chicken', true],
+      ['Cream cheese', false],
+      ['Bananas', false],
+      ['Rice', true],
+    ])
+    fireEvent.click(screen.getByRole('link', { name: 'Open the shopping list' }))
+    expect(await screen.findByRole('checkbox', { name: /Chicken/ })).toBeChecked()
   })
 
   it('moving bought milk to the freezer adds it there, not to the fridge milk', async () => {

@@ -126,7 +126,7 @@ export function ScanPage() {
         unread={step.unread}
         onChange={(items) => setStep({ ...step, items })}
         onRetake={retake}
-        onSaved={() => navigate('/inventory', { replace: true })}
+        onSaved={(ticked) => navigate('/inventory', { replace: true, state: ticked.length ? { ticked } : null })}
       />
     )
   }

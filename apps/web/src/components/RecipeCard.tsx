@@ -1,20 +1,24 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ServiceError, type Recipe } from '../services/types'
 import { Button } from './ui'
 import { CookedReview } from './CookedReview'
-import { StarIcon } from './icons'
+import { CookingMode } from './CookingMode'
+import { MinusIcon, PlusIcon, PotIcon, StarIcon } from './icons'
 import { isSearchResult } from '../lib/recipes'
+import { MAX_SERVINGS, MIN_SERVINGS, scaleRecipe } from '../lib/scale'
 import { useSavedRecipes } from '../state/saved'
 import { useCan } from '../state/household'
 
 /**
  * One recipe: time, difficulty, servings, its source, what the household has and what is
- * missing, short steps, the star (favorite), and the actions (I made it, add the missing items
- * to the shopping list, save, don't suggest again; on the saved list, remove from saved).
+ * missing, short steps, the star (favorite), and the actions (cooking mode, I made it, add the
+ * missing items to the shopping list, save, don't suggest again; on the saved list, remove from
+ * saved). The servings can be changed: amounts, cooking mode, I made it and the shopping list
+ * follow; the recipe is saved as it came.
  */
 export function RecipeCard({
-  recipe,
+  recipe: original,
   onAddMissing,
   onHide,
   onRemove,
@@ -28,6 +32,10 @@ export function RecipeCard({
   disabled?: boolean
 }) {
   const { t } = useTranslation()
+  const [servings, setServings] = useState(original.servings)
+  const recipe = scaleRecipe(original, servings)
+  const [cooking, setCooking] = useState(false)
+  const cookButton = useRef<HTMLButtonElement>(null)
   const kept = useSavedRecipes()
   const savedCopy = kept.find(recipe.title)
   const starred = savedCopy?.starred ?? false
@@ -65,7 +73,7 @@ export function RecipeCard({
     setError(null)
     try {
       if (savedCopy) await kept.setStarred(savedCopy.id, star)
-      else await kept.save(recipe, star)
+      else await kept.save(original, star)
     } catch (e) {
       setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
     } finally {
@@ -94,9 +102,37 @@ export function RecipeCard({
         <span>{t('recipe.minutes', { count: recipe.minutes })}</span>
         <span aria-hidden="true">·</span>
         <span>{t(`recipes.difficulty.${recipe.difficulty}`)}</span>
-        <span aria-hidden="true">·</span>
-        <span>{t('recipe.servings', { count: recipe.servings })}</span>
       </p>
+      {original.servings > 0 && (
+        <div role="group" aria-label={t('recipe.servingsLabel')} className="-my-1 flex items-center gap-1">
+          <button
+            type="button"
+            aria-label={t('recipe.fewer')}
+            disabled={servings <= MIN_SERVINGS}
+            onClick={() => setServings((n) => n - 1)}
+            className="flex size-touch items-center justify-center rounded-pill text-accent disabled:opacity-40"
+          >
+            <MinusIcon width={20} height={20} />
+          </button>
+          <output aria-live="polite" className="min-w-24 text-center text-sm">
+            {t('recipe.servings', { count: servings })}
+          </output>
+          <button
+            type="button"
+            aria-label={t('recipe.more')}
+            disabled={servings >= MAX_SERVINGS}
+            onClick={() => setServings((n) => n + 1)}
+            className="flex size-touch items-center justify-center rounded-pill text-accent disabled:opacity-40"
+          >
+            <PlusIcon width={20} height={20} />
+          </button>
+          {servings !== original.servings && (
+            <button type="button" onClick={() => setServings(original.servings)} className="min-h-touch px-2 text-sm text-accent underline">
+              {t('recipe.servingsReset', { count: original.servings })}
+            </button>
+          )}
+        </div>
+      )}
       {recipe.source ? (
         <p className="text-sm">
           <a
@@ -152,6 +188,24 @@ export function RecipeCard({
         </ol>
       </details>
 
+      {cooking && (
+        <CookingMode
+          recipe={recipe}
+          onClose={() => {
+            setCooking(false)
+            cookButton.current?.focus()
+          }}
+          onCooked={
+            canCook && cooked === 'no'
+              ? () => {
+                  setCooking(false)
+                  setCooked('review')
+                }
+              : undefined
+          }
+        />
+      )}
+
       {cooked === 'review' && <CookedReview recipe={recipe} onDone={(n) => setCooked(n)} onCancel={() => setCooked('no')} />}
 
       {typeof cooked === 'number' && (
@@ -170,7 +224,7 @@ export function RecipeCard({
                   {t('cooked.star')}
                 </Button>
               )}
-              <Button variant="secondary" disabled={disabled} onClick={() => onHide(recipe)}>
+              <Button variant="secondary" disabled={disabled} onClick={() => onHide(original)}>
                 {t('recipe.hide')}
               </Button>
             </>
@@ -183,6 +237,12 @@ export function RecipeCard({
 
       {cooked === 'no' && (
         <div className="flex flex-col gap-1">
+          {recipe.steps.length > 0 && (
+            <Button ref={cookButton} variant="secondary" onClick={() => setCooking(true)}>
+              <PotIcon width={20} height={20} />
+              {t('cooking.open')}
+            </Button>
+          )}
           {canCook && (
             <Button variant="secondary" disabled={disabled} onClick={() => setCooked('review')}>
               {t('cooked.button')}
@@ -201,7 +261,7 @@ export function RecipeCard({
           {keepable &&
             (savedCopy ? (
               onRemove ? (
-                <Button variant="ghost" disabled={!kept.canEdit} onClick={() => onRemove(recipe)}>
+                <Button variant="ghost" disabled={!kept.canEdit} onClick={() => onRemove(original)}>
                   {t('recipe.unsave')}
                 </Button>
               ) : (
@@ -213,7 +273,7 @@ export function RecipeCard({
               </Button>
             ))}
           {!onRemove && (
-            <Button variant="ghost" disabled={disabled} onClick={() => onHide(recipe)}>
+            <Button variant="ghost" disabled={disabled} onClick={() => onHide(original)}>
               {t('recipe.hide')}
             </Button>
           )}

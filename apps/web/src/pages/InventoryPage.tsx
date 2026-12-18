@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyState } from '../components/EmptyState'
@@ -24,6 +24,8 @@ export function InventoryPage() {
   const [params, setParams] = useSearchParams()
   const filter: Filter = (FILTERS as string[]).includes(params.get('in') ?? '') ? (params.get('in') as Filter) : 'all'
   const query = params.get('q') ?? ''
+  // After a groceries photo: the shopping list lines ticked off.
+  const ticked = (useLocation().state as { ticked?: string[] } | null)?.ticked ?? []
 
   const setParam = (key: string, value: string) => {
     const next = new URLSearchParams(params)
@@ -67,6 +69,15 @@ export function InventoryPage() {
           <ChatIcon className="shrink-0 text-accent" />
           <span>{t('inventory.typeChange')}</span>
         </Link>
+      )}
+
+      {ticked.length > 0 && (
+        <div role="status" className="flex flex-col gap-1 rounded-card border border-ok/60 px-4 py-3 text-sm">
+          <p>{t('inventory.ticked', { count: ticked.length, list: ticked.join(', ') })}</p>
+          <Link to="/list" className="min-h-touch content-center font-semibold text-accent underline">
+            {t('inventory.openList')}
+          </Link>
+        </div>
       )}
 
       <AlertPrompt />

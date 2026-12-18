@@ -264,7 +264,10 @@
     "scan": "Scan",
     "scanPhoto": "Scan a photo",
     "addByText": "Add by text",
-    "typeChange": "Type a change, e.g. “we finished the milk”"
+    "typeChange": "Type a change, e.g. “we finished the milk”",
+    "ticked_one": "Ticked off on the shopping list: {{list}}.",
+    "ticked_other": "Ticked off on the shopping list ({{count}}): {{list}}.",
+    "openList": "Open the shopping list"
   },
   "clear": {
     "place": {
@@ -587,7 +590,12 @@
     "inFavorites": "In your favorites.",
     "unsave": "Remove from saved",
     "substitute": "Instead: {{name}}",
-    "substituteHave": "Instead: {{name}} (you have it)"
+    "substituteHave": "Instead: {{name}} (you have it)",
+    "servingsLabel": "Servings",
+    "fewer": "Fewer servings",
+    "more": "More servings",
+    "servingsReset_one": "Back to {{count}}",
+    "servingsReset_other": "Back to {{count}}"
   },
   "cooked": {
     "button": "I made it",
@@ -833,5 +841,19 @@
     "alertsOn": "On for this phone",
     "alertsOff": "Off on this phone",
     "guest": "Guest, no email"
+  },
+  "cooking": {
+    "open": "Cooking mode",
+    "title": "Cooking mode: {{title}}",
+    "close": "Close cooking mode",
+    "ingredients_one": "Ingredients for {{count}} serving",
+    "ingredients_other": "Ingredients for {{count}} servings",
+    "step": "Step {{n}} of {{total}}",
+    "missing": "Not in your inventory",
+    "awake": "The screen stays on while you cook.",
+    "previous": "Previous",
+    "next": "Next step",
+    "start": "Start",
+    "done": "Done"
   }
 }

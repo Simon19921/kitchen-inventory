@@ -90,7 +90,11 @@ async function prepare<T>(
     throw e
   }
   const limit = DAILY_LIMITS[kind]
-  if (used > limit) return fail(429, 'household_limit', { limit })
+  if (used > limit) {
+    // Not done, so not counted: a smaller batch of photos may still fit under the limit.
+    await db.refundQuota(kind, amount, householdId).catch((err) => deps.log?.(`${kind} refund failed: ${(err as Error)?.message ?? 'unknown'}`))
+    return fail(429, 'household_limit', { limit })
+  }
   return { body: parsed.data, db, used, limit, amount, householdId }
 }
 

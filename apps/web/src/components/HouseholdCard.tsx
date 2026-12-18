@@ -126,7 +126,7 @@ export function HouseholdCard() {
       ) : (
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h3 className="text-lg font-bold break-words">{household.name}</h3>
+            <h2 className="text-lg font-bold break-words">{household.name}</h2>
             <p className="text-sm text-muted">{t('household.memberCount', { count: members.length })}</p>
           </div>
           {manage && (
@@ -169,7 +169,7 @@ export function HouseholdCard() {
       <LevelsHelp />
 
       <div className="flex flex-col gap-3 border-t border-border pt-4">
-        <h3 className="font-semibold">{t('household.inviteTitle')}</h3>
+        <h2 className="font-semibold">{t('household.inviteTitle')}</h2>
         {!manage ? (
           <p className="text-muted">{t('roles.inviteManagersOnly')}</p>
         ) : invite ? (

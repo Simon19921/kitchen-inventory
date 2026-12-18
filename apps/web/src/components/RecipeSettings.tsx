@@ -71,7 +71,7 @@ export function RecipeSitesCard() {
 
   return (
     <Card className="flex flex-col gap-3">
-      <h3 className="font-semibold">{t('recipeSites.title')}</h3>
+      <h2 className="font-semibold">{t('recipeSites.title')}</h2>
       <p className="text-sm text-muted">{t('recipeSites.intro')}</p>
       {sites && sites.length > 0 && (
         <ul className="flex flex-col gap-1" aria-label={t('recipeSites.title')}>
@@ -156,7 +156,7 @@ export function HiddenRecipesCard() {
 
   return (
     <Card className="flex flex-col gap-3">
-      <h3 className="font-semibold">{t('hiddenRecipes.title')}</h3>
+      <h2 className="font-semibold">{t('hiddenRecipes.title')}</h2>
       <p className="text-sm text-muted">{t('hiddenRecipes.intro')}</p>
       {hidden && hidden.length === 0 && <p className="text-muted">{t('hiddenRecipes.none')}</p>}
       {hidden && hidden.length > 0 && (

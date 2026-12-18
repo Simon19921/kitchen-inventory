@@ -60,7 +60,7 @@ beforeEach(async () => {
 describe('Settings: expiry alerts', () => {
   it('turns alerts on: asks the phone, saves it with the server key and the phone’s time zone', async () => {
     const { services, state, device, d } = setup()
-    renderApp(services, '/more', device)
+    renderApp(services, '/more/alerts', device)
     expect(await screen.findByText(/^Off\./)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Turn on alerts' }))
     expect(await screen.findByText(/^On\./)).toBeInTheDocument()
@@ -72,7 +72,7 @@ describe('Settings: expiry alerts', () => {
 
   it('explains how to unblock when the person said no', async () => {
     const { services, state, device } = setup({ answer: 'denied' })
-    renderApp(services, '/more', device)
+    renderApp(services, '/more/alerts', device)
     fireEvent.click(await screen.findByRole('button', { name: 'Turn on alerts' }))
     expect(await screen.findByText('Notifications are blocked for this app on this phone.')).toBeInTheDocument()
     expect(screen.getByText(/open the phone’s Settings/)).toBeInTheDocument()
@@ -82,7 +82,7 @@ describe('Settings: expiry alerts', () => {
 
   it('a server that fails is not called a lost connection; the details show what failed', async () => {
     const { services, state, device } = setup()
-    renderApp(services, '/more', device)
+    renderApp(services, '/more/alerts', device)
     const button = await screen.findByRole('button', { name: 'Turn on alerts' })
     state.offline = true // the fake's calls fail like an unreachable server, while the phone is online
     fireEvent.click(button)
@@ -97,7 +97,7 @@ describe('Settings: expiry alerts', () => {
     device.subscribe = async () => {
       throw new DOMException('Registration failed - push service error', 'AbortError')
     }
-    renderApp(services, '/more', device)
+    renderApp(services, '/more/alerts', device)
     fireEvent.click(await screen.findByRole('button', { name: 'Turn on alerts' }))
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('This phone could not sign up for alerts.')
@@ -106,7 +106,7 @@ describe('Settings: expiry alerts', () => {
 
   it('a question closed without an answer is not a no: it can be asked again', async () => {
     const { services, device, d } = setup({ answer: 'default' })
-    renderApp(services, '/more', device)
+    renderApp(services, '/more/alerts', device)
     fireEvent.click(await screen.findByRole('button', { name: 'Turn on alerts' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('choose “Allow”')
     fireEvent.click(screen.getByRole('button', { name: 'Turn on alerts' }))
@@ -115,7 +115,7 @@ describe('Settings: expiry alerts', () => {
 
   it('when on: a test, the morning time and days before, and turning off', async () => {
     const { services, state, device } = setup({ permission: 'granted', subscribed: true })
-    renderApp(services, '/more', device)
+    renderApp(services, '/more/alerts', device)
     fireEvent.click(await screen.findByRole('button', { name: 'Send a test now' }))
     expect(await screen.findByText(/^Sent\./)).toBeInTheDocument()
     expect(state.pushTests).toBe(1)
@@ -136,7 +136,7 @@ describe('Settings: expiry alerts', () => {
 
   it('a test to a phone the server no longer has says to turn alerts on again', async () => {
     const { services, state, device } = setup({ permission: 'granted', subscribed: true })
-    renderApp(services, '/more', device)
+    renderApp(services, '/more/alerts', device)
     const button = await screen.findByRole('button', { name: 'Send a test now' })
     await waitFor(() => expect(state.pushAddresses).toHaveLength(1)) // saved again on opening
     state.pushAddresses = [] // then forgotten by the server
@@ -146,11 +146,11 @@ describe('Settings: expiry alerts', () => {
 
   it('says what to do on a browser without alerts, and on an iPhone outside the installed app', async () => {
     const a = setup({ support: 'unsupported' })
-    const { unmount } = renderApp(a.services, '/more', a.device)
+    const { unmount } = renderApp(a.services, '/more/alerts', a.device)
     expect(await screen.findByText(/This browser can’t show alerts/)).toBeInTheDocument()
     unmount()
     const b = setup({ support: 'ios_needs_install' })
-    renderApp(b.services, '/more', b.device)
+    renderApp(b.services, '/more/alerts', b.device)
     expect(await screen.findByText(/On iPhone, alerts work only in the installed app/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Turn on alerts' })).not.toBeInTheDocument()
   })
@@ -158,14 +158,14 @@ describe('Settings: expiry alerts', () => {
   it('in French', async () => {
     await act(() => i18n.changeLanguage('fr-CA'))
     const { services, device } = setup({ permission: 'granted', subscribed: true })
-    renderApp(services, '/more', device)
+    renderApp(services, '/more/alerts', device)
     expect(await screen.findByRole('heading', { name: 'Alertes d’expiration' })).toBeInTheDocument()
     expect(await screen.findByLabelText('M’avertir')).toHaveDisplayValue('2 jours avant')
   })
 
   it('signing out stops this person’s alerts on this phone', async () => {
     const { services, state, device, d } = setup({ permission: 'granted', subscribed: true })
-    renderApp(services, '/more', device)
+    renderApp(services, '/more/account', device)
     fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
     await waitFor(() => expect(state.session).toBeNull())
     expect(state.pushAddresses).toEqual([])

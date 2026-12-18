@@ -33,21 +33,28 @@ describe('member levels', () => {
 
   it('a member uses the food but sees no invite, sharing or settings forms', async () => {
     const fake = createFakeServices({ signedIn: true, household: true, items: food, myRole: 'member', otherMembers: [{ ...alex, role: 'owner' }] })
-    renderApp(fake.services, '/more')
+    renderApp(fake.services, '/more/household')
     expect(await screen.findByText('Ask the owner or a manager to invite someone.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Create an invite' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Rename' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Manage Alex' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Share the app' })).not.toBeInTheDocument()
+
+    // Food and recipes and Stores: shown, but read-only.
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    fireEvent.click(await screen.findByRole('link', { name: /Food and recipes/ }))
+    expect(await screen.findAllByText('Only the owner or a manager can change this.')).not.toHaveLength(0)
     expect(screen.queryByRole('button', { name: 'Add site' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    fireEvent.click(await screen.findByRole('link', { name: /Stores/ }))
+    expect(await screen.findByText('Only the owner or a manager can change this.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Add store' })).not.toBeInTheDocument()
-    expect(screen.getAllByText('Only the owner or a manager can change this.').length).toBeGreaterThan(0)
   })
 
   it('a manager can invite and manage members but not the owner', async () => {
     const ben: Member = { userId: 'u3', displayName: 'Ben', role: 'owner' }
     const fake = createFakeServices({ signedIn: true, household: true, myRole: 'manager', otherMembers: [alex, ben] })
-    renderApp(fake.services, '/more')
+    renderApp(fake.services, '/more/household')
     expect(await screen.findByRole('button', { name: 'Manage Alex' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Manage Ben' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Create an invite' })).toBeInTheDocument()
@@ -56,7 +63,7 @@ describe('member levels', () => {
   })
 
   it('every level is explained in plain words', async () => {
-    renderApp(createFakeServices({ signedIn: true, household: true }).services, '/more')
+    renderApp(createFakeServices({ signedIn: true, household: true }).services, '/more/household')
     fireEvent.click(await screen.findByText('What can each level do?'))
     expect(screen.getByText(/including deleting the household/)).toBeInTheDocument()
     expect(screen.getByText(/Doesn’t change the food/)).toBeInTheDocument()
@@ -66,7 +73,7 @@ describe('member levels', () => {
 describe('the member panel', () => {
   it('the owner gives a member a name in this household, then clears it', async () => {
     const fake = createFakeServices({ signedIn: true, household: true, otherMembers: [alex] })
-    renderApp(fake.services, '/more')
+    renderApp(fake.services, '/more/household')
     fireEvent.click(await screen.findByRole('button', { name: 'Manage Alex' }))
     fireEvent.change(screen.getByLabelText('Name in this household'), { target: { value: 'Al' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save the name' }))
@@ -81,7 +88,7 @@ describe('the member panel', () => {
 
   it('the owner changes a member’s level', async () => {
     const fake = createFakeServices({ signedIn: true, household: true, otherMembers: [alex] })
-    renderApp(fake.services, '/more')
+    renderApp(fake.services, '/more/household')
     fireEvent.click(await screen.findByRole('button', { name: 'Manage Alex' }))
     fireEvent.click(screen.getByRole('radio', { name: /Recipes and list/ }))
     expect(await screen.findByText('Level changed.')).toBeInTheDocument()
@@ -91,7 +98,7 @@ describe('the member panel', () => {
 
   it('the owner hands over ownership after confirming and becomes a manager', async () => {
     const fake = createFakeServices({ signedIn: true, household: true, otherMembers: [alex] })
-    renderApp(fake.services, '/more')
+    renderApp(fake.services, '/more/household')
     fireEvent.click(await screen.findByRole('button', { name: 'Manage Alex' }))
     fireEvent.click(screen.getByRole('button', { name: 'Make Alex the owner' }))
     const dialog = screen.getByRole('alertdialog')

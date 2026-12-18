@@ -94,7 +94,7 @@ describe('app icon follows the colour', () => {
 
 describe('Settings → Color', () => {
   it('changes the colour of the whole app at once and remembers it on this phone', async () => {
-    renderApp(createFakeServices({ signedIn: true, household: true }).services, '/more')
+    renderApp(createFakeServices({ signedIn: true, household: true }).services, '/more/look')
     const group = await screen.findByRole('radiogroup', { name: 'Color' })
     expect(within(group).getByRole('radio', { name: 'Orange' })).toBeChecked()
 
@@ -109,7 +109,7 @@ describe('Settings → Color', () => {
   })
 
   it('accepts any colour, made lighter when it would be hard to read', async () => {
-    renderApp(createFakeServices({ signedIn: true, household: true }).services, '/more')
+    renderApp(createFakeServices({ signedIn: true, household: true }).services, '/more/look')
     fireEvent.change(await screen.findByLabelText('Choose any color'), { target: { value: '#102060' } })
     expect(screen.getByText(/made a little lighter/)).toBeInTheDocument()
     expect(localStorage.getItem('theme:accent')).toBe('#102060')
@@ -119,7 +119,7 @@ describe('Settings → Color', () => {
 
   it('is in French too', async () => {
     await act(() => i18n.changeLanguage('fr-CA'))
-    renderApp(createFakeServices({ signedIn: true, household: true }).services, '/more')
+    renderApp(createFakeServices({ signedIn: true, household: true }).services, '/more/look')
     const group = await screen.findByRole('radiogroup', { name: 'Couleur' })
     expect(within(group).getByRole('radio', { name: 'Turquoise' })).toBeInTheDocument()
   })

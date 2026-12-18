@@ -43,6 +43,7 @@ await a.getByLabel('Your name').fill('Alice')
 await startHousehold(a)
 await a.getByRole('heading', { name: 'Welcome, Alice!' }).waitFor()
 await a.getByRole('link', { name: 'More' }).click()
+await a.getByRole('link', { name: /^Household/ }).click()
 await a.getByRole('button', { name: 'Create an invite' }).click()
 const code = (await a.locator('p.font-mono').textContent()).replace('-', '')
 

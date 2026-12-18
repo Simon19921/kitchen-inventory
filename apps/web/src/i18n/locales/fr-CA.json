@@ -124,7 +124,7 @@
     "joinHint": "Ce code vous invite à rejoindre un foyer existant. Vous partagerez son inventaire et sa liste d’épicerie.",
     "createHint": "Ce code vous permet de créer votre propre foyer. Donnez-lui un nom :",
     "needInviteTitle": "Il vous faut une invitation",
-    "needInviteBody": "Inventaire cuisine fonctionne sur invitation pour l’instant. Demandez-en une à quelqu’un qui l’utilise : Plus → Partager l’application (pour votre propre foyer) ou Inviter quelqu’un (pour rejoindre le sien)."
+    "needInviteBody": "Inventaire cuisine fonctionne sur invitation pour l’instant. Demandez-en une à quelqu’un qui l’utilise, dans Plus → Foyer : Partager l’application (pour votre propre foyer) ou Inviter quelqu’un (pour rejoindre le sien)."
   },
   "household": {
     "members": "Membres",
@@ -754,7 +754,8 @@
     "onSaleLabel": "En solde",
     "remove": "Retirer le prix",
     "noStores": "Ajoutez vos magasins dans Plus → Magasins pour comparer les prix.",
-    "listLink": "Comparer les prix"
+    "listLink": "Comparer les prix",
+    "addStores": "Ajouter vos magasins"
   },
   "stores": {
     "title": "Magasins",
@@ -821,5 +822,22 @@
     "inviteManagersOnly": "Demandez au propriétaire ou à un gestionnaire d’inviter quelqu’un.",
     "managersOnly": "Seuls le propriétaire ou un gestionnaire peuvent modifier ceci.",
     "recipesOnly": "Votre niveau vous permet de voir les aliments, de demander des recettes et d’utiliser la liste d’épicerie. Demandez au propriétaire ou à un gestionnaire de le changer."
+  },
+  "more": {
+    "shared": "Partagé avec votre foyer",
+    "yours": "Pour vous seulement",
+    "account": "Vous et vos données",
+    "food": "Aliments et recettes",
+    "look": "Langue, couleur et unités",
+    "foodNames": "Noms des aliments : {{language}}",
+    "storeCount_one": "{{count}} magasin",
+    "storeCount_other": "{{count}} magasins",
+    "noStores": "Aucun magasin pour l’instant",
+    "ownColor": "Votre couleur",
+    "metric": "Métrique",
+    "imperial": "Impérial",
+    "alertsOn": "Activées sur ce téléphone",
+    "alertsOff": "Désactivées sur ce téléphone",
+    "guest": "Invité, sans courriel"
   }
 }

@@ -1,4 +1,5 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { HouseholdCard } from '../components/HouseholdCard'
@@ -14,73 +15,147 @@ import { Button, Card, Segmented, TextField } from '../components/ui'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type Units } from '../services/types'
 import { useCan, useHousehold, useMyHousehold, useMyProfile } from '../state/household'
+import { useSignedInSession } from '../state/session'
+import { useStores } from '../state/stores'
+import { usePushAlerts } from '../state/pushAlerts'
+import { ACCENTS, savedAccent } from '../lib/theme'
+import { BellIcon, CartIcon, ChefHatIcon, ChevronRightIcon, GlobeIcon, HomeIcon, ShieldIcon, UserIcon } from '../components/icons'
 import { useOnline } from '../lib/online'
 import { SUPPORTED_LANGUAGES, type Language } from '../i18n'
 
 const LABEL: Record<Language, 'language.en' | 'language.fr'> = { en: 'language.en', 'fr-CA': 'language.fr' }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  const id = useId()
+/** The settings sections, in the order of the menu (docs/PLANS-M10.md section 6c). */
+const SECTIONS = ['household', 'food', 'stores', 'look', 'alerts', 'privacy', 'account'] as const
+type SectionId = (typeof SECTIONS)[number]
+const TITLE: Record<SectionId, string> = {
+  household: 'settings.household',
+  food: 'more.food',
+  stores: 'stores.title',
+  look: 'more.look',
+  alerts: 'alerts.title',
+  privacy: 'privacy.title',
+  account: 'account.title',
+}
+const ICON: Record<SectionId, (p: { className?: string }) => ReactNode> = {
+  household: HomeIcon,
+  food: ChefHatIcon,
+  stores: CartIcon,
+  look: GlobeIcon,
+  alerts: BellIcon,
+  privacy: ShieldIcon,
+  account: UserIcon,
+}
+const GROUPS: { label: string; rows: SectionId[] }[] = [
+  { label: 'more.shared', rows: ['household', 'food', 'stores'] },
+  { label: 'more.yours', rows: ['look', 'alerts'] },
+  { label: 'more.account', rows: ['privacy', 'account'] },
+]
+
+function OfflineNotice() {
+  const { t } = useTranslation()
+  const online = useOnline()
+  if (online) return null
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-3">
-      <h2 id={id} className="text-lg font-bold">
-        {title}
-      </h2>
-      {children}
-    </section>
+    <p role="status" className="rounded-card border border-warn px-4 py-3 text-sm">
+      {t('settings.offline')}
+    </p>
   )
 }
 
-/** The More tab: settings, household, sharing and account (Spec section 11). */
+/** What each row shows as set now, so most questions are answered from the menu. */
+function useSummaries(): Partial<Record<SectionId, string>> {
+  const { t, i18n } = useTranslation()
+  const { household, members } = useMyHousehold()
+  const profile = useMyProfile()
+  const session = useSignedInSession()
+  const { stores } = useStores(household.id)
+  const alerts = usePushAlerts()
+  const accent = savedAccent()
+  const preset = ACCENTS.find((a) => a.hex === accent)
+  const language = (l: string) => t(LABEL[(SUPPORTED_LANGUAGES as readonly string[]).includes(l) ? (l as Language) : 'fr-CA'])
+  return {
+    household: [household.name, t('household.memberCount', { count: members.length })].join(' · '),
+    food: [t('more.foodNames', { language: language(household.language) }), household.dietaryPreference].filter(Boolean).join(' · '),
+    stores: stores === null ? undefined : stores.length ? t('more.storeCount', { count: stores.length }) : t('more.noStores'),
+    look: [language(i18n.language), preset ? t(`theme.${preset.id}`) : t('more.ownColor'), t(profile?.units === 'imperial' ? 'more.imperial' : 'more.metric')].join(' · '),
+    alerts: alerts.status === 'on' ? t('more.alertsOn') : alerts.status === 'off' ? t('more.alertsOff') : undefined,
+    account: session.anonymous || !session.email ? t('more.guest') : session.email,
+  }
+}
+
+/** The More tab: a short menu of settings sections (Spec section 11; owner request 2026-12-18). */
 export function MorePage() {
   const { t } = useTranslation()
-  const online = useOnline()
-  const { manage } = useCan()
+  const summaries = useSummaries()
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t('pages.settings')} />
-
-      {!online && (
-        <p role="status" className="rounded-card border border-warn px-4 py-3 text-sm">
-          {t('settings.offline')}
-        </p>
-      )}
-
-      <Section title={t('settings.household')}>
-        <HouseholdCard />
-        <HouseholdsCard />
-      </Section>
-
-      <Section title={t('settings.preferences')}>
-        <LanguageCard />
-        <ColorCard />
-        <UnitsCard />
-        <DietaryCard />
-        <FoodLanguageCard />
-      </Section>
-
-      <Section title={t('pages.recipes')}>
-        <RecipeSitesCard />
-        <HiddenRecipesCard />
-      </Section>
-
-      <Section title={t('pages.prices')}>
-        <StoresCard />
-      </Section>
-
-      <AlertSettings />
-
-      {manage && <ShareAppCard />}
-
-      <Section title={t('privacy.title')}>
-        <PrivacyCards />
-      </Section>
-
-      <Section title={t('account.title')}>
-        <AccountCard />
-      </Section>
-
+      <OfflineNotice />
+      {GROUPS.map((g) => (
+        <nav key={g.label} aria-label={t(g.label)} className="flex flex-col gap-2">
+          <h2 className="px-1 text-sm font-semibold text-muted">{t(g.label)}</h2>
+          <ul className="overflow-hidden rounded-card bg-card">
+            {g.rows.map((id, i) => {
+              const Icon = ICON[id]
+              return (
+                <li key={id} className={i > 0 ? 'border-t border-border' : undefined}>
+                  <Link to={`/more/${id}`} state={{ fromParent: true }} className="flex min-h-touch items-center gap-4 px-4 py-3">
+                    <Icon className="shrink-0 text-muted" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium">{t(TITLE[id])}</span>{' '}
+                      {summaries[id] && <span className="block truncate text-sm text-muted">{summaries[id]}</span>}
+                    </span>
+                    <ChevronRightIcon width={20} height={20} className="shrink-0 text-muted" />
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        </nav>
+      ))}
       <p className="text-center text-sm text-muted">{t('version', { version: __APP_VERSION__ })}</p>
+    </div>
+  )
+}
+
+/** One settings section on its own page; the back arrow returns to the menu. */
+export function SettingsSectionPage() {
+  const { t } = useTranslation()
+  const { section } = useParams()
+  const { manage } = useCan()
+  if (!SECTIONS.includes(section as SectionId)) return <Navigate to="/more" replace />
+  const id = section as SectionId
+  return (
+    <div className="flex flex-col gap-4">
+      <PageHeader title={t(TITLE[id])} backTo="/more" />
+      <OfflineNotice />
+      {id === 'household' && (
+        <>
+          <HouseholdCard />
+          <HouseholdsCard />
+          {manage && <ShareAppCard />}
+        </>
+      )}
+      {id === 'food' && (
+        <>
+          <FoodLanguageCard />
+          <DietaryCard />
+          <RecipeSitesCard />
+          <HiddenRecipesCard />
+        </>
+      )}
+      {id === 'stores' && <StoresCard />}
+      {id === 'look' && (
+        <>
+          <LanguageCard />
+          <ColorCard />
+          <UnitsCard />
+        </>
+      )}
+      {id === 'alerts' && <AlertSettings />}
+      {id === 'privacy' && <PrivacyCards />}
+      {id === 'account' && <AccountCard />}
     </div>
   )
 }
@@ -100,7 +175,7 @@ function LanguageCard() {
   }
   return (
     <Card className="flex flex-col gap-3">
-      <h3 className="font-semibold">{t('language.label')}</h3>
+      <h2 className="font-semibold">{t('language.label')}</h2>
       <Segmented
         label={t('language.label')}
         value={current}
@@ -129,7 +204,7 @@ function UnitsCard() {
   }
   return (
     <Card className="flex flex-col gap-3">
-      <h3 className="font-semibold">{t('settings.units')}</h3>
+      <h2 className="font-semibold">{t('settings.units')}</h2>
       <Segmented
         label={t('settings.units')}
         value={profile?.units ?? 'metric'}
@@ -169,7 +244,7 @@ function FoodLanguageCard() {
   }
   return (
     <Card className="flex flex-col gap-3">
-      <h3 className="font-semibold">{t('settings.foodLanguage')}</h3>
+      <h2 className="font-semibold">{t('settings.foodLanguage')}</h2>
       <Segmented
         label={t('settings.foodLanguage')}
         value={household.language}

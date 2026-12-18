@@ -17,7 +17,7 @@ export function InvitationWaiting() {
       <p className="font-semibold">{t('households.invitationWaiting')}</p>
       <div className="flex gap-2">
         <Link
-          to="/more"
+          to="/more/household"
           className="flex min-h-touch flex-1 items-center justify-center rounded-pill bg-accent px-4 font-semibold text-on-accent"
         >
           {t('households.seeInvitation')}

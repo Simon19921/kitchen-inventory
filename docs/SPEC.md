@@ -208,7 +208,7 @@ Bottom bar with four tabs: **Home**, **Recipes**, **List**, **More**. Settings l
 | Recipe suggestion | Title, time, servings, available ingredients (green check), missing ingredients (warning), short description, Add to Shopping List, Save Recipe | Add to Shopping List adds only the missing items |
 | Shopping List | Grouped by category (Produce, Dairy, Pantry), quantity, checkboxes, Clear, Add Item | Clear removes checked items. Both users edit live. |
 | Price Check | One item, price per store with a “Best Price” badge and unit price, “Last checked” time, Refresh Prices | Item detail view. A whole-list view is also needed (see below). |
-| Settings | Household (member count), Preferences (dietary, notifications), AI & Privacy, Data | See the deviations below for what is added and removed |
+| Settings | Household (member count), Preferences (dietary, notifications), AI & Privacy, Data | See the deviations below for what is added and removed. Owner addition 2026-12-18: a short menu of sections (Household, Food and recipes, Stores; Language, color and units, Expiry alerts; Privacy and your data, Account), each with what is set now, each opening its own page |
 | Expiry alert | Large bell, “Lettuce is Expiring Soon! Expires in 2 days”, View Item, Dismiss | Shown when the user opens the app from a notification |
 
 ### Where the build differs from the picture

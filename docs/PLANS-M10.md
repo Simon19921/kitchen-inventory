@@ -234,6 +234,29 @@ Today a household has one owner and members who can do everything except remove 
 
 ---
 
+## 6c. Settings in sections (owner request 2026-12-18: "one big page... finding something is getting harder")
+
+**Today.** More is one long page (about 18 phone screens) with every card open: household, preferences, recipes, stores, alerts, sharing, privacy, account.
+
+**Plan.** More becomes a short menu: one row per section, each with an icon, its name and what is set now, so most questions are answered without opening anything. A row opens the section on its own page, with a back arrow to the menu. Rows are grouped like Android's own settings:
+
+| Group | Row (page) | What the row shows | Inside |
+| --- | --- | --- | --- |
+| Shared with your household | **Household** (`/more/household`) | "Our home · 2 members" | Members and their **Manage** panel, invite, rename, leave; your other households; Share the app (owner and managers) |
+| | **Food and recipes** (`/more/food`) | "Food names: English · vegetarian" | Language of food names, dietary preference, recipe sites, hidden recipes |
+| | **Stores** (`/more/stores`) | "3 stores" | The household's stores |
+| Just for you | **Language, color and units** (`/more/look`) | "English · Blue · Metric" | App language, color, units |
+| | **Expiry alerts** (`/more/alerts`) | "On for this phone" / "Off on this phone" | Alerts on this phone, time, days before |
+| You and your data | **Privacy and your data** (`/more/privacy`) | | What is kept, export, delete |
+| | **Account** (`/more/account`) | the email, or "Guest, no email" | Email, sign out |
+
+- The offline notice shows on the menu and on every section.
+- Links into settings go straight to their section: the household name on Home → Household; "See the invitation" → Household; Price Check without stores → Stores.
+- The back arrow always returns to the menu, even when a section was opened from a link.
+- Nothing about each card changes: same cards, same wording, same rules by level. Members who can't change a section still see it (read-only, with the existing note).
+- Design review (frontend-design skill): plain row names ("Language, color and units", not "Preferences"); one card per group with divided rows; group headings only where they tell who a setting is for; no repeated title inside a section page; summaries keep the app's existing " · " separator for consistency.
+- Why pages rather than folding sections (accordions): one thing on screen at a time, the phone's back gesture works, a link can open a section, and each page stays short. Search isn't needed with 7 rows.
+
 ## 7. Smaller ideas (no plan needed yet)
 
 | Idea | What it gives | Effort |

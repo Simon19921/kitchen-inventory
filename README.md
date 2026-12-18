@@ -33,7 +33,7 @@ The installed app updates itself: after a new version is published, it switches 
 - **Offline**: the app opens with the last saved household and inventory, read-only, and catches up when the connection returns.
 - **More** is the Settings screen: household name, members (the owner can remove one), invite, **Leave household**, **Your households** (see below), language, **color** (8 colors or any color you pick; saved on this phone), units (metric or imperial), dietary preference, **language of food names** (shared by the household: food the AI finds in photos and sentences is named in it, whatever language each person uses the app in), share the app, sign out.
 
-**App icon:** a chef's hat in the color chosen in More → Color, on a dark background (a custom color uses the closest of the 8 presets). On Android the home screen icon changes after closing and reopening the app; Chrome may ask to confirm it. iPhone Home Screen icons never change after they are added: remove and add the app again.
+**App icon:** a chef's hat in the color chosen in More → Language, color and units, on a dark background (a custom color uses the closest of the 8 presets). On Android the home screen icon changes after closing and reopening the app; Chrome may ask to confirm it. iPhone Home Screen icons never change after they are added: remove and add the app again.
 
 ### Add food by photo or by typing (from M3)
 
@@ -52,7 +52,7 @@ The installed app updates itself: after a new version is published, it switches 
 - **Choose ingredients:** tick a few items, then **Search the web** (a Google search in the browser, free) or **Suggest with the AI**, optionally from one site.
 - Each card shows time, difficulty, servings, what you have, what is **missing**, and the steps. **Add N missing items to the list** puts them on the shopping list; **Don't suggest again** hides the recipe for the household (Undo right away, or More → Hidden recipes).
 - **List** tab: the household's shopping list, live on both phones: add an item with an optional amount, tick it, remove it, or **Remove checked items**. Read-only without a connection.
-- **More → Recipe sites:** Ricardo, Trois fois par jour, Coup de Pouce and Allrecipes to start; add a site (name and address) or remove one. Shared by the household.
+- **More → Food and recipes → Recipe sites:** Ricardo, Trois fois par jour, Coup de Pouce and Allrecipes to start; add a site (name and address) or remove one. Shared by the household.
 - Each household can make 40 recipe requests a day.
 
 ### Groceries and "I made it" (from M6)
@@ -133,6 +133,7 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | M10 | iPhone and later options. Started: seasonal and holiday recipes; one person in several households; photo zoom; icon in the chosen color | Seasonal recipes live since 2026-12-18. Found one? box, Valentine's Day, Saint-Jean and Halloween, several households, the photo zoom on questions, the app icon in the chosen color, the household's language for food names and 20 photos per scan live since 2026-12-18 (owner phone check pending). Other M10 items: owner's choice (`docs/PLANS-M10.md`) |
 | Review | Whole-app review (tests for every part, fixes, daily clean-up of removed items after 7 days, architecture guide) | Merged and deployed 2026-12-18 |
 | Owner request | Member levels (Owner, Manager, Member, Recipes and list) and a name per household, in More → Household | On branch `m10-next`, waiting for the owner's OK to merge |
+| Owner request | Settings (More) in sections: a short menu of 7 sections, each showing what is set, opening its own page | On branch `m10-next`, waiting for the owner's OK to merge |
 
 ### Expiry dates and morning alerts (from M4)
 

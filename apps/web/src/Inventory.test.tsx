@@ -349,14 +349,18 @@ describe('settings', () => {
 
   it('renames the household and saves the dietary preference', async () => {
     const { services, state } = createFakeServices({ signedIn: true, household: true })
-    renderApp(services, '/more')
+    renderApp(services, '/more/household')
     fireEvent.click(await screen.findByRole('button', { name: 'Rename' }))
     fireEvent.change(screen.getByLabelText('Household name'), { target: { value: 'Le chalet' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save the name' }))
     expect(await screen.findByRole('heading', { name: 'Le chalet' })).toBeInTheDocument()
     expect(state.mine?.household.name).toBe('Le chalet')
 
-    fireEvent.change(screen.getByLabelText('Dietary preference'), { target: { value: 'vegetarian' } })
+    // Back to the menu (it shows the new name), then Food and recipes.
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(await screen.findByRole('link', { name: /Household Le chalet · 1 member/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('link', { name: /Food and recipes/ }))
+    fireEvent.change(await screen.findByLabelText('Dietary preference'), { target: { value: 'vegetarian' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save the preference' }))
     expect(await screen.findByText('Saved.')).toBeInTheDocument()
     expect(state.mine?.household.dietaryPreference).toBe('vegetarian')
@@ -364,7 +368,7 @@ describe('settings', () => {
 
   it('the household’s language for food names: shared, saved at once, separate from the app’s language', async () => {
     const { services, state } = createFakeServices({ signedIn: true, household: true })
-    renderApp(services, '/more')
+    renderApp(services, '/more/food')
     const group = await screen.findByRole('radiogroup', { name: 'Language of food names' })
     expect(within(group).getByRole('radio', { name: 'Français' })).toBeChecked()
     fireEvent.click(within(group).getByRole('radio', { name: 'English' }))
@@ -377,7 +381,7 @@ describe('settings', () => {
 
   it('switches units', async () => {
     const { services, state } = createFakeServices({ signedIn: true, household: true })
-    renderApp(services, '/more')
+    renderApp(services, '/more/look')
     fireEvent.click(await screen.findByRole('radio', { name: 'Imperial (oz, lb, cups)' }))
     await waitFor(() => expect(state.profile.units).toBe('imperial'))
     expect(screen.getByRole('radio', { name: 'Imperial (oz, lb, cups)' })).toHaveAttribute('aria-checked', 'true')
@@ -385,7 +389,7 @@ describe('settings', () => {
 
   it('the owner removes a member after confirming', async () => {
     const { services, state } = createFakeServices({ signedIn: true, household: true, otherMembers: [alex] })
-    renderApp(services, '/more')
+    renderApp(services, '/more/household')
     fireEvent.click(await screen.findByRole('button', { name: 'Manage Alex' }))
     fireEvent.click(screen.getByRole('button', { name: 'Remove Alex' }))
     const dialog = screen.getByRole('alertdialog')
@@ -397,7 +401,7 @@ describe('settings', () => {
 
   it('leaving says who becomes owner, then returns to household setup', async () => {
     const { services } = createFakeServices({ signedIn: true, household: true, otherMembers: [alex] })
-    renderApp(services, '/more')
+    renderApp(services, '/more/household')
     fireEvent.click(await screen.findByRole('button', { name: 'Leave household' }))
     const dialog = screen.getByRole('alertdialog')
     expect(dialog).toHaveTextContent('Alex becomes the owner')
@@ -406,13 +410,13 @@ describe('settings', () => {
   })
 
   it('the last member is warned that leaving deletes everything', async () => {
-    renderApp(createFakeServices({ signedIn: true, household: true }).services, '/more')
+    renderApp(createFakeServices({ signedIn: true, household: true }).services, '/more/household')
     fireEvent.click(await screen.findByRole('button', { name: 'Leave household' }))
     expect(screen.getByRole('alertdialog')).toHaveTextContent('deletes the household, its inventory and any invitations it sent')
   })
 
   it('a member who leaves is told they will need a new invitation', async () => {
-    renderApp(createFakeServices({ signedIn: true, household: true, otherMembers: [alex] }).services, '/more')
+    renderApp(createFakeServices({ signedIn: true, household: true, otherMembers: [alex] }).services, '/more/household')
     fireEvent.click(await screen.findByRole('button', { name: 'Leave household' }))
     expect(screen.getByRole('alertdialog')).toHaveTextContent('you will need a new invitation')
   })
@@ -420,7 +424,7 @@ describe('settings', () => {
   it('a member (not owner) cannot remove anyone', async () => {
     const fake = createFakeServices({ signedIn: true, household: true, otherMembers: [{ ...alex, role: 'owner' }] })
     fake.state.mine!.members[0].role = 'member'
-    renderApp(fake.services, '/more')
+    renderApp(fake.services, '/more/household')
     await screen.findByRole('button', { name: 'Leave household' })
     expect(screen.queryByRole('button', { name: 'Remove Alex' })).not.toBeInTheDocument()
   })

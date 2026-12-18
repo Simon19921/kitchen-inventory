@@ -482,7 +482,7 @@ describe('Shopping list', () => {
 describe('More: recipe sites and hidden recipes', () => {
   it('lists, adds and removes the household’s recipe sites', async () => {
     const fake = createFakeServices({ signedIn: true, household: true })
-    renderApp(fake.services, '/more')
+    renderApp(fake.services, '/more/food')
     const sites = await screen.findByRole('list', { name: 'Recipe sites' })
     expect(within(sites).getByText('Ricardo')).toBeInTheDocument()
 
@@ -509,7 +509,7 @@ describe('More: recipe sites and hidden recipes', () => {
   it('lists hidden recipes and can suggest one again', async () => {
     const fake = createFakeServices({ signedIn: true, household: true })
     fake.state.hiddenRecipes = [{ id: 'h1', title: 'Liver and onions', createdAt: new Date().toISOString() }]
-    renderApp(fake.services, '/more')
+    renderApp(fake.services, '/more/food')
     const hidden = await screen.findByRole('list', { name: 'Hidden recipes' })
     fireEvent.click(within(hidden).getByRole('button', { name: 'Suggest again: “Liver and onions”' }))
     expect(await screen.findByText('No hidden recipes.')).toBeInTheDocument()

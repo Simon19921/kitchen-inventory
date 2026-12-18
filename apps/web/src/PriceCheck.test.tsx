@@ -104,7 +104,7 @@ describe('Price Check', () => {
 describe('More → Stores', () => {
   it('shows the household’s stores; adds, edits and removes one', async () => {
     const fake = createFakeServices({ signedIn: true, household: true })
-    renderApp(fake.services, '/more')
+    renderApp(fake.services, '/more/stores')
     const list = await screen.findByRole('list', { name: 'Stores' })
     expect(within(list).getAllByRole('button', { name: /^Edit / }).map((b) => b.textContent)).toEqual([
       'Edit Metro 100, rue Principale',

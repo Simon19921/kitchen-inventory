@@ -65,7 +65,12 @@ export function PricesPage() {
       {!stores || !result ? (
         <Spinner className="self-center text-accent" />
       ) : stores.length === 0 ? (
-        <p className="rounded-card bg-card p-4 text-muted">{t('prices.noStores')}</p>
+        <div className="flex flex-col gap-3 rounded-card bg-card p-4">
+          <p className="text-muted">{t('prices.noStores')}</p>
+          <Link to="/more/stores" className="flex min-h-touch items-center justify-center rounded-pill border border-accent px-5 font-semibold text-accent">
+            {t('prices.addStores')}
+          </Link>
+        </div>
       ) : (
         <>
           <section aria-labelledby="price-summary" className="flex flex-col gap-2 rounded-card bg-card p-4">

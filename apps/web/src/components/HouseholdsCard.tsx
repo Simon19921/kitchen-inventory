@@ -75,7 +75,7 @@ export function HouseholdsCard() {
   return (
     <Card className="flex flex-col gap-4">
       <div>
-        <h3 className="text-lg font-bold">{t('households.title')}</h3>
+        <h2 className="text-lg font-bold">{t('households.title')}</h2>
         <p className="mt-1 text-sm text-muted">{t('households.intro')}</p>
       </div>
 
@@ -111,7 +111,7 @@ export function HouseholdsCard() {
       ) : (
         <>
           <form onSubmit={join} className="flex flex-col gap-3 border-t border-border pt-4">
-            <h4 className="font-semibold">{t('households.joinTitle')}</h4>
+            <h3 className="font-semibold">{t('households.joinTitle')}</h3>
             <TextField
               id="join-household-code"
               label={t('setup.inviteCode')}
@@ -134,7 +134,7 @@ export function HouseholdsCard() {
           </form>
 
           <form onSubmit={start} className="flex flex-col gap-3 border-t border-border pt-4">
-            <h4 className="font-semibold">{t('households.startTitle')}</h4>
+            <h3 className="font-semibold">{t('households.startTitle')}</h3>
             <p className="text-sm text-muted">{t('households.startHint')}</p>
             <TextField
               id="new-household-name"

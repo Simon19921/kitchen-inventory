@@ -44,7 +44,7 @@ export function StoresCard() {
 
   return (
     <Card className="flex flex-col gap-3">
-      <h3 className="font-semibold">{t('stores.title')}</h3>
+      <h2 className="font-semibold">{t('stores.title')}</h2>
       <p className="text-sm text-muted">{t('stores.intro')}</p>
       {stores && stores.length > 0 && (
         <ul className="flex flex-col gap-1" aria-label={t('stores.title')}>

@@ -392,3 +392,9 @@ For each recipe site (Ricardo, Trois fois par jour, Coup de Pouce, Allrecipes) a
 - Chrome decides the rest. Since Chrome 144 (January 2026, developer.chrome.com/blog/improvements-to-web-app-updates), a new icon is never applied without the person's OK: Chrome offers it (a message or "Review app update" in its ⋮ menu) and the person may ignore it. Chrome checks when the installed app is opened (developer.chrome.com/blog/webapk-update-frequency), and the new icon then reaches the home screen through Android, which can take a few minutes.
 - The Color hint now says exactly that. If the offer never shows, removing the app from the home screen and installing it again picks up the current color's icon (the phone-only prices stay unless Android is told to delete the app's data). This goes in the phone test guide.
 
+## Settings in sections (2026-12-18, owner request: "one big page... finding something is getting harder")
+
+- A menu with one page per section, not folding sections (accordions): one thing on screen at a time, the phone's back gesture works, links can open a section, each page stays short. Search isn't needed with 7 rows.
+- Groups say who a setting is for (shared with the household, just for you, your data), which is the question people ask before changing something.
+- The design review (frontend-design skill) asked for plain row names ("Language, color and units" instead of "Preferences"), one card per group with divided rows instead of a card per setting, and no repeated title inside a section page. It also flagged "A · B · C" summaries as a generic pattern; they stay because the app already uses that separator on Home and in the inventory, and consistency wins (CLAUDE.md: the current components set the look).
+

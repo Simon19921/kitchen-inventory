@@ -18,7 +18,7 @@ export function ColorCard() {
 
   return (
     <Card className="flex flex-col gap-3">
-      <h3 className="font-semibold">{t('theme.label')}</h3>
+      <h2 className="font-semibold">{t('theme.label')}</h2>
       <div role="radiogroup" aria-label={t('theme.label')} className="flex flex-wrap gap-3">
         {ACCENTS.map((a) => {
           const active = a.hex === hex

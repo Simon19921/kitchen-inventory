@@ -124,7 +124,7 @@
     "joinHint": "This code invites you to join an existing household. You'll share its inventory and shopping list.",
     "createHint": "This code lets you start your own household. Give it a name:",
     "needInviteTitle": "You need an invitation",
-    "needInviteBody": "Kitchen Inventory is by invitation for now. Ask someone who uses it to send you one: More → Share the app (for your own household) or Invite someone (to join theirs)."
+    "needInviteBody": "Kitchen Inventory is by invitation for now. Ask someone who uses it to send you one from More → Household: Share the app (for your own household) or Invite someone (to join theirs)."
   },
   "household": {
     "members": "Members",
@@ -740,7 +740,8 @@
     "onSaleLabel": "On sale",
     "remove": "Remove the price",
     "noStores": "Add your stores in More → Stores to compare prices.",
-    "listLink": "Compare prices"
+    "listLink": "Compare prices",
+    "addStores": "Add your stores"
   },
   "stores": {
     "title": "Stores",
@@ -807,5 +808,22 @@
     "inviteManagersOnly": "Ask the owner or a manager to invite someone.",
     "managersOnly": "Only the owner or a manager can change this.",
     "recipesOnly": "Your level lets you see the food, ask for recipes and use the shopping list. Ask the owner or a manager to change it."
+  },
+  "more": {
+    "shared": "Shared with your household",
+    "yours": "Just for you",
+    "account": "You and your data",
+    "food": "Food and recipes",
+    "look": "Language, color and units",
+    "foodNames": "Food names: {{language}}",
+    "storeCount_one": "{{count}} store",
+    "storeCount_other": "{{count}} stores",
+    "noStores": "No stores yet",
+    "ownColor": "Your own color",
+    "metric": "Metric",
+    "imperial": "Imperial",
+    "alertsOn": "On for this phone",
+    "alertsOff": "Off on this phone",
+    "guest": "Guest, no email"
   }
 }

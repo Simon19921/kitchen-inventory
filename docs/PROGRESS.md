@@ -510,3 +510,22 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] More → Household → **Manage** next to the other member's name: they are a **Manager** (everything except deleting the household).
 - [ ] Set someone to **Recipes and list**: on their phone, Inventory shows the food without **Add item** or **Scan**; Recipes has no **I made it**; More shows no invite.
 - [ ] Give someone a name in this household: everyone in the household sees the new name.
+
+## Settings in sections — built 2026-12-18 on branch `m10-next` (owner request of 2026-12-18; waiting for the owner's OK to merge)
+
+**Built**
+- More is now a short menu that fits on one screen: 7 rows in 3 groups, each with an icon, its name and what is set now (for example "Our home · 2 members", "English · Blue · Metric", "Off on this phone"):
+  - **Shared with your household**: Household (members, invite, other households, Share the app), Food and recipes (food-name language, dietary preference, recipe sites, hidden recipes), Stores;
+  - **Just for you**: Language, color and units; Expiry alerts;
+  - **You and your data**: Privacy and your data; Account.
+- A row opens its section on its own page; the back arrow returns to the menu, also when the section was opened from a link (the name on Home opens Household; Price Check without stores has **Add your stores**).
+- The cards and their rules are the same as before. Plan and design review in `docs/PLANS-M10.md` section 6c.
+
+**Verified here**
+- App tests 294 passed (new `Settings.test.tsx`: the groups and what each row shows, opening a section and going back, a section opened from a link, an unknown section, French).
+- Browser: accessibility audit clean in English and French on the menu and each of the 7 sections (card headings moved up one level to follow the page title); two-browser sync e2e passes. Lint and types clean.
+
+**Owner checks**
+- [ ] Open More: every section fits on one screen and each row says what is set.
+- [ ] Open a section, then the back arrow (or the phone's back gesture): you are back on the menu.
+

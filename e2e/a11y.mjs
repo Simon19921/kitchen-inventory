@@ -176,7 +176,8 @@ async function run(lang) {
   await page.getByRole('heading', { name: t('home.welcome', { name: 'Sam' }) }).waitFor()
   await audit(page, lang, 'home')
 
-  for (const path of ['/inventory', '/inventory/new', '/recipes', '/list', '/prices', '/more']) {
+  const settings = ['household', 'food', 'stores', 'look', 'alerts', 'privacy', 'account'].map((s) => `/more/${s}`)
+  for (const path of ['/inventory', '/inventory/new', '/recipes', '/list', '/prices', '/more', ...settings]) {
     await page.goto(APP + path)
     await page.getByRole('main').waitFor()
     await page.waitForLoadState('networkidle')
@@ -185,7 +186,7 @@ async function run(lang) {
 
   // Member rights: a second person in the household, their panel and the levels explained.
   await addMember(email, 'Jordan')
-  await page.goto(APP + '/more')
+  await page.goto(APP + '/more/household')
   await page.getByRole('button', { name: t('roles.manage', { name: 'Jordan' }) }).click()
   await page.getByLabel(t('roles.nameLabel')).waitFor()
   await page.getByText(t('roles.whatCan')).click()
@@ -337,9 +338,10 @@ async function run(lang) {
     const fake = { endpoint: 'https://push.example.test/a11y', options: {}, toJSON: () => ({ keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) } }), unsubscribe: async () => true }
     PushManager.prototype.getSubscription = async () => fake
   })
-  await page.goto(APP + '/more')
+  await page.goto(APP + '/more/alerts')
   await page.getByLabel(t('alerts.time')).waitFor()
   await audit(page, lang, 'settings: alerts on')
+  await page.goto(APP + '/more/household')
 
   // M10: start a second household from More, then the switcher on Home and an alert for food
   // in the other household.
@@ -388,7 +390,7 @@ async function runGuest(lang) {
   await page.getByRole('button', { name: t('setup.create') }).click()
   await page.getByRole('heading', { name: t('home.welcome', { name: 'Alex' }) }).waitFor()
 
-  await page.goto(APP + '/more')
+  await page.goto(APP + '/more/account')
   await page.getByText(t('account.guest')).waitFor()
   await audit(page, lang, 'more: guest account')
   await page.getByRole('button', { name: t('account.signOut') }).click()

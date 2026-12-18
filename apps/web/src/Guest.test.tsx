@@ -112,11 +112,14 @@ describe('sign in with an invitation code alone', () => {
 
 describe('More → Account for a guest', () => {
   const guest = () => createFakeServices({ signedIn: true, guest: true, household: true })
-  const accountCard = async () => (await screen.findByRole('heading', { name: 'Account' })).parentElement!
+  const accountCard = async () => {
+    await screen.findByRole('button', { name: 'Sign out' })
+    return screen.getByRole('main')
+  }
 
   it('adds an optional email with a code, then shows it like any account', async () => {
     const fake = guest()
-    renderApp(fake.services, '/more')
+    renderApp(fake.services, '/more/account')
     const account = await accountCard()
     expect(within(account).getByText(en.account.guest)).toBeInTheDocument()
 
@@ -139,7 +142,7 @@ describe('More → Account for a guest', () => {
   it('explains an email that already has an account', async () => {
     const fake = guest()
     fake.state.takenEmails.push('sasha@example.com')
-    renderApp(fake.services, '/more')
+    renderApp(fake.services, '/more/account')
     const account = await accountCard()
     fireEvent.change(within(account).getByLabelText('Email'), { target: { value: 'sasha@example.com' } })
     fireEvent.click(within(account).getByRole('button', { name: en.signIn.sendCode }))
@@ -149,7 +152,7 @@ describe('More → Account for a guest', () => {
 
   it('warns before signing out a guest, and Cancel keeps the account', async () => {
     const fake = guest()
-    renderApp(fake.services, '/more')
+    renderApp(fake.services, '/more/account')
     const account = await accountCard()
     fireEvent.click(within(account).getByRole('button', { name: 'Sign out' }))
     const dialog = within(account).getByRole('alertdialog')
@@ -165,7 +168,7 @@ describe('More → Account for a guest', () => {
 
   it('an email account signs out without the warning', async () => {
     const fake = createFakeServices({ signedIn: true, household: true })
-    renderApp(fake.services, '/more')
+    renderApp(fake.services, '/more/account')
     const account = await accountCard()
     expect(within(account).queryByLabelText('Email')).not.toBeInTheDocument()
     fireEvent.click(within(account).getByRole('button', { name: 'Sign out' }))

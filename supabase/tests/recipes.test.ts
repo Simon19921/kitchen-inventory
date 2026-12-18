@@ -1,7 +1,16 @@
 // M5: recipe sites, hidden recipes, suggestions kept for the day, the shopping list, and the
 // recipe and web-search limits. Run: npm run test:rls (local Supabase stack).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { adminClient, createHousehold, createTestUser, deleteTestUsers, psql, type TestUser } from './helpers'
+import { adminClient, anonClient, createHousehold, createTestUser, deleteTestUsers, psql, type TestUser } from './helpers'
+
+// The function tests need the edge runtime (fake AI); locally they are skipped if it is not
+// running, in CI they must run.
+async function functionsUp(): Promise<boolean> {
+  const res = await fetch(`${process.env.SUPABASE_URL}/functions/v1/suggest-recipes`, { method: 'OPTIONS' }).catch(() => null)
+  return res?.status === 204
+}
+const up = await functionsUp()
+if (!up && process.env.CI) throw new Error('Edge functions are not running in CI')
 
 let ann: TestUser // owner
 let ben: TestUser // same household
@@ -151,5 +160,42 @@ describe('daily limits', () => {
 
   it('a person with no household cannot search; signed-out visitors cannot call it', async () => {
     expect((await lone.client.rpc('use_web_search', { p_household_limit: 5, p_project_limit: 20 })).error?.message).toBe('not_in_household')
+  })
+})
+
+describe.skipIf(!up)('suggest-recipes (edge runtime, fake AI)', () => {
+  it('refuses calls without a signed-in user', async () => {
+    const { error } = await anonClient().functions.invoke('suggest-recipes', { body: { language: 'en', mode: 'suggest', meal_type: 'supper' } })
+    expect((error as { context?: Response })?.context?.status).toBe(401)
+  })
+
+  it('suggests from the household inventory, keeps the answer for the household, and the other member gets it free', async () => {
+    const chicken = await ann.client.from('inventory_items')
+      .insert({ household_id: home, name: 'Chicken thighs', canonical_name: 'chicken', category: 'meat', location: 'fridge' })
+      .select('id').single()
+    const body = { language: 'en', mode: 'suggest', meal_type: 'lunch' }
+    const first = await ann.client.functions.invoke('suggest-recipes', { body })
+    expect(first.error).toBeNull()
+    expect(first.data.cached).toBe(false)
+    expect(first.data.recipes[0].ingredients[0]).toMatchObject({ status: 'have', itemId: chicken.data!.id })
+    const second = await ben.client.functions.invoke('suggest-recipes', { body })
+    expect(second.data).toEqual({ recipes: first.data.recipes, cached: true })
+    // Another household never sees it, nor the chicken.
+    const theirs = await olga.client.functions.invoke('suggest-recipes', { body })
+    expect(theirs.data.cached).toBe(false)
+    expect(JSON.stringify(theirs.data)).not.toContain(chicken.data!.id)
+  })
+
+  it('a recipe from a household site comes with Google\'s link and is not kept', async () => {
+    psql(`delete from private.web_search_usage`)
+    psql(`delete from public.ai_usage where kind = 'search'`)
+    const { data, error } = await ann.client.functions.invoke('suggest-recipes', {
+      body: { language: 'en', mode: 'chat', meal_type: 'lunch', text: 'a lunch recipe from Ricardo' },
+    })
+    expect(error).toBeNull()
+    expect(data.recipes[0].source.site).toBe('ricardocuisine.com')
+    expect(data.search.html).toBeTruthy()
+    const kept = await ann.client.from('recipe_suggestions').select('cache_key').like('cache_key', 'chat%')
+    expect(kept.data).toEqual([])
   })
 })

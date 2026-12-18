@@ -1,0 +1,250 @@
+import { describe, expect, it } from 'vitest'
+import { GeminiProvider } from '../gemini.ts'
+import type { RecipeInput } from '../provider.ts'
+import { pickSource, sameSite, searchSuggestions } from './grounding.ts'
+import { inventoryChanged, keep, normalizeRecipes, type RecipeFilters } from './normalize.ts'
+import { inventoryLines, READY_PROMPTS, recipeSystemPrompt, recipeUserText, searchSystemPrompt, type RecipeInventoryItem } from './prompts.ts'
+import { recipesOut, suggestRecipesRequest, type RecipeOut } from './schemas.ts'
+import { findSite, searchLink, searchWords, titleKey } from './sites.ts'
+
+const SITES = [
+  { name: 'Ricardo', domain: 'ricardocuisine.com' },
+  { name: 'Trois fois par jour', domain: 'troisfoisparjour.com' },
+  { name: 'Allrecipes', domain: 'allrecipes.com' },
+]
+const inv: RecipeInventoryItem[] = [
+  { id: 'chicken', name: 'Chicken thighs', canonicalName: 'chicken', quantity: 1, unit: 'kg', location: 'fridge', expiresOn: '2026-12-19' },
+  { id: 'rice', name: 'Basmati rice', canonicalName: 'rice', quantity: 2, unit: 'kg', location: 'pantry', expiresOn: null },
+  { id: 'peas', name: 'Frozen peas', canonicalName: 'pea', quantity: 500, unit: 'g', location: 'freezer', expiresOn: '2027-03-01' },
+  { id: 'old', name: 'Old yogurt', canonicalName: 'yogurt', quantity: 1, unit: null, location: 'fridge', expiresOn: '2026-12-16' },
+]
+const raw = (p: Partial<RecipeOut> = {}): RecipeOut =>
+  recipesOut.parse({
+    recipes: [{
+      title: 'Chicken fried rice', meal_type: 'supper', total_minutes: 30, difficulty: 'easy', servings: 4,
+      ingredients: [
+        { name: 'Chicken thighs', quantity: '500 g', item_id: 'chicken' },
+        { name: 'Rice', quantity: '300 g', item_id: 'rice' },
+        { name: 'Green onion', quantity: '2' },
+        { name: 'Salt' },
+        { name: 'Ghost', item_id: 'not-in-inventory' },
+      ],
+      steps: ['Cook the rice.', 'Fry everything.'],
+      ...p,
+    }],
+  }).recipes[0]
+const filters = (p: Partial<RecipeFilters> = {}): RecipeFilters => ({ mealType: 'supper', mealFixed: true, hiddenKeys: new Set(), ...p })
+
+describe('recipe helpers', () => {
+  it('makes the same key for titles that differ only in accents, case and punctuation', () => {
+    expect(titleKey('Pâté chinois!')).toBe('pate chinois')
+    expect(titleKey('  PATE   Chinois ')).toBe('pate chinois')
+    expect(titleKey("Soupe à l'oignon")).toBe('soupe a l oignon')
+  })
+
+  it('finds a household site named in a sentence, in English or French', () => {
+    expect(findSite('Give me a recipe for lunch from Ricardo', SITES)?.domain).toBe('ricardocuisine.com')
+    expect(findSite('une recette de trois fois par jour avec du poulet', SITES)?.domain).toBe('troisfoisparjour.com')
+    expect(findSite('something from allrecipes.com', SITES)?.domain).toBe('allrecipes.com')
+    expect(findSite('ricardocuisine chicken', SITES)?.domain).toBe('ricardocuisine.com')
+    expect(findSite('a chicken recipe', SITES)).toBeNull()
+    // A word inside another word is not the site's name.
+    expect(findSite('Ricardos are great', SITES)).toBeNull()
+  })
+
+  it('makes a browser search from the sentence, without the site or filler words', () => {
+    const s = SITES[0]
+    expect(searchWords('Give me a recipe for lunch from Ricardo with chicken', s)).toBe('lunch chicken')
+    expect(searchWords('Je voudrais une recette de poulet sur Ricardo pour ce soir', s)).toBe('poulet')
+    expect(searchLink('lunch chicken', 'ricardocuisine.com')).toBe('https://www.google.com/search?q=site%3Aricardocuisine.com%20lunch%20chicken')
+    expect(searchLink('poulet riz', null, 'recette')).toBe('https://www.google.com/search?q=poulet%20riz%20recette')
+  })
+})
+
+describe('recipe prompts', () => {
+  it('lists the inventory closest to expiry first, with days left', () => {
+    const lines = inventoryLines(inv, '2026-12-18').split('\n')
+    expect(lines[0]).toContain('Old yogurt')
+    expect(lines[0]).toContain('expired 2 day(s) ago')
+    expect(lines[1]).toContain('expires in 1 day(s)')
+    expect(lines[3]).toContain('Basmati rice')
+    expect(lines[3]).not.toContain('expires')
+  })
+
+  it('passes the meal, filters, diet and hidden recipes', () => {
+    const p = recipeSystemPrompt({
+      language: 'fr-CA', count: 4, mealType: 'supper', mealFixed: true, maxMinutes: 20, difficulties: ['easy'],
+      dietaryPreference: 'vegetarian', hiddenTitles: ['Pâté chinois'],
+    })
+    expect(p).toContain('exactly 4 different recipes for supper (souper')
+    expect(p).toContain('at most 20 minutes')
+    expect(p).toContain('one of: easy')
+    expect(p).toContain('vegetarian')
+    expect(p).toContain('- Pâté chinois')
+    expect(p).toContain('Canadian French')
+    expect(p).toContain('Never claim a recipe comes from a website')
+  })
+
+  it('the web search prompt asks for one real recipe from the site, as JSON', () => {
+    const p = searchSystemPrompt({ language: 'en', count: 3, mealType: 'lunch', mealFixed: false, dietaryPreference: null, hiddenTitles: [] }, SITES[0])
+    expect(p).toContain('site:ricardocuisine.com')
+    expect(p).toContain('exactly 1 different recipes')
+    expect(p).not.toContain('Never claim')
+    expect(p).toContain('{"recipes":[')
+  })
+
+  it('spells out each ready-made prompt in both languages', () => {
+    for (const k of ['expiring', 'quick', 'freezer', 'leftovers'] as const) {
+      expect(READY_PROMPTS[k].en).toBeTruthy()
+      expect(READY_PROMPTS[k]['fr-CA']).toBeTruthy()
+      expect(recipeUserText({ inventory: inv, today: '2026-12-18', promptKey: k, language: 'fr-CA' })).toContain(READY_PROMPTS[k]['fr-CA'])
+    }
+    expect(recipeUserText({ inventory: inv, today: '2026-12-18', language: 'en', mustUse: [inv[0]] })).toContain('Chicken thighs (id=chicken)')
+  })
+})
+
+describe('checking the AI answer', () => {
+  it('marks ingredients have, missing or staple from the real inventory', () => {
+    const [r] = normalizeRecipes([raw()], inv, filters())
+    expect(r.ingredients.map((g) => [g.name, g.status, g.itemId])).toEqual([
+      ['Chicken thighs', 'have', 'chicken'],
+      ['Rice', 'have', 'rice'],
+      ['Green onion', 'missing', null],
+      ['Salt', 'staple', null],
+      ['Ghost', 'missing', null],
+    ])
+    expect(r.source).toBeNull()
+  })
+
+  it('enforces the filters, the meal, hidden recipes and chosen items, and drops duplicates', () => {
+    const recipe = normalizeRecipes([raw()], inv, filters())[0]
+    expect(keep(recipe, filters({ maxMinutes: 20 }))).toBe(false)
+    expect(keep(recipe, filters({ maxMinutes: 30 }))).toBe(true)
+    expect(keep(recipe, filters({ difficulties: ['medium', 'hard'] }))).toBe(false)
+    expect(keep(recipe, filters({ mealType: 'lunch' }))).toBe(false)
+    expect(keep(recipe, filters({ mealType: 'lunch', mealFixed: false }))).toBe(true)
+    expect(keep(recipe, filters({ hiddenKeys: new Set(['chicken fried rice']) }))).toBe(false)
+    expect(keep(recipe, filters({ mustUse: ['chicken', 'peas'] }))).toBe(false)
+    expect(keep(recipe, filters({ mustUse: ['chicken'] }))).toBe(true)
+    expect(normalizeRecipes([raw(), raw({ title: 'CHICKEN fried rice!' })], inv, filters())).toHaveLength(1)
+  })
+
+  it('tells when a kept answer is out of date', () => {
+    const [r] = normalizeRecipes([raw()], inv, filters())
+    const ids = inv.map((i) => i.id)
+    expect(inventoryChanged([r], ids, ids)).toBe(false)
+    expect(inventoryChanged([r], ids, [...ids, 'a', 'b'])).toBe(false)
+    expect(inventoryChanged([r], ids, [...ids, 'a', 'b', 'c'])).toBe(true)
+    // An item it uses is gone.
+    expect(inventoryChanged([r], ids, ids.filter((i) => i !== 'chicken'))).toBe(true)
+  })
+
+  it('reads the request from the app', () => {
+    const ok = (b: object) => suggestRecipesRequest.safeParse({ language: 'en', meal_type: 'supper', ...b }).success
+    expect(ok({ mode: 'suggest' })).toBe(true)
+    expect(ok({ mode: 'prompt' })).toBe(false)
+    expect(ok({ mode: 'prompt', prompt_key: 'quick' })).toBe(true)
+    expect(ok({ mode: 'chat' })).toBe(false)
+    expect(ok({ mode: 'chat', text: 'fish' })).toBe(true)
+    expect(ok({ mode: 'ingredients' })).toBe(false)
+    expect(ok({ mode: 'ingredients', item_ids: ['00000000-0000-4000-8000-000000000000'], site: 'ricardocuisine.com' })).toBe(true)
+    expect(ok({ mode: 'ingredients', item_ids: ['00000000-0000-4000-8000-000000000000'], site: 'https://evil.com' })).toBe(false)
+    expect(ok({ mode: 'suggest', meal_type: 'brunch' })).toBe(false)
+  })
+})
+
+describe('sources from Google Search', () => {
+  const chunk = (title: string, n: number) => ({ web: { uri: `https://vertexaisearch.cloud.google.com/grounding-api-redirect/${n}`, title } })
+
+  it('takes the most cited page from the requested site, never another site', () => {
+    const meta = {
+      groundingChunks: [chunk('allrecipes.com', 0), chunk('ricardocuisine.com', 1), chunk('www.ricardocuisine.com', 2)],
+      groundingSupports: [
+        { groundingChunkIndices: [0] },
+        { groundingChunkIndices: [2] },
+        { groundingChunkIndices: [2, 0] },
+        { groundingChunkIndices: [1] },
+      ],
+    }
+    expect(pickSource(meta, 'ricardocuisine.com')).toEqual({ site: 'ricardocuisine.com', url: 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/2' })
+  })
+
+  it('uses the only page from the site when nothing is cited; otherwise no source', () => {
+    expect(pickSource({ groundingChunks: [chunk('ricardocuisine.com', 1)] }, 'ricardocuisine.com')?.url).toContain('/1')
+    expect(pickSource({ groundingChunks: [chunk('ricardocuisine.com', 1), chunk('ricardocuisine.com', 2)] }, 'ricardocuisine.com')).toBeNull()
+    expect(pickSource({ groundingChunks: [chunk('allrecipes.com', 1)] }, 'ricardocuisine.com')).toBeNull()
+    expect(pickSource(undefined, 'ricardocuisine.com')).toBeNull()
+    // Only https links.
+    expect(pickSource({ groundingChunks: [{ web: { uri: 'javascript:alert(1)', title: 'ricardocuisine.com' } }] }, 'ricardocuisine.com')).toBeNull()
+  })
+
+  it('matches the site and its subdomains only', () => {
+    expect(sameSite('fr.allrecipes.com', 'allrecipes.com')).toBe(true)
+    expect(sameSite('notallrecipes.com', 'allrecipes.com')).toBe(false)
+    expect(searchSuggestions({ searchEntryPoint: { renderedContent: '<div>x</div>' } })).toBe('<div>x</div>')
+    expect(searchSuggestions({})).toBeNull()
+  })
+})
+
+describe('Gemini recipes', () => {
+  const input: RecipeInput = {
+    ask: { language: 'en', count: 4, mealType: 'supper', mealFixed: true, dietaryPreference: null, hiddenTitles: [] },
+    inventory: inv,
+    today: '2026-12-18',
+  }
+  const answer = (text: string, grounding?: object) =>
+    new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] }, ...(grounding ? { groundingMetadata: grounding } : {}) }] }), { status: 200 })
+
+  it('asks the recipe models with the JSON schema, falling back on a busy model', async () => {
+    const calls: { url: string; body: Record<string, unknown> }[] = []
+    const gemini = new GeminiProvider({
+      apiKey: 'k', visionModels: [], textModels: ['m1', 'm2'],
+      fetch: (async (url: string, init: RequestInit) => {
+        calls.push({ url, body: JSON.parse(String(init.body)) })
+        if (url.includes('/m1:')) return new Response('', { status: 429 })
+        return answer(JSON.stringify({ recipes: [raw()] }))
+      }) as typeof fetch,
+    })
+    const r = await gemini.suggestRecipes(input)
+    expect(r.model).toBe('m2')
+    expect(r.value[0].title).toBe('Chicken fried rice')
+    expect(calls).toHaveLength(2)
+    const config = calls[1].body.generationConfig as Record<string, unknown>
+    expect(config.responseMimeType).toBe('application/json')
+    expect(config.responseJsonSchema).toBeDefined()
+    expect(calls[1].body.tools).toBeUndefined()
+  })
+
+  it('searches with Google Search on Gemini 2.5 Flash-Lite, reads JSON from the text, and returns the grounding', async () => {
+    let body: Record<string, unknown> = {}
+    let url = ''
+    const meta = { groundingChunks: [{ web: { uri: 'https://vertexaisearch.cloud.google.com/x', title: 'ricardocuisine.com' } }] }
+    const gemini = new GeminiProvider({
+      apiKey: 'k', visionModels: [], textModels: ['m1'],
+      fetch: (async (u: string, init: RequestInit) => {
+        url = u
+        body = JSON.parse(String(init.body))
+        return answer('Here you go:\n```json\n' + JSON.stringify({ recipes: [raw()] }) + '\n```', meta)
+      }) as typeof fetch,
+    })
+    const r = await gemini.searchRecipe(input, SITES[0])
+    expect(url).toContain('/gemini-2.5-flash-lite:generateContent')
+    expect(body.tools).toEqual([{ google_search: {} }])
+    expect(body.generationConfig).toBeUndefined()
+    expect(r.value.recipes[0].title).toBe('Chicken fried rice')
+    expect(r.value.grounding).toEqual(meta)
+  })
+
+  it('does not retry a search that answered badly (each try is a search)', async () => {
+    let calls = 0
+    const gemini = new GeminiProvider({
+      apiKey: 'k', visionModels: [], textModels: ['m1'],
+      fetch: (async () => {
+        calls++
+        return answer('I could not find anything.')
+      }) as typeof fetch,
+    })
+    await expect(gemini.searchRecipe(input, SITES[0])).rejects.toMatchObject({ code: 'ai_bad_output' })
+    expect(calls).toBe(1)
+  })
+})

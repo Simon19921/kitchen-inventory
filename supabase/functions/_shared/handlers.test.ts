@@ -6,6 +6,12 @@ import { DAILY_LIMITS } from './limits.ts'
 
 const PHOTO = 'A'.repeat(200)
 
+/** Recipe methods, not used by these functions. */
+const unused = {
+  suggestRecipes: () => Promise.reject(new Error('not used')),
+  searchRecipe: () => Promise.reject(new Error('not used')),
+}
+
 function deps(opts: { user?: string | null; used?: number; noHousehold?: boolean; provider?: AIProvider | null; inventoryFails?: boolean } = {}) {
   const seen: string[] = []
   const refunds: string[] = []
@@ -113,6 +119,7 @@ describe('AI functions: results', () => {
 
   it('maps provider failures to clear codes', async () => {
     const failing = (code: AIError['code']): AIProvider => ({
+      ...unused,
       detectItems: () => Promise.reject(new AIError(code)),
       parseInventoryText: () => Promise.reject(new AIError(code)),
     })
@@ -125,6 +132,7 @@ describe('AI functions: results', () => {
 
   it('gives the request back when the AI fails, but not when it answers', async () => {
     const busy: AIProvider = {
+      ...unused,
       detectItems: async () => {
         throw new AIError('ai_busy')
       },
@@ -149,7 +157,7 @@ describe('AI functions: results', () => {
     expect((await handleParseText(post({ text: 'we finished the milk', language: 'en' }), ok.d)).status).toBe(200)
     expect(ok.counted).toEqual([3, 1])
 
-    const failing = deps({ provider: { detectItems: () => Promise.reject(new AIError('ai_busy')), parseInventoryText: () => Promise.reject(new AIError('ai_busy')) } })
+    const failing = deps({ provider: { ...unused, detectItems: () => Promise.reject(new AIError('ai_busy')), parseInventoryText: () => Promise.reject(new AIError('ai_busy')) } })
     await handleAnalyzePhoto(post({ photos, language: 'en' }), failing.d)
     expect(failing.refunds).toEqual(['photo ×3'])
   })

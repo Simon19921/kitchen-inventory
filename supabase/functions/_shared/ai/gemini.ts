@@ -4,9 +4,15 @@
 // to the key (404), refusing the request options (400) or failing (5xx) is skipped for the
 // next one. Output must match the JSON schema; a bad answer is retried once on the same model.
 // Photos and text are never logged: only model, status and timing.
-import { AIError, type AIProvider, type AIResult, type DetectContext, type PhotoInput, type TextContext } from './provider.ts'
+import {
+  AIError, type AIProvider, type AIResult, type DetectContext, type PhotoInput, type RecipeInput, type SearchResult, type TextContext,
+} from './provider.ts'
 import { detectSystemPrompt, detectUserText, textSystemPrompt, textUserText } from './prompts.ts'
 import { detectJsonSchema, detectOut, textJsonSchema, textOut, type ChangeOut, type DetectedItemOut } from './schemas.ts'
+import type { GroundingMetadata } from './recipes/grounding.ts'
+import { recipeSystemPrompt, recipeUserText, searchSystemPrompt } from './recipes/prompts.ts'
+import { recipesJsonSchema, recipesOut, type RecipeOut } from './recipes/schemas.ts'
+import type { RecipeSite } from './recipes/sites.ts'
 import type { z } from 'zod'
 
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models'
@@ -16,6 +22,10 @@ export type GeminiConfig = {
   /** Best first. Photo analysis needs image input. */
   visionModels: string[]
   textModels: string[]
+  /** Recipes the AI writes itself (default: the text models). */
+  recipeModels?: string[]
+  /** Recipes found with Google Search: only models with free grounding (Gemini 2.5 Flash-Lite). */
+  searchModels?: string[]
   fetch?: typeof fetch
   log?: (line: string) => void
   /** Per call, in ms. The whole function must stay under the platform limit (150 s). */
@@ -65,6 +75,8 @@ export class GeminiProvider implements AIProvider {
 
   constructor(cfg: GeminiConfig) {
     this.cfg = {
+      recipeModels: cfg.textModels,
+      searchModels: DEFAULT_SEARCH_MODELS,
       fetch: globalThis.fetch.bind(globalThis),
       log: () => undefined,
       timeoutMs: 45_000,
@@ -91,6 +103,64 @@ export class GeminiProvider implements AIProvider {
     const parts: Part[] = [{ text: textUserText(sentence, ctx.inventory) }]
     const r = await this.run(this.cfg.textModels, textSystemPrompt(ctx.language), parts, textJsonSchema, textOut, false)
     return { value: r.value.changes, model: r.model }
+  }
+
+  async suggestRecipes(input: RecipeInput): Promise<AIResult<RecipeOut[]>> {
+    const parts: Part[] = [{ text: recipeUserText({ ...input, ask: input.text, language: input.ask.language }) }]
+    const r = await this.run(this.cfg.recipeModels, recipeSystemPrompt(input.ask), parts, recipesJsonSchema, recipesOut, false)
+    return { value: r.value.recipes, model: r.model }
+  }
+
+  /**
+   * Google Search grounding. Gemini 2.5 can't combine search with a JSON schema, so the JSON
+   * shape is in the prompt and checked here. Each try is a grounded request (about 20 a day for
+   * the whole project), so there is no retry on a bad answer.
+   */
+  async searchRecipe(input: RecipeInput, site: RecipeSite): Promise<AIResult<SearchResult>> {
+    if (!this.cfg.apiKey) throw new AIError('ai_unavailable', 'no API key')
+    const attempts: Attempt[] = []
+    const body = {
+      systemInstruction: { parts: [{ text: searchSystemPrompt(input.ask, site) }] },
+      contents: [{ role: 'user', parts: [{ text: recipeUserText({ ...input, ask: input.text, language: input.ask.language }) }] }],
+      tools: [{ google_search: {} }],
+    }
+    for (const model of this.cfg.searchModels) {
+      const t0 = Date.now()
+      try {
+        const res = await this.cfg.fetch(`${ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-goog-api-key': this.cfg.apiKey },
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(this.cfg.timeoutMs),
+        })
+        if (!res.ok) {
+          await res.body?.cancel()
+          this.cfg.log(`ai search fail model=${model} status=${res.status} ms=${Date.now() - t0}`)
+          if (res.status === 401 || res.status === 403) throw new AIError('ai_unavailable', `key refused (${res.status})`)
+          attempts.push({ model, status: res.status })
+          continue
+        }
+        const json = await res.json()
+        const grounding = (json as { candidates?: { groundingMetadata?: GroundingMetadata }[] })?.candidates?.[0]?.groundingMetadata
+        const text = extractJsonText(json)
+        const checked = text === null ? null : recipesOut.safeParse(parseJson(text.replace(/^[^{]*/, '').replace(/[^}]*$/, '')))
+        if (!checked?.success) {
+          this.cfg.log(`ai search bad_output model=${model} ms=${Date.now() - t0}`)
+          attempts.push({ model, status: 'bad_output' })
+          continue
+        }
+        this.cfg.log(`ai search ok model=${model} ms=${Date.now() - t0} chunks=${grounding?.groundingChunks?.length ?? 0}`)
+        return { value: { recipes: checked.data.recipes, grounding }, model }
+      } catch (e) {
+        if (e instanceof AIError) throw e
+        const status = (e as Error)?.name === 'TimeoutError' ? 'timeout' : 'network'
+        this.cfg.log(`ai search fail model=${model} status=${status} ms=${Date.now() - t0}`)
+        attempts.push({ model, status })
+      }
+    }
+    if (attempts.some((a) => a.status === 429)) throw new AIError('ai_busy', summary(attempts))
+    if (attempts.length > 0 && attempts.every((a) => a.status === 'bad_output')) throw new AIError('ai_bad_output', summary(attempts))
+    throw new AIError('ai_unavailable', summary(attempts))
   }
 
   private async run<T>(
@@ -199,3 +269,6 @@ export const DEFAULT_VISION_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash
 // right every time it answered but Google returned 503 (overloaded) on 8 of 28 calls; Gemma 4
 // answered 503 or invalid JSON to all 14, so it is left out.
 export const DEFAULT_TEXT_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.8-flash']
+// Grounding with Google Search is free only on Gemini 2.5 Flash-Lite (checked 2026-12-18,
+// docs/SERVICES.md): about 20 requests a day for the project.
+export const DEFAULT_SEARCH_MODELS = ['gemini-2.5-flash-lite']

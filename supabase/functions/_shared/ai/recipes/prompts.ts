@@ -1,0 +1,134 @@
+// Recipe prompts, versioned like the photo and typed-change prompts. Bump RECIPE_PROMPT_VERSION
+// with any wording change and re-run the recipe eval (ai/README.md).
+import type { Language } from '../schemas.ts'
+import type { Difficulty, MealType, PromptKey } from './schemas.ts'
+
+export const RECIPE_PROMPT_VERSION = 'r1'
+
+const LANGUAGE_NAME: Record<Language, string> = { en: 'English', 'fr-CA': 'Canadian French (Québec)' }
+
+/** What the AI is told about one inventory item. */
+export type RecipeInventoryItem = {
+  id: string
+  name: string
+  canonicalName: string | null
+  quantity: number | null
+  unit: string | null
+  location: 'fridge' | 'freezer' | 'pantry'
+  /** YYYY-MM-DD, or null when it doesn't expire. */
+  expiresOn: string | null
+}
+
+/** Closest to expiry first; items without a date last. */
+export function byExpiry(items: RecipeInventoryItem[]): RecipeInventoryItem[] {
+  return [...items].sort((a, b) => (a.expiresOn ?? '9999').localeCompare(b.expiresOn ?? '9999') || a.name.localeCompare(b.name))
+}
+
+function daysFrom(today: string, day: string): number {
+  return Math.round((Date.parse(day) - Date.parse(today)) / 86_400_000)
+}
+
+export function inventoryLines(items: RecipeInventoryItem[], today: string): string {
+  if (items.length === 0) return '(empty)'
+  return byExpiry(items)
+    .map((i) => {
+      const qty = [i.quantity ?? '', i.unit ?? ''].join(' ').trim()
+      let when = ''
+      if (i.expiresOn) {
+        const d = daysFrom(today, i.expiresOn)
+        when = d < 0 ? ` | expired ${-d} day(s) ago` : d === 0 ? ' | expires today' : ` | expires in ${d} day(s)`
+      }
+      return `- id=${i.id} | ${i.name}${i.canonicalName ? ` [${i.canonicalName}]` : ''} | ${i.location}${qty ? ` | ${qty}` : ''}${when}`
+    })
+    .join('\n')
+}
+
+const MEAL_NAME: Record<MealType, string> = {
+  breakfast: 'breakfast (déjeuner in Québec French)',
+  lunch: 'lunch (dîner in Québec French)',
+  supper: 'supper (souper in Québec French)',
+  dessert: 'dessert',
+  snack: 'snack (collation)',
+}
+
+export type RecipeAsk = {
+  language: Language
+  count: number
+  mealType: MealType
+  /** True when the meal type must be kept (suggestions, ready-made prompts, chosen ingredients). */
+  mealFixed: boolean
+  maxMinutes?: number
+  difficulties?: Difficulty[]
+  dietaryPreference: string | null
+  /** The household's hidden recipes, most recent first (at most 50 are sent). */
+  hiddenTitles: string[]
+}
+
+export function recipeSystemPrompt(a: RecipeAsk, fromWeb = false): string {
+  const limits: string[] = []
+  if (a.maxMinutes) limits.push(`- Every recipe must take at most ${a.maxMinutes} minutes in total (preparation plus cooking).`)
+  if (a.difficulties?.length) limits.push(`- Difficulty must be one of: ${a.difficulties.join(', ')}.`)
+  if (a.dietaryPreference) limits.push(`- The household's diet: ${a.dietaryPreference}. Every recipe must respect it.`)
+  const hidden = a.hiddenTitles.slice(0, 50)
+  return `You suggest home recipes to a household in Québec, Canada, from the food it already has.
+
+Rules:
+- Use the inventory first: build each recipe around what the household has, and prefer the items that expire soonest. Never use an item that has expired.
+- Give exactly ${a.count} different recipes${a.mealFixed ? ` for ${MEAL_NAME[a.mealType]}` : `. If the user does not say which meal, make them for ${MEAL_NAME[a.mealType]}`}.
+${limits.join('\n')}
+- Realistic home cooking: common techniques, ingredients found in a Québec grocery store, honest times.
+- For each ingredient taken from the inventory, give its item_id. An ingredient the household does not have has no item_id: it is missing and will go on the shopping list, so keep missing ingredients few (at most 4 per recipe), and none at all when the user asks to use only what they have.
+- Water, salt, pepper and cooking oil: mark them staple and give no item_id.
+- Quantities in metric units (g, kg, mL, L) or pieces, spoons and cups.
+- Steps: short and clear, at most 10.
+- Write the titles, ingredients and steps in ${LANGUAGE_NAME[a.language]}, unless the user writes in another language: then use theirs.
+${fromWeb ? '' : '- Never claim a recipe comes from a website, a cookbook or a chef. These are your own suggestions.'}${
+    hidden.length ? `\n- The household does not want these recipes again; suggest none of them or close variants:\n${hidden.map((t) => `  - ${t}`).join('\n')}` : ''
+  }`
+}
+
+/** The ready-made prompts, in the app's language (Spec 5). */
+export const READY_PROMPTS: Record<PromptKey, Record<Language, string>> = {
+  expiring: { en: 'Use what expires soon.', 'fr-CA': 'Utiliser ce qui expire bientôt.' },
+  quick: { en: 'Quick meal under 30 min.', 'fr-CA': 'Repas rapide en moins de 30 min.' },
+  freezer: { en: 'Something from the freezer.', 'fr-CA': 'Quelque chose du congélateur.' },
+  leftovers: { en: 'A meal with the leftovers.', 'fr-CA': 'Un repas avec les restes.' },
+}
+
+/** What each ready-made prompt asks, spelled out for the model. */
+const READY_DETAIL: Record<PromptKey, string> = {
+  expiring: 'Use the items that expire in the next few days as the main ingredients.',
+  quick: 'Every recipe must take at most 30 minutes in total.',
+  freezer: 'Each recipe must use at least one item from the freezer as a main ingredient.',
+  leftovers: 'Each recipe must use leftovers or already-cooked food from the inventory (category leftovers, or cooked dishes) as a main ingredient. If there are none, use what expires soonest.',
+}
+
+export function recipeUserText(opts: {
+  inventory: RecipeInventoryItem[]
+  today: string
+  ask?: string
+  promptKey?: PromptKey
+  language: Language
+  mustUse?: RecipeInventoryItem[]
+}): string {
+  const parts = [`Today is ${opts.today}.`, `Current inventory (closest to expiry first):\n${inventoryLines(opts.inventory, opts.today)}`]
+  if (opts.mustUse?.length) parts.push(`Each recipe must use all of these items: ${opts.mustUse.map((i) => `${i.name} (id=${i.id})`).join(', ')}.`)
+  if (opts.promptKey) parts.push(`The user tapped "${READY_PROMPTS[opts.promptKey][opts.language]}". ${READY_DETAIL[opts.promptKey]}`)
+  if (opts.ask) parts.push(`The user wrote:\n"""${opts.ask}"""`)
+  if (!opts.ask && !opts.promptKey && !opts.mustUse?.length) parts.push('Suggest recipes for this meal from what the household has.')
+  return parts.join('\n\n')
+}
+
+/** Grounded search (Gemini 2.5 Flash-Lite with Google Search): one real recipe from one site.
+ *  No JSON schema can be combined with search on that model, so the format is in the prompt. */
+export function searchSystemPrompt(a: RecipeAsk, site: { name: string; domain: string }): string {
+  return `${recipeSystemPrompt({ ...a, count: 1 }, true)}
+
+This time, find the recipe on the web instead of writing your own:
+- Search Google with "site:${site.domain}" and pick ONE real recipe page from ${site.name} (${site.domain}) that matches the request and uses the inventory as much as possible.
+- Give that page's real recipe title, time, servings, ingredients and short steps (summarise the steps in your own words; do not copy the page).
+- Mark ingredients with item_id when the household has them, as above.
+- If no page from ${site.domain} fits, answer {"recipes": []}.
+- Answer with JSON only, no other text, in this exact shape:
+{"recipes":[{"title":"...","meal_type":"breakfast|lunch|supper|dessert|snack","total_minutes":30,"difficulty":"easy|medium|hard","servings":4,"ingredients":[{"name":"...","quantity":"...","item_id":"...","staple":false}],"steps":["..."]}]}`
+}

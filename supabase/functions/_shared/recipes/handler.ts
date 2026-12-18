@@ -1,0 +1,193 @@
+// suggest-recipes: recipe suggestions, ready-made prompts, chat and chosen ingredients (M5).
+//
+// - Suggestions and ready-made prompts are kept for the day and shared by the household: the
+//   same request again returns the kept answer (no AI request) until the meal changes, the
+//   inventory changes a lot, or the user refreshes.
+// - A chat sentence naming one of the household's recipe sites (or chosen ingredients with a
+//   site) searches that site with Google Search while the day's searches last. Those answers
+//   are shown only to the asker and never kept (Google's terms). The source link comes from
+//   Google's grounding data, never from the model's text. Otherwise the app gets a plain
+//   browser search link instead.
+// Never logs sentences, recipes or inventory.
+import { AIError, type AIProvider, type RecipeInput } from '../ai/provider.ts'
+import { pickSource, searchSuggestions } from '../ai/recipes/grounding.ts'
+import { inventoryChanged, normalizeRecipes, type Recipe, type RecipeFilters } from '../ai/recipes/normalize.ts'
+import type { RecipeInventoryItem } from '../ai/recipes/prompts.ts'
+import { suggestRecipesRequest, type SuggestRecipesRequest } from '../ai/recipes/schemas.ts'
+import { findSite, searchLink, searchWords, titleKey, type RecipeSite } from '../ai/recipes/sites.ts'
+import { CORS_HEADERS } from '../cors.ts'
+import { DAILY_LIMITS, WEB_SEARCHES } from '../limits.ts'
+
+export type RecipeContext = {
+  householdId: string
+  dietaryPreference: string | null
+  inventory: RecipeInventoryItem[]
+  /** All hidden titles, most recent first. */
+  hiddenTitles: string[]
+  sites: RecipeSite[]
+}
+
+export type KeptAnswer = { day: string; language: string; recipes: Recipe[]; inventoryIds: string[] }
+
+/** Database access as the calling member (Row-Level Security applies). */
+export interface RecipeDb {
+  userId(): Promise<string | null>
+  /** null when the caller is in no household. */
+  context(): Promise<RecipeContext | null>
+  kept(householdId: string, key: string): Promise<KeptAnswer | null>
+  keep(householdId: string, key: string, answer: KeptAnswer): Promise<void>
+  useRecipeQuota(): Promise<number>
+  /** Server-side: gives the request back after the AI failed. */
+  refundRecipeQuota(): Promise<void>
+  /** false when the household's share or the project's daily searches are used up. */
+  useWebSearch(perHousehold: number, project: number): Promise<boolean>
+  refundWebSearch(): Promise<void>
+}
+
+export type RecipeDeps = {
+  provider: AIProvider | null
+  db: (authorization: string) => RecipeDb
+  log?: (line: string) => void
+  /** Today in Québec time, YYYY-MM-DD (tests set it). */
+  today?: () => string
+}
+
+const COUNT = { suggest: 4, prompt: 4, chat: 3, ingredients: 3 } as const
+
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), { status, headers: { ...CORS_HEADERS, 'content-type': 'application/json' } })
+}
+const fail = (status: number, error: string, extra: Record<string, unknown> = {}) => json(status, { error, ...extra })
+const AI_STATUS: Record<AIError['code'], number> = { ai_busy: 429, ai_unavailable: 503, ai_bad_output: 502 }
+
+export function quebecToday(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
+}
+
+/** The key of a kept answer: same mode, prompt, meal, filters and language. */
+export function keptKey(b: SuggestRecipesRequest): string {
+  return [b.mode, b.prompt_key ?? '', b.meal_type, b.max_minutes ?? '', [...(b.difficulties ?? [])].sort().join('+'), b.language].join(':')
+}
+
+export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Promise<Response> {
+  const log = deps.log ?? (() => undefined)
+  try {
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS })
+    if (req.method !== 'POST') return fail(405, 'bad_request')
+    const authorization = req.headers.get('authorization') ?? ''
+    if (!/^Bearer\s+\S+/.test(authorization)) return fail(401, 'not_authenticated')
+    const db = deps.db(authorization)
+    if (!(await db.userId())) return fail(401, 'not_authenticated')
+
+    let raw: unknown
+    try {
+      raw = await req.json()
+    } catch {
+      return fail(400, 'bad_request')
+    }
+    const parsed = suggestRecipesRequest.safeParse(raw)
+    if (!parsed.success) return fail(400, 'bad_request')
+    const b = parsed.data
+
+    const ctx = await db.context()
+    if (!ctx) return fail(403, 'not_in_household')
+    if (!deps.provider) return fail(503, 'ai_unavailable')
+    const provider = deps.provider
+    const today = (deps.today ?? quebecToday)()
+
+    const byId = new Map(ctx.inventory.map((i) => [i.id, i]))
+    const mustUse = b.item_ids?.map((id) => byId.get(id)).filter((i): i is RecipeInventoryItem => i !== undefined)
+    if (b.mode === 'ingredients' && !mustUse?.length) return fail(400, 'bad_request')
+
+    const maxMinutes = b.prompt_key === 'quick' ? Math.min(30, b.max_minutes ?? 30) : b.max_minutes
+    const filters: RecipeFilters = {
+      mealType: b.meal_type,
+      mealFixed: b.mode !== 'chat',
+      maxMinutes,
+      difficulties: b.difficulties,
+      hiddenKeys: new Set(ctx.hiddenTitles.map(titleKey)),
+      mustUse: mustUse?.map((i) => i.id),
+    }
+    const input: RecipeInput = {
+      ask: {
+        language: b.language,
+        count: COUNT[b.mode],
+        mealType: b.meal_type,
+        mealFixed: filters.mealFixed,
+        maxMinutes,
+        difficulties: b.difficulties,
+        dietaryPreference: ctx.dietaryPreference,
+        hiddenTitles: ctx.hiddenTitles,
+      },
+      inventory: ctx.inventory,
+      today,
+      text: b.text,
+      promptKey: b.prompt_key,
+      mustUse,
+    }
+
+    // ---- A named site: search the web, or hand back a browser search link ----
+    const site =
+      b.mode === 'chat' ? findSite(b.text ?? '', ctx.sites)
+      : b.mode === 'ingredients' && b.site ? (ctx.sites.find((s) => s.domain === b.site) ?? null)
+      : null
+    if (site) {
+      const words = b.mode === 'chat' ? searchWords(b.text ?? '', site) : (mustUse ?? []).map((i) => i.name).join(' ')
+      const fallback = (reason: string) =>
+        json(200, { recipes: [], cached: false, fallback: { reason, site: site.name, url: searchLink(words, site.domain) } })
+      if (!(await db.useWebSearch(WEB_SEARCHES.perHousehold, WEB_SEARCHES.project))) return fallback('search_limit')
+      let found
+      try {
+        found = await provider.searchRecipe(input, site)
+      } catch (e) {
+        log(`suggest-recipes search ${e instanceof AIError ? e.code : 'error'}: ${(e as Error)?.message ?? 'unknown'}`)
+        await db.refundWebSearch().catch((err) => log(`suggest-recipes search refund failed: ${(err as Error)?.message}`))
+        return fallback('search_failed')
+      }
+      const source = pickSource(found.value.grounding, site.domain)
+      const recipes = normalizeRecipes(found.value.recipes, ctx.inventory, { ...filters, mealFixed: false }).slice(0, 1)
+      if (!source || recipes.length === 0) return fallback('search_empty')
+      recipes[0].source = source
+      return json(200, { recipes, cached: false, model: found.model, search: { html: searchSuggestions(found.value.grounding) } })
+    }
+
+    // ---- Kept for the day: suggestions and ready-made prompts ----
+    const keepable = b.mode === 'suggest' || b.mode === 'prompt'
+    const key = keptKey(b)
+    const currentIds = ctx.inventory.map((i) => i.id)
+    if (keepable && !b.refresh) {
+      const kept = await db.kept(ctx.householdId, key).catch(() => null)
+      if (kept && kept.day === today && !inventoryChanged(kept.recipes, kept.inventoryIds, currentIds)) {
+        const recipes = kept.recipes.filter((r) => !filters.hiddenKeys.has(titleKey(r.title)))
+        return json(200, { recipes, cached: true })
+      }
+    }
+
+    const used = await db.useRecipeQuota()
+    const limit = DAILY_LIMITS.recipe
+    if (used > limit) return fail(429, 'household_limit', { limit })
+    let recipes: Recipe[]
+    let model: string
+    try {
+      const r = await provider.suggestRecipes(input)
+      recipes = normalizeRecipes(r.value, ctx.inventory, filters)
+      model = r.model
+    } catch (e) {
+      await db.refundRecipeQuota().catch((err) => log(`suggest-recipes refund failed: ${(err as Error)?.message}`))
+      if (e instanceof AIError) {
+        log(`suggest-recipes ${e.code}: ${e.message}`)
+        return fail(AI_STATUS[e.code], e.code)
+      }
+      throw e
+    }
+    if (keepable) {
+      await db
+        .keep(ctx.householdId, key, { day: today, language: b.language, recipes, inventoryIds: currentIds })
+        .catch((err) => log(`suggest-recipes keep failed: ${(err as Error)?.message}`))
+    }
+    return json(200, { recipes, cached: false, model, used, limit })
+  } catch (e) {
+    log(`suggest-recipes error: ${(e as Error)?.message ?? 'unknown'}`)
+    return fail(500, 'server_error')
+  }
+}

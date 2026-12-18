@@ -359,7 +359,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
     update: async (id, patch) => {
       write()
       const item = state.shoppingItems.find((i) => i.id === id)
-      if (!item) throw new ServiceError('unknown')
+      if (!item) return null
       const next = { ...item, ...patch }
       state.shoppingItems = state.shoppingItems.map((i) => (i.id === id ? next : i))
       return next

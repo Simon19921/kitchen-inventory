@@ -94,7 +94,8 @@ export function ShoppingProvider({ householdId, children }: { householdId: strin
       if (before) setItems((prev) => apply(prev ?? [], { type: 'upsert', item: { ...before, checked } }))
       try {
         const updated = await shopping.update(id, { checked })
-        setItems((prev) => apply(prev ?? [], { type: 'upsert', item: updated }))
+        // Removed on another phone meanwhile: it goes from this list too.
+        setItems((prev) => apply(prev ?? [], updated ? { type: 'upsert', item: updated } : { type: 'remove', id }))
       } catch (e) {
         if (before) setItems((prev) => apply(prev ?? [], { type: 'upsert', item: before }))
         throw e

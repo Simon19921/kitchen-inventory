@@ -627,12 +627,21 @@
     "add": "Add",
     "forRecipe": "For {{title}}",
     "remove": "Remove {{name}}",
-    "listLabel": "Shopping list items",
     "toBuy_one": "{{count}} item to buy",
     "toBuy_other": "{{count}} items to buy",
     "clearChecked_one": "Remove {{count}} checked item",
     "clearChecked_other": "Remove {{count}} checked items",
     "offline": "No connection: the list can’t be changed right now.",
     "scanGroceries": "Back from the store? Scan your groceries"
+  },
+  "aisle": {
+    "produce": "Fruits and vegetables",
+    "dairy": "Dairy and eggs",
+    "meat": "Meat and fish",
+    "bakery": "Bakery",
+    "pantry": "Pantry",
+    "frozen": "Frozen",
+    "beverages": "Drinks",
+    "other": "Other"
   }
 }

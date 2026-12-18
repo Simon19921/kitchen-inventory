@@ -162,6 +162,30 @@ describe('shopping list', () => {
     expect((await adminClient().from('shopping_list_items').select('id').eq('id', a.data.id)).data).toHaveLength(1)
   })
 
+  it('both members editing at once lose nothing (M7 "Done when"), and a removed item stays removed', async () => {
+    const [milk, eggs] = (await ann.client.from('shopping_list_items').insert([{ household_id: home, name: 'Milk' }, { household_id: home, name: 'Eggs' }]).select()).data!
+    // At the same moment: Ann ticks milk, Ben renames it and adds bread, Ben ticks eggs.
+    const results = await Promise.all([
+      ann.client.from('shopping_list_items').update({ checked: true }).eq('id', milk.id).is('deleted_at', null).select('id').maybeSingle(),
+      ben.client.from('shopping_list_items').update({ quantity: '2 L' }).eq('id', milk.id).is('deleted_at', null).select('id').maybeSingle(),
+      ben.client.from('shopping_list_items').insert({ household_id: home, name: 'Bread' }).select('id').single(),
+      ben.client.from('shopping_list_items').update({ checked: true }).eq('id', eggs.id).is('deleted_at', null).select('id').maybeSingle(),
+    ])
+    for (const r of results) expect(r.error).toBeNull()
+    const rows = (await ben.client.from('shopping_list_items').select('name, quantity, checked').eq('household_id', home).is('deleted_at', null).order('name')).data
+    expect(rows).toEqual([
+      { name: 'Bread', quantity: null, checked: false },
+      { name: 'Eggs', quantity: null, checked: true },
+      { name: 'Milk', quantity: '2 L', checked: true },
+    ])
+
+    // Ann removes the eggs; Ben ticks them off a moment later: no row comes back, nothing changes.
+    await ann.client.from('shopping_list_items').update({ deleted_at: new Date().toISOString() }).eq('id', eggs.id)
+    const late = await ben.client.from('shopping_list_items').update({ checked: false }).eq('id', eggs.id).is('deleted_at', null).select('id').maybeSingle()
+    expect(late).toMatchObject({ error: null, data: null })
+    expect((await adminClient().from('shopping_list_items').select('checked, deleted_at').eq('id', eggs.id).single()).data).toMatchObject({ checked: true, deleted_at: expect.any(String) })
+  })
+
   it('sends changes live', () => {
     const r = psql(`select count(*) from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'shopping_list_items'`)
     expect(r.out).toBe('1')

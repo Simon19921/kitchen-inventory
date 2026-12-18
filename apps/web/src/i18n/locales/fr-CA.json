@@ -639,12 +639,21 @@
     "add": "Ajouter",
     "forRecipe": "Pour {{title}}",
     "remove": "Retirer {{name}}",
-    "listLabel": "Articles de la liste d’épicerie",
     "toBuy_one": "{{count}} article à acheter",
     "toBuy_other": "{{count}} articles à acheter",
     "clearChecked_one": "Retirer {{count}} article coché",
     "clearChecked_other": "Retirer {{count}} articles cochés",
     "offline": "Pas de connexion : la liste ne peut pas être modifiée pour le moment.",
     "scanGroceries": "De retour de l’épicerie ? Photographiez vos achats"
+  },
+  "aisle": {
+    "produce": "Fruits et légumes",
+    "dairy": "Produits laitiers et œufs",
+    "meat": "Viandes et poissons",
+    "bakery": "Boulangerie",
+    "pantry": "Épicerie",
+    "frozen": "Surgelés",
+    "beverages": "Boissons",
+    "other": "Autres"
   }
 }

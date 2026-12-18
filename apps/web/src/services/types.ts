@@ -370,7 +370,8 @@ export interface ShoppingService {
   list(householdId: string): Promise<ShoppingItem[]>
   /** ServiceError 'list_full' past 300 items. */
   add(householdId: string, items: NewShoppingItem[]): Promise<ShoppingItem[]>
-  update(id: string, patch: Partial<Pick<ShoppingItem, 'name' | 'quantity' | 'checked'>>): Promise<ShoppingItem>
+  /** null when the item is gone (removed on another phone meanwhile). */
+  update(id: string, patch: Partial<Pick<ShoppingItem, 'name' | 'quantity' | 'checked'>>): Promise<ShoppingItem | null>
   remove(ids: string[]): Promise<void>
   /** Live changes, as for the inventory. */
   subscribe(householdId: string, onChange: (c: ShoppingChange) => void, onStatus: (s: FeedStatus) => void): () => void

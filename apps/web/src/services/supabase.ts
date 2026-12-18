@@ -687,9 +687,11 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       return (data as ShoppingRow[]).map(toShoppingItem)
     },
     async update(id, patch) {
-      const { data, error } = await sb.from('shopping_list_items').update(patch).eq('id', id).select(SHOPPING_COLUMNS).single()
+      // A removed item stays removed: ticking it on another phone meanwhile doesn't bring it back.
+      const { data, error } = await sb.from('shopping_list_items').update(patch).eq('id', id).is('deleted_at', null)
+        .select(SHOPPING_COLUMNS).maybeSingle()
       if (error) throw toServiceError(error)
-      return toShoppingItem(data as ShoppingRow)
+      return data ? toShoppingItem(data as ShoppingRow) : null
     },
     async remove(ids) {
       for (let i = 0; i < ids.length; i += 100) {

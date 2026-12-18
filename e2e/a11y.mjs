@@ -271,7 +271,7 @@ async function run(lang) {
   await page.getByRole('alert').waitFor()
   await audit(page, lang, 'recipe from a link: not a link')
   await page.goto(APP + '/list')
-  await page.getByRole('list', { name: t('shopping.listLabel') }).waitFor()
+  await page.getByRole('checkbox').first().waitFor()
   await page.getByRole('checkbox').first().check()
   await page.getByRole('button', { name: t('shopping.clearChecked_one', { count: 1 }) }).waitFor()
   await audit(page, lang, 'shopping list with a checked item')

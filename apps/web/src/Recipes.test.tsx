@@ -346,7 +346,7 @@ describe('Shopping list', () => {
     fireEvent.change(screen.getByLabelText('Add an item'), { target: { value: 'Milk' } })
     fireEvent.change(screen.getByLabelText('Amount (optional)'), { target: { value: '2 L' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
-    const list = await screen.findByRole('list', { name: 'Shopping list items' })
+    const list = await screen.findByRole('list', { name: 'Dairy and eggs' })
     expect(within(list).getByText('Milk')).toBeInTheDocument()
     expect(screen.getByText('1 item to buy')).toBeInTheDocument()
     expect(fake.state.shoppingItems).toMatchObject([{ name: 'Milk', quantity: '2 L' }])
@@ -370,6 +370,33 @@ describe('Shopping list', () => {
     fireEvent.click(within(list).getByRole('button', { name: 'Remove Eggs' }))
     expect(await screen.findByText('Your shopping list is empty.')).toBeInTheDocument()
     expect(fake.state.shoppingItems).toHaveLength(0)
+  })
+
+  it('groups the list by store aisle, what is left to buy first, in French too', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    const at = (n: number) => new Date(Date.UTC(2026, 11, 18, 10, n)).toISOString()
+    const line = (id: string, name: string, n: number, checked = false) => ({ id, name, quantity: null, recipeTitle: null, checked, createdAt: at(n) })
+    fake.state.shoppingItems = [line('a', 'Lait 2 %', 1, true), line('b', 'Frozen peas', 2), line('c', 'Carrots', 3), line('d', 'Cheddar', 4), line('e', 'Mystery sauce', 5)]
+    renderApp(fake.services, '/list')
+    await screen.findByRole('heading', { name: 'Dairy and eggs' })
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Fruits and vegetables', 'Dairy and eggs', 'Frozen', 'Other'])
+    const dairy = screen.getByRole('list', { name: 'Dairy and eggs' })
+    expect(within(dairy).getAllByRole('checkbox').map((c) => c.closest('label')!.textContent)).toEqual(['Cheddar', 'Lait 2 %'])
+    await act(() => i18n.changeLanguage('fr-CA'))
+    expect(screen.getByRole('heading', { name: 'Produits laitiers et œufs' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Surgelés' })).toBeInTheDocument()
+    await act(() => i18n.changeLanguage('en'))
+  })
+
+  it('an item removed on the other phone while it is ticked here goes away, without an error', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.shoppingItems = [{ id: 'm', name: 'Milk', quantity: null, recipeTitle: null, checked: false, createdAt: new Date().toISOString() }]
+    renderApp(fake.services, '/list')
+    const box = await screen.findByRole('checkbox', { name: /Milk/ })
+    fake.state.shoppingItems = [] // removed on the other phone; its live change hasn't arrived yet
+    fireEvent.click(box)
+    expect(await screen.findByText('Your shopping list is empty.')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('is read-only offline, from what was last loaded', async () => {

@@ -86,6 +86,7 @@
    ],
    "fridge": 30,
    "freezer": 180,
+   "aisle": "dairy",
    "src": "FK1"
   },
   {
@@ -95,6 +96,7 @@
    ],
    "fridge": 7,
    "freezer": 90,
+   "aisle": "dairy",
    "src": "FK2"
   },
   {
@@ -113,6 +115,7 @@
    ],
    "fridge": 180,
    "freezer": 180,
+   "aisle": "dairy",
    "src": "FK3"
   },
   {
@@ -122,6 +125,7 @@
     "parmesan rape"
    ],
    "fridge": 360,
+   "aisle": "dairy",
    "src": "FK4"
   },
   {
@@ -134,6 +138,7 @@
    ],
    "fridge": 30,
    "freezer": 90,
+   "aisle": "dairy",
    "src": "FK5"
   },
   {
@@ -145,6 +150,7 @@
     "tranche de fromage"
    ],
    "fridge": 21,
+   "aisle": "dairy",
    "src": "FK6"
   },
   {
@@ -159,6 +165,7 @@
    ],
    "fridge": 7,
    "freezer": 180,
+   "aisle": "dairy",
    "src": "FK7"
   },
   {
@@ -173,6 +180,7 @@
     "creme 15"
    ],
    "fridge": 21,
+   "aisle": "dairy",
    "src": "FK8"
   },
   {
@@ -181,6 +189,7 @@
     "fromage cottage"
    ],
    "fridge": 14,
+   "aisle": "dairy",
    "src": "FK9"
   },
   {
@@ -189,6 +198,7 @@
     "fromage a la creme"
    ],
    "fridge": 14,
+   "aisle": "dairy",
    "src": "FK10"
   },
   {
@@ -200,6 +210,7 @@
    ],
    "fridge": 10,
    "freezer": 90,
+   "aisle": "dairy",
    "src": "FK14"
   },
   {
@@ -208,6 +219,7 @@
    ],
    "fridge": 3,
    "freezer": 120,
+   "aisle": "dairy",
    "src": "FK13"
   },
   {
@@ -216,6 +228,7 @@
     "creme sure"
    ],
    "fridge": 14,
+   "aisle": "dairy",
    "src": "app"
   },
   {
@@ -224,6 +237,7 @@
     "trempette"
    ],
    "fridge": 14,
+   "aisle": "dairy",
    "src": "FK16"
   },
   {
@@ -233,6 +247,7 @@
     "egg carton"
    ],
    "fridge": 21,
+   "aisle": "dairy",
    "src": "FK21"
   },
   {
@@ -243,6 +258,7 @@
     "oeuf dur"
    ],
    "fridge": 7,
+   "aisle": "dairy",
    "src": "FK23"
   },
   {
@@ -250,6 +266,7 @@
     "kefir"
    ],
    "fridge": 7,
+   "aisle": "dairy",
    "src": "FK25"
   },
   {
@@ -258,6 +275,7 @@
    ],
    "fridge": 180,
    "freezer": 360,
+   "aisle": "dairy",
    "src": "FK26"
   },
   {
@@ -272,6 +290,7 @@
    ],
    "fridge": 7,
    "freezer": 90,
+   "aisle": "dairy",
    "src": "app"
   },
   {
@@ -280,6 +299,7 @@
     "lait sans lactose"
    ],
    "fridge": 7,
+   "aisle": "dairy",
    "src": "FK543"
   },
   {
@@ -288,6 +308,7 @@
     "pouding"
    ],
    "fridge": 5,
+   "aisle": "dairy",
    "src": "app"
   },
   {
@@ -296,6 +317,7 @@
     "creme fouettee"
    ],
    "fridge": 21,
+   "aisle": "dairy",
    "src": "FK30"
   },
   {
@@ -306,6 +328,7 @@
    ],
    "fridge": 14,
    "freezer": 420,
+   "aisle": "dairy",
    "src": "FK32"
   },
   {
@@ -318,6 +341,7 @@
    ],
    "fridge": 7,
    "freezer": 30,
+   "aisle": "dairy",
    "src": "FK33"
   },
   {
@@ -325,6 +349,7 @@
     "ricotta"
    ],
    "fridge": 14,
+   "aisle": "dairy",
    "src": "FK490"
   },
   {
@@ -333,6 +358,7 @@
     "fromage ficelle"
    ],
    "fridge": 150,
+   "aisle": "dairy",
    "src": "FK544"
   },
   {
@@ -343,6 +369,7 @@
    ],
    "fridge": 14,
    "freezer": 120,
+   "aisle": "dairy",
    "src": "FK628"
   },
   {
@@ -351,6 +378,7 @@
    ],
    "fridge": 365,
    "pantry": 180,
+   "aisle": "dairy",
    "src": "FK649"
   },
   {
@@ -361,6 +389,7 @@
    ],
    "fridge": 7,
    "pantry": 180,
+   "aisle": "dairy",
    "src": "app"
   },
   {
@@ -371,6 +400,7 @@
    ],
    "fridge": 7,
    "pantry": 180,
+   "aisle": "dairy",
    "src": "app"
   },
   {
@@ -380,6 +410,7 @@
    ],
    "fridge": 7,
    "pantry": 180,
+   "aisle": "dairy",
    "src": "app"
   },
   {
@@ -388,6 +419,7 @@
     "lait en poudre"
    ],
    "pantry": 1095,
+   "aisle": "dairy",
    "src": "FK465"
   },
   {
@@ -399,6 +431,7 @@
    ],
    "fridge": 4,
    "pantry": 360,
+   "aisle": "dairy",
    "src": "FK383"
   },
   {
@@ -417,6 +450,7 @@
    ],
    "fridge": 1,
    "freezer": 60,
+   "aisle": "meat",
    "src": "HC:ground"
   },
   {
@@ -428,6 +462,7 @@
    ],
    "fridge": 1,
    "freezer": 60,
+   "aisle": "meat",
    "src": "HC:ground"
   },
   {
@@ -445,6 +480,7 @@
    ],
    "fridge": 3,
    "freezer": 120,
+   "aisle": "meat",
    "src": "FK40"
   },
   {
@@ -462,6 +498,7 @@
    ],
    "fridge": 3,
    "freezer": 120,
+   "aisle": "meat",
    "src": "FK64"
   },
   {
@@ -472,6 +509,7 @@
    ],
    "fridge": 3,
    "freezer": 120,
+   "aisle": "meat",
    "src": "FK72"
   },
   {
@@ -483,6 +521,7 @@
    ],
    "fridge": 3,
    "freezer": 120,
+   "aisle": "meat",
    "src": "FK51"
   },
   {
@@ -492,6 +531,7 @@
    ],
    "fridge": 3,
    "freezer": 120,
+   "aisle": "meat",
    "src": "FK56"
   },
   {
@@ -502,6 +542,7 @@
    ],
    "fridge": 7,
    "freezer": 30,
+   "aisle": "meat",
    "src": "FK79"
   },
   {
@@ -511,6 +552,7 @@
    ],
    "fridge": 3,
    "freezer": 30,
+   "aisle": "meat",
    "src": "FK85"
   },
   {
@@ -521,6 +563,7 @@
    ],
    "fridge": 14,
    "freezer": 30,
+   "aisle": "meat",
    "src": "FK98"
   },
   {
@@ -531,6 +574,7 @@
    ],
    "fridge": 1,
    "freezer": 30,
+   "aisle": "meat",
    "src": "FK102"
   },
   {
@@ -541,6 +585,7 @@
    ],
    "fridge": 7,
    "freezer": 30,
+   "aisle": "meat",
    "src": "FK103"
   },
   {
@@ -551,6 +596,7 @@
    ],
    "fridge": 14,
    "freezer": 30,
+   "aisle": "meat",
    "src": "FK104"
   },
   {
@@ -566,6 +612,7 @@
    ],
    "fridge": 14,
    "freezer": 30,
+   "aisle": "meat",
    "src": "FK192"
   },
   {
@@ -577,6 +624,7 @@
    ],
    "fridge": 5,
    "freezer": 30,
+   "aisle": "meat",
    "src": "FK81"
   },
   {
@@ -584,6 +632,7 @@
     "pastrami"
    ],
    "fridge": 40,
+   "aisle": "meat",
    "src": "FK665"
   },
   {
@@ -592,6 +641,7 @@
    ],
    "fridge": 60,
    "freezer": 30,
+   "aisle": "meat",
    "src": "FK675"
   },
   {
@@ -602,6 +652,7 @@
    ],
    "fridge": 1,
    "freezer": 30,
+   "aisle": "meat",
    "src": "FK188"
   },
   {
@@ -611,6 +662,7 @@
    ],
    "fridge": 1,
    "freezer": 90,
+   "aisle": "meat",
    "src": "FK77"
   },
   {
@@ -619,6 +671,7 @@
    ],
    "fridge": 1,
    "freezer": 30,
+   "aisle": "meat",
    "src": "FK630"
   },
   {
@@ -627,6 +680,7 @@
    ],
    "fridge": 2,
    "freezer": 60,
+   "aisle": "meat",
    "src": "FK638"
   },
   {
@@ -635,6 +689,7 @@
    ],
    "fridge": 3,
    "freezer": 180,
+   "aisle": "meat",
    "src": "FK621"
   },
   {
@@ -644,6 +699,7 @@
    ],
    "fridge": 2,
    "freezer": 270,
+   "aisle": "meat",
    "src": "FK595"
   },
   {
@@ -654,6 +710,7 @@
    ],
    "fridge": 60,
    "pantry": 360,
+   "aisle": "meat",
    "src": "FK109"
   },
   {
@@ -664,6 +721,7 @@
    ],
    "fridge": 14,
    "freezer": 60,
+   "aisle": "meat",
    "src": "FK518"
   },
   {
@@ -681,6 +739,7 @@
    ],
    "fridge": 2,
    "freezer": 365,
+   "aisle": "meat",
    "src": "HC:poultry_whole"
   },
   {
@@ -700,6 +759,7 @@
    ],
    "fridge": 2,
    "freezer": 180,
+   "aisle": "meat",
    "src": "HC:poultry_pieces"
   },
   {
@@ -711,6 +771,7 @@
     "lanieres de poulet"
    ],
    "freezer": 30,
+   "aisle": "meat",
    "src": "FK134"
   },
   {
@@ -722,6 +783,7 @@
    ],
    "fridge": 3,
    "freezer": 120,
+   "aisle": "meat",
    "src": "HC:leftover_poultry_fish"
   },
   {
@@ -731,6 +793,7 @@
    ],
    "fridge": 14,
    "freezer": 60,
+   "aisle": "meat",
    "src": "FK431"
   },
   {
@@ -752,6 +815,7 @@
    ],
    "fridge": 3,
    "freezer": 180,
+   "aisle": "meat",
    "src": "HC:fish_lean"
   },
   {
@@ -767,6 +831,7 @@
    ],
    "fridge": 3,
    "freezer": 60,
+   "aisle": "meat",
    "src": "HC:fish_fatty"
   },
   {
@@ -792,6 +857,7 @@
    ],
    "fridge": 1,
    "freezer": 60,
+   "aisle": "meat",
    "src": "HC:shellfish"
   },
   {
@@ -803,6 +869,7 @@
    ],
    "fridge": 21,
    "freezer": 270,
+   "aisle": "meat",
    "src": "FK167"
   },
   {
@@ -812,6 +879,7 @@
    ],
    "fridge": 3,
    "freezer": 120,
+   "aisle": "meat",
    "src": "HC:leftover_poultry_fish"
   },
   {
@@ -822,6 +890,7 @@
    ],
    "fridge": 7,
    "freezer": 270,
+   "aisle": "meat",
    "src": "app"
   },
   {
@@ -832,6 +901,7 @@
     "thon en conserve"
    ],
    "pantry": 1095,
+   "aisle": "meat",
    "src": "FK618"
   },
   {
@@ -844,6 +914,7 @@
    ],
    "fridge": 1,
    "pantry": 365,
+   "aisle": "meat",
    "src": "FK619"
   },
   {
@@ -854,6 +925,7 @@
    "fridge": 3,
    "freezer": 60,
    "pantry": 1825,
+   "aisle": "meat",
    "src": "FK673"
   },
   {
@@ -861,6 +933,7 @@
     "caviar"
    ],
    "fridge": 7,
+   "aisle": "meat",
    "src": "FK147"
   },
   {
@@ -869,6 +942,7 @@
    ],
    "fridge": 7,
    "freezer": 150,
+   "aisle": "produce",
    "src": "FK168"
   },
   {
@@ -876,6 +950,7 @@
     "miso"
    ],
    "fridge": 365,
+   "aisle": "produce",
    "src": "FK169"
   },
   {
@@ -884,6 +959,7 @@
    ],
    "fridge": 3,
    "freezer": 180,
+   "aisle": "produce",
    "src": "FK328"
   },
   {
@@ -895,6 +971,7 @@
    ],
    "fridge": 3,
    "freezer": 360,
+   "aisle": "produce",
    "src": "FK327"
   },
   {
@@ -903,6 +980,7 @@
     "houmous"
    ],
    "fridge": 90,
+   "aisle": "produce",
    "src": "FK181"
   },
   {
@@ -927,6 +1005,7 @@
    ],
    "fridge": 3,
    "freezer": 60,
+   "aisle": "other",
    "src": "HC:leftover_meat"
   },
   {
@@ -940,6 +1019,7 @@
    ],
    "fridge": 2,
    "freezer": 120,
+   "aisle": "other",
    "src": "HC:soup"
   },
   {
@@ -949,6 +1029,7 @@
    ],
    "fridge": 3,
    "freezer": 30,
+   "aisle": "other",
    "src": "FK177"
   },
   {
@@ -958,6 +1039,7 @@
    ],
    "fridge": 4,
    "freezer": 180,
+   "aisle": "other",
    "src": "FK178"
   },
   {
@@ -969,6 +1051,7 @@
    ],
    "fridge": 3,
    "freezer": 240,
+   "aisle": "other",
    "src": "app"
   },
   {
@@ -977,6 +1060,7 @@
    ],
    "fridge": 3,
    "freezer": 90,
+   "aisle": "other",
    "src": "FK180"
   },
   {
@@ -986,6 +1070,7 @@
     "salade de pommes de terre"
    ],
    "fridge": 3,
+   "aisle": "other",
    "src": "FK191"
   },
   {
@@ -994,6 +1079,7 @@
     "salade de pates"
    ],
    "fridge": 3,
+   "aisle": "other",
    "src": "FK420"
   },
   {
@@ -1002,6 +1088,7 @@
     "salade aux oeufs"
    ],
    "fridge": 3,
+   "aisle": "other",
    "src": "FK190"
   },
   {
@@ -1010,6 +1097,7 @@
     "salade de poulet"
    ],
    "fridge": 3,
+   "aisle": "other",
    "src": "FK418"
   },
   {
@@ -1018,6 +1106,7 @@
     "salade de chou"
    ],
    "fridge": 3,
+   "aisle": "other",
    "src": "FK603"
   },
   {
@@ -1027,6 +1116,7 @@
     "pico de gallo"
    ],
    "fridge": 4,
+   "aisle": "other",
    "src": "FK572"
   },
   {
@@ -1036,6 +1126,7 @@
    "fridge": 3,
    "freezer": 60,
    "pantry": 0,
+   "aisle": "other",
    "src": "FK211"
   },
   {
@@ -1046,6 +1137,7 @@
     "mets surgele"
    ],
    "freezer": 360,
+   "aisle": "other",
    "src": "FK330"
   },
   {
@@ -1056,6 +1148,7 @@
    ],
    "fridge": 3,
    "freezer": 360,
+   "aisle": "other",
    "src": "FK571"
   },
   {
@@ -1070,6 +1163,7 @@
    ],
    "fridge": 4,
    "pantry": 540,
+   "aisle": "other",
    "src": "FK359"
   },
   {
@@ -1081,6 +1175,7 @@
    ],
    "fridge": 1,
    "pantry": 730,
+   "aisle": "other",
    "src": "FK344"
   },
   {
@@ -1107,6 +1202,7 @@
    "fridge": 14,
    "freezer": 90,
    "pantry": 14,
+   "aisle": "bakery",
    "src": "FK195"
   },
   {
@@ -1118,6 +1214,7 @@
    "fridge": 3,
    "freezer": 90,
    "pantry": 2,
+   "aisle": "bakery",
    "src": "app"
   },
   {
@@ -1126,6 +1223,7 @@
    ],
    "freezer": 90,
    "pantry": 1,
+   "aisle": "bakery",
    "src": "FK449"
   },
   {
@@ -1136,6 +1234,7 @@
    "fridge": 90,
    "freezer": 180,
    "pantry": 90,
+   "aisle": "bakery",
    "src": "FK196"
   },
   {
@@ -1145,6 +1244,7 @@
    ],
    "fridge": 60,
    "pantry": 25,
+   "aisle": "bakery",
    "src": "FK553"
   },
   {
@@ -1156,6 +1256,7 @@
    "fridge": 7,
    "freezer": 180,
    "pantry": 3,
+   "aisle": "bakery",
    "src": "FK197"
   },
   {
@@ -1165,6 +1266,7 @@
    ],
    "fridge": 5,
    "freezer": 90,
+   "aisle": "bakery",
    "src": "FK198"
   },
   {
@@ -1174,6 +1276,7 @@
    ],
    "freezer": 240,
    "pantry": 60,
+   "aisle": "bakery",
    "src": "FK199"
   },
   {
@@ -1184,6 +1287,7 @@
    ],
    "fridge": 2,
    "pantry": 1,
+   "aisle": "bakery",
    "src": "FK202"
   },
   {
@@ -1198,6 +1302,7 @@
    ],
    "fridge": 420,
    "pantry": 5,
+   "aisle": "bakery",
    "src": "FK204"
   },
   {
@@ -1211,6 +1316,7 @@
    "fridge": 7,
    "freezer": 240,
    "pantry": 1,
+   "aisle": "bakery",
    "src": "FK207"
   },
   {
@@ -1221,6 +1327,7 @@
     "pate a tarte"
    ],
    "freezer": 60,
+   "aisle": "bakery",
    "src": "FK554"
   },
   {
@@ -1229,6 +1336,7 @@
     "pate feuilletee"
    ],
    "freezer": 360,
+   "aisle": "bakery",
    "src": "FK551"
   },
   {
@@ -1237,6 +1345,7 @@
     "pate a biscuits"
    ],
    "freezer": 60,
+   "aisle": "bakery",
    "src": "FK247"
   },
   {
@@ -1247,6 +1356,7 @@
     "crepe"
    ],
    "freezer": 90,
+   "aisle": "bakery",
    "src": "FK321"
   },
   {
@@ -1257,6 +1367,7 @@
    "fridge": 28,
    "freezer": 240,
    "pantry": 21,
+   "aisle": "produce",
    "src": "FK248"
   },
   {
@@ -1265,6 +1376,7 @@
     "abricot"
    ],
    "fridge": 2,
+   "aisle": "produce",
    "src": "FK249"
   },
   {
@@ -1273,6 +1385,7 @@
     "avocat"
    ],
    "fridge": 3,
+   "aisle": "produce",
    "src": "FK250"
   },
   {
@@ -1282,6 +1395,7 @@
    ],
    "fridge": 3,
    "freezer": 60,
+   "aisle": "produce",
    "src": "FK251"
   },
   {
@@ -1292,6 +1406,7 @@
    ],
    "fridge": 7,
    "freezer": 240,
+   "aisle": "produce",
    "src": "FK254"
   },
   {
@@ -1303,6 +1418,7 @@
    ],
    "fridge": 3,
    "freezer": 360,
+   "aisle": "produce",
    "src": "FK253"
   },
   {
@@ -1312,6 +1428,7 @@
    ],
    "fridge": 2,
    "freezer": 240,
+   "aisle": "produce",
    "src": "FK483"
   },
   {
@@ -1331,6 +1448,7 @@
    ],
    "fridge": 10,
    "pantry": 10,
+   "aisle": "produce",
    "src": "FK256"
   },
   {
@@ -1340,6 +1458,7 @@
    ],
    "fridge": 14,
    "pantry": 7,
+   "aisle": "produce",
    "src": "FK258"
   },
   {
@@ -1350,6 +1469,7 @@
    ],
    "fridge": 60,
    "freezer": 360,
+   "aisle": "produce",
    "src": "FK259"
   },
   {
@@ -1360,6 +1480,7 @@
    "fridge": 360,
    "freezer": 365,
    "pantry": 60,
+   "aisle": "produce",
    "src": "FK260"
   },
   {
@@ -1370,6 +1491,7 @@
    "fridge": 7,
    "freezer": 30,
    "pantry": 1,
+   "aisle": "produce",
    "src": "FK261"
   },
   {
@@ -1377,6 +1499,7 @@
     "kiwi"
    ],
    "fridge": 3,
+   "aisle": "produce",
    "src": "FK263"
   },
   {
@@ -1389,6 +1512,7 @@
    "fridge": 5,
    "freezer": 360,
    "pantry": 2,
+   "aisle": "produce",
    "src": "FK496"
   },
   {
@@ -1400,6 +1524,7 @@
    "fridge": 3,
    "freezer": 360,
    "pantry": 1,
+   "aisle": "produce",
    "src": "FK495"
   },
   {
@@ -1412,6 +1537,7 @@
    "fridge": 7,
    "freezer": 180,
    "pantry": 3,
+   "aisle": "produce",
    "src": "FK265"
   },
   {
@@ -1426,6 +1552,7 @@
    ],
    "fridge": 3,
    "freezer": 60,
+   "aisle": "produce",
    "src": "FK266"
   },
   {
@@ -1435,6 +1562,7 @@
    ],
    "fridge": 5,
    "freezer": 300,
+   "aisle": "produce",
    "src": "FK267"
   },
   {
@@ -1444,6 +1572,7 @@
    ],
    "fridge": 3,
    "freezer": 300,
+   "aisle": "produce",
    "src": "FK268"
   },
   {
@@ -1454,6 +1583,7 @@
    "fridge": 30,
    "freezer": 300,
    "pantry": 2,
+   "aisle": "produce",
    "src": "FK269"
   },
   {
@@ -1463,6 +1593,7 @@
    ],
    "fridge": 2,
    "freezer": 240,
+   "aisle": "produce",
    "src": "FK481"
   },
   {
@@ -1472,6 +1603,7 @@
    ],
    "fridge": 2,
    "freezer": 240,
+   "aisle": "produce",
    "src": "FK482"
   },
   {
@@ -1483,6 +1615,7 @@
    ],
    "fridge": 3,
    "freezer": 360,
+   "aisle": "produce",
    "src": "FK253"
   },
   {
@@ -1493,6 +1626,7 @@
     "petits fruits surgeles"
    ],
    "freezer": 300,
+   "aisle": "produce",
    "src": "FK315"
   },
   {
@@ -1505,6 +1639,7 @@
    ],
    "fridge": 180,
    "pantry": 180,
+   "aisle": "produce",
    "src": "FK379"
   },
   {
@@ -1515,6 +1650,7 @@
    ],
    "fridge": 7,
    "pantry": 360,
+   "aisle": "produce",
    "src": "FK370"
   },
   {
@@ -1526,6 +1662,7 @@
    ],
    "fridge": 5,
    "pantry": 360,
+   "aisle": "produce",
    "src": "FK373"
   },
   {
@@ -1535,6 +1672,7 @@
    ],
    "fridge": 3,
    "freezer": 150,
+   "aisle": "produce",
    "src": "FK271"
   },
   {
@@ -1549,6 +1687,7 @@
    ],
    "fridge": 3,
    "freezer": 240,
+   "aisle": "produce",
    "src": "FK273"
   },
   {
@@ -1559,6 +1698,7 @@
    "fridge": 7,
    "freezer": 180,
    "pantry": 1,
+   "aisle": "produce",
    "src": "FK274"
   },
   {
@@ -1568,6 +1708,7 @@
    ],
    "fridge": 2,
    "freezer": 300,
+   "aisle": "produce",
    "src": "FK275"
   },
   {
@@ -1578,6 +1719,7 @@
    ],
    "fridge": 3,
    "freezer": 300,
+   "aisle": "produce",
    "src": "FK276"
   },
   {
@@ -1587,6 +1729,7 @@
    ],
    "fridge": 3,
    "freezer": 300,
+   "aisle": "produce",
    "src": "FK277"
   },
   {
@@ -1598,6 +1741,7 @@
    ],
    "fridge": 7,
    "freezer": 300,
+   "aisle": "produce",
    "src": "FK278"
   },
   {
@@ -1609,6 +1753,7 @@
    ],
    "fridge": 14,
    "freezer": 300,
+   "aisle": "produce",
    "src": "FK279"
   },
   {
@@ -1620,6 +1765,7 @@
    "fridge": 28,
    "freezer": 90,
    "pantry": 4,
+   "aisle": "produce",
    "src": "FK491"
   },
   {
@@ -1629,6 +1775,7 @@
    ],
    "fridge": 3,
    "freezer": 300,
+   "aisle": "produce",
    "src": "FK280"
   },
   {
@@ -1638,6 +1785,7 @@
    ],
    "fridge": 7,
    "freezer": 300,
+   "aisle": "produce",
    "src": "FK281"
   },
   {
@@ -1647,6 +1795,7 @@
     "celeri-rave"
    ],
    "fridge": 7,
+   "aisle": "produce",
    "src": "FK661"
   },
   {
@@ -1659,6 +1808,7 @@
    ],
    "fridge": 1,
    "freezer": 240,
+   "aisle": "produce",
    "src": "FK282"
   },
   {
@@ -1667,6 +1817,7 @@
     "concombre"
    ],
    "fridge": 4,
+   "aisle": "produce",
    "src": "FK283"
   },
   {
@@ -1677,6 +1828,7 @@
    "fridge": 4,
    "freezer": 180,
    "pantry": 1,
+   "aisle": "produce",
    "src": "FK284"
   },
   {
@@ -1687,6 +1839,7 @@
    "fridge": 3,
    "freezer": 30,
    "pantry": 30,
+   "aisle": "produce",
    "src": "FK285"
   },
   {
@@ -1697,6 +1850,7 @@
    "fridge": 14,
    "freezer": 180,
    "pantry": 2,
+   "aisle": "produce",
    "src": "FK286"
   },
   {
@@ -1707,6 +1861,7 @@
    ],
    "fridge": 1,
    "freezer": 300,
+   "aisle": "produce",
    "src": "FK287"
   },
   {
@@ -1717,6 +1872,7 @@
    ],
    "fridge": 3,
    "freezer": 240,
+   "aisle": "produce",
    "src": "FK423"
   },
   {
@@ -1726,6 +1882,7 @@
    ],
    "fridge": 7,
    "freezer": 300,
+   "aisle": "produce",
    "src": "FK289"
   },
   {
@@ -1736,6 +1893,7 @@
     "laitue"
    ],
    "fridge": 7,
+   "aisle": "produce",
    "src": "FK290"
   },
   {
@@ -1745,6 +1903,7 @@
     "epinard"
    ],
    "fridge": 3,
+   "aisle": "produce",
    "src": "FK291"
   },
   {
@@ -1758,6 +1917,7 @@
     "melange printanier"
    ],
    "fridge": 3,
+   "aisle": "produce",
    "src": "FK415"
   },
   {
@@ -1766,6 +1926,7 @@
     "roquette"
    ],
    "fridge": 3,
+   "aisle": "produce",
    "src": "FK678"
   },
   {
@@ -1775,6 +1936,7 @@
    ],
    "fridge": 3,
    "freezer": 300,
+   "aisle": "produce",
    "src": "FK292"
   },
   {
@@ -1790,6 +1952,7 @@
    "fridge": 60,
    "freezer": 300,
    "pantry": 30,
+   "aisle": "produce",
    "src": "FK294"
   },
   {
@@ -1802,6 +1965,7 @@
    "fridge": 7,
    "freezer": 300,
    "pantry": 30,
+   "aisle": "produce",
    "src": "FK295"
   },
   {
@@ -1816,6 +1980,7 @@
    ],
    "fridge": 4,
    "freezer": 180,
+   "aisle": "produce",
    "src": "FK296"
   },
   {
@@ -1828,6 +1993,7 @@
    ],
    "fridge": 7,
    "freezer": 270,
+   "aisle": "produce",
    "src": "FK548"
   },
   {
@@ -1839,6 +2005,7 @@
    "fridge": 7,
    "freezer": 300,
    "pantry": 30,
+   "aisle": "produce",
    "src": "FK297"
   },
   {
@@ -1848,6 +2015,7 @@
     "patate douce"
    ],
    "pantry": 14,
+   "aisle": "produce",
    "src": "FK422"
   },
   {
@@ -1857,6 +2025,7 @@
    ],
    "fridge": 90,
    "pantry": 60,
+   "aisle": "produce",
    "src": "FK298"
   },
   {
@@ -1865,6 +2034,7 @@
     "radis"
    ],
    "fridge": 10,
+   "aisle": "produce",
    "src": "FK299"
   },
   {
@@ -1877,6 +2047,7 @@
    "fridge": 4,
    "freezer": 300,
    "pantry": 1,
+   "aisle": "produce",
    "src": "FK302"
   },
   {
@@ -1891,6 +2062,7 @@
    "fridge": 30,
    "freezer": 300,
    "pantry": 14,
+   "aisle": "produce",
    "src": "FK303"
   },
   {
@@ -1901,6 +2073,7 @@
    "fridge": 5,
    "freezer": 60,
    "pantry": 5,
+   "aisle": "produce",
    "src": "app"
   },
   {
@@ -1910,6 +2083,7 @@
    ],
    "fridge": 5,
    "pantry": 10,
+   "aisle": "produce",
    "src": "FK600"
   },
   {
@@ -1920,6 +2094,7 @@
    ],
    "fridge": 14,
    "freezer": 240,
+   "aisle": "produce",
    "src": "FK307"
   },
   {
@@ -1930,6 +2105,7 @@
    ],
    "fridge": 7,
    "freezer": 30,
+   "aisle": "produce",
    "src": "FK288"
   },
   {
@@ -1939,6 +2115,7 @@
    ],
    "fridge": 2,
    "freezer": 90,
+   "aisle": "produce",
    "src": "FK611"
   },
   {
@@ -1949,6 +2126,7 @@
    ],
    "fridge": 14,
    "pantry": 7,
+   "aisle": "produce",
    "src": "FK506"
   },
   {
@@ -1958,6 +2136,7 @@
    ],
    "fridge": 10,
    "pantry": 5,
+   "aisle": "produce",
    "src": "FK509"
   },
   {
@@ -1967,6 +2146,7 @@
    ],
    "fridge": 14,
    "pantry": 7,
+   "aisle": "produce",
    "src": "FK507"
   },
   {
@@ -1975,6 +2155,7 @@
     "fève germee"
    ],
    "fridge": 5,
+   "aisle": "produce",
    "src": "FK549"
   },
   {
@@ -1986,6 +2167,7 @@
    ],
    "fridge": 3,
    "freezer": 300,
+   "aisle": "produce",
    "src": "FK331"
   },
   {
@@ -1997,6 +2179,7 @@
     "frites surgelees"
    ],
    "freezer": 360,
+   "aisle": "produce",
    "src": "FK313"
   },
   {
@@ -2004,6 +2187,7 @@
     "kimchi"
    ],
    "fridge": 180,
+   "aisle": "produce",
    "src": "FK493"
   },
   {
@@ -2015,6 +2199,7 @@
    ],
    "fridge": 365,
    "pantry": 180,
+   "aisle": "pantry",
    "src": "FK222"
   },
   {
@@ -2024,6 +2209,7 @@
    ],
    "fridge": 180,
    "pantry": 90,
+   "aisle": "pantry",
    "src": "FK223"
   },
   {
@@ -2032,6 +2218,7 @@
     "poudre a pate"
    ],
    "pantry": 180,
+   "aisle": "pantry",
    "src": "FK212"
   },
   {
@@ -2040,6 +2227,7 @@
     "bicarbonate de soude"
    ],
    "pantry": 730,
+   "aisle": "pantry",
    "src": "FK213"
   },
   {
@@ -2049,6 +2237,7 @@
     "melange a gateau"
    ],
    "pantry": 360,
+   "aisle": "pantry",
    "src": "FK215"
   },
   {
@@ -2057,6 +2246,7 @@
     "melange a crepes"
    ],
    "pantry": 270,
+   "aisle": "pantry",
    "src": "FK214"
   },
   {
@@ -2068,6 +2258,7 @@
     "brisures de chocolat"
    ],
    "pantry": 365,
+   "aisle": "pantry",
    "src": "FK216"
   },
   {
@@ -2078,6 +2269,7 @@
     "chocolat chaud"
    ],
    "pantry": "never",
+   "aisle": "pantry",
    "src": "FK217"
   },
   {
@@ -2086,6 +2278,7 @@
     "fecule de mais"
    ],
    "pantry": 540,
+   "aisle": "pantry",
    "src": "FK220"
   },
   {
@@ -2101,6 +2294,7 @@
    ],
    "fridge": 120,
    "pantry": 180,
+   "aisle": "pantry",
    "src": "FK227"
   },
   {
@@ -2109,6 +2303,7 @@
     "enduit a cuisson"
    ],
    "pantry": 730,
+   "aisle": "pantry",
    "src": "FK229"
   },
   {
@@ -2118,6 +2313,7 @@
     "crisco"
    ],
    "pantry": 365,
+   "aisle": "pantry",
    "src": "FK230"
   },
   {
@@ -2137,6 +2333,7 @@
     "thyme"
    ],
    "pantry": 730,
+   "aisle": "pantry",
    "src": "FK238"
   },
   {
@@ -2145,6 +2342,7 @@
     "herbes sechees"
    ],
    "pantry": 365,
+   "aisle": "pantry",
    "src": "FK236"
   },
   {
@@ -2157,6 +2355,7 @@
     "sucre a glacer"
    ],
    "pantry": "never",
+   "aisle": "pantry",
    "src": "FK240"
   },
   {
@@ -2165,6 +2364,7 @@
     "sel"
    ],
    "pantry": "never",
+   "aisle": "pantry",
    "src": "FK468"
   },
   {
@@ -2173,6 +2373,7 @@
     "poivre"
    ],
    "pantry": 730,
+   "aisle": "pantry",
    "src": "FK469"
   },
   {
@@ -2183,6 +2384,7 @@
     "extrait de vanille"
    ],
    "pantry": 730,
+   "aisle": "pantry",
    "src": "FK530"
   },
   {
@@ -2193,6 +2395,7 @@
    "fridge": 120,
    "freezer": 180,
    "pantry": 730,
+   "aisle": "pantry",
    "src": "FK561"
   },
   {
@@ -2210,6 +2413,7 @@
     "nouilles de riz"
    ],
    "pantry": 730,
+   "aisle": "pantry",
    "src": "FK335"
   },
   {
@@ -2218,6 +2422,7 @@
     "nouilles aux oeufs"
    ],
    "pantry": 730,
+   "aisle": "pantry",
    "src": "FK336"
   },
   {
@@ -2229,6 +2434,7 @@
    ],
    "fridge": 1,
    "freezer": 60,
+   "aisle": "pantry",
    "src": "FK332"
   },
   {
@@ -2245,6 +2451,7 @@
    ],
    "fridge": 180,
    "pantry": 730,
+   "aisle": "pantry",
    "src": "FK338"
   },
   {
@@ -2254,6 +2461,7 @@
    ],
    "fridge": 180,
    "pantry": 365,
+   "aisle": "pantry",
    "src": "FK339"
   },
   {
@@ -2261,6 +2469,7 @@
     "quinoa"
    ],
    "pantry": 730,
+   "aisle": "pantry",
    "src": "FK425"
   },
   {
@@ -2270,6 +2479,7 @@
     "boulgour"
    ],
    "pantry": 180,
+   "aisle": "pantry",
    "src": "FK637"
   },
   {
@@ -2281,6 +2491,7 @@
     "flocons d avoine"
    ],
    "pantry": 360,
+   "aisle": "pantry",
    "src": "FK375"
   },
   {
@@ -2289,6 +2500,7 @@
     "cereale"
    ],
    "pantry": 180,
+   "aisle": "pantry",
    "src": "FK374"
   },
   {
@@ -2296,6 +2508,7 @@
     "granola"
    ],
    "pantry": 180,
+   "aisle": "pantry",
    "src": "FK555"
   },
   {
@@ -2306,6 +2519,7 @@
     "barre granola"
    ],
    "pantry": 180,
+   "aisle": "pantry",
    "src": "FK658"
   },
   {
@@ -2315,6 +2529,7 @@
     "red lentil"
    ],
    "pantry": 365,
+   "aisle": "pantry",
    "src": "FK334"
   },
   {
@@ -2325,6 +2540,7 @@
     "haricots secs"
    ],
    "pantry": 365,
+   "aisle": "pantry",
    "src": "FK333"
   },
   {
@@ -2333,6 +2549,7 @@
     "pois casses"
    ],
    "pantry": 365,
+   "aisle": "pantry",
    "src": "FK337"
   },
   {
@@ -2357,6 +2574,7 @@
    ],
    "fridge": 3,
    "pantry": 730,
+   "aisle": "pantry",
    "src": "FK372"
   },
   {
@@ -2367,6 +2585,7 @@
    "fridge": 5,
    "freezer": 60,
    "pantry": 810,
+   "aisle": "pantry",
    "src": "FK501"
   },
   {
@@ -2376,6 +2595,7 @@
     "chapelure"
    ],
    "pantry": 180,
+   "aisle": "pantry",
    "src": "FK643"
   },
   {
@@ -2387,6 +2607,7 @@
    "fridge": 90,
    "freezer": 90,
    "pantry": 240,
+   "aisle": "pantry",
    "src": "FK377"
   },
   {
@@ -2396,6 +2617,7 @@
     "croustilles"
    ],
    "pantry": 60,
+   "aisle": "pantry",
    "src": "FK392"
   },
   {
@@ -2404,6 +2626,7 @@
     "bretzels"
    ],
    "pantry": 120,
+   "aisle": "pantry",
    "src": "FK394"
   },
   {
@@ -2412,6 +2635,7 @@
     "mais souffle"
    ],
    "pantry": 180,
+   "aisle": "pantry",
    "src": "FK391"
   },
   {
@@ -2426,6 +2650,7 @@
    "fridge": 120,
    "freezer": 180,
    "pantry": 365,
+   "aisle": "pantry",
    "src": "FK386"
   },
   {
@@ -2436,6 +2661,7 @@
    "fridge": 240,
    "freezer": 300,
    "pantry": 120,
+   "aisle": "pantry",
    "src": "FK438"
   },
   {
@@ -2447,6 +2673,7 @@
    "fridge": 360,
    "freezer": 720,
    "pantry": 28,
+   "aisle": "pantry",
    "src": "FK442"
   },
   {
@@ -2457,6 +2684,7 @@
    "fridge": 270,
    "freezer": 720,
    "pantry": 14,
+   "aisle": "pantry",
    "src": "FK446"
   },
   {
@@ -2467,6 +2695,7 @@
    "fridge": 180,
    "freezer": 360,
    "pantry": 14,
+   "aisle": "pantry",
    "src": "FK439"
   },
   {
@@ -2477,6 +2706,7 @@
    "fridge": 270,
    "freezer": 720,
    "pantry": 14,
+   "aisle": "pantry",
    "src": "FK444"
   },
   {
@@ -2487,6 +2717,7 @@
    "fridge": 360,
    "freezer": 720,
    "pantry": 21,
+   "aisle": "pantry",
    "src": "FK445"
   },
   {
@@ -2495,6 +2726,7 @@
     "beurre d arachide"
    ],
    "pantry": 180,
+   "aisle": "pantry",
    "src": "FK387"
   },
   {
@@ -2503,6 +2735,7 @@
     "beurre d amande"
    ],
    "pantry": 365,
+   "aisle": "pantry",
    "src": "FK466"
   },
   {
@@ -2513,6 +2746,7 @@
     "tartinade aux noisettes"
    ],
    "pantry": 365,
+   "aisle": "pantry",
    "src": "app"
   },
   {
@@ -2521,6 +2755,7 @@
     "guimauve"
    ],
    "pantry": 365,
+   "aisle": "pantry",
    "src": "FK381"
   },
   {
@@ -2532,6 +2767,7 @@
     "cube de bouillon"
    ],
    "pantry": 365,
+   "aisle": "pantry",
    "src": "FK396"
   },
   {
@@ -2548,6 +2784,7 @@
    ],
    "fridge": 7,
    "freezer": 60,
+   "aisle": "pantry",
    "src": "FK486"
   },
   {
@@ -2558,6 +2795,7 @@
    "fridge": 4,
    "freezer": 90,
    "pantry": 730,
+   "aisle": "pantry",
    "src": "FK602"
   },
   {
@@ -2566,6 +2804,7 @@
     "puree instantanee"
    ],
    "pantry": 300,
+   "aisle": "pantry",
    "src": "FK393"
   },
   {
@@ -2574,6 +2813,7 @@
     "farce"
    ],
    "pantry": 270,
+   "aisle": "pantry",
    "src": "FK464"
   },
   {
@@ -2589,6 +2829,7 @@
     "graines de tournesol"
    ],
    "pantry": 540,
+   "aisle": "pantry",
    "src": "FK573"
   },
   {
@@ -2597,6 +2838,7 @@
     "graines de sesame"
    ],
    "pantry": 1825,
+   "aisle": "pantry",
    "src": "FK613"
   },
   {
@@ -2608,6 +2850,7 @@
    ],
    "fridge": 120,
    "pantry": 365,
+   "aisle": "pantry",
    "src": "FK340"
   },
   {
@@ -2616,6 +2859,7 @@
     "miel"
    ],
    "pantry": 730,
+   "aisle": "pantry",
    "src": "FK345"
   },
   {
@@ -2624,6 +2868,7 @@
     "raifort"
    ],
    "fridge": 360,
+   "aisle": "pantry",
    "src": "FK346"
   },
   {
@@ -2639,6 +2884,7 @@
    ],
    "fridge": 180,
    "pantry": 180,
+   "aisle": "pantry",
    "src": "FK347"
   },
   {
@@ -2650,6 +2896,7 @@
    ],
    "fridge": 180,
    "pantry": 365,
+   "aisle": "pantry",
    "src": "FK348"
   },
   {
@@ -2658,6 +2905,7 @@
    ],
    "fridge": 180,
    "pantry": 365,
+   "aisle": "pantry",
    "src": "FK349"
   },
   {
@@ -2667,6 +2915,7 @@
    ],
    "fridge": 60,
    "pantry": 90,
+   "aisle": "pantry",
    "src": "FK350"
   },
   {
@@ -2680,6 +2929,7 @@
    ],
    "fridge": 365,
    "pantry": 365,
+   "aisle": "pantry",
    "src": "FK351"
   },
   {
@@ -2688,6 +2938,7 @@
    ],
    "fridge": 14,
    "pantry": 360,
+   "aisle": "pantry",
    "src": "FK352"
   },
   {
@@ -2698,6 +2949,7 @@
    ],
    "fridge": 30,
    "pantry": 365,
+   "aisle": "pantry",
    "src": "FK353"
   },
   {
@@ -2706,6 +2958,7 @@
    ],
    "fridge": 270,
    "pantry": 900,
+   "aisle": "pantry",
    "src": "FK500"
   },
   {
@@ -2714,6 +2967,7 @@
    ],
    "fridge": 180,
    "freezer": 30,
+   "aisle": "pantry",
    "src": "FK354"
   },
   {
@@ -2727,6 +2981,7 @@
    ],
    "fridge": 28,
    "pantry": 180,
+   "aisle": "pantry",
    "src": "FK625"
   },
   {
@@ -2736,6 +2991,7 @@
    ],
    "fridge": 21,
    "pantry": 180,
+   "aisle": "pantry",
    "src": "FK623"
   },
   {
@@ -2746,6 +3002,7 @@
    ],
    "fridge": 30,
    "pantry": 365,
+   "aisle": "pantry",
    "src": "FK357"
   },
   {
@@ -2758,6 +3015,7 @@
    ],
    "fridge": 30,
    "pantry": 1095,
+   "aisle": "pantry",
    "src": "FK360"
   },
   {
@@ -2768,6 +3026,7 @@
     "vinaigre blanc"
    ],
    "pantry": 730,
+   "aisle": "pantry",
    "src": "FK361"
   },
   {
@@ -2776,6 +3035,7 @@
     "vinaigre de cidre"
    ],
    "pantry": "never",
+   "aisle": "pantry",
    "src": "FK557"
   },
   {
@@ -2785,6 +3045,7 @@
    ],
    "fridge": 540,
    "pantry": 1095,
+   "aisle": "pantry",
    "src": "FK669"
   },
   {
@@ -2793,6 +3054,7 @@
     "sauce worcestershire"
    ],
    "pantry": 365,
+   "aisle": "pantry",
    "src": "FK362"
   },
   {
@@ -2803,6 +3065,7 @@
     "tabasco"
    ],
    "pantry": 180,
+   "aisle": "pantry",
    "src": "FK559"
   },
   {
@@ -2814,6 +3077,7 @@
    ],
    "fridge": 90,
    "pantry": 540,
+   "aisle": "pantry",
    "src": "FK434"
   },
   {
@@ -2823,6 +3087,7 @@
    ],
    "fridge": 5,
    "pantry": 730,
+   "aisle": "pantry",
    "src": "FK560"
   },
   {
@@ -2832,6 +3097,7 @@
    ],
    "fridge": 21,
    "pantry": 365,
+   "aisle": "pantry",
    "src": "FK416"
   },
   {
@@ -2841,6 +3107,7 @@
    ],
    "fridge": 540,
    "pantry": 730,
+   "aisle": "pantry",
    "src": "FK534"
   },
   {
@@ -2852,6 +3119,7 @@
    ],
    "fridge": 180,
    "pantry": 365,
+   "aisle": "pantry",
    "src": "FK398"
   },
   {
@@ -2860,6 +3128,7 @@
     "melasse"
    ],
    "pantry": 365,
+   "aisle": "pantry",
    "src": "FK384"
   },
   {
@@ -2868,6 +3137,7 @@
     "sirop de mais"
    ],
    "pantry": 1095,
+   "aisle": "pantry",
    "src": "FK650"
   },
   {
@@ -2877,6 +3147,7 @@
    ],
    "fridge": 180,
    "pantry": 730,
+   "aisle": "pantry",
    "src": "FK376"
   },
   {
@@ -2886,6 +3157,7 @@
    ],
    "fridge": 60,
    "pantry": 360,
+   "aisle": "pantry",
    "src": "FK448"
   },
   {
@@ -2895,6 +3167,7 @@
    ],
    "fridge": 60,
    "pantry": 360,
+   "aisle": "pantry",
    "src": "FK447"
   },
   {
@@ -2904,6 +3177,7 @@
    ],
    "fridge": 180,
    "pantry": 365,
+   "aisle": "pantry",
    "src": "app"
   },
   {
@@ -2914,6 +3188,7 @@
    ],
    "fridge": 180,
    "pantry": 365,
+   "aisle": "pantry",
    "src": "app"
   },
   {
@@ -2922,6 +3197,7 @@
     "miettes de bacon"
    ],
    "pantry": 365,
+   "aisle": "pantry",
    "src": "FK371"
   },
   {
@@ -2934,6 +3210,7 @@
    "fridge": 30,
    "freezer": 180,
    "pantry": 730,
+   "aisle": "beverages",
    "src": "FK541"
   },
   {
@@ -2943,6 +3220,7 @@
    ],
    "fridge": 90,
    "pantry": 90,
+   "aisle": "beverages",
    "src": "FK400"
   },
   {
@@ -2951,6 +3229,7 @@
     "cafe instantane"
    ],
    "pantry": 365,
+   "aisle": "beverages",
    "src": "FK402"
   },
   {
@@ -2963,6 +3242,7 @@
     "herbal tea"
    ],
    "pantry": 540,
+   "aisle": "beverages",
    "src": "FK410"
   },
   {
@@ -2977,6 +3257,7 @@
    ],
    "fridge": 8,
    "pantry": 21,
+   "aisle": "beverages",
    "src": "FK404"
   },
   {
@@ -2985,6 +3266,7 @@
     "boite a jus"
    ],
    "fridge": 8,
+   "aisle": "beverages",
    "src": "FK405"
   },
   {
@@ -2994,6 +3276,7 @@
    ],
    "fridge": 7,
    "freezer": 240,
+   "aisle": "beverages",
    "src": "FK455"
   },
   {
@@ -3004,6 +3287,7 @@
     "jus congele"
    ],
    "freezer": 730,
+   "aisle": "beverages",
    "src": "FK319"
   },
   {
@@ -3016,6 +3300,7 @@
    ],
    "fridge": 7,
    "pantry": 540,
+   "aisle": "beverages",
    "src": "app"
   },
   {
@@ -3035,6 +3320,7 @@
    ],
    "fridge": 270,
    "pantry": 270,
+   "aisle": "beverages",
    "src": "app"
   },
   {
@@ -3045,6 +3331,7 @@
     "eau en bouteille"
    ],
    "pantry": "never",
+   "aisle": "beverages",
    "src": "FK413"
   },
   {
@@ -3054,6 +3341,7 @@
    ],
    "fridge": 1,
    "pantry": 360,
+   "aisle": "beverages",
    "src": "FK660"
   },
   {
@@ -3064,6 +3352,7 @@
    ],
    "fridge": 270,
    "pantry": 270,
+   "aisle": "beverages",
    "src": "app"
   },
   {
@@ -3075,6 +3364,7 @@
    ],
    "fridge": 180,
    "pantry": 180,
+   "aisle": "beverages",
    "src": "app"
   },
   {
@@ -3086,6 +3376,7 @@
    ],
    "fridge": 1,
    "pantry": 1095,
+   "aisle": "beverages",
    "src": "FK462"
   },
   {
@@ -3097,6 +3388,7 @@
    ],
    "fridge": 1,
    "pantry": 365,
+   "aisle": "beverages",
    "src": "FK463"
   },
   {
@@ -3107,6 +3399,7 @@
     "spiritueux"
    ],
    "pantry": "never",
+   "aisle": "beverages",
    "src": "FK539"
   },
   {
@@ -3115,6 +3408,7 @@
     "creme glacee"
    ],
    "freezer": 180,
+   "aisle": "frozen",
    "src": "FK317"
   },
   {
@@ -3124,6 +3418,7 @@
     "sucette glacee"
    ],
    "freezer": 270,
+   "aisle": "frozen",
    "src": "FK318"
   },
   {
@@ -3132,6 +3427,7 @@
     "sherbet"
    ],
    "freezer": 270,
+   "aisle": "frozen",
    "src": "FK324"
   },
   {
@@ -3143,6 +3439,7 @@
     "nourriture pour bebe"
    ],
    "fridge": 2,
+   "aisle": "pantry",
    "src": "FK363"
   },
   {
@@ -3151,6 +3448,7 @@
     "cereales pour bebe"
    ],
    "pantry": 365,
+   "aisle": "pantry",
    "src": "app"
   },
   {
@@ -3161,6 +3459,7 @@
     "preparation pour nourrissons"
    ],
    "fridge": 2,
+   "aisle": "pantry",
    "src": "FK369"
   }
  ]

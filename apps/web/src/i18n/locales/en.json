@@ -521,6 +521,26 @@
     "hidden": "“{{title}}” won’t be suggested again.",
     "undo": "Undo"
   },
+  "cooked": {
+    "button": "I made it",
+    "title": "What’s left after cooking?",
+    "intro": "The amounts are estimates from the recipe: fix them if needed. 0 takes the item out of the inventory.",
+    "nothing": "None of this recipe’s ingredients are in the inventory any more.",
+    "had": "Had {{qty}} · the recipe uses {{uses}}",
+    "left": "Left",
+    "leftIn": "Left ({{unit}})",
+    "unknown": "Can’t tell from the recipe: enter what is left, or leave it as is.",
+    "badAmount": "Enter a number, like 2 or 0.5.",
+    "allUsed": "All used",
+    "allUsedLabel": "All used: {{name}}",
+    "confirm": "Update the inventory",
+    "confirmNothing": "Done",
+    "saved_one": "Inventory updated: {{count}} item.",
+    "saved_other": "Inventory updated: {{count}} items.",
+    "savedNothing": "Nothing to change in the inventory.",
+    "again": "Didn’t like it? You can stop suggesting it.",
+    "keep": "Keep suggesting it"
+  },
   "fallback": {
     "search_off": "Recipes from {{site}} open in your browser: the search is ready below.",
     "search_limit": "The app’s web searches for today are used up. Search {{site}} in your browser instead.",

@@ -530,6 +530,27 @@
     "hidden": "« {{title}} » ne sera plus suggérée.",
     "undo": "Annuler"
   },
+  "cooked": {
+    "button": "J’ai fait cette recette",
+    "title": "Que reste-t-il après la recette ?",
+    "intro": "Les quantités sont estimées d’après la recette : corrigez-les au besoin. 0 retire l’aliment de l’inventaire.",
+    "nothing": "Aucun ingrédient de cette recette n’est encore dans l’inventaire.",
+    "had": "Vous aviez {{qty}} · la recette utilise {{uses}}",
+    "left": "Reste",
+    "leftIn": "Reste ({{unit}})",
+    "unknown": "Impossible à calculer d’après la recette : entrez ce qui reste, ou laissez tel quel.",
+    "badAmount": "Entrez un nombre, ex. 2 ou 0,5.",
+    "allUsed": "Tout utilisé",
+    "allUsedLabel": "Tout utilisé : {{name}}",
+    "confirm": "Mettre à jour l’inventaire",
+    "confirmNothing": "Terminé",
+    "saved_one": "Inventaire mis à jour : {{count}} aliment.",
+    "saved_many": "Inventaire mis à jour : {{count}} aliments.",
+    "saved_other": "Inventaire mis à jour : {{count}} aliments.",
+    "savedNothing": "Rien à changer dans l’inventaire.",
+    "again": "Pas aimé ? Vous pouvez arrêter de la suggérer.",
+    "keep": "Continuer à la suggérer"
+  },
   "fallback": {
     "search_off": "Les recettes de {{site}} s’ouvrent dans votre navigateur : la recherche est prête ci-dessous.",
     "search_limit": "Les recherches Web de l’application sont épuisées pour aujourd’hui. Cherchez plutôt sur {{site}} dans votre navigateur.",

@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ServiceError, type Recipe } from '../services/types'
 import { Button } from './ui'
+import { CookedReview } from './CookedReview'
 
 /**
  * One recipe: time, difficulty, servings, its source, what the household has and what is
- * missing, short steps, and the two actions (add the missing items to the shopping list,
+ * missing, short steps, and the actions (I made it, add the missing items to the shopping list,
  * don't suggest again).
  */
 export function RecipeCard({
@@ -23,6 +24,8 @@ export function RecipeCard({
   const [adding, setAdding] = useState(false)
   const [added, setAdded] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  /** I made it: reviewing what is left, then done (with how many items changed). */
+  const [cooked, setCooked] = useState<'no' | 'review' | number>('no')
   const have = recipe.ingredients.filter((g) => g.status === 'have')
   const missing = recipe.ingredients.filter((g) => g.status === 'missing')
   const staples = recipe.ingredients.filter((g) => g.status === 'staple')
@@ -99,21 +102,43 @@ export function RecipeCard({
         </ol>
       </details>
 
-      <div className="flex flex-col gap-1">
-        {missing.length > 0 &&
-          (added ? (
-            <p role="status" className="min-h-touch content-center text-sm">
-              {t('recipe.added')}
-            </p>
-          ) : (
-            <Button variant="secondary" busy={adding} disabled={disabled} onClick={() => void addMissing()} className="text-center">
-              {t('recipe.addMissing', { count: missing.length })}
-            </Button>
-          ))}
-        <Button variant="ghost" disabled={disabled} onClick={() => onHide(recipe)}>
-          {t('recipe.hide')}
-        </Button>
-      </div>
+      {cooked === 'review' && <CookedReview recipe={recipe} onDone={(n) => setCooked(n)} onCancel={() => setCooked('no')} />}
+
+      {typeof cooked === 'number' && (
+        <div className="flex flex-col gap-2 rounded-card bg-card-raised p-3">
+          <p role="status" className="font-medium">
+            {cooked > 0 ? t('cooked.saved', { count: cooked }) : t('cooked.savedNothing')}
+          </p>
+          <p className="text-sm text-muted">{t('cooked.again')}</p>
+          <Button variant="secondary" disabled={disabled} onClick={() => onHide(recipe)}>
+            {t('recipe.hide')}
+          </Button>
+          <Button variant="ghost" onClick={() => setCooked('no')}>
+            {t('cooked.keep')}
+          </Button>
+        </div>
+      )}
+
+      {cooked === 'no' && (
+        <div className="flex flex-col gap-1">
+          <Button variant="secondary" disabled={disabled} onClick={() => setCooked('review')}>
+            {t('cooked.button')}
+          </Button>
+          {missing.length > 0 &&
+            (added ? (
+              <p role="status" className="min-h-touch content-center text-sm">
+                {t('recipe.added')}
+              </p>
+            ) : (
+              <Button variant="secondary" busy={adding} disabled={disabled} onClick={() => void addMissing()} className="text-center">
+                {t('recipe.addMissing', { count: missing.length })}
+              </Button>
+            ))}
+          <Button variant="ghost" disabled={disabled} onClick={() => onHide(recipe)}>
+            {t('recipe.hide')}
+          </Button>
+        </div>
+      )}
       {error && (
         <p role="alert" className="text-sm text-warn">
           {error}

@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyState } from '../components/EmptyState'
+import { ClearPlace } from '../components/ClearPlace'
 import { ExpiryLabel } from '../components/ExpiryLabel'
 import { FoodIcon } from '../components/FoodIcon'
 import { CameraIcon, ChatIcon, ChevronRightIcon, FridgeIcon, PlusIcon, SearchIcon } from '../components/icons'
@@ -146,6 +147,9 @@ export function InventoryPage() {
           ))}
         </ul>
       )}
+
+      {/* Big cleanup: empty one place, with a strong confirmation. Keyed so another tab starts fresh. */}
+      {canEdit && items !== null && filter !== 'all' && <ClearPlace key={filter} location={filter} count={count(filter)} />}
 
       <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--spacing-nav)+env(safe-area-inset-bottom)+12px)] z-10 flex justify-center">
         {canEdit ? (

@@ -346,6 +346,32 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       const { error } = await sb.from('inventory_items').update({ deleted_at: new Date().toISOString() }).eq('id', id)
       if (error) throw toServiceError(error)
     },
+    async clearLocation(householdId, location) {
+      // One soft-delete UPDATE: all or nothing. RLS limits it to the user's own household.
+      const { data, error } = await sb
+        .from('inventory_items')
+        .update({ deleted_at: new Date().toISOString() })
+        .eq('household_id', householdId)
+        .eq('location', location)
+        .is('deleted_at', null)
+        .select('id')
+      if (error) throw toServiceError(error)
+      return (data as { id: string }[]).map((r) => r.id)
+    },
+    async restore(ids) {
+      const restored: InventoryItem[] = []
+      // Chunks keep the request URL short (ids go in the query string).
+      for (let i = 0; i < ids.length; i += 100) {
+        const { data, error } = await sb
+          .from('inventory_items')
+          .update({ deleted_at: null })
+          .in('id', ids.slice(i, i + 100))
+          .select(ITEM_COLUMNS)
+        if (error) throw toServiceError(error)
+        restored.push(...(data as ItemRow[]).map(toItem))
+      }
+      return restored
+    },
     subscribe(householdId, onChange, onStatus) {
       let channel: RealtimeChannel | null = null
       let retry: ReturnType<typeof setTimeout> | undefined

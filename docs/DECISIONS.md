@@ -208,3 +208,10 @@ Facts and links: `docs/SERVICES.md`, "Scheduled job, Web Push and shelf-life dat
 1. **Shelf-life data:** the owner downloaded the FoodKeeper English JSON; it is in `data/foodkeeper/` with its source and checksum. Checked: the real USDA file, 661 foods in 14 categories. Its own version sheet says version 128, modified 2018-09-06, although data.gov lists a 2025-01-22 update. Some foods give a rule instead of days (milk: "Package use-by date"), so the table will need category defaults for those.
 2. **Push keys:** automated with a one-time GitHub Actions workflow (built in M4) that creates the VAPID keys, saves the private key directly as a Supabase function secret with the existing deploy token, and prints only the public key to commit.
 3. **Defaults:** 8:00 in the morning, food expiring within 2 days; both changeable in Settings.
+
+## 2026-12-18 (owner request): clear a place before a big cleanup
+
+- **What:** on the Inventory screen, with one place picked (Fridge, Freezer or Pantry), a **Clear the freezer…** button at the bottom of the list removes every item of that place for the whole household, so a fresh scan can replace it. Never offered on **All**, on an empty place, or offline.
+- **Strong confirmation:** a warning panel says how many items go and that it affects everyone; the user must type the place's name (as shown on the tab, capitals and accents ignored: "congelateur" works) before the **Remove N items** button unlocks. Cancel forgets what was typed.
+- **Undo:** after clearing, the panel offers **Undo** (puts the same items back) and **Scan the freezer now**. Undo lasts until the user leaves the screen or picks another place.
+- **How:** one soft-delete `UPDATE` (sets `deleted_at`) scoped to the household, the place and live items: all or nothing, checked by the existing Row-Level Security and synced to the other phone like any removal. Undo clears `deleted_at` on the returned ids. No new SQL or policy; database tests cover a member clearing and restoring and an outsider failing at both.

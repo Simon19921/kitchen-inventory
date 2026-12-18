@@ -99,6 +99,10 @@ All the checks that need a real phone, in one place. Tick them in [`docs/PROGRES
 - [ ] More → Share the app: the message has a link with a code; on another phone, open it, sign in and tap **Create household**.
 - [ ] Sign in with a new email and no code: the app shows **You need an invitation**.
 
+**Photo tips and clear a place (branch `photo-tips`, not merged yet)**
+- [ ] Inventory → Scan: the **Tips for good photos** list is shown.
+- [ ] Inventory → tap **Freezer** → scroll down → **Clear the freezer…**: locked until you type "Freezer"; then **Undo** puts everything back.
+
 ---
 
 ## Services and dashboards

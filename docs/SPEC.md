@@ -82,6 +82,7 @@ Prices are **not** stored here. They live in the on-device cache. Quantities are
        - **Share a recipe page into the app** (M7, with Save Recipe and favorites; Android: Share → Kitchen Inventory from the browser; iPhone and computers: "Add a recipe from a link", which can read a copied link): the AI reads that page into a recipe card with what you have and what is missing, the site's name and the real link, ready to save or star. This is how a recipe found in the browser or by the in-app search is kept: it becomes the household's own. Until M7, recipes found in the browser are cooked from the browser.
      - The sites of saved and favorite recipes count as preferred sites: "You might like these" leans toward them.
      - **Later phase:** seasonal and special-occasion suggestions (Christmas, sugar shack season, etc.); see `docs/BACKLOG.md`.
+   - **Clear a place** (owner addition 2026-12-18): before a big cleanup, the user can empty the fridge, the freezer or the pantry in one go, then scan it again. It needs a strong confirmation (the number of items is shown and the place's name must be typed) and can be undone right after.
 7. **Bilingual UI and replies.** English and French. The AI answers in the language the user writes in.
 
 ### Phase 2: Groceries and shopping

@@ -215,6 +215,33 @@
     "addByText": "Add by text",
     "typeChange": "Type a change, e.g. “we finished the milk”"
   },
+  "clear": {
+    "place": {
+      "fridge": "the fridge",
+      "freezer": "the freezer",
+      "pantry": "the pantry"
+    },
+    "from": {
+      "fridge": "from the fridge",
+      "freezer": "from the freezer",
+      "pantry": "from the pantry"
+    },
+    "button": "Clear {{place}}…",
+    "title": "Clear {{place}}?",
+    "warning_one": "This removes the {{count}} item {{from}}, for everyone in the household.",
+    "warning_other": "This removes all {{count}} items {{from}}, for everyone in the household.",
+    "why": "Use it before a big cleanup, then scan or add what is left.",
+    "typeLabel": "To confirm, type “{{word}}”",
+    "typeHint": "Capitals and accents don’t matter.",
+    "confirm_one": "Remove {{count}} item",
+    "confirm_other": "Remove {{count}} items",
+    "done_one": "{{count}} item removed {{from}}.",
+    "done_other": "{{count}} items removed {{from}}.",
+    "undo": "Undo",
+    "undone_one": "{{count}} item is back in {{place}}.",
+    "undone_other": "{{count}} items are back in {{place}}.",
+    "scan": "Scan {{place}} now"
+  },
   "location": {
     "all": "All",
     "fridge": "Fridge",

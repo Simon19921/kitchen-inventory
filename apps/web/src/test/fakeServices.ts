@@ -68,6 +68,8 @@ export function createFakeServices(opts: FakeOptions = {}) {
     /** When true, every call that needs the network fails like it does offline. */
     offline: false,
     items: (opts.items ?? []).map(fakeItem),
+    /** Items removed by clearLocation, kept so restore can bring them back. */
+    removedItems: [] as InventoryItem[],
     /** What the fake AI answers (per call for photos: one entry per request; an error fails that request). */
     aiItems: [] as (ProposedItem[] | ServiceError)[],
     /** Inventory writes (add, update, remove) left before the next one fails like a dropped connection. */
@@ -252,6 +254,20 @@ export function createFakeServices(opts: FakeOptions = {}) {
       remove: async (id) => {
         write()
         state.items = state.items.filter((i) => i.id !== id)
+      },
+      clearLocation: async (_householdId, location) => {
+        write()
+        const gone = state.items.filter((i) => i.location === location)
+        state.removedItems.push(...gone)
+        state.items = state.items.filter((i) => i.location !== location)
+        return gone.map((i) => i.id)
+      },
+      restore: async (ids) => {
+        write()
+        const back = state.removedItems.filter((i) => ids.includes(i.id))
+        state.removedItems = state.removedItems.filter((i) => !ids.includes(i.id))
+        state.items = [...state.items, ...back]
+        return back
       },
       subscribe: (_householdId, onChange, onStatus) => {
         const feed = { onChange, onStatus }

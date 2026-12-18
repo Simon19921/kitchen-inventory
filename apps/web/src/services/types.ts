@@ -21,6 +21,9 @@ export type HouseholdPatch = Partial<Pick<Household, 'name' | 'dietaryPreference
 
 export type Invite = { code: string; expiresAt: Date }
 
+/** 'join': joins the inviter's household. 'new_household': starts a separate one ("Share the app"). */
+export type InviteKind = 'join' | 'new_household'
+
 export const LOCATIONS = ['fridge', 'freezer', 'pantry'] as const
 export type ItemLocation = (typeof LOCATIONS)[number]
 
@@ -51,7 +54,10 @@ export type InventoryItem = {
   updatedAt: string
 }
 
-export type NewItem = Pick<InventoryItem, 'name' | 'category' | 'quantity' | 'unit' | 'location' | 'expiresOn'>
+export type NewItem = Pick<InventoryItem, 'name' | 'category' | 'quantity' | 'unit' | 'location' | 'expiresOn'> & {
+  /** The AI's simple name for the food ("milk" for "Milk 2%"), used to match later scans and typed changes. */
+  canonicalName?: string | null
+}
 
 export type ItemPatch = Partial<NewItem & Pick<InventoryItem, 'status'>>
 
@@ -73,8 +79,13 @@ export type ServiceErrorCode =
   | 'invalid_code'
   | 'already_in_household'
   | 'invalid_invite'
+  | 'too_many_invites'
   | 'not_in_household'
   | 'not_owner'
+  | 'household_limit'
+  | 'ai_busy'
+  | 'ai_unavailable'
+  | 'ai_bad_output'
   | 'unknown'
 
 export class ServiceError extends Error {
@@ -98,11 +109,18 @@ export interface AuthService {
 export interface HouseholdService {
   /** The signed-in user's household, or null if they have none yet. */
   getMine(): Promise<MyHousehold | null>
-  create(name: string): Promise<Household>
+  /** Starts a household. Sign-up is by invitation only: needs a 'new_household' code. */
+  create(name: string, code: string): Promise<Household>
   join(code: string): Promise<Household>
-  /** Creates a new invite code (replacing any unused one). */
+  /** What a code is for, or null if it is unknown, used or expired. */
+  inviteKind(code: string): Promise<InviteKind | null>
+  /** Creates a new invite code to join this household (replacing any unused one). */
   createInvite(): Promise<Invite>
-  /** The household's current unused, unexpired invite code, if any. */
+  /** "Share the app": a one-time code (7 days) to start a new, separate household. */
+  createAppInvite(): Promise<Invite>
+  /** Deletes an unused code of this household (a share that was cancelled). */
+  revokeInvite(code: string): Promise<void>
+  /** The household's current unused, unexpired join code, if any. */
   getActiveInvite(): Promise<Invite | null>
   update(id: string, patch: HouseholdPatch): Promise<Household>
   /** Leaves the household. The oldest remaining member becomes owner; the last one out deletes it. */
@@ -127,9 +145,61 @@ export interface InventoryService {
   subscribe(householdId: string, onChange: (c: InventoryChange) => void, onStatus: (s: FeedStatus) => void): () => void
 }
 
+// ---- AI (M3) --------------------------------------------------------------
+
+/** One food item the AI saw in the photos, proposed for the inventory. */
+export type ProposedItem = {
+  name: string
+  canonicalName: string
+  category: Category
+  quantity: number | null
+  unit: string | null
+  location: ItemLocation
+  confidence: number
+  couldFreeze: boolean
+  /** The user must answer before saving. */
+  question: string | null
+  choices: string[]
+  /** Existing item this updates instead of adding a duplicate. */
+  matchId: string | null
+  photo: number
+}
+
+/** One change the AI read in a typed sentence. */
+export type ProposedChange = {
+  action: 'add' | 'remove' | 'move' | 'update'
+  itemId: string | null
+  /** Several items could match: the user picks one. */
+  candidateIds: string[]
+  name: string
+  canonicalName: string
+  category: Category
+  quantity: number | null
+  unit: string | null
+  location: ItemLocation | null
+  confidence: number
+  question: string | null
+  /** remove/move/update that matches nothing in the inventory. */
+  unmatched: boolean
+}
+
+export type AIUsage = { used: number; limit: number }
+
+/** A photo ready to send: JPEG, base64, about 1280 px on the long side. */
+export type PreparedPhoto = { jpegBase64: string; location: ItemLocation }
+
+export interface AIService {
+  /** Up to 4 photos per call. */
+  analyzePhotos(photos: PreparedPhoto[], language: Language): Promise<{ items: ProposedItem[]; usage: AIUsage }>
+  parseText(text: string, language: Language): Promise<{ changes: ProposedChange[]; usage: AIUsage }>
+}
+
+export const MAX_PHOTOS_PER_REQUEST = 4
+
 export type Services = {
   auth: AuthService
   households: HouseholdService
   profiles: ProfileService
   inventory: InventoryService
+  ai: AIService
 }

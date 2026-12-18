@@ -1,0 +1,230 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { PageHeader } from './PageHeader'
+import { FoodIcon } from './FoodIcon'
+import { Button, Segmented, SelectField, TextField } from './ui'
+import { formatQuantity, parseQuantity } from '../lib/inventory'
+import { needsAnswer, photoOperations, rematch, type ReviewItem } from '../lib/proposals'
+import { CATEGORIES, LOCATIONS, ServiceError, type Category } from '../services/types'
+import { useInventory } from '../state/inventory'
+import { ApplyError, useApplyOperations } from '../state/applyOperations'
+
+type Props = {
+  items: ReviewItem[]
+  /** Photos that could not be read in this scan, and why. */
+  unread?: { count: number; reason: ServiceError }
+  photoUrls: string[]
+  onChange: (items: ReviewItem[]) => void
+  onRetake: () => void
+  onSaved: () => void
+}
+
+/**
+ * Review of what the AI saw: every item can be edited or left out, unsure items ask a
+ * question, food that freezes well offers the freezer, and food already in the inventory is
+ * proposed as an update. Nothing is saved until Confirm (Spec section 11, deviation 6).
+ */
+export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSaved }: Props) {
+  const { t } = useTranslation()
+  const { canEdit, items: inventory } = useInventory()
+  const apply = useApplyOperations()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  // A new name (an answer or an edit) or a new place ("Freeze it") is a different item: it updates
+  // the item with that name in that place, if no other reviewed item already does.
+  const set = (key: string, patch: Partial<ReviewItem>) =>
+    onChange(
+      items.map((i) => {
+        if (i.key !== key) return i
+        const next = { ...i, ...patch }
+        const renamed = patch.name !== undefined && patch.name !== i.name
+        const moved = patch.location !== undefined && patch.location !== i.location
+        if (!renamed && !moved) return next
+        const taken = new Set(items.flatMap((o) => (o.key !== key && o.include && o.matchId ? [o.matchId] : [])))
+        return { ...next, matchId: rematch(next, next.name, inventory ?? [], taken) }
+      }),
+    )
+  const included = items.filter((i) => i.include)
+  const open = items.filter(needsAnswer).length
+
+  async function confirm() {
+    setBusy(true)
+    setError(null)
+    try {
+      await apply(photoOperations(items))
+      onSaved()
+    } catch (e) {
+      // What was saved leaves the list, so trying again does not save it twice.
+      if (e instanceof ApplyError) onChange(items.filter((i) => !e.saved.includes(i.key)))
+      const code = e instanceof ApplyError ? e.reason.code : e instanceof ServiceError ? e.code : 'unknown'
+      setError(t(`errors.${code}`))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <PageHeader title={t('review.title')} back />
+
+      {unread && (
+        <p role="alert" className="rounded-card border border-warn/60 p-3 text-sm">
+          {t('review.unread', { count: unread.count })} {t(`errors.${unread.reason.code}`)}
+        </p>
+      )}
+
+      {items.length === 0 ? (
+        <p className="rounded-card bg-card p-4 text-muted">{t('review.nothingFound')}</p>
+      ) : (
+        <>
+          <p className="text-muted">{t('review.intro')}</p>
+          <ul className="flex flex-col gap-2" aria-label={t('review.listLabel')}>
+            {items.map((item) => (
+              <ReviewRow key={item.key} item={item} photoUrl={photoUrls[item.photo]} onChange={(p) => set(item.key, p)} />
+            ))}
+          </ul>
+        </>
+      )}
+
+      {open > 0 && (
+        <p role="status" className="text-sm text-warn">
+          {t('review.answerFirst', { count: open })}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-warn">
+          {error}
+        </p>
+      )}
+
+      {items.length > 0 && (
+        <Button busy={busy} disabled={!canEdit || open > 0 || included.length === 0} onClick={() => void confirm()}>
+          {t('review.confirm', { count: included.length })}
+        </Button>
+      )}
+      <Button variant="secondary" onClick={onRetake} disabled={busy}>
+        {t('review.retake')}
+      </Button>
+    </div>
+  )
+}
+
+function ReviewRow({ item, photoUrl, onChange }: { item: ReviewItem; photoUrl?: string; onChange: (p: Partial<ReviewItem>) => void }) {
+  const { t, i18n } = useTranslation()
+  const { items: inventory } = useInventory()
+  const [editing, setEditing] = useState(false)
+  const [qtyText, setQtyText] = useState(item.quantity === null ? '' : String(item.quantity))
+  const locale = i18n.resolvedLanguage ?? 'en'
+  const match = item.matchId ? inventory?.find((i) => i.id === item.matchId) : undefined
+  const asking = needsAnswer(item)
+  const nameId = `name-${item.key}`
+
+  return (
+    <li className={`flex flex-col gap-3 rounded-card bg-card p-3 ${asking ? 'border border-warn' : ''}`}>
+      <div className="flex items-center gap-3">
+        <input
+          type="checkbox"
+          checked={item.include}
+          onChange={(e) => onChange({ include: e.target.checked })}
+          aria-labelledby={nameId}
+          className="size-6 shrink-0 accent-[var(--color-accent)]"
+        />
+        <span className={item.include ? '' : 'opacity-50'}>
+          <FoodIcon category={item.category} size={28} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p id={nameId} className={`font-semibold wrap-anywhere ${item.include ? '' : 'text-muted line-through'}`}>
+            {item.name}
+          </p>
+          <p className="text-sm text-muted">
+            {[formatQuantity(item, locale), t(`location.${item.location}`)].filter(Boolean).join(' · ')}
+          </p>
+          {match && (
+            <p className="text-sm text-ok">
+              {t('review.updates', { name: match.name, qty: formatQuantity(match, locale) || '—' })}
+            </p>
+          )}
+        </div>
+        <Button variant="ghost" className="px-3" onClick={() => setEditing((v) => !v)} aria-expanded={editing} aria-label={t(editing ? 'review.doneItem' : 'review.editItem', { name: item.name })}>
+          {editing ? t('review.done') : t('review.edit')}
+        </Button>
+      </div>
+
+      {asking && (
+        <div className="flex flex-col gap-2" role="group" aria-label={item.question ?? ''}>
+          <p className="font-medium">{item.question}</p>
+          {photoUrl && <img src={photoUrl} alt="" className="max-h-40 w-full rounded-card object-cover" />}
+          <div className="flex flex-wrap gap-2">
+            {item.choices.map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => onChange({ name: c, canonicalName: c.toLowerCase(), answered: true })}
+                className="min-h-touch rounded-pill bg-card-raised px-4"
+              >
+                {c}
+              </button>
+            ))}
+            <button type="button" onClick={() => setEditing(true)} className="min-h-touch rounded-pill bg-card-raised px-4">
+              {t('review.somethingElse')}
+            </button>
+            <button type="button" onClick={() => onChange({ include: false })} className="min-h-touch rounded-pill px-4 text-muted">
+              {t('review.skip')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {item.include && item.couldFreeze && item.location === 'fridge' && !editing && (
+        <button type="button" onClick={() => onChange({ location: 'freezer' })} className="min-h-touch self-start rounded-pill bg-card-raised px-4 text-sm">
+          {t('review.freezeIt')}
+        </button>
+      )}
+
+      {editing && (
+        <div className="flex flex-col gap-3 border-t border-border pt-3">
+          <TextField
+            label={t('item.name')}
+            id={`edit-name-${item.key}`}
+            value={item.name}
+            maxLength={120}
+            onChange={(e) => onChange({ name: e.target.value, canonicalName: e.target.value.trim().toLowerCase(), answered: true })}
+          />
+          <Segmented
+            label={t('item.location')}
+            value={item.location}
+            onChange={(location) => onChange({ location })}
+            options={LOCATIONS.map((l) => ({ value: l, label: t(`location.${l}`) }))}
+          />
+          <div className="grid grid-cols-2 gap-3">
+            <TextField
+              label={t('item.quantity')}
+              id={`edit-qty-${item.key}`}
+              value={qtyText}
+              inputMode="decimal"
+              onChange={(e) => {
+                setQtyText(e.target.value)
+                const q = parseQuantity(e.target.value)
+                if (!Number.isNaN(q)) onChange({ quantity: q })
+              }}
+            />
+            <TextField
+              label={t('item.unit')}
+              id={`edit-unit-${item.key}`}
+              value={item.unit ?? ''}
+              maxLength={20}
+              onChange={(e) => onChange({ unit: e.target.value || null })}
+            />
+          </div>
+          <SelectField
+            label={t('item.category')}
+            id={`edit-cat-${item.key}`}
+            value={item.category}
+            onChange={(e) => onChange({ category: e.target.value as Category })}
+            options={CATEGORIES.map((c) => ({ value: c, label: t(`category.${c}`) }))}
+          />
+        </div>
+      )}
+    </li>
+  )
+}

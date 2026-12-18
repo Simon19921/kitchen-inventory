@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest'
+import type { ProposedChange, ProposedItem } from '../supabase/functions/_shared/ai/normalize.ts'
+import { scorePhotos, scoreText } from './score.ts'
+
+const change = (p: Partial<ProposedChange>): ProposedChange => ({
+  action: 'add', itemId: null, candidateIds: [], name: 'x', canonicalName: 'x', category: 'other',
+  quantity: null, unit: null, location: null, confidence: 0.9, question: null, unmatched: false, ...p,
+})
+const item = (p: Partial<ProposedItem>): ProposedItem => ({
+  name: 'x', canonicalName: 'x', category: 'other', quantity: null, unit: null, location: 'fridge', confidence: 0.9,
+  couldFreeze: false, question: null, choices: [], matchId: null, photo: 0, ...p,
+})
+
+describe('typed update scoring', () => {
+  it('passes when every expected change is proposed, in any order', () => {
+    const r = scoreText(
+      [{ action: 'remove', item: 'soup' }, { action: 'add', name: ['banana'], quantity: 3 }],
+      [change({ action: 'add', name: 'Bananas', quantity: 3 }), change({ action: 'remove', itemId: 'soup' })],
+    )
+    expect(r).toEqual({ pass: true, problems: [] })
+  })
+
+  it('fails on a wrong item, a wrong place, a wrong amount or an extra change', () => {
+    expect(scoreText([{ action: 'remove', item: 'milk' }], [change({ action: 'remove', itemId: 'eggs' })]).problems).toEqual([
+      'item eggs, wanted milk',
+    ])
+    expect(scoreText([{ action: 'move', item: 'b', location: 'freezer' }], [change({ action: 'move', itemId: 'b', location: 'pantry' })]).pass).toBe(false)
+    expect(scoreText([{ action: 'update', item: 'c', quantity: 200, unit: 'g' }], [change({ action: 'update', itemId: 'c', quantity: 200, unit: 'kg' })]).pass).toBe(false)
+    expect(scoreText([{ action: 'remove', item: 'm' }], [change({ action: 'remove', itemId: 'm' }), change({ name: 'Bread' })]).problems).toEqual([
+      'extra add “Bread”',
+    ])
+  })
+
+  it('an ambiguous sentence must ask between exactly the matching items', () => {
+    const want = [{ action: 'remove' as const, ask: ['c1', 'c2'] }]
+    expect(scoreText(want, [change({ action: 'remove', candidateIds: ['c2', 'c1'] })]).pass).toBe(true)
+    expect(scoreText(want, [change({ action: 'remove', itemId: 'c1' })]).pass).toBe(false)
+  })
+
+  it('a new item must not be merged into an existing one; names ignore accents and case', () => {
+    expect(scoreText([{ action: 'add', name: ['pomme de terre'] }], [change({ name: 'Pommes de terre' })]).pass).toBe(true)
+    expect(scoreText([{ action: 'add', name: ['creme'] }], [change({ name: 'Crème sure' })]).pass).toBe(true)
+    expect(scoreText([{ action: 'add', name: ['chickpea'] }], [change({ name: 'Chickpeas', itemId: 'beans' })]).pass).toBe(false)
+  })
+})
+
+describe('photo scoring', () => {
+  it('counts correct, flagged, wrong and missed items', () => {
+    const s = scorePhotos(
+      [{ name: ['milk', 'lait'] }, { name: ['chili'] }, { name: ['ketchup'] }, { name: ['butter'] }],
+      [
+        item({ name: 'Milk 2%' }),
+        item({ name: 'Container', question: 'What is in it?', choices: ['Soup', 'Chili'] }),
+        item({ name: 'Mustard', question: 'Is this mustard?' }),
+        item({ name: 'Jam' }),
+      ],
+    )
+    expect(s).toMatchObject({ correct: 1, flagged: 2, wrong: 1, missed: 2 })
+    expect(s.score).toBeCloseTo(3 / 6)
+  })
+
+  it('the same food found twice counts once', () => {
+    const s = scorePhotos([{ name: ['apple'] }], [item({ name: 'Apples' }), item({ name: 'Red apple' })])
+    expect(s).toMatchObject({ correct: 1, wrong: 1, missed: 0 })
+  })
+
+  it('pairs each item with the food it fits, not the first word that matches', () => {
+    const s = scorePhotos(
+      [{ name: ['trail mix', 'nut'] }, { name: ['peanut butter'] }],
+      [item({ name: 'Peanut butter' }), item({ name: 'Trail mix' })],
+    )
+    expect(s).toMatchObject({ correct: 2, wrong: 0, missed: 0 })
+  })
+
+  it('reports the share of proposals that are right and the share of food found', () => {
+    const s = scorePhotos(
+      [{ name: ['milk'] }, { name: ['jam'] }, { name: ['egg'] }, { name: ['butter'] }],
+      [item({ name: 'Milk' }), item({ name: 'Eggs' }), item({ name: 'Ketchup' })],
+    )
+    expect(s.precision).toBeCloseTo(2 / 3)
+    expect(s.found).toBeCloseTo(2 / 4)
+  })
+})

@@ -1,0 +1,213 @@
+// Scan and typed-change flows in a real phone-size browser (M3), against the local stack:
+// real photo preparation on the phone (resize, rotation, metadata), real database and live
+// sync, and the AI functions answered by the fake AI (or, with MOCK_AI=1, by a stand-in in
+// the browser when the functions cannot run locally).
+// Run: npm run db:start, npm run dev, then node e2e/ai.mjs [screenshot-folder]
+//   APP_URL (default http://localhost:5173), SUPABASE_URL (default http://127.0.0.1:54321)
+
+import { createRequire } from 'node:module'
+import { startHousehold } from './invite.mjs'
+import { readFileSync } from 'node:fs'
+import { mkdir } from 'node:fs/promises'
+const { chromium, devices } = createRequire(import.meta.url)('playwright')
+const APP = process.env.APP_URL ?? 'http://localhost:5173'
+const SUPABASE = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321'
+const MAILPIT = 'http://127.0.0.1:54324'
+const MOCK = process.env.MOCK_AI === '1'
+const PHOTO = new URL('./fixtures/sideways-3200x2400.jpg', import.meta.url).pathname
+const shots = process.argv[2]
+const email = `scan-${Math.random().toString(36).slice(2, 8)}@test.local`
+
+function check(ok, what) {
+  if (!ok) throw new Error(`FAILED: ${what}`)
+  console.log(`ok  ${what}`)
+}
+
+/** Width and height from a JPEG's frame header. */
+function jpegSize(buf) {
+  for (let i = 2; i < buf.length - 9; ) {
+    if (buf[i] !== 0xff) return null
+    const marker = buf[i + 1]
+    const len = buf.readUInt16BE(i + 2)
+    if (marker >= 0xc0 && marker <= 0xc2) return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) }
+    i += 2 + len
+  }
+  return null
+}
+
+async function codeFor(address) {
+  for (let i = 0; i < 40; i++) {
+    const r = await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${address}"`)}`).then((r) => r.json())
+    if (r.messages?.length) {
+      const m = await fetch(`${MAILPIT}/api/v1/message/${r.messages[0].ID}`).then((r) => r.json())
+      return m.Text.match(/\b(\d{6})\b/)[1]
+    }
+    await new Promise((r) => setTimeout(r, 250))
+  }
+  throw new Error('no email for ' + address)
+}
+
+// Stand-in answers shaped like the functions' answers with the fake AI (supabase/functions/_shared/ai/fake.ts).
+function mockPhotos(photos) {
+  const base = { quantity: null, unit: null, confidence: 0.9, couldFreeze: false, question: null, choices: [], matchId: null }
+  const items = photos.flatMap((p, photo) =>
+    p.location === 'fridge'
+      ? [
+          { ...base, name: 'Milk 2%', canonicalName: 'milk', category: 'dairy', quantity: 2, unit: 'L', location: 'fridge', couldFreeze: true, photo },
+          { ...base, name: 'Leftovers container', canonicalName: 'leftovers', category: 'leftovers', location: 'fridge', confidence: 0.4,
+            couldFreeze: true, question: 'What is in the blue container?', choices: ['Soup', 'Chili'], photo },
+        ]
+      : [{ ...base, name: 'Frozen peas', canonicalName: 'pea', category: 'frozen', quantity: 500, unit: 'g', location: p.location, photo }],
+  )
+  return { items, model: 'mock', used: 1, limit: 30 }
+}
+
+async function mockText(route) {
+  const headers = { apikey: route.request().headers()['apikey'], authorization: route.request().headers()['authorization'] }
+  const rows = await fetch(`${SUPABASE}/rest/v1/inventory_items?select=id,canonical_name&deleted_at=is.null`, { headers }).then((r) => r.json())
+  const milk = rows.find((r) => r.canonical_name === 'milk')
+  const change = { action: 'remove', itemId: milk?.id ?? null, candidateIds: [], name: 'milk', canonicalName: 'milk', category: 'other',
+    quantity: null, unit: null, location: null, confidence: 0.9, question: milk ? null : '“milk” is not in the inventory.', unmatched: !milk }
+  return { changes: [change], model: 'mock', used: 1, limit: 60 }
+}
+
+// With HEADERS_FILE the test rewrites page responses, and Chrome then treats the page as coming
+// from the internet and blocks its calls to the local Supabase (local network protection).
+// Hosted, Supabase is on the internet too, so that check is turned off for this test only.
+const browser = await chromium.launch(
+  process.env.HEADERS_FILE ? { args: ['--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights'] } : {},
+)
+// HEADERS_FILE=apps/web/dist/_headers applies the hosted app's security headers to every page,
+// as Cloudflare does, and any Content-Security-Policy violation fails the test. The service
+// worker is blocked then, so every page really comes through the headers.
+const HEADERS = process.env.HEADERS_FILE
+const ctx = await browser.newContext({ ...devices['Pixel 7'], locale: 'en-CA', ...(HEADERS ? { serviceWorkers: 'block' } : {}) })
+const cspViolations = []
+if (HEADERS) {
+  const extra = Object.fromEntries(
+    readFileSync(HEADERS, 'utf8')
+      .split('\n')
+      .filter((l) => /^\s+[\w-]+:/.test(l))
+      .map((l) => [l.slice(0, l.indexOf(':')).trim(), l.slice(l.indexOf(':') + 1).trim()]),
+  )
+  await ctx.route(`${APP}/**`, async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, headers: { ...response.headers(), ...extra } })
+  })
+}
+const page = await ctx.newPage()
+page.on('console', (m) => /Content Security Policy|Content-Security-Policy/i.test(m.text()) && cspViolations.push(m.text()))
+page.on('pageerror', (e) => console.log('PAGE ERROR', e.message))
+// On any failure, keep a picture of the screen for the CI artifact.
+process.on('uncaughtException', async (e) => {
+  console.error(e)
+  if (cspViolations.length) console.error('Security-policy violations:', cspViolations)
+  if (shots) {
+    await mkdir(shots, { recursive: true })
+    await page.screenshot({ path: `${shots}/failure.png` }).catch(() => {})
+  }
+  process.exit(1)
+})
+
+/** Photos of each analyze-photo request, in the order they arrived. */
+const photoRequests = []
+await page.route('**/functions/v1/analyze-photo', async (route) => {
+  const photos = route.request().postDataJSON().photos
+  photoRequests.push(photos)
+  if (MOCK) await route.fulfill({ json: mockPhotos(photos) })
+  else await route.continue()
+})
+await page.route('**/functions/v1/parse-text-update', async (route) => {
+  if (MOCK) await route.fulfill({ json: await mockText(route) })
+  else await route.continue()
+})
+
+// Sign in and create a household.
+await page.goto(APP)
+await page.getByLabel('Email').fill(email)
+await page.getByRole('button', { name: 'Send me a code' }).click()
+await page.getByLabel('6-digit code').fill(await codeFor(email))
+await page.getByRole('button', { name: 'Sign in' }).click()
+await page.getByLabel('Your name').fill('Sam')
+await startHousehold(page)
+await page.getByRole('heading', { name: 'Welcome, Sam!' }).waitFor()
+
+// Scan: one photo of the fridge, one of the freezer.
+await page.goto(`${APP}/inventory`)
+await page.getByRole('link', { name: 'Scan a photo' }).click()
+await page.getByTestId('camera-input').setInputFiles(PHOTO)
+await page.getByRole('radio', { name: 'Freezer' }).click()
+await page.getByTestId('gallery-input').setInputFiles(PHOTO)
+if (shots) await page.screenshot({ path: `${shots}/1-scan.png` })
+await page.getByRole('button', { name: 'Analyze 2 photos' }).click()
+await page.getByRole('heading', { name: 'Detected items' }).waitFor({ timeout: 30_000 })
+if (shots) {
+  await page.screenshot({ path: `${shots}/2-review.png`, fullPage: true })
+  await page.mouse.wheel(0, 5000)
+  await page.waitForTimeout(300)
+  await page.screenshot({ path: `${shots}/2b-review-bottom.png` })
+}
+// The buttons must not hide behind the bottom tabs once scrolled to the end.
+await page.mouse.wheel(0, 5000)
+await page.waitForTimeout(300)
+const navTop = await page.getByRole('navigation').last().evaluate((n) => n.getBoundingClientRect().top)
+const retakeBottom = await page.getByRole('button', { name: 'Retake photos' }).evaluate((b) => b.getBoundingClientRect().bottom)
+check(retakeBottom <= navTop, `review buttons above the bottom tabs when scrolled (${Math.round(retakeBottom)} ≤ ${Math.round(navTop)})`)
+
+// What the phone sent: shrunk, upright, no camera details, tagged with its place.
+check(photoRequests.length === 2 && photoRequests.every((r) => r.length === 1), 'each photo sent in its own request')
+const sentPhotos = photoRequests.flat()
+check(sentPhotos.map((p) => p.location).sort().join() === 'freezer,fridge', 'each photo tagged with its place')
+for (const p of sentPhotos) {
+  const jpg = Buffer.from(p.data, 'base64')
+  const size = jpegSize(jpg)
+  check(jpg[0] === 0xff && jpg[1] === 0xd8, 'photo is a JPEG')
+  check(size?.width === 960 && size?.height === 1280, `sideways 3200×2400 photo sent upright at 960×1280 (got ${size?.width}×${size?.height})`)
+  check(!jpg.includes('Exif') && !jpg.includes('TestCam'), 'camera details removed')
+  check(jpg.length < 400_000, `photo is small (${Math.round(jpg.length / 1024)} KB, original ${Math.round(readFileSync(PHOTO).length / 1024)} KB)`)
+}
+
+// Nothing is saved before Confirm: a second screen of the same account sees an empty inventory.
+const other = await ctx.newPage()
+await other.goto(`${APP}/inventory`)
+await other.getByText(/Your inventory is empty/).waitFor()
+check(true, 'nothing saved before Confirm')
+
+const confirm = page.getByRole('button', { name: 'Confirm 3 items' })
+check(await confirm.isDisabled(), 'Confirm waits for the question to be answered')
+await page.getByRole('group', { name: 'What is in the blue container?' }).getByRole('button', { name: 'Chili' }).click()
+await confirm.click()
+await page.getByRole('list', { name: 'Items', exact: true }).waitFor()
+const names = async (p) => (await p.getByRole('list', { name: 'Items', exact: true }).getByRole('link').allTextContents()).join(' | ')
+await page.waitForURL('**/inventory')
+const list = page.getByRole('list', { name: 'Items', exact: true })
+for (const n of ['Milk 2%', 'Chili', 'Frozen peas']) await list.getByText(n, { exact: true }).waitFor({ timeout: 10_000 })
+const saved = await names(page)
+for (const n of ['Milk 2%', 'Chili', 'Frozen peas']) check(saved.includes(n), `${n} saved`)
+await other.getByRole('list', { name: 'Items', exact: true }).getByText('Chili').waitFor({ timeout: 5_000 })
+check(true, 'the other screen got the items by live sync')
+if (shots) await page.screenshot({ path: `${shots}/3-inventory.png` })
+
+// Typed change: "We finished the milk" finds "Milk 2%" through its saved simple name.
+await page.getByRole('link', { name: /Type a change/ }).click()
+await page.getByLabel('What changed? (English or French)').fill('We finished the milk')
+await page.getByRole('button', { name: 'Read my change' }).click()
+await page.getByText('Remove Milk 2% (finished)').waitFor({ timeout: 30_000 })
+check(true, '"We finished the milk" proposes removing Milk 2%')
+if (shots) await page.screenshot({ path: `${shots}/4-typed.png` })
+await page.getByRole('button', { name: 'Confirm 1 change' }).click()
+await page.waitForURL('**/inventory')
+await page.getByRole('list', { name: 'Items', exact: true }).getByText('Chili', { exact: true }).waitFor({ timeout: 10_000 })
+await page.getByRole('list', { name: 'Items', exact: true }).getByText('Milk 2%', { exact: true }).waitFor({ state: 'detached', timeout: 10_000 })
+check(!(await names(page)).includes('Milk 2%'), 'Milk 2% removed after Confirm')
+
+if (HEADERS) {
+  // The policy is really applied: a request to another site is refused by the browser.
+  const blocked = await page.evaluate(() => fetch('https://example.com/steal', { mode: 'no-cors' }).then(() => false, () => true))
+  check(blocked, 'security policy refuses sending data to another site')
+  const byApp = cspViolations.filter((v) => !v.includes('example.com'))
+  check(byApp.length === 0, `no security-policy violations by the app${byApp.length ? `: ${byApp.join(' | ')}` : ''}`)
+}
+
+await browser.close()
+console.log(`\nAll checks passed (${MOCK ? 'stand-in AI in the browser' : 'AI functions with the fake AI'}).`)

@@ -119,3 +119,21 @@ export const SearchIcon = (p: IconProps) => (
     <path d="m20.5 20.5-4.5-4.5" />
   </Icon>
 )
+export const CameraIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h2.8l1.6-2.5h6.2L16.7 7h2.8A1.5 1.5 0 0 1 21 8.5v10a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z" />
+    <circle cx="12" cy="13.5" r="3.5" />
+  </Icon>
+)
+export const ImageIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <circle cx="8.5" cy="9.5" r="1.5" />
+    <path d="m21 16-5-5-9 9" />
+  </Icon>
+)
+export const ChatIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 5h16v11H9l-5 4z" />
+  </Icon>
+)

@@ -1,0 +1,470 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import i18n from './i18n'
+import { mergeDetected, photoOperations, planText, rematch, textOperations, type ReviewChange, type ReviewItem } from './lib/proposals'
+import { runLimited } from './lib/photos'
+import { ServiceError } from './services/types'
+import { createFakeServices, fakeItem, proposedChange, proposedItem } from './test/fakeServices'
+import { renderApp } from './test/render'
+
+// jsdom has no canvas: photo preparation is replaced by a stand-in that keeps the place.
+vi.mock('./lib/photos', async (orig) => ({
+  ...(await orig<typeof import('./lib/photos')>()),
+  preparePhoto: async (_file: Blob, location: string) => ({ jpegBase64: 'AAAA', location }),
+}))
+
+beforeEach(async () => {
+  localStorage.clear()
+  Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true })
+  await act(() => i18n.changeLanguage('en'))
+  URL.createObjectURL = vi.fn(() => 'blob:photo')
+  URL.revokeObjectURL = vi.fn()
+})
+
+const photo = () => new File(['x'], 'p.jpg', { type: 'image/jpeg' })
+const review = (p: Partial<ReviewItem>): ReviewItem => ({ ...proposedItem(p), key: 'k', include: true, answered: false, ...p })
+const rchange = (p: Partial<ReviewChange>): ReviewChange => ({ ...proposedChange(p), key: 'k', include: true, ...p })
+
+describe('proposal logic', () => {
+  it('runs tasks a few at a time, all of them', async () => {
+    let now = 0
+    let most = 0
+    const ran: number[] = []
+    const tasks = Array.from({ length: 9 }, (_, i) => async () => {
+      most = Math.max(most, ++now)
+      await new Promise((r) => setTimeout(r, 0))
+      ran.push(i)
+      now--
+    })
+    await runLimited(tasks, 4)
+    expect(ran.sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8])
+    expect(most).toBe(4)
+  })
+
+  it('merges batches: the same product in the same place once (the surer one); other products stay', () => {
+    const merged = mergeDetected([
+      [proposedItem({ name: 'Milk 2%', canonicalName: 'milk', question: 'Milk?' })],
+      [
+        proposedItem({ name: 'milk 2%', canonicalName: 'milk' }),
+        proposedItem({ name: 'Skim milk', canonicalName: 'milk' }),
+        proposedItem({ name: 'Milk 2%', canonicalName: 'milk', location: 'freezer' }),
+      ],
+    ])
+    expect(merged.map((m) => [m.name, m.location, m.question])).toEqual([
+      ['milk 2%', 'fridge', null],
+      ['Skim milk', 'fridge', null],
+      ['Milk 2%', 'freezer', null],
+    ])
+  })
+
+  it('photo items: a match updates the existing item without erasing an amount the AI did not read', () => {
+    const ops = photoOperations([
+      review({ key: 'a', name: 'Milk', matchId: 'm1', quantity: 1, unit: 'L' }),
+      review({ key: 'b', name: 'Eggs', matchId: 'e1', quantity: null, unit: null, location: 'fridge' }),
+      review({ key: 'c', name: 'Butter', canonicalName: 'butter', quantity: 1, unit: 'pcs', category: 'dairy' }),
+      review({ key: 'd', name: 'Plate', include: false }),
+    ])
+    expect(ops).toEqual([
+      { kind: 'update', source: 'a', id: 'm1', patch: { quantity: 1, unit: 'L', location: 'fridge' } },
+      { kind: 'update', source: 'b', id: 'e1', patch: { location: 'fridge' } },
+      { kind: 'add', source: 'c', item: { name: 'Butter', canonicalName: 'butter', category: 'dairy', quantity: 1, unit: 'pcs', location: 'fridge', expiresOn: null } },
+    ])
+  })
+
+  it('a different answer updates the item with that name, or adds a new one', () => {
+    const inventory = [fakeItem({ id: 'milk', name: 'Milk' }), fakeItem({ id: 'cream', name: 'Cream', canonicalName: 'cream' }), fakeItem({ id: 'jam', name: 'Jam', location: 'pantry' })]
+    expect(rematch({ location: 'fridge' }, 'cream', inventory)).toBe('cream')
+    expect(rematch({ location: 'fridge' }, 'Jam', inventory)).toBeNull()
+    expect(rematch({ location: 'fridge' }, 'Yogurt', inventory)).toBeNull()
+  })
+
+  it('typed changes: amounts add up in the stored unit; remove, move and update use the item', () => {
+    const inventory = [
+      fakeItem({ id: 'milk', name: 'Milk', quantity: 1, unit: 'L' }),
+      fakeItem({ id: 'flour', name: 'Flour', quantity: 2, unit: 'kg' }),
+      fakeItem({ id: 'peas', name: 'Peas' }),
+      fakeItem({ id: 'jam', name: 'Jam', quantity: 2, unit: 'jars' }),
+    ]
+    const ops = textOperations(
+      [
+        rchange({ key: '1', action: 'add', itemId: 'milk', quantity: 2, unit: 'l' }),
+        rchange({ key: '2', action: 'add', itemId: 'flour', quantity: 250, unit: 'g' }),
+        rchange({ key: '3', action: 'add', itemId: 'peas', quantity: 500, unit: 'g' }),
+        rchange({ key: '4', action: 'move', itemId: 'peas', location: 'freezer' }),
+        rchange({ key: '5', action: 'update', itemId: 'milk', quantity: 0.5 }),
+        rchange({ key: '6', action: 'remove', itemId: 'jam' }),
+        rchange({ key: '7', action: 'add', name: 'Bread', canonicalName: 'bread', category: 'bakery', location: 'pantry' }),
+        rchange({ key: '8', action: 'remove', unmatched: true, include: false }),
+      ],
+      inventory,
+    )
+    expect(ops).toEqual([
+      { kind: 'update', source: '1', id: 'milk', patch: { quantity: 3, unit: 'L' } },
+      { kind: 'update', source: '2', id: 'flour', patch: { quantity: 2.25, unit: 'kg' } },
+      { kind: 'update', source: '3', id: 'peas', patch: { quantity: 500, unit: 'g' } },
+      { kind: 'update', source: '4', id: 'peas', patch: { location: 'freezer' } },
+      { kind: 'update', source: '5', id: 'milk', patch: { quantity: 0.5 } },
+      { kind: 'remove', source: '6', id: 'jam' },
+      { kind: 'add', source: '7', item: { name: 'Bread', canonicalName: 'bread', category: 'bakery', quantity: null, unit: null, location: 'pantry', expiresOn: null } },
+    ])
+  })
+
+  it('typed changes: two additions to one item both count', () => {
+    const inventory = [fakeItem({ id: 'milk', name: 'Milk', quantity: 1, unit: 'L' }), fakeItem({ id: 'eggs', name: 'Eggs' })]
+    expect(
+      textOperations(
+        [
+          rchange({ key: '1', action: 'add', itemId: 'milk', quantity: 2, unit: 'L' }),
+          rchange({ key: '2', action: 'add', itemId: 'milk', quantity: 500, unit: 'mL' }),
+          rchange({ key: '3', action: 'add', itemId: 'eggs', quantity: 6 }),
+          rchange({ key: '4', action: 'add', itemId: 'eggs', quantity: 12 }),
+        ],
+        inventory,
+      ),
+    ).toEqual([
+      { kind: 'update', source: '1', id: 'milk', patch: { quantity: 3, unit: 'L' } },
+      { kind: 'update', source: '2', id: 'milk', patch: { quantity: 3.5, unit: 'L' } },
+      { kind: 'update', source: '3', id: 'eggs', patch: { quantity: 6, unit: null } },
+      { kind: 'update', source: '4', id: 'eggs', patch: { quantity: 18, unit: null } },
+    ])
+  })
+
+  it('typed changes that cannot be saved are named with a reason, never saved, and never erase an amount', () => {
+    const inventory = [fakeItem({ id: 'milk', name: 'Milk', quantity: 1, unit: 'L' }), fakeItem({ id: 'chips', name: 'Chips', quantity: 1, unit: 'bag' })]
+    const { ops, problems } = planText(
+      [
+        rchange({ key: 'cans', action: 'add', itemId: 'chips', quantity: 2, unit: 'cans' }),
+        rchange({ key: 'some', action: 'add', itemId: 'milk', quantity: null }),
+        rchange({ key: 'where', action: 'move', itemId: 'milk', location: null }),
+        rchange({ key: 'left', action: 'update', itemId: 'milk', quantity: null }),
+        rchange({ key: 'done', action: 'remove', itemId: 'chips' }),
+        rchange({ key: 'after', action: 'update', itemId: 'chips', quantity: 1 }),
+        rchange({ key: 'off', action: 'update', itemId: 'milk', quantity: null, include: false }),
+      ],
+      inventory,
+    )
+    expect(Object.fromEntries(problems)).toEqual({ cans: 'units', some: 'noAmount', where: 'noPlace', left: 'noAmount', after: 'gone' })
+    expect(ops).toEqual([{ kind: 'remove', source: 'done', id: 'chips' }])
+  })
+
+  it('photo items: one inventory item is updated once at most', () => {
+    const merged = mergeDetected([
+      [proposedItem({ name: 'Milk 2%', canonicalName: 'milk', matchId: 'milk' })],
+      [proposedItem({ name: 'Skim milk', canonicalName: 'milk', matchId: 'milk' })],
+    ])
+    expect(merged.map((i) => i.matchId)).toEqual(['milk', null])
+
+    const items = [review({ key: 'a', matchId: 'milk' }), review({ key: 'b', name: 'Skim milk', matchId: 'milk' })]
+    expect(photoOperations(items).map((o) => o.kind)).toEqual(['update', 'add'])
+    expect(rematch({ location: 'fridge' }, 'Milk', [fakeItem({ id: 'milk', name: 'Milk' })], new Set(['milk']))).toBeNull()
+  })
+})
+
+describe('scan: photo, analysis, review', () => {
+  it('the empty inventory points to Scan and Add by text', async () => {
+    renderApp(createFakeServices({ signedIn: true, household: true }).services, '/inventory')
+    expect(await screen.findByRole('link', { name: 'Scan a photo' })).toHaveAttribute('href', '/scan')
+    expect(screen.getByRole('link', { name: 'Add by text' })).toHaveAttribute('href', '/inventory/update')
+  })
+
+  it('sends photos tagged with their place, asks about unsure items, and saves only after confirming', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: [{ id: 'm1', name: 'Milk 2%', quantity: 0.5, unit: 'L' }] })
+    fake.state.aiItems = [
+      [
+        proposedItem({ name: 'Milk 2%', canonicalName: 'milk', category: 'dairy', quantity: 2, unit: 'L', matchId: 'm1' }),
+        proposedItem({ name: 'Container', canonicalName: 'leftovers', confidence: 0.4, question: 'What is in the blue container?', choices: ['Soup', 'Chili'], couldFreeze: true }),
+      ],
+      // One photo per request: each answer counts its photos from 0.
+      [proposedItem({ name: 'Peas', canonicalName: 'pea', location: 'freezer', category: 'frozen', photo: 0 })],
+    ]
+    renderApp(fake.services, '/scan')
+    fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
+    fireEvent.click(screen.getByRole('radio', { name: 'Freezer' }))
+    fireEvent.change(screen.getByTestId('gallery-input'), { target: { files: [photo()] } })
+    expect(within(screen.getByRole('list', { name: 'Photos to analyze' })).getAllByRole('img').map((i) => i.getAttribute('alt'))).toEqual([
+      'Photo 1, Fridge',
+      'Photo 2, Freezer',
+    ])
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 2 photos' }))
+
+    expect(await screen.findByRole('heading', { name: 'Detected items' })).toBeInTheDocument()
+    expect(fake.state.aiPhotoCalls).toEqual([[{ jpegBase64: 'AAAA', location: 'fridge' }], [{ jpegBase64: 'AAAA', location: 'freezer' }]])
+    expect(screen.getByText('Already in inventory: Milk 2% (0.5 L). Saving updates it.')).toBeInTheDocument()
+
+    const confirm = screen.getByRole('button', { name: 'Confirm 3 items' })
+    expect(confirm).toBeDisabled()
+    expect(screen.getByText('Answer 1 question first.')).toBeInTheDocument()
+
+    const question = screen.getByRole('group', { name: 'What is in the blue container?' })
+    fireEvent.click(within(question).getByRole('button', { name: 'Chili' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Put it in the freezer instead' }))
+    expect(confirm).toBeEnabled()
+    fireEvent.click(confirm)
+
+    await screen.findByRole('list', { name: 'Items' })
+    expect(fake.state.items.map((i) => [i.name, i.canonicalName, i.location, i.quantity])).toEqual([
+      ['Milk 2%', null, 'fridge', 2],
+      // The answer replaces the AI's simple name, so later changes match "chili".
+      ['Chili', 'chili', 'freezer', null],
+      ['Peas', 'pea', 'freezer', null],
+    ])
+  })
+
+  it('"Not food" leaves the item out and unblocks Confirm; "Something else" takes a typed name', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    const ask = (name: string, question: string) =>
+      proposedItem({ name, canonicalName: 'leftovers', confidence: 0.4, question, choices: ['Soup', 'Chili'] })
+    fake.state.aiItems = [[ask('Box', 'What is in the box?'), ask('Jar', 'What is in the jar?')]]
+    renderApp(fake.services, '/scan')
+    fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
+    expect(await screen.findByText('Answer 2 questions first.')).toBeInTheDocument()
+
+    const box = screen.getByRole('group', { name: 'What is in the box?' })
+    fireEvent.click(within(box).getByRole('button', { name: 'Not food, skip it' }))
+    expect(screen.getByRole('checkbox', { name: 'Box' })).not.toBeChecked()
+
+    const jar = screen.getByRole('group', { name: 'What is in the jar?' })
+    fireEvent.click(within(jar).getByRole('button', { name: 'Something else' }))
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Pesto' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Done editing Pesto', expanded: true }))
+    expect(screen.queryByText(/Answer \d questions? first/)).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
+    await waitFor(() => expect(fake.state.items.map((i) => i.name)).toEqual(['Pesto']))
+    expect(fake.state.items[0].canonicalName).toBe('pesto')
+  })
+
+  it('an item can be edited or left out before saving', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.aiItems = [[proposedItem({ name: 'Yogourt', canonicalName: 'yogurt' }), proposedItem({ name: 'Plate', canonicalName: 'plate' })]]
+    renderApp(fake.services, '/scan')
+    fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
+    await screen.findByRole('heading', { name: 'Detected items' })
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Plate' }))
+    // Left out: struck through in a readable color (not faded below the contrast minimum).
+    expect(screen.getByText('Plate')).toHaveClass('line-through', 'text-muted')
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Yogourt' }))
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Greek yogurt' } })
+    fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '0,75' } })
+    fireEvent.change(screen.getByLabelText('Unit'), { target: { value: 'kg' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
+
+    await screen.findByRole('list', { name: 'Items' })
+    expect(fake.state.items).toMatchObject([{ name: 'Greek yogurt', quantity: 0.75, unit: 'kg' }])
+  })
+
+  it('"Put it in the freezer" never moves the fridge item the AI matched', async () => {
+    const fake = createFakeServices({
+      signedIn: true,
+      household: true,
+      items: [
+        { id: 'f1', name: 'Bread', quantity: 1, unit: 'loaf', location: 'fridge' },
+        { id: 'z1', name: 'Bread', quantity: 2, unit: 'loaf', location: 'freezer' },
+        { id: 's1', name: 'Soup', quantity: 1, unit: 'L', location: 'fridge' },
+      ],
+    })
+    fake.state.aiItems = [
+      [
+        proposedItem({ name: 'Bread', canonicalName: 'bread', matchId: 'f1', quantity: 3, unit: 'loaf', couldFreeze: true }),
+        proposedItem({ name: 'Soup', canonicalName: 'soup', matchId: 's1', quantity: 2, unit: 'L', couldFreeze: true }),
+      ],
+    ]
+    renderApp(fake.services, '/scan')
+    fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
+    await screen.findByRole('heading', { name: 'Detected items' })
+    for (const b of screen.getAllByRole('button', { name: 'Put it in the freezer instead' })) fireEvent.click(b)
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 2 items' }))
+    await screen.findByRole('list', { name: 'Items' })
+    // The bread in the freezer is updated; the soup is new in the freezer; the fridge keeps both.
+    expect(fake.state.items.map((i) => [i.name, i.location, i.quantity]).sort()).toEqual([
+      ['Bread', 'freezer', 3],
+      ['Bread', 'fridge', 1],
+      ['Soup', 'freezer', 2],
+      ['Soup', 'fridge', 1],
+    ])
+  })
+
+  it('a different answer never overwrites the item the AI matched', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: [{ id: 'm1', name: 'Milk', quantity: 2, unit: 'L' }] })
+    fake.state.aiItems = [
+      [proposedItem({ name: 'Milk', canonicalName: 'milk', matchId: 'm1', quantity: 1, unit: 'L', confidence: 0.4, question: 'Is this milk?', choices: ['Milk', 'Cream'] })],
+    ]
+    renderApp(fake.services, '/scan')
+    fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
+    fireEvent.click(within(await screen.findByRole('group', { name: 'Is this milk?' })).getByRole('button', { name: 'Cream' }))
+    expect(screen.queryByText(/Already in inventory/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
+    await screen.findByRole('list', { name: 'Items' })
+    expect(fake.state.items.map((i) => [i.name, i.quantity])).toEqual([
+      ['Milk', 2],
+      ['Cream', 1],
+    ])
+  })
+
+  it('keeps what was read when one request of a scan fails', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.aiItems = [[proposedItem({ name: 'Eggs', canonicalName: 'egg' })], new ServiceError('ai_busy')]
+    renderApp(fake.services, '/scan')
+    fireEvent.change(await screen.findByTestId('gallery-input'), { target: { files: Array.from({ length: 6 }, photo) } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 6 photos' }))
+    expect(await screen.findByRole('heading', { name: 'Detected items' })).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('1 photo could not be read.')
+    expect(screen.getByRole('checkbox', { name: 'Eggs' })).toBeChecked()
+  })
+
+  it('a save that stops partway is not saved twice on retry', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.aiItems = [[proposedItem({ name: 'Eggs', canonicalName: 'egg' }), proposedItem({ name: 'Butter', canonicalName: 'butter' })]]
+    renderApp(fake.services, '/scan')
+    fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
+    await screen.findByRole('heading', { name: 'Detected items' })
+    fake.state.writesBeforeFailure = 1
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 2 items' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: 'Eggs' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
+    await screen.findByRole('list', { name: 'Items' })
+    expect(fake.state.items.map((i) => i.name)).toEqual(['Eggs', 'Butter'])
+  })
+
+  it('sends each photo on its own, at most 4 requests at a time', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    renderApp(fake.services, '/scan')
+    fireEvent.change(await screen.findByTestId('gallery-input'), { target: { files: Array.from({ length: 6 }, photo) } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 6 photos' }))
+    await screen.findByText(/No food was found/)
+    expect(fake.state.aiPhotoCalls.map((c) => c.length)).toEqual([1, 1, 1, 1, 1, 1])
+    expect(fake.state.aiPhotoMostAtOnce).toBeGreaterThan(1)
+    expect(fake.state.aiPhotoMostAtOnce).toBeLessThanOrEqual(4)
+  })
+
+  it('stops sending photos once the household limit is reached, and says so', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    const limit = new ServiceError('household_limit')
+    fake.state.aiItems = [[proposedItem({ name: 'Eggs', canonicalName: 'egg' })], limit, limit, limit]
+    renderApp(fake.services, '/scan')
+    fireEvent.change(await screen.findByTestId('gallery-input'), { target: { files: Array.from({ length: 8 }, photo) } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 8 photos' }))
+    expect(await screen.findByRole('heading', { name: 'Detected items' })).toBeInTheDocument()
+    // Photos not yet sent when the limit was reached are never sent.
+    expect(fake.state.aiPhotoCalls.length).toBeLessThan(8)
+    expect(screen.getByRole('alert')).toHaveTextContent(/[4-7] photos could not be read\./)
+    expect(screen.getByRole('checkbox', { name: 'Eggs' })).toBeChecked()
+  })
+
+  it('explains AI limits and offers manual entry', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.aiError = new ServiceError('household_limit')
+    renderApp(fake.services, '/scan')
+    fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent("Your household has used today's AI requests.")
+    expect(within(alert).getByRole('link', { name: 'Add an item by hand instead' })).toHaveAttribute('href', '/inventory/new')
+  })
+
+  it('tells users photos are not kept, in French too', async () => {
+    await act(() => i18n.changeLanguage('fr-CA'))
+    renderApp(createFakeServices({ signedIn: true, household: true }).services, '/scan')
+    expect(await screen.findByText(/elles ne sont jamais enregistrées/)).toBeInTheDocument()
+  })
+})
+
+describe('typed updates', () => {
+  it('asks which chicken, then applies only after confirming', async () => {
+    const fake = createFakeServices({
+      signedIn: true,
+      household: true,
+      items: [
+        { id: 'c1', name: 'Whole chicken', location: 'freezer' },
+        { id: 'c2', name: 'Chicken thighs', location: 'fridge' },
+      ],
+    })
+    fake.state.aiChanges = [proposedChange({ action: 'remove', name: 'chicken', candidateIds: ['c1', 'c2'], question: 'Which chicken do you mean?' })]
+    renderApp(fake.services, '/inventory')
+    fireEvent.click(await screen.findByRole('link', { name: /Type a change/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'We finished the chicken' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Read my change' }))
+
+    expect(await screen.findByText('Which chicken do you mean?')).toBeInTheDocument()
+    expect(fake.state.aiTextCalls).toEqual(['We finished the chicken'])
+    const confirm = screen.getByRole('button', { name: 'Confirm 1 change' })
+    expect(confirm).toBeDisabled()
+    fireEvent.click(screen.getByRole('radio', { name: /Chicken thighs · Fridge/ }))
+    expect(screen.getByText('Remove Chicken thighs (finished)')).toBeInTheDocument()
+    fireEvent.click(confirm)
+
+    await screen.findByRole('list', { name: 'Items' })
+    expect(fake.state.items.map((i) => i.id)).toEqual(['c1'])
+  })
+
+  it('shows a change it cannot match and leaves it out', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.aiChanges = [
+      proposedChange({ action: 'remove', name: 'caviar', unmatched: true, question: '“caviar” is not in the inventory. Check the name.' }),
+      proposedChange({ action: 'add', name: 'Milk', quantity: 2, unit: 'L', location: 'fridge', category: 'dairy' }),
+    ]
+    renderApp(fake.services, '/inventory/update')
+    fireEvent.change(await screen.findByLabelText('What changed? (English or French)'), { target: { value: 'no more caviar, add 2 L milk' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Read my change' }))
+    expect(await screen.findByText('“caviar” is not in the inventory. Check the name.')).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Remove caviar (finished)' })).toBeDisabled()
+    expect(screen.getByText('Add Milk 2 L → Fridge')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 change' }))
+    await screen.findByRole('list', { name: 'Items' })
+    expect(fake.state.items).toMatchObject([{ name: 'Milk', quantity: 2, unit: 'L', location: 'fridge' }])
+  })
+
+  it('names a change it cannot apply, with the reason, and leaves it out', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: [{ id: 'c1', name: 'Chips', quantity: 1, unit: 'bag' }] })
+    fake.state.aiChanges = [
+      proposedChange({ action: 'add', name: 'chips', itemId: 'c1', quantity: 2, unit: 'cans' }),
+      proposedChange({ action: 'add', name: 'Milk', quantity: 2, unit: 'L', location: 'fridge', category: 'dairy' }),
+    ]
+    renderApp(fake.services, '/inventory/update')
+    fireEvent.change(await screen.findByLabelText('What changed? (English or French)'), { target: { value: 'two cans of chips and 2 L milk' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Read my change' }))
+    expect(await screen.findByText(/These units don't add up/)).toBeInTheDocument()
+    const blocked = screen.getByRole('checkbox', { name: 'Add 2 cans to Chips' })
+    expect(blocked).toBeDisabled()
+    expect(blocked).not.toBeChecked()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 change' }))
+    await screen.findByRole('list', { name: 'Items' })
+    expect(fake.state.items.map((i) => [i.name, i.quantity, i.unit])).toEqual([
+      ['Chips', 1, 'bag'],
+      ['Milk', 2, 'L'],
+    ])
+  })
+
+  it('a save that stops partway keeps only the changes not yet saved', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: [{ id: 'milk', name: 'Milk', quantity: 1, unit: 'L' }] })
+    fake.state.aiChanges = [
+      proposedChange({ action: 'add', itemId: 'milk', name: 'milk', quantity: 2, unit: 'L' }),
+      proposedChange({ action: 'add', name: 'Bread', category: 'bakery', location: 'pantry' }),
+    ]
+    renderApp(fake.services, '/inventory/update')
+    fireEvent.change(await screen.findByLabelText('What changed? (English or French)'), { target: { value: 'bought 2 L milk and bread' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Read my change' }))
+    await screen.findByRole('button', { name: 'Confirm 2 changes' })
+    fake.state.writesBeforeFailure = 1
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 2 changes' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm 1 change' }))
+    await screen.findByRole('list', { name: 'Items' })
+    expect(fake.state.items.map((i) => [i.name, i.quantity])).toEqual([
+      ['Milk', 3],
+      ['Bread', null],
+    ])
+  })
+
+  it('is unavailable offline', async () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false })
+    renderApp(createFakeServices({ signedIn: true, household: true }).services, '/inventory/update')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Read my change' })).toBeDisabled())
+  })
+})

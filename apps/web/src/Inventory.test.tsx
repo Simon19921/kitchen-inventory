@@ -155,6 +155,25 @@ describe('inventory screen', () => {
     expect(names()).toEqual(['Bread'])
   })
 
+  it('renaming an item drops the simple name a scan gave it; other edits keep it', async () => {
+    const fake = createFakeServices({
+      signedIn: true,
+      household: true,
+      items: [{ id: 'a', name: 'Milk 2%', canonicalName: 'milk' }, { id: 'b', name: 'Peas', canonicalName: 'pea' }],
+    })
+    renderApp(fake.services, '/inventory/a')
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Oat drink' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByRole('list', { name: 'Items' })
+    expect(fake.state.items.find((i) => i.id === 'a')).toMatchObject({ name: 'Oat drink', canonicalName: null })
+
+    fireEvent.click(screen.getByRole('link', { name: /Peas/ }))
+    fireEvent.change(await screen.findByLabelText('Unit'), { target: { value: 'g' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByRole('list', { name: 'Items' })
+    expect(fake.state.items.find((i) => i.id === 'b')).toMatchObject({ unit: 'g', canonicalName: 'pea' })
+  })
+
   it('says an item is gone when someone else removed it while it was open', async () => {
     const { services, remoteChange } = createFakeServices({ signedIn: true, household: true, items: [{ id: 'a', name: 'Apples' }] })
     renderApp(services, '/inventory/a')
@@ -278,7 +297,13 @@ describe('settings', () => {
   it('the last member is warned that leaving deletes everything', async () => {
     renderApp(createFakeServices({ signedIn: true, household: true }).services, '/more')
     fireEvent.click(await screen.findByRole('button', { name: 'Leave household' }))
-    expect(screen.getByRole('alertdialog')).toHaveTextContent('deletes the household and its inventory')
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('deletes the household, its inventory and any invitations it sent')
+  })
+
+  it('a member who leaves is told they will need a new invitation', async () => {
+    renderApp(createFakeServices({ signedIn: true, household: true, otherMembers: [alex] }).services, '/more')
+    fireEvent.click(await screen.findByRole('button', { name: 'Leave household' }))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('you will need a new invitation')
   })
 
   it('a member (not owner) cannot remove anyone', async () => {

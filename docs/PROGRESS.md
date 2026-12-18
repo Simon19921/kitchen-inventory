@@ -51,7 +51,7 @@
 
 **Owner check**
 - [x] Hosted Supabase project created (`ihwebxsskudvqfnteylm`, Canada Central); migrations and Auth settings applied by the Deploy Supabase workflow.
-- [ ] Brevo connected as Supabase's SMTP; sign in on the phone with the emailed 6-digit code; create the household.
+- [x] Brevo connected as Supabase's SMTP; sign in on the phone with the emailed 6-digit code; create the household (owner: "For a single user so far, it works perfectly").
 - [ ] Second person signs in and joins with the invite code; both see 2 members.
 
 ## M2. Inventory and sync — 2026-12-17
@@ -78,6 +78,101 @@
 - Expiry dates are typed by hand for now (estimates come in M4). Expiring Soon uses a fixed 3 days until the M4 setting.
 - No offline editing (read-only, as planned).
 - Receipt scanning: requested by the owner, then put on hold (`docs/BACKLOG.md`).
+
+## M3. Photo and text to inventory — 2026-12-17 (typed updates and photos pass; waiting for merge approval)
+
+**Built**
+- Edge Functions `analyze-photo` and `parse-text-update` behind `AIProvider` (Gemini with model fallback; a fake provider for tests). They check the caller's sign-in, apply the household's daily limit (30 photo requests, 60 typed changes; table `ai_usage`, function `use_ai_quota`), send the household's inventory so the AI updates items instead of duplicating them, and clean up the answer (unknown ids dropped, questions under 0.6 confidence). Photos and sentences are never stored or logged.
+- **Scan** screen (Inventory → Scan): choose Fridge / Freezer / Pantry, camera or gallery, up to 12 photos (sent 4 per request; one per request since 2026-12-18), progress, privacy note.
+- **Review** screen: tick/untick each item, edit name, place, amount, unit and category, answer questions (choices, "something else", "not food"), "already in inventory" updates, freezer suggestion for fridge items. Confirm stays disabled until every question is answered. Nothing is saved before Confirm.
+- **Type a change** screen: sentence in English or French with examples, proposed add/update/remove/move, pick the right item when several match, unmatched changes shown but not applied, Confirm.
+- Clear messages for daily limit, busy AI, AI unavailable and offline, each with "Add an item by hand instead".
+- **AI eval** (`ai/`, workflow **AI eval**): 14 typed sentences (7 English, 7 French) with expected changes, golden-photo scoring, model-ID check, batch vs one-photo-per-request comparison.
+- Deploy Supabase workflow now also deploys the Edge Functions.
+
+**Verified here**
+- `npm test`: 53 app tests (13 new: photos tagged with their place, 4 per request, questions block Confirm, answers and freezer choice saved, edit and untick before saving, matched item updated, AI limit message, French privacy note, typed change with a choice between two items, unmatched change left out, offline) and 35 function/eval tests (Gemini request options and fallback order, JSON clean-up, id checks, questions, sign-in, limits, error codes, scoring rules, app/function constants match).
+- CI on a local Supabase: 54 database tests, including the daily limit (counted per household, outsiders refused) and both functions end to end with the fake AI (signed-out refused, limit reached → 429).
+- Eval script dry-run against a stand-in API (both typed and photo paths).
+- **First real AI eval, 2026-12-17** (GitHub Actions, run 50057794278), typed updates, 14 sentences (7 English, 7 French):
+  - Gemini 3.1 Flash-Lite: **14/14 (100%)**.
+  - Gemini 3.5 Flash-Lite: 11/11 answers correct; 3 calls got "503 overloaded" from Google. In the app those fall back to 3.1 Flash-Lite.
+  - Gemma 4 31B: 0/14 (503 or invalid JSON every time), so it was removed from the defaults.
+  - Second run (after the model fixes): 3.1 Flash-Lite 14/14 again; 3.5 Flash-Lite right on all 9 it answered, 503 on 5. So 3.1 Flash-Lite now goes first for typed changes.
+  - **Typed-update target (9 of 10) met.** Photos: waiting for the golden photos.
+- **While waiting for the golden photos:** code review of the M3 branch; 8 problems fixed (see `docs/DECISIONS.md`, "After the M3 code review"), each with a test. Now 66 app tests and 38 function/eval tests; the database tests include "only the server can give a request back".
+- **Browser test** (`e2e/ai.mjs`, new CI job **e2e**, on the built app): phone-size Chromium against a local Supabase with the real Edge Functions and the fake AI. Passed: two photos in one request, each tagged with its place; a sideways 3200×2400 photo sent upright at 960×1280, 15 KB, without camera data; nothing saved before Confirm; Confirm waits for the question; 3 items saved and live-synced to a second screen; "We finished the milk" proposes and removes Milk 2%; review buttons stay above the bottom tabs.
+- AI eval after the review fixes (run 50140979964): 3.1 Flash-Lite 14/14 again; 3.5 Flash-Lite 13/14 (the other one a Google 503, no wrong answer).
+- **Database update rehearsal (M3 + M3b):** local database rolled back to the live level, filled like the live data (two members, items, used, waiting and expired invites), then the three new migrations applied. Household, members, items and the waiting invite all kept; expired code still refused; invitation-only and the AI daily count work right after.
+- `ai/prepare_golden.py` ready for the golden photos (orientation, 1280 px, metadata removed).
+- Model IDs checked against the key's model list: all defaults exist except `gemini-3-flash`, which is `gemini-3-flash-preview` (fixed).
+
+- **Golden-photo eval, 2026-12-18** (19 owner photos, 6 cases, 150 expected foods; details and decisions in `docs/DECISIONS.md`, "Golden-photo eval and photo changes"):
+  - First runs (4 photos per request, medium resolution): the models were right on 86–93% of what they named but found only 32–49% of the food; the full Flash models often timed out.
+  - Scorer fixed (fair pairing) and Right / Found added. One photo per request raised Found to 66% (3.1 Flash-Lite), high resolution to 55%, both together about 62–74%.
+  - Changes made (owner approved): one photo per request (4 at a time), high resolution, 3.1 Flash-Lite first, limit of 100 photos a day counted per photo (new migration `20261218010000_ai_quota_per_photo.sql`).
+  - **Result with the new settings (run 50194700775): 3.1 Flash-Lite, the app's first model, 85% right ✅ (target 80%) and 74% found**, no timeouts; 3.5 Flash-Lite (used only if 3.1 fails) 78% right, 53% found. Typed updates 14/14 on both. CI green (checks, database tests, browser e2e).
+  - Weakest spot: the chest freezer (62% right), where reused yogurt and ice-cream tubs hold sauces and the AI names the label instead of asking.
+
+**Owner check (the "Done when" test)**
+- [x] Gemini key added (Supabase function secret and GitHub secret). Supabase token checked: it can read and write Edge Functions.
+- [x] AI eval, typed updates ≥ 90% (9 of 10): 100% on Gemini 3.1 Flash-Lite.
+- [x] Golden photos sent (19, 2026-12-17); uncertain items answered. AI eval photos ≥ 80% right (pass mark on Right, owner decision 2026-12-18). The owner may still check the full list (`ai/golden/cases.json`).
+- [ ] Branch merged, functions deployed.
+- [ ] On the phone: scan the fridge, answer the questions, confirm; type "We finished the milk" and confirm. Nothing appears in the inventory before Confirm.
+
+**Known limits / notes**
+- Google sometimes answers "503 overloaded"; the app then tries the next model, so an answer can take a few seconds longer.
+- No blur or duplicate-photo detection on the phone (see `docs/DECISIONS.md`).
+- Expiry dates for scanned items come in M4.
+
+## M3b. Sign-up by invitation only — 2026-12-17 (owner decision; built on `m3-ai`, ships with M3)
+
+**Built**
+- Database (`…_invitation_only.sql`): invite codes now have a kind, `join` (household invite, 72 h) or `new_household` ("Share the app", 7 days). `create_household` needs a valid `new_household` code and uses it up; `join_household` accepts only `join` codes. New `create_app_invite` (members, at most 10 waiting per household), `invite_kind` (what a code is for), and `admin_app_invite` for the project owner (SQL editor) when no member can invite.
+- Setup screen: one **Invitation code** field (filled in from the link). A household invite shows **Join household**; a "Share the app" code asks for a household name and shows **Create household**; no code shows **You need an invitation** with how to get one.
+- **Share the app** now makes a fresh one-time code and puts it in the link and the message.
+- Existing households and members are not affected.
+
+**Verified here**
+- `npm run test:rls`: 66 tests (16 new for M3b): without a code, no household, no codes, no AI, nothing visible; a "Share the app" code starts one separate household, only once; expired, used and wrong-kind codes refused; a new household invite doesn't cancel waiting app codes; 10 waiting at most; members unaffected; signed-out visitors learn nothing.
+- `npm test`: 67 app tests (setup without a code, with an app code, with a household invite; Share the app sends a link with a fresh code).
+- Browser tests updated to start households with a code: scan/typed (`e2e/ai.mjs`), two-browser sync (worst 789 ms) and offline start all pass. Screens checked in English and French on a 360 px phone.
+
+**Owner check (after the merge)**
+- [ ] More → Share the app: the message has a link with a code; opening it on another phone, signing in and tapping **Create household** works.
+- [ ] Signing in with a new email and no code shows **You need an invitation**.
+
+## Security and test review — 2026-12-17 (while waiting for the golden photos; on `m3-ai`, ships with M3)
+
+**Checked**
+- No secrets in the code, the git history or the built app. `npm audit`: 0 issues in what reaches the phone; 4 moderate in build-only tools (workbox's file matching), where the only "fix" is a downgrade, so left as is.
+- Every database table has Row-Level Security; signed-out visitors can't read, write or call anything.
+- The live site sent no security headers.
+
+**Fixed or added**
+- **Security headers** for the hosted app (`_headers`, written at build time for the build's Supabase project): the browser may only talk to the app itself and its Supabase project, the app can't be framed by another site, and file types are not guessed. They go live with the merge.
+- **Database guard test** (`supabase/tests/security.test.ts`): every table has Row-Level Security; signed-out visitors have no access; signed-in users can call only the listed functions and write only where listed; privileged functions have a fixed search path. A future migration that forgets a rule fails the tests.
+- **Error messages:** a database error with "invalid" in it no longer shows "wrong sign-in code"; Supabase's email rate-limit code is recognized.
+- **Setup screen:** a code check that failed for lack of connection offers **Try again**.
+- **Typed changes:** a change that can't be applied (units that don't add up, no amount, no place, item already gone) is now shown greyed out with the reason and left out of the count, instead of being silently skipped. "Update" with no amount no longer erases the stored amount. Two additions to the same item in one sentence both count (1 L + 2 L + 500 mL gives 3.5 L).
+- **Photos:** an existing item is updated by one detected item at most (the others are added), in the function and in the app. **Put it in the freezer** now matches the item in the freezer (or adds a new one) instead of moving the fridge item.
+- **AI daily count:** if the household's inventory can't be read, the request is given back.
+- **Share the app:** closing the share sheet deletes the unused code, so it never counts toward the 10 waiting. If the phone refuses the share sheet, the message is copied instead; if that fails too, the app says so.
+
+**Verified here**
+- `npm test`: 92 app tests and 40 function/eval tests. `npm run test:rls`: 72 database tests (plus 5 that run only in CI).
+- Browser tests on the built app with the security headers on: scan and typed flow (`e2e/ai.mjs`, also checks that sending data to another site is blocked and that the app itself breaks no rule), two-browser sync (worst 799 ms), offline start. All passed.
+- Code coverage: about 77% of the app's lines and 82% of the functions' lines; the rest is covered by the database and browser tests.
+
+**Accessibility and Lighthouse check (same day; the full accessibility pass stays in M9)**
+- Automated accessibility check (axe-core, WCAG 2.1 A and AA plus best practices) on every screen built so far, in English and French, at phone size: sign-in, code entry, setup with and without a code, Home, Inventory (empty and with items), item form, Scan, Review (also while editing), Type a change, More, and the placeholder pages. It found 4 problems, now fixed:
+  - The signed-out screens (sign-in, setup, loading) had no main region for screen readers to jump to.
+  - Two controls were read aloud differently from what they show, which breaks voice control ("tap Done"): the Home "who is signed in" card, and the review's **Done** button, which was announced as "Edit".
+  - Rows that are left out (unticked, or a typed change that can't be applied) were faded so much that their warning text fell below the minimum contrast. Now only the icon fades and the line is struck through in the normal grey.
+- After the fixes, both languages: 0 problems.
+- The axe check is now permanent (`e2e/a11y.mjs`, `npm run test:a11y`, CI job **e2e**): 34 screen checks (17 screens × 2 languages) pass; putting one old problem back made it fail with the rule and the element named.
+- Lighthouse on the built app: Performance 100, Accessibility 100, Best Practices 100, Search 91 → added `robots.txt`, asking search engines not to index this private, invitation-only app.
 
 ## Owner addition (during M3): accent color — 2026-12-17
 

@@ -76,7 +76,7 @@ export function SignInPage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-full max-w-[480px] flex-col gap-6 px-page pb-8 pt-[calc(env(safe-area-inset-top)+32px)]">
+    <main className="mx-auto flex min-h-full max-w-[480px] flex-col gap-6 px-page pb-8 pt-[calc(env(safe-area-inset-top)+32px)]">
       <header className="flex flex-col items-center gap-2 text-center">
         <ChefHatIcon width={64} height={64} className="text-accent" />
         <h1 className="text-2xl font-bold">{t('app.name')}</h1>
@@ -152,6 +152,6 @@ export function SignInPage() {
         </form>
       )}
       <InstallGuide />
-    </div>
+    </main>
   )
 }

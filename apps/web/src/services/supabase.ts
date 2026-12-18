@@ -1,4 +1,6 @@
 import {
+  FunctionsFetchError,
+  FunctionsHttpError,
   createClient,
   isAuthRetryableFetchError,
   type AuthError,
@@ -14,7 +16,12 @@ import {
   type HouseholdService,
   type InventoryItem,
   type InventoryService,
+  type AIService,
+  type ProposedChange,
+  type ProposedItem,
+  type ServiceErrorCode,
   type Invite,
+  type InviteKind,
   type ItemPatch,
   type Language,
   type Member,
@@ -46,12 +53,13 @@ type ItemRow = {
 const ITEM_COLUMNS =
   'id, household_id, name, canonical_name, category, quantity, unit, location, added_at, expires_on, status, confirmed, updated_at, deleted_at'
 
-const KNOWN_DB_ERRORS = ['already_in_household', 'invalid_invite', 'not_in_household', 'not_owner'] as const
+const KNOWN_DB_ERRORS = ['already_in_household', 'invalid_invite', 'not_in_household', 'not_owner', 'too_many_invites'] as const
 
 /** Last signed-in identity, so the app can open offline after the access token expired. */
 const LAST_SESSION_KEY = 'lastSession'
 
-function toServiceError(err: AuthError | PostgrestError | Error | null | unknown): ServiceError {
+/** Turns Supabase, network and database errors into the app's error codes (exported for tests). */
+export function toServiceError(err: AuthError | PostgrestError | Error | null | unknown): ServiceError {
   if (err instanceof ServiceError) return err
   const e = (err ?? {}) as { message?: string; code?: string; status?: number; name?: string }
   const message = e.message ?? ''
@@ -60,12 +68,15 @@ function toServiceError(err: AuthError | PostgrestError | Error | null | unknown
   }
   const known = KNOWN_DB_ERRORS.find((k) => message === k)
   if (known) return new ServiceError(known)
-  if (e.status === 429 || /rate limit/i.test(e.code ?? message)) return new ServiceError('rate_limited', message)
+  if (e.status === 429 || /rate[ _]?limit/i.test(`${e.code ?? ''} ${message}`)) return new ServiceError('rate_limited', message)
   if (/not authorized/i.test(message)) return new ServiceError('email_not_allowed', message)
   if (e.code === 'email_address_invalid' || /invalid.*email|email.*invalid/i.test(message)) {
     return new ServiceError('invalid_email', message)
   }
-  if (e.code === 'otp_expired' || /token has expired|invalid/i.test(message)) return new ServiceError('invalid_code', message)
+  // Only a sign-in code Supabase refused; other "invalid …" errors (database input) stay unknown.
+  if (e.code === 'otp_expired' || /token has expired or is invalid|invalid (otp|token)/i.test(message)) {
+    return new ServiceError('invalid_code', message)
+  }
   return new ServiceError('unknown', message)
 }
 
@@ -98,6 +109,7 @@ function toItem(r: ItemRow): InventoryItem {
 function toItemColumns(i: ItemPatch) {
   const row: Record<string, unknown> = {}
   if (i.name !== undefined) row.name = i.name.trim()
+  if (i.canonicalName !== undefined) row.canonical_name = i.canonicalName?.trim().toLowerCase() || null
   if (i.category !== undefined) row.category = i.category
   if (i.quantity !== undefined) row.quantity = i.quantity
   if (i.unit !== undefined) row.unit = i.unit?.trim() || null
@@ -218,8 +230,8 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       }>).map((r) => ({ userId: r.user_id, role: r.role, displayName: r.profiles?.display_name ?? '' }))
       return { household: toHousehold(h.data as HouseholdRow), members }
     },
-    async create(name: string) {
-      const { data, error } = await sb.rpc('create_household', { p_name: name })
+    async create(name: string, code: string) {
+      const { data, error } = await sb.rpc('create_household', { p_name: name, p_code: code })
       if (error) throw toServiceError(error)
       return toHousehold(data as HouseholdRow)
     },
@@ -228,15 +240,31 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       if (error) throw toServiceError(error)
       return toHousehold(data as HouseholdRow)
     },
+    async inviteKind(code: string) {
+      const { data, error } = await sb.rpc('invite_kind', { p_code: code })
+      if (error) throw toServiceError(error)
+      return (data as InviteKind | null) ?? null
+    },
     async createInvite() {
       const { data, error } = await sb.rpc('create_invite')
       if (error) throw toServiceError(error)
       return toInvite(data as InviteRow)
     },
+    async createAppInvite() {
+      const { data, error } = await sb.rpc('create_app_invite')
+      if (error) throw toServiceError(error)
+      return toInvite(data as InviteRow)
+    },
+    async revokeInvite(code: string) {
+      // Row-Level Security limits this to codes of the caller's own household.
+      const { error } = await sb.from('invite_codes').delete().eq('code', code).eq('used', false)
+      if (error) throw toServiceError(error)
+    },
     async getActiveInvite() {
       const { data, error } = await sb
         .from('invite_codes')
         .select('code, expires_at')
+        .eq('kind', 'join')
         .eq('used', false)
         .gt('expires_at', new Date().toISOString())
         .order('created_at', { ascending: false })
@@ -368,5 +396,34 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     },
   }
 
-  return { auth, households, profiles, inventory }
+  /** Calls an AI function; its error codes become ServiceErrors the screens can explain. */
+  async function callAI<T>(name: string, body: Record<string, unknown>): Promise<T> {
+    const { data, error } = await sb.functions.invoke<T>(name, { body })
+    if (!error) return data as T
+    if (error instanceof FunctionsFetchError) throw new ServiceError('network', error.message)
+    if (error instanceof FunctionsHttpError) {
+      const payload = (await (error.context as Response).json().catch(() => ({}))) as { error?: string }
+      const known: ServiceErrorCode[] = ['household_limit', 'ai_busy', 'ai_unavailable', 'ai_bad_output', 'not_in_household']
+      const code = known.find((k) => k === payload.error)
+      throw new ServiceError(code ?? 'unknown', payload.error)
+    }
+    throw toServiceError(error)
+  }
+
+  const ai: AIService = {
+    async analyzePhotos(photos, language) {
+      const r = await callAI<{ items: ProposedItem[]; used: number; limit: number }>('analyze-photo', {
+        photos: photos.map((p) => ({ data: p.jpegBase64, location: p.location })),
+        language,
+      })
+      return { items: r.items, usage: { used: r.used, limit: r.limit } }
+    },
+    async parseText(text, language) {
+      const r = await callAI<{ changes: ProposedChange[]; used: number; limit: number }>('parse-text-update', { text, language })
+      return { changes: r.changes, usage: { used: r.used, limit: r.limit } }
+    },
+  }
+
+  return { auth, households, profiles, inventory, ai }
 }
+

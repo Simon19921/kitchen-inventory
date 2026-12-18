@@ -1,0 +1,201 @@
+// Gemini (Google AI Studio, free tier) behind AIProvider.
+//
+// Each task has an ordered list of models. A model at its free-tier limit (HTTP 429), unknown
+// to the key (404), refusing the request options (400) or failing (5xx) is skipped for the
+// next one. Output must match the JSON schema; a bad answer is retried once on the same model.
+// Photos and text are never logged: only model, status and timing.
+import { AIError, type AIProvider, type AIResult, type DetectContext, type PhotoInput, type TextContext } from './provider.ts'
+import { detectSystemPrompt, detectUserText, textSystemPrompt, textUserText } from './prompts.ts'
+import { detectJsonSchema, detectOut, textJsonSchema, textOut, type ChangeOut, type DetectedItemOut } from './schemas.ts'
+import type { z } from 'zod'
+
+const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models'
+
+export type GeminiConfig = {
+  apiKey: string
+  /** Best first. Photo analysis needs image input. */
+  visionModels: string[]
+  textModels: string[]
+  fetch?: typeof fetch
+  log?: (line: string) => void
+  /** Per call, in ms. The whole function must stay under the platform limit (150 s). */
+  timeoutMs?: number
+  /** Overall budget across fallbacks, in ms. */
+  budgetMs?: number
+  /** How finely photos are read (default high: it reads small labels on crowded shelves better). */
+  mediaResolution?: MediaResolution
+  /** No new call with less time than this left in the budget: it could not finish. */
+  minCallMs?: number
+}
+
+export type MediaResolution = 'MEDIA_RESOLUTION_MEDIUM' | 'MEDIA_RESOLUTION_HIGH'
+
+type Part = { text: string } | { inlineData: { mimeType: string; data: string } }
+
+type Attempt = { model: string; status: number | 'timeout' | 'bad_output' | 'network' }
+
+/** Options each model family accepts. Gemma models take no thinking or schema settings. */
+function generationConfig(model: string, schema: object, withImages: boolean, mediaResolution: MediaResolution) {
+  const gemma = model.startsWith('gemma')
+  return {
+    responseMimeType: 'application/json',
+    ...(gemma ? {} : { responseJsonSchema: schema }),
+    ...(withImages && !gemma ? { mediaResolution } : {}),
+    // Fast, cheap answers: these tasks need little reasoning.
+    ...(gemma ? {} : { thinkingConfig: { thinkingLevel: 'LOW' } }),
+  }
+}
+
+/** Text of the first candidate, without thought parts. Handles a ```json fence. */
+export function extractJsonText(body: unknown): string | null {
+  const parts = (body as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] })?.candidates?.[0]
+    ?.content?.parts
+  if (!parts) return null
+  const text = parts
+    .filter((p) => !p.thought && typeof p.text === 'string')
+    .map((p) => p.text)
+    .join('')
+    .trim()
+  const fenced = text.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/)
+  return fenced ? fenced[1] : text || null
+}
+
+export class GeminiProvider implements AIProvider {
+  private readonly cfg: Required<Omit<GeminiConfig, 'log'>> & { log: (l: string) => void }
+
+  constructor(cfg: GeminiConfig) {
+    this.cfg = {
+      fetch: globalThis.fetch.bind(globalThis),
+      log: () => undefined,
+      timeoutMs: 45_000,
+      budgetMs: 110_000,
+      minCallMs: 5_000,
+      mediaResolution: 'MEDIA_RESOLUTION_HIGH',
+      ...cfg,
+    }
+  }
+
+  async detectItems(photos: PhotoInput[], ctx: DetectContext): Promise<AIResult<DetectedItemOut[]>> {
+    const labels = detectUserText(photos.map((p) => p.location), ctx.inventory)
+    // Inventory first, then each photo right after its label.
+    const parts: Part[] = [{ text: labels[0] }]
+    photos.forEach((p, i) => {
+      parts.push({ text: labels[i + 1] })
+      parts.push({ inlineData: { mimeType: 'image/jpeg', data: p.base64Jpeg } })
+    })
+    const r = await this.run(this.cfg.visionModels, detectSystemPrompt(ctx.language), parts, detectJsonSchema, detectOut, true)
+    return { value: r.value.items, model: r.model }
+  }
+
+  async parseInventoryText(sentence: string, ctx: TextContext): Promise<AIResult<ChangeOut[]>> {
+    const parts: Part[] = [{ text: textUserText(sentence, ctx.inventory) }]
+    const r = await this.run(this.cfg.textModels, textSystemPrompt(ctx.language), parts, textJsonSchema, textOut, false)
+    return { value: r.value.changes, model: r.model }
+  }
+
+  private async run<T>(
+    models: string[],
+    system: string,
+    parts: Part[],
+    schema: object,
+    validator: z.ZodType<T>,
+    withImages: boolean,
+  ): Promise<AIResult<T>> {
+    if (!this.cfg.apiKey) throw new AIError('ai_unavailable', 'no API key')
+    const started = Date.now()
+    const attempts: Attempt[] = []
+
+    models: for (const model of models) {
+      for (let tryNo = 0; tryNo < 2; tryNo++) {
+        // Each call ends within the budget, so the function answers before the platform's limit.
+        const left = this.cfg.budgetMs - (Date.now() - started)
+        if (left < this.cfg.minCallMs) break models
+        const t0 = Date.now()
+        const outcome = await this.call(model, system, parts, schema, withImages, Math.min(this.cfg.timeoutMs, left))
+        const ms = Date.now() - t0
+        if (outcome.kind === 'ok') {
+          const parsed = parseJson(outcome.text)
+          const checked = parsed === undefined ? null : validator.safeParse(parsed)
+          if (checked?.success) {
+            this.cfg.log(`ai ok model=${model} ms=${ms}`)
+            return { value: checked.data, model }
+          }
+          this.cfg.log(`ai bad_output model=${model} ms=${ms} try=${tryNo}`)
+          attempts.push({ model, status: 'bad_output' })
+          continue // retry once on the same model
+        }
+        this.cfg.log(`ai fail model=${model} status=${outcome.status} ms=${ms}`)
+        attempts.push({ model, status: outcome.status })
+        if (outcome.status === 401 || outcome.status === 403) throw new AIError('ai_unavailable', `key refused (${outcome.status})`)
+        break // next model
+      }
+    }
+
+    if (attempts.some((a) => a.status === 429)) throw new AIError('ai_busy', summary(attempts))
+    if (attempts.length > 0 && attempts.every((a) => a.status === 'bad_output')) throw new AIError('ai_bad_output', summary(attempts))
+    throw new AIError('ai_unavailable', summary(attempts))
+  }
+
+  private async call(
+    model: string,
+    system: string,
+    parts: Part[],
+    schema: object,
+    withImages: boolean,
+    timeoutMs: number,
+  ): Promise<{ kind: 'ok'; text: string } | { kind: 'fail'; status: Attempt['status'] }> {
+    const gemma = model.startsWith('gemma')
+    const body = {
+      // Gemma has no system role on this API: the instructions go first in the user turn.
+      ...(gemma ? {} : { systemInstruction: { parts: [{ text: system }] } }),
+      contents: [{ role: 'user', parts: gemma ? [{ text: `${system}\n\nAnswer with JSON only.` }, ...parts] : parts }],
+      generationConfig: generationConfig(model, schema, withImages, this.cfg.mediaResolution),
+    }
+    try {
+      const res = await this.cfg.fetch(`${ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': this.cfg.apiKey },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(timeoutMs),
+      })
+      if (!res.ok) {
+        await res.body?.cancel()
+        return { kind: 'fail', status: res.status }
+      }
+      const text = extractJsonText(await res.json())
+      return text ? { kind: 'ok', text } : { kind: 'fail', status: 'bad_output' }
+    } catch (e) {
+      return { kind: 'fail', status: (e as Error)?.name === 'TimeoutError' ? 'timeout' : 'network' }
+    }
+  }
+}
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
+  }
+}
+
+function summary(attempts: Attempt[]): string {
+  return attempts.map((a) => `${a.model}:${a.status}`).join(', ') || 'no models configured'
+}
+
+/** Comma-separated model list from a secret, or the default. */
+export function modelList(value: string | undefined, fallback: string[]): string[] {
+  const list = (value ?? '').split(',').map((m) => m.trim()).filter(Boolean)
+  return list.length > 0 ? list : fallback
+}
+
+// Defaults, best first. Exact IDs are checked by the "AI eval" workflow, which lists the
+// models the key can use; override with the GEMINI_VISION_MODELS / GEMINI_TEXT_MODELS secrets.
+// Photos, from the golden-photo eval (2026-12-18, one photo per request): 3.1 Flash-Lite found
+// the most food (66%) with 83-86% of its answers right, in 5-10 s; the full Flash models were
+// no better, took 30-45 s and often timed out or answered 503, and allow only 20 requests a day.
+// 3.5 Flash-Lite is fast but found less (50%).
+export const DEFAULT_VISION_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3-flash-preview']
+// From the AI eval (2026-12-17): 3.1 Flash-Lite answered 28/28 sentences right; 3.5 Flash-Lite was
+// right every time it answered but Google returned 503 (overloaded) on 8 of 28 calls; Gemma 4
+// answered 503 or invalid JSON to all 14, so it is left out.
+export const DEFAULT_TEXT_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.8-flash']

@@ -1,0 +1,142 @@
+// HTTP handling for the AI functions, written against small interfaces so it runs (and is
+// tested) the same in Deno and Node. Never logs photos, sentences or inventory.
+import { AIError, type AIProvider, type InventoryContextItem } from './ai/provider.ts'
+import { normalizeChanges, normalizeDetected } from './ai/normalize.ts'
+import { analyzePhotoRequest, parseTextRequest } from './ai/schemas.ts'
+import { DAILY_LIMITS, type QuotaKind } from './limits.ts'
+
+/** Database access as the calling user (Row-Level Security applies). */
+export interface UserDb {
+  /** null when the token is missing, expired or invalid. */
+  userId(): Promise<string | null>
+  /** Counts `amount` toward the caller's household limit (photos, or typed requests); returns the day's total. */
+  useQuota(kind: QuotaKind, amount: number): Promise<number>
+  /** Gives back `amount` after the AI failed (server-side only). */
+  refundQuota(kind: QuotaKind, amount: number): Promise<void>
+  inventory(): Promise<InventoryContextItem[]>
+}
+
+export type Deps = {
+  /** null when the AI is not configured (no key). */
+  provider: AIProvider | null
+  db: (authorization: string) => UserDb
+  log?: (line: string) => void
+}
+
+export const CORS_HEADERS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': 'authorization, x-client-info, apikey, content-type',
+  'access-control-allow-methods': 'POST, OPTIONS',
+}
+
+export type ErrorCode =
+  | 'not_authenticated'
+  | 'not_in_household'
+  | 'bad_request'
+  | 'household_limit'
+  | 'ai_busy'
+  | 'ai_unavailable'
+  | 'ai_bad_output'
+
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), { status, headers: { ...CORS_HEADERS, 'content-type': 'application/json' } })
+}
+
+const fail = (status: number, error: ErrorCode, extra: Record<string, unknown> = {}) => json(status, { error, ...extra })
+
+const AI_STATUS: Record<AIError['code'], number> = { ai_busy: 429, ai_unavailable: 503, ai_bad_output: 502 }
+
+type Prepared<T> = { body: T; db: UserDb; used: number; limit: number; amount: number }
+
+/** Shared steps: CORS, method, sign-in, input check, household quota. */
+async function prepare<T>(
+  req: Request,
+  deps: Deps,
+  kind: QuotaKind,
+  parse: (raw: unknown) => { success: true; data: T } | { success: false },
+  amountOf: (body: T) => number,
+): Promise<Response | Prepared<T>> {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS })
+  if (req.method !== 'POST') return fail(405, 'bad_request')
+
+  const authorization = req.headers.get('authorization') ?? ''
+  if (!/^Bearer\s+\S+/.test(authorization)) return fail(401, 'not_authenticated')
+  const db = deps.db(authorization)
+  if (!(await db.userId())) return fail(401, 'not_authenticated')
+
+  let raw: unknown
+  try {
+    raw = await req.json()
+  } catch {
+    return fail(400, 'bad_request')
+  }
+  const parsed = parse(raw)
+  if (!parsed.success) return fail(400, 'bad_request')
+
+  if (!deps.provider) return fail(503, 'ai_unavailable')
+
+  const amount = amountOf(parsed.data)
+  let used: number
+  try {
+    used = await db.useQuota(kind, amount)
+  } catch (e) {
+    if ((e as Error).message === 'not_in_household') return fail(403, 'not_in_household')
+    throw e
+  }
+  const limit = DAILY_LIMITS[kind]
+  if (used > limit) return fail(429, 'household_limit', { limit })
+  return { body: parsed.data, db, used, limit, amount }
+}
+
+/** The AI did not answer: the household gets its count back, then the error is reported. */
+async function refundThenFail(e: unknown, p: Prepared<unknown>, kind: QuotaKind, deps: Deps, fn: string): Promise<Response> {
+  await p.db.refundQuota(kind, p.amount).catch((err) => deps.log?.(`${fn} refund failed: ${(err as Error)?.message ?? 'unknown'}`))
+  return aiFailure(e, deps, fn)
+}
+
+function aiFailure(e: unknown, deps: Deps, fn: string): Response {
+  if (e instanceof AIError) {
+    deps.log?.(`${fn} ${e.code}: ${e.message}`)
+    return fail(AI_STATUS[e.code], e.code)
+  }
+  deps.log?.(`${fn} error: ${(e as Error)?.message ?? 'unknown'}`)
+  return fail(503, 'ai_unavailable')
+}
+
+export async function handleAnalyzePhoto(req: Request, deps: Deps): Promise<Response> {
+  try {
+    // The photo limit counts photos: a request may carry up to 4.
+    const p = await prepare(req, deps, 'photo', (raw) => analyzePhotoRequest.safeParse(raw), (b) => b.photos.length)
+    if (p instanceof Response) return p
+    const photos = p.body.photos.map((ph) => ({ base64Jpeg: ph.data, location: ph.location }))
+    // From here on the request is counted: any failure gives it back.
+    try {
+      const inventory = await p.db.inventory()
+      const r = await deps.provider!.detectItems(photos, { language: p.body.language, inventory })
+      const items = normalizeDetected(r.value, inventory, p.body.language, photos.length)
+      return json(200, { items, model: r.model, used: p.used, limit: p.limit })
+    } catch (e) {
+      return await refundThenFail(e, p, 'photo', deps, 'analyze-photo')
+    }
+  } catch (e) {
+    return aiFailure(e, deps, 'analyze-photo')
+  }
+}
+
+export async function handleParseText(req: Request, deps: Deps): Promise<Response> {
+  try {
+    const p = await prepare(req, deps, 'text', (raw) => parseTextRequest.safeParse(raw), () => 1)
+    if (p instanceof Response) return p
+    // From here on the request is counted: any failure gives it back.
+    try {
+      const inventory = await p.db.inventory()
+      const r = await deps.provider!.parseInventoryText(p.body.text, { language: p.body.language, inventory })
+      const changes = normalizeChanges(r.value, inventory, p.body.language)
+      return json(200, { changes, model: r.model, used: p.used, limit: p.limit })
+    } catch (e) {
+      return await refundThenFail(e, p, 'text', deps, 'parse-text-update')
+    }
+  } catch (e) {
+    return aiFailure(e, deps, 'parse-text-update')
+  }
+}

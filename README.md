@@ -35,24 +35,35 @@ The installed app updates itself: after a new version is published, it switches 
 
 **App icon:** a white chef's hat on a dark background, whatever color is chosen in the app.
 
+### Add food by photo or by typing (from M3)
+
+- **Inventory → Scan**: pick where the photos are from (**Fridge / Freezer / Pantry**), take photos or choose them from the gallery (up to 12 per scan; switch the place between photos), then **Analyze**. Photos are sent 4 at a time.
+- **Review screen**: every item found is listed with its picture, amount and place. Untick what is wrong, tap **Edit** to fix the name, amount, unit, place or category, and answer the app's questions about unsure items (pick an answer, type another, or skip it). Items already in the inventory are updated instead of added twice. Fridge items that keep well frozen get a **Put it in the freezer instead** button. **Nothing is saved until you tap Confirm.**
+- **Inventory → Type a change…**: write a sentence in English or French ("We finished the milk", "J'ai mis la soupe au congélateur", "Bought 6 eggs"), tap **Read my change**, check the proposed changes (pick the right item when several match), then **Confirm**.
+- Photos are resized on the phone, sent to the AI and never stored or logged. Each household can use 100 photos and 60 typed changes a day; when the AI is busy or the limit is reached, the app says so and offers **Add an item by hand**. Needs a connection.
+
 ### Invite someone
 
-Both options are under **More** and open the phone's share menu (email, SMS, Messenger…). The message explains every step.
+The app is **by invitation only**: a new account needs a code to start or join a household. Both options are under **More** and open the phone's share menu (email, SMS, Messenger…). The message explains every step and includes the code.
 
 | Option | Use it for | What the link does |
 | --- | --- | --- |
 | **Share the invite** | The person you live with: they join **your** household | `…/join/CODE`: sign in, the invite code is filled in, tap **Join household**, then install. The code works once and expires after 72 hours. |
-| **Share the app** | Family or friends: they get **their own, separate** household | `…/join`: sign in, tap **Create household**, then install. |
+| **Share the app** | Family or friends: they get **their own, separate** household | `…/join/CODE`: sign in, the code is filled in, name the household, tap **Create household**, then install. Each share makes a new one-time code, valid 7 days (at most 10 waiting at once). |
+
+Someone who signs in without a code sees **You need an invitation** and can type the code from the message.
+
+**No member left to invite (fresh project)?** In the Supabase dashboard → SQL Editor, run `select code from public.admin_app_invite();` and send the code; it starts one household and lasts 7 days.
 
 On iPhone, the installed app asks to sign in once more (a new code); the person stays in the household.
 
 ### Let someone test it
 
-- Use **More → Share the app** (their own household) or **More → Share the invite** (yours). Any email address can sign in. Sign-in emails go through Brevo: up to 30 per hour for the app and 300 per day.
+- Use **More → Share the app** (their own household) or **More → Share the invite** (yours). Any email address can sign in, but without an invitation code it can't do anything. Sign-in emails go through Brevo: up to 30 per hour for the app and 300 per day.
 - Tell them to check their spam folder for the first sign-in email.
 - Each household is private: other households cannot see it.
-- The AI features (from M3) run on the Gemini free tier, shared by all households (about 20 photo scans a day on the best model, in total). Google may use the prompts and photos to improve its products, so only take photos of food, not people or documents.
-- Anyone with the link can create an account. Sign-up can be made invite-only if the link is shared widely.
+- The AI features (from M3) run on the Gemini free tier, shared by all households: photos and typed changes go first to the Flash-Lite models (500 requests a day each, one photo per request), then to the three Flash models (about 20 a day each). Google may use the prompts and photos to improve its products, so only take photos of food, not people or documents.
+- Sign-up is by invitation only, so strangers who find the address can't use the app or its free AI quota.
 
 ---
 
@@ -63,10 +74,30 @@ On iPhone, the installed app asks to sign in once more (a new code); the person 
 | M0 | App shell, theme, bottom navigation, install, CI, hosting | Done |
 | M1 | Email sign-in, households, invite links, share the app, install guide, security rules | Built and deployed; waiting for the owner's phone test |
 | M2 | Inventory (add, edit, move, remove, filter, search), real-time sync, Settings, offline reading | Built; two-browser sync test passes (under 1 s). Waiting for the owner's two-phone test |
-| M3 | Add food by photo (fridge, freezer, pantry) or by typing a sentence | Next |
-| M4–M10 | Expiry alerts, recipes, groceries, shopping list, prices, hardening, iPhone | Planned |
+| M3 | Add food by photo (fridge, freezer, pantry) or by typing a sentence, with a review before saving | Built on branch `m3-ai`. AI eval: typed updates 100% (target 90%); photos waiting for the golden set |
+| M3b | Sign-up by invitation only: a new account needs an invitation code to start or join a household | Built on branch `m3-ai`, ships with M3 |
+| M4–M10 | Expiry alerts, recipes (suggestions, filters, chat), groceries, shopping list and favorite recipes, prices, hardening, iPhone | Planned |
 
 Details and test results: [`docs/PROGRESS.md`](docs/PROGRESS.md).
+
+### Phone checks for the owner
+
+All the checks that need a real phone, in one place. Tick them in [`docs/PROGRESS.md`](docs/PROGRESS.md) (or tell Claude).
+
+**Now, alone (live app)**
+- [ ] More → Color: pick a color; buttons, tabs and icons change, and the color stays after closing and reopening the app.
+- [ ] The Home Screen icon becomes the white chef's hat (Chrome checks about once a day; accept "update the app icon" if asked).
+- [ ] Airplane mode: the installed app opens and shows the inventory; changes are disabled until the connection is back.
+
+**Now, with a second person (live app)**
+- [ ] They sign in with the emailed 6-digit code and join with your invite (More → Share the invite); both see 2 members.
+- [ ] Add an item on one phone: it appears on the other within 2 seconds. Same for moving and removing it.
+
+**After the M3 + M3b merge**
+- [ ] Inventory → Scan: photograph the fridge, answer the questions, confirm. Nothing appears in the inventory before Confirm.
+- [ ] Inventory → Type a change: "We finished the milk", confirm; the milk is removed.
+- [ ] More → Share the app: the message has a link with a code; on another phone, open it, sign in and tap **Create household**.
+- [ ] Sign in with a new email and no code: the app shows **You need an invitation**.
 
 ---
 
@@ -78,7 +109,7 @@ Everything runs on free tiers (target: $0/month). Current limits: [`docs/SERVICE
 | --- | --- | --- |
 | **GitHub** | Code, automatic checks, database deploys | Repo: https://github.com/Simon19921/kitchen-inventory · Checks: https://github.com/Simon19921/kitchen-inventory/actions · Secrets: https://github.com/Simon19921/kitchen-inventory/settings/secrets/actions |
 | **Cloudflare** (Workers, static assets) | Hosting the app at `*.workers.dev`; rebuilds on every push to `main` | Dashboard: https://dash.cloudflare.com/?to=/:account/workers-and-pages · Limits: https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/ |
-| **Supabase** | Database, sign-in, real-time sync, server functions | Project (ref `ihwebxsskudvqfnteylm`, region Canada Central): https://supabase.com/dashboard/project/ihwebxsskudvqfnteylm · Auth users: https://supabase.com/dashboard/project/ihwebxsskudvqfnteylm/auth/users · Team (who can receive sign-in emails): https://supabase.com/dashboard/org/_/team · Access tokens: https://supabase.com/dashboard/account/tokens · Pricing: https://supabase.com/pricing · Docs: https://supabase.com/docs |
+| **Supabase** | Database, sign-in, real-time sync, server functions | Project (ref `ihwebxsskudvqfnteylm`, region Canada Central): https://supabase.com/dashboard/project/ihwebxsskudvqfnteylm · Auth users: https://supabase.com/dashboard/project/ihwebxsskudvqfnteylm/auth/users · Edge Functions (logs): https://supabase.com/dashboard/project/ihwebxsskudvqfnteylm/functions · Function secrets: https://supabase.com/dashboard/project/ihwebxsskudvqfnteylm/functions/secrets · Team (who can receive sign-in emails): https://supabase.com/dashboard/org/_/team · Access tokens: https://supabase.com/dashboard/account/tokens · Pricing: https://supabase.com/pricing · Docs: https://supabase.com/docs |
 | **Brevo** (free email) | Sending sign-in emails (custom SMTP for Supabase) | Dashboard: https://app.brevo.com · SMTP key: Brevo → your name (top right) → **SMTP & API** → **SMTP** tab · Supabase SMTP settings: https://supabase.com/dashboard/project/ihwebxsskudvqfnteylm/auth/smtp |
 | **Google AI Studio** (Gemini API) | Photo recognition, text updates, recipes (from M3) | API keys: https://aistudio.google.com/apikey · Usage and rate limits: https://aistudio.google.com/usage · Docs: https://ai.google.dev/gemini-api/docs/rate-limits |
 
@@ -88,7 +119,8 @@ Who holds which secret (never in this repo or in the chat):
 | --- | --- |
 | Supabase access token, database password | GitHub → Settings → Secrets and variables → Actions (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`; **variable** `SUPABASE_PROJECT_REF` = `ihwebxsskudvqfnteylm`, in the Variables tab) |
 | Brevo SMTP key | Supabase → Authentication → SMTP settings only (not in GitHub, not in `supabase/config.jsonc`) |
-| Gemini API key (M3), Web Push private key (M4) | Supabase → Edge Functions → Secrets |
+| Gemini API key (M3) | Two copies: Supabase → Edge Functions → Secrets (`GEMINI_API_KEY`, used by the app) and GitHub → Actions secrets (`GEMINI_API_KEY`, used only by the **AI eval** workflow). Optional Supabase secrets `GEMINI_VISION_MODELS` / `GEMINI_TEXT_MODELS` (comma-separated model IDs, best first) override the default model lists without a code change |
+| Web Push private key (M4) | Supabase → Edge Functions → Secrets |
 | Supabase URL and publishable key | Committed in `apps/web/.env.production`: public by design, the database's Row-Level Security protects the data |
 
 ---
@@ -96,8 +128,10 @@ Who holds which secret (never in this repo or in the chat):
 ## How deployment works
 
 - **App:** push to `main` → Cloudflare builds (`npm run build`) and publishes `apps/web/dist` (config: `wrangler.jsonc`). Other branches get preview versions.
-- **Database and sign-in settings:** push to `main` that changes `supabase/` → GitHub Actions workflow **Deploy Supabase** (`.github/workflows/deploy-supabase.yml`) applies new migrations and the Auth settings and email templates from `supabase/config.jsonc`. It can also be run by hand from the Actions tab.
-- **Checks:** every push runs lint, type checks, unit tests, build, and the database security tests against a local Supabase (`.github/workflows/ci.yml`).
+- **Database, sign-in settings and server functions:** push to `main` that changes `supabase/` → GitHub Actions workflow **Deploy Supabase** (`.github/workflows/deploy-supabase.yml`) applies new migrations, the Auth settings and email templates from `supabase/config.jsonc`, and deploys the Edge Functions (`analyze-photo`, `parse-text-update`). It can also be run by hand from the Actions tab. The Supabase access token needs Edge Functions read and write.
+- **AI eval:** GitHub Actions workflow **AI eval** (`.github/workflows/ai-eval.yml`) scores the AI on the typed sentences and golden photos in `ai/` and lists the Gemini model IDs the key can use. Run it from the Actions tab; it also runs when `ai/` or a prompt changes. See [`ai/README.md`](ai/README.md).
+- **Checks:** every push runs lint, type checks, unit tests, build, the database security tests against a local Supabase, and a phone-size browser test of scanning and typed changes on the built app with its security headers on, and an accessibility check of every screen in English and French (`.github/workflows/ci.yml`).
+- **Security headers:** the build writes `apps/web/dist/_headers` (Content-Security-Policy and others) for its Supabase project; Cloudflare serves them with every page (`apps/web/src/lib/securityHeaders.ts`).
 
 ---
 
@@ -107,16 +141,20 @@ Requirements: Node 22+ (Node 26 LTS recommended, see `.nvmrc`), Docker for the l
 
 ```sh
 npm install
-npm run db:start                     # local Supabase (Docker); prints URL and keys
+echo AI_PROVIDER=fake > supabase/functions/.env  # local AI functions answer with canned items (no key)
+npm run db:start                     # local Supabase (Docker), with the Edge Functions; prints URL and keys
 cp .env.example apps/web/.env.local  # then paste the local PUBLISHABLE_KEY from `npx supabase status`
 npm run dev                          # http://localhost:5173
 
 npm run lint && npm run typecheck && npm test && npm run build
 npm run test:rls                     # database security tests (needs db:start)
 npm run db:seed                      # optional: two test users sharing one household
+GEMINI_API_KEY=… npm run ai:eval -- --only text   # AI eval with your own key (uses its free quota)
 
 node e2e/sync.mjs                    # two-browser live-sync timing (needs db:start + dev; Playwright)
 node e2e/offline.mjs shots/          # offline start of the built app (setup steps at the top of the file)
+node e2e/ai.mjs shots/               # scan and typed changes in a real browser (needs db:start + dev; MOCK_AI=1 if the functions can't run locally)
+npm run test:a11y                    # accessibility (axe-core) of every screen, English and French (needs db:start + dev; APP_URL for another address)
 ```
 
 Local sign-in emails are not sent: read them at http://127.0.0.1:54324 (Mailpit).
@@ -132,10 +170,14 @@ apps/web               React + TypeScript + Vite + Tailwind PWA
   src/pages/           Screens
   src/i18n/locales/    English (en) and French (fr-CA) text
 supabase/
+  functions/           Edge Functions: analyze-photo, parse-text-update
+    _shared/ai/        AIProvider interface, Gemini and fake providers, prompts, output schemas
   migrations/          Database tables, security rules, functions
   templates/           Sign-in email (English and French)
-  tests/               Row-Level Security and live-sync tests
+  tests/               Row-Level Security, live-sync and AI-function tests
   config.jsonc         Local stack and hosted Auth settings
+ai/                    AI eval: typed-update cases, golden photos, scoring
+data/foodkeeper/       USDA FoodKeeper shelf-life source data (for the M4 table)
 e2e/                   Browser checks run against the local stack (Playwright)
 docs/                  Spec, progress, decisions, service limits, UI mockup
 wrangler.jsonc         Cloudflare deploy config

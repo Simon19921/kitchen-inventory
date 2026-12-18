@@ -4,6 +4,7 @@
 // (Playwright must be installed: it is preinstalled in the cloud dev container.)
 
 import { createRequire } from 'node:module'
+import { startHousehold } from './invite.mjs'
 const { chromium, devices } = createRequire(import.meta.url)('playwright')
 const APP = process.env.APP_URL ?? 'http://localhost:5173'
 const MAILPIT = 'http://127.0.0.1:54324'
@@ -39,7 +40,7 @@ for (const p of [a, b]) p.on('pageerror', (e) => console.log('PAGE ERROR', e.mes
 
 await signIn(a, `alice-${rand}@test.local`)
 await a.getByLabel('Your name').fill('Alice')
-await a.getByRole('button', { name: 'Create household' }).click()
+await startHousehold(a)
 await a.getByRole('heading', { name: 'Welcome, Alice!' }).waitFor()
 await a.getByRole('link', { name: 'More' }).click()
 await a.getByRole('button', { name: 'Create an invite' }).click()
@@ -47,7 +48,7 @@ const code = (await a.locator('p.font-mono').textContent()).replace('-', '')
 
 await signIn(b, `bob-${rand}@test.local`)
 await b.getByLabel('Your name').fill('Bob')
-await b.getByLabel('Invite code').fill(code)
+await b.getByLabel('Invitation code').fill(code)
 await b.getByRole('button', { name: 'Join household' }).click()
 await b.getByRole('heading', { name: 'Welcome, Bob!' }).waitFor()
 await b.getByRole('region', { name: 'Sync status' }).getByText('Up to date').waitFor()

@@ -1,0 +1,147 @@
+// Accessibility check of every screen, in English and French, at phone size: axe-core with the
+// WCAG 2.1/2.2 A and AA rules plus best practices. Any problem fails (exit 1) and is listed.
+// The AI functions are answered in the browser (this test is about the screens, not the AI).
+// Run: npm run db:start, then build and preview the app (or npm run dev), then
+//   node e2e/a11y.mjs [screenshot-folder]      APP_URL (default http://localhost:5173)
+
+import { createRequire } from 'node:module'
+import { readFileSync } from 'node:fs'
+import { mkdir } from 'node:fs/promises'
+import { appInviteCode } from './invite.mjs'
+const require = createRequire(import.meta.url)
+const { chromium, devices } = require('playwright')
+const AXE = require.resolve('axe-core/axe.min.js')
+const APP = process.env.APP_URL ?? 'http://localhost:5173'
+const MAILPIT = 'http://127.0.0.1:54324'
+const PHOTO = new URL('./fixtures/sideways-3200x2400.jpg', import.meta.url).pathname
+const shots = process.argv[2]
+const RULES = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']
+
+const strings = (lang) => JSON.parse(readFileSync(new URL(`../apps/web/src/i18n/locales/${lang}.json`, import.meta.url), 'utf8'))
+/** The app's own text for a key, so the test follows wording changes. */
+const translator = (dict) => (key, vars = {}) =>
+  key.split('.').reduce((o, k) => o[k], dict).replace(/\{\{(\w+)\}\}/g, (_, v) => String(vars[v]))
+
+async function codeFor(address) {
+  for (let i = 0; i < 40; i++) {
+    const r = await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${address}"`)}`).then((r) => r.json())
+    if (r.messages?.length) {
+      const m = await fetch(`${MAILPIT}/api/v1/message/${r.messages[0].ID}`).then((r) => r.json())
+      return m.Text.match(/\b(\d{6})\b/)[1]
+    }
+    await new Promise((r) => setTimeout(r, 250))
+  }
+  throw new Error('no email for ' + address)
+}
+
+const base = { quantity: null, unit: null, confidence: 0.9, couldFreeze: false, question: null, choices: [], matchId: null }
+const photoAnswer = {
+  items: [
+    { ...base, name: 'Milk 2%', canonicalName: 'milk', category: 'dairy', quantity: 2, unit: 'L', location: 'fridge', couldFreeze: true, photo: 0 },
+    { ...base, name: 'Leftovers', canonicalName: 'leftovers', category: 'leftovers', location: 'fridge', confidence: 0.4, couldFreeze: true,
+      question: 'What is in the blue container?', choices: ['Soup', 'Chili'], photo: 0 },
+    { ...base, name: 'Plate', canonicalName: 'plate', category: 'other', location: 'fridge', photo: 0 },
+  ],
+  model: 'stand-in', used: 1, limit: 30,
+}
+const change = { itemId: null, candidateIds: [], quantity: null, unit: null, location: null, confidence: 0.9, question: null, unmatched: false }
+const textAnswer = {
+  changes: [
+    { ...change, action: 'add', name: 'Bread', canonicalName: 'bread', category: 'bakery', quantity: 1, unit: 'loaf', location: 'pantry' },
+    { ...change, action: 'remove', name: 'caviar', canonicalName: 'caviar', category: 'other', question: '“caviar” is not in the inventory.', unmatched: true },
+  ],
+  model: 'stand-in', used: 1, limit: 60,
+}
+
+const problems = []
+const browser = await chromium.launch()
+
+async function audit(page, lang, screen) {
+  await page.waitForTimeout(300) // let transitions settle (contrast is measured on what is drawn)
+  await page.addScriptTag({ path: AXE })
+  const r = await page.evaluate((rules) => window.axe.run(document, { runOnly: rules }), RULES)
+  for (const v of r.violations)
+    for (const n of v.nodes) problems.push({ lang, screen, id: v.id, impact: v.impact, help: v.help, target: n.target.join(' '), html: n.html.slice(0, 160) })
+  console.log(`${r.violations.length ? 'FAIL' : 'ok  '} ${lang} ${screen}`)
+  if (shots && r.violations.length) {
+    await mkdir(shots, { recursive: true })
+    await page.screenshot({ path: `${shots}/a11y-${lang}-${screen.replace(/\W+/g, '-')}.png`, fullPage: true })
+  }
+}
+
+async function run(lang) {
+  const t = translator(strings(lang))
+  const ctx = await browser.newContext({ ...devices['Pixel 7'], locale: lang })
+  await ctx.addInitScript((l) => localStorage.setItem('lang', l), lang)
+  const page = await ctx.newPage()
+  page.on('pageerror', (e) => console.log('PAGE ERROR', e.message))
+  await page.route('**/functions/v1/analyze-photo', (route) => route.fulfill({ json: photoAnswer }))
+  await page.route('**/functions/v1/parse-text-update', (route) => route.fulfill({ json: textAnswer }))
+  const email = `a11y-${lang.toLowerCase()}-${Math.random().toString(36).slice(2, 8)}@test.local`
+
+  await page.goto(APP)
+  await page.getByRole('button', { name: t('signIn.sendCode') }).waitFor()
+  await audit(page, lang, 'sign-in')
+  await page.getByLabel(t('signIn.emailLabel')).fill(email)
+  await page.getByRole('button', { name: t('signIn.sendCode') }).click()
+  await page.getByLabel(t('signIn.codeLabel')).waitFor()
+  await audit(page, lang, 'sign-in code')
+  await page.getByLabel(t('signIn.codeLabel')).fill(await codeFor(email))
+  await page.getByRole('button', { name: t('signIn.verify'), exact: true }).click()
+
+  await page.getByLabel(t('setup.yourName')).waitFor()
+  await audit(page, lang, 'setup without a code')
+  await page.getByLabel(t('setup.yourName')).fill('Sam')
+  await page.getByLabel(t('setup.inviteCode')).fill(await appInviteCode())
+  await page.getByRole('button', { name: t('setup.create') }).waitFor()
+  await audit(page, lang, 'setup with a code')
+  await page.getByRole('button', { name: t('setup.create') }).click()
+  await page.getByRole('heading', { name: t('home.welcome', { name: 'Sam' }) }).waitFor()
+  await audit(page, lang, 'home')
+
+  for (const path of ['/inventory', '/inventory/new', '/recipes', '/list', '/prices', '/more']) {
+    await page.goto(APP + path)
+    await page.getByRole('main').waitFor()
+    await page.waitForLoadState('networkidle')
+    await audit(page, lang, path)
+  }
+
+  await page.goto(APP + '/scan')
+  await page.getByTestId('camera-input').setInputFiles(PHOTO)
+  await page.getByRole('button', { name: t('scan.analyze_one', { count: 1 }) }).waitFor()
+  await audit(page, lang, 'scan with a photo')
+  await page.getByRole('button', { name: t('scan.analyze_one', { count: 1 }) }).click()
+  await page.getByRole('heading', { name: t('review.title') }).waitFor({ timeout: 20_000 })
+  await audit(page, lang, 'review')
+  await page.getByRole('button', { name: t('review.editItem', { name: 'Milk 2%' }) }).click()
+  await page.getByRole('checkbox', { name: 'Plate' }).uncheck()
+  await audit(page, lang, 'review: editing, one item left out')
+  await page.getByRole('button', { name: 'Chili' }).click()
+  await page.getByRole('button', { name: t('review.confirm_other', { count: 2 }) }).click()
+  await page.waitForURL('**/inventory')
+  await page.getByRole('list', { name: t('inventory.listLabel'), exact: true }).getByText('Chili').waitFor()
+  await audit(page, lang, 'inventory with items')
+  await page.getByRole('list', { name: t('inventory.listLabel'), exact: true }).getByRole('link').first().click()
+  await page.getByRole('button', { name: t('item.save') }).waitFor()
+  await audit(page, lang, 'item form')
+
+  await page.goto(APP + '/inventory/update')
+  await page.getByLabel(t('textUpdate.label')).fill('add bread, no more caviar')
+  await page.getByRole('button', { name: t('textUpdate.read') }).click()
+  await page.getByText('“caviar” is not in the inventory.').waitFor({ timeout: 20_000 })
+  await audit(page, lang, 'typed change')
+  await ctx.close()
+}
+
+try {
+  for (const lang of ['en', 'fr-CA']) await run(lang)
+} finally {
+  await browser.close()
+}
+
+if (problems.length) {
+  console.error(`\n${problems.length} accessibility problem(s):`)
+  for (const p of problems) console.error(`- [${p.impact}] ${p.id} (${p.lang}, ${p.screen}): ${p.help}\n    ${p.target}\n    ${p.html}`)
+  process.exit(1)
+}
+console.log('\nNo accessibility problems on any screen, in English and French.')

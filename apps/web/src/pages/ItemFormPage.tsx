@@ -67,7 +67,8 @@ function ItemForm({ item }: { item?: InventoryItem }) {
     setBusy(true)
     setError(null)
     try {
-      if (item) await update(item.id, values)
+      // A renamed item's old simple name (from a scan) may no longer fit: the AI then goes by the name.
+      if (item) await update(item.id, values.name === item.name ? values : { ...values, canonicalName: null })
       else await add(values)
       done()
     } catch (err) {

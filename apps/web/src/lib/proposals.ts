@@ -1,0 +1,173 @@
+import type { InventoryItem, ItemPatch, NewItem, ProposedChange, ProposedItem } from '../services/types'
+
+/** Lower case, no accents, trimmed: how names are compared. */
+export const fold = (s: string | null | undefined) => (s ?? '').trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
+
+/**
+ * Merges results of several photo requests: the same product in the same place once. Compared
+ * by name, not by the simple name, so "Milk 2%" and "Skim milk" both stay. An inventory item is
+ * updated by one detected item at most: the others are added as new.
+ */
+export function mergeDetected(batches: ProposedItem[][]): ProposedItem[] {
+  const seen = new Map<string, ProposedItem>()
+  for (const item of batches.flat()) {
+    const key = `${fold(item.name)}|${item.location}`
+    const prev = seen.get(key)
+    // Keep the surer one.
+    if (!prev || (prev.question && !item.question)) seen.set(key, item)
+  }
+  const matched = new Set<string>()
+  return [...seen.values()].map((item) => {
+    if (!item.matchId) return item
+    if (matched.has(item.matchId)) return { ...item, matchId: null }
+    matched.add(item.matchId)
+    return item
+  })
+}
+
+/** A detected item as the user edits it on the review screen. */
+export type ReviewItem = ProposedItem & {
+  key: string
+  include: boolean
+  /** The question was answered (a choice picked, or the item edited by hand). */
+  answered: boolean
+}
+
+export const needsAnswer = (i: ReviewItem) => i.include && i.question !== null && !i.answered
+
+/** A typed change as the user reviews it. */
+export type ReviewChange = ProposedChange & { key: string; include: boolean }
+
+export const needsChoice = (c: ReviewChange) => c.include && !c.itemId && c.action !== 'add'
+
+/**
+ * The existing item a reviewed item updates after the user renamed it or changed its place: the
+ * one item in that place with that name, or none. `taken` are items other reviewed items update.
+ */
+export function rematch(item: Pick<ReviewItem, 'location'>, name: string, inventory: InventoryItem[], taken: ReadonlySet<string> = new Set()): string | null {
+  const n = fold(name)
+  const same = inventory.filter(
+    (i) => !taken.has(i.id) && i.location === item.location && (fold(i.name) === n || (i.canonicalName && fold(i.canonicalName) === n)),
+  )
+  return same.length === 1 ? same[0].id : null
+}
+
+/** One save, with the review entry it comes from (to drop it once saved). */
+export type Operation =
+  | { kind: 'add'; source: string; item: NewItem }
+  | { kind: 'update'; source: string; id: string; patch: ItemPatch }
+  | { kind: 'remove'; source: string; id: string }
+
+/**
+ * What saving the reviewed photo items does: a seen item updates its match, others are added.
+ * An update never erases an amount the AI did not read, and one item is updated once at most.
+ */
+export function photoOperations(items: ReviewItem[]): Operation[] {
+  const updated = new Set<string>()
+  return items
+    .filter((i) => i.include)
+    .map((i): Operation => {
+      if (i.matchId && !updated.has(i.matchId)) {
+        updated.add(i.matchId)
+        return {
+          kind: 'update',
+          source: i.key,
+          id: i.matchId,
+          patch: { location: i.location, ...(i.quantity !== null ? { quantity: i.quantity, unit: i.unit } : {}) },
+        }
+      }
+      return {
+        kind: 'add',
+        source: i.key,
+        item: { name: i.name, canonicalName: i.canonicalName, category: i.category, quantity: i.quantity, unit: i.unit, location: i.location, expiresOn: null },
+      }
+    })
+}
+
+/** Units that convert into each other, as a factor of the smallest one. */
+const UNIT_FACTORS: Record<string, { base: string; factor: number }> = {
+  g: { base: 'g', factor: 1 },
+  kg: { base: 'g', factor: 1000 },
+  ml: { base: 'ml', factor: 1 },
+  l: { base: 'ml', factor: 1000 },
+  oz: { base: 'oz', factor: 1 },
+  lb: { base: 'oz', factor: 16 },
+}
+const unitKey = (u: string | null) => fold(u).replace(/\.$/, '').replace(/^(liters?|litres?)$/, 'l').replace(/^lbs$/, 'lb')
+
+/** The amount expressed in another unit, when the units are the same or convert; otherwise null. */
+export function convertQuantity(quantity: number, from: string | null, to: string | null): number | null {
+  if (!from || !to || unitKey(from) === unitKey(to)) return quantity
+  const a = UNIT_FACTORS[unitKey(from)]
+  const b = UNIT_FACTORS[unitKey(to)]
+  if (!a || !b || a.base !== b.base) return null
+  return Math.round(((quantity * a.factor) / b.factor) * 1000) / 1000
+}
+
+/** Why a reviewed typed change cannot be saved as it is. */
+export type ChangeProblem = 'noAmount' | 'units' | 'noPlace' | 'gone'
+
+/**
+ * What saving the reviewed typed changes does, change by change in order, and the changes that
+ * cannot be saved (shown with a reason before Confirm, never dropped without a word). Adding to an
+ * existing item sums compatible quantities, and two changes to one item build on each other.
+ */
+export function planText(changes: ReviewChange[], inventory: InventoryItem[]): { ops: Operation[]; problems: Map<string, ChangeProblem> } {
+  // The items as the earlier changes of this sentence leave them.
+  const state = new Map(inventory.map((i) => [i.id, { quantity: i.quantity, unit: i.unit }]))
+  const ops: Operation[] = []
+  const problems = new Map<string, ChangeProblem>()
+  for (const c of changes) {
+    if (!c.include) continue
+    // A change still waiting for its item is held by needsChoice, not here.
+    if (!c.itemId && c.action !== 'add') continue
+    const existing = c.itemId ? state.get(c.itemId) : undefined
+    if (c.itemId && !existing && c.action !== 'add') {
+      problems.set(c.key, 'gone')
+      continue
+    }
+    if (c.action === 'add' && c.itemId && existing) {
+      // Adds to what is there, in the stored unit ("500 mL" on "1 L" gives 1.5 L).
+      if (c.quantity === null) {
+        problems.set(c.key, 'noAmount')
+        continue
+      }
+      let next: { quantity: number; unit: string | null }
+      if (existing.quantity === null) next = { quantity: c.quantity, unit: c.unit ?? existing.unit }
+      else {
+        const added = convertQuantity(c.quantity, c.unit, existing.unit)
+        if (added === null) {
+          problems.set(c.key, 'units')
+          continue
+        }
+        next = { quantity: Math.round((existing.quantity + added) * 1000) / 1000, unit: existing.unit ?? c.unit }
+      }
+      state.set(c.itemId, next)
+      ops.push({ kind: 'update', source: c.key, id: c.itemId, patch: next })
+    } else if (c.action === 'add') {
+      ops.push({
+        kind: 'add',
+        source: c.key,
+        item: { name: c.name, canonicalName: c.canonicalName, category: c.category, quantity: c.quantity, unit: c.unit, location: c.location ?? 'fridge', expiresOn: null },
+      })
+    } else if (c.action === 'remove') {
+      state.delete(c.itemId!)
+      ops.push({ kind: 'remove', source: c.key, id: c.itemId! })
+    } else if (c.action === 'move') {
+      if (!c.location) problems.set(c.key, 'noPlace')
+      else ops.push({ kind: 'update', source: c.key, id: c.itemId!, patch: { location: c.location } })
+    } else {
+      // An amount that was not read never erases the stored one.
+      if (c.quantity === null) {
+        problems.set(c.key, 'noAmount')
+        continue
+      }
+      const next = { quantity: c.quantity, unit: c.unit ?? existing!.unit }
+      state.set(c.itemId!, next)
+      ops.push({ kind: 'update', source: c.key, id: c.itemId!, patch: c.unit ? next : { quantity: c.quantity } })
+    }
+  }
+  return { ops, problems }
+}
+
+export const textOperations = (changes: ReviewChange[], inventory: InventoryItem[]) => planText(changes, inventory).ops

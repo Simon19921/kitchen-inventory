@@ -5,7 +5,7 @@ import { PageHeader } from '../components/PageHeader'
 import { EmptyState } from '../components/EmptyState'
 import { ExpiryLabel } from '../components/ExpiryLabel'
 import { FoodIcon } from '../components/FoodIcon'
-import { ChevronRightIcon, FridgeIcon, PlusIcon, SearchIcon } from '../components/icons'
+import { CameraIcon, ChatIcon, ChevronRightIcon, FridgeIcon, PlusIcon, SearchIcon } from '../components/icons'
 import { Spinner } from '../components/ui'
 import { filterItems, formatQuantity, sortBySoonestExpiry } from '../lib/inventory'
 import { LOCATIONS, type ItemLocation } from '../services/types'
@@ -34,15 +34,37 @@ export function InventoryPage() {
   const shown = useMemo(() => filterItems(sorted, filter, query), [sorted, filter, query])
   const count = (f: Filter) => (f === 'all' ? sorted.length : sorted.filter((i) => i.location === f).length)
   const newLink = `/inventory/new${filter !== 'all' ? `?in=${filter}` : ''}`
+  const scanLink = `/scan${filter !== 'all' ? `?in=${filter}` : ''}`
 
   return (
     <div className="flex flex-col gap-4 pb-20">
-      <PageHeader title={t('pages.inventory')} back />
+      <PageHeader
+        title={t('pages.inventory')}
+        back
+        action={
+          canEdit ? (
+            <Link to={scanLink} className="flex min-h-touch items-center gap-2 rounded-pill px-3 font-semibold text-accent">
+              <CameraIcon />
+              {t('inventory.scan')}
+            </Link>
+          ) : null
+        }
+      />
 
       {!canEdit && (
         <p role="status" className="rounded-card border border-warn px-4 py-3 text-sm">
           {t('inventory.readOnly')}
         </p>
+      )}
+
+      {canEdit && (
+        <Link
+          to="/inventory/update"
+          className="flex min-h-touch items-center gap-3 rounded-card border border-border bg-card px-4 py-3 text-muted active:bg-card-raised"
+        >
+          <ChatIcon className="shrink-0 text-accent" />
+          <span>{t('inventory.typeChange')}</span>
+        </Link>
       )}
 
       <div className="relative">
@@ -81,7 +103,24 @@ export function InventoryPage() {
           <span className="sr-only">{t('common.loading')}</span>
         </div>
       ) : sorted.length === 0 ? (
-        <EmptyState icon={<FridgeIcon width={32} height={32} />}>{t('empty.inventory')}</EmptyState>
+        <>
+          <EmptyState icon={<FridgeIcon width={32} height={32} />}>{t('empty.inventory')}</EmptyState>
+          {canEdit && (
+            <div className="grid grid-cols-2 gap-3">
+              <Link to={scanLink} className="flex min-h-touch items-center justify-center gap-2 rounded-pill bg-accent px-4 font-semibold text-on-accent">
+                <CameraIcon width={20} height={20} />
+                {t('inventory.scanPhoto')}
+              </Link>
+              <Link
+                to="/inventory/update"
+                className="flex min-h-touch items-center justify-center gap-2 rounded-pill border border-accent px-4 font-semibold text-accent"
+              >
+                <ChatIcon width={20} height={20} />
+                {t('inventory.addByText')}
+              </Link>
+            </div>
+          )}
+        </>
       ) : shown.length === 0 ? (
         <EmptyState icon={<SearchIcon width={32} height={32} />}>{t('inventory.noMatch')}</EmptyState>
       ) : (

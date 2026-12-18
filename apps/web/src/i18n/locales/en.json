@@ -33,7 +33,7 @@
     "expiringSoon": "Expiring Soon",
     "viewAll": "View all",
     "nothingExpiring": "Nothing is expiring soon.",
-    "whoAmILabel": "Signed in as {{name}}, household {{household}}. Open household and account"
+    "whoAmIPrefix": "Signed in as"
   },
   "sync": {
     "label": "Sync status",
@@ -57,7 +57,7 @@
     "settings": "Settings"
   },
   "empty": {
-    "inventory": "Your inventory is empty. Tap “Add item” to add food. Adding by photo or by typing a sentence comes in the next update.",
+    "inventory": "Your inventory is empty. Scan a photo of your fridge, freezer or pantry, or type what you have.",
     "recipes": "Ask for a recipe here once your inventory has some food in it.",
     "list": "Your shopping list is empty.",
     "prices": "Price comparison for Métro, Super C, Maxi and IGA comes in a later update."
@@ -111,16 +111,16 @@
     "intro": "Everyone in a household shares the same inventory and shopping list.",
     "yourName": "Your name",
     "yourNameHint": "Shown to the other members of your household.",
-    "createTitle": "Create a household",
     "householdName": "Household name",
     "defaultHouseholdName": "Our home",
     "create": "Create household",
-    "or": "or",
-    "joinTitle": "Join a household",
-    "inviteCode": "Invite code",
-    "inviteCodeHint": "Use the invite link, or ask a member for the 8-character code in More → Invite someone.",
+    "inviteCode": "Invitation code",
+    "inviteCodeHint": "8 characters, from the invitation link or message you received.",
     "join": "Join household",
-    "invitedHint": "You were invited to a household. Check your name, then tap “Join household”."
+    "joinHint": "This code invites you to join an existing household. You'll share its inventory and shopping list.",
+    "createHint": "This code lets you start your own household. Give it a name:",
+    "needInviteTitle": "You need an invitation",
+    "needInviteBody": "Kitchen Inventory is by invitation for now. Ask someone who uses it to send you one: More → Share the app (for your own household) or Invite someone (to join theirs)."
   },
   "household": {
     "members": "Members",
@@ -145,9 +145,9 @@
     "removeQuestion": "Remove {{name}} from the household? They lose access to its inventory and lists.",
     "removeConfirm": "Remove",
     "leave": "Leave household",
-    "leaveLast": "You are the last member. Leaving deletes the household and its inventory for good.",
-    "leaveOwner": "Leave this household? {{name}} becomes the owner. You can create or join another household afterwards.",
-    "leaveMember": "Leave this household? You lose access to its inventory. You can create or join another household afterwards.",
+    "leaveLast": "You are the last member. Leaving deletes the household, its inventory and any invitations it sent, for good.",
+    "leaveOwner": "Leave this household? {{name}} becomes the owner. To start or join another household afterwards, you will need a new invitation.",
+    "leaveMember": "Leave this household? You lose access to its inventory. To start or join another household afterwards, you will need a new invitation.",
     "leaveConfirm": "Leave",
     "saveName": "Save the name"
   },
@@ -166,17 +166,23 @@
     "invalid_invite": "This invite code is not valid. It may be mistyped, already used or expired. Ask for a new one.",
     "not_in_household": "You are not in a household yet.",
     "unknown": "Something went wrong. Please try again.",
-    "not_owner": "Only the household owner can do this."
+    "not_owner": "Only the household owner can do this.",
+    "household_limit": "Your household has used today's AI requests. Add items by hand, or try again tomorrow.",
+    "ai_busy": "The free AI is busy or has reached its limit for now. Try again in a minute, or add items by hand.",
+    "ai_unavailable": "The AI is not available right now. Add items by hand, or try again later.",
+    "ai_bad_output": "The AI’s answer could not be read. Try again.",
+    "too_many_invites": "You already have 10 invitations waiting. Wait until some are used or expire (7 days)."
   },
   "shareApp": {
     "title": "Share the app",
-    "body": "Invite family or friends to use Kitchen Inventory for their own home. They get a separate household: they won't see yours.",
+    "body": "Invite family or friends to use Kitchen Inventory for their own home. They get a separate household: they won't see yours. Each share makes a one-time invitation, valid 7 days.",
     "button": "Share the app",
-    "text": "Try Kitchen Inventory, a free app to track what's in your fridge, freezer and pantry.\n\n1. Open this link on your phone: {{url}}\n2. Sign in with your email (you'll get a 6-digit code; check spam if needed).\n3. Tap “Create household”.\n4. Install the app as shown on the screen."
+    "text": "Try Kitchen Inventory, a free app to track what's in your fridge, freezer and pantry.\n\n1. Open this link on your phone: {{url}}\n2. Sign in with your email (you'll get a 6-digit code; check spam if needed).\n3. Your invitation code ({{code}}) is filled in if you opened the link. Tap “Create household”.\n4. Install the app as shown on the screen.",
+    "failed": "Couldn't open sharing on this device. Try again."
   },
   "inviteLink": {
-    "title": "You're invited to a household",
-    "body": "Sign in with your email to accept. You'll join right after.",
+    "title": "You have an invitation",
+    "body": "Sign in with your email to accept it.",
     "keepCode": "Your invite code, in case you need it:"
   },
   "install": {
@@ -203,7 +209,11 @@
     "listLabel": "Items",
     "noMatch": "Nothing matches.",
     "add": "Add item",
-    "readOnly": "You are offline. You can look, but changes are paused until you reconnect."
+    "readOnly": "You are offline. You can look, but changes are paused until you reconnect.",
+    "scan": "Scan",
+    "scanPhoto": "Scan a photo",
+    "addByText": "Add by text",
+    "typeChange": "Type a change, e.g. “we finished the milk”"
   },
   "location": {
     "all": "All",
@@ -271,5 +281,67 @@
     "dietaryHint": "Shared with your household. Used for recipe suggestions.",
     "saved": "Saved.",
     "saveDietary": "Save the preference"
+  },
+  "scan": {
+    "title": "Scan inventory",
+    "where": "Where are you taking the photos?",
+    "takePhoto": "Take a photo",
+    "choosePhotos": "Choose photos",
+    "photosLabel": "Photos to analyze",
+    "photoAlt": "Photo {{n}}, {{place}}",
+    "removePhoto": "Remove photo {{n}}",
+    "intro": "Open the door, step back, and take one or more photos. You can mix fridge, freezer and pantry: pick the place before each photo.",
+    "tips": "Good light helps. Up to {{max}} photos per scan.",
+    "analyze_one": "Analyze {{count}} photo",
+    "analyze_other": "Analyze {{count}} photos",
+    "analyzing": "Looking at your photos… ({{done}} of {{total}})",
+    "privacy": "Photos are sent once to Google’s Gemini AI to recognize the food, then discarded: they are never saved. On the free service, Google may use them to improve its products, so photograph only food.",
+    "addByHand": "Add an item by hand instead",
+    "offline": "You are offline. The AI needs a connection."
+  },
+  "review": {
+    "title": "Detected items",
+    "intro": "Check each item. Untick what is wrong, tap Edit to fix a name or amount.",
+    "listLabel": "Detected items",
+    "nothingFound": "No food was found in these photos. Try again closer, with more light.",
+    "updates": "Already in inventory: {{name}} ({{qty}}). Saving updates it.",
+    "edit": "Edit",
+    "done": "Done",
+    "editItem": "Edit {{name}}",
+    "doneItem": "Done editing {{name}}",
+    "somethingElse": "Something else",
+    "skip": "Not food, skip it",
+    "freezeIt": "Put it in the freezer instead",
+    "answerFirst_one": "Answer {{count}} question first.",
+    "answerFirst_other": "Answer {{count}} questions first.",
+    "confirm_one": "Confirm {{count}} item",
+    "confirm_other": "Confirm {{count}} items",
+    "retake": "Retake photos",
+    "unread_one": "{{count}} photo could not be read. Check what was found, then scan that photo again or add the food by hand.",
+    "unread_other": "{{count}} photos could not be read. Check what was found, then scan those photos again or add the food by hand."
+  },
+  "textUpdate": {
+    "title": "Update by text",
+    "label": "What changed? (English or French)",
+    "examples": "Examples",
+    "example1": "We finished the chicken",
+    "example2": "Add two liters of milk",
+    "example3": "Move the peas to the freezer",
+    "read": "Read my change",
+    "proposed": "Proposed changes",
+    "nothing": "No inventory change found in that sentence.",
+    "add": "Add {{name}} {{qty}} → {{place}}",
+    "addMore": "Add {{qty}} to {{name}}",
+    "remove": "Remove {{name}} (finished)",
+    "move": "Move {{name}} → {{place}}",
+    "update": "{{name}}: {{qty}} left",
+    "confirm_one": "Confirm {{count}} change",
+    "confirm_other": "Confirm {{count}} changes",
+    "problem": {
+      "noAmount": "No amount was given, so nothing would change. It is left out.",
+      "units": "These units don't add up (bags and grams, for example). It is left out: change the amount on the inventory page.",
+      "noPlace": "No place was given, so it can't be moved. It is left out.",
+      "gone": "This item is no longer in the inventory. It is left out."
+    }
   }
 }

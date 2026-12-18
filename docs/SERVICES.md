@@ -2,7 +2,7 @@
 
 Free-tier limits change often. Re-check this page at the start of M3 and M8 (Development Plan, section 1).
 
-**Last checked:** 2026-12-17 (M0).
+**Last checked:** 2026-12-17 (M0, and again before M3).
 
 **How it was checked:** this build environment cannot open supabase.com, developers.cloudflare.com or ai.google.dev directly. For Supabase and Cloudflare, the numbers below come from the official documentation source files in the vendors' public GitHub repos (`supabase/supabase` and `cloudflare/cloudflare-docs`), which is the same text the docs sites publish. Gemini's numbers were read by the owner from their own Google AI Studio project.
 
@@ -25,6 +25,8 @@ Source: `apps/docs/content/guides/platform/billing-on-supabase.mdx`, `free-proje
 | Pausing | Paused after ~7 days of low database activity. Warning email ~1 week before. Restorable from the dashboard for up to 1 year. "A few user requests to the database each day" is enough to avoid it. |
 
 **Auth email (checked 2026-12-17, `auth/auth-smtp.mdx` and `packages/shared-data/config.ts`):** without a custom SMTP server, Supabase sends sign-in emails **only to members of the project's organization team**, and at most **2 emails per hour** for the whole project (same on every plan). Custom SMTP (any provider, works on Free) removes the team-only rule; the limit then defaults to 30/hour. **Custom email templates also need custom SMTP on the Free plan** (the hosted API answers `entitlement_required: auth.email_templates`). Sessions last until sign-out (refresh tokens don't expire by default), so a household only needs a few emails a month.
+
+Edge Functions use (M3): one call per photo batch or typed change; far below 500,000 a month. Each call mostly waits on Gemini (wall clock, up to the 150 s limit; the provider stops after 110 s), not CPU. Re-checked for M3 on 2026-12-17: same figures as the M0 check (same day).
 
 Realtime use (M2): each open app holds one connection and receives one message per inventory change, so a household uses a handful of the 200 connections and far less than 1% of the 2 million messages a month.
 
@@ -79,10 +81,65 @@ Other: Gemini Embedding 1/2: 100 RPM, 30K TPM, 1K RPD (possibly useful for produ
 **What this means for the app (to settle in M3):**
 - Flash-class models: about 20 requests/day each. Too few to rely on one alone for a household.
 - Flash-Lite models: 500/day each. Likely the default for typed updates, recipe chat and matching.
-- Gemma 4: 14,400/day but only 16K tokens per minute. A strong fallback if it handles photos and JSON well enough. Test it on the golden photos in M3.
+- Gemma 4: 14,400/day but only 16K tokens per minute. Tried in M3 as the last fallback for typed changes: it failed the first eval (see below), so it is not used for now.
 - Plan: an ordered model list per task inside the Gemini provider (best model first, then fall back to the next model when one returns a rate-limit error), plus a clear "daily AI limit reached" message with manual entry. All behind `AIProvider`.
 - Free-tier prompts may be used by Google to improve its products (Spec section 3). Only food photos, inventory text and recipe prompts are sent.
+**As built in M3 (photo order changed 2026-12-18 after the golden-photo eval):** photos try Gemini 3.1 Flash-Lite → 3.5 Flash-Lite → 3.8 Flash → 3.6 Flash → 3 Flash, one photo per request at high resolution (about 1,120 tokens each); typed changes try 3.1 Flash-Lite → 3.5 Flash-Lite → 3.8 Flash (3.1 first: equally accurate and never overloaded in the eval). API IDs (from the key's model list, 2026-12-17): `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3-flash-preview`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`. Gemma 4 (`gemma-4-31b-it`) answered 503 or invalid JSON in the first eval, so it is not used. The app also caps each household at 100 photos and 60 typed changes a day. Rough capacity for all households together: about 1,000 photos a day on Flash-Lite, then 60 on Flash; typed changes share the same Flash-Lite quota (about 1,000 requests a day in all). The AI eval re-checks the model IDs each run. A full eval run uses about 14 requests per text model (Flash-Lite only by default) and one request per golden photo (19) per photo model, Flash-Lite only unless Flash models are named.
+
+**API fields used** (checked 2026-12-17 against the API's discovery document, revision 20261217): `POST v1beta/models/{model}:generateContent` with header `x-goog-api-key`; `generationConfig.responseMimeType` + `responseJsonSchema`, `thinkingConfig.thinkingLevel` (not on Gemma), `mediaResolution` (`MEDIA_RESOLUTION_MEDIUM` for photos); images as `inlineData`. Temperature is ignored by Gemini 3.6 Flash and newer, so it is not set. `GET v1beta/models` lists the models a key can use.
+
 - Free tier not available in the EEA, UK or Switzerland. Canada works (the owner's project is on the free tier).
+
+### Grounding with Google Search and URL context (for M5 recipe sources)
+
+**Checked 2026-12-17** (before M5, as the plan asks) on Google's official pages: [pricing](https://ai.google.dev/gemini-api/docs/pricing), [Grounding with Google Search](https://ai.google.dev/gemini-api/docs/google-search) (and its generateContent version), [rate limits](https://ai.google.dev/gemini-api/docs/rate-limits), [structured outputs](https://ai.google.dev/gemini-api/docs/structured-output), [URL context](https://ai.google.dev/gemini-api/docs/url-context), [Gemini API terms](https://ai.google.dev/gemini-api/terms), plus the API's discovery document (revision 20261217). The docs moved: `ai.google.dev` now redirects to `aistudio.google.com/docs` (both hosts are allowed in this project's cloud environment since 2026-12-17).
+
+**Free tier**
+- Gemini 3 and newer (3.8 / 3.6 / 3 Flash, 3.5 / 3.1 Flash-Lite, 4.x): grounding **"Not available"** on the free tier. Matches the owner's AI Studio table ("Search grounding on Gemini 3 and newer: 0/day").
+- **Gemini 2.5 Flash-Lite** (`gemini-2.5-flash-lite`): grounding "Free of charge, up to 500 RPD (limit shared with Flash RPD)". But the model itself allows only **20 requests a day** on this project's free tier (owner's table), so in practice about **20 grounded requests a day for all households together**. Google notes that access to 2.5 Flash-Lite "requires prior Gemini 2.5 model usage"; this key does list `gemini-2.5-flash-lite` and `gemini-2.5-flash` (AI eval, 2026-12-17). 2.5 Flash-Lite is "not deprecated and remains available through the API until further notice".
+- Search together with a JSON schema (structured output + tools) is a preview **for Gemini 3 and 4 only**. On 2.5 Flash-Lite the JSON would come from the prompt and be checked in code (as for Gemma in M3).
+
+**Paid tier** (billing set up on the Google project)
+- Gemini 3 and newer: **5,000 free search queries a month** (shared across those models), then **$14 per 1,000**, capped by default at 1,500 grounded requests a day per project. Billed **per search query**, and one request can run several queries (every unique query counts, even those not cited). Gemini 2.5: 1,500 RPD free, then $35 per 1,000 grounded prompts.
+- On a paid project, every request is billed by tokens (no free tier for that project). Example: Gemini 3.1 Flash-Lite $0.25 per million input tokens, $1.50 per million output tokens. Rough estimate for recipes (about 3,000 tokens in, 2,000 out, 10 requests a day): about $1–2 a month. To be measured if chosen.
+- A separate Google project with billing, used only for recipe sources, would keep photos and typed changes on the free tier.
+- Paid-tier prompts are not used to improve Google's products (free-tier ones may be).
+
+**What the API returns** (generateContent): `groundingMetadata.groundingChunks[].web` with `uri` and `title`, where the uri is a **Google redirect link** (`vertexaisearch.cloud.google.com/...`) and the title is the **site's domain** (for example "uefa.com"), not the page title; `groundingSupports` link parts of the answer to chunks; `webSearchQueries` (not a billing count); `searchEntryPoint.renderedContent`, **an HTML and CSS snippet** for the required Search Suggestions.
+
+**Terms (Gemini API Additional Terms, "Grounding with Google Search")** that affect the recipe plan:
+- Grounded results may be shown **only with their Search Suggestions** (Google's snippet, up to 5) and **only to the end user who submitted the prompt**.
+- No caching, and no analyzing or learning from grounded results, Search Suggestions or links. Collecting links "for another purpose" is a violation.
+- Storing is not allowed, except: the text of displayed results for up to 2 years to evaluate and improve their display, or in the user's own chat history; and an end user may "copy and store individual Grounded Results that were displayed to them", as long as they are not collected by automated means or used to create a database.
+- No click or link tracking on grounded results.
+- Google keeps grounded prompts and outputs for 30 days.
+
+**URL context tool** (the model reads web pages the request gives it): on the free tier for 2.5 Flash-Lite and Gemini 3 and newer, including 3.1 Flash-Lite, the models used today; "Free of charge" on the free tier (charged as input tokens on paid); up to 20 public URLs per request. It does not search: it needs the link. These grounding terms cover Google Search, not URL context.
+
+**Chosen for M5 (owner, 2026-12-17):** grounding on `gemini-2.5-flash-lite` only for chat requests that name a site, within the free limit, then a browser search link; URL context for recipe pages the user shares or pastes (moved to M7 with saved recipes). Choose ingredients opens a plain Google search link in the browser: no API. Details in `docs/SPEC.md` (AI layer, "Recipe sources") and `docs/DECISIONS.md`.
+
+## Scheduled job, Web Push and shelf-life data (for M4)
+
+**Checked 2026-12-17** (docs only, before M4) on the official pages: [Supabase Cron](https://supabase.com/docs/guides/cron), [Scheduling Edge Functions](https://supabase.com/docs/guides/functions/schedule-functions), [Edge Function limits](https://supabase.com/docs/guides/functions/limits), [Supabase pricing](https://supabase.com/pricing), [Free project pausing](https://supabase.com/docs/guides/platform/free-project-pausing), [Chrome: lighter notification prompts on Android](https://developer.chrome.com/blog/notification-prompts-android) (2026-07-22), the [FoodKeeper entry on data.gov](https://catalog.data.gov/dataset/fsis-foodkeeper-data), and the npm and JSR registries. This project's cloud environment now allows `supabase.com`, `www.fsis.usda.gov`, `catalog.data.gov`, `developer.chrome.com` and `www.canada.ca` for reading these docs.
+
+**Supabase Cron (free plan)**
+- Supabase Cron (the `pg_cron` extension) runs jobs from every second to once a year, in SQL or as an HTTP call to an Edge Function (with `pg_net`). Supabase recommends at most 8 jobs at once and each under 10 minutes. Runs are logged in `cron.job_run_details`.
+- To call a function, Supabase recommends storing the project URL and the **secret key** in Supabase Vault and sending it in the `apikey` header; the function accepts it with `verify_jwt` off. Note from the docs: while a request waits, `pg_net` keeps the decrypted key in `net.http_request_queue`, readable by any database role that can log in, so app users must have no access to the `net` schema (to add to the database guard test).
+- Edge Functions on Free: 500,000 calls a month, 150 s wall clock, 2 s CPU per request. An hourly job is about 720 calls a month.
+- **Pausing:** a free project is paused after a week with "too few user queries"; "typically a few user requests to the database each day over the previous week is enough". Supabase emails the owner about a week before pausing, and a paused project can be resumed from the dashboard (within a year). A paused project would stop the morning notifications. The daily job's own database requests should count as activity, but the docs don't promise it.
+
+**Web Push from a Supabase function**
+- Library: the `web-push` npm package (v4.0.0, updated 2026-11-06, MPL-2.0), loaded in the function as `npm:web-push`; other projects report it runs in Supabase's Deno runtime. It also creates the VAPID keys (`generate-vapid-keys`). The Deno-native alternative, `@negrel/webpush` on JSR, is at 0.5.0, has had no recent release, and needs its own key format.
+- The browser's push service (Google's, for Chrome on Android) is free. The VAPID private key is a function secret; the public key is public (it goes in the app build).
+
+**Notification permission on Android (Chrome 155 and later)**
+- Chrome shows a lighter, non-blocking prompt that can **time out with no answer**, so `requestPermission()` can return `default`. The app must not treat that as "no", and should listen for permission changes: Chrome now lets people subscribe later from the site's controls.
+- Chrome recommends asking at a moment tied to the benefit, not on page load. Browsers require a user tap to ask. On Android, notifications are shown by the service worker.
+- iPhone: Web Push only for apps added to the Home Screen (iOS 16.4+), as planned for M10.
+
+**Shelf-life data**
+- **USDA FoodKeeper** (Food Safety and Inspection Service): fridge, freezer and pantry times for several hundred foods, as JSON or Excel in **English, Spanish and Portuguese (no French)**; data.gov lists it as public access, first published 2020-11-10, **last updated 2025-01-22**. A US federal government dataset, so public domain in the US. The USDA site refuses automated downloads (HTTP 403 from scripts, checked 2026-12-17), so the file has to be downloaded once in a browser (`https://www.fsis.usda.gov/shared/data/EN/foodkeeper.json`) and added to the repo. **Done 2026-12-17** by the owner: `data/foodkeeper/` (661 foods; the file's own version sheet says version 128, 2018-09-06).
+- **Health Canada, "Safe food storage"**: a shorter chart (meats, poultry, fish, leftovers, eggs, dairy) in English and French; fridge times there are safety limits, freezer times are for quality. Useful to check the meat and leftover values for Canada. canada.ca did not answer from this environment; read through search results.
 
 ## GitHub (Free): source control and CI
 

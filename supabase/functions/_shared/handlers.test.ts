@@ -1,0 +1,163 @@
+import { describe, expect, it } from 'vitest'
+import { FakeProvider } from './ai/fake.ts'
+import { AIError, type AIProvider } from './ai/provider.ts'
+import { handleAnalyzePhoto, handleParseText, type Deps, type UserDb } from './handlers.ts'
+import { DAILY_LIMITS } from './limits.ts'
+
+const PHOTO = 'A'.repeat(200)
+
+function deps(opts: { user?: string | null; used?: number; noHousehold?: boolean; provider?: AIProvider | null; inventoryFails?: boolean } = {}) {
+  const seen: string[] = []
+  const refunds: string[] = []
+  const counted: number[] = []
+  const db: UserDb = {
+    refundQuota: async (kind, amount) => {
+      refunds.push(amount === 1 ? kind : `${kind} ×${amount}`)
+    },
+    userId: async () => (opts.user === undefined ? 'u1' : opts.user),
+    useQuota: async (_kind, amount) => {
+      counted.push(amount)
+      if (opts.noHousehold) throw new Error('not_in_household')
+      return opts.used ?? 1
+    },
+    inventory: async () => {
+      if (opts.inventoryFails) throw new Error('connection lost')
+      return [
+        { id: 'milk', name: 'Milk 2%', canonicalName: 'milk', category: 'dairy', quantity: 1, unit: 'L', location: 'fridge' },
+      ]
+    },
+  }
+  const d: Deps = {
+    provider: opts.provider === undefined ? new FakeProvider() : opts.provider,
+    db: (auth) => {
+      seen.push(auth)
+      return db
+    },
+  }
+  return { d, seen, refunds, counted }
+}
+
+const post = (body: unknown, auth: string | null = 'Bearer token') =>
+  new Request('http://x/fn', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...(auth ? { authorization: auth } : {}) },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  })
+
+const read = async (r: Response) => ({ status: r.status, body: await r.json() })
+
+describe('AI functions: access and input', () => {
+  it('answers the browser preflight with CORS headers', async () => {
+    const r = await handleParseText(new Request('http://x/fn', { method: 'OPTIONS' }), deps().d)
+    expect(r.status).toBe(204)
+    expect(r.headers.get('access-control-allow-headers')).toContain('authorization')
+  })
+
+  it('refuses callers without a valid sign-in', async () => {
+    expect(await read(await handleParseText(post({ text: 'x', language: 'en' }, null), deps().d))).toEqual({
+      status: 401,
+      body: { error: 'not_authenticated' },
+    })
+    expect((await handleParseText(post({ text: 'x', language: 'en' }), deps({ user: null }).d)).status).toBe(401)
+  })
+
+  it('acts as the caller (their token reaches the database, so Row-Level Security applies)', async () => {
+    const { d, seen } = deps()
+    await handleParseText(post({ text: 'add milk', language: 'en' }, 'Bearer abc'), d)
+    expect(seen).toEqual(['Bearer abc'])
+  })
+
+  it('refuses malformed input', async () => {
+    const { d } = deps()
+    expect((await handleParseText(post('{oops'), d)).status).toBe(400)
+    expect((await handleParseText(post({ text: '', language: 'en' }), d)).status).toBe(400)
+    expect((await handleParseText(post({ text: 'x'.repeat(501), language: 'en' }), d)).status).toBe(400)
+    expect((await handleAnalyzePhoto(post({ photos: [], language: 'en' }), d)).status).toBe(400)
+    const five = Array.from({ length: 5 }, () => ({ data: PHOTO, location: 'fridge' }))
+    expect((await handleAnalyzePhoto(post({ photos: five, language: 'en' }), d)).status).toBe(400)
+    expect((await handleAnalyzePhoto(post({ photos: [{ data: '<script>', location: 'fridge' }], language: 'en' }), d)).status).toBe(400)
+  })
+
+  it('says the AI is unavailable when no key is configured', async () => {
+    expect(await read(await handleParseText(post({ text: 'x', language: 'en' }), deps({ provider: null }).d))).toEqual({
+      status: 503,
+      body: { error: 'ai_unavailable' },
+    })
+  })
+
+  it('refuses someone without a household', async () => {
+    expect((await handleParseText(post({ text: 'x', language: 'en' }), deps({ noHousehold: true }).d)).status).toBe(403)
+  })
+
+  it('stops a household at its daily limit', async () => {
+    const r = await read(await handleAnalyzePhoto(post({ photos: [{ data: PHOTO, location: 'fridge' }], language: 'en' }), deps({ used: DAILY_LIMITS.photo + 1 }).d))
+    expect(r).toEqual({ status: 429, body: { error: 'household_limit', limit: DAILY_LIMITS.photo } })
+  })
+})
+
+describe('AI functions: results', () => {
+  it('returns detected items with questions and matches, and the quota used', async () => {
+    const r = await read(await handleAnalyzePhoto(post({ photos: [{ data: PHOTO, location: 'fridge' }], language: 'en' }), deps({ used: 3 }).d))
+    expect(r.status).toBe(200)
+    expect(r.body).toMatchObject({ model: 'fake', used: 3, limit: DAILY_LIMITS.photo })
+    expect(r.body.items).toEqual([
+      expect.objectContaining({ name: 'Milk 2%', matchId: 'milk', question: null }),
+      expect.objectContaining({ name: 'Leftovers container', question: 'What is in the blue container?', choices: ['Soup', 'Chili'] }),
+    ])
+  })
+
+  it('returns proposed changes for a typed sentence', async () => {
+    const r = await read(await handleParseText(post({ text: 'move the milk to the freezer', language: 'en' }), deps().d))
+    expect(r.body.changes).toEqual([expect.objectContaining({ action: 'move', itemId: 'milk', location: 'freezer' })])
+  })
+
+  it('maps provider failures to clear codes', async () => {
+    const failing = (code: AIError['code']): AIProvider => ({
+      detectItems: () => Promise.reject(new AIError(code)),
+      parseInventoryText: () => Promise.reject(new AIError(code)),
+    })
+    const status = async (code: AIError['code']) =>
+      read(await handleParseText(post({ text: 'x', language: 'en' }), deps({ provider: failing(code) }).d))
+    expect(await status('ai_busy')).toEqual({ status: 429, body: { error: 'ai_busy' } })
+    expect(await status('ai_unavailable')).toEqual({ status: 503, body: { error: 'ai_unavailable' } })
+    expect(await status('ai_bad_output')).toEqual({ status: 502, body: { error: 'ai_bad_output' } })
+  })
+
+  it('gives the request back when the AI fails, but not when it answers', async () => {
+    const busy: AIProvider = {
+      detectItems: async () => {
+        throw new AIError('ai_busy')
+      },
+      parseInventoryText: async () => {
+        throw new AIError('ai_unavailable')
+      },
+    }
+    const failing = deps({ provider: busy })
+    expect((await handleAnalyzePhoto(post({ photos: [{ data: PHOTO, location: 'fridge' }], language: 'en' }), failing.d)).status).toBe(429)
+    expect((await handleParseText(post({ text: 'we finished the milk', language: 'en' }), failing.d)).status).toBe(503)
+    expect(failing.refunds).toEqual(['photo', 'text'])
+
+    const ok = deps()
+    expect((await handleParseText(post({ text: 'we finished the milk', language: 'en' }), ok.d)).status).toBe(200)
+    expect(ok.refunds).toEqual([])
+  })
+
+  it('counts each photo toward the limit, and gives them all back when the AI fails', async () => {
+    const photos = [1, 2, 3].map(() => ({ data: PHOTO, location: 'fridge' }))
+    const ok = deps()
+    expect((await handleAnalyzePhoto(post({ photos, language: 'en' }), ok.d)).status).toBe(200)
+    expect((await handleParseText(post({ text: 'we finished the milk', language: 'en' }), ok.d)).status).toBe(200)
+    expect(ok.counted).toEqual([3, 1])
+
+    const failing = deps({ provider: { detectItems: () => Promise.reject(new AIError('ai_busy')), parseInventoryText: () => Promise.reject(new AIError('ai_busy')) } })
+    await handleAnalyzePhoto(post({ photos, language: 'en' }), failing.d)
+    expect(failing.refunds).toEqual(['photo ×3'])
+  })
+
+  it('gives the request back when the inventory cannot be read', async () => {
+    const failing = deps({ inventoryFails: true })
+    expect((await handleAnalyzePhoto(post({ photos: [{ data: PHOTO, location: 'fridge' }], language: 'en' }), failing.d)).status).toBe(503)
+    expect((await handleParseText(post({ text: 'we finished the milk', language: 'en' }), failing.d)).status).toBe(503)
+    expect(failing.refunds).toEqual(['photo', 'text'])
+  })
+})

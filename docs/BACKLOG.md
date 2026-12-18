@@ -16,3 +16,51 @@ Ideas on hold. Nothing here is built until the owner asks for it.
 - Privacy: the Spec (section 9) says only food photos go to Gemini. A receipt can also show the store address, the last digits of a card and a loyalty number. Plan: warn before the first receipt scan, suggest framing only the item lines, and say so in the privacy notice. Owner to confirm.
 - Quota: one receipt is one AI request.
 - Testing: add 3–4 real receipts (Métro, Super C, Maxi, IGA) to the golden set.
+
+## Seasonal and special-occasion recipes (requested 2026-12-17, later phase)
+
+**Request:** recipe suggestions that follow the time of year and special occasions (Christmas, etc.), as an extra filter or a section on the Recipes tab.
+
+**Design notes, for when it starts**
+- Builds on M5's default suggestions and filters: an "occasion" filter, with the current season or upcoming holiday suggested automatically from the date.
+- Québec occasions to consider: Christmas / Réveillon, New Year, sugar shack season (temps des sucres), Easter, Thanksgiving (Action de grâce, October), summer barbecue.
+- Same rules as other recipes: inventory first, missing items listed, time and difficulty shown.
+
+## A separate AI quota for each household (owner question 2026-12-17, information for later)
+
+**Question:** add family members as separate households, without them using the owner's AI requests, so each household has its own setup.
+
+**Today:** each household already has its own daily counts (100 photos, 60 typed changes). But the Gemini free quota belongs to one Google project (the owner's key) and is shared by every household: 500 requests a day on each Flash-Lite model (one photo per request), then about 20 a day on each Flash model. The daily counts split that pool fairly; they don't add to it. Everything else (Supabase, Cloudflare, Brevo) has room for dozens of households on the free tiers.
+
+**Options**
+
+| Option | How | Cost | Effort |
+| --- | --- | --- | --- |
+| A. Keep the shared key (now) | Per-household daily counts | Free | None. Fine for a few households; with many active ones the shared pool runs out by evening |
+| B. Each household brings its own free key | In Settings, a household pastes its own Google AI Studio key (about 5 minutes with a Google account). It is stored encrypted on the server (Supabase Vault), never sent back to phones; the functions use that household's key, and the shared key only if it has none | Free for everyone; each household gets the full free quota | Small: one milestone-sized task (Settings screen, encrypted storage, functions pick the key, tests). No change of stack |
+| C. Paid AI, paid by the owner or charged to households | Turn on billing on the Google project (with a budget cap) and raise the limits; to charge households, add payments (for example Stripe) | Flash-Lite costs a fraction of a cent per request: a family likely well under 1 USD a month. Paid tier also means Google doesn't use the photos to train | Paying yourself: small. Charging others: large (payments, privacy policy, terms, taxes); it becomes a product (M10 product readiness) |
+
+**Suggestion if it is ever needed:** B. It keeps the app free, gives each household its own limits and its own privacy terms with Google, and fits the current stack. The cost is a few minutes of setup per household, with a guide in the app.
+
+## Publishing in the Google Play and Apple App Store (owner question 2026-12-17, information for later)
+
+**Today:** the app is an installable web app (PWA). On Android it installs from Chrome, updates itself and costs nothing. Store publishing is optional (plan M10). Store rules and prices change often: check them again before starting.
+
+**Google Play (Android)**
+- **How:** wrap the existing app as a Trusted Web Activity (Bubblewrap or PWABuilder). Same code, same updates from the website; the site publishes a small `assetlinks.json` file to prove it owns the app.
+- **Cost:** a Google Play developer account, 25 USD once.
+- **Rules to plan for:** new personal developer accounts must run a closed test with a minimum number of testers (12 for 14 days at the time of writing) before going public. Also needed: a privacy policy page, the Data safety form, content rating, store listing in English and French with screenshots, an in-app and web way to delete the account and its data, and a yearly update to the required Android version.
+- **Effort:** small (a day or two of work), plus the 14-day test.
+
+**Apple App Store (iPhone)**
+- **How:** Apple refuses apps that are only a website in a frame, so the app needs a native wrapper with real phone features: Capacitor (planned in M10) with the native camera and native notifications. Web Push doesn't work inside a wrapped app, so expiry notifications would move to Apple's push service (APNs), sent from the same scheduled function (through Firebase Cloud Messaging, free, or directly).
+- **Cost:** Apple Developer Program, 99 USD a year. Builds need macOS: a Mac, or a cloud build service with free minutes (for example Codemagic or GitHub's macOS runners; check their free limits).
+- **Rules to plan for:** App Review (can take a few rounds), privacy "nutrition labels", in-app account deletion, a support page, and screenshots for each iPhone size. Email sign-in is fine; "Sign in with Apple" is only required when Google or Facebook sign-in is offered.
+- **Effort:** medium (a week or two of work, plus review rounds).
+
+**Both stores**
+- **Payments:** if households ever pay for AI (see "A separate AI quota for each household", option C), selling it inside the app must go through Apple's and Google's in-app purchases, which take 15–30%. Bringing your own key (option B) avoids that.
+- **Product readiness (M10):** privacy policy, terms of use, a support email, a decision on who may sign up, the Gemini paid tier for a public app (the free tier lets Google use the content and isn't offered in the EU, UK and Switzerland), and the AI and email limits for more users.
+- **Updates:** web changes still reach the wrapped apps without review; native changes (plugins, permissions) go through store review each time.
+
+**Total to start:** about 25 USD once (Google) and 99 USD a year (Apple). Everything else can stay on the free tiers for a small number of users.

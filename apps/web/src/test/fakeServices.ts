@@ -7,7 +7,10 @@ import {
   type Invite,
   type Member,
   type MyHousehold,
+  type PreparedPhoto,
   type Profile,
+  type ProposedChange,
+  type ProposedItem,
   type Services,
   type Session,
 } from '../services/types'
@@ -55,16 +58,39 @@ export function createFakeServices(opts: FakeOptions = {}) {
     mine: null as MyHousehold | null,
     invite: null as Invite | null,
     joinableCode: 'ABCDEFGH',
+    /** A "Share the app" code that starts a household; used once. */
+    appCode: 'HOME2345' as string | null,
+    appInvites: 0,
+    revokedInvites: [] as string[],
+    appInviteError: null as ServiceError | null,
     sentEmails: [] as string[],
     failHouseholdLoad: opts.failHouseholdLoad ?? false,
     /** When true, every call that needs the network fails like it does offline. */
     offline: false,
     items: (opts.items ?? []).map(fakeItem),
+    /** What the fake AI answers (per call for photos: one entry per request; an error fails that request). */
+    aiItems: [] as (ProposedItem[] | ServiceError)[],
+    /** Inventory writes (add, update, remove) left before the next one fails like a dropped connection. */
+    writesBeforeFailure: null as number | null,
+    aiChanges: [] as ProposedChange[],
+    aiError: null as ServiceError | null,
+    aiPhotoCalls: [] as PreparedPhoto[][],
+    /** Most photo requests that were waiting for an answer at the same time. */
+    aiPhotoMostAtOnce: 0,
+    aiTextCalls: [] as string[],
   }
   const emit = () => listeners.forEach((l) => l(state.session))
   const me = (role: Member['role'] = 'owner'): Member => ({ userId: 'u1', displayName: state.displayName, role })
   const online = () => {
     if (state.offline) throw new ServiceError('network')
+  }
+  const write = () => {
+    online()
+    if (state.writesBeforeFailure === 0) {
+      state.writesBeforeFailure = null
+      throw new ServiceError('network')
+    }
+    if (state.writesBeforeFailure !== null) state.writesBeforeFailure--
   }
   if (opts.household) {
     state.mine = {
@@ -83,6 +109,27 @@ export function createFakeServices(opts: FakeOptions = {}) {
     feeds.forEach((f) => f.onChange(change))
   }
 
+  let inFlight = 0
+  const ai: Services['ai'] = {
+    analyzePhotos: async (photos) => {
+      online()
+      state.aiPhotoCalls.push(photos)
+      const next = state.aiItems.shift() ?? []
+      inFlight++
+      state.aiPhotoMostAtOnce = Math.max(state.aiPhotoMostAtOnce, inFlight)
+      await new Promise((r) => setTimeout(r, 0))
+      inFlight--
+      if (state.aiError) throw state.aiError
+      if (next instanceof ServiceError) throw next
+      return { items: next, usage: { used: state.aiPhotoCalls.length, limit: 30 } }
+    },
+    parseText: async (text) => {
+      online()
+      state.aiTextCalls.push(text)
+      if (state.aiError) throw state.aiError
+      return { changes: state.aiChanges, usage: { used: state.aiTextCalls.length, limit: 60 } }
+    },
+  }
   const services: Services = {
     auth: {
       getSession: async () => state.session,
@@ -91,6 +138,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
         return () => listeners.delete(cb)
       },
       sendSignInEmail: async (email) => {
+        online()
         state.sentEmails.push(email)
       },
       verifyCode: async (email, code) => {
@@ -109,8 +157,10 @@ export function createFakeServices(opts: FakeOptions = {}) {
         if (state.failHouseholdLoad) throw new ServiceError('network')
         return state.mine
       },
-      create: async (name) => {
+      create: async (name, code) => {
         if (state.mine) throw new ServiceError('already_in_household')
+        if (code.replace(/[^A-Z0-9]/gi, '').toUpperCase() !== state.appCode) throw new ServiceError('invalid_invite')
+        state.appCode = null
         const household: Household = { id: 'h1', name, dietaryPreference: null }
         state.mine = { household, members: [me()] }
         return household
@@ -123,6 +173,22 @@ export function createFakeServices(opts: FakeOptions = {}) {
           members: [{ userId: 'u0', displayName: 'Alex', role: 'owner' }, me('member')],
         }
         return household
+      },
+      inviteKind: async (code) => {
+        online()
+        const c = code.replace(/[^A-Z0-9]/gi, '').toUpperCase()
+        return c === state.joinableCode ? 'join' : c === state.appCode ? 'new_household' : null
+      },
+      createAppInvite: async () => {
+        online()
+        if (state.appInviteError) throw state.appInviteError
+        state.appInvites++
+        return { code: 'SHARE234', expiresAt: new Date(Date.now() + 7 * 24 * 3600e3) }
+      },
+      revokeInvite: async (code) => {
+        online()
+        state.revokedInvites.push(code)
+        state.appInvites--
       },
       createInvite: async () => {
         state.invite = { code: 'WXYZ2345', expiresAt: new Date(Date.now() + 72 * 3600e3) }
@@ -170,13 +236,13 @@ export function createFakeServices(opts: FakeOptions = {}) {
         return [...state.items]
       },
       add: async (householdId, item) => {
-        online()
+        write()
         const created = fakeItem({ ...item, name: item.name.trim(), householdId })
         state.items = [...state.items, created]
         return created
       },
       update: async (id, patch) => {
-        online()
+        write()
         const current = state.items.find((i) => i.id === id)
         if (!current) throw new ServiceError('unknown')
         const updated = { ...current, ...patch, updatedAt: new Date().toISOString() }
@@ -184,7 +250,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
         return updated
       },
       remove: async (id) => {
-        online()
+        write()
         state.items = state.items.filter((i) => i.id !== id)
       },
       subscribe: (_householdId, onChange, onStatus) => {
@@ -194,6 +260,21 @@ export function createFakeServices(opts: FakeOptions = {}) {
         return () => feeds.delete(feed)
       },
     },
+    ai,
   }
   return { services, state, VALID_CODE, remoteChange }
+}
+
+export function proposedItem(p: Partial<ProposedItem> = {}): ProposedItem {
+  return {
+    name: 'Item', canonicalName: 'item', category: 'other', quantity: null, unit: null, location: 'fridge',
+    confidence: 0.9, couldFreeze: false, question: null, choices: [], matchId: null, photo: 0, ...p,
+  }
+}
+
+export function proposedChange(p: Partial<ProposedChange> = {}): ProposedChange {
+  return {
+    action: 'add', itemId: null, candidateIds: [], name: 'Item', canonicalName: 'item', category: 'other', quantity: null,
+    unit: null, location: null, confidence: 0.9, question: null, unmatched: false, ...p,
+  }
 }

@@ -33,7 +33,7 @@
     "expiringSoon": "Expire bientôt",
     "viewAll": "Tout voir",
     "nothingExpiring": "Rien n’expire bientôt.",
-    "whoAmILabel": "Connecté·e en tant que {{name}}, foyer {{household}}. Ouvrir le foyer et le compte"
+    "whoAmIPrefix": "Connecté·e en tant que"
   },
   "sync": {
     "label": "État de la synchronisation",
@@ -57,7 +57,7 @@
     "settings": "Paramètres"
   },
   "empty": {
-    "inventory": "Votre inventaire est vide. Touchez « Ajouter un aliment » pour commencer. L’ajout par photo ou par phrase arrive dans la prochaine mise à jour.",
+    "inventory": "Votre inventaire est vide. Prenez en photo votre frigo, congélateur ou garde-manger, ou écrivez ce que vous avez.",
     "recipes": "Demandez une recette ici dès que votre inventaire contient des aliments.",
     "list": "Votre liste d’épicerie est vide.",
     "prices": "La comparaison des prix chez Métro, Super C, Maxi et IGA arrive dans une prochaine mise à jour."
@@ -111,16 +111,16 @@
     "intro": "Les membres d’un foyer partagent le même inventaire et la même liste d’épicerie.",
     "yourName": "Votre nom",
     "yourNameHint": "Affiché aux autres membres de votre foyer.",
-    "createTitle": "Créer un foyer",
     "householdName": "Nom du foyer",
     "defaultHouseholdName": "Chez nous",
     "create": "Créer le foyer",
-    "or": "ou",
-    "joinTitle": "Rejoindre un foyer",
     "inviteCode": "Code d’invitation",
-    "inviteCodeHint": "Utilisez le lien d’invitation, ou demandez à un membre le code de 8 caractères dans Plus → Inviter quelqu’un.",
+    "inviteCodeHint": "8 caractères, dans le lien ou le message d’invitation reçu.",
     "join": "Rejoindre le foyer",
-    "invitedHint": "Vous avez été invité·e dans un foyer. Vérifiez votre nom, puis touchez « Rejoindre le foyer »."
+    "joinHint": "Ce code vous invite à rejoindre un foyer existant. Vous partagerez son inventaire et sa liste d’épicerie.",
+    "createHint": "Ce code vous permet de créer votre propre foyer. Donnez-lui un nom :",
+    "needInviteTitle": "Il vous faut une invitation",
+    "needInviteBody": "Inventaire cuisine fonctionne sur invitation pour l’instant. Demandez-en une à quelqu’un qui l’utilise : Plus → Partager l’application (pour votre propre foyer) ou Inviter quelqu’un (pour rejoindre le sien)."
   },
   "household": {
     "members": "Membres",
@@ -146,9 +146,9 @@
     "removeQuestion": "Retirer {{name}} du foyer? Cette personne perdra l’accès à l’inventaire et aux listes.",
     "removeConfirm": "Retirer",
     "leave": "Quitter le foyer",
-    "leaveLast": "Vous êtes le dernier membre. Quitter supprime définitivement le foyer et son inventaire.",
-    "leaveOwner": "Quitter ce foyer? {{name}} en deviendra propriétaire. Vous pourrez ensuite créer un foyer ou en rejoindre un autre.",
-    "leaveMember": "Quitter ce foyer? Vous perdrez l’accès à son inventaire. Vous pourrez ensuite créer un foyer ou en rejoindre un autre.",
+    "leaveLast": "Vous êtes le dernier membre. Quitter supprime définitivement le foyer, son inventaire et les invitations qu’il a envoyées.",
+    "leaveOwner": "Quitter ce foyer? {{name}} en deviendra propriétaire. Pour créer ou rejoindre un autre foyer ensuite, il vous faudra une nouvelle invitation.",
+    "leaveMember": "Quitter ce foyer? Vous perdrez l’accès à son inventaire. Pour créer ou rejoindre un autre foyer ensuite, il vous faudra une nouvelle invitation.",
     "leaveConfirm": "Quitter",
     "saveName": "Enregistrer le nom"
   },
@@ -167,17 +167,23 @@
     "invalid_invite": "Ce code d’invitation n’est pas valide. Il est peut-être mal tapé, déjà utilisé ou expiré. Demandez-en un nouveau.",
     "not_in_household": "Vous ne faites pas encore partie d’un foyer.",
     "unknown": "Une erreur s’est produite. Veuillez réessayer.",
-    "not_owner": "Seul le propriétaire du foyer peut faire cela."
+    "not_owner": "Seul le propriétaire du foyer peut faire cela.",
+    "household_limit": "Votre foyer a utilisé ses demandes d’IA pour aujourd’hui. Ajoutez les aliments à la main, ou réessayez demain.",
+    "ai_busy": "L’IA gratuite est occupée ou a atteint sa limite pour le moment. Réessayez dans une minute, ou ajoutez les aliments à la main.",
+    "ai_unavailable": "L’IA n’est pas disponible pour le moment. Ajoutez les aliments à la main, ou réessayez plus tard.",
+    "ai_bad_output": "La réponse de l’IA est illisible. Réessayez.",
+    "too_many_invites": "Vous avez déjà 10 invitations en attente. Attendez qu’elles soient utilisées ou expirées (7 jours)."
   },
   "shareApp": {
     "title": "Partager l’application",
-    "body": "Invitez votre famille ou vos amis à utiliser Inventaire cuisine pour leur propre maison. Ils auront un foyer séparé : ils ne verront pas le vôtre.",
+    "body": "Invitez votre famille ou vos amis à utiliser Inventaire cuisine pour leur propre maison. Ils auront un foyer séparé : ils ne verront pas le vôtre. Chaque partage crée une invitation à usage unique, valide 7 jours.",
     "button": "Partager l’application",
-    "text": "Essaie Inventaire cuisine, une appli gratuite pour suivre ce qu’il y a dans ton frigo, ton congélateur et ton garde-manger.\n\n1. Ouvre ce lien sur ton téléphone : {{url}}\n2. Connecte-toi avec ton courriel (tu recevras un code à 6 chiffres; vérifie les indésirables au besoin).\n3. Touche « Créer le foyer ».\n4. Installe l’application comme indiqué à l’écran."
+    "text": "Essaie Inventaire cuisine, une appli gratuite pour suivre ce qu’il y a dans ton frigo, ton congélateur et ton garde-manger.\n\n1. Ouvre ce lien sur ton téléphone : {{url}}\n2. Connecte-toi avec ton courriel (tu recevras un code à 6 chiffres; vérifie les indésirables au besoin).\n3. Ton code d’invitation ({{code}}) est déjà rempli si tu as ouvert le lien. Touche « Créer le foyer ».\n4. Installe l’application comme indiqué à l’écran.",
+    "failed": "Impossible d’ouvrir le partage sur cet appareil. Réessayez."
   },
   "inviteLink": {
-    "title": "Vous êtes invité·e dans un foyer",
-    "body": "Connectez-vous avec votre courriel pour accepter. Vous rejoindrez le foyer juste après.",
+    "title": "Vous avez une invitation",
+    "body": "Connectez-vous avec votre courriel pour l’accepter.",
     "keepCode": "Votre code d’invitation, au cas où :"
   },
   "install": {
@@ -204,7 +210,11 @@
     "listLabel": "Aliments",
     "noMatch": "Aucun résultat.",
     "add": "Ajouter un aliment",
-    "readOnly": "Vous êtes hors ligne. Vous pouvez consulter, mais les modifications sont en pause jusqu’au retour de la connexion."
+    "readOnly": "Vous êtes hors ligne. Vous pouvez consulter, mais les modifications sont en pause jusqu’au retour de la connexion.",
+    "scan": "Photo",
+    "scanPhoto": "Prendre une photo",
+    "addByText": "Écrire",
+    "typeChange": "Écrivez un changement, ex. « on a fini le lait »"
   },
   "location": {
     "all": "Tout",
@@ -274,5 +284,72 @@
     "dietaryHint": "Commune à votre foyer. Utilisée pour les suggestions de recettes.",
     "saved": "Enregistré.",
     "saveDietary": "Enregistrer la préférence"
+  },
+  "scan": {
+    "title": "Photo de l’inventaire",
+    "where": "Où prenez-vous les photos?",
+    "takePhoto": "Prendre une photo",
+    "choosePhotos": "Choisir des photos",
+    "photosLabel": "Photos à analyser",
+    "photoAlt": "Photo {{n}}, {{place}}",
+    "removePhoto": "Retirer la photo {{n}}",
+    "intro": "Ouvrez la porte, reculez un peu et prenez une ou plusieurs photos. Vous pouvez mélanger frigo, congélateur et garde-manger : choisissez l’endroit avant chaque photo.",
+    "tips": "Un bon éclairage aide. Jusqu’à {{max}} photos par analyse.",
+    "analyze_one": "Analyser {{count}} photo",
+    "analyze_other": "Analyser {{count}} photos",
+    "analyzing": "Analyse des photos… ({{done}} sur {{total}})",
+    "privacy": "Les photos sont envoyées une fois à l’IA Gemini de Google pour reconnaître les aliments, puis effacées : elles ne sont jamais enregistrées. Sur le service gratuit, Google peut s’en servir pour améliorer ses produits : photographiez seulement des aliments.",
+    "addByHand": "Ajouter un aliment à la main",
+    "offline": "Vous êtes hors ligne. L’IA a besoin d’une connexion.",
+    "analyze_many": "Analyser {{count}} photos"
+  },
+  "review": {
+    "title": "Aliments détectés",
+    "intro": "Vérifiez chaque aliment. Décochez ce qui est faux, touchez Modifier pour corriger un nom ou une quantité.",
+    "listLabel": "Aliments détectés",
+    "nothingFound": "Aucun aliment trouvé sur ces photos. Réessayez de plus près, avec plus de lumière.",
+    "updates": "Déjà dans l’inventaire : {{name}} ({{qty}}). Il sera mis à jour.",
+    "edit": "Modifier",
+    "done": "OK",
+    "editItem": "Modifier {{name}}",
+    "doneItem": "OK pour {{name}}",
+    "somethingElse": "Autre chose",
+    "skip": "Pas un aliment, ignorer",
+    "freezeIt": "Le mettre plutôt au congélateur",
+    "answerFirst_one": "Répondez d’abord à {{count}} question.",
+    "answerFirst_other": "Répondez d’abord à {{count}} questions.",
+    "confirm_one": "Confirmer {{count}} aliment",
+    "confirm_other": "Confirmer {{count}} aliments",
+    "retake": "Reprendre les photos",
+    "answerFirst_many": "Répondez d’abord à {{count}} questions.",
+    "confirm_many": "Confirmer {{count}} aliments",
+    "unread_one": "{{count}} photo n’a pas pu être lue. Vérifiez ce qui a été trouvé, puis reprenez cette photo ou ajoutez les aliments à la main.",
+    "unread_many": "{{count}} photos n’ont pas pu être lues. Vérifiez ce qui a été trouvé, puis reprenez ces photos ou ajoutez les aliments à la main.",
+    "unread_other": "{{count}} photos n’ont pas pu être lues. Vérifiez ce qui a été trouvé, puis reprenez ces photos ou ajoutez les aliments à la main."
+  },
+  "textUpdate": {
+    "title": "Mise à jour par écrit",
+    "label": "Qu’est-ce qui a changé? (français ou anglais)",
+    "examples": "Exemples",
+    "example1": "On a fini le poulet",
+    "example2": "Ajoute deux litres de lait",
+    "example3": "Mets les petits pois au congélateur",
+    "read": "Lire mon changement",
+    "proposed": "Changements proposés",
+    "nothing": "Aucun changement d’inventaire trouvé dans cette phrase.",
+    "add": "Ajouter {{name}} {{qty}} → {{place}}",
+    "addMore": "Ajouter {{qty}} à {{name}}",
+    "remove": "Retirer {{name}} (terminé)",
+    "move": "Déplacer {{name}} → {{place}}",
+    "update": "{{name}} : il en reste {{qty}}",
+    "confirm_one": "Confirmer {{count}} changement",
+    "confirm_other": "Confirmer {{count}} changements",
+    "confirm_many": "Confirmer {{count}} changements",
+    "problem": {
+      "noAmount": "Aucune quantité indiquée : rien ne changerait. Ce changement est mis de côté.",
+      "units": "Ces unités ne s’additionnent pas (des sacs et des grammes, par exemple). Ce changement est mis de côté : modifiez la quantité dans l’inventaire.",
+      "noPlace": "Aucun endroit indiqué : impossible de le déplacer. Ce changement est mis de côté.",
+      "gone": "Cet article n’est plus dans l’inventaire. Ce changement est mis de côté."
+    }
   }
 }

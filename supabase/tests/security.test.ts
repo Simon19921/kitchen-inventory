@@ -47,6 +47,9 @@ const WRITABLE = [
   'recipe_sites:INSERT',
   'recipe_suggestions:INSERT',
   'recipe_suggestions:UPDATE',
+  'saved_recipes:DELETE',
+  'saved_recipes:INSERT',
+  'saved_recipes:UPDATE',
   'shopping_list_items:INSERT',
   'shopping_list_items:UPDATE',
 ]

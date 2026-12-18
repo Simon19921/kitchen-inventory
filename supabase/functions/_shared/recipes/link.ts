@@ -19,6 +19,7 @@ export const readRecipeLinkRequest = z.object({
   language: z.enum(LANGUAGES),
   /** What was shared or pasted; the first https link in it is used. */
   url: z.string().trim().min(10).max(2500),
+  household_id: z.uuid().optional(),
 })
 
 export async function handleReadRecipeLink(req: Request, deps: RecipeDeps): Promise<Response> {
@@ -42,12 +43,13 @@ export async function handleReadRecipeLink(req: Request, deps: RecipeDeps): Prom
     const url = findLink(parsed.data.url)
     if (!url) return fail(400, 'bad_link')
 
-    const ctx = await db.context()
+    const ctx = await db.context(parsed.data.household_id)
+    if (ctx === 'choose_household') return fail(400, 'choose_household')
     if (!ctx) return fail(403, 'not_in_household')
     if (!deps.provider) return fail(503, 'ai_unavailable')
     const today = (deps.today ?? quebecToday)()
 
-    const used = await db.useRecipeQuota()
+    const used = await db.useRecipeQuota(ctx.householdId)
     const limit = DAILY_LIMITS.recipe
     if (used > limit) return fail(429, 'household_limit', { limit })
 
@@ -67,7 +69,7 @@ export async function handleReadRecipeLink(req: Request, deps: RecipeDeps): Prom
     try {
       page = await deps.provider.readRecipePage(input, url)
     } catch (e) {
-      await db.refundRecipeQuota().catch((err) => log(`read-recipe-link refund failed: ${(err as Error)?.message}`))
+      await db.refundRecipeQuota(ctx.householdId).catch((err) => log(`read-recipe-link refund failed: ${(err as Error)?.message}`))
       if (e instanceof AIError) {
         log(`read-recipe-link ${e.code}: ${e.message}`)
         return fail(AI_STATUS[e.code], e.code)
@@ -80,7 +82,7 @@ export async function handleReadRecipeLink(req: Request, deps: RecipeDeps): Prom
       // Google couldn't read the page (some sites refuse it every time): the request is given back,
       // as when the AI fails. A page that was read but holds no recipe still counts.
       log(`read-recipe-link not fetched: ${page.value.retrieved.map((r) => r.status).join('+') || 'none'}`)
-      await db.refundRecipeQuota().catch((err) => log(`read-recipe-link refund failed: ${(err as Error)?.message}`))
+      await db.refundRecipeQuota(ctx.householdId).catch((err) => log(`read-recipe-link refund failed: ${(err as Error)?.message}`))
       return json(200, { recipe: null, reason: unreadReason(page.value.retrieved), ...extra, used: used - 1 })
     }
     // The page's recipe as it is: no meal, time, difficulty or hidden-recipe filter.

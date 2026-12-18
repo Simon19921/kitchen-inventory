@@ -14,21 +14,27 @@ const unused = {
   readRecipePage: () => Promise.reject(new Error('not used')),
 }
 
-function deps(opts: { user?: string | null; used?: number; noHousehold?: boolean; provider?: AIProvider | null; inventoryFails?: boolean } = {}) {
+function deps(opts: { user?: string | null; used?: number; noHousehold?: boolean; several?: boolean; provider?: AIProvider | null; inventoryFails?: boolean } = {}) {
   const seen: string[] = []
   const refunds: string[] = []
   const counted: number[] = []
+  /** The household each database call named ('-' for none). */
+  const households: string[] = []
   const db: UserDb = {
-    refundQuota: async (kind, amount) => {
+    refundQuota: async (kind, amount, household) => {
+      households.push(`refund ${household ?? '-'}`)
       refunds.push(amount === 1 ? kind : `${kind} ×${amount}`)
     },
     userId: async () => (opts.user === undefined ? 'u1' : opts.user),
-    useQuota: async (_kind, amount) => {
+    useQuota: async (_kind, amount, household) => {
+      households.push(`quota ${household ?? '-'}`)
       counted.push(amount)
       if (opts.noHousehold) throw new Error('not_in_household')
+      if (opts.several && !household) throw new Error('choose_household')
       return opts.used ?? 1
     },
-    inventory: async () => {
+    inventory: async (household) => {
+      households.push(`inventory ${household ?? '-'}`)
       if (opts.inventoryFails) throw new Error('connection lost')
       return [
         { id: 'milk', name: 'Milk 2%', canonicalName: 'milk', category: 'dairy', quantity: 1, unit: 'L', location: 'fridge' },
@@ -42,7 +48,7 @@ function deps(opts: { user?: string | null; used?: number; noHousehold?: boolean
       return db
     },
   }
-  return { d, seen, refunds, counted }
+  return { d, seen, refunds, counted, households }
 }
 
 const post = (body: unknown, auth: string | null = 'Bearer token') =>
@@ -53,6 +59,32 @@ const post = (body: unknown, auth: string | null = 'Bearer token') =>
   })
 
 const read = async (r: Response) => ({ status: r.status, body: await r.json() })
+
+describe('AI functions: one person in several households', () => {
+  const H2 = '33333333-3333-4333-8333-333333333333'
+  it('counts and reads the household named in the request', async () => {
+    const { d, households } = deps({ several: true })
+    const r = await read(await handleParseText(post({ text: 'add milk', language: 'en', household_id: H2 }), d))
+    expect(r.status).toBe(200)
+    expect(households).toEqual([`quota ${H2}`, `inventory ${H2}`])
+  })
+
+  it('asks which household when the person is in several and none is named', async () => {
+    const { d } = deps({ several: true })
+    expect(await read(await handleParseText(post({ text: 'add milk', language: 'en' }), d))).toEqual({ status: 400, body: { error: 'choose_household' } })
+  })
+
+  it('gives the count back to the same household when the AI fails', async () => {
+    const failing: AIProvider = { ...unused, detectItems: () => Promise.reject(new AIError('ai_busy', 'x')), parseInventoryText: () => Promise.reject(new AIError('ai_busy', 'x')) }
+    const { d, households } = deps({ several: true, provider: failing })
+    await handleParseText(post({ text: 'add milk', language: 'en', household_id: H2 }), d)
+    expect(households).toContain(`refund ${H2}`)
+  })
+
+  it('refuses a household id that is not an id', async () => {
+    expect((await handleParseText(post({ text: 'x', language: 'en', household_id: 'mine' }), deps().d)).status).toBe(400)
+  })
+})
 
 describe('AI functions: access and input', () => {
   it('answers the browser preflight with CORS headers', async () => {

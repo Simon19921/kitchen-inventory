@@ -1,0 +1,93 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, screen, within } from '@testing-library/react'
+import i18n from './i18n'
+import { buildExport, exportFileName } from './lib/exportData'
+import { setManualPrice } from './lib/prices'
+import { createFakeServices } from './test/fakeServices'
+import { renderApp } from './test/render'
+
+beforeEach(async () => {
+  localStorage.clear()
+  await act(() => i18n.changeLanguage('en'))
+})
+afterEach(() => vi.restoreAllMocks())
+
+const food = [{ id: 'milk', name: 'Milk', location: 'fridge' as const }]
+
+describe('privacy notice', () => {
+  it('says what is kept, what goes to the AI and what stays on the phone, in French too', async () => {
+    renderApp(createFakeServices({ signedIn: true, household: true }).services, '/more')
+    const section = await screen.findByRole('region', { name: 'Privacy and your data' })
+    for (const heading of ['What the app keeps', 'What goes to Google’s AI', 'What stays on this phone']) {
+      expect(within(section).getByRole('heading', { name: heading })).toBeInTheDocument()
+    }
+    expect(within(section).getByText(/Photos are never saved/)).toBeInTheDocument()
+    await act(() => i18n.changeLanguage('fr-CA'))
+    expect(screen.getByRole('region', { name: 'Confidentialité et vos données' })).toBeInTheDocument()
+  })
+})
+
+describe('Export data', () => {
+  it('puts everything of the household in the file, with no emails or account ids', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food, otherMembers: [{ userId: 'u2', displayName: 'Ben', role: 'member' }] })
+    fake.state.shoppingItems = [{ id: 's', name: 'Eggs', quantity: '12', recipeTitle: null, checked: false, createdAt: '2026-12-18T00:00:00Z' }]
+    setManualPrice('h1', 'st-metro', 'Eggs', { price: 3.99, size: null, onSale: false })
+    const data = await buildExport(fake.services, fake.state.mine!, new Date('2026-12-18T12:00:00Z'))
+    expect(data).toMatchObject({
+      app: 'Kitchen Inventory',
+      version: 1,
+      exportedAt: '2026-12-18T12:00:00.000Z',
+      household: { name: 'Chez nous' },
+      members: [{ name: expect.any(String), role: 'owner' }, { name: 'Ben', role: 'member' }],
+      inventory: [expect.objectContaining({ name: 'Milk', location: 'fridge' })],
+      shoppingList: [expect.objectContaining({ name: 'Eggs', quantity: '12' })],
+      stores: expect.arrayContaining([expect.objectContaining({ name: 'Metro' })]),
+      pricesOnThisPhone: { 'st-metro': { egg: expect.objectContaining({ price: 3.99 }) } },
+    })
+    const text = JSON.stringify(data)
+    expect(text).not.toMatch(/@|u1|u2|householdId/)
+    expect(exportFileName(new Date('2026-12-18T12:00:00Z'))).toBe('kitchen-inventory-2026-12-18.json')
+  })
+
+  it('the button saves the file and says where', async () => {
+    const created: Blob[] = []
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((b) => {
+      created.push(b as Blob)
+      return 'blob:x'
+    })
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    renderApp(createFakeServices({ signedIn: true, household: true, items: food }).services, '/more')
+    fireEvent.click(await screen.findByRole('button', { name: 'Export data' }))
+    expect(await screen.findByText(/^Saved as kitchen-inventory-\d{4}-\d\d-\d\d\.json\.$/)).toBeInTheDocument()
+    expect(click).toHaveBeenCalledOnce()
+    expect(JSON.parse(await created[0].text()).inventory[0].name).toBe('Milk')
+  })
+})
+
+describe('delete the household’s data', () => {
+  it('needs the household’s name typed, then a second confirmation; then the app goes back to setup', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    renderApp(fake.services, '/more')
+    const button = await screen.findByRole('button', { name: 'Delete everything' })
+    expect(button).toBeDisabled()
+    fireEvent.change(screen.getByLabelText('Type the household’s name, “Chez nous”, to confirm'), { target: { value: 'Chez' } })
+    expect(button).toBeDisabled()
+    fireEvent.change(screen.getByLabelText('Type the household’s name, “Chez nous”, to confirm'), { target: { value: ' chez NOUS ' } })
+    fireEvent.click(button)
+    const dialog = screen.getByRole('alertdialog', { name: 'Delete everything' })
+    expect(within(dialog).getByText('Delete “Chez nous” and all its data for every member? This can’t be undone.')).toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Yes, delete everything' }))
+    expect(await screen.findByRole('heading', { name: 'Set up your household' })).toBeInTheDocument()
+    expect(fake.state.mine).toBeNull()
+    expect(fake.state.items).toEqual([])
+  })
+
+  it('a member who is not the owner is told to leave instead', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.mine!.members = [{ userId: 'u0', displayName: 'Alex', role: 'owner' }, { ...fake.state.mine!.members[0], role: 'member' }]
+    renderApp(fake.services, '/more')
+    expect(await screen.findByText(/Only the household’s owner can delete its data/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete everything' })).not.toBeInTheDocument()
+  })
+})

@@ -3,9 +3,16 @@ name: CI
 on:
   push:
     branches: ['**']
+    # Docs-only pushes need no tests (saves the private repo's 2,000 free Actions minutes a month).
+    paths-ignore: ['docs/**', '**/*.md']
 
 permissions:
   contents: read
+
+# A newer push to the same branch makes the older run pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:

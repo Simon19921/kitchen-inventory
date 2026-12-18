@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { HouseholdCard } from '../components/HouseholdCard'
@@ -8,6 +8,7 @@ import { AlertSettings } from '../components/ExpiryAlerts'
 import { AccountCard } from '../components/AccountCard'
 import { HiddenRecipesCard, RecipeSitesCard } from '../components/RecipeSettings'
 import { StoresCard } from '../components/StoreSettings'
+import { PrivacyCards } from '../components/PrivacySettings'
 import { Button, Card, Segmented, TextField } from '../components/ui'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type Units } from '../services/types'
@@ -18,9 +19,12 @@ import { SUPPORTED_LANGUAGES, type Language } from '../i18n'
 const LABEL: Record<Language, 'language.en' | 'language.fr'> = { en: 'language.en', 'fr-CA': 'language.fr' }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId()
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-bold">{title}</h2>
+    <section aria-labelledby={id} className="flex flex-col gap-3">
+      <h2 id={id} className="text-lg font-bold">
+        {title}
+      </h2>
       {children}
     </section>
   )
@@ -63,6 +67,10 @@ export function MorePage() {
       <AlertSettings />
 
       <ShareAppCard />
+
+      <Section title={t('privacy.title')}>
+        <PrivacyCards />
+      </Section>
 
       <Section title={t('account.title')}>
         <AccountCard />

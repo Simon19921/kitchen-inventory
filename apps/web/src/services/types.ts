@@ -117,6 +117,7 @@ export type ServiceErrorCode =
   | 'saved_gone'
   | 'too_many_stores'
   | 'store_exists'
+  | 'wrong_name'
   | 'unknown'
 
 export class ServiceError extends Error {
@@ -164,6 +165,9 @@ export interface HouseholdService {
   leave(): Promise<void>
   /** Owner only. */
   removeMember(userId: string): Promise<void>
+  /** Owner only: deletes the household and everything in it. The household's name must be typed
+   *  again (ServiceError 'wrong_name'); 'not_owner' for a member. */
+  deleteAll(confirmName: string): Promise<void>
 }
 
 export interface ProfileService {

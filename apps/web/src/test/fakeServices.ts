@@ -511,6 +511,15 @@ export function createFakeServices(opts: FakeOptions = {}) {
         state.mine = null
         state.items = []
       },
+      deleteAll: async (confirmName) => {
+        online()
+        if (state.mine?.members.find((m) => m.userId === 'u1')?.role !== 'owner') throw new ServiceError('not_owner')
+        if (confirmName.trim().toLowerCase() !== state.mine!.household.name.trim().toLowerCase()) throw new ServiceError('wrong_name')
+        state.mine = null
+        state.items = []
+        state.shoppingItems = []
+        state.savedRecipes = []
+      },
       removeMember: async (userId) => {
         online()
         if (!state.mine) throw new ServiceError('not_in_household')

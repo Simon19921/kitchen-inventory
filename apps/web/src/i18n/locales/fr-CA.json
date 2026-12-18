@@ -193,7 +193,8 @@
     "bad_link": "Ce n’est pas un lien vers une page de recette. Il doit commencer par https://.",
     "saved_gone": "Cette recette a été retirée des recettes enregistrées, peut-être sur un autre téléphone. La liste est maintenant à jour.",
     "too_many_stores": "Votre foyer a déjà 10 magasins. Retirez-en un d’abord.",
-    "store_exists": "Un magasin porte déjà ce nom."
+    "store_exists": "Un magasin porte déjà ce nom.",
+    "wrong_name": "Ce n’est pas le nom du foyer. Tapez-le exactement comme indiqué."
   },
   "shareApp": {
     "title": "Partager l’application",
@@ -711,5 +712,32 @@
     "edit": "Modifier",
     "remove": "Retirer {{name}}",
     "noAddress": "Pas encore d’adresse"
+  },
+  "privacy": {
+    "title": "Confidentialité et vos données",
+    "savedTitle": "Ce que l’application conserve",
+    "saved": "Les données de votre foyer sont conservées sur le serveur de l’application (Supabase, au Canada) : le nom et le régime du foyer, l’inventaire, la liste d’épicerie, les recettes enregistrées et masquées, les sites de recettes et les magasins, le nom de chaque membre et son courriel s’il en a ajouté un, le nombre de demandes à l’IA de la journée et, si les alertes sont activées, l’adresse que votre téléphone fournit pour les notifications. Seuls les membres de votre foyer peuvent les voir.",
+    "aiTitle": "Ce qui est envoyé à l’IA de Google",
+    "ai": "Les photos d’aliments, les changements tapés, le nom des aliments de votre inventaire (pour reconnaître les articles et suggérer des recettes), le régime du foyer et les liens de recettes que vous partagez sont envoyés à l’IA Gemini de Google pour obtenir une réponse. Les photos ne sont jamais conservées. Avec le service gratuit, Google peut utiliser ce qui est envoyé pour améliorer ses produits : photographiez seulement des aliments. Les noms et les courriels ne sont jamais envoyés.",
+    "phoneTitle": "Ce qui reste sur ce téléphone",
+    "phone": "Les prix entrés dans Comparer les prix, et une copie de vos listes pour ouvrir l’application sans connexion. La déconnexion les efface.",
+    "never": "Aucune publicité et aucun pistage. Les courriels de connexion sont envoyés par Brevo.",
+    "exportTitle": "Exporter vos données",
+    "exportIntro": "Enregistre un fichier (JSON) avec toutes les données de votre foyer dans l’application, et les prix entrés sur ce téléphone. Gardez-le comme copie de sauvegarde.",
+    "export": "Exporter les données",
+    "exported": "Enregistré sous {{file}}.",
+    "deleteTitle": "Supprimer les données du foyer",
+    "deleteIntro": "Supprime le foyer et tout son contenu, pour tous les membres : inventaire, listes, recettes enregistrées, magasins. C’est définitif. Exportez vos données d’abord si vous voulez une copie. Les comptes restent ; un nouveau foyer demande une nouvelle invitation.",
+    "deleteLabel": "Tapez le nom du foyer, « {{name}} », pour confirmer",
+    "delete": "Tout supprimer",
+    "deleteQuestion": "Supprimer « {{name}} » et toutes ses données pour tous les membres ? C’est définitif.",
+    "deleteConfirm": "Oui, tout supprimer",
+    "ownerOnly": "Seul le propriétaire du foyer peut en supprimer les données. Vous pouvez plutôt quitter le foyer (Foyer, plus haut)."
+  },
+  "crash": {
+    "title": "Un problème est survenu",
+    "body": "Cet écran a rencontré un problème. Vos données sont en sécurité. Rechargez l’application ou revenez à l’accueil.",
+    "reload": "Recharger",
+    "home": "Accueil"
   }
 }

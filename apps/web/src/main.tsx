@@ -5,6 +5,7 @@ import { registerSW } from 'virtual:pwa-register'
 import './i18n'
 import './index.css'
 import { Root } from './Root'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { servicesFromEnv } from './services/config'
 import { captureInviteFromUrl } from './lib/pendingInvite'
 import { captureInstallPrompt } from './lib/install'
@@ -18,8 +19,10 @@ captureInviteFromUrl()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
-      <Root services={servicesFromEnv()} />
-    </BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <Root services={servicesFromEnv()} />
+      </BrowserRouter>
+    </ErrorBoundary>
   </StrictMode>,
 )

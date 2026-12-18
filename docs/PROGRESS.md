@@ -426,7 +426,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] Leave the chalet: the app opens Chez nous.
 
 
-## M10 photo zoom on questions — built 2026-12-18 on branch `m10-photo-zoom` (owner request of 2026-12-18)
+## M10 photo zoom on questions — built 2026-12-18 on branch `m10-photo-zoom` (owner request of 2026-12-18; merged and deployed 2026-12-18)
 
 **Built**
 - When the AI asks about an item, it now also says where that item is in the photo (prompt v4, a box in Gemini's own 0–1000 format). The review shows the photo zoomed on that item with an accent outline; with no box (or a broken one) it shows the whole photo as before. The question is never dropped because of a bad box.
@@ -440,7 +440,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 **Owner checks**
 - [ ] Scan a fridge photo with something unclear: the question's photo is zoomed on that item, outlined in your accent color.
 - [ ] Tap it: the whole photo opens, the item outlined; the X closes it.
-## M10 app icon in the chosen color — built 2026-12-18 on branch `m10-color-icon` (owner request of 2026-12-18)
+## M10 app icon in the chosen color — built 2026-12-18 on branch `m10-color-icon` (owner request of 2026-12-18; merged and deployed 2026-12-18)
 
 **Built**
 - The app icon is the chef's hat in the color chosen in More → Color again (8 icon sets; a custom color uses the closest). The tab icon changes at once; on Android the home screen icon changes when the app is next opened, with Chrome's confirmation for a big change.

@@ -130,7 +130,7 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | M7 | Favorites and saved recipes, "Did you like it?", three suggestion sections, substitutes, recipes from a shared link, shopping list by aisle | Live since 2026-12-18; owner phone check pending. AI eval: recipes 26/26 (100%) with links and sections. Allrecipes pages can't be read (decision pending) |
 | M8 | Price Check: prices typed by hand (no store allows reading its prices), best price per item, cheapest store, saving from splitting; More → Stores | Live since 2026-12-18; owner phone check pending |
 | M9 | Hardening: privacy notice, Export data, delete household data, crash screen, cost check (GitHub Actions minutes), all browser tests | Live since 2026-12-18. Done only after the owner's phone check of the MVP criteria and a French read-through |
-| M10 | iPhone and later options. Started: seasonal and holiday recipes; one person in several households | Seasonal recipes live since 2026-12-18. Found one? box, Valentine's Day, Saint-Jean and Halloween, and several households live since 2026-12-18 (owner phone check pending). Other M10 items: owner's choice (`docs/PLANS-M10.md`) |
+| M10 | iPhone and later options. Started: seasonal and holiday recipes; one person in several households; photo zoom; icon in the chosen color | Seasonal recipes live since 2026-12-18. Found one? box, Valentine's Day, Saint-Jean and Halloween, several households, the photo zoom on questions and the app icon in the chosen color live since 2026-12-18 (owner phone check pending). Other M10 items: owner's choice (`docs/PLANS-M10.md`) |
 
 ### Expiry dates and morning alerts (from M4)
 

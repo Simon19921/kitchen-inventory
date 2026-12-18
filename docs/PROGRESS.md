@@ -204,7 +204,7 @@
 - [ ] Scan screen shows the photo tips.
 - [ ] Inventory → Freezer → **Clear the freezer…**: the button stays locked until you type "Freezer" (or "Congélateur" in French); after clearing, **Undo** brings everything back. The other phone sees both changes.
 
-## M4: Expiry and notifications — built 2026-12-18 (branch `m4-expiry`, waiting for the owner's OK to merge)
+## M4: Expiry and notifications — merged and deployed 2026-12-18
 
 **Built**
 - **Estimated expiry dates** for food added by hand, by photo or by typing, from a shelf-life table (USDA FoodKeeper, Health Canada for meat, fish and leftovers, a default per category for the rest). The item form says how long the food keeps ("Keeps about 1 week in the fridge") and whether the date is the app's estimate. Moving an item re-estimates its date; a date a person picked is never changed. Past the date: **Maybe gone bad** (as before).
@@ -219,7 +219,9 @@
 - Accessibility audit: 44 screen checks (22 screens × 2 languages) with no problems, now including the alerts card, the alert screen (one item and several) and Settings with alerts on. Screenshots checked at phone size in both languages. Lint and type checks clean; CI green (run 50207381177).
 - Not possible here: a real notification on a phone (only the owner can do this).
 
-**Owner checks (after the merge, Android phone, installed app)**
+**Deployed:** migration applied and `send-expiry-push` deployed (Deploy Supabase run 50208505970); CI on main green (run 50208505964); the live app serves the alerts card and the service worker loads `push-handler.js`.
+
+**Owner checks (live now; Android phone, installed app)**
 - [ ] Add "Milk" in the fridge without a date: it gets a date about a week ahead and the form says it was estimated.
 - [ ] Inventory: the **Get a heads-up before food goes bad?** card shows; **Turn on alerts** and allow notifications.
 - [ ] More → Expiry alerts → **Send a test now**: a notification arrives within seconds; tapping it opens the alert screen. **This is the M4 "done when" test.**

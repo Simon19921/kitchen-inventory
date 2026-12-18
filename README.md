@@ -76,7 +76,7 @@ On iPhone, the installed app asks to sign in once more (a new code); the person 
 | M2 | Inventory (add, edit, move, remove, filter, search), real-time sync, Settings, offline reading | Built; two-browser sync test passes (under 1 s). Waiting for the owner's two-phone test |
 | M3 | Add food by photo (fridge, freezer, pantry) or by typing a sentence, with a review before saving | Merged and deployed 2026-12-18. AI eval: typed updates 100% (target 90%); photos 85% right (target 80%), 74% of the food found. Waiting for the owner's phone test |
 | M3b | Sign-up by invitation only: a new account needs an invitation code to start or join a household | Merged and deployed with M3 (2026-12-18). Waiting for the owner's phone test |
-| M4 | Estimated expiry dates and a morning notification before food expires (Web Push) | Built on branch `m4-expiry`; waiting for the owner's OK to merge, then the phone test |
+| M4 | Estimated expiry dates and a morning notification before food expires (Web Push) | Merged and deployed 2026-12-18. Waiting for the owner's phone test ("Send a test now") |
 | M5–M10 | Recipes (suggestions, filters, chat), groceries, shopping list and favorite recipes, prices, hardening, iPhone | Planned |
 
 ### Expiry dates and morning alerts (from M4)
@@ -107,7 +107,7 @@ All the checks that need a real phone, in one place. Tick them in [`docs/PROGRES
 - [ ] More → Share the app: the message has a link with a code; on another phone, open it, sign in and tap **Create household**.
 - [ ] Sign in with a new email and no code: the app shows **You need an invitation**.
 
-**M4, expiry alerts (after the merge; on the Android phone, in the installed app)**
+**M4, expiry alerts (live since 2026-12-18; on the Android phone, in the installed app)**
 - [ ] Add an item by hand without a date (for example "Milk" in the fridge): it gets a date about a week ahead, and the form says it was estimated.
 - [ ] Inventory: the **Get a heads-up before food goes bad?** card shows; tap **Turn on alerts** and allow notifications.
 - [ ] More → Expiry alerts → **Send a test now**: a notification arrives within a few seconds; tapping it opens the alert screen. (This is the M4 "done when" test.)

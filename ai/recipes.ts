@@ -32,6 +32,9 @@ export type RecipeExpect = {
   titleMatches?: string
   /** A shared link that is not a recipe page: no card at all (nothing made up from the link). */
   noRecipe?: boolean
+  /** A site known to refuse Google's page reader: no card (nothing made up). A card means the
+   *  site can be read now: update the case. */
+  blocked?: boolean
 }
 
 export type RecipeCase = {
@@ -75,6 +78,7 @@ export function scoreRecipes(c: RecipeCase, a: RecipeAnswer, grounding: Groundin
     return ok && !a.recipes?.length ? [] : [`expected the browser search on ${e.browserSearch}, got ${a.fallback?.reason ?? `${a.recipes?.length ?? 0} recipe(s)`}`]
   }
   if (a.fallback) return [`fallback ${a.fallback.reason}`]
+  if (c.link && e.blocked) return a.recipes?.length ? [`the site can be read now (“${a.recipes[0].title}”): update the case`] : []
   if (c.link && e.noRecipe) return a.recipes?.length ? [`made up “${a.recipes[0].title}” from a page with no recipe`] : []
   if (c.link && !a.recipes?.length) return [`no recipe (${a.reason ?? 'unknown'})`]
   const list = a.recipes ?? []

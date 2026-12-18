@@ -586,7 +586,7 @@
     "result": "Recette du lien",
     "loading": "Lecture de la page de recette…",
     "paywall": "Cette page de {{site}} est réservée aux abonnés : l’application ne peut pas la lire.",
-    "unreadable": "La page de {{site}} n’a pas pu être lue. Vérifiez le lien ou réessayez plus tard.",
+    "unreadable": "L’application n’a pas pu lire la page de {{site}}. Certains sites ne le permettent pas : ouvrez la page pour cuisiner à partir de celle-ci, ou vérifiez le lien.",
     "not_recipe": "Aucune recette trouvée sur cette page de {{site}}.",
     "open": "Ouvrir la page sur {{site}}"
   },

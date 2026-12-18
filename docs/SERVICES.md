@@ -122,6 +122,8 @@ Other: Gemini Embedding 1/2: 100 RPM, 30K TPM, 1K RPD (possibly useful for produ
 
 **URL context tool** (the model reads web pages the request gives it): on the free tier for 2.5 Flash-Lite and Gemini 3 and newer, including 3.1 Flash-Lite, the models used today; "Free of charge" on the free tier (charged as input tokens on paid); up to 20 public URLs per request. It does not search: it needs the link. These grounding terms cover Google Search, not URL context.
 
+**URL context, measured (M7, 2026-12-18):** on `gemini-3.1-flash-lite` with the JSON schema (generateContent, `tools: [{urlContext: {}}]`; the docs now show the newer Interactions API, `generateContent` still lists `urlContext` and `urlContextMetadata`). One request per shared link, 2 to 10 s. Ricardo and Trois fois par jour pages were read; Allrecipes answered `URL_RETRIEVAL_STATUS_ERROR` (the site refuses Google's reader). Each link counts as one request in the shared Flash-Lite daily quota (about 500).
+
 **Chosen for M5 (owner, 2026-12-17):** grounding on `gemini-2.5-flash-lite` only for chat requests that name a site, within the free limit, then a browser search link; URL context for recipe pages the user shares or pastes (moved to M7 with saved recipes). Choose ingredients opens a plain Google search link in the browser: no API. Details in `docs/SPEC.md` (AI layer, "Recipe sources") and `docs/DECISIONS.md`.
 
 ## Scheduled job, Web Push and shelf-life data (for M4)

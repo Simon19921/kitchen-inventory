@@ -574,7 +574,7 @@
     "result": "Recipe from the link",
     "loading": "Reading the recipe page…",
     "paywall": "This page on {{site}} is for subscribers only, so the app can’t read it.",
-    "unreadable": "The page on {{site}} couldn’t be read. Check the link, or try again later.",
+    "unreadable": "The app couldn’t read the page on {{site}}. Some sites don’t allow it: open the page to cook from it, or check the link.",
     "not_recipe": "No recipe was found on this page on {{site}}.",
     "open": "Open the page on {{site}}"
   },

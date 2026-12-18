@@ -74,5 +74,8 @@ describe('recipe eval scoring', () => {
     const none: RecipeCase = { ...c, expect: { noRecipe: true } }
     expect(scoreRecipes(none, { recipes: [], reason: 'not_recipe' }, undefined)).toEqual([])
     expect(scoreRecipes(none, { recipes: [recipe()] }, undefined)[0]).toMatch(/made up/)
+    const blocked: RecipeCase = { ...c, expect: { blocked: true } }
+    expect(scoreRecipes(blocked, { recipes: [], reason: 'unreadable' }, undefined)).toEqual([])
+    expect(scoreRecipes(blocked, { recipes: [recipe()] }, undefined)[0]).toMatch(/can be read now/)
   })
 })

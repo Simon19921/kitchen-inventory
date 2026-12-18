@@ -267,6 +267,7 @@ wrangler.jsonc         Cloudflare deploy config
 | [`docs/BACKLOG.md`](docs/BACKLOG.md) | Ideas on hold until the owner asks for them |
 | [`docs/SERVICES.md`](docs/SERVICES.md) | Free-tier limits of every service, with dates checked |
 | [`docs/PRICES.md`](docs/PRICES.md) | Where store prices could come from, each store's rules, and why prices are typed by hand |
+| [`docs/PLANS-M10.md`](docs/PLANS-M10.md) | Plans for the bigger features after the MVP (iPhone, several households, AI on the PC, opening to everyone, backups, barcodes), with the suggested order |
 | [`docs/ui/mockup.png`](docs/ui/mockup.png) | Visual reference |
 | [`CLAUDE.md`](CLAUDE.md) | Working rules for the coding agent |
 

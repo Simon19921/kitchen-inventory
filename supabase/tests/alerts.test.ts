@@ -5,6 +5,10 @@ import { webcrypto } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { adminClient, createHousehold, createTestUser, deleteTestUsers, type TestUser } from './helpers'
 
+/** Who owns a phone (read as the database owner: the server key has no table access). */
+const ownerOf = (endpoint: string) =>
+  psql(`select coalesce(user_id::text, '') from public.push_subscriptions where endpoint = '${endpoint.replace(/'/g, "''")}'`).out
+
 /** SQL as a database role, inside the local database container. */
 function psql(query: string, role = 'postgres'): { out: string; error: string | null } {
   const container = execSync("docker ps --filter name=supabase_db_ --format '{{.Names}}'", { encoding: 'utf8' }).trim().split('\n')[0]
@@ -58,8 +62,7 @@ describe('push subscriptions', () => {
     await ann.client.rpc('save_push_subscription', s)
     expect((await ben.client.from('push_subscriptions').select('endpoint')).data).toEqual([])
     await ben.client.from('push_subscriptions').delete().eq('endpoint', s.p_endpoint)
-    const still = await adminClient().from('push_subscriptions').select('user_id').eq('endpoint', s.p_endpoint).single()
-    expect(still.data!.user_id).toBe(ann.id)
+    expect(ownerOf(s.p_endpoint)).toBe(ann.id)
     const direct = await ben.client.from('push_subscriptions').insert({ user_id: ben.id, endpoint: 'https://x.test/1', p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) })
     expect(direct.error?.code).toBe('42501')
   })
@@ -68,10 +71,9 @@ describe('push subscriptions', () => {
     const s = sub('shared')
     await ann.client.rpc('save_push_subscription', s)
     await ben.client.rpc('save_push_subscription', s)
-    const row = await adminClient().from('push_subscriptions').select('user_id').eq('endpoint', s.p_endpoint).single()
-    expect(row.data!.user_id).toBe(ben.id)
+    expect(ownerOf(s.p_endpoint)).toBe(ben.id)
     await ben.client.from('push_subscriptions').delete().eq('endpoint', s.p_endpoint)
-    expect((await adminClient().from('push_subscriptions').select('id').eq('endpoint', s.p_endpoint)).data).toEqual([])
+    expect(ownerOf(s.p_endpoint)).toBe('')
   })
 
   it('keeps at most 10 phones per person, and refuses bad values', async () => {
@@ -141,6 +143,25 @@ describe('server-only functions', () => {
     expect(psql('select private.run_expiry_alerts()').error).toBeNull()
     expect(psql('select count(*) from net.http_request_queue').out).toBe(before)
     expect(psql("select public.save_expiry_function_url('https://evil.test/steal')").error).toMatch(/invalid_url/)
+  })
+})
+
+describe('the server reads phones only through its functions', () => {
+  it('no direct table access with the server key (as on the hosted project); the functions work', async () => {
+    const s = sub('server-read')
+    await ann.client.rpc('save_push_subscription', s)
+    expect((await adminClient().from('push_subscriptions').select('endpoint')).error?.code).toBe('42501')
+    const mine = await adminClient().rpc('push_addresses_of', { p_user: ann.id })
+    expect(mine.error).toBeNull()
+    expect(mine.data).toContainEqual({ endpoint: s.p_endpoint, p256dh: s.p_p256dh, auth: s.p_auth })
+    expect((await adminClient().rpc('forget_push_address', { p_endpoint: s.p_endpoint })).error).toBeNull()
+    const after = (await adminClient().rpc('push_addresses_of', { p_user: ann.id })).data as { endpoint: string }[]
+    expect(after.map((a) => a.endpoint)).not.toContain(s.p_endpoint)
+  })
+
+  it('app users cannot call them', async () => {
+    expect((await ann.client.rpc('push_addresses_of', { p_user: ann.id })).error).not.toBeNull()
+    expect((await ann.client.rpc('forget_push_address', { p_endpoint: 'https://x.test/a' })).error).not.toBeNull()
   })
 })
 
@@ -254,8 +275,7 @@ describe.skipIf(!fnUp)('send-expiry-push (edge runtime)', () => {
     const res = await call({ action: 'test' }, await signedIn())
     expect(res.status).toBe(200)
     expect(res.body.sent + res.body.gone + res.body.failed).toBe(1)
-    const left = (await adminClient().from('push_subscriptions').select('id').eq('endpoint', endpoint)).data
-    expect(left).toHaveLength(res.body.gone ? 0 : 1)
+    expect(ownerOf(endpoint)).toBe(res.body.gone ? '' : pia.id)
   }, 30_000)
 
   it('the hourly run needs the Cron secret, and the Cron job reaches the function', async () => {

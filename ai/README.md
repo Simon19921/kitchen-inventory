@@ -6,7 +6,7 @@ as the Edge Functions (`supabase/functions/_shared/ai/`).
 | Test | Pass mark | Data |
 |---|---|---|
 | Typed updates (English and French) | at least 9 of 10 sentences give the right proposed changes | `text-cases.json` |
-| Photos | at least 80% of the items the AI lists are correct or flagged with a question (**Right**, owner decision 2026-12-18); **Found**, the share of the food in the photos it lists, is reported and tracked to improve | `golden/cases.json` and the 19 photos in `golden/` |
+| Photos | at least 80% of the items the AI lists are correct or flagged with a question (**Right**, owner decision 2026-12-18); **Found**, the share of the food in the photos it lists, is reported and tracked to improve | `golden/cases.json` (readable copy with the photos: `golden/LIST.md`) and the 19 photos in `golden/` |
 
 "Nothing is saved without confirmation" is checked by the app tests (`apps/web/src/Ai.test.tsx`).
 

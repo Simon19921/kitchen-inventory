@@ -6,7 +6,7 @@ as the Edge Functions (`supabase/functions/_shared/ai/`).
 | Test | Pass mark | Data |
 |---|---|---|
 | Typed updates (English and French) | at least 9 of 10 sentences give the right proposed changes | `text-cases.json` |
-| Photos | at least 80% of items correct or flagged with a question | `golden/cases.json` and the photos in `golden/` |
+| Photos | at least 80% of the items the AI lists are correct or flagged with a question (**Right**, owner decision 2026-12-18); **Found**, the share of the food in the photos it lists, is reported and tracked to improve | `golden/cases.json` and the 19 photos in `golden/` |
 
 "Nothing is saved without confirmation" is checked by the app tests (`apps/web/src/Ai.test.tsx`).
 
@@ -17,8 +17,10 @@ It also runs by itself when a file here or a prompt changes. It needs the `GEMIN
 repository secret; without it the run is skipped. The report starts with the model IDs the
 key can use, to keep the defaults in `supabase/functions/_shared/ai/gemini.ts` current.
 
-Two run options help compare settings: **one photo per request** (more requests, each photo
-on its own) and **high resolution** (the app reads photos at medium resolution).
+The eval sends photos like the app: each photo on its own, at high resolution, and by default
+only on the Flash-Lite models (the full Flash models allow 20 requests a day and a run uses 19;
+name them in **Photo models** to include them). Two run options compare the alternatives:
+**together** (a case's photos in one request) and **medium resolution**.
 
 Locally (uses your own key and its free quota): `GEMINI_API_KEY=… npm run ai:eval -- --only text`.
 

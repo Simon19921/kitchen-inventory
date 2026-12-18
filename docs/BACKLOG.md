@@ -30,7 +30,7 @@ Ideas on hold. Nothing here is built until the owner asks for it.
 
 **Question:** add family members as separate households, without them using the owner's AI requests, so each household has its own setup.
 
-**Today:** each household already has its own daily counts (30 photo requests, 60 typed changes). But the Gemini free quota belongs to one Google project (the owner's key) and is shared by every household: about 20 requests a day on each Flash model, then 500 a day on each Flash-Lite model. The daily counts split that pool fairly; they don't add to it. Everything else (Supabase, Cloudflare, Brevo) has room for dozens of households on the free tiers.
+**Today:** each household already has its own daily counts (100 photos, 60 typed changes). But the Gemini free quota belongs to one Google project (the owner's key) and is shared by every household: 500 requests a day on each Flash-Lite model (one photo per request), then about 20 a day on each Flash model. The daily counts split that pool fairly; they don't add to it. Everything else (Supabase, Cloudflare, Brevo) has room for dozens of households on the free tiers.
 
 **Options**
 

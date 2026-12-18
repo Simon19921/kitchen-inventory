@@ -56,15 +56,15 @@ function userDb(authorization: string): UserDb {
       user = error ? null : (data.user?.id ?? null)
       return user
     },
-    async refundQuota(kind) {
+    async refundQuota(kind, amount) {
       const key = secretKey()
       if (!user || !key) throw new Error('no secret key')
       const admin = createClient(env('SUPABASE_URL')!, key, { auth: { persistSession: false, autoRefreshToken: false } })
-      const { error } = await admin.rpc('refund_ai_quota', { p_user_id: user, p_kind: kind })
+      const { error } = await admin.rpc('refund_ai_quota', { p_user_id: user, p_kind: kind, p_amount: amount })
       if (error) throw new Error(error.message)
     },
-    async useQuota(kind) {
-      const { data, error } = await sb.rpc('use_ai_quota', { p_kind: kind })
+    async useQuota(kind, amount) {
+      const { data, error } = await sb.rpc('use_ai_quota', { p_kind: kind, p_amount: amount })
       if (error) throw new Error(error.message)
       return data as number
     },

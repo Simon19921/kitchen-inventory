@@ -9,10 +9,10 @@ import { DAILY_LIMITS, type QuotaKind } from './limits.ts'
 export interface UserDb {
   /** null when the token is missing, expired or invalid. */
   userId(): Promise<string | null>
-  /** Counts one AI request for the caller's household; returns the day's total. */
-  useQuota(kind: QuotaKind): Promise<number>
-  /** Gives back one request after the AI failed (server-side only). */
-  refundQuota(kind: QuotaKind): Promise<void>
+  /** Counts `amount` toward the caller's household limit (photos, or typed requests); returns the day's total. */
+  useQuota(kind: QuotaKind, amount: number): Promise<number>
+  /** Gives back `amount` after the AI failed (server-side only). */
+  refundQuota(kind: QuotaKind, amount: number): Promise<void>
   inventory(): Promise<InventoryContextItem[]>
 }
 
@@ -46,7 +46,7 @@ const fail = (status: number, error: ErrorCode, extra: Record<string, unknown> =
 
 const AI_STATUS: Record<AIError['code'], number> = { ai_busy: 429, ai_unavailable: 503, ai_bad_output: 502 }
 
-type Prepared<T> = { body: T; db: UserDb; used: number; limit: number }
+type Prepared<T> = { body: T; db: UserDb; used: number; limit: number; amount: number }
 
 /** Shared steps: CORS, method, sign-in, input check, household quota. */
 async function prepare<T>(
@@ -54,6 +54,7 @@ async function prepare<T>(
   deps: Deps,
   kind: QuotaKind,
   parse: (raw: unknown) => { success: true; data: T } | { success: false },
+  amountOf: (body: T) => number,
 ): Promise<Response | Prepared<T>> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS })
   if (req.method !== 'POST') return fail(405, 'bad_request')
@@ -74,21 +75,22 @@ async function prepare<T>(
 
   if (!deps.provider) return fail(503, 'ai_unavailable')
 
+  const amount = amountOf(parsed.data)
   let used: number
   try {
-    used = await db.useQuota(kind)
+    used = await db.useQuota(kind, amount)
   } catch (e) {
     if ((e as Error).message === 'not_in_household') return fail(403, 'not_in_household')
     throw e
   }
   const limit = DAILY_LIMITS[kind]
   if (used > limit) return fail(429, 'household_limit', { limit })
-  return { body: parsed.data, db, used, limit }
+  return { body: parsed.data, db, used, limit, amount }
 }
 
-/** The AI did not answer: the household gets its request back, then the error is reported. */
+/** The AI did not answer: the household gets its count back, then the error is reported. */
 async function refundThenFail(e: unknown, p: Prepared<unknown>, kind: QuotaKind, deps: Deps, fn: string): Promise<Response> {
-  await p.db.refundQuota(kind).catch((err) => deps.log?.(`${fn} refund failed: ${(err as Error)?.message ?? 'unknown'}`))
+  await p.db.refundQuota(kind, p.amount).catch((err) => deps.log?.(`${fn} refund failed: ${(err as Error)?.message ?? 'unknown'}`))
   return aiFailure(e, deps, fn)
 }
 
@@ -103,7 +105,8 @@ function aiFailure(e: unknown, deps: Deps, fn: string): Response {
 
 export async function handleAnalyzePhoto(req: Request, deps: Deps): Promise<Response> {
   try {
-    const p = await prepare(req, deps, 'photo', (raw) => analyzePhotoRequest.safeParse(raw))
+    // The photo limit counts photos: a request may carry up to 4.
+    const p = await prepare(req, deps, 'photo', (raw) => analyzePhotoRequest.safeParse(raw), (b) => b.photos.length)
     if (p instanceof Response) return p
     const photos = p.body.photos.map((ph) => ({ base64Jpeg: ph.data, location: ph.location }))
     // From here on the request is counted: any failure gives it back.
@@ -122,7 +125,7 @@ export async function handleAnalyzePhoto(req: Request, deps: Deps): Promise<Resp
 
 export async function handleParseText(req: Request, deps: Deps): Promise<Response> {
   try {
-    const p = await prepare(req, deps, 'text', (raw) => parseTextRequest.safeParse(raw))
+    const p = await prepare(req, deps, 'text', (raw) => parseTextRequest.safeParse(raw), () => 1)
     if (p instanceof Response) return p
     // From here on the request is counted: any failure gives it back.
     try {

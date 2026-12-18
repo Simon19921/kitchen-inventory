@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import { mergeDetected, photoOperations, planText, rematch, textOperations, type ReviewChange, type ReviewItem } from './lib/proposals'
-import { batches } from './lib/photos'
+import { runLimited } from './lib/photos'
 import { ServiceError } from './services/types'
 import { createFakeServices, fakeItem, proposedChange, proposedItem } from './test/fakeServices'
 import { renderApp } from './test/render'
@@ -26,8 +26,19 @@ const review = (p: Partial<ReviewItem>): ReviewItem => ({ ...proposedItem(p), ke
 const rchange = (p: Partial<ReviewChange>): ReviewChange => ({ ...proposedChange(p), key: 'k', include: true, ...p })
 
 describe('proposal logic', () => {
-  it('splits photos into requests of 4', () => {
-    expect(batches([1, 2, 3, 4, 5, 6, 7, 8, 9], 4)).toEqual([[1, 2, 3, 4], [5, 6, 7, 8], [9]])
+  it('runs tasks a few at a time, all of them', async () => {
+    let now = 0
+    let most = 0
+    const ran: number[] = []
+    const tasks = Array.from({ length: 9 }, (_, i) => async () => {
+      most = Math.max(most, ++now)
+      await new Promise((r) => setTimeout(r, 0))
+      ran.push(i)
+      now--
+    })
+    await runLimited(tasks, 4)
+    expect(ran.sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8])
+    expect(most).toBe(4)
   })
 
   it('merges batches: the same product in the same place once (the surer one); other products stay', () => {
@@ -162,8 +173,9 @@ describe('scan: photo, analysis, review', () => {
       [
         proposedItem({ name: 'Milk 2%', canonicalName: 'milk', category: 'dairy', quantity: 2, unit: 'L', matchId: 'm1' }),
         proposedItem({ name: 'Container', canonicalName: 'leftovers', confidence: 0.4, question: 'What is in the blue container?', choices: ['Soup', 'Chili'], couldFreeze: true }),
-        proposedItem({ name: 'Peas', canonicalName: 'pea', location: 'freezer', category: 'frozen', photo: 1 }),
       ],
+      // One photo per request: each answer counts its photos from 0.
+      [proposedItem({ name: 'Peas', canonicalName: 'pea', location: 'freezer', category: 'frozen', photo: 0 })],
     ]
     renderApp(fake.services, '/scan')
     fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
@@ -176,7 +188,7 @@ describe('scan: photo, analysis, review', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Analyze 2 photos' }))
 
     expect(await screen.findByRole('heading', { name: 'Detected items' })).toBeInTheDocument()
-    expect(fake.state.aiPhotoCalls).toEqual([[{ jpegBase64: 'AAAA', location: 'fridge' }, { jpegBase64: 'AAAA', location: 'freezer' }]])
+    expect(fake.state.aiPhotoCalls).toEqual([[{ jpegBase64: 'AAAA', location: 'fridge' }], [{ jpegBase64: 'AAAA', location: 'freezer' }]])
     expect(screen.getByText('Already in inventory: Milk 2% (0.5 L). Saving updates it.')).toBeInTheDocument()
 
     const confirm = screen.getByRole('button', { name: 'Confirm 3 items' })
@@ -301,7 +313,7 @@ describe('scan: photo, analysis, review', () => {
     fireEvent.change(await screen.findByTestId('gallery-input'), { target: { files: Array.from({ length: 6 }, photo) } })
     fireEvent.click(screen.getByRole('button', { name: 'Analyze 6 photos' }))
     expect(await screen.findByRole('heading', { name: 'Detected items' })).toBeInTheDocument()
-    expect(screen.getByRole('alert')).toHaveTextContent('2 photos could not be read.')
+    expect(screen.getByRole('alert')).toHaveTextContent('1 photo could not be read.')
     expect(screen.getByRole('checkbox', { name: 'Eggs' })).toBeChecked()
   })
 
@@ -321,13 +333,29 @@ describe('scan: photo, analysis, review', () => {
     expect(fake.state.items.map((i) => i.name)).toEqual(['Eggs', 'Butter'])
   })
 
-  it('sends at most 4 photos per request', async () => {
+  it('sends each photo on its own, at most 4 requests at a time', async () => {
     const fake = createFakeServices({ signedIn: true, household: true })
     renderApp(fake.services, '/scan')
     fireEvent.change(await screen.findByTestId('gallery-input'), { target: { files: Array.from({ length: 6 }, photo) } })
     fireEvent.click(screen.getByRole('button', { name: 'Analyze 6 photos' }))
     await screen.findByText(/No food was found/)
-    expect(fake.state.aiPhotoCalls.map((c) => c.length)).toEqual([4, 2])
+    expect(fake.state.aiPhotoCalls.map((c) => c.length)).toEqual([1, 1, 1, 1, 1, 1])
+    expect(fake.state.aiPhotoMostAtOnce).toBeGreaterThan(1)
+    expect(fake.state.aiPhotoMostAtOnce).toBeLessThanOrEqual(4)
+  })
+
+  it('stops sending photos once the household limit is reached, and says so', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    const limit = new ServiceError('household_limit')
+    fake.state.aiItems = [[proposedItem({ name: 'Eggs', canonicalName: 'egg' })], limit, limit, limit]
+    renderApp(fake.services, '/scan')
+    fireEvent.change(await screen.findByTestId('gallery-input'), { target: { files: Array.from({ length: 8 }, photo) } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 8 photos' }))
+    expect(await screen.findByRole('heading', { name: 'Detected items' })).toBeInTheDocument()
+    // Photos not yet sent when the limit was reached are never sent.
+    expect(fake.state.aiPhotoCalls.length).toBeLessThan(8)
+    expect(screen.getByRole('alert')).toHaveTextContent(/[4-7] photos could not be read\./)
+    expect(screen.getByRole('checkbox', { name: 'Eggs' })).toBeChecked()
   })
 
   it('explains AI limits and offers manual entry', async () => {

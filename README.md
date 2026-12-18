@@ -40,7 +40,7 @@ The installed app updates itself: after a new version is published, it switches 
 - **Inventory → Scan**: pick where the photos are from (**Fridge / Freezer / Pantry**), take photos or choose them from the gallery (up to 12 per scan; switch the place between photos), then **Analyze**. Photos are sent 4 at a time.
 - **Review screen**: every item found is listed with its picture, amount and place. Untick what is wrong, tap **Edit** to fix the name, amount, unit, place or category, and answer the app's questions about unsure items (pick an answer, type another, or skip it). Items already in the inventory are updated instead of added twice. Fridge items that keep well frozen get a **Put it in the freezer instead** button. **Nothing is saved until you tap Confirm.**
 - **Inventory → Type a change…**: write a sentence in English or French ("We finished the milk", "J'ai mis la soupe au congélateur", "Bought 6 eggs"), tap **Read my change**, check the proposed changes (pick the right item when several match), then **Confirm**.
-- Photos are resized on the phone, sent to the AI and never stored or logged. Each household can use 30 photo requests and 60 typed changes a day; when the AI is busy or the limit is reached, the app says so and offers **Add an item by hand**. Needs a connection.
+- Photos are resized on the phone, sent to the AI and never stored or logged. Each household can use 100 photos and 60 typed changes a day; when the AI is busy or the limit is reached, the app says so and offers **Add an item by hand**. Needs a connection.
 
 ### Invite someone
 
@@ -62,7 +62,7 @@ On iPhone, the installed app asks to sign in once more (a new code); the person 
 - Use **More → Share the app** (their own household) or **More → Share the invite** (yours). Any email address can sign in, but without an invitation code it can't do anything. Sign-in emails go through Brevo: up to 30 per hour for the app and 300 per day.
 - Tell them to check their spam folder for the first sign-in email.
 - Each household is private: other households cannot see it.
-- The AI features (from M3) run on the Gemini free tier, shared by all households: about 20 photo requests a day on each of the three Flash models, then the lighter Flash-Lite models (500 a day each) take over. Google may use the prompts and photos to improve its products, so only take photos of food, not people or documents.
+- The AI features (from M3) run on the Gemini free tier, shared by all households: photos and typed changes go first to the Flash-Lite models (500 requests a day each, one photo per request), then to the three Flash models (about 20 a day each). Google may use the prompts and photos to improve its products, so only take photos of food, not people or documents.
 - Sign-up is by invitation only, so strangers who find the address can't use the app or its free AI quota.
 
 ---

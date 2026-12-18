@@ -320,7 +320,7 @@ Manual add, edit, delete, and move between fridge, freezer, and pantry. Realtime
 
 ### M3. Photo and text to inventory
 
-A text box where the user types an update (for example “add two liters of milk”, “we finished the chicken”, “move the peas to the freezer”), which a `parse-text-update` function turns into proposed add, update, remove, and move changes that the user confirms. Camera capture, resize, `analyze-photo` function, review screen to confirm, edit, or remove each item, clarifying questions, and the freezer prompt for items that could be frozen. **Done when:** on the golden set at least 80 percent of items are either correct or flagged with a question, and nothing is saved without confirmation. At least 9 of 10 sample typed updates, in English and in French, produce the correct proposed changes.
+A text box where the user types an update (for example “add two liters of milk”, “we finished the chicken”, “move the peas to the freezer”), which a `parse-text-update` function turns into proposed add, update, remove, and move changes that the user confirms. Camera capture, resize, `analyze-photo` function, review screen to confirm, edit, or remove each item, clarifying questions, and the freezer prompt for items that could be frozen. **Done when:** on the golden set at least 80 percent of items are either correct or flagged with a question, and nothing is saved without confirmation. (Owner decision 2026-12-18: counted on the items the AI lists, “Right”; the share of the food in the photos it lists, “Found”, is reported by the AI eval and tracked to improve.) At least 9 of 10 sample typed updates, in English and in French, produce the correct proposed changes.
 
 
 ### M3b. Sign-up by invitation only (owner decision, 2026-12-17)

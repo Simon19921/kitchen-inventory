@@ -9,12 +9,14 @@ const PHOTO = 'A'.repeat(200)
 function deps(opts: { user?: string | null; used?: number; noHousehold?: boolean; provider?: AIProvider | null; inventoryFails?: boolean } = {}) {
   const seen: string[] = []
   const refunds: string[] = []
+  const counted: number[] = []
   const db: UserDb = {
-    refundQuota: async (kind) => {
-      refunds.push(kind)
+    refundQuota: async (kind, amount) => {
+      refunds.push(amount === 1 ? kind : `${kind} ×${amount}`)
     },
     userId: async () => (opts.user === undefined ? 'u1' : opts.user),
-    useQuota: async () => {
+    useQuota: async (_kind, amount) => {
+      counted.push(amount)
       if (opts.noHousehold) throw new Error('not_in_household')
       return opts.used ?? 1
     },
@@ -32,7 +34,7 @@ function deps(opts: { user?: string | null; used?: number; noHousehold?: boolean
       return db
     },
   }
-  return { d, seen, refunds }
+  return { d, seen, refunds, counted }
 }
 
 const post = (body: unknown, auth: string | null = 'Bearer token') =>
@@ -138,6 +140,18 @@ describe('AI functions: results', () => {
     const ok = deps()
     expect((await handleParseText(post({ text: 'we finished the milk', language: 'en' }), ok.d)).status).toBe(200)
     expect(ok.refunds).toEqual([])
+  })
+
+  it('counts each photo toward the limit, and gives them all back when the AI fails', async () => {
+    const photos = [1, 2, 3].map(() => ({ data: PHOTO, location: 'fridge' }))
+    const ok = deps()
+    expect((await handleAnalyzePhoto(post({ photos, language: 'en' }), ok.d)).status).toBe(200)
+    expect((await handleParseText(post({ text: 'we finished the milk', language: 'en' }), ok.d)).status).toBe(200)
+    expect(ok.counted).toEqual([3, 1])
+
+    const failing = deps({ provider: { detectItems: () => Promise.reject(new AIError('ai_busy')), parseInventoryText: () => Promise.reject(new AIError('ai_busy')) } })
+    await handleAnalyzePhoto(post({ photos, language: 'en' }), failing.d)
+    expect(failing.refunds).toEqual(['photo ×3'])
   })
 
   it('gives the request back when the inventory cannot be read', async () => {

@@ -4,8 +4,10 @@ import type { ItemLocation, PreparedPhoto } from '../services/types'
 
 export const MAX_SIDE = 1280
 export const JPEG_QUALITY = 0.8
-/** Per scan. At 4 photos per AI request, 12 photos = 3 requests. */
+/** Per scan. Each photo is its own AI request: on the golden photos the AI finds more food that way. */
 export const MAX_PHOTOS_PER_SCAN = 12
+/** AI requests sent at the same time (the free Flash-Lite models allow 15 a minute). */
+export const PARALLEL_REQUESTS = 4
 
 /** Resizes to at most 1280 px on the long side (keeping the camera's rotation) and encodes JPEG. */
 export async function preparePhoto(file: Blob, location: ItemLocation): Promise<PreparedPhoto> {
@@ -37,9 +39,11 @@ async function toBase64(blob: Blob): Promise<string> {
   return btoa(binary)
 }
 
-/** Splits into groups of `size` (one AI request each). */
-export function batches<T>(list: T[], size: number): T[][] {
-  const out: T[][] = []
-  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size))
-  return out
+/** Runs the tasks, at most `limit` at a time. Resolves when all have finished. */
+export async function runLimited(tasks: (() => Promise<void>)[], limit: number): Promise<void> {
+  let next = 0
+  const worker = async () => {
+    while (next < tasks.length) await tasks[next++]()
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, worker))
 }

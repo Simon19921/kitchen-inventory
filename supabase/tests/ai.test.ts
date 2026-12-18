@@ -55,6 +55,16 @@ describe('AI quota (database)', () => {
     expect(seen.data?.every((r) => r.household_id !== householdId)).toBe(true)
   })
 
+  it('counts several photos at once (1 to 4), and the server gives them back the same way', async () => {
+    expect((await eve.client.rpc('use_ai_quota', { p_kind: 'photo', p_amount: 3 })).data).toBe(4)
+    expect((await eve.client.rpc('use_ai_quota', { p_kind: 'photo', p_amount: 0 })).error?.message).toBe('invalid_amount')
+    expect((await eve.client.rpc('use_ai_quota', { p_kind: 'photo', p_amount: 5 })).error?.message).toBe('invalid_amount')
+    expect((await eve.client.rpc('use_ai_quota', { p_kind: 'photo', p_amount: -2 })).error?.message).toBe('invalid_amount')
+    expect((await adminClient().rpc('refund_ai_quota', { p_user_id: eve.id, p_kind: 'photo', p_amount: 2 })).error).toBeNull()
+    expect((await eve.client.from('ai_usage').select('count').eq('kind', 'photo').single()).data?.count).toBe(2)
+    expect((await adminClient().rpc('refund_ai_quota', { p_user_id: eve.id, p_kind: 'photo', p_amount: 9 })).error?.message).toBe('invalid_amount')
+  })
+
   it('members cannot reset or forge the count', async () => {
     const reset = await alice.client.from('ai_usage').update({ count: 0 }).eq('household_id', householdId)
     expect(reset.error?.code).toBe('42501')

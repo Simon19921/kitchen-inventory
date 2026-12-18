@@ -79,11 +79,11 @@
 - No offline editing (read-only, as planned).
 - Receipt scanning: requested by the owner, then put on hold (`docs/BACKLOG.md`).
 
-## M3. Photo and text to inventory — 2026-12-17 (typed updates pass; photos waiting for the golden set)
+## M3. Photo and text to inventory — 2026-12-17 (typed updates and photos pass; waiting for merge approval)
 
 **Built**
 - Edge Functions `analyze-photo` and `parse-text-update` behind `AIProvider` (Gemini with model fallback; a fake provider for tests). They check the caller's sign-in, apply the household's daily limit (30 photo requests, 60 typed changes; table `ai_usage`, function `use_ai_quota`), send the household's inventory so the AI updates items instead of duplicating them, and clean up the answer (unknown ids dropped, questions under 0.6 confidence). Photos and sentences are never stored or logged.
-- **Scan** screen (Inventory → Scan): choose Fridge / Freezer / Pantry, camera or gallery, up to 12 photos (sent 4 per request), progress, privacy note.
+- **Scan** screen (Inventory → Scan): choose Fridge / Freezer / Pantry, camera or gallery, up to 12 photos (sent 4 per request; one per request since 2026-12-18), progress, privacy note.
 - **Review** screen: tick/untick each item, edit name, place, amount, unit and category, answer questions (choices, "something else", "not food"), "already in inventory" updates, freezer suggestion for fridge items. Confirm stays disabled until every question is answered. Nothing is saved before Confirm.
 - **Type a change** screen: sentence in English or French with examples, proposed add/update/remove/move, pick the right item when several match, unmatched changes shown but not applied, Confirm.
 - Clear messages for daily limit, busy AI, AI unavailable and offline, each with "Add an item by hand instead".
@@ -107,10 +107,16 @@
 - `ai/prepare_golden.py` ready for the golden photos (orientation, 1280 px, metadata removed).
 - Model IDs checked against the key's model list: all defaults exist except `gemini-3-flash`, which is `gemini-3-flash-preview` (fixed).
 
+- **Golden-photo eval, 2026-12-18** (19 owner photos, 6 cases, 150 expected foods; details and decisions in `docs/DECISIONS.md`, "Golden-photo eval and photo changes"):
+  - First runs (4 photos per request, medium resolution): the models were right on 86–93% of what they named but found only 32–49% of the food; the full Flash models often timed out.
+  - Scorer fixed (fair pairing) and Right / Found added. One photo per request raised Found to 66% (3.1 Flash-Lite), high resolution to 55%, both together about 62–74%.
+  - Changes made (owner approved): one photo per request (4 at a time), high resolution, 3.1 Flash-Lite first, limit of 100 photos a day counted per photo (new migration `20261218010000_ai_quota_per_photo.sql`).
+  - RESULT_PLACEHOLDER
+
 **Owner check (the "Done when" test)**
 - [x] Gemini key added (Supabase function secret and GitHub secret). Supabase token checked: it can read and write Edge Functions.
 - [x] AI eval, typed updates ≥ 90% (9 of 10): 100% on Gemini 3.1 Flash-Lite.
-- [ ] Golden photos sent; AI eval photos ≥ 80% correct or flagged.
+- [x] Golden photos sent (19, 2026-12-17); uncertain items answered. AI eval photos ≥ 80% right (pass mark on Right, owner decision 2026-12-18). The owner may still check the full list (`ai/golden/cases.json`).
 - [ ] Branch merged, functions deployed.
 - [ ] On the phone: scan the fridge, answer the questions, confirm; type "We finished the milk" and confirm. Nothing appears in the inventory before Confirm.
 

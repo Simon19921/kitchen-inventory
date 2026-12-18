@@ -109,10 +109,12 @@ process.on('uncaughtException', async (e) => {
   process.exit(1)
 })
 
-let sentPhotos = null
+/** Photos of each analyze-photo request, in the order they arrived. */
+const photoRequests = []
 await page.route('**/functions/v1/analyze-photo', async (route) => {
-  sentPhotos = route.request().postDataJSON().photos
-  if (MOCK) await route.fulfill({ json: mockPhotos(sentPhotos) })
+  const photos = route.request().postDataJSON().photos
+  photoRequests.push(photos)
+  if (MOCK) await route.fulfill({ json: mockPhotos(photos) })
   else await route.continue()
 })
 await page.route('**/functions/v1/parse-text-update', async (route) => {
@@ -153,8 +155,9 @@ const retakeBottom = await page.getByRole('button', { name: 'Retake photos' }).e
 check(retakeBottom <= navTop, `review buttons above the bottom tabs when scrolled (${Math.round(retakeBottom)} ≤ ${Math.round(navTop)})`)
 
 // What the phone sent: shrunk, upright, no camera details, tagged with its place.
-check(sentPhotos?.length === 2, 'two photos sent in one request')
-check(sentPhotos.map((p) => p.location).join() === 'fridge,freezer', 'each photo tagged with its place')
+check(photoRequests.length === 2 && photoRequests.every((r) => r.length === 1), 'each photo sent in its own request')
+const sentPhotos = photoRequests.flat()
+check(sentPhotos.map((p) => p.location).sort().join() === 'freezer,fridge', 'each photo tagged with its place')
 for (const p of sentPhotos) {
   const jpg = Buffer.from(p.data, 'base64')
   const size = jpegSize(jpg)

@@ -75,6 +75,8 @@ export function createFakeServices(opts: FakeOptions = {}) {
     aiChanges: [] as ProposedChange[],
     aiError: null as ServiceError | null,
     aiPhotoCalls: [] as PreparedPhoto[][],
+    /** Most photo requests that were waiting for an answer at the same time. */
+    aiPhotoMostAtOnce: 0,
     aiTextCalls: [] as string[],
   }
   const emit = () => listeners.forEach((l) => l(state.session))
@@ -107,12 +109,17 @@ export function createFakeServices(opts: FakeOptions = {}) {
     feeds.forEach((f) => f.onChange(change))
   }
 
+  let inFlight = 0
   const ai: Services['ai'] = {
     analyzePhotos: async (photos) => {
       online()
       state.aiPhotoCalls.push(photos)
-      if (state.aiError) throw state.aiError
       const next = state.aiItems.shift() ?? []
+      inFlight++
+      state.aiPhotoMostAtOnce = Math.max(state.aiPhotoMostAtOnce, inFlight)
+      await new Promise((r) => setTimeout(r, 0))
+      inFlight--
+      if (state.aiError) throw state.aiError
       if (next instanceof ServiceError) throw next
       return { items: next, usage: { used: state.aiPhotoCalls.length, limit: 30 } }
     },

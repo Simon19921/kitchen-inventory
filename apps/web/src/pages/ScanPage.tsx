@@ -6,10 +6,10 @@ import { PhotoReview } from '../components/PhotoReview'
 import { CameraIcon, ImageIcon } from '../components/icons'
 import { Button, Segmented, Spinner } from '../components/ui'
 import { AIErrorMessage } from '../components/AIErrorMessage'
-import { batches, MAX_PHOTOS_PER_SCAN, preparePhoto } from '../lib/photos'
+import { MAX_PHOTOS_PER_SCAN, PARALLEL_REQUESTS, preparePhoto, runLimited } from '../lib/photos'
 import { mergeDetected, type ReviewItem } from '../lib/proposals'
 import { useServices } from '../services/ServicesContext'
-import { LOCATIONS, MAX_PHOTOS_PER_REQUEST, ServiceError, type ItemLocation, type ProposedItem } from '../services/types'
+import { LOCATIONS, ServiceError, type ItemLocation, type ProposedItem } from '../services/types'
 import { useInventory } from '../state/inventory'
 import { aiLanguage } from '../lib/aiLanguage'
 
@@ -69,33 +69,39 @@ export function ScanPage() {
 
   async function analyze() {
     setError(null)
-    const groups = batches(shots, MAX_PHOTOS_PER_REQUEST)
-    setStep({ kind: 'analyzing', done: 0, total: groups.length })
-    const results: ProposedItem[][] = []
-    let unread: { count: number; reason: ServiceError } | undefined
-    for (const [n, group] of groups.entries()) {
-      try {
-        const prepared = await Promise.all(group.map((s) => preparePhoto(s.file, s.location)))
-        const r = await ai.analyzePhotos(prepared, aiLanguage(i18n.resolvedLanguage))
-        // Photo indexes are per request: make them point into the whole scan.
-        results.push(r.items.map((it) => ({ ...it, photo: n * MAX_PHOTOS_PER_REQUEST + it.photo })))
-      } catch (e) {
-        const reason = e instanceof ServiceError ? e : new ServiceError('unknown')
-        // Over the limit or offline: the next requests would fail the same way.
-        if (results.length === 0 || reason.code === 'household_limit' || reason.code === 'network') {
-          if (results.length === 0) {
-            setError(reason)
-            setStep({ kind: 'capture' })
-            return
-          }
-          unread = { count: shots.length - n * MAX_PHOTOS_PER_REQUEST, reason }
-          break
+    const total = shots.length
+    setStep({ kind: 'analyzing', done: 0, total })
+    const read: ProposedItem[][] = []
+    const failures: ServiceError[] = []
+    // Over the limit or offline: the photos not yet sent would fail the same way.
+    let stop: ServiceError | null = null
+    let done = 0
+    await runLimited(
+      shots.map((shot, n) => async () => {
+        try {
+          if (stop) throw stop
+          const prepared = await preparePhoto(shot.file, shot.location)
+          const r = await ai.analyzePhotos([prepared], aiLanguage(i18n.resolvedLanguage))
+          // One photo per request: point each item at its photo in the whole scan.
+          read[n] = r.items.map((it) => ({ ...it, photo: n }))
+        } catch (e) {
+          const reason = e instanceof ServiceError ? e : new ServiceError('unknown')
+          if (reason.code === 'household_limit' || reason.code === 'network') stop ??= reason
+          failures.push(reason)
         }
-        unread = { count: (unread?.count ?? 0) + group.length, reason }
-      }
-      setStep({ kind: 'analyzing', done: n + 1, total: groups.length })
+        done++
+        setStep({ kind: 'analyzing', done, total })
+      }),
+      PARALLEL_REQUESTS,
+    )
+    const results = read.filter(Boolean)
+    if (results.length === 0) {
+      setError(stop ?? failures[0] ?? new ServiceError('unknown'))
+      setStep({ kind: 'capture' })
+      return
     }
     // Photos that were read are kept even if others failed: their requests are already counted.
+    const unread = failures.length > 0 ? { count: failures.length, reason: stop ?? failures[0] } : undefined
     const items = mergeDetected(results).map((it, i) => ({ ...it, key: `d${i}`, include: true, answered: false }))
     setStep({ kind: 'review', items, unread })
   }

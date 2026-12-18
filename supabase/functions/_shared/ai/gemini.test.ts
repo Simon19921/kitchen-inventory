@@ -40,7 +40,7 @@ describe('GeminiProvider', () => {
     expect(c.url).toBe('https://generativelanguage.googleapis.com/v1beta/models/a:generateContent')
     expect(c.url).not.toContain('k')
     expect(c.headers['x-goog-api-key']).toBe('k')
-    expect(c.body.generationConfig).toMatchObject({ responseMimeType: 'application/json', mediaResolution: 'MEDIA_RESOLUTION_MEDIUM' })
+    expect(c.body.generationConfig).toMatchObject({ responseMimeType: 'application/json', mediaResolution: 'MEDIA_RESOLUTION_HIGH' })
     expect(c.body.generationConfig.responseJsonSchema.required).toEqual(['items'])
     const parts = c.body.contents[0].parts
     expect(parts.map((x: any) => x.text ?? `<${x.inlineData.data}>`)).toEqual([

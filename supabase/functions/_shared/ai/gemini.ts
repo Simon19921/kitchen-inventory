@@ -22,7 +22,7 @@ export type GeminiConfig = {
   timeoutMs?: number
   /** Overall budget across fallbacks, in ms. */
   budgetMs?: number
-  /** How finely photos are read. Higher reads small labels better but is slower. */
+  /** How finely photos are read (default high: it reads small labels on crowded shelves better). */
   mediaResolution?: MediaResolution
   /** No new call with less time than this left in the budget: it could not finish. */
   minCallMs?: number
@@ -70,7 +70,7 @@ export class GeminiProvider implements AIProvider {
       timeoutMs: 45_000,
       budgetMs: 110_000,
       minCallMs: 5_000,
-      mediaResolution: 'MEDIA_RESOLUTION_MEDIUM',
+      mediaResolution: 'MEDIA_RESOLUTION_HIGH',
       ...cfg,
     }
   }
@@ -190,7 +190,11 @@ export function modelList(value: string | undefined, fallback: string[]): string
 
 // Defaults, best first. Exact IDs are checked by the "AI eval" workflow, which lists the
 // models the key can use; override with the GEMINI_VISION_MODELS / GEMINI_TEXT_MODELS secrets.
-export const DEFAULT_VISION_MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3-flash-preview', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']
+// Photos, from the golden-photo eval (2026-12-18, one photo per request): 3.1 Flash-Lite found
+// the most food (66%) with 83-86% of its answers right, in 5-10 s; the full Flash models were
+// no better, took 30-45 s and often timed out or answered 503, and allow only 20 requests a day.
+// 3.5 Flash-Lite is fast but found less (50%).
+export const DEFAULT_VISION_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3-flash-preview']
 // From the AI eval (2026-12-17): 3.1 Flash-Lite answered 28/28 sentences right; 3.5 Flash-Lite was
 // right every time it answered but Google returned 503 (overloaded) on 8 of 28 calls; Gemma 4
 // answered 503 or invalid JSON to all 14, so it is left out.

@@ -2,8 +2,8 @@
 # photos (ai/golden/) on the real Gemini models, and lists the model IDs the key can use.
 # The report is on the run's Summary page and kept as the "ai-eval-report" artifact.
 # Needs the GEMINI_API_KEY repository secret; without it the run is skipped.
-# Free tier: one full run uses about 14 requests per text model and one per photo case per
-# vision model (docs/SERVICES.md). Full Flash models are not used for text unless named.
+# Free tier: one full run uses about 14 requests per text model and one per golden photo (19)
+# per vision model (docs/SERVICES.md). Full Flash models (20 a day) are used only when named.
 name: AI eval
 
 on:
@@ -18,14 +18,14 @@ on:
         description: Text models, comma-separated (empty = the Flash-Lite defaults)
         required: false
       vision_models:
-        description: Photo models, comma-separated (empty = defaults)
+        description: Photo models, comma-separated (empty = the Flash-Lite defaults)
         required: false
-      one_photo_per_request:
-        description: Send each golden photo on its own (to compare with batches)
+      together:
+        description: Send a case's photos in one request (the app sends each photo on its own)
         type: boolean
         default: false
-      high_resolution:
-        description: Read photos at high resolution (the app uses medium)
+      medium_resolution:
+        description: Read photos at medium resolution (the app uses high)
         type: boolean
         default: false
   push:
@@ -68,11 +68,11 @@ jobs:
           ONLY: ${{ inputs.only || 'both' }}
           TEXT_MODELS: ${{ inputs.text_models }}
           VISION_MODELS: ${{ inputs.vision_models }}
-          SINGLE: ${{ inputs.one_photo_per_request && '--one-photo-per-request' || '' }}
-          HIGH: ${{ inputs.high_resolution && '--high-resolution' || '' }}
+          TOGETHER: ${{ inputs.together && '--together' || '' }}
+          MEDIUM: ${{ inputs.medium_resolution && '--medium-resolution' || '' }}
         run: |
-          # shellcheck disable=SC2086 # SINGLE and HIGH are one flag or empty
-          node ai/eval.ts --only "$ONLY" --text-models "$TEXT_MODELS" --vision-models "$VISION_MODELS" $SINGLE $HIGH --out ai-eval-report.md
+          # shellcheck disable=SC2086 # TOGETHER and MEDIUM are one flag or empty
+          node ai/eval.ts --only "$ONLY" --text-models "$TEXT_MODELS" --vision-models "$VISION_MODELS" $TOGETHER $MEDIUM --out ai-eval-report.md
           cat ai-eval-report.md >> "$GITHUB_STEP_SUMMARY"
       - if: always() && env.GEMINI_API_KEY != ''
         uses: actions/upload-artifact@v7

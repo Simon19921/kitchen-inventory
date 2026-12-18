@@ -23,10 +23,10 @@ const { values: args } = parseArgs({
     'text-models': { type: 'string' },
     'vision-models': { type: 'string' },
     out: { type: 'string', default: 'ai-eval-report.md' },
-    // Send each photo of a case on its own instead of together (to compare accuracy and requests).
-    'one-photo-per-request': { type: 'boolean', default: false },
-    // Read photos at high resolution instead of the app's medium (to compare accuracy and time).
-    'high-resolution': { type: 'boolean', default: false },
+    // The app sends each photo on its own at high resolution. These compare the alternatives:
+    // all photos of a case in one request, and medium resolution.
+    together: { type: 'boolean', default: false },
+    'medium-resolution': { type: 'boolean', default: false },
   },
 })
 
@@ -94,7 +94,7 @@ async function evalPhotos(model: string, cases: PhotoCase[]) {
     apiKey: apiKey!,
     visionModels: [model],
     textModels: [model],
-    ...(args['high-resolution'] ? { mediaResolution: 'MEDIA_RESOLUTION_HIGH' as const } : {}),
+    ...(args['medium-resolution'] ? { mediaResolution: 'MEDIA_RESOLUTION_MEDIUM' as const } : {}),
   })
   const total = { correct: 0, flagged: 0, wrong: 0, missed: 0, expected: 0 }
   const rows: string[] = []
@@ -106,11 +106,13 @@ async function evalPhotos(model: string, cases: PhotoCase[]) {
     const started = Date.now()
     try {
       const ctx = { language: 'en' as const, inventory: [] }
-      const groups = args['one-photo-per-request'] ? photos.map((p) => [p]) : [photos]
+      const groups = args.together ? [photos] : photos.map((p) => [p])
       const raw = []
       for (const [i, group] of groups.entries()) {
         if (i > 0) await sleep(pauseMs(model))
-        raw.push(...(await provider.detectItems(group, ctx)).value)
+        // One photo per request: point each item at its photo in the case, as the app does.
+        const offset = args.together ? 0 : i
+        raw.push(...(await provider.detectItems(group, ctx)).value.map((it) => ({ ...it, photo: it.photo + offset })))
       }
       const s = scorePhotos(c.items, normalizeDetected(raw, [], 'en', photos.length))
       total.correct += s.correct
@@ -128,13 +130,14 @@ async function evalPhotos(model: string, cases: PhotoCase[]) {
   }
   const counted = total.correct + total.flagged + total.wrong + total.missed
   const score = counted === 0 ? 0 : (total.correct + total.flagged) / counted
-  const mode = (args['one-photo-per-request'] ? ', one photo per request' : '') + (args['high-resolution'] ? ', high resolution' : '')
-  say(`### Photos: ${model}${mode} — ${pct(score)} correct or flagged ${score >= PHOTO_TARGET ? '✅' : '❌'}`)
-  say()
-  say(`${total.correct} correct, ${total.flagged} flagged with a question, ${total.wrong} wrong, ${total.missed} missed.`)
   const proposed = total.correct + total.flagged + total.wrong
   const right = proposed === 0 ? 0 : (total.correct + total.flagged) / proposed
   const found = total.expected === 0 ? 0 : (total.expected - total.missed) / total.expected
+  const mode = (args.together ? ', photos together' : '') + (args['medium-resolution'] ? ', medium resolution' : '')
+  // The M3 pass mark is on Right (owner decision 2026-12-18); Found is tracked to improve.
+  say(`### Photos: ${model}${mode} — ${pct(right)} right ${right >= PHOTO_TARGET ? '✅' : '❌'}, ${pct(found)} found`)
+  say()
+  say(`${total.correct} correct, ${total.flagged} flagged with a question, ${total.wrong} wrong, ${total.missed} missed.`)
   say(`Of what it proposed, ${pct(right)} was correct or flagged. It found ${pct(found)} of the expected food.`)
   say()
   say('| Case | Score | Right | Found | Time | Items |')
@@ -174,12 +177,14 @@ if (args.only !== 'text') {
   const cases = JSON.parse(readFileSync(new URL('golden/cases.json', dir), 'utf8')) as PhotoCase[]
   const tooMany = cases.find((c) => c.photos.length > MAX_PHOTOS_PER_REQUEST)
   if (tooMany) throw new Error(`${tooMany.id}: at most ${MAX_PHOTOS_PER_REQUEST} photos per case`)
-  say(`## Photos (${cases.length} cases, target ${pct(PHOTO_TARGET)})`)
+  say(`## Photos (${cases.length} cases, target ${pct(PHOTO_TARGET)} right)`)
   say()
+  // Full Flash models allow only 20 requests a day and a run uses one per photo: named only.
+  const cheapVision = DEFAULT_VISION_MODELS.filter((m) => m.includes('flash-lite'))
   if (cases.length === 0) say('No golden photos yet: add them to `ai/golden/` (see `ai/README.md`).')
-  else for (const model of pick(args['vision-models'], DEFAULT_VISION_MODELS)) {
+  else for (const model of pick(args['vision-models'], cheapVision)) {
       const r = await evalPhotos(model, cases)
-      summary.push(`| photos${args['one-photo-per-request'] ? ' (one per request)' : ''}${args['high-resolution'] ? ' (high resolution)' : ''} | ${model} | ${pct(r.score)} (right ${pct(r.right)}, found ${pct(r.found)}) |`)
+      summary.push(`| photos${args.together ? ' (together)' : ''}${args['medium-resolution'] ? ' (medium resolution)' : ''} | ${model} | right ${pct(r.right)}, found ${pct(r.found)} (score ${pct(r.score)}) |`)
     }
   say()
 }

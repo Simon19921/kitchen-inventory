@@ -134,8 +134,9 @@ export class GeminiProvider implements AIProvider {
           signal: AbortSignal.timeout(this.cfg.timeoutMs),
         })
         if (!res.ok) {
-          await res.body?.cancel()
-          this.cfg.log(`ai search fail model=${model} status=${res.status} ms=${Date.now() - t0}`)
+          // Google's own error message (never the user's text), e.g. why a model is refused.
+          const why = await res.json().then((j) => String((j as { error?: { message?: unknown } })?.error?.message ?? '').slice(0, 200), () => '')
+          this.cfg.log(`ai search fail model=${model} status=${res.status} ms=${Date.now() - t0}${why ? ` google="${why}"` : ''}`)
           if (res.status === 401 || res.status === 403) throw new AIError('ai_unavailable', `key refused (${res.status})`)
           attempts.push({ model, status: res.status })
           continue

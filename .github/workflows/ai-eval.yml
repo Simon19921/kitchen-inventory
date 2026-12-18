@@ -27,6 +27,12 @@ on:
       recipe_models:
         description: Recipe models, comma-separated (empty = the first Flash-Lite default)
         required: false
+      recipe_cases:
+        description: Only the recipe cases whose id matches this pattern (e.g. ^site- for the searches)
+        required: false
+      search_models:
+        description: Search models for "from <site>", comma-separated (empty = gemini-2.5-flash-lite)
+        required: false
       no_search:
         description: Skip the recipe cases that use Google Search
         type: boolean
@@ -88,6 +94,8 @@ jobs:
           MEDIUM: ${{ inputs.medium_resolution && '--medium-resolution' || '' }}
           RECIPE_MODELS: ${{ inputs.recipe_models }}
           NO_SEARCH: ${{ inputs.no_search && '--no-search' || '' }}
+          RECIPE_CASES: ${{ inputs.recipe_cases }}
+          SEARCH_MODELS: ${{ inputs.search_models }}
         run: |
           if [ -n "$ONLY_INPUT" ]; then
             ONLY="$ONLY_INPUT"
@@ -103,7 +111,7 @@ jobs:
           fi
           echo "Running: $ONLY"
           # shellcheck disable=SC2086 # the flags are one word or empty
-          node ai/eval.ts --only "$ONLY" --text-models "$TEXT_MODELS" --vision-models "$VISION_MODELS" --recipe-models "$RECIPE_MODELS" $NO_SEARCH $TOGETHER $MEDIUM --out ai-eval-report.md
+          node ai/eval.ts --only "$ONLY" --text-models "$TEXT_MODELS" --vision-models "$VISION_MODELS" --recipe-models "$RECIPE_MODELS" --search-models "$SEARCH_MODELS" --cases "$RECIPE_CASES" $NO_SEARCH $TOGETHER $MEDIUM --out ai-eval-report.md
           cat ai-eval-report.md >> "$GITHUB_STEP_SUMMARY"
       - if: always() && env.GEMINI_API_KEY != ''
         uses: actions/upload-artifact@v7

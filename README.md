@@ -42,6 +42,18 @@ The installed app updates itself: after a new version is published, it switches 
 - **Inventory → Type a change…**: write a sentence in English or French ("We finished the milk", "J'ai mis la soupe au congélateur", "Bought 6 eggs"), tap **Read my change**, check the proposed changes (pick the right item when several match), then **Confirm**.
 - Photos are resized on the phone, sent to the AI and never stored or logged. Each household can use 100 photos and 60 typed changes a day; when the AI is busy or the limit is reached, the app says so and offers **Add an item by hand**. Needs a connection.
 
+### Recipes and the shopping list (from M5, on branch `m5-recipes` until merged)
+
+- **Recipes** opens on a few ideas for the next meal by the phone's clock (breakfast until 10:30, lunch until 14:00, supper until 20:00, then a snack), made from what you have, closest to expiry first. Pick another **meal**, or narrow by **time** (under 20 or 45 min) and **difficulty**.
+- The ideas are kept for the day and shared with your household: reopening the tab costs no AI request. **New ideas** (or pulling down at the top) makes new ones; they are also redone when the inventory changes a lot.
+- **Quick ideas** buttons: use what expires soon, a quick meal, something from the freezer, the leftovers. Or **ask** in a sentence, in English or French ("I want a recipe with the leftover chicken").
+- **A recipe from a site:** name one of your recipe sites ("a lunch recipe from Ricardo"). The app searches that site with Google and shows one real recipe with **Open the recipe on ricardocuisine.com** and Google's search buttons under it. About 20 such searches a day are free for all households together (5 per household): after that, or when nothing is found, the app offers the same search in the browser.
+- **Choose ingredients:** tick a few items, then **Search the web** (a Google search in the browser, free) or **Suggest with the AI**, optionally from one site.
+- Each card shows time, difficulty, servings, what you have, what is **missing**, and the steps. **Add N missing items to the list** puts them on the shopping list; **Don't suggest again** hides the recipe for the household (Undo right away, or More → Hidden recipes).
+- **List** tab: the household's shopping list, live on both phones: add an item with an optional amount, tick it, remove it, or **Remove checked items**. Read-only without a connection.
+- **More → Recipe sites:** Ricardo, Trois fois par jour, Coup de Pouce and Allrecipes to start; add a site (name and address) or remove one. Shared by the household.
+- Each household can make 40 recipe requests a day.
+
 ### Invite someone
 
 The app is **by invitation only**: a new account needs a code to start or join a household. Both options are under **More** and open the phone's share menu (email, SMS, Messenger…). The message explains every step and includes the code.
@@ -82,7 +94,8 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | M3b | Sign-up by invitation only: a new account needs an invitation code to start or join a household | Merged and deployed with M3 (2026-12-18). Waiting for the owner's phone test |
 | M4 | Estimated expiry dates and a morning notification before food expires (Web Push) | Done 2026-12-18: a test alert reached the owner's Android phone |
 | Owner request | Join with the invitation code alone (no email), add an email later (optional) | Merged and deployed 2026-12-18. Phone test in `docs/BACKLOG.md` (not urgent) |
-| M5–M10 | Recipes (suggestions, filters, chat), groceries, shopping list and favorite recipes, prices, hardening, iPhone | Planned |
+| M5 | Recipes: suggestions for the next meal, filters, ready-made prompts, chat, recipes from a site with real sources, Choose ingredients, Don't suggest again, add missing to a basic shared shopping list | Built on branch `m5-recipes`, not merged yet (waiting for the owner's OK) |
+| M6–M10 | Groceries, shopping list and favorite recipes, prices, hardening, iPhone | Planned |
 
 ### Expiry dates and morning alerts (from M4)
 
@@ -142,7 +155,7 @@ Who holds which secret (never in this repo or in the chat):
 | --- | --- |
 | Supabase access token, database password | GitHub → Settings → Secrets and variables → Actions (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`; **variable** `SUPABASE_PROJECT_REF` = `ihwebxsskudvqfnteylm`, in the Variables tab) |
 | Brevo SMTP key | Supabase → Authentication → SMTP settings only (not in GitHub, not in `supabase/config.jsonc`) |
-| Gemini API key (M3) | Two copies: Supabase → Edge Functions → Secrets (`GEMINI_API_KEY`, used by the app) and GitHub → Actions secrets (`GEMINI_API_KEY`, used only by the **AI eval** workflow). Optional Supabase secrets `GEMINI_VISION_MODELS` / `GEMINI_TEXT_MODELS` (comma-separated model IDs, best first) override the default model lists without a code change |
+| Gemini API key (M3) | Two copies: Supabase → Edge Functions → Secrets (`GEMINI_API_KEY`, used by the app) and GitHub → Actions secrets (`GEMINI_API_KEY`, used only by the **AI eval** workflow). Optional Supabase secrets `GEMINI_VISION_MODELS` / `GEMINI_TEXT_MODELS` / `GEMINI_RECIPE_MODELS` / `GEMINI_SEARCH_MODELS` (comma-separated model IDs, best first) override the default model lists without a code change |
 | Web Push keys and the hourly job's secret (M4) | Made automatically (no one types or sees them) and kept in Supabase Vault (project dashboard → **Integrations → Vault**). The public key is sent to the app on request. The hourly job and its past runs: **Integrations → Cron** |
 | Supabase URL and publishable key | Committed in `apps/web/.env.production`: public by design, the database's Row-Level Security protects the data |
 
@@ -173,6 +186,7 @@ npm run lint && npm run typecheck && npm test && npm run build
 npm run test:rls                     # database security tests (needs db:start)
 npm run db:seed                      # optional: two test users sharing one household
 GEMINI_API_KEY=… npm run ai:eval -- --only text   # AI eval with your own key (uses its free quota)
+GEMINI_API_KEY=… npm run ai:eval -- --only recipes --no-search   # recipe cases, without the 2 Google searches
 
 node e2e/sync.mjs                    # two-browser live-sync timing (needs db:start + dev; Playwright)
 node e2e/offline.mjs shots/          # offline start of the built app (setup steps at the top of the file)

@@ -58,23 +58,48 @@ export type Operation =
   | { kind: 'update'; source: string; id: string; patch: ItemPatch }
   | { kind: 'remove'; source: string; id: string }
 
+type Amount = { quantity: number | null; unit: string | null }
+
+/**
+ * An existing amount topped up with another one, in the stored unit ("500 mL" on "1 L" gives
+ * 1.5 L). An unknown amount on either side keeps the other. null when the units don't convert.
+ */
+export function addAmounts(existing: Amount, added: Amount): Amount | null {
+  if (added.quantity === null) return { quantity: existing.quantity, unit: existing.unit }
+  if (existing.quantity === null) return { quantity: added.quantity, unit: added.unit ?? existing.unit }
+  const converted = convertQuantity(added.quantity, added.unit, existing.unit)
+  if (converted === null) return null
+  return { quantity: Math.round((existing.quantity + converted) * 1000) / 1000, unit: existing.unit ?? added.unit }
+}
+
+/**
+ * The existing item a reviewed photo item updates, and the amount it will have: what the AI saw
+ * replaces the amount, and bought groceries add to it. null when it is saved as its own item (no
+ * match, the item is gone, or bought in a unit that does not convert).
+ */
+export function matchedUpdate(item: ReviewItem, inventory: InventoryItem[]): { existing: InventoryItem; next: Amount } | null {
+  const existing = item.matchId ? inventory.find((i) => i.id === item.matchId) : undefined
+  if (!existing) return null
+  if (!item.bought) return { existing, next: item.quantity !== null ? { quantity: item.quantity, unit: item.unit } : existing }
+  const next = addAmounts(existing, item)
+  return next ? { existing, next } : null
+}
+
 /**
  * What saving the reviewed photo items does: a seen item updates its match, others are added.
  * An update never erases an amount the AI did not read, and one item is updated once at most.
+ * Bought groceries add to the amount already there.
  */
-export function photoOperations(items: ReviewItem[]): Operation[] {
+export function photoOperations(items: ReviewItem[], inventory: InventoryItem[]): Operation[] {
   const updated = new Set<string>()
   return items
     .filter((i) => i.include)
     .map((i): Operation => {
-      if (i.matchId && !updated.has(i.matchId)) {
-        updated.add(i.matchId)
-        return {
-          kind: 'update',
-          source: i.key,
-          id: i.matchId,
-          patch: { location: i.location, ...(i.quantity !== null ? { quantity: i.quantity, unit: i.unit } : {}) },
-        }
+      const m = i.matchId && !updated.has(i.matchId) ? matchedUpdate(i, inventory) : null
+      if (m) {
+        updated.add(m.existing.id)
+        const amount = i.bought ? m.next : i.quantity !== null ? { quantity: i.quantity, unit: i.unit } : {}
+        return { kind: 'update', source: i.key, id: m.existing.id, patch: { location: i.location, ...amount } }
       }
       return {
         kind: 'add',
@@ -132,15 +157,10 @@ export function planText(changes: ReviewChange[], inventory: InventoryItem[]): {
         problems.set(c.key, 'noAmount')
         continue
       }
-      let next: { quantity: number; unit: string | null }
-      if (existing.quantity === null) next = { quantity: c.quantity, unit: c.unit ?? existing.unit }
-      else {
-        const added = convertQuantity(c.quantity, c.unit, existing.unit)
-        if (added === null) {
-          problems.set(c.key, 'units')
-          continue
-        }
-        next = { quantity: Math.round((existing.quantity + added) * 1000) / 1000, unit: existing.unit ?? c.unit }
+      const next = addAmounts(existing, c)
+      if (!next) {
+        problems.set(c.key, 'units')
+        continue
       }
       state.set(c.itemId, next)
       ops.push({ kind: 'update', source: c.key, id: c.itemId, patch: next })

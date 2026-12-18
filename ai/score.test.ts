@@ -8,7 +8,7 @@ const change = (p: Partial<ProposedChange>): ProposedChange => ({
 })
 const item = (p: Partial<ProposedItem>): ProposedItem => ({
   name: 'x', canonicalName: 'x', category: 'other', quantity: null, unit: null, location: 'fridge', confidence: 0.9,
-  couldFreeze: false, question: null, choices: [], matchId: null, photo: 0, ...p,
+  couldFreeze: false, question: null, choices: [], matchId: null, photo: 0, bought: false, ...p,
 })
 
 describe('typed update scoring', () => {

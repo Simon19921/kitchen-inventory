@@ -110,7 +110,7 @@ export async function handleAnalyzePhoto(req: Request, deps: Deps): Promise<Resp
     try {
       const inventory = await p.db.inventory()
       const r = await deps.provider!.detectItems(photos, { language: p.body.language, inventory })
-      const items = normalizeDetected(r.value, inventory, p.body.language, photos.length)
+      const items = normalizeDetected(r.value, inventory, p.body.language, photos.map((ph) => ph.location))
       return json(200, { items, model: r.model, used: p.used, limit: p.limit })
     } catch (e) {
       return await refundThenFail(e, p, 'photo', deps, 'analyze-photo')

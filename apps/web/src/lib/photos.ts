@@ -1,6 +1,6 @@
 // Photos stay in memory only: resized, sent once for analysis, then dropped. Never stored,
 // never put in localStorage or the cache.
-import type { ItemLocation, PreparedPhoto } from '../services/types'
+import type { PhotoSource, PreparedPhoto } from '../services/types'
 
 export const MAX_SIDE = 1280
 export const JPEG_QUALITY = 0.8
@@ -10,7 +10,7 @@ export const MAX_PHOTOS_PER_SCAN = 12
 export const PARALLEL_REQUESTS = 4
 
 /** Resizes to at most 1280 px on the long side (keeping the camera's rotation) and encodes JPEG. */
-export async function preparePhoto(file: Blob, location: ItemLocation): Promise<PreparedPhoto> {
+export async function preparePhoto(file: Blob, location: PhotoSource): Promise<PreparedPhoto> {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
   try {
     const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height))

@@ -128,7 +128,7 @@ async function evalPhotos(model: string, cases: PhotoCase[]) {
         const offset = args.together ? 0 : i
         raw.push(...(await provider.detectItems(group, ctx)).value.map((it) => ({ ...it, photo: it.photo + offset })))
       }
-      const s = scorePhotos(c.items, normalizeDetected(raw, [], 'en', photos.length))
+      const s = scorePhotos(c.items, normalizeDetected(raw, [], 'en', photos.map((p) => p.location)))
       total.correct += s.correct
       total.flagged += s.flagged
       total.wrong += s.wrong

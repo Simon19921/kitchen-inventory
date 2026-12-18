@@ -113,6 +113,21 @@ describe('AI functions: results', () => {
     ])
   })
 
+  it('returns bought items from a photo of groceries, each with its place', async () => {
+    const r = await read(await handleAnalyzePhoto(post({ photos: [{ data: PHOTO, location: 'groceries' }], language: 'en' }), deps().d))
+    expect(r.status).toBe(200)
+    expect(r.body.items).toEqual([
+      expect.objectContaining({ name: 'Milk 2%', matchId: 'milk', location: 'fridge', bought: true }),
+      expect.objectContaining({ name: 'Chicken breasts', matchId: null, location: 'fridge', couldFreeze: true, bought: true }),
+      expect.objectContaining({ name: 'Apples', bought: true }),
+    ])
+  })
+
+  it('refuses an unknown photo label', async () => {
+    const r = await handleAnalyzePhoto(post({ photos: [{ data: PHOTO, location: 'garage' }], language: 'en' }), deps().d)
+    expect(r.status).toBe(400)
+  })
+
   it('returns proposed changes for a typed sentence', async () => {
     const r = await read(await handleParseText(post({ text: 'move the milk to the freezer', language: 'en' }), deps().d))
     expect(r.body.changes).toEqual([expect.objectContaining({ action: 'move', itemId: 'milk', location: 'freezer' })])

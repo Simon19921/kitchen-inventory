@@ -51,6 +51,16 @@ describe('GeminiProvider', () => {
       '<BBBB>',
     ])
     expect(c.body.systemInstruction.parts[0].text).toContain('List every distinct food')
+    expect(c.body.systemInstruction.parts[0].text).not.toContain('groceries')
+  })
+
+  it('adds the groceries rules only for a photo of groceries', async () => {
+    const { p, calls } = provider({ a: [goodItems] })
+    await p.detectItems([{ base64Jpeg: 'AAAA', location: 'groceries' }], ctx)
+    const c = calls[0]
+    expect(c.body.contents[0].parts[1].text).toBe('Photo 0 (groceries):')
+    expect(c.body.systemInstruction.parts[0].text).toContain('labelled "groceries"')
+    expect(c.body.systemInstruction.parts[0].text).toContain('in any place')
   })
 
   it('moves to the next model when one is at its limit or unknown', async () => {

@@ -38,6 +38,9 @@ export type InviteKind = 'join' | 'new_household'
 
 export const LOCATIONS = ['fridge', 'freezer', 'pantry'] as const
 export type ItemLocation = (typeof LOCATIONS)[number]
+/** What a scan photo shows: a place, or groceries just bought and not put away yet (M6). */
+export const PHOTO_SOURCES = [...LOCATIONS, 'groceries'] as const
+export type PhotoSource = (typeof PHOTO_SOURCES)[number]
 
 export const CATEGORIES = [
   'produce', 'fruit', 'dairy', 'eggs', 'meat', 'seafood', 'bakery', 'grains',
@@ -196,6 +199,8 @@ export type ProposedItem = {
   /** Existing item this updates instead of adding a duplicate. */
   matchId: string | null
   photo: number
+  /** From a photo of groceries: the amount adds to the matched item instead of replacing it. */
+  bought?: boolean
 }
 
 /** One change the AI read in a typed sentence. */
@@ -219,7 +224,7 @@ export type ProposedChange = {
 export type AIUsage = { used: number; limit: number }
 
 /** A photo ready to send: JPEG, base64, about 1280 px on the long side. */
-export type PreparedPhoto = { jpegBase64: string; location: ItemLocation }
+export type PreparedPhoto = { jpegBase64: string; location: PhotoSource }
 
 export interface AIService {
   /** Up to 4 photos per call. */

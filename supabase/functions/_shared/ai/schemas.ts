@@ -4,6 +4,9 @@
 import { z } from 'zod'
 
 export const LOCATIONS = ['fridge', 'freezer', 'pantry'] as const
+/** What a photo shows: a place, or groceries just bought, not put away yet (M6). */
+export const PHOTO_SOURCES = [...LOCATIONS, 'groceries'] as const
+export type PhotoSource = (typeof PHOTO_SOURCES)[number]
 export const CATEGORIES = [
   'produce', 'fruit', 'dairy', 'eggs', 'meat', 'seafood', 'bakery', 'grains',
   'canned', 'condiments', 'snacks', 'beverages', 'frozen', 'leftovers', 'other',
@@ -123,7 +126,7 @@ export type Language = (typeof LANGUAGES)[number]
 /** Base64 JPEG, about 1280 px on the long side (the app resizes). */
 export const photoIn = z.object({
   data: z.string().min(100).max(3_000_000).regex(/^[A-Za-z0-9+/=]+$/),
-  location: z.enum(LOCATIONS),
+  location: z.enum(PHOTO_SOURCES),
 })
 export const MAX_PHOTOS_PER_REQUEST = 4
 

@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyState } from '../components/EmptyState'
-import { CartIcon, TrashIcon } from '../components/icons'
+import { CameraIcon, CartIcon, TrashIcon } from '../components/icons'
 import { Button, Spinner, TextField } from '../components/ui'
 import { ServiceError } from '../services/types'
 import { useShopping } from '../state/shopping'
@@ -120,6 +121,12 @@ export function ShoppingListPage() {
           )}
         </>
       )}
+
+      {/* Back from the store: grocery mode (M6) puts what was bought away in the inventory. */}
+      <Link to="/scan?in=groceries" className="flex min-h-touch items-center justify-center gap-2 self-center px-3 font-semibold text-accent">
+        <CameraIcon width={20} height={20} />
+        {t('shopping.scanGroceries')}
+      </Link>
     </div>
   )
 }

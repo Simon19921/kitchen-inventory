@@ -63,7 +63,7 @@ describe('proposal logic', () => {
       review({ key: 'b', name: 'Eggs', matchId: 'e1', quantity: null, unit: null, location: 'fridge' }),
       review({ key: 'c', name: 'Butter', canonicalName: 'butter', quantity: 1, unit: 'pcs', category: 'dairy' }),
       review({ key: 'd', name: 'Plate', include: false }),
-    ])
+    ], [fakeItem({ id: 'm1', name: 'Milk', quantity: 2, unit: 'L' }), fakeItem({ id: 'e1', name: 'Eggs', quantity: 12, unit: 'pcs' })])
     expect(ops).toEqual([
       { kind: 'update', source: 'a', id: 'm1', patch: { quantity: 1, unit: 'L', location: 'fridge' } },
       { kind: 'update', source: 'b', id: 'e1', patch: { location: 'fridge' } },
@@ -155,7 +155,36 @@ describe('proposal logic', () => {
     expect(merged.map((i) => i.matchId)).toEqual(['milk', null])
 
     const items = [review({ key: 'a', matchId: 'milk' }), review({ key: 'b', name: 'Skim milk', matchId: 'milk' })]
-    expect(photoOperations(items).map((o) => o.kind)).toEqual(['update', 'add'])
+    expect(photoOperations(items, [fakeItem({ id: 'milk', name: 'Milk' })]).map((o) => o.kind)).toEqual(['update', 'add'])
+    // An item deleted meanwhile (on another phone) is added again rather than lost.
+    expect(photoOperations([review({ key: 'a', matchId: 'gone' })], []).map((o) => o.kind)).toEqual(['add'])
+  })
+
+  it('groceries: bought food adds to what is there, in the stored unit, or is saved apart when units differ', () => {
+    const inventory = [
+      fakeItem({ id: 'milk', name: 'Milk', quantity: 1, unit: 'L' }),
+      fakeItem({ id: 'rice', name: 'Rice', quantity: 500, unit: 'g', location: 'pantry' }),
+      fakeItem({ id: 'eggs', name: 'Eggs', quantity: 12, unit: 'pcs' }),
+      fakeItem({ id: 'jam', name: 'Jam', quantity: null, unit: null, location: 'pantry' }),
+      fakeItem({ id: 'ham', name: 'Ham', quantity: 300, unit: 'g' }),
+    ]
+    const ops = photoOperations(
+      [
+        review({ key: 'a', name: 'Milk', matchId: 'milk', quantity: 2, unit: 'L', bought: true }),
+        review({ key: 'b', name: 'Rice', matchId: 'rice', quantity: 2, unit: 'kg', location: 'pantry', bought: true }),
+        review({ key: 'c', name: 'Eggs', matchId: 'eggs', quantity: 2, unit: 'kg', bought: true }),
+        review({ key: 'd', name: 'Jam', matchId: 'jam', quantity: 1, unit: 'pcs', location: 'pantry', bought: true }),
+        review({ key: 'e', name: 'Ham', matchId: 'ham', quantity: null, unit: null, bought: true }),
+      ],
+      inventory,
+    )
+    expect(ops).toEqual([
+      { kind: 'update', source: 'a', id: 'milk', patch: { location: 'fridge', quantity: 3, unit: 'L' } },
+      { kind: 'update', source: 'b', id: 'rice', patch: { location: 'pantry', quantity: 2500, unit: 'g' } },
+      { kind: 'add', source: 'c', item: expect.objectContaining({ name: 'Eggs', quantity: 2, unit: 'kg' }) },
+      { kind: 'update', source: 'd', id: 'jam', patch: { location: 'pantry', quantity: 1, unit: 'pcs' } },
+      { kind: 'update', source: 'e', id: 'ham', patch: { location: 'fridge', quantity: 300, unit: 'g' } },
+    ])
     expect(rematch({ location: 'fridge' }, 'Milk', [fakeItem({ id: 'milk', name: 'Milk' })], new Set(['milk']))).toBeNull()
   })
 })
@@ -386,6 +415,94 @@ describe('scan: photo, analysis, review', () => {
 
     await act(() => i18n.changeLanguage('fr-CA'))
     expect(screen.getByRole('region', { name: 'Conseils pour de bonnes photos' })).toHaveTextContent('Une tablette ou un tiroir par photo')
+  })
+})
+
+describe('groceries (M6)', () => {
+  it('from the shopping list: bought food tops up what is there, goes to its place, and freezable food asks fridge or freezer', async () => {
+    const fake = createFakeServices({
+      signedIn: true,
+      household: true,
+      items: [
+        { id: 'm1', name: 'Milk 2%', quantity: 1, unit: 'L', location: 'fridge' },
+        { id: 'e1', name: 'Eggs', quantity: 12, unit: 'pcs', location: 'fridge' },
+      ],
+    })
+    fake.state.aiItems = [
+      [
+        proposedItem({ name: 'Milk 2%', canonicalName: 'milk', category: 'dairy', quantity: 2, unit: 'L', matchId: 'm1', couldFreeze: true, bought: true }),
+        proposedItem({ name: 'Chicken breasts', canonicalName: 'chicken breast', category: 'meat', quantity: 600, unit: 'g', couldFreeze: true, bought: true }),
+        proposedItem({ name: 'Apples', canonicalName: 'apple', category: 'produce', quantity: 6, unit: 'pcs', bought: true }),
+        proposedItem({ name: 'Eggs', canonicalName: 'egg', quantity: 1, unit: 'kg', matchId: 'e1', bought: true }),
+        proposedItem({ name: 'Rice', canonicalName: 'rice', quantity: 2, unit: 'kg', location: 'pantry', couldFreeze: true, bought: true }),
+      ],
+    ]
+    renderApp(fake.services, '/list')
+    fireEvent.click(await screen.findByRole('link', { name: 'Back from the store? Scan your groceries' }))
+    expect(await screen.findByRole('radio', { name: 'Groceries' })).toBeChecked()
+    expect(screen.getByRole('region', { name: 'Tips for good photos' })).toHaveTextContent('spread what you bought on the counter')
+    fireEvent.change(screen.getByTestId('camera-input'), { target: { files: [photo()] } })
+    expect(screen.getByRole('img', { name: 'Photo 1, Groceries' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
+
+    await screen.findByRole('heading', { name: 'Detected items' })
+    expect(fake.state.aiPhotoCalls).toEqual([[{ jpegBase64: 'AAAA', location: 'groceries' }]])
+    expect(screen.getByText(/Check what you bought/)).toBeInTheDocument()
+    expect(screen.getByText('Adds to Milk 2% (1 L): 3 L after saving.')).toBeInTheDocument()
+    expect(screen.getByText('Saved as its own item: Eggs (12 pcs) uses another unit.')).toBeInTheDocument()
+    // Fridge or freezer for bought food that freezes, kept in the cold; never for the pantry or apples.
+    expect(screen.getAllByRole('radiogroup').map((g) => g.getAttribute('aria-label'))).toEqual(['Where to keep Milk 2%', 'Where to keep Chicken breasts'])
+    expect(screen.queryByRole('button', { name: 'Put it in the freezer instead' })).not.toBeInTheDocument()
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Where to keep Chicken breasts' })).getByRole('radio', { name: 'Freezer' }))
+    expect(fake.state.items).toHaveLength(2)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 5 items' }))
+    await screen.findByRole('list', { name: 'Items' })
+    expect(fake.state.items.map((i) => [i.name, i.location, i.quantity, i.unit])).toEqual([
+      ['Milk 2%', 'fridge', 3, 'L'],
+      ['Eggs', 'fridge', 12, 'pcs'],
+      ['Chicken breasts', 'freezer', 600, 'g'],
+      ['Apples', 'fridge', 6, 'pcs'],
+      ['Eggs', 'fridge', 1, 'kg'],
+      ['Rice', 'pantry', 2, 'kg'],
+    ])
+  })
+
+  it('moving bought milk to the freezer adds it there, not to the fridge milk', async () => {
+    const fake = createFakeServices({
+      signedIn: true,
+      household: true,
+      items: [
+        { id: 'm1', name: 'Milk 2%', quantity: 1, unit: 'L', location: 'fridge' },
+        { id: 'm2', name: 'Milk 2%', quantity: 4, unit: 'L', location: 'freezer' },
+      ],
+    })
+    fake.state.aiItems = [[proposedItem({ name: 'Milk 2%', canonicalName: 'milk', quantity: 2, unit: 'L', matchId: 'm1', couldFreeze: true, bought: true })]]
+    renderApp(fake.services, '/scan?in=groceries')
+    fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
+    await screen.findByRole('heading', { name: 'Detected items' })
+    fireEvent.click(screen.getByRole('radio', { name: 'Freezer' }))
+    expect(screen.getByText('Adds to Milk 2% (4 L): 6 L after saving.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
+    await screen.findByRole('list', { name: 'Items' })
+    expect(fake.state.items.map((i) => [i.location, i.quantity])).toEqual([
+      ['fridge', 1],
+      ['freezer', 6],
+    ])
+  })
+
+  it('speaks French: Épicerie, and the fridge or freezer question', async () => {
+    await act(() => i18n.changeLanguage('fr-CA'))
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.aiItems = [[proposedItem({ name: 'Poulet', canonicalName: 'chicken', quantity: 1, unit: 'kg', couldFreeze: true, bought: true })]]
+    renderApp(fake.services, '/scan')
+    fireEvent.click(await screen.findByRole('radio', { name: 'Épicerie' }))
+    fireEvent.change(screen.getByTestId('camera-input'), { target: { files: [photo()] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyser 1 photo' }))
+    await screen.findByRole('heading', { name: 'Aliments détectés' })
+    expect(screen.getByText(/^Frigo ou congélateur/)).toBeInTheDocument()
+    expect(screen.getByRole('radiogroup', { name: 'Où ranger Poulet' })).toBeInTheDocument()
   })
 })
 

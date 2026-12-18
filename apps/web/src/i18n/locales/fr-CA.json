@@ -777,7 +777,7 @@
     "listLink": "Comparer les prix",
     "addStores": "Ajouter vos magasins",
     "sourceTitle": "D’où viennent les prix",
-    "onlineNote": "GroceryPulse lit les prix d’environ 90 aliments courants sur les sites de Maxi, Metro, Super C, IGA et d’autres chaînes. Choisissez votre ville pour les voir. C’est le prix habituel de la chaîne dans cette ville : votre magasin peut différer.",
+    "onlineNote": "GroceryPulse lit le prix d’environ 90 aliments courants sur les sites de Maxi, IGA, Provigo et d’autres chaînes. Il n’a pas de prix pour Metro ni Super C au Québec pour l’instant : entrez-les à la main. Choisissez votre ville pour les voir. C’est le prix habituel de la chaîne dans cette ville : votre magasin peut différer.",
     "cityLabel": "Ville pour les prix en ligne",
     "noCity": "Aucun prix en ligne",
     "privacyNote": "Seuls les numéros de produits et la ville vont à GroceryPulse, jamais votre liste. Prix de",

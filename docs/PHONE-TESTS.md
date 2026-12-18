@@ -97,7 +97,7 @@ Recipes and the shopping list but can't change the inventory (no Scan, no editin
 1. Put **chicken**, **milk** and **eggs** on the shopping list.
 2. Open **Price Check**. Under **Where the prices come from**, choose your city in **City for online prices**.
 
-**You should see:** a price at Maxi, Metro, Super C and IGA for each of the three, with the size and
+**You should see:** a price at Maxi and IGA for each of the three (none at Metro or Super C: GroceryPulse doesn't follow them in Québec for now), with the size and
 "Chain price read on <date> (GroceryPulse)".
 
 3. Tap **Add the price at** one store for milk and type a price.

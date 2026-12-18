@@ -33,7 +33,7 @@ prices typed by hand. Flagged to the owner.
 
 | Source | What it is | Québec stores | Free? | Allowed? | Verdict |
 | --- | --- | --- | --- | --- | --- |
-| **GroceryPulse** (grocerypulse.ca) | Prices of about 95 common foods, read weekly from the chains' public websites, per city (16 cities, Montréal and Québec among them) | Maxi, Metro, Super C, IGA, Provigo, Walmart and others | The shopper compare API is free, no key | Terms §4: free, read-only use to "let an AI assistant or other software compare grocery prices for you"; no bulk copying or rebuilding a database | **Yes: used** |
+| **GroceryPulse** (grocerypulse.ca) | Prices of about 95 common foods, read weekly from the chains' public websites, per city (16 cities, Montréal and Québec among them) | Maxi, IGA, Provigo, Giant Tiger, Voilà, Wholesale Club (Montréal, 2026-12-18). **Not Metro or Super C** (see below) | The shopper compare API is free, no key | Terms §4: free, read-only use to "let an AI assistant or other software compare grocery prices for you"; no bulk copying or rebuilding a database | **Yes: used** |
 | Apify actor `sunny_eternity/canada-grocery-price-comparison` | A scraper run on Apify | No: Loblaws, Superstore, No Frills, Save-On-Foods, PriceSmart, T&T | No: about $50 per 1,000 searches (Apify's monthly free credit covers about 100) | Reads store sites the stores don't open to apps: against the owner's rule to follow each site's rules | No |
 | Instacart Developer Platform | Shoppable recipe and list pages hosted by Instacart | Retailers in Canada | Free | The public API returns no prices, only a link to Instacart; prices need the Partner API (Instacart's review) | No (unless Instacart approves a partner app) |
 | DoorDash (Drive, Marketplace) | Delivery booking; catalogs for approved retailers | n/a | n/a | Drive has no product prices; the catalog APIs are for retailers, "not open-access" | No |
@@ -92,3 +92,27 @@ Sources: [GroceryPulse API docs](https://grocerypulse.ca/api/docs), [Apify actor
 - `https://www.metro.ca/en/terms-of-use` (2026-12-18).
 - `https://www.superc.ca/robots.txt` and `https://www.iga.net/robots.txt`: refused (HTTP 403).
 - Web searches for official or partner APIs (Flipp, Loblaw/PC Express, Metro): none public.
+
+## Metro and Super C (owner request 2026-12-18: "GroceryPulse … gives me prices for IGA and Maxi, but not Super C and Metro")
+
+**Why they are missing.** Not the app: GroceryPulse itself returns no Metro or Super C prices for Québec cities. Asking it for 10 common foods on 2026-12-18 returned Maxi, IGA, Provigo, Giant Tiger, Voilà and Wholesale Club in Montréal, and Maxi, IGA, Giant Tiger and Wholesale Club in Québec City. Its list of banners has `metro` (followed in Ontario) and no `superc`. The app text and README no longer say GroceryPulse covers them.
+
+**Every source checked for Metro and Super C, 2026-12-18:**
+
+| Source | Metro | Super C | Free? | Within the site's rules? | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| metro.ca product pages, read by the app's server | Yes, online prices | n/a | Yes | `robots.txt` allows product pages, but they answer **HTTP 403** to an automated reader (bot protection); search pages are disallowed; terms: "personal, non-commercial use" of the site | No: the site turns robots away |
+| superc.ca | n/a | Flyer only (no online grocery) | Yes | Cloudflare challenge for every automated request, even `robots.txt` | No |
+| Flipp (backflipp.wishabi.com, the endpoint its app uses) | **Flyer deals** | **Flyer deals** | Yes | A test search ("lait", the owner's postal code) returned Super C and Metro deals. `robots.txt` doesn't block it, but it is an undocumented private API, there is no public API, and Flipp's terms forbid robots, spiders and putting its content in a database (terms page couldn't be read here; per two independent readings) | No, unless the owner accepts it (question below) |
+| Apify actor `gratifying_graph/canada-grocery-deals` | Flyer deals | Flyer deals | Yes in practice: about $1 per 1,000 deals, inside Apify's $5 monthly free credit | It reads Flipp for you: the same terms question as Flipp, plus an Apify account and key | No, unless the owner accepts it |
+| Apify actor `zaiq/metro-canada-scraper` | Metro's **Instacart** prices (can differ from the shelf) | No | Unknown | Scrapes Instacart, whose terms forbid it | No |
+| Apify `sunny_eternity/canada-grocery-price-comparison`, Savvi Prices | No | No | No | Scraping | No |
+| OpenPriceEngine | No Canadian chains seen | No | No free plan seen | Unknown | No |
+
+**What works within the rules, built or planned:**
+- **Receipts** (owner request 2026-12-18, next on the list): a photo of the receipt's list of items gives the real prices paid at that store, Super C and Metro included. They can fill Price Check's typed prices on the phone (never the shared database), which is the most accurate source there is for the stores you actually use.
+- **This week's flyer**: Price Check can open the store's own flyer page in the browser, so a sale price is typed in a few seconds.
+- Statistics Canada's monthly averages, as before, for an expected price.
+
+**Owner question (only if you want Super C and Metro sale prices filled in automatically):** the only free source is Flipp's flyer data (directly, or through the Apify actor, which needs your Apify account). Both go against Flipp's rules for automated use. Your rule so far has been to follow each site's rules, so they are not used.
+

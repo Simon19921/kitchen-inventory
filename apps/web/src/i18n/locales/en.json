@@ -763,7 +763,7 @@
     "listLink": "Compare prices",
     "addStores": "Add your stores",
     "sourceTitle": "Where the prices come from",
-    "onlineNote": "GroceryPulse reads the prices of about 90 common foods on the websites of Maxi, Metro, Super C, IGA and other chains. Choose your city to see them. They are the chain’s usual price in that city: your store can differ.",
+    "onlineNote": "GroceryPulse reads the prices of about 90 common foods on the websites of Maxi, IGA, Provigo and other chains. It has no prices for Metro or Super C in Québec for now: type those by hand. Choose your city to see them. They are the chain’s usual price in that city: your store can differ.",
     "cityLabel": "City for online prices",
     "noCity": "No online prices",
     "privacyNote": "Only the product numbers and the city go to GroceryPulse, never your list. Prices from",

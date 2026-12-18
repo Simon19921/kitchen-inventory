@@ -1,8 +1,8 @@
 // Security headers for the hosted app, written to dist/_headers at build time (Cloudflare
 // Workers static assets apply that file). Pure code: also imported by vite.config.ts.
 //
-// The Content-Security-Policy only allows the app's own files and the Supabase project the app
-// was built for. If a bug ever let foreign script into a page, it could neither run nor send the
+// The Content-Security-Policy only allows the app's own files, the Supabase project the app
+// was built for and GroceryPulse's price API. If a bug ever let foreign script into a page, it could neither run nor send the
 // sign-in token anywhere. Photos are previewed from the phone's memory (blob:) and never leave
 // except through the AI function.
 
@@ -22,7 +22,8 @@ export function contentSecurityPolicy(supabaseUrl: string | undefined): string {
     "style-src 'self'",
     "img-src 'self' blob: data:",
     "font-src 'self'",
-    `connect-src 'self'${api}`,
+    // GroceryPulse's free price comparison (Price Check, docs/PRICES.md).
+    `connect-src 'self'${api} https://grocerypulse.ca`,
     "manifest-src 'self'",
     "worker-src 'self'",
     "object-src 'none'",

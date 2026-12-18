@@ -398,3 +398,13 @@ For each recipe site (Ricardo, Trois fois par jour, Coup de Pouce, Allrecipes) a
 - Groups say who a setting is for (shared with the household, just for you, your data), which is the question people ask before changing something.
 - The design review (frontend-design skill) asked for plain row names ("Language, color and units" instead of "Preferences"), one card per group with divided rows instead of a card per setting, and no repeated title inside a section page. It also flagged "A · B · C" summaries as a generic pattern; they stay because the app already uses that separator on Home and in the inventory, and consistency wins (CLAUDE.md: the current components set the look).
 
+## Online prices from GroceryPulse (2026-12-18, owner request: "what about something like these: GroceryPulse, Apify, Savvi, OpenPriceEngine")
+
+- **GroceryPulse's free shopper API is used**, the only lead that is free, covers Maxi, Metro, Super C and IGA, and whose terms allow software to compare prices for a shopper (§4). Apify and Savvi are paid scrapers of sites that don't open their prices to apps (against the owner's "follow each site's rules"); OpenPriceEngine has no clear Canadian coverage; HuntPrice has no API; Instacart's public API has no prices and DoorDash has no product prices.
+- **Called from the phone, not from a server function**: the API allows any website (CORS `*`), so the phone asks directly; nothing passes through the app's server and no price can end up in the shared database. The phone sends only the city and product numbers.
+- **Opt-in by city**: no city, no request. The city and the day's prices are kept on the phone (cleared at sign-out). One request per product per day.
+- **A typed price wins** over the online price for a store: the person saw the real price in their store.
+- **Shown as the chain's price in the city**, with the date read, never as their store's quote (GroceryPulse's own rule).
+- **Statistics Canada averages not built**: GroceryPulse already gives an expected price for the common foods; StatCan stays the option for the rest if the owner wants it.
+- **"œ" is read as "oe"** when matching food names (the app's shared name folding), so "Œufs" finds eggs. The server-side matchers keep "œ" as it is on both sides, so they were not changed.
+

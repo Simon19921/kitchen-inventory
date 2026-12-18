@@ -529,3 +529,21 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] Open More: every section fits on one screen and each row says what is set.
 - [ ] Open a section, then the back arrow (or the phone's back gesture): you are back on the menu.
 
+## Price Check online prices — built 2026-12-18 on branch `m10-next` (owner request of 2026-12-18; waiting for the owner's OK to merge)
+
+**Built**
+- Price Check opens with **Where the prices come from**: choose your city (16 cities, Montréal and Québec among them) to see the prices GroceryPulse reads on the Maxi, Metro, Super C and IGA websites for about 95 common foods, with the size, price per kg or L, sale flag and the date read ("Chain price read on Dec 17 (GroceryPulse)"). No city: prices are typed by hand, as before.
+- List lines are matched to GroceryPulse's foods in English or French (whole words, longest name first). Other foods, or your own store's price: tap the store and type it; a typed price wins.
+- Only the city and product numbers go to GroceryPulse, once a day per food, from the phone. Prices stay on the phone. The privacy notice has a new part "What goes to GroceryPulse".
+- Research of every lead the owner sent (GroceryPulse, Apify, Savvi, OpenPriceEngine, HuntPrice, Instacart, DoorDash, Statistics Canada, Open Prices) in `docs/PRICES.md`.
+
+**Verified here**
+- App tests 303 passed (new `GroceryPulse.test.ts`: matching, one request a day, missing chain or food, failure, typed price wins, city kept; Price Check page test with a city).
+- Real API answer checked by hand (Montréal, chicken and milk: Maxi lowest, observed 2026-12-17).
+- Browser: accessibility audit clean in English and French, with a new "price check with online prices" screen (GroceryPulse's answer stubbed). Lint and types clean.
+
+**Owner checks**
+- [ ] Price Check → choose your city: chicken, milk or eggs on the list show prices at Maxi, Metro, Super C and IGA with a date.
+- [ ] Type a price at one store for one of them: yours replaces the online one.
+- [ ] A food GroceryPulse doesn't follow (saffron) still asks you to type the price.
+

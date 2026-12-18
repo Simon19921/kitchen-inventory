@@ -166,6 +166,14 @@ Other: Gemini Embedding 1/2: 100 RPM, 30K TPM, 1K RPD (possibly useful for produ
 - **USDA FoodKeeper** (Food Safety and Inspection Service): fridge, freezer and pantry times for several hundred foods, as JSON or Excel in **English, Spanish and Portuguese (no French)**; data.gov lists it as public access, first published 2020-11-10, **last updated 2025-01-22**. A US federal government dataset, so public domain in the US. The USDA site refuses automated downloads (HTTP 403 from scripts, checked 2026-12-17), so the file has to be downloaded once in a browser (`https://www.fsis.usda.gov/shared/data/EN/foodkeeper.json`) and added to the repo. **Done 2026-12-17** by the owner: `data/foodkeeper/` (661 foods; the file's own version sheet says version 128, 2018-09-06).
 - **Health Canada, "Safe food storage"**: a shorter chart (meats, poultry, fish, leftovers, eggs, dairy) in English and French; fridge times there are safety limits, freezer times are for quality. Useful to check the meat and leftover values for Canada. canada.ca did not answer from this environment; read through search results.
 
+## GroceryPulse (free shopper API): online grocery prices (Price Check, 2026-12-18)
+
+- **What**: `GET https://grocerypulse.ca/api/shopper/compare?city=<city>&items=<product ids>` and `/api/shopper/catalog`. Chain prices of about 95 common foods, read weekly from the chains' public websites, in 16 Canadian cities. Docs: https://grocerypulse.ca/api/docs.
+- **Account, key, cost**: none; free. The paid data API (about $1,250 to $2,500 USD a month) is not used.
+- **Terms (§4, read 2026-12-18)**: free read-only use for real shopping questions, including letting software compare prices for you; no bulk extraction or rebuilding their database; show the date of each price and say when an item has no price; a chain median is not a store quote.
+- **How the app keeps to it**: only when the person picks a city; one request per product per day per phone (kept on the phone); the date is shown on each price; no price is stored on the server.
+- **Dashboard**: none. If it stops answering, Price Check falls back to typed prices without an error.
+
 ## GitHub (Free): source control and CI
 
 - Unlimited private repos. GitHub Actions: 2,000 minutes/month on private repos (GitHub's plans page now also describes it as "$12 of included compute usage" a month for personal Free accounts), unlimited on public repos. Re-checked 2026-12-18 by web search (docs.github.com isn't reachable from the build environment). The minutes reset at the start of each month. Without a payment method, GitHub stops running workflows when the allowance is used up instead of charging; with one, extra minutes are billed unless the budget is $0.

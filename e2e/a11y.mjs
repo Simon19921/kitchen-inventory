@@ -309,6 +309,20 @@ async function run(lang) {
   await page.getByRole('button', { name: new RegExp(`^${t('prices.addPrice')} Maxi`) }).first().click()
   await page.getByLabel(t('prices.priceLabel')).waitFor()
   await audit(page, lang, 'price check: typing a price')
+  // Online prices for a chosen city, with GroceryPulse's answer stubbed (no request leaves the test).
+  await page.route('https://grocerypulse.ca/api/shopper/compare**', (route) => {
+    const id = Number(new URL(route.request().url()).searchParams.get('items'))
+    const row = (key, price) => ({
+      key, totalCad: price, pricedItemIds: [id], onSaleItemIds: [], storeLinks: [{ itemId: id, url: `https://www.${key}.ca/p/${id}` }],
+      itemObservationDates: [{ itemId: id, observedAt: new Date().toISOString().slice(0, 10) }],
+    })
+    return route.fulfill({ json: { stores: [row('maxi', 6.49), row('superc', 6.99)] } })
+  })
+  await page.getByRole('button', { name: t('common.cancel') }).click()
+  await page.getByLabel(t('prices.cityLabel')).selectOption('montreal')
+  await page.getByText(new RegExp(`GroceryPulse\\)$`)).first().waitFor()
+  await audit(page, lang, 'price check with online prices')
+  await page.getByLabel(t('prices.cityLabel')).selectOption('')
 
   await page.goto(APP + '/inventory?in=fridge')
   await page.getByRole('button', { name: t('clear.button', { place: t('clear.place.fridge') }) }).click()

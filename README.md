@@ -73,12 +73,13 @@ The installed app updates itself: after a new version is published, it switches 
 - **Home → Price Check**, or **List → Compare prices**: every item still to buy, with its price at each store. Tap a store to type the price you see in the flyer or at the store (and the size, like "4 L", to get the price per litre or per kg; tick **On sale** if it is).
 - The top shows the **cheapest single store** (once a store has a price for every item), the total if you buy **each item where it's cheapest**, and what splitting the list saves.
 - **Prices stay on the phone** where they were typed (never in the shared database); they come back the next time the same item is on the list, and are marked "maybe out of date" after 14 days.
-- Why typed by hand: Metro, Super C, Maxi and IGA don't allow apps to read their prices (details in [`docs/PRICES.md`](docs/PRICES.md)). Each store's website opens from the screen.
+- **Online prices (optional)**: choose your city in the "Where the prices come from" card to see the chain prices GroceryPulse reads on the Maxi, Metro, Super C and IGA websites for about 95 common foods (chicken, milk, eggs…), with the date they were read. Only the city and product numbers are sent; a price you type for a store wins.
+- Other foods are typed by hand: the stores themselves don't allow apps to read their prices (details in [`docs/PRICES.md`](docs/PRICES.md)). Each store's website opens from the screen.
 - **More → Stores**: the household's stores (Metro, Super C, Maxi, IGA to start), with their address; add, edit or remove.
 
 ### Privacy and your data (from M9)
 
-- **More → Privacy and your data** says what the app keeps (on its server in Canada), what goes to Google's AI (food photos, typed changes, food names; photos are never saved) and what stays on the phone (typed prices).
+- **More → Privacy and your data** says what the app keeps (on its server in Canada), what goes to Google's AI (food photos, typed changes, food names; photos are never saved) what stays on the phone (typed prices), and what goes to GroceryPulse when a city is chosen in Price Check (the city and product numbers).
 - **Export data** saves a file (JSON) with everything of the household: inventory, list, saved and hidden recipes, recipe sites, stores, and the prices on that phone. Keep it as a backup.
 - **Delete the household's data** (owner only): type the household's name, then confirm. Everything goes, for every member; accounts stay.
 - If a screen ever crashes, the app shows **Something went wrong** with **Reload** and **Home** instead of a blank page.
@@ -134,6 +135,7 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | Review | Whole-app review (tests for every part, fixes, daily clean-up of removed items after 7 days, architecture guide) | Merged and deployed 2026-12-18 |
 | Owner request | Member levels (Owner, Manager, Member, Recipes and list) and a name per household, in More → Household | On branch `m10-next`, waiting for the owner's OK to merge |
 | Owner request | Settings (More) in sections: a short menu of 7 sections, each showing what is set, opening its own page | On branch `m10-next`, waiting for the owner's OK to merge |
+| Owner request | Price Check online prices: chain prices from GroceryPulse (free) for about 95 common foods, by city; typed prices still win | On branch `m10-next`, waiting for the owner's OK to merge |
 
 ### Expiry dates and morning alerts (from M4)
 
@@ -273,7 +275,7 @@ wrangler.jsonc         Cloudflare deploy config
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Technical choices and why |
 | [`docs/BACKLOG.md`](docs/BACKLOG.md) | Ideas on hold until the owner asks for them |
 | [`docs/SERVICES.md`](docs/SERVICES.md) | Free-tier limits of every service, with dates checked |
-| [`docs/PRICES.md`](docs/PRICES.md) | Where store prices could come from, each store's rules, and why prices are typed by hand |
+| [`docs/PRICES.md`](docs/PRICES.md) | Where store prices come from (GroceryPulse online prices, prices typed by hand), each source's rules |
 | [`docs/PLANS-M10.md`](docs/PLANS-M10.md) | Plans for the bigger features after the MVP (iPhone, several households, AI on the PC, opening to everyone, backups, barcodes), with the suggested order |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | How the pieces fit, the data model, and how to add a feature end to end |
 | [`docs/ui/mockup.png`](docs/ui/mockup.png) | Visual reference |

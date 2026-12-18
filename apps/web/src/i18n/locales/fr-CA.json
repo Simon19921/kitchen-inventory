@@ -718,7 +718,7 @@
     "other": "Autres"
   },
   "prices": {
-    "manualNote": "L’app ne peut pas trouver les prix elle-même : Maxi, Metro, Super C, IGA et les autres ne permettent pas aux applications de lire leurs prix. Entrez les prix vus dans la circulaire ou en magasin, et l’app trouve le moins cher. Ils restent sur ce téléphone.",
+    "manualNote": "Pour les autres aliments, ou le prix de votre magasin, touchez un magasin et entrez le prix vu. Il reste sur ce téléphone et remplace le prix en ligne.",
     "websites": "Sites des magasins",
     "openSite": "Site de {{name}} (s’ouvre dans votre navigateur)",
     "summary": "Résumé",
@@ -756,7 +756,12 @@
     "noStores": "Ajoutez vos magasins dans Plus → Magasins pour comparer les prix.",
     "listLink": "Comparer les prix",
     "addStores": "Ajouter vos magasins",
-    "manualTitle": "Vous entrez les prix"
+    "sourceTitle": "D’où viennent les prix",
+    "onlineNote": "GroceryPulse lit les prix d’environ 90 aliments courants sur les sites de Maxi, Metro, Super C, IGA et d’autres chaînes. Choisissez votre ville pour les voir. C’est le prix habituel de la chaîne dans cette ville : votre magasin peut différer.",
+    "cityLabel": "Ville pour les prix en ligne",
+    "noCity": "Aucun prix en ligne",
+    "privacyNote": "Seuls les numéros de produits et la ville vont à GroceryPulse, jamais votre liste. Prix de",
+    "online": "Prix de la chaîne lu le {{date}} (GroceryPulse)"
   },
   "stores": {
     "title": "Magasins",
@@ -790,7 +795,9 @@
     "delete": "Tout supprimer",
     "deleteQuestion": "Supprimer « {{name}} » et toutes ses données pour tous les membres ? C’est définitif.",
     "deleteConfirm": "Oui, tout supprimer",
-    "ownerOnly": "Seul le propriétaire du foyer peut en supprimer les données. Vous pouvez plutôt quitter le foyer (Foyer, plus haut)."
+    "ownerOnly": "Seul le propriétaire du foyer peut en supprimer les données. Vous pouvez plutôt quitter le foyer (Foyer, plus haut).",
+    "pricesTitle": "Ce qui va à GroceryPulse",
+    "prices": "Seulement si vous choisissez une ville dans Comparer les prix : la ville et les numéros des produits de votre liste que GroceryPulse suit (comme « poulet »), jamais votre liste, votre foyer ni votre compte. Ses prix sont gardés sur ce téléphone pour la journée."
   },
   "crash": {
     "title": "Un problème est survenu",

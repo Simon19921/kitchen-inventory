@@ -706,7 +706,7 @@
     "other": "Other"
   },
   "prices": {
-    "manualNote": "The app can’t look prices up: Maxi, Metro, Super C, IGA and the others don’t let apps read their prices. Type the prices you see in the flyer or at the store, and the app finds the cheapest. They stay on this phone.",
+    "manualNote": "For other foods, or your own store’s price, tap a store and type the price you see. It stays on this phone and replaces the online price.",
     "websites": "Store websites",
     "openSite": "{{name}} website (opens in your browser)",
     "summary": "Summary",
@@ -742,7 +742,12 @@
     "noStores": "Add your stores in More → Stores to compare prices.",
     "listLink": "Compare prices",
     "addStores": "Add your stores",
-    "manualTitle": "You type the prices"
+    "sourceTitle": "Where the prices come from",
+    "onlineNote": "GroceryPulse reads the prices of about 90 common foods on the websites of Maxi, Metro, Super C, IGA and other chains. Choose your city to see them. They are the chain’s usual price in that city: your store can differ.",
+    "cityLabel": "City for online prices",
+    "noCity": "No online prices",
+    "privacyNote": "Only the product numbers and the city go to GroceryPulse, never your list. Prices from",
+    "online": "Chain price read on {{date}} (GroceryPulse)"
   },
   "stores": {
     "title": "Stores",
@@ -776,7 +781,9 @@
     "delete": "Delete everything",
     "deleteQuestion": "Delete “{{name}}” and all its data for every member? This can’t be undone.",
     "deleteConfirm": "Yes, delete everything",
-    "ownerOnly": "Only the household’s owner can delete its data. You can leave the household instead (Household, above)."
+    "ownerOnly": "Only the household’s owner can delete its data. You can leave the household instead (Household, above).",
+    "pricesTitle": "What goes to GroceryPulse",
+    "prices": "Only if you choose a city in Price Check: the city and the numbers of the products on your list that GroceryPulse follows (like “chicken”), never your list, your household or your account. Its prices are kept on this phone for the day."
   },
   "crash": {
     "title": "Something went wrong",

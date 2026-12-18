@@ -24,7 +24,7 @@ function PrivacyNotice() {
   const { t } = useTranslation()
   return (
     <Card className="flex flex-col gap-2 text-sm">
-      {(['saved', 'ai', 'phone'] as const).map((part) => (
+      {(['saved', 'ai', 'phone', 'prices'] as const).map((part) => (
         <div key={part}>
           <h2 className="font-semibold">{t(`privacy.${part}Title`)}</h2>
           <p className="text-muted">{t(`privacy.${part}`)}</p>

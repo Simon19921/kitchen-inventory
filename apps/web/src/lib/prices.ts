@@ -1,10 +1,14 @@
 // M8: Price Check. Prices never go to the shared database (Spec rule): they stay on this phone.
 // Every store has a price source behind one interface (Plan §7 step 3). No store allows its
-// prices to be read automatically (docs/PRICES.md), so today each store uses the manual source:
-// the prices typed on this phone.
+// prices to be read automatically (docs/PRICES.md): each store has the prices typed on this
+// phone, and, once a city is chosen, the chain prices GroceryPulse publishes (lib/grocerypulse.ts).
 import { readCache, writeCache } from './cache'
 import { normalizeFoodName } from './shelfLife'
 import type { Banner, ShoppingItem, Store } from '../services/types'
+import { onlinePrice, savedCity, type City } from './grocerypulse'
+
+export const GROCERYPULSE = 'https://grocerypulse.ca'
+const ONLINE_BANNERS: Banner[] = ['metro', 'superc', 'maxi', 'iga']
 
 export type UnitPrice = { value: number; per: 'kg' | 'L' | 'unit' }
 
@@ -24,7 +28,7 @@ export type PriceQuote = {
 }
 
 export interface PriceSource {
-  /** 'manual': prices typed by the user. 'online': read from the store (none allowed yet). */
+  /** 'manual': prices typed by the user. 'online': GroceryPulse's chain prices, else typed ones. */
   readonly kind: 'manual' | 'online'
   /** The store's products for a shopping-list line, best match first. */
   findProducts(query: string): Promise<PriceQuote[]>
@@ -84,10 +88,27 @@ export function manualSource(householdId: string, storeId: string): PriceSource 
   }
 }
 
-/** The price source for a store. One file per store when a store allows reading its prices. */
+/**
+ * Online prices for the chains GroceryPulse tracks (docs/PRICES.md), once a city is chosen on
+ * this phone. A price typed on this phone wins: it is the person's own store and size.
+ */
+export function onlineSource(householdId: string, storeId: string, banner: Banner, city: City, fetcher?: typeof fetch): PriceSource {
+  const manual = manualSource(householdId, storeId)
+  return {
+    kind: 'online',
+    async findProducts(query) {
+      const typed = await manual.findProducts(query)
+      if (typed.length) return typed
+      const p = await onlinePrice(city, banner, query, fetcher)
+      return p ? [{ name: query, size: p.size, price: p.price, unitPrice: unitPrice(p.price, p.size), onSale: p.onSale, source: p.url ?? GROCERYPULSE, at: p.at }] : []
+    },
+  }
+}
+
+/** The price source for a store: online where GroceryPulse has the chain and a city is chosen. */
 export function priceSource(householdId: string, store: Pick<Store, 'id' | 'banner'>): PriceSource {
-  const sources: Partial<Record<Banner, (householdId: string, storeId: string) => PriceSource>> = {}
-  return (sources[store.banner] ?? manualSource)(householdId, store.id)
+  const city = savedCity()
+  return city && ONLINE_BANNERS.includes(store.banner) ? onlineSource(householdId, store.id, store.banner, city) : manualSource(householdId, store.id)
 }
 
 /** Asks every store at once; a store that fails or takes over 8 s gives no prices, the others still do. */

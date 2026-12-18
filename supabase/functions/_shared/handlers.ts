@@ -4,6 +4,7 @@ import { AIError, type AIProvider, type InventoryContextItem } from './ai/provid
 import { normalizeChanges, normalizeDetected } from './ai/normalize.ts'
 import { analyzePhotoRequest, parseTextRequest } from './ai/schemas.ts'
 import { DAILY_LIMITS, type QuotaKind } from './limits.ts'
+import { CORS_HEADERS } from './cors.ts'
 
 /** Database access as the calling user (Row-Level Security applies). */
 export interface UserDb {
@@ -23,11 +24,7 @@ export type Deps = {
   log?: (line: string) => void
 }
 
-export const CORS_HEADERS = {
-  'access-control-allow-origin': '*',
-  'access-control-allow-headers': 'authorization, x-client-info, apikey, content-type',
-  'access-control-allow-methods': 'POST, OPTIONS',
-}
+export { CORS_HEADERS }
 
 export type ErrorCode =
   | 'not_authenticated'

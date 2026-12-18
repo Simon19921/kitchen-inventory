@@ -4,7 +4,7 @@
 //   POST {action:"test"}  signed in  → sends the caller's alert now, to their phones
 //   POST {action:"run"}   x-cron-secret (hourly Cron job) → sends the alerts that are due
 // Never logs item names or push addresses.
-import { CORS_HEADERS } from '../handlers.ts'
+import { CORS_HEADERS } from '../cors.ts'
 import { expiryNotice, testNotice, type AlertItem, type Language, type Notice } from './messages.ts'
 
 export type VapidKeys = { publicKey: string; privateKey: string }

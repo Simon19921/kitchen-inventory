@@ -41,9 +41,12 @@ describe('create household and invite', () => {
     expect(members.data).toEqual([{ user_id: alice.id, role: 'owner' }])
   })
 
-  it('a user cannot create a second household', async () => {
-    const { error } = await createHousehold(alice, 'Second')
-    expect(error?.message).toBe('already_in_household')
+  it('a member can start another household (M10), and leaving it keeps the first', async () => {
+    const { data, error } = await alice.client.rpc('create_household', { p_name: 'Chalet', p_code: '' })
+    expect(error).toBeNull()
+    expect((await alice.client.rpc('leave_household', { p_household_id: data.id })).error).toBeNull()
+    const mine = await alice.client.from('household_members').select('household_id, role')
+    expect(mine.data).toEqual([{ household_id: householdId, role: 'owner' }])
   })
 
   it('Alice creates an 8-character invite code that expires', async () => {

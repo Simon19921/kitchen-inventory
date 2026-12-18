@@ -386,3 +386,9 @@ For each recipe site (Ricardo, Trois fois par jour, Coup de Pouce, Allrecipes) a
 - The name in this household is kept on the membership, not the person's profile: the person's own name stays theirs, and each household can call them something else.
 - Every rule is checked by the database (policies and functions); the app only hides what a level can't use.
 
+## App icon in the chosen color: what the app controls and what Chrome controls (2026-12-18, owner report: "it does not work")
+
+- Checked on the live site with Chrome's own tools: after a color is picked and the app reopened, Chrome reads that color's manifest (for example `manifest-blue.webmanifest`, blue icons, same app `id`) before the page finishes loading. The app side works.
+- Chrome decides the rest. Since Chrome 144 (January 2026, developer.chrome.com/blog/improvements-to-web-app-updates), a new icon is never applied without the person's OK: Chrome offers it (a message or "Review app update" in its ⋮ menu) and the person may ignore it. Chrome checks when the installed app is opened (developer.chrome.com/blog/webapk-update-frequency), and the new icon then reaches the home screen through Android, which can take a few minutes.
+- The Color hint now says exactly that. If the offer never shows, removing the app from the home screen and installing it again picks up the current color's icon (the phone-only prices stay unless Android is told to delete the app's data). This goes in the phone test guide.
+

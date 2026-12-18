@@ -78,7 +78,7 @@
     "green": "Green",
     "yellow": "Yellow",
     "custom": "Choose any color",
-    "hint": "Used for buttons, the selected tab, highlights and the app icon. Saved on this phone. On Android, the icon on your home screen changes after you close and reopen the app; Chrome may ask you to confirm the new icon.",
+    "hint": "Used for buttons, the selected tab, highlights and the app icon. Saved on this phone. On Android, close the app fully and open it again: Chrome then offers the new icon and waits for you to accept it (a message, or “Review app update” in Chrome’s ⋮ menu). The home screen can take a few minutes to change.",
     "customHint": "Your own color. Saved on this phone. The app icon uses the closest color above.",
     "adjusted": "Your own color, made a little lighter so text stays readable on the dark background. Saved on this phone. The app icon uses the closest color above."
   },

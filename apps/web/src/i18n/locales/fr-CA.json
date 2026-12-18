@@ -78,7 +78,7 @@
     "green": "Vert",
     "yellow": "Jaune",
     "custom": "Choisir une autre couleur",
-    "hint": "Utilisée pour les boutons, l’onglet choisi, les éléments en évidence et l’icône de l’app. Enregistrée sur ce téléphone. Sur Android, l’icône de l’écran d’accueil change après avoir fermé et rouvert l’app ; Chrome peut vous demander de confirmer la nouvelle icône.",
+    "hint": "Utilisée pour les boutons, l’onglet choisi, les éléments en évidence et l’icône de l’app. Enregistrée sur ce téléphone. Sur Android, fermez complètement l’app et rouvrez-la : Chrome propose alors la nouvelle icône et attend votre accord (un message, ou une option de mise à jour de l’app dans le menu ⋮ de Chrome). L’écran d’accueil peut prendre quelques minutes à changer.",
     "customHint": "Votre propre couleur. Enregistrée sur ce téléphone. L’icône de l’app utilise la couleur la plus proche ci-dessus.",
     "adjusted": "Votre propre couleur, un peu éclaircie pour que le texte reste lisible sur le fond sombre. Enregistrée sur ce téléphone. L’icône de l’app utilise la couleur la plus proche ci-dessus."
   },

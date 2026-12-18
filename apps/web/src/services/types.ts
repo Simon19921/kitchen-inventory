@@ -218,6 +218,8 @@ export type ProposedItem = {
   /** Existing item this updates instead of adding a duplicate. */
   matchId: string | null
   photo: number
+  /** Where the item is in its photo, [ymin, xmin, ymax, xmax] from 0 to 1000 (given with questions). */
+  box?: [number, number, number, number]
   /** From a photo of groceries: the amount adds to the matched item instead of replacing it. */
   bought?: boolean
 }

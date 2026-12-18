@@ -420,7 +420,11 @@
     "confirm_other": "Confirm {{count}} items",
     "retake": "Retake photos",
     "unread_one": "{{count}} photo could not be read. Check what was found, then scan that photo again or add the food by hand.",
-    "unread_other": "{{count}} photos could not be read. Check what was found, then scan those photos again or add the food by hand."
+    "unread_other": "{{count}} photos could not be read. Check what was found, then scan those photos again or add the food by hand.",
+    "photoOpen": "Enlarge the photo of {{name}}",
+    "photoTitle": "Photo of {{name}}",
+    "photoClose": "Close the photo",
+    "photoHint": "Outlined: the item the question is about."
   },
   "textUpdate": {
     "title": "Update by text",

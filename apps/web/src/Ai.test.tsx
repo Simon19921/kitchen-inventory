@@ -256,6 +256,8 @@ describe('scan: photo, analysis, review', () => {
     expect(screen.getByText('Answer 1 question first.')).toBeInTheDocument()
 
     const question = screen.getByRole('group', { name: 'What is in the blue container?' })
+    // The photo it is about, which opens full screen.
+    expect(within(question).getByRole('button', { name: 'Enlarge the photo of Container' })).toBeInTheDocument()
     fireEvent.click(within(question).getByRole('button', { name: 'Chili' }))
     fireEvent.click(screen.getByRole('button', { name: 'Put it in the freezer instead' }))
     expect(confirm).toBeEnabled()

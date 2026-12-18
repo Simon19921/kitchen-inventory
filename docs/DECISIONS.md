@@ -363,3 +363,4 @@ For each recipe site (Ricardo, Trois fois par jour, Coup de Pouce, Allrecipes) a
 - Joining a household you are already in keeps the code unused (`already_member`).
 - Morning alerts stay one notification per person per morning, naming each item's household when there are several (fewer notifications than one per household). The alert screen offers to open the other household when the food isn't in the open one.
 
+- Photo zoom (2026-12-18): the AI gives a box only for items it asks about (fewer tokens than a box for every item), in Gemini's native [ymin, xmin, ymax, xmax] 0–1000 format, which it is trained on. The zoom shows twice the item's size (at least 30% of the photo's width) so the item's surroundings help answer. A wrong or missing box only loses the zoom, never the question. The photo stays in the phone's memory; nothing is stored.

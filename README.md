@@ -33,7 +33,7 @@ The installed app updates itself: after a new version is published, it switches 
 - **Offline**: the app opens with the last saved household and inventory, read-only, and catches up when the connection returns.
 - **More** is the Settings screen: household name, members (the owner can remove one), invite, **Leave household**, **Your households** (see below), language, **color** (8 colors or any color you pick; saved on this phone), units (metric or imperial), dietary preference, share the app, sign out.
 
-**App icon:** a white chef's hat on a dark background, whatever color is chosen in the app.
+**App icon:** a chef's hat in the color chosen in More → Color, on a dark background (a custom color uses the closest of the 8 presets). On Android the home screen icon changes after closing and reopening the app; Chrome may ask to confirm it. iPhone Home Screen icons never change after they are added: remove and add the app again.
 
 ### Add food by photo or by typing (from M3)
 
@@ -147,7 +147,7 @@ All the checks that need a real phone, in one place. Tick them in [`docs/PROGRES
 
 **Now, alone (live app)**
 - [ ] More → Color: pick a color; buttons, tabs and icons change, and the color stays after closing and reopening the app.
-- [ ] The Home Screen icon becomes the white chef's hat (Chrome checks about once a day; accept "update the app icon" if asked).
+- [ ] Pick a color, close the app fully and reopen it: the home screen icon takes that color (accept Chrome's "update the app icon" or ⋮ → Review app update if offered).
 - [ ] Airplane mode: the installed app opens and shows the inventory; changes are disabled until the connection is back.
 
 **Now, with a second person (live app)**

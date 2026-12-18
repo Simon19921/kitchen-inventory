@@ -3,6 +3,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA, type ManifestOptions } from 'vite-plugin-pwa'
+import { ACCENTS, DEFAULT_ACCENT, ICON_SET } from './src/lib/accents'
 import pkg from './package.json' with { type: 'json' }
 import { headersFile } from './src/lib/securityHeaders.ts'
 
@@ -26,10 +27,29 @@ const manifest: Partial<ManifestOptions> = {
     { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
     { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
     { src: 'maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-  ],
+  ].map((i) => ({ ...i, src: `icons/${ICON_SET}/${ACCENTS[0].id}/${i.src}` })),
   // Android: Share → Kitchen Inventory from the browser opens /recipes/link with the page (M7).
   // GET, so the app shell (service worker) opens it like any other screen.
   share_target: { action: '/recipes/link', method: 'GET', params: { title: 'title', text: 'text', url: 'url' } },
+}
+
+/**
+ * One manifest per accent colour (Settings → Color), the same as the main one but with that
+ * colour's icons (public/icons/<ICON_SET>/<id>/, made by scripts/color-icons.mjs). The app links the
+ * chosen colour's manifest, so Chrome on Android updates the installed app's icon. The fixed
+ * manifest id keeps it the same app.
+ */
+function colorManifests(): Plugin {
+  return {
+    name: 'color-manifests',
+    apply: 'build',
+    generateBundle() {
+      for (const a of ACCENTS.filter((x) => x.hex !== DEFAULT_ACCENT)) {
+        const icons = manifest.icons!.map((i) => ({ ...i, src: i.src.replace(`/${ACCENTS[0].id}/`, `/${a.id}/`) }))
+        this.emitFile({ type: 'asset', fileName: `manifest-${a.id}.webmanifest`, source: JSON.stringify({ ...manifest, icons }) })
+      }
+    },
+  }
 }
 
 /** Writes dist/_headers (Cloudflare) with the security headers for this build's Supabase project. */
@@ -62,6 +82,7 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     react(),
+    colorManifests(),
     tailwindcss(),
     securityHeaders(loadEnv(mode, process.cwd(), 'VITE_').VITE_SUPABASE_URL ?? process.env.VITE_SUPABASE_URL),
     VitePWA({
@@ -76,6 +97,8 @@ export default defineConfig(({ mode }) => ({
         navigateFallbackDenylist: [/^\/search-suggestions\//],
         // Expiry alerts: the push and notification-tap handlers (public/push-handler.js).
         importScripts: ['push-handler.js'],
+        // The colour icons are only fetched by the phone's launcher (the default ones come with the manifest).
+        globIgnores: ['icons/**'],
       },
     }),
   ],

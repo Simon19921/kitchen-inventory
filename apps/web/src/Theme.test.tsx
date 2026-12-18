@@ -2,7 +2,20 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import i18n from './i18n'
 import faviconFile from '../public/favicon.svg?raw'
-import { ACCENTS, MIN_CONTRAST, applyAccent, contrast, onAccent, readableAccent, savedAccent } from './lib/theme'
+import {
+  ACCENTS,
+  DEFAULT_ACCENT,
+  MIN_CONTRAST,
+  appIconFiles,
+  applyAccent,
+  contrast,
+  faviconSvg,
+  nearestPreset,
+  onAccent,
+  readableAccent,
+  savedAccent,
+} from './lib/theme'
+import { ICON_SET } from './lib/accents'
 import { createFakeServices } from './test/fakeServices'
 import { renderApp } from './test/render'
 
@@ -38,13 +51,44 @@ describe('accent colours', () => {
   })
 })
 
-describe('app icon', () => {
-  it('is a white hat whatever the colour, and the colour never changes the icon links', () => {
-    expect(faviconFile).toContain('stroke="#FFFFFF"')
-    document.head.innerHTML = '<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="manifest" href="/manifest.webmanifest">'
+describe('app icon follows the colour', () => {
+  const head = () => document.head
+  beforeEach(() => {
+    head().innerHTML =
+      '<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png">' +
+      '<link rel="manifest" href="/manifest.webmanifest">'
+  })
+
+  it('every colour has its own icon set, in this drawing’s folder', () => {
+    const files = Object.keys(import.meta.glob('../public/icons/*/*/*.png'))
+    for (const a of ACCENTS) {
+      for (const f of ['pwa-64x64.png', 'pwa-192x192.png', 'pwa-512x512.png', 'maskable-icon-512x512.png', 'apple-touch-icon-180x180.png']) {
+        expect(files, `${a.id}/${f}`).toContain(`../public/icons/${ICON_SET}/${a.id}/${f}`)
+      }
+    }
+  })
+
+  it('the tab icon is the same drawing as public/favicon.svg', () => {
+    const flat = (s: string) => s.replace(/\s+/g, ' ').replace(/> </g, '><').trim().toLowerCase()
+    expect(flat(faviconSvg('#FF7A00'))).toBe(flat(faviconFile))
+  })
+
+  it('a custom colour uses the icons of the closest preset', () => {
+    for (const a of ACCENTS) expect(nearestPreset(a.hex).id).toBe(a.id)
+    expect(nearestPreset('#ff8a10').id).toBe('orange')
+    expect(nearestPreset('#0040ff').id).toBe('blue')
+  })
+
+  it('points the phone to the chosen colour’s manifest and Home Screen icon', () => {
     applyAccent('#4da3ff')
-    expect(document.head.querySelector('link[rel=icon]')).toHaveAttribute('href', '/favicon.svg')
-    expect(document.head.querySelector('link[rel=manifest]')).toHaveAttribute('href', '/manifest.webmanifest')
+    expect(head().querySelector('link[rel=manifest]')).toHaveAttribute('href', '/manifest-blue.webmanifest')
+    expect(head().querySelector('link[rel=apple-touch-icon]')).toHaveAttribute('href', `/icons/${ICON_SET}/blue/apple-touch-icon-180x180.png`)
+    expect(decodeURIComponent(head().querySelector('link[rel=icon]')!.getAttribute('href')!)).toContain('stroke="#4da3ff"')
+
+    applyAccent(DEFAULT_ACCENT)
+    expect(appIconFiles(DEFAULT_ACCENT).manifest).toBe('/manifest.webmanifest')
+    expect(head().querySelector('link[rel=manifest]')).toHaveAttribute('href', '/manifest.webmanifest')
+    expect(head().querySelector('link[rel=apple-touch-icon]')).toHaveAttribute('href', `/icons/${ICON_SET}/orange/apple-touch-icon-180x180.png`)
   })
 })
 

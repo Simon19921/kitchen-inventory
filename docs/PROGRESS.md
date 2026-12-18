@@ -392,7 +392,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 **Owner checks**
 - [ ] Recipes → the season and holiday buttons show, the current season first; Christmas & Réveillon gives festive ideas from what you have, in English and French.
 
-## M10 recipe extras — built 2026-12-18 on branch `m10-recipe-extras` (not merged; owner request of 2026-12-18)
+## M10 recipe extras — built 2026-12-18 on branch `m10-recipe-extras` (merged and deployed 2026-12-18; owner request of 2026-12-18)
 
 **Built**
 - **Found one?** After a recipe search opens in the browser (a site's search, or Choose ingredients → Search the web), Recipes shows "Found one? Share it to the app or paste its link here." with a link box: the pasted link opens Recipe from a link, which reads the page into a card. Close hides it.
@@ -406,7 +406,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] Recipes → "a lunch recipe from Ricardo" → open the search, pick a recipe, copy its link, come back: paste it in **Found one?** and get the card.
 - [ ] Recipes → the holiday row shows Valentine's Day, Saint-Jean and Halloween too.
 
-## M10 one person in several households — built 2026-12-18 on branch `m10-households`, stacked on `m10-plans` (not merged; owner request of 2026-12-18: "assuming you can do it on your own, do so")
+## M10 one person in several households — built 2026-12-18 on branch `m10-households`, stacked on `m10-plans` (merged and deployed 2026-12-18; owner request of 2026-12-18: "assuming you can do it on your own, do so")
 
 **Built**
 - **Database** (migration `20261218210000_several_households.sql`): the one-household rule is gone; at most 5 households per person (`too_many_households`). Joining a household you are already in says `already_member` and leaves the code unused. Starting another household needs no code once you are in one. Every function that used to find "your household" (invites, share the app, leave, remove a member, delete, AI limits, web searches and their refunds) takes the household; without one, a person in a single household works as before, and a person in several gets `choose_household`. Morning alerts carry each item's household name. The security rules are unchanged: they already check membership per household.

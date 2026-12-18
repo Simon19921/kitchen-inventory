@@ -19,6 +19,7 @@ import {
   type RecipeAnswer,
   type RecipeRequest,
   type RecipeSite,
+  type SavedRecipe,
   type ShoppingChange,
   type ShoppingItem,
 } from '../services/types'
@@ -137,6 +138,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
     canSearch: true,
     webSearchesLeft: 5,
     hiddenRecipes: [] as HiddenRecipe[],
+    savedRecipes: [] as SavedRecipe[],
     sites: [
       { id: 's1', name: 'Ricardo', domain: 'ricardocuisine.com' },
       { id: 's2', name: 'Allrecipes', domain: 'allrecipes.com' },
@@ -289,6 +291,30 @@ export function createFakeServices(opts: FakeOptions = {}) {
     removeSite: async (id) => {
       online()
       state.sites = state.sites.filter((s) => s.id !== id)
+    },
+    saved: async () => {
+      online()
+      return [...state.savedRecipes].sort((a, b) => Number(b.starred) - Number(a.starred) || b.createdAt.localeCompare(a.createdAt))
+    },
+    save: async (_h, recipe, starred) => {
+      online()
+      const existing = state.savedRecipes.find((s) => titleKey(s.recipe.title) === titleKey(recipe.title))
+      if (existing) {
+        if (starred) existing.starred = true
+        return { ...existing }
+      }
+      if (state.savedRecipes.length >= 200) throw new ServiceError('saved_full')
+      const s = { id: `saved-${nextId++}`, recipe, starred, createdAt: new Date(Date.now() + nextId).toISOString() }
+      state.savedRecipes = [s, ...state.savedRecipes]
+      return { ...s }
+    },
+    setStarred: async (id, starred) => {
+      online()
+      state.savedRecipes = state.savedRecipes.map((s) => (s.id === id ? { ...s, starred } : s))
+    },
+    unsave: async (id) => {
+      online()
+      state.savedRecipes = state.savedRecipes.filter((s) => s.id !== id)
     },
   }
 

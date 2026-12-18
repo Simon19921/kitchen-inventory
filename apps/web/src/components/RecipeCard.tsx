@@ -3,24 +3,36 @@ import { useTranslation } from 'react-i18next'
 import { ServiceError, type Recipe } from '../services/types'
 import { Button } from './ui'
 import { CookedReview } from './CookedReview'
+import { StarIcon } from './icons'
+import { isSearchResult } from '../lib/recipes'
+import { useSavedRecipes } from '../state/saved'
 
 /**
  * One recipe: time, difficulty, servings, its source, what the household has and what is
- * missing, short steps, and the actions (I made it, add the missing items to the shopping list,
- * don't suggest again).
+ * missing, short steps, the star (favorite), and the actions (I made it, add the missing items
+ * to the shopping list, save, don't suggest again; on the saved list, remove from saved).
  */
 export function RecipeCard({
   recipe,
   onAddMissing,
   onHide,
+  onRemove,
   disabled = false,
 }: {
   recipe: Recipe
   onAddMissing: (recipe: Recipe) => Promise<void>
   onHide: (recipe: Recipe) => void
+  /** On the saved list: take it off the list. */
+  onRemove?: (recipe: Recipe) => void
   disabled?: boolean
 }) {
   const { t } = useTranslation()
+  const kept = useSavedRecipes()
+  const savedCopy = kept.find(recipe.title)
+  const starred = savedCopy?.starred ?? false
+  // Google's terms: a recipe found with Google Search can't be kept (share the page instead).
+  const keepable = !isSearchResult(recipe)
+  const [saving, setSaving] = useState(false)
   const [adding, setAdding] = useState(false)
   const [added, setAdded] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -44,9 +56,36 @@ export function RecipeCard({
     }
   }
 
+  async function keep(star: boolean) {
+    setSaving(true)
+    setError(null)
+    try {
+      if (savedCopy) await kept.setStarred(savedCopy.id, star)
+      else await kept.save(recipe, star)
+    } catch (e) {
+      setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return (
     <article className="flex flex-col gap-3 rounded-card bg-card p-4" aria-label={recipe.title}>
-      <h3 className="text-lg font-bold">{recipe.title}</h3>
+      <div className="flex items-start gap-2">
+        <h3 className="flex-1 text-lg font-bold">{recipe.title}</h3>
+        {keepable && (
+          <button
+            type="button"
+            aria-pressed={starred}
+            aria-label={t('recipe.favorite')}
+            disabled={!kept.canEdit || saving}
+            onClick={() => void keep(!starred)}
+            className="-my-2 -mr-2 flex size-touch shrink-0 items-center justify-center rounded-pill text-accent disabled:opacity-50"
+          >
+            <StarIcon filled={starred} />
+          </button>
+        )}
+      </div>
       <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted">
         <span>{t('recipe.minutes', { count: recipe.minutes })}</span>
         <span aria-hidden="true">·</span>
@@ -109,12 +148,24 @@ export function RecipeCard({
           <p role="status" className="font-medium">
             {cooked > 0 ? t('cooked.saved', { count: cooked }) : t('cooked.savedNothing')}
           </p>
-          <p className="text-sm text-muted">{t('cooked.again')}</p>
-          <Button variant="secondary" disabled={disabled} onClick={() => onHide(recipe)}>
-            {t('recipe.hide')}
-          </Button>
+          {starred ? (
+            <p className="text-sm">{t('cooked.inFavorites')}</p>
+          ) : (
+            <>
+              <p className="font-medium">{t('cooked.liked')}</p>
+              {keepable && (
+                <Button busy={saving} disabled={!kept.canEdit} onClick={() => void keep(true)}>
+                  <StarIcon width={20} height={20} />
+                  {t('cooked.star')}
+                </Button>
+              )}
+              <Button variant="secondary" disabled={disabled} onClick={() => onHide(recipe)}>
+                {t('recipe.hide')}
+              </Button>
+            </>
+          )}
           <Button variant="ghost" onClick={() => setCooked('no')}>
-            {t('cooked.keep')}
+            {t(starred ? 'cooked.close' : 'cooked.skip')}
           </Button>
         </div>
       )}
@@ -134,9 +185,25 @@ export function RecipeCard({
                 {t('recipe.addMissing', { count: missing.length })}
               </Button>
             ))}
-          <Button variant="ghost" disabled={disabled} onClick={() => onHide(recipe)}>
-            {t('recipe.hide')}
-          </Button>
+          {keepable &&
+            (savedCopy ? (
+              onRemove ? (
+                <Button variant="ghost" disabled={!kept.canEdit} onClick={() => onRemove(recipe)}>
+                  {t('recipe.unsave')}
+                </Button>
+              ) : (
+                <p className="min-h-touch content-center text-center text-sm text-muted">{t(starred ? 'recipe.inFavorites' : 'recipe.saved')}</p>
+              )
+            ) : (
+              <Button variant="secondary" busy={saving} disabled={!kept.canEdit} onClick={() => void keep(false)}>
+                {t('recipe.save')}
+              </Button>
+            ))}
+          {!onRemove && (
+            <Button variant="ghost" disabled={disabled} onClick={() => onHide(recipe)}>
+              {t('recipe.hide')}
+            </Button>
+          )}
         </div>
       )}
       {error && (

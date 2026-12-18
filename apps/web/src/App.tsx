@@ -9,6 +9,7 @@ import { InventoryPage } from './pages/InventoryPage'
 import { ItemFormPage } from './pages/ItemFormPage'
 import { ScanPage } from './pages/ScanPage'
 import { TextUpdatePage } from './pages/TextUpdatePage'
+import { SavedRecipesPage } from './pages/SavedRecipesPage'
 import { RecipesPage } from './pages/RecipesPage'
 import { ShoppingListPage } from './pages/ShoppingListPage'
 import { TagIcon } from './components/icons'
@@ -22,6 +23,7 @@ export function App() {
       <Route element={<AppShell />}>
         <Route index element={<HomePage />} />
         <Route path="recipes" element={<RecipesPage />} />
+        <Route path="recipes/saved" element={<SavedRecipesPage />} />
         <Route path="list" element={<ShoppingListPage />} />
         <Route path="more" element={<MorePage />} />
         <Route path="inventory" element={<InventoryPage />} />

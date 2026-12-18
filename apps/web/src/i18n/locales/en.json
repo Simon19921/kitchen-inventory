@@ -187,7 +187,8 @@
     "email_taken": "This email already has an account. Use another email, or sign out and sign in with that one (you would then need a new invitation to join this household).",
     "too_many_sites": "Your household already has 20 recipe sites. Remove one first.",
     "site_exists": "This site is already on the list.",
-    "list_full": "The shopping list is full (300 items). Remove checked items first."
+    "list_full": "The shopping list is full (300 items). Remove checked items first.",
+    "saved_full": "You have 200 saved recipes, the most there can be. Remove some first."
   },
   "shareApp": {
     "title": "Share the app",
@@ -519,7 +520,12 @@
     "added": "Added to the shopping list.",
     "hide": "Don’t suggest again",
     "hidden": "“{{title}}” won’t be suggested again.",
-    "undo": "Undo"
+    "undo": "Undo",
+    "favorite": "Favorite",
+    "save": "Save recipe",
+    "saved": "Saved in your recipes.",
+    "inFavorites": "In your favorites.",
+    "unsave": "Remove from saved"
   },
   "cooked": {
     "button": "I made it",
@@ -539,8 +545,24 @@
     "saved_one": "Inventory updated: {{count}} item.",
     "saved_other": "Inventory updated: {{count}} items.",
     "savedNothing": "Nothing to change in the inventory.",
-    "again": "Didn’t like it? You can stop suggesting it.",
-    "keep": "Keep suggesting it"
+    "liked": "Did you like it?",
+    "star": "Yes, add to favorites",
+    "inFavorites": "It’s in your favorites.",
+    "skip": "Skip",
+    "close": "Close"
+  },
+  "favorites": {
+    "title": "Your favorites",
+    "savedTitle": "Saved recipes",
+    "all_one": "All saved ({{count}})",
+    "all_other": "All saved ({{count}})",
+    "pageTitle": "Saved recipes",
+    "others": "Other saved recipes",
+    "none": "No saved recipes yet. Tap Save recipe or the star on a recipe to keep it here.",
+    "haveAll": "You have everything",
+    "missing_one": "{{count}} to buy",
+    "missing_other": "{{count}} to buy",
+    "removed": "“{{title}}” was removed from your saved recipes."
   },
   "fallback": {
     "search_off": "Recipes from {{site}} open in your browser: the search is ready below.",

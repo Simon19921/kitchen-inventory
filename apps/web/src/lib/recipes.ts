@@ -1,6 +1,7 @@
 // Recipe helpers for the app. titleKey and the search link match the function's copies
 // (supabase/functions/_shared/ai/recipes/sites.ts) and are tested with the same cases.
-import type { Difficulty, Language, MealType, Recipe } from '../services/types'
+import type { Difficulty, InventoryItem, Language, MealType, Recipe } from '../services/types'
+import { normalizeFoodName } from './shelfLife'
 
 /** Lowercase, no accents, no punctuation, single spaces: "Pâté chinois!" → "pate chinois". */
 export function titleKey(title: string): string {
@@ -67,3 +68,41 @@ export function cleanDomain(input: string): string | null {
   t = t.replace(/^www\./, '')
   return /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(t) && t.length <= 100 ? t : null
 }
+
+/**
+ * A recipe found with Google Search (its link is Google's redirect): Google's terms don't allow
+ * keeping it, so it can't be saved. Sharing the page itself into the app makes it the household's.
+ */
+export function isSearchResult(recipe: Recipe): boolean {
+  if (!recipe.source) return false
+  try {
+    return new URL(recipe.source.url).hostname === 'vertexaisearch.cloud.google.com'
+  } catch {
+    return false
+  }
+}
+
+const words = (s: string | null | undefined) => new Set(normalizeFoodName(s ?? '').split(' ').filter(Boolean))
+const within = (a: Set<string>, b: Set<string>) => a.size > 0 && [...a].every((w) => b.has(w))
+
+/**
+ * A kept recipe against the inventory as it is now: an ingredient is "have" when its item is
+ * still there, or when an item has the same name (all the words of one in the other: "chicken"
+ * and "chicken thighs"). Basics stay basics.
+ */
+export function withInventory(recipe: Recipe, inventory: InventoryItem[]): Recipe {
+  const ids = new Set(inventory.map((i) => i.id))
+  return {
+    ...recipe,
+    ingredients: recipe.ingredients.map((g) => {
+      if (g.status === 'staple') return g
+      if (g.itemId && ids.has(g.itemId)) return { ...g, status: 'have' as const }
+      const name = words(g.name)
+      const item = inventory.find((i) => [words(i.name), words(i.canonicalName)].some((w) => within(w, name) || within(name, w)))
+      return item ? { ...g, status: 'have' as const, itemId: item.id } : { ...g, status: 'missing' as const, itemId: null }
+    }),
+  }
+}
+
+export const missingCount = (recipe: Recipe) => recipe.ingredients.filter((g) => g.status === 'missing').length
+

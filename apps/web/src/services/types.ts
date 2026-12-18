@@ -112,6 +112,7 @@ export type ServiceErrorCode =
   | 'too_many_sites'
   | 'site_exists'
   | 'list_full'
+  | 'saved_full'
   | 'unknown'
 
 export class ServiceError extends Error {
@@ -309,6 +310,8 @@ export type RecipeAnswer = {
 }
 
 export type HiddenRecipe = { id: string; title: string; createdAt: string }
+/** A recipe the household kept (M7); starred = favorite. */
+export type SavedRecipe = { id: string; recipe: Recipe; starred: boolean; createdAt: string }
 export type RecipeSite = { id: string; name: string; domain: string }
 
 export interface RecipeService {
@@ -321,6 +324,12 @@ export interface RecipeService {
   /** ServiceError 'site_exists' or 'too_many_sites'. */
   addSite(householdId: string, name: string, domain: string): Promise<RecipeSite>
   removeSite(id: string): Promise<void>
+  /** Saved recipes (M7): favorites first, then the newest. */
+  saved(householdId: string): Promise<SavedRecipe[]>
+  /** Saves it (once per title; saving again can only add the star). ServiceError 'saved_full' past 200. */
+  save(householdId: string, recipe: Recipe, starred: boolean): Promise<SavedRecipe>
+  setStarred(id: string, starred: boolean): Promise<void>
+  unsave(id: string): Promise<void>
 }
 
 // ---- Shopping list (M5 basic; M7 adds the rest) ------------------------------------

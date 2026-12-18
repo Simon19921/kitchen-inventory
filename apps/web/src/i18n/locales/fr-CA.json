@@ -188,7 +188,8 @@
     "email_taken": "Ce courriel a déjà un compte. Utilisez un autre courriel, ou déconnectez-vous et connectez-vous avec celui-ci (il vous faudrait alors une nouvelle invitation pour rejoindre ce foyer).",
     "too_many_sites": "Votre foyer a déjà 20 sites de recettes. Retirez-en un d’abord.",
     "site_exists": "Ce site est déjà dans la liste.",
-    "list_full": "La liste d’épicerie est pleine (300 articles). Retirez d’abord les articles cochés."
+    "list_full": "La liste d’épicerie est pleine (300 articles). Retirez d’abord les articles cochés.",
+    "saved_full": "Vous avez 200 recettes enregistrées, le maximum. Retirez-en d’abord."
   },
   "shareApp": {
     "title": "Partager l’application",
@@ -528,7 +529,12 @@
     "added": "Ajouté à la liste d’épicerie.",
     "hide": "Ne plus suggérer",
     "hidden": "« {{title}} » ne sera plus suggérée.",
-    "undo": "Annuler"
+    "undo": "Annuler",
+    "favorite": "Favori",
+    "save": "Enregistrer la recette",
+    "saved": "Enregistrée dans vos recettes.",
+    "inFavorites": "Dans vos favoris.",
+    "unsave": "Retirer des recettes enregistrées"
   },
   "cooked": {
     "button": "J’ai fait cette recette",
@@ -549,8 +555,26 @@
     "saved_many": "Inventaire mis à jour : {{count}} aliments.",
     "saved_other": "Inventaire mis à jour : {{count}} aliments.",
     "savedNothing": "Rien à changer dans l’inventaire.",
-    "again": "Pas aimé ? Vous pouvez arrêter de la suggérer.",
-    "keep": "Continuer à la suggérer"
+    "liked": "Vous avez aimé ?",
+    "star": "Oui, l’ajouter aux favoris",
+    "inFavorites": "Elle est dans vos favoris.",
+    "skip": "Passer",
+    "close": "Fermer"
+  },
+  "favorites": {
+    "title": "Vos favoris",
+    "savedTitle": "Recettes enregistrées",
+    "all_one": "Toutes ({{count}})",
+    "all_many": "Toutes ({{count}})",
+    "all_other": "Toutes ({{count}})",
+    "pageTitle": "Recettes enregistrées",
+    "others": "Autres recettes enregistrées",
+    "none": "Aucune recette enregistrée pour l’instant. Touchez Enregistrer la recette ou l’étoile d’une recette pour la garder ici.",
+    "haveAll": "Vous avez tout",
+    "missing_one": "{{count}} à acheter",
+    "missing_many": "{{count}} à acheter",
+    "missing_other": "{{count}} à acheter",
+    "removed": "« {{title}} » a été retirée de vos recettes enregistrées."
   },
   "fallback": {
     "search_off": "Les recettes de {{site}} s’ouvrent dans votre navigateur : la recherche est prête ci-dessous.",

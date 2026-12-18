@@ -188,7 +188,7 @@
 **App icon changed to white (owner request, same day):** the per-color icons were removed; the icon is now a white hat on the dark background for everyone (`public/favicon.svg`, icons regenerated). A test checks that choosing a color no longer changes the icon or manifest links.
 - [ ] On the Android phone: the Home Screen icon becomes the white hat (Chrome checks about once a day; accept "update the app icon" if asked).
 
-## Owner additions after M3: photo tips, prompt v2, clear a place — 2026-12-18 (branch `photo-tips`)
+## Owner additions after M3: photo tips, prompt v2, clear a place — 2026-12-18 (merged and deployed 2026-12-18)
 
 **Built**
 - Scan screen: a short **Tips for good photos** list (one shelf per photo, labels toward the camera, good light, pick the place before each photo).
@@ -200,6 +200,6 @@
 - AI eval of prompt v2 (run 50200063247): 3.1 Flash-Lite **82% right ✅, 76% found** (v1: 85% / 74%; a few points move between runs). It now asks about more containers; the chest freezer went from 62% to 75% right. 3.5 Flash-Lite 80% right, 23% found (two cases failed with 503 from Google). Typed updates 14/14 on both. Kept v2.
 - 100 app tests (6 new for clearing: only on one place, locked until the name is typed, cancel, undo, French without accents, connection lost, hidden offline), 43 function tests, 75 database tests (2 new), lint and types; accessibility audit clean in English and French, including the clear confirmation and the Undo panel.
 
-**Owner checks (after merge)**
+**Owner checks (live now)**
 - [ ] Scan screen shows the photo tips.
 - [ ] Inventory → Freezer → **Clear the freezer…**: the button stays locked until you type "Freezer" (or "Congélateur" in French); after clearing, **Undo** brings everything back. The other phone sees both changes.

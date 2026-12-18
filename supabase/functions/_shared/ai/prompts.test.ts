@@ -14,6 +14,14 @@ describe('prompts: the household’s language for food names, the person’s for
     expect(p).toContain('- question: in the language the user wrote in. If unclear, Canadian French (Québec).')
   })
 
+  it('receipt rules only with a receipt photo, and they forbid copying anything that isn’t food', () => {
+    expect(detectSystemPrompt('en', ['fridge', 'groceries'])).not.toContain('labelled "receipt"')
+    const p = detectSystemPrompt('en', ['receipt'])
+    expect(p).toContain('labelled "receipt"')
+    expect(p).toContain('never copy anything from a line that isn\'t food')
+    expect(p).not.toContain('labelled "groceries"')
+  })
+
   it('without a household language, everything is in the person’s', () => {
     expect(detectSystemPrompt('fr-CA')).not.toContain('English.')
     expect(textSystemPrompt('en')).toContain('- name: in English,')

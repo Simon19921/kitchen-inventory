@@ -24,8 +24,10 @@ export type ProposedItem = {
   /** Where the item is in its photo, [ymin, xmin, ymax, xmax] from 0 to 1000, when the AI gave it
    *  (with questions): the app zooms on it. */
   box?: [number, number, number, number]
-  /** From a photo of groceries (M6): the amount adds to the matched item instead of replacing it. */
+  /** From a photo of groceries (M6) or a receipt: the amount adds to the matched item instead of replacing it. */
   bought: boolean
+  /** From a receipt: the price paid, for one package or per kg. */
+  price?: { amount: number; per: 'item' | 'kg' }
 }
 
 export type ProposedChange = {
@@ -86,7 +88,8 @@ export function normalizeDetected(raw: DetectedItemOut[], inventory: InventoryCo
     seen.add(dedupe)
 
     const photo = Math.min(r.photo, Math.max(0, sources.length - 1))
-    const bought = sources[photo] === 'groceries'
+    const receipt = sources[photo] === 'receipt'
+    const bought = sources[photo] === 'groceries' || receipt
     const given = r.match_id ? byId.get(r.match_id) : undefined
     let matchId = given && (bought || given.location === r.location) && !matched.has(given.id) ? given.id : null
     if (!matchId) {
@@ -114,6 +117,7 @@ export function normalizeDetected(raw: DetectedItemOut[], inventory: InventoryCo
       photo,
       ...(r.box_2d ? { box: r.box_2d.map(Math.round) as [number, number, number, number] } : {}),
       bought,
+      ...(receipt && r.price ? { price: { amount: Math.round(r.price * 100) / 100, per: r.price_per ?? 'item' } } : {}),
     })
   }
   return out

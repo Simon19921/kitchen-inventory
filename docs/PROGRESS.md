@@ -583,3 +583,78 @@ Asked after the second member joined: "Receive the invitation with the code / do
 **Owner checks**
 - [ ] With the household in French and your phone in English: Recipes → a suggestion lists ingredients in French; Add missing adds French lines to the list.
 - [ ] More → Food and recipes → change the language of food names: the app offers to translate the saved names; Translate names, uncheck one, Rename: the inventory and the list show the new names, the unchecked one stays.
+
+## Weekly backup — built 2026-12-18 on branch `m10-more` (owner answers of 2026-12-18)
+
+**Built**
+- A **Backup** workflow copies the whole hosted database every Sunday (and on demand), encrypts it with the owner's passphrase and keeps each copy 90 days in GitHub (Actions → Backup → Artifacts).
+- `supabase/backup/restore.sh` puts a backup back into an empty database; README → "How deployment works" → Backups has the steps.
+
+**Verified here**
+- On the local stack: the same dump commands, then encrypt, then restore into an empty database: 154 accounts, 788 households and 618 items came back. A wrong passphrase stops with "Could not open the backup"; a database that already has households is refused.
+- The workflow itself can only run from `main` with the real secrets: it runs once by hand right after the merge.
+
+**Owner checks**
+- [ ] After the merge: GitHub → Actions → Backup shows a green run with a `backup-…` artifact.
+- [ ] Keep `BACKUP_PASSPHRASE` in your password manager: without it no backup can be opened.
+
+## Error log — built 2026-12-18 on branch `m10-more` (owner answer of 2026-12-18)
+
+**Built**
+- A crash (the "Something went wrong" screen) or a request that fails for an unexpected reason writes one line: an error code, the screen and the app version, never what was typed, names, food or who it was. Kept 30 days. More → Privacy and your data says so.
+- GitHub → Actions → **Error log** → Run workflow prints the most frequent errors and the latest 100 on the run's Summary page.
+
+**Verified here**
+- Database tests (new `supabase/tests/errors.test.ts`): a signed-in person adds a line with no user on it; free text (spaces, an email, quotes) is refused; a visitor who isn't signed in can't write; nobody reads it, not even with the server key through the API; 200 lines an hour at most; lines older than 30 days go. All database tests: 170 passed, 12 skipped. App tests: a crash sends its type and code places, never its message; database errors send only their code; network and known errors send nothing; once a minute, 20 per load, nothing offline. The report script was tried on a local dump.
+
+**Owner checks**
+- [ ] After the merge: Actions → Error log → Run workflow: the Summary says "No errors recorded" or lists them.
+
+## Grocery receipts — built 2026-12-18 on branch `m10-more` (owner request of 2026-12-18)
+
+**Built**
+- Scan → **Receipt**: a reminder to photograph only the list of items (card number, name and loyalty number folded away), then the review: the food lines as items with the price paid, topped up and ticked off like groceries. **Keep them in Price Check for** a store keeps the prices on this phone for Price Check.
+- Price Check no longer says GroceryPulse covers Metro and Super C (it doesn't in Québec; docs/PRICES.md has every source checked).
+
+**Verified here**
+- App tests (new `Receipt.test.tsx`): the reminder in English and French, prices shown ($6.49, $1.74/kg), top-up, list line ticked, prices kept only for the store picked (under the food's and the line's name), none without a store. Function tests: receipt prices kept and rounded, dropped from other photos or when they make no sense; receipt rules only sent with a receipt photo. App 327, functions 160, database 170 passed. Accessibility audit clean in English and French with two new screens (receipt with the reminder, receipt review). The real AI hasn't read a receipt yet: no receipt in the golden photos (see owner checks).
+
+**Owner checks**
+- [ ] Scan → Receipt: the reminder shows. Photograph the item lines of a real receipt (fold the bottom). Check the names, amounts and prices; pick the store; Confirm.
+- [ ] Price Check: that store shows the receipt's prices for the matching list items.
+- [ ] If you're OK with it, send me one receipt photo with only the item lines (no card number, no name) to add to the golden photos, so the AI eval measures receipts too.
+
+## Barcodes — built 2026-12-18 on branch `m10-more` (owner answer of 2026-12-18)
+
+**Built**
+- Add an item → **Scan a barcode**: the camera reads the barcode live (nothing saved); Open Food Facts fills in the name, the amount and the kind of food; you check and save.
+
+**Verified here**
+- App tests (new `Barcode.test.tsx`, with a stand-in camera and reader): the form is filled and saved; the camera stops after a read and on Cancel; unknown product and no connection say to type the name; no button without barcode support; Open Food Facts gets only the number, the name follows the household's language; sizes and kinds of food. A real lookup from here (Nutella, 3017620422003) returned the name, "400 g ℮" and its categories.
+
+**Owner checks**
+- [ ] Inventory → Add an item → Scan a barcode: allow the camera; point at a packaged food (milk, a can, cereal). The name and size fill in. Save.
+- [ ] A product Open Food Facts doesn't know says to type its name.
+
+## Second AI (Cloudflare Workers AI) — built 2026-12-18 on branch `m10-more` (owner answer of 2026-12-18)
+
+**Built**
+- When every Gemini model is busy or its free quota is used up, a photo or a typed change goes to Cloudflare Workers AI instead of showing "the AI is busy". Same screens, same review. Recipe-site search and recipe links stay on Gemini. The privacy notice names Cloudflare.
+
+**Verified here**
+- Function tests (new `ai/workers.test.ts`, 6): request format, the three kinds of answer Cloudflare sends, busy and quota (code 4006), a bad token, the model order; the fallback only on busy or unavailable, never on a bad answer, and only with time left. Functions 166 passed.
+- AI eval on Workers AI (`only: workers`): Llama 4 Scout run 50409248179: typed changes **13/16** (81%), photos **64% right, 43% found**, 14–77 s a photo, every call answered. Mistral Small 3.1 run 50410348976: typed 10/16, photos timed out on 3 of 6. Gemini 3.1 Flash-Lite stays first (16/16, about 84% right and 73% found): Workers AI is a fallback only.
+
+**Owner checks**
+- [ ] Nothing to do on the phone: it only shows when Gemini is busy. Cloudflare dashboard → AI → Workers AI shows its use (it should stay near 0).
+
+
+## Review pass on `m10-more` — 2026-12-18 (built-in code review, owner request to try review tools)
+
+**Fixed** (each with a test that failed before the fix)
+- Barcode: on a real phone the lookup answer came after the screen changed to "Looking up the product…" and was dropped, so the button kept spinning. It now fills in the form however long Open Food Facts takes.
+- Barcode: leaving the screen while Android asks for the camera no longer leaves the camera on once it is allowed.
+- Receipt: the prices are kept for Price Check only after Confirm has saved; a failed Confirm (offline) leaves typed prices as they were.
+- Receipt in several photos: a line that shows in two photos (where the parts overlap) counts once instead of doubling the amount. The tip says so.
+
+**Verified here:** app 336, functions 166, database 170 passed (12 skipped); lint and types clean.

@@ -58,6 +58,8 @@ The installed app updates itself: after a new version is published, it switches 
 ### Groceries and "I made it" (from M6)
 
 - **After shopping:** List → **Back from the store? Scan your groceries** (or Scan → **Groceries**). Spread what you bought on the counter, labels up, and take a photo. The app proposes where each item goes; food you already have is **topped up** ("Adds to Milk 2% (1 L): 3 L after saving"), and food that keeps frozen asks **Fridge or freezer?**. Nothing is saved before **Confirm**. Groceries photos count in the same 100 photos a day.
+- **Barcode:** Inventory → Add an item → **Scan a barcode** (Chrome on Android). Point the camera at a packaged food's barcode: the name, size and kind of food are filled in from Open Food Facts (a free, open food database); check them and save. Only the barcode number is sent, from the phone; the camera picture is never saved. Not offered where the browser can't read barcodes (iPhone Safari today).
+- **Receipt:** Scan → **Receipt**. Photograph only the list of items (fold or cover the card number, your name and your loyalty number: the app reminds you). The AI reads the food lines (abbreviations like "QUEBON LAIT 2% 4L" become "Lait 2 %"), skips taxes, deposits and totals, and works like a groceries photo: each food goes to its place, what you have is topped up, list lines are ticked off. Pick the store under **Keep them in Price Check for** to keep the prices paid on this phone for Price Check (Super C and Metro included); they are never sent to the shared database.
 - **I made it** on a recipe card: the app shows what is left of each ingredient it took from your inventory (an estimate from the recipe, editable; **All used** or 0 takes the item out; untick what you didn't use), then **Update the inventory**. Afterwards it asks **Did you like it?** (add to favorites, or don't suggest again; favorites from M7).
 
 ### Favorites, recipes from a link, the list by aisle (from M7)
@@ -83,7 +85,7 @@ The installed app updates itself: after a new version is published, it switches 
 - **Home → Price Check**, or **List → Compare prices**: every item still to buy, with its price at each store. Tap a store to type the price you see in the flyer or at the store (and the size, like "4 L", to get the price per litre or per kg; tick **On sale** if it is).
 - The top shows the **cheapest single store** (once a store has a price for every item), the total if you buy **each item where it's cheapest**, and what splitting the list saves.
 - **Prices stay on the phone** where they were typed (never in the shared database); they come back the next time the same item is on the list, and are marked "maybe out of date" after 14 days.
-- **Online prices (optional)**: choose your city in the "Where the prices come from" card to see the chain prices GroceryPulse reads on the Maxi, Metro, Super C and IGA websites for about 95 common foods (chicken, milk, eggs…), with the date they were read. Only the city and product numbers are sent; a price you type for a store wins.
+- **Online prices (optional)**: choose your city in the "Where the prices come from" card to see the chain prices GroceryPulse reads on the Maxi and IGA websites for about 95 common foods (GroceryPulse has no Metro or Super C prices in Québec for now: checked 2026-12-18; type those by hand) (chicken, milk, eggs…), with the date they were read. Only the city and product numbers are sent; a price you type for a store wins.
 - Other foods are typed by hand: the stores themselves don't allow apps to read their prices (details in [`docs/PRICES.md`](docs/PRICES.md)). Each store's website opens from the screen.
 - **More → Stores**: the household's stores (Metro, Super C, Maxi, IGA to start), with their address; add, edit or remove.
 
@@ -120,7 +122,7 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 - Use **More → Share the app** (their own household) or **More → Share the invite** (yours). They need only the code: no email. Anyone can open the app, but without an invitation code an account can't do anything. Emails (sign-in, adding an email) go through Brevo: up to 30 per hour for the app and 300 per day.
 - If they add an email or sign in by email, tell them to check their spam folder for the first email.
 - Each household is private: other households cannot see it.
-- The AI features (from M3) run on the Gemini free tier, shared by all households: photos and typed changes go first to the Flash-Lite models (500 requests a day each, one photo per request), then to the three Flash models (about 20 a day each). Google may use the prompts and photos to improve its products, so only take photos of food, not people or documents.
+- The AI features (from M3) run on the Gemini free tier, shared by all households: photos and typed changes go first to the Flash-Lite models (500 requests a day each, one photo per request), then to the three Flash models (about 20 a day each). Google may use the prompts and photos to improve its products, so only take photos of food, not people or documents. When every Gemini model is busy, photos and typed changes go to **Cloudflare Workers AI** instead (free, 10,000 "neurons" a day, no training on the data); it is less accurate (it finds about half as much food), so check its list more closely.
 - Sign-up is by invitation only, so strangers who find the address can't use the app or its free AI quota.
 
 ---
@@ -208,6 +210,8 @@ Who holds which secret (never in this repo or in the chat):
 | Brevo SMTP key | Supabase → Authentication → SMTP settings only (not in GitHub, not in `supabase/config.jsonc`) |
 | Gemini API key (M3) | Two copies: Supabase → Edge Functions → Secrets (`GEMINI_API_KEY`, used by the app) and GitHub → Actions secrets (`GEMINI_API_KEY`, used only by the **AI eval** workflow). Optional Supabase secrets `GEMINI_VISION_MODELS` / `GEMINI_TEXT_MODELS` / `GEMINI_RECIPE_MODELS` / `GEMINI_SEARCH_MODELS` (comma-separated model IDs, best first) override the default model lists without a code change |
 | Web Push keys and the hourly job's secret (M4) | Made automatically (no one types or sees them) and kept in Supabase Vault (project dashboard → **Integrations → Vault**). The public key is sent to the app on request. The hourly job and its past runs: **Integrations → Cron** |
+| Backup passphrase | GitHub → Actions secrets (`BACKUP_PASSPHRASE`), made up by the owner and kept in their password manager: without it no backup can be opened |
+| Cloudflare Workers AI (second AI) | Two copies: Supabase → Edge Functions → Secrets and GitHub → Actions secrets (`CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`; a Workers AI token, Read and Edit). Optional `WORKERS_AI_VISION_MODELS` / `WORKERS_AI_TEXT_MODELS`. Remove the two secrets to turn the fallback off |
 | Supabase URL and publishable key | Committed in `apps/web/.env.production`: public by design, the database's Row-Level Security protects the data |
 
 ---
@@ -216,8 +220,15 @@ Who holds which secret (never in this repo or in the chat):
 
 - **App:** push to `main` → Cloudflare builds (`npm run build`) and publishes `apps/web/dist` (config: `wrangler.jsonc`). Other branches get preview versions.
 - **Database, sign-in settings and server functions:** push to `main` that changes `supabase/` → GitHub Actions workflow **Deploy Supabase** (`.github/workflows/deploy-supabase.yml`) applies new migrations, the Auth settings and email templates from `supabase/config.jsonc`, and deploys the Edge Functions (`analyze-photo`, `parse-text-update`, `translate-names`, `suggest-recipes`, `read-recipe-link`, `send-expiry-push`). Three Supabase Cron jobs are created by migrations: `expiry-alerts` (hourly, calls `send-expiry-push` once someone has turned alerts on), `delete-stale-guests` (daily, guest accounts that never joined a household) and `purge-old-rows` (daily: removed items and list lines after 7 days, old suggestions, AI counts and invitation codes). It can also be run by hand from the Actions tab. The Supabase access token needs Edge Functions read and write.
+- **Backups:** GitHub Actions workflow **Backup** (`.github/workflows/backup.yml`) copies the whole hosted database every Sunday (roles, schema and every row, sign-in accounts included), encrypts it with `BACKUP_PASSPHRASE` (AES-256) and keeps it 90 days as the run's artifact (Actions → Backup → a run → Artifacts). It can also be run by hand. Supabase's free plan keeps no backups. **To restore** (a deleted household, a bad update, a lost project):
+  1. Have an empty database with the app's tables: a new Supabase project, with `SUPABASE_PROJECT_REF` and `SUPABASE_DB_PASSWORD` updated in GitHub and the **Deploy Supabase** workflow run on it, and the Edge Function secrets added again (Gemini, Cloudflare).
+  2. Download the backup artifact and unzip it: `backup-YYYY-MM-DD.tgz.gpg`.
+  3. Run `supabase/backup/restore.sh backup-YYYY-MM-DD.tgz.gpg "<database URL>"` (the URL from the new project's **Connect** button, with its password) and type the passphrase. It refuses a database that already has households, and loads everything in one go or nothing.
+  4. If it is a new project, point the app to it (`apps/web/.env.production`) and merge. Push alerts must be turned on again on each phone (their keys stay in the old project's Vault).
+  Restore tested on the local stack (2026-12-18): accounts, households, items, lists and counts all came back.
+- **Error log (for debugging):** when a screen crashes or a request fails for an unexpected reason, the app writes one line to the hosted database (the kind, an error code, the screen, the app version and, for a crash, where in the app's code; never what was typed, names, food, photos or who it was). Lines are kept 30 days and nobody can read them through the app. To see them: GitHub → Actions → **Error log** → Run workflow; the run's Summary lists the most frequent errors and the latest 100. Claude reads the same summary with `gh run view`.
 - **CI:** every push runs lint, types, tests, the database tests and the browser tests (`.github/workflows/ci.yml`), except docs-only pushes; a newer push to a branch cancels the older run. The repo is private: Actions minutes are limited (2,000 a month, see `docs/SERVICES.md`).
-- **AI eval:** GitHub Actions workflow **AI eval** (`.github/workflows/ai-eval.yml`) scores the AI on the typed sentences and golden photos in `ai/` and lists the Gemini model IDs the key can use. Run it from the Actions tab; it also runs when `ai/` or a prompt changes. See [`ai/README.md`](ai/README.md).
+- **AI eval:** GitHub Actions workflow **AI eval** (`.github/workflows/ai-eval.yml`) scores the AI on the typed sentences and golden photos in `ai/` and lists the Gemini model IDs the key can use. Run it from the Actions tab; it also runs when `ai/` or a prompt changes. Choose **only: workers** to score the Cloudflare fallback. See [`ai/README.md`](ai/README.md).
 - **Checks:** every push runs lint, type checks, unit tests, build, the database security tests against a local Supabase, and a phone-size browser test of scanning and typed changes on the built app with its security headers on, and an accessibility check of every screen in English and French (`.github/workflows/ci.yml`).
 - **Security headers:** the build writes `apps/web/dist/_headers` (Content-Security-Policy and others) for its Supabase project; Cloudflare serves them with every page (`apps/web/src/lib/securityHeaders.ts`).
 
@@ -261,11 +272,13 @@ apps/web               React + TypeScript + Vite + Tailwind PWA
   src/i18n/locales/    English (en) and French (fr-CA) text
 supabase/
   functions/           Edge Functions: analyze-photo, parse-text-update, translate-names, suggest-recipes, read-recipe-link, send-expiry-push
-    _shared/ai/        AIProvider interface, Gemini and fake providers, prompts, output schemas (recipes/ for recipes)
+    _shared/ai/        AIProvider interface, Gemini, Workers AI (fallback) and fake providers, prompts, output schemas (recipes/ for recipes)
     _shared/recipes/   Recipe suggestions and shared-link handling
     _shared/push/      Expiry alerts: request handling, notification texts, Web Push sender
   migrations/          Database tables, security rules, functions
   templates/           Sign-in and add-email emails (English and French)
+  backup/              restore.sh: puts a weekly backup back into an empty database
+  diagnostics/         report.py: turns the error log into the Error log workflow's summary
   tests/               Row-Level Security, live-sync, AI-function, expiry-alert, app-service and function-runtime tests (local stack)
   config.jsonc         Local stack and hosted Auth settings
 ai/                    AI eval: typed-update cases, golden photos, scoring

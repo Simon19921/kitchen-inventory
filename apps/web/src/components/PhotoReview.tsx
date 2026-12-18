@@ -11,6 +11,16 @@ import { ApplyError, useApplyOperations } from '../state/applyOperations'
 import { useShopping } from '../state/shopping'
 import { boughtLines } from '../lib/bought'
 import { PhotoZoom } from './PhotoZoom'
+import { useMyHousehold } from '../state/household'
+import { useStores } from '../state/stores'
+import { setManualPrice } from '../lib/prices'
+import type { TFunction } from 'i18next'
+
+/** "$6.49" or "$1.74/kg": the price on the receipt. */
+function paidText(price: NonNullable<ReviewItem['price']>, locale: string, t: TFunction): string {
+  const amount = new Intl.NumberFormat(locale === 'fr-CA' ? 'fr-CA' : 'en-CA', { style: 'currency', currency: 'CAD' }).format(price.amount)
+  return price.per === 'kg' ? t('review.pricePerKg', { price: amount }) : amount
+}
 
 type Props = {
   items: ReviewItem[]
@@ -36,6 +46,11 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
   const shopping = useShopping()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const householdId = useMyHousehold().household.id
+  const { stores } = useStores(householdId)
+  // Receipt prices go to Price Check on this phone only, for the store the person picks.
+  const [priceStore, setPriceStore] = useState('')
+  const priced = items.filter((i) => i.include && i.price)
 
   // A new name (an answer or an edit) or a new place ("Freeze it") is a different item: it updates
   // the item with that name in that place, if no other reviewed item already does.
@@ -72,15 +87,30 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
     return ticked
   }
 
+  /** The receipt's prices, under the food's name and the list lines it covers (Price Check reads by line). */
+  function keepPrices(saved?: string[]) {
+    if (!priceStore) return
+    for (const item of priced.filter((i) => !saved || saved.includes(i.key))) {
+      const { amount, per } = item.price!
+      const names = new Set([item.name, ...(shopping.items ? boughtLines(shopping.items, [item]).map((l) => l.name) : [])])
+      for (const name of names) setManualPrice(householdId, priceStore, name, { price: amount, size: per === 'kg' ? '1 kg' : null, onSale: false })
+    }
+  }
+
   async function confirm() {
     setBusy(true)
     setError(null)
     try {
       await apply(photoOperations(items, inventory ?? []))
+      // Prices are kept only once the change is saved: a failed Confirm leaves typed prices as they were.
+      keepPrices()
       onSaved(await tickBought())
     } catch (e) {
-      // What was saved leaves the list, so trying again does not save it twice.
-      if (e instanceof ApplyError) onChange(items.filter((i) => !e.saved.includes(i.key)))
+      // What was saved leaves the list, so trying again does not save it twice; its price is kept now.
+      if (e instanceof ApplyError) {
+        keepPrices(e.saved)
+        onChange(items.filter((i) => !e.saved.includes(i.key)))
+      }
       const code = e instanceof ApplyError ? e.reason.code : e instanceof ServiceError ? e.code : 'unknown'
       setError(t(`errors.${code}`))
       setBusy(false)
@@ -108,6 +138,21 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
             ))}
           </ul>
         </>
+      )}
+
+      {priced.length > 0 && (
+        <section aria-labelledby="receipt-prices" className="flex flex-col gap-2 rounded-card bg-card p-3">
+          <h2 id="receipt-prices" className="font-semibold">
+            {t('review.pricesTitle', { count: priced.length })}
+          </h2>
+          <SelectField
+            label={t('review.pricesStore')}
+            value={priceStore}
+            onChange={(e) => setPriceStore(e.target.value)}
+            options={[{ value: '', label: t('review.pricesNone') }, ...(stores ?? []).map((st) => ({ value: st.id, label: st.name }))]}
+          />
+          <p className="text-sm text-muted">{t('review.pricesHint')}</p>
+        </section>
       )}
 
       {open > 0 && (
@@ -164,7 +209,7 @@ function ReviewRow({ item, photoUrl, onChange }: { item: ReviewItem; photoUrl?: 
             {item.name}
           </p>
           <p className="text-sm text-muted">
-            {[formatQuantity(item, locale), t(`location.${item.location}`)].filter(Boolean).join(' · ')}
+            {[formatQuantity(item, locale), t(`location.${item.location}`), item.price && paidText(item.price, locale, t)].filter(Boolean).join(' · ')}
           </p>
           {match && !item.bought && (
             <p className="text-sm text-ok">

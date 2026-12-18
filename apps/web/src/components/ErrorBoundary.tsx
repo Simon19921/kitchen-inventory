@@ -1,12 +1,14 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import i18n from '../i18n'
+import { reportCrash } from '../lib/errorLog'
 
 type Props = { children: ReactNode; /** Changes when the user moves to another screen: the error is cleared. */ resetKey?: string }
 type State = { failed: boolean }
 
 /**
  * Catches a crash in a screen so the app shows a message with a way out instead of a blank page
- * (M9). Nothing is sent anywhere: the details only go to this phone's console.
+ * (M9). The error log gets one line with the error's type and where it happened in the app's
+ * code (never its message); the full details only go to this phone's console.
  */
 export class ErrorBoundary extends Component<Props, State> {
   state: State = { failed: false }
@@ -17,6 +19,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('Screen crashed', error, info.componentStack)
+    reportCrash(error)
   }
 
   componentDidUpdate(prev: Props) {

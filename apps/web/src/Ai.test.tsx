@@ -172,6 +172,14 @@ describe('proposal logic', () => {
     expect(ops).toEqual([{ kind: 'remove', source: 'done', id: 'chips' }])
   })
 
+  it('receipt in parts: a line in two photos where they overlap counts once; groceries bags still add up', () => {
+    const milk = (photo: number, quantity = 4) => proposedItem({ name: 'Milk 2%', quantity, unit: 'L', bought: true, photo, price: { amount: 6.49, per: 'item' } })
+    expect(mergeDetected([[milk(0)], [milk(1)]], new Set([0, 1])).map((i) => i.quantity)).toEqual([4])
+    // A different amount is another purchase; groceries photos (not receipts) are two bags.
+    expect(mergeDetected([[milk(0)], [milk(1, 2)]], new Set([0, 1])).map((i) => i.quantity)).toEqual([6])
+    expect(mergeDetected([[milk(0)], [milk(1)]]).map((i) => i.quantity)).toEqual([8])
+  })
+
   it('photo items: one inventory item is updated once at most', () => {
     const merged = mergeDetected([
       [proposedItem({ name: 'Milk 2%', canonicalName: 'milk', matchId: 'milk' })],

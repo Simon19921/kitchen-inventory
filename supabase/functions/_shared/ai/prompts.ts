@@ -41,7 +41,8 @@ List every distinct food or drink item you can see.
 - box_2d: with every question, where that item is in its photo, as [ymin, xmin, ymax, xmax] from 0 to 1000, so the person can see what you mean.
 - could_freeze: true if this food keeps well in a home freezer.
 - match_id: if the item is the same food as one already in the current inventory, in the same place, give that inventory id. Otherwise leave it out.`
-  return sources.includes('groceries') ? `${base}\n\n${GROCERIES_RULES}` : base
+  const rules = [sources.includes('groceries') ? GROCERIES_RULES : '', sources.includes('receipt') ? RECEIPT_RULES : ''].filter(Boolean)
+  return [base, ...rules].join('\n\n')
 }
 
 /** Only sent with a photo of groceries (M6), so the other photo prompts stay as they were. */
@@ -50,6 +51,17 @@ const GROCERIES_RULES = `Some photos are labelled "groceries": food just bought 
 - quantity and unit: the amount bought. Count identical packages ("pcs") unless the size is printed (2 bags of 1 kg = 2 kg).
 - match_id: if the same food is already in the current inventory, in any place, give that inventory id: the purchase adds to it.
 - Ignore bags, receipts and packaging that holds no food.`
+
+/** Only sent with a photo of a receipt (owner request 2026-12-18). */
+const RECEIPT_RULES = `Some photos are labelled "receipt": the receipt of a grocery trip. For those photos, list the food and drinks bought, one entry per food line, instead of what you see:
+- Receipt lines are short and often abbreviated, in capitals and in French ("QUEBON LAIT 2% 4L", "POIT POUL DESOS", "BAN"): expand them into the food's real name ("Lait 2 %", "Poitrines de poulet désossées", "Bananes"). Ask a question when a line could be several foods.
+- Skip every line that isn't food or drink: bags, deposits (consigne), taxes (TPS, TVQ), subtotals, totals, discounts, points, payment, change, the store's address and messages.
+- quantity and unit: from the line: "2 @ 3,99" is 2 pcs; "0,850 kg @ 4,39 $/kg" is 850 g; a size in the name ("4L", "500G") is the amount when one was bought.
+- price: the price of one package as printed ("2 @ 3,99" → 3.99), with a discount printed right under the line taken off; for food sold by weight, the price per kg (convert a price per lb: × 2.2046), with price_per "kg". Leave price out when you can't read it.
+- location: where the food should be kept at home, as for groceries (fridge, freezer, pantry).
+- match_id: if the same food is already in the current inventory, in any place, give that inventory id: the purchase adds to it.
+- confidence: how sure you are of the food the line names.
+- A receipt can show a card number, a name, a membership or loyalty number: never copy anything from a line that isn't food.`
 
 export function detectUserText(locations: PhotoSource[], inventory: InventoryContextItem[]): string[] {
   return [

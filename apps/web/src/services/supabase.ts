@@ -49,6 +49,8 @@ import {
   type ShoppingService,
 } from './types'
 import { titleKey } from '../lib/recipes'
+import { reportRequestError } from '../lib/errorLog'
+import { openFoodFacts } from '../lib/barcode'
 
 type HouseholdRow = { id: string; name: string; dietary_preference: string | null; language: string }
 type InviteRow = { code: string; expires_at: string }
@@ -107,6 +109,8 @@ export function toServiceError(err: AuthError | PostgrestError | Error | null | 
   if (e.code === 'otp_expired' || /token has expired or is invalid|invalid (otp|token)/i.test(message)) {
     return new ServiceError('invalid_code', message)
   }
+  // Only the database's error code goes to the error log, never the message (it can hold names).
+  reportRequestError(`db:${e.code ?? e.status ?? 'none'}`)
   return new ServiceError('unknown', message)
 }
 
@@ -544,8 +548,10 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     if (error instanceof FunctionsHttpError) {
       const payload = (await (error.context as Response).json().catch(() => ({}))) as { error?: string }
       const known: ServiceErrorCode[] = ['household_limit', 'ai_busy', 'ai_unavailable', 'ai_bad_output', 'not_in_household', 'choose_household', 'not_allowed', 'no_subscription', 'bad_link']
-      if (payload.error === 'server_error') throw new ServiceError('unknown', payload.error)
-      const code = known.find((k) => k === payload.error)
+      const code = payload.error === 'server_error' ? undefined : known.find((k) => k === payload.error)
+      if (!code || code === 'ai_unavailable' || code === 'ai_bad_output') {
+        reportRequestError(`fn:${name}:${payload.error ?? `http${(error.context as Response).status}`}`)
+      }
       throw new ServiceError(code ?? 'unknown', payload.error)
     }
     throw toServiceError(error)
@@ -823,6 +829,14 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     },
   }
 
-  return { auth, households, profiles, inventory, ai, push, recipes, shopping, stores }
+  const diagnostics: Services['diagnostics'] = {
+    async logError(line) {
+      const { data } = await sb.auth.getSession()
+      if (!data.session) return
+      await sb.rpc('log_app_error', { p_kind: line.kind, p_code: line.code, p_screen: line.screen, p_version: line.version, p_detail: line.detail ?? null })
+    },
+  }
+
+  return { diagnostics, products: openFoodFacts(), auth, households, profiles, inventory, ai, push, recipes, shopping, stores }
 }
 

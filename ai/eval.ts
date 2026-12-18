@@ -8,7 +8,8 @@
 // Photos are read from ai/golden/ and sent to the API only; nothing is stored or logged.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
-import { AIError, type InventoryContextItem } from '../supabase/functions/_shared/ai/provider.ts'
+import { AIError, type AIProvider, type InventoryContextItem } from '../supabase/functions/_shared/ai/provider.ts'
+import { DEFAULT_WORKERS_VISION_MODELS, WorkersAIProvider } from '../supabase/functions/_shared/ai/workers.ts'
 import { DEFAULT_SEARCH_MODELS, DEFAULT_TEXT_MODELS, DEFAULT_VISION_MODELS, GeminiProvider, modelList, type GeminiConfig } from '../supabase/functions/_shared/ai/gemini.ts'
 import { normalizeChanges, normalizeDetected } from '../supabase/functions/_shared/ai/normalize.ts'
 import { MAX_PHOTOS_PER_REQUEST } from '../supabase/functions/_shared/ai/schemas.ts'
@@ -82,6 +83,7 @@ const say = (l = '') => {
 
 /** Free-tier requests per minute (docs/SERVICES.md), as a pause between calls to one model. */
 function pauseMs(model: string): number {
+  if (model.startsWith('@cf/')) return 1_000 // Workers AI: hundreds of requests a minute; the limit is the daily neurons
   if (model.startsWith('gemma')) return 2_500
   if (model.includes('flash-lite')) return 4_500
   return 13_000
@@ -105,8 +107,10 @@ const only = new Set((args.only ?? 'both').split(',').flatMap((x) => (x.trim() =
 const errorText = (e: unknown) => (e instanceof AIError ? `${e.code} (${e.message})` : String(e))
 const pct = (x: number) => `${Math.round(x * 100)}%`
 
-async function evalText(model: string, inventory: InventoryContextItem[], cases: TextCase[]) {
-  const provider = new GeminiProvider({ apiKey: apiKey!, visionModels: [model], textModels: [model] })
+type EvalAI = Pick<AIProvider, 'detectItems' | 'parseInventoryText'>
+
+async function evalText(model: string, inventory: InventoryContextItem[], cases: TextCase[], ai?: EvalAI) {
+  const provider = ai ?? new GeminiProvider({ apiKey: apiKey!, visionModels: [model], textModels: [model] })
   let passed = 0
   const rows: string[] = []
   for (const c of cases) {
@@ -130,8 +134,8 @@ async function evalText(model: string, inventory: InventoryContextItem[], cases:
   return score
 }
 
-async function evalPhotos(model: string, cases: PhotoCase[], variant: PhotoVariant) {
-  const provider = new GeminiProvider({ apiKey: apiKey!, visionModels: [model], textModels: [model], ...variant.options })
+async function evalPhotos(model: string, cases: PhotoCase[], variant: PhotoVariant, ai?: EvalAI) {
+  const provider = ai ?? new GeminiProvider({ apiKey: apiKey!, visionModels: [model], textModels: [model], ...variant.options })
   const total = { correct: 0, flagged: 0, wrong: 0, missed: 0, expected: 0, misplaced: 0 }
   let asked = 0
   let located = 0
@@ -287,6 +291,26 @@ if (only.has('recipes')) {
   for (const model of pick(args['recipe-models'], cheap.slice(0, 1))) {
     summary.push(`| recipes | ${model} | ${pct(await evalRecipes(model, searchModels, file.inventory, file.sites, cases))} |`)
   }
+}
+if (only.has('workers')) {
+  // The second AI (Cloudflare Workers AI), on the same typed sentences and golden photos. Its free
+  // 10,000 neurons a day are shared with the app: one model per run.
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID
+  const apiToken = process.env.CLOUDFLARE_API_TOKEN
+  say('## Second AI: Cloudflare Workers AI')
+  say()
+  if (!accountId || !apiToken) say('No CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_API_TOKEN secret: skipped.')
+  else {
+    const { inventory, cases: textCases } = JSON.parse(readFileSync(new URL('text-cases.json', dir), 'utf8')) as { inventory: InventoryContextItem[]; cases: TextCase[] }
+    const photoCases = JSON.parse(readFileSync(new URL('golden/cases.json', dir), 'utf8')) as PhotoCase[]
+    for (const model of modelList(args['vision-models'], DEFAULT_WORKERS_VISION_MODELS.slice(0, 1))) {
+      const workers = new WorkersAIProvider({ accountId, apiToken, visionModels: [model], textModels: [model], log: (l) => console.log(l) })
+      summary.push(`| typed (Workers AI) | ${model} | ${pct(await evalText(model, inventory, textCases, workers))} |`)
+      const r = await evalPhotos(model, photoCases, { label: 'Workers AI', options: {} }, workers)
+      summary.push(`| photos (Workers AI) | ${model} | right ${pct(r.right)}, found ${pct(r.found)} (score ${pct(r.score)}) |`)
+    }
+  }
+  say()
 }
 say('## Summary')
 say()

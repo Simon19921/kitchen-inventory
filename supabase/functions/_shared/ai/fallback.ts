@@ -1,0 +1,86 @@
+// The first AI, then the second one when the first is busy or down (owner answer 2026-12-18:
+// Cloudflare Workers AI after Gemini). Photos, typed changes, translations and recipes the AI
+// writes can fall back; Google Search and shared links need Gemini's tools and never do.
+import { AIError, type AIProvider, type AIResult, type DetectContext, type PageResult, type PhotoInput, type RecipeInput, type SearchResult, type TextContext } from './provider.ts'
+import type { ChangeOut, DetectedItemOut, Language, TranslatedName } from './schemas.ts'
+import type { RecipeOut } from './recipes/schemas.ts'
+import type { RecipeSite } from './recipes/sites.ts'
+
+/** What the second AI can do: the tasks that need no Google tool. Each call gets the time left. */
+export interface SecondAI {
+  detectItems(photos: PhotoInput[], ctx: DetectContext, timeoutMs?: number): Promise<AIResult<DetectedItemOut[]>>
+  parseInventoryText(sentence: string, ctx: TextContext, timeoutMs?: number): Promise<AIResult<ChangeOut[]>>
+  translateNames(names: string[], to: Language, timeoutMs?: number): Promise<AIResult<TranslatedName[]>>
+  suggestRecipes(input: RecipeInput, timeoutMs?: number): Promise<AIResult<RecipeOut[]>>
+}
+
+export type FallbackConfig = {
+  /** The whole request must answer within this (the platform stops a function at 150 s). */
+  totalMs?: number
+  /** No second AI with less time than this left. */
+  minMs?: number
+  log?: (line: string) => void
+  now?: () => number
+}
+
+export class FallbackProvider implements AIProvider {
+  private readonly totalMs: number
+  private readonly minMs: number
+  private readonly log: (line: string) => void
+  private readonly now: () => number
+
+  constructor(private readonly first: AIProvider, private readonly second: SecondAI, cfg: FallbackConfig = {}) {
+    this.totalMs = cfg.totalMs ?? 140_000
+    this.minMs = cfg.minMs ?? 15_000
+    this.log = cfg.log ?? (() => undefined)
+    this.now = cfg.now ?? Date.now
+  }
+
+  get canSearch(): boolean {
+    return this.first.canSearch
+  }
+
+  private async either<T>(task: string, first: () => Promise<AIResult<T>>, second: (timeoutMs: number) => Promise<AIResult<T>>): Promise<AIResult<T>> {
+    const started = this.now()
+    try {
+      return await first()
+    } catch (e) {
+      // A bad answer from the first AI says nothing about its availability: no second try.
+      if (!(e instanceof AIError) || e.code === 'ai_bad_output') throw e
+      const left = this.totalMs - (this.now() - started)
+      if (left < this.minMs) throw e
+      this.log(`ai fallback task=${task} after=${e.code}`)
+      try {
+        return await second(left)
+      } catch (e2) {
+        // Both failed: "busy" when either one was busy (try again later makes sense).
+        if (e2 instanceof AIError && e.code === 'ai_busy') throw e
+        throw e2
+      }
+    }
+  }
+
+  detectItems(photos: PhotoInput[], ctx: DetectContext) {
+    return this.either('photo', () => this.first.detectItems(photos, ctx), (ms) => this.second.detectItems(photos, ctx, ms))
+  }
+
+  parseInventoryText(sentence: string, ctx: TextContext) {
+    return this.either('text', () => this.first.parseInventoryText(sentence, ctx), (ms) => this.second.parseInventoryText(sentence, ctx, ms))
+  }
+
+  translateNames(names: string[], to: Language) {
+    return this.either('translate', () => this.first.translateNames(names, to), (ms) => this.second.translateNames(names, to, ms))
+  }
+
+  suggestRecipes(input: RecipeInput) {
+    return this.either('recipes', () => this.first.suggestRecipes(input), (ms) => this.second.suggestRecipes(input, ms))
+  }
+
+  searchRecipe(input: RecipeInput, site: RecipeSite): Promise<AIResult<SearchResult>> {
+    return this.first.searchRecipe(input, site)
+  }
+
+  readRecipePage(input: RecipeInput, url: string): Promise<AIResult<PageResult>> {
+    return this.first.readRecipePage(input, url)
+  }
+}

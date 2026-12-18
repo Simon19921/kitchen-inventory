@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useCallback, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
@@ -10,6 +10,8 @@ import { CATEGORIES, LOCATIONS, ServiceError, type Category, type InventoryItem,
 import { useMyProfile } from '../state/household'
 import { useInventory } from '../state/inventory'
 import { useShopping } from '../state/shopping'
+import { BarcodeScan } from '../components/BarcodeScan'
+import { canScanBarcodes, type FoundProduct } from '../lib/barcode'
 
 /** Add (/inventory/new) or edit (/inventory/:id) one item. Moving = changing its location. */
 export function ItemFormPage() {
@@ -56,6 +58,18 @@ function ItemForm({ item }: { item?: InventoryItem }) {
   const [error, setError] = useState<string | null>(null)
   const [nameError, setNameError] = useState<string | null>(null)
   const [quantityError, setQuantityError] = useState<string | null>(null)
+  const [fromBarcode, setFromBarcode] = useState(false)
+  const fill = useCallback(
+    (p: FoundProduct) => {
+      setName(p.name)
+      setCategory(p.category)
+      setQuantity(p.quantity === null ? '' : String(p.quantity).replace('.', i18n.resolvedLanguage === 'fr-CA' ? ',' : '.'))
+      setUnit(p.unit ?? '')
+      setNameError(null)
+      setFromBarcode(true)
+    },
+    [i18n.resolvedLanguage],
+  )
 
   const done = () => {
     // Back to where the person came from; straight to the list when opened directly.
@@ -120,6 +134,12 @@ function ItemForm({ item }: { item?: InventoryItem }) {
       )}
 
       <fieldset disabled={!canEdit || busy} className="flex flex-col gap-5">
+        {!item && canEdit && canScanBarcodes() && <BarcodeScan onFound={fill} />}
+        {fromBarcode && (
+          <p role="status" className="text-sm text-muted">
+            {t('barcode.filled')}
+          </p>
+        )}
         <div className="flex items-end gap-3">
           <FoodIcon category={category} size={32} />
           <div className="flex-1">

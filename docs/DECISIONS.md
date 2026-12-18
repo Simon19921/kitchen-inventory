@@ -437,3 +437,41 @@ Today: Gemini 3.1 Flash-Lite, one photo per request, high resolution, low thinki
 | A second look (same photo, "here is what you listed, what else is there?") | 84% | 71% | two cases got Google's "busy" answer (429) at the end of the run, counted as all missed |
 
 On the four cases where the second look ran, it found much more with right still above 80%: kitchen fridge 73% → 92%, pantry A 75% → 88%, kitchen freezer 86% → 100%, pantry B 83% → 83%. It is the only setting with a large gain. Its cost is a second request per photo, which would double the load on one model's 15-a-minute and 500-a-day free limits (a 20-photo scan would pass the per-minute limit). So the next measurement runs the second look on **Gemini 3.5 Flash-Lite**, which has its own limits, next to today's setting, after Google's daily reset. Overlapping tiles were not tried: the photos are 1280 px (the app's size), so tiles would only re-send the same pixels, which ultra-high already does on Google's side. A union of 3.1 and 3.5 answers is what the second look on 3.5 measures, with the advantage that 3.5 sees what 3.1 already listed. The provider options (`mediaResolution` ultra high, `photoThinking`, `secondLook`, `secondLookModels`) stay off until the result is confirmed.
+
+## Weekly backup (2026-12-18, owner answers: "...a week max" for a lost-data window, and "Done" for the `BACKUP_PASSPHRASE` secret)
+
+- **Where:** a GitHub Actions workflow (`.github/workflows/backup.yml`), every Sunday at 07:41 UTC and on demand, kept 90 days as the run's artifact. Free: no new service and no new account; Supabase's free plan has no backups.
+- **What:** the Supabase CLI's own dump, in three parts (roles, schema, data with `COPY`), the same tool the deploy workflow uses. Sign-in accounts (`auth.*`) are included, so testers keep their accounts after a restore.
+- **Encryption:** gpg with a passphrase (AES-256), because the artifact can be downloaded by anyone with access to the repo. `age` was the first choice but can't take a passphrase without a terminal. The passphrase only lives in the GitHub secret and the owner's password manager.
+- **Restore:** `supabase/backup/restore.sh` loads only the data, into a database whose tables come from the migrations (Deploy Supabase), all in one transaction with triggers off (so counts and timestamps stay as they were). It refuses a database that already has households, so it can't mix two households' data. Storage tables are skipped (the app stores no files; Supabase owns them), and Vault secrets (the Web Push keys) are not in the dump: after a restore into a new project the phones turn alerts on again.
+- Tested on the local stack: dump, encrypt, restore into an empty database; a wrong passphrase and a non-empty database are refused with a plain message.
+
+## Error log for debugging (2026-12-18, owner answer: "Yes, me and you for debugging")
+
+- **What is kept:** kind (crash or request), an error code (the database's error code, the function's error code, or the crash's error type), the screen (first part of the address), the app version with the commit it was built from, and for a crash the first three places in the app's code files. Never an error message (they can hold what the person typed), names, food, photos, emails, and no user or household id. 30 days, then deleted (in the logging function and by a daily job).
+- **Where:** a table in its own schema (`diagnostics`) that the API doesn't expose, with Row-Level Security on and no policy. Signed-in people can only add a line through `log_app_error`, which checks every field with strict patterns and stops at 200 lines an hour for the whole project. The phone sends a line once a minute at most for the same error, 20 at most per page load, and nothing offline. Network errors and the errors the app explains (full, not allowed…) aren't sent.
+- **Reading:** the manual **Error log** workflow dumps the schema's rows with the Supabase CLI (the same as the backup) and prints a report on its Summary page; no SQL is run on the hosted project, and nothing new is exposed. A dashboard (Sentry and similar) was not used: another account, and their free plans keep messages and more.
+
+## Grocery receipts (2026-12-18, owner request: "add the scanning of a grocery store receipt. Put reminder to not take pictures of sensitive info and just the list of items")
+
+- **A fifth photo type, "Receipt"**, through the same analyze-photo function and daily photo count. Its rules are added to the photo prompt only when a receipt photo is sent: expand the abbreviated lines, skip non-food lines (bags, deposits, taxes, totals, discounts, points, payment), amounts from the line ("2 @ 3,99", "0,850 kg"), and never copy anything from a line that isn't food. Items behave like a groceries photo (top-up in any place, list lines ticked).
+- **The reminder** is a bordered note shown as soon as Receipt is chosen, before any photo: only the list of items; fold or cover the card number, name, membership or loyalty number. The photo is never stored, as for every photo.
+- **Prices from a receipt** (answers the Metro and Super C question): the AI returns the price of one package, or per kg for food sold by weight. They are kept **on the phone only**, as typed prices, for the store the person picks (nothing is kept by default), under the food's name and under the list lines it covers, so Price Check finds them. The Spec rule (no prices in the shared database) holds.
+
+## Barcodes (2026-12-18, owner answer: "Sure" / "Alright")
+
+- **Reading**: the browser's own BarcodeDetector on the live camera (Chrome on Android), EAN-13, EAN-8, UPC-A and UPC-E. No library, no photo: frames stay in memory, the camera stops as soon as a code is read or on Cancel. The button only shows where the browser can read barcodes (not iPhone Safari yet: M10 iPhone plan).
+- **Product data**: Open Food Facts' read API, called from the phone (no key, CORS open, about 100 reads a minute per user; ODbL data). Only the number is sent; the app's server isn't involved. The name follows the household's food language (`product_name_fr` / `_en`), the size becomes the amount ("1,89 L", "400 g ℮", "33 cl" → 330 mL), the categories become the app's kind of food. Unknown products and errors say to type the name. Behind `ProductLookup` in `lib/barcode.ts`, so another database could replace it.
+- `connect-src` allows `https://world.openfoodfacts.org`; the privacy notice has a "What goes to Open Food Facts" part.
+
+## Second AI: Cloudflare Workers AI (2026-12-18, owner answer: the Cloudflare secrets were added)
+
+- **Only as a fallback.** `FallbackProvider` wraps Gemini: when every Gemini model answers busy, quota or unavailable and at least 15 s of the request's time is left, the same request goes to Workers AI. A bad answer is not retried there (it would hide a prompt problem), and when Workers AI fails too, the app shows the usual "AI is busy" message. Recipe-site search and recipe links stay on Gemini (Workers AI has no page reader).
+- **Why not first:** the eval shows Llama 4 Scout well below Gemini on photos (64% right and 43% found, against about 84% and 73%) and a little below on typed changes (13/16 against 16/16). A shorter list to check is still better than no answer when Gemini's free quota is used up.
+- **Models:** Llama 4 Scout first for photos and text (the best of those tried), then Mistral Small 3.1 (photos) or Llama 3.3 70B (text). Overridable with `WORKERS_AI_VISION_MODELS` / `WORKERS_AI_TEXT_MODELS` secrets. Without the Cloudflare secrets the app runs on Gemini alone.
+- **Privacy:** the same food photos and inventory text as Gemini; Cloudflare doesn't train on them; nothing is stored. The privacy notice already says photos go to "the AI" without naming a vendor.
+
+## Super C and Metro prices (2026-12-18, owner: "Leave Flipp out")
+
+- Flipp's flyer data is not used, and neither is Apify: Apify is a platform that runs other people's scrapers, and the ones that have Metro or Super C prices read Flipp, Instacart or the store sites, all of which forbid it. Super C and Metro prices come from typed prices and receipt scans (kept on the phone).
+

@@ -183,6 +183,11 @@ when every Gemini model is busy, the request goes there instead of failing. Same
 changes. Needs: a free Cloudflare API token as a Supabase secret (you create it), and one eval run to
 measure it on the golden photos. Free, no training on the data.
 
+**Built 2026-12-18 (branch `m10-more`) and measured:** Llama 4 Scout on Workers AI scored 13/16 typed
+changes and, on the golden photos, 64% right and 43% found (AI eval run 50409248179), against about 84% right
+and 73% found for Gemini 3.1 Flash-Lite. Mistral Small 3.1 did worse (run 50410348976). So it stays a
+fallback only, used when every Gemini model is busy; details in `docs/SERVICES.md`.
+
 **B. Barcodes + photos.** Barcode for packaged food (exact name, brand, size, no AI), photo for the rest
 (fresh food, leftovers, crowded shelves). Fewer AI requests, better names. Waits for your OK and for
 `world.openfoodfacts.org` to be allowed in the cloud environment.

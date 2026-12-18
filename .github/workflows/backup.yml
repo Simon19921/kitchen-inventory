@@ -1,0 +1,71 @@
+name: Backup
+
+# Weekly encrypted copy of the hosted database (Supabase's free plan keeps none). Owner
+# decision 2026-12-18; plan 5 in docs/PLANS-M10.md. The copy holds the database's roles, its
+# schema and every row (accounts, households, inventory, lists, recipes), encrypted with the
+# owner's passphrase (AES-256, gpg), and is kept 90 days as this run's artifact. Restore:
+# supabase/backup/restore.sh (README.md, "Backups"). Nothing in the copy is readable without
+# the passphrase, which only the owner keeps.
+#   secret   BACKUP_PASSPHRASE      made up by the owner, kept in their password manager
+#   secret   SUPABASE_DB_PASSWORD   the same as the deploy uses
+#   secret   SUPABASE_ACCESS_TOKEN  the same as the deploy uses
+#   variable SUPABASE_PROJECT_REF   the same as the deploy uses
+
+on:
+  schedule:
+    - cron: '41 7 * * 0' # Sundays, 07:41 UTC (02:41 or 03:41 in Montréal)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Check secrets and variable are set
+        run: |
+          [ -n "$BACKUP_PASSPHRASE" ] || { echo "::error::Missing secret BACKUP_PASSPHRASE (GitHub → Settings → Secrets and variables → Actions)"; exit 1; }
+          [ -n "$PROJECT_REF" ] || { echo "::error::Missing variable SUPABASE_PROJECT_REF"; exit 1; }
+          [ -n "$SUPABASE_ACCESS_TOKEN" ] || { echo "::error::Missing secret SUPABASE_ACCESS_TOKEN"; exit 1; }
+          [ -n "$SUPABASE_DB_PASSWORD" ] || { echo "::error::Missing secret SUPABASE_DB_PASSWORD"; exit 1; }
+      - run: npm ci
+      - name: Dump the database (roles, schema, data)
+        run: |
+          mkdir -p "$RUNNER_TEMP/backup"
+          cd "$RUNNER_TEMP/backup"
+          npx supabase db dump --remote="$PROJECT_REF" --password="$SUPABASE_DB_PASSWORD" --role-only -f roles.sql
+          npx supabase db dump --remote="$PROJECT_REF" --password="$SUPABASE_DB_PASSWORD" -f schema.sql
+          npx supabase db dump --remote="$PROJECT_REF" --password="$SUPABASE_DB_PASSWORD" --data-only --use-copy -f data.sql
+          grep -q '^COPY "public"."households"' data.sql || { echo "::error::The data dump has no households table"; exit 1; }
+      - name: Encrypt
+        id: encrypt
+        run: |
+          name="backup-$(date -u +%F)"
+          tar -czf "$RUNNER_TEMP/plain.tgz" -C "$RUNNER_TEMP/backup" roles.sql schema.sql data.sql
+          gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 \
+            --output "$RUNNER_TEMP/$name.tgz.gpg" "$RUNNER_TEMP/plain.tgz" 3<<<"$BACKUP_PASSPHRASE"
+          rm -rf "$RUNNER_TEMP/backup" "$RUNNER_TEMP/plain.tgz"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "Backup **$name**: $(du -h "$RUNNER_TEMP/$name.tgz.gpg" | cut -f1), encrypted, kept 90 days (artifact below). Restore: README.md, \"Backups\"." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.encrypt.outputs.name }}
+          path: ${{ runner.temp }}/${{ steps.encrypt.outputs.name }}.tgz.gpg
+          retention-days: 90
+          if-no-files-found: error

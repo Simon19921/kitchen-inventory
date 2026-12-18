@@ -1,3 +1,5 @@
+import type { ErrorLine } from '../lib/errorLog'
+import type { ProductLookup } from '../lib/barcode'
 // App-facing interfaces for the backend. The UI only talks to these, so Supabase can be
 // swapped (or faked in tests) without touching screens.
 
@@ -52,8 +54,9 @@ export type InviteKind = 'join' | 'new_household'
 
 export const LOCATIONS = ['fridge', 'freezer', 'pantry'] as const
 export type ItemLocation = (typeof LOCATIONS)[number]
-/** What a scan photo shows: a place, or groceries just bought and not put away yet (M6). */
-export const PHOTO_SOURCES = [...LOCATIONS, 'groceries'] as const
+/** What a scan photo shows: a place, groceries just bought and not put away yet (M6), or the
+ * receipt of a grocery trip (owner request 2026-12-18). */
+export const PHOTO_SOURCES = [...LOCATIONS, 'groceries', 'receipt'] as const
 export type PhotoSource = (typeof PHOTO_SOURCES)[number]
 
 export const CATEGORIES = [
@@ -244,8 +247,10 @@ export type ProposedItem = {
   photo: number
   /** Where the item is in its photo, [ymin, xmin, ymax, xmax] from 0 to 1000 (given with questions). */
   box?: [number, number, number, number]
-  /** From a photo of groceries: the amount adds to the matched item instead of replacing it. */
+  /** From a photo of groceries or a receipt: the amount adds to the matched item instead of replacing it. */
   bought?: boolean
+  /** From a receipt: the price paid, for one package or per kg (kept on the phone only, for Price Check). */
+  price?: { amount: number; per: 'item' | 'kg' }
 }
 
 /** One change the AI read in a typed sentence. */
@@ -454,7 +459,16 @@ export interface StoreService {
   remove(id: string): Promise<void>
 }
 
+/** The error log for debugging: one line per unexpected failure, with codes only (lib/errorLog.ts). */
+export interface DiagnosticsService {
+  /** Adds one line when someone is signed in; does nothing otherwise. */
+  logError(line: ErrorLine): Promise<void>
+}
+
 export type Services = {
+  diagnostics: DiagnosticsService
+  /** Packaged food by barcode (Open Food Facts), called from the phone. */
+  products: ProductLookup
   auth: AuthService
   households: HouseholdService
   profiles: ProfileService

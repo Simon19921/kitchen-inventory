@@ -32,7 +32,7 @@ export function ScanPage() {
   const { canEdit, allowed } = useInventory()
   const startPlace = (PHOTO_SOURCES as readonly string[]).includes(params.get('in') ?? '') ? (params.get('in') as PhotoSource) : 'fridge'
   const [location, setLocation] = useState<PhotoSource>(startPlace)
-  const sourceLabel = (s: PhotoSource) => (s === 'groceries' ? t('scan.groceries') : t(`location.${s}`))
+  const sourceLabel = (s: PhotoSource) => (s === 'groceries' || s === 'receipt' ? t(`scan.${s}`) : t(`location.${s}`))
   const [shots, setShots] = useState<Shot[]>([])
   const [step, setStep] = useState<Step>({ kind: 'capture' })
   const [error, setError] = useState<ServiceError | null>(null)
@@ -114,7 +114,8 @@ export function ScanPage() {
     }
     // Photos that were read are kept even if others failed: their requests are already counted.
     const unread = failures.length > 0 ? { count: failures.length, reason: stop ?? failures[0] } : undefined
-    const items = mergeDetected(results).map((it, i) => ({ ...it, key: `d${i}`, include: true, answered: false }))
+    const receiptPhotos = new Set(shots.flatMap((s, n) => (s.location === 'receipt' ? [n] : [])))
+    const items = mergeDetected(results, receiptPhotos).map((it, i) => ({ ...it, key: `d${i}`, include: true, answered: false }))
     setStep({ kind: 'review', items, unread })
   }
 
@@ -154,6 +155,12 @@ export function ScanPage() {
           options={PHOTO_SOURCES.map((s) => ({ value: s, label: sourceLabel(s) }))}
         />
       </div>
+
+      {location === 'receipt' && (
+        <p role="note" className="rounded-card border border-warn px-4 py-3 text-sm">
+          {t('scan.receiptWarning')}
+        </p>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <Button onClick={() => cameraInput.current?.click()} disabled={analyzing || shots.length >= MAX_PHOTOS_PER_SCAN}>
@@ -195,7 +202,7 @@ export function ScanPage() {
           {t('scan.tips.title')}
         </h2>
         <ul className="list-disc space-y-1 pl-5 text-muted">
-          <li>{location === 'groceries' ? t('scan.tips.groceries') : t('scan.tips.shelf')}</li>
+          <li>{location === 'groceries' || location === 'receipt' ? t(`scan.tips.${location}`) : t('scan.tips.shelf')}</li>
           <li>{t('scan.tips.labels')}</li>
           <li>{t('scan.tips.light')}</li>
           <li>{t('scan.tips.place', { max: MAX_PHOTOS_PER_SCAN })}</li>

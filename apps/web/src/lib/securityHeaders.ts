@@ -2,7 +2,7 @@
 // Workers static assets apply that file). Pure code: also imported by vite.config.ts.
 //
 // The Content-Security-Policy only allows the app's own files, the Supabase project the app
-// was built for and GroceryPulse's price API. If a bug ever let foreign script into a page, it could neither run nor send the
+// was built for, GroceryPulse's price API and Open Food Facts' product API. If a bug ever let foreign script into a page, it could neither run nor send the
 // sign-in token anywhere. Photos are previewed from the phone's memory (blob:) and never leave
 // except through the AI function.
 
@@ -22,8 +22,9 @@ export function contentSecurityPolicy(supabaseUrl: string | undefined): string {
     "style-src 'self'",
     "img-src 'self' blob: data:",
     "font-src 'self'",
-    // GroceryPulse's free price comparison (Price Check, docs/PRICES.md).
-    `connect-src 'self'${api} https://grocerypulse.ca`,
+    // GroceryPulse's free price comparison (Price Check, docs/PRICES.md) and Open Food Facts
+    // (a scanned barcode's product, lib/barcode.ts).
+    `connect-src 'self'${api} https://grocerypulse.ca https://world.openfoodfacts.org`,
     "manifest-src 'self'",
     "worker-src 'self'",
     "object-src 'none'",

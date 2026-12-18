@@ -104,6 +104,29 @@ describe('photo results', () => {
     const pantry = normalizeDetected([det({ name: 'Chicken', canonical_name: 'chicken', location: 'pantry' })], inventory, 'en', ['groceries'])
     expect(pantry[0]).toMatchObject({ matchId: null, location: 'pantry' })
   })
+
+  it('a receipt: bought food with the price paid, rounded to the cent; prices from other photos are dropped', () => {
+    const [milk, banana, cheese] = normalizeDetected(
+      [
+        det({ name: 'Lait 2 %', canonical_name: 'milk', location: 'fridge', price: 6.494, price_per: 'item' }),
+        det({ name: 'Bananes', canonical_name: 'banana', location: 'pantry', price: 1.74, price_per: 'kg' }),
+        det({ name: 'Fromage', canonical_name: 'cheese', location: 'fridge', price: 5, photo: 1 }),
+      ],
+      inventory,
+      'fr-CA',
+      ['receipt', 'fridge'],
+    )
+    expect(milk).toMatchObject({ bought: true, matchId: 'milk', price: { amount: 6.49, per: 'item' } })
+    expect(banana).toMatchObject({ bought: true, price: { amount: 1.74, per: 'kg' } })
+    expect(cheese.bought).toBe(false)
+    expect(cheese.price).toBeUndefined()
+  })
+
+  it('a price that makes no sense is dropped', () => {
+    expect(det({ price: -2 }).price).toBeUndefined()
+    expect(det({ price: 50_000 }).price).toBeUndefined()
+    expect(det({ price: 3, price_per: 'lb' }).price_per).toBeUndefined()
+  })
 })
 
 describe('where an asked-about item is in its photo', () => {

@@ -64,7 +64,12 @@ function securityHeaders(supabaseUrl: string | undefined): Plugin {
 }
 
 export default defineConfig(({ mode }) => ({
-  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    // The commit the build came from (Cloudflare's build sets WORKERS_CI_COMMIT_SHA, GitHub GITHUB_SHA),
+    // so an error line says exactly which code it came from.
+    __APP_BUILD__: JSON.stringify((process.env.WORKERS_CI_COMMIT_SHA ?? process.env.GITHUB_SHA ?? 'dev').slice(0, 7)),
+  },
   build: {
     rolldownOptions: {
       output: {

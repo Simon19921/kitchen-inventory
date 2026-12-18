@@ -1,3 +1,5 @@
+import type { FoundProduct } from '../lib/barcode'
+import type { ErrorLine } from '../lib/errorLog'
 import {
   ServiceError,
   type Store,
@@ -161,6 +163,12 @@ export function createFakeServices(opts: FakeOptions = {}) {
     shoppingItems: [] as ShoppingItem[],
     regulars: [] as RegularItem[],
     aiTranslateCalls: [] as string[][],
+    errorLines: [] as ErrorLine[],
+    /** Barcodes the fake product database knows; lookups asked. */
+    products: {} as Record<string, FoundProduct>,
+    productLookups: [] as string[],
+    /** Milliseconds each product lookup takes (a real network answer arrives after React re-renders). */
+    productDelayMs: 0,
     /** This month's counts (used up, thrown out). */
     outcomes: { used: 0, thrown: 0 },
     stores: [
@@ -481,6 +489,19 @@ export function createFakeServices(opts: FakeOptions = {}) {
   }
 
   const services: Services = {
+    diagnostics: {
+      async logError(line) {
+        state.errorLines.push(line)
+      },
+    },
+    products: {
+      async find(code) {
+        state.productLookups.push(code)
+        if (state.productDelayMs) await new Promise((done) => setTimeout(done, state.productDelayMs))
+        if (code === '00000000') throw new Error('offline')
+        return state.products[code] ?? null
+      },
+    },
     recipes,
     shopping,
     stores,

@@ -425,3 +425,17 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] Add an item in the chalet, switch back: it isn't in Chez nous. The other member's phone (Chez nous only) never sees it.
 - [ ] Leave the chalet: the app opens Chez nous.
 
+
+## M10 photo zoom on questions — built 2026-12-18 on branch `m10-photo-zoom` (owner request of 2026-12-18)
+
+**Built**
+- When the AI asks about an item, it now also says where that item is in the photo (prompt v4, a box in Gemini's own 0–1000 format). The review shows the photo zoomed on that item with an accent outline; with no box (or a broken one) it shows the whole photo as before. The question is never dropped because of a bad box.
+- Tap the photo: it opens full screen with the item outlined and the question under it. Close, Escape or Back to the review; focus goes back to the photo.
+
+**Verified here**
+- 257 app tests (new `PhotoZoom.test.tsx`: zoom math stays inside the photo, outline, open and close, no box, French), 138 function tests (box kept and rounded, broken boxes dropped). Lint and types clean.
+- Accessibility audit clean in English and French with the new full-screen screen; screenshots checked at phone size.
+
+**Owner checks**
+- [ ] Scan a fridge photo with something unclear: the question's photo is zoomed on that item, outlined in your accent color.
+- [ ] Tap it: the whole photo opens, the item outlined; the X closes it.

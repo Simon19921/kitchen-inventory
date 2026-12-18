@@ -427,7 +427,11 @@
     "confirm_many": "Confirmer {{count}} aliments",
     "unread_one": "{{count}} photo n’a pas pu être lue. Vérifiez ce qui a été trouvé, puis reprenez cette photo ou ajoutez les aliments à la main.",
     "unread_many": "{{count}} photos n’ont pas pu être lues. Vérifiez ce qui a été trouvé, puis reprenez ces photos ou ajoutez les aliments à la main.",
-    "unread_other": "{{count}} photos n’ont pas pu être lues. Vérifiez ce qui a été trouvé, puis reprenez ces photos ou ajoutez les aliments à la main."
+    "unread_other": "{{count}} photos n’ont pas pu être lues. Vérifiez ce qui a été trouvé, puis reprenez ces photos ou ajoutez les aliments à la main.",
+    "photoOpen": "Agrandir la photo ({{name}})",
+    "photoTitle": "Photo ({{name}})",
+    "photoClose": "Fermer la photo",
+    "photoHint": "Encadré : l’aliment visé par la question."
   },
   "textUpdate": {
     "title": "Mise à jour par écrit",

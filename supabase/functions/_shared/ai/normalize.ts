@@ -21,6 +21,9 @@ export type ProposedItem = {
   /** Existing item this updates instead of adding a duplicate. */
   matchId: string | null
   photo: number
+  /** Where the item is in its photo, [ymin, xmin, ymax, xmax] from 0 to 1000, when the AI gave it
+   *  (with questions): the app zooms on it. */
+  box?: [number, number, number, number]
   /** From a photo of groceries (M6): the amount adds to the matched item instead of replacing it. */
   bought: boolean
 }
@@ -109,6 +112,7 @@ export function normalizeDetected(raw: DetectedItemOut[], inventory: InventoryCo
       choices: unsure && choices.length === 0 ? [r.name] : choices,
       matchId,
       photo,
+      ...(r.box_2d ? { box: r.box_2d.map(Math.round) as [number, number, number, number] } : {}),
       bought,
     })
   }

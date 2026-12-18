@@ -3,7 +3,7 @@
 import type { InventoryContextItem } from './provider.ts'
 import type { Language, PhotoSource } from './schemas.ts'
 
-export const PROMPT_VERSION = 'v3'
+export const PROMPT_VERSION = 'v4'
 
 const LANGUAGE_NAME: Record<Language, string> = { en: 'English', 'fr-CA': 'Canadian French (Québec)' }
 
@@ -34,6 +34,7 @@ List every distinct food or drink item you can see.
 - location: the place of the photo the item is in.
 - confidence: 0 to 1, how sure you are of WHAT the item is (not the quantity).
 - If confidence is below 0.6, or an item could be several things (for example an unlabelled container), ask a short question in ${LANGUAGE_NAME[language]} and give up to 4 likely answers in "choices". Never guess silently.
+- box_2d: with every question, where that item is in its photo, as [ymin, xmin, ymax, xmax] from 0 to 1000, so the person can see what you mean.
 - could_freeze: true if this food keeps well in a home freezer.
 - match_id: if the item is the same food as one already in the current inventory, in the same place, give that inventory id. Otherwise leave it out.`
   return sources.includes('groceries') ? `${base}\n\n${GROCERIES_RULES}` : base

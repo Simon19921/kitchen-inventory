@@ -8,6 +8,7 @@ import { matchedUpdate, needsAnswer, photoOperations, rematch, rematchBought, ty
 import { CATEGORIES, LOCATIONS, ServiceError, type Category } from '../services/types'
 import { useInventory } from '../state/inventory'
 import { ApplyError, useApplyOperations } from '../state/applyOperations'
+import { PhotoZoom } from './PhotoZoom'
 
 type Props = {
   items: ReviewItem[]
@@ -167,7 +168,7 @@ function ReviewRow({ item, photoUrl, onChange }: { item: ReviewItem; photoUrl?: 
       {asking && (
         <div className="flex flex-col gap-2" role="group" aria-label={item.question ?? ''}>
           <p className="font-medium">{item.question}</p>
-          {photoUrl && <img src={photoUrl} alt="" className="max-h-40 w-full rounded-card object-cover" />}
+          {photoUrl && <PhotoZoom src={photoUrl} box={item.box} name={item.name} caption={item.question} />}
           <div className="flex flex-wrap gap-2">
             {item.choices.map((c) => (
               <button

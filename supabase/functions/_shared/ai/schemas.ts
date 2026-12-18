@@ -39,6 +39,11 @@ export const detectJsonSchema = {
           choices: { type: 'array', items: { type: 'string' }, description: 'Up to 4 likely answers to the question (item names).' },
           match_id: { type: 'string', description: 'id of the existing inventory item that is the same food in the same place, if any.' },
           photo: { type: 'integer', description: 'Index (0-based) of the photo where the item is best seen.' },
+          box_2d: {
+            type: 'array',
+            items: { type: 'integer' },
+            description: 'Where the item is in that photo: [ymin, xmin, ymax, xmax], each from 0 to 1000. Give it with every question.',
+          },
         },
         required: ['name', 'canonical_name', 'category', 'location', 'confidence', 'could_freeze', 'photo'],
       },
@@ -64,6 +69,13 @@ export const detectedItemOut = z.object({
   choices: z.array(text(120)).max(6).nullish().transform((v) => v ?? []),
   match_id: optText(64),
   photo: z.number().int().min(0).catch(0),
+  /** [ymin, xmin, ymax, xmax] from 0 to 1000; anything else is dropped (the app then shows the whole photo). */
+  box_2d: z
+    .tuple([z.number(), z.number(), z.number(), z.number()])
+    .refine(([y0, x0, y1, x1]) => [y0, x0, y1, x1].every((v) => v >= 0 && v <= 1000) && y1 > y0 && x1 > x0)
+    .nullish()
+    .catch(undefined)
+    .transform((v) => v ?? undefined),
 })
 export const detectOut = z.object({ items: z.array(detectedItemOut).max(100) })
 export type DetectedItemOut = z.infer<typeof detectedItemOut>

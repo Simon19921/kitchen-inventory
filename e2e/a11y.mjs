@@ -39,7 +39,7 @@ const photoAnswer = {
   items: [
     { ...base, name: 'Milk 2%', canonicalName: 'milk', category: 'dairy', quantity: 2, unit: 'L', location: 'fridge', couldFreeze: true, photo: 0 },
     { ...base, name: 'Leftovers', canonicalName: 'leftovers', category: 'leftovers', location: 'fridge', confidence: 0.4, couldFreeze: true,
-      question: 'What is in the blue container?', choices: ['Soup', 'Chili'], photo: 0 },
+      question: 'What is in the blue container?', choices: ['Soup', 'Chili'], photo: 0, box: [550, 300, 750, 600] },
     { ...base, name: 'Plate', canonicalName: 'plate', category: 'other', location: 'fridge', photo: 0 },
   ],
   model: 'stand-in', used: 1, limit: 30,
@@ -190,6 +190,12 @@ async function run(lang) {
   await page.getByRole('button', { name: t('scan.analyze_one', { count: 1 }) }).click()
   await page.getByRole('heading', { name: t('review.title') }).waitFor({ timeout: 20_000 })
   await audit(page, lang, 'review')
+  // The photo behind the question, full screen, then closed.
+  await page.getByRole('button', { name: t('review.photoOpen', { name: 'Leftovers' }) }).click()
+  await page.getByRole('dialog', { name: t('review.photoTitle', { name: 'Leftovers' }) }).waitFor()
+  await audit(page, lang, 'review: the photo behind a question, full screen')
+  await page.keyboard.press('Escape')
+  await page.getByRole('dialog').waitFor({ state: 'detached' })
   await page.getByRole('button', { name: t('review.editItem', { name: 'Milk 2%' }) }).click()
   await page.getByRole('checkbox', { name: 'Plate' }).uncheck()
   await audit(page, lang, 'review: editing, one item left out')

@@ -106,6 +106,19 @@ describe('photo results', () => {
   })
 })
 
+describe('where an asked-about item is in its photo', () => {
+  it('keeps a valid box and drops a broken one (the app then shows the whole photo)', () => {
+    const asked = { confidence: 0.4, question: 'What is in the blue container?', choices: ['Soup'] }
+    const [ok] = normalizeDetected([det({ ...asked, box_2d: [550.4, 300, 750, 600] })], [], 'en', ['fridge'])
+    expect(ok.box).toEqual([550, 300, 750, 600])
+    for (const bad of [[0, 0, 1200, 10], [500, 300, 400, 600], [1, 2, 3], 'top left']) {
+      const [item] = normalizeDetected([det({ ...asked, name: 'Y', box_2d: bad })], [], 'en', ['fridge'])
+      expect(item.box, JSON.stringify(bad)).toBeUndefined()
+      expect(item.question).toBe('What is in the blue container?')
+    }
+  })
+})
+
 describe('typed changes', () => {
   it('asks which one when two items could match ("we finished the chicken")', () => {
     const [c] = normalizeChanges([chg({ action: 'remove', name: 'chicken', canonical_name: 'chicken' })], inventory, 'en')

@@ -34,6 +34,7 @@ export class FakeProvider implements AIProvider {
           ...item(fr ? 'Contenant de restes' : 'Leftovers container', 'leftovers', 'leftovers', 1, 'pcs', p.location, 0.4, true, photo),
           question: fr ? 'Qu’y a-t-il dans le contenant bleu?' : 'What is in the blue container?',
           choices: fr ? ['Soupe', 'Chili'] : ['Soup', 'Chili'],
+          box_2d: [550, 300, 750, 600],
         })
       } else if (p.location === 'groceries') {
         // Groceries: each item gets the place it should go; milk matches the milk in the fridge.

@@ -378,7 +378,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] More → Privacy and your data → **Export data** saves a file you can open.
 - [ ] Only invited people can start or join a household.
 
-## M10. Seasonal and holiday recipes — built 2026-12-18 on branch `m10-seasonal` (not merged)
+## M10. Seasonal and holiday recipes — built 2026-12-18 on branch `m10-seasonal` (merged and deployed 2026-12-18)
 
 **Built**
 - **Recipes → Seasons and holidays:** a row of buttons under the quick ideas. The season comes first (from the phone's date), then the Québec holidays happening now (outlined), then the next ones by date: Christmas & Réveillon (Nov 25–Dec 25), New Year's (Dec 26–Jan 1), sugar shack season (March–April), Easter (3 weeks before to Easter Monday), Thanksgiving (2 weeks before the second Monday of October), barbecue (mid-May to Labour Day). Every holiday is offered all year, to plan ahead.

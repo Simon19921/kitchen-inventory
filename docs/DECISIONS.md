@@ -351,3 +351,8 @@ For each recipe site (Ricardo, Trois fois par jour, Coup de Pouce, Allrecipes) a
 - **The usual suggestions follow the time of year too** (prompt r3, one rule): the request already carries today's date.
 - Valentine's Day, Halloween and Saint-Jean-Baptiste are easy to add (one key, two labels, one line of prompt) if the owner wants them.
 
+## Owner decision: keep everything free (2026-12-18)
+- **No paid Google project.** In-app search of a recipe site needs billing: either on the main project (every AI request then billed, about $1–2 a month) or on a second project used only for searches (about $0.20 a month). The owner keeps everything free for now: "a recipe from <site>" and Choose ingredients → Search the web open the Google search in the browser (with the ticked ingredients and the site), then the recipe is shared or pasted into the app, which makes the card from the free AI reading the page. The search code stays, off.
+- Google's search service for apps (Custom Search JSON API, 100 free a day) is, as far as known, closed to new users and ends on January 1, 2027 (not checked on Google's site: blocked from the sessions). Reading google.com result pages would go against Google's terms and its blocking: not done.
+- Still open with the owner: our server reading shared recipe pages (Allrecipes), and flyer or store prices from Flipp, Maxi or Metro.
+

@@ -1,0 +1,181 @@
+// @vitest-environment jsdom
+// The app's real database code (apps/web/src/services/supabase.ts) against the local stack:
+// the screens' tests use stand-in services, so this checks the queries, column names and error
+// codes the app relies on. A guest signs in through the app's own code, as a tester does.
+// Run: npm run test:rls (local Supabase stack).
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { createSupabaseServices } from '../../apps/web/src/services/supabase'
+import { ServiceError, type Services } from '../../apps/web/src/services/types'
+import { adminClient, appInvite, createHousehold, createTestUser, deleteTestUsers, type TestUser } from './helpers'
+
+let app: Services
+let me: string
+let other: TestUser // in another household
+let otherHousehold: string
+let h: string
+
+const code = async (p: Promise<unknown>) => {
+  try {
+    await p
+    return 'ok'
+  } catch (e) {
+    return e instanceof ServiceError ? e.code : `not a ServiceError: ${(e as Error).message}`
+  }
+}
+
+beforeAll(async () => {
+  localStorage.clear()
+  app = createSupabaseServices(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!)
+  await app.auth.signInAsGuest('en')
+  const session = await app.auth.getSession()
+  me = session!.userId
+  other = await createTestUser('Other')
+  otherHousehold = (await createHousehold(other, 'Their home')).data.id
+})
+
+afterAll(async () => {
+  await app?.auth.signOut().catch(() => {})
+  await deleteTestUsers([{ id: me, email: '', client: adminClient() }, other].filter((u) => u?.id))
+})
+
+describe('the app’s database code, against the real database', () => {
+  it('signs in as a guest and has no household yet', async () => {
+    expect(me).toMatch(/^[0-9a-f-]{36}$/)
+    expect(await app.households.getMine()).toBeNull()
+    const profile = await app.profiles.getMine()
+    expect(profile.preferredLanguage).toBe('en')
+  })
+
+  it('a wrong code says invalid_invite; a real one starts the household in the guest’s language', async () => {
+    expect(await code(app.households.create('Chez nous', 'NOPE1234'))).toBe('invalid_invite')
+    expect(await app.households.inviteKind(await appInvite())).toBe('new_household')
+    const created = await app.households.create('  Chez nous ', await appInvite())
+    h = created.id
+    expect(created).toMatchObject({ name: 'Chez nous', dietaryPreference: null, language: 'en' })
+    const mine = await app.households.getMine()
+    expect(mine?.household.id).toBe(h)
+    expect(mine?.members.map((m) => m.role)).toEqual(['owner'])
+    expect(mine?.all).toEqual([{ id: h, name: 'Chez nous', role: 'owner' }])
+  })
+
+  it('household settings: name, diet, language', async () => {
+    const u = await app.households.update(h, { name: ' Maison ', dietaryPreference: ' vegetarian ', language: 'fr-CA' })
+    expect(u).toMatchObject({ name: 'Maison', dietaryPreference: 'vegetarian', language: 'fr-CA' })
+    expect((await app.households.update(h, { dietaryPreference: '' })).dietaryPreference).toBeNull()
+  })
+
+  it('invites: one active join code, revoked; a household code', async () => {
+    const invite = await app.households.createInvite(h)
+    expect(invite.code).toMatch(/^[A-Z0-9]{6,}$/)
+    expect((await app.households.getActiveInvite(h))?.code).toBe(invite.code)
+    expect(await app.households.inviteKind(invite.code)).toBe('join')
+    await app.households.revokeInvite(invite.code)
+    expect(await app.households.getActiveInvite(h)).toBeNull()
+    expect(await code(app.households.createInvite(otherHousehold))).toBe('not_in_household')
+  })
+
+  it('profile: name, units, alert settings', async () => {
+    await app.profiles.updateDisplayName('Guest Tester')
+    await app.profiles.update({ units: 'imperial', notifyDaysBefore: 3, timeZone: 'America/Toronto' })
+    expect(await app.profiles.getMine()).toMatchObject({ displayName: 'Guest Tester', units: 'imperial', notifyDaysBefore: 3, timeZone: 'America/Toronto' })
+  })
+
+  it('inventory: add, list, update, clear a place and restore, remove', async () => {
+    const milk = await app.inventory.add(h, { name: 'Milk 2%', canonicalName: 'milk', category: 'dairy', quantity: 2, unit: 'L', location: 'fridge' })
+    expect(milk).toMatchObject({ name: 'Milk 2%', quantity: 2, unit: 'L', location: 'fridge' })
+    const peas = await app.inventory.add(h, { name: 'Frozen peas', category: 'frozen', quantity: null, unit: null, location: 'freezer', expiresOn: null })
+    expect(peas.expiresOn).toBeNull()
+    expect((await app.inventory.list(h)).map((i) => i.name).sort()).toEqual(['Frozen peas', 'Milk 2%'])
+
+    const less = await app.inventory.update(milk.id, { quantity: 0.5 })
+    expect(less.quantity).toBe(0.5)
+
+    const cleared = await app.inventory.clearLocation(h, 'freezer')
+    expect(cleared).toEqual([peas.id])
+    expect((await app.inventory.list(h)).map((i) => i.id)).toEqual([milk.id])
+    expect((await app.inventory.restore(cleared)).map((i) => i.id)).toEqual([peas.id])
+
+    await app.inventory.remove(milk.id)
+    expect((await app.inventory.list(h)).map((i) => i.id)).toEqual([peas.id])
+    // Another household's items stay out of reach.
+    const theirs = await other.client.from('inventory_items').insert({ household_id: otherHousehold, name: 'Bread', category: 'bakery', location: 'pantry' }).select('id').single()
+    expect(await code(app.inventory.update(theirs.data!.id, { quantity: 1 }))).not.toBe('ok')
+  })
+
+  it('shopping list: add, tick, remove', async () => {
+    const added = await app.shopping.add(h, [{ name: 'Eggs', quantity: '12' }, { name: 'Flour', recipeTitle: 'Crêpes' }])
+    expect(added.map((i) => i.name)).toEqual(['Eggs', 'Flour'])
+    const ticked = await app.shopping.update(added[0].id, { checked: true })
+    expect(ticked?.checked).toBe(true)
+    await app.shopping.remove([added[1].id])
+    const list = await app.shopping.list(h)
+    expect(list.map((i) => [i.name, i.checked])).toEqual([['Eggs', true]])
+    // A line removed meanwhile (on the other phone) gives null, not an error.
+    await app.shopping.remove([added[0].id])
+    expect(await app.shopping.update(added[0].id, { checked: false })).toBeNull()
+  })
+
+  it('recipes: default sites, add and remove a site, hide and unhide, save and star', async () => {
+    const sites = await app.recipes.sites(h)
+    expect(sites.map((s) => s.domain)).toContain('ricardocuisine.com')
+    // The screen cleans the address first (cleanDomain); the database refuses anything else.
+    expect(await code(app.recipes.addSite(h, 'Mordu', 'https://www.mordu.ca/recettes/'))).not.toBe('ok')
+    const site = await app.recipes.addSite(h, 'Mordu', 'mordu.ca')
+    expect(await code(app.recipes.addSite(h, 'Mordu again', 'mordu.ca'))).toBe('site_exists')
+    expect(site.domain).toBe('mordu.ca')
+    await app.recipes.removeSite(site.id)
+    expect((await app.recipes.sites(h)).some((s) => s.id === site.id)).toBe(false)
+
+    const hidden = await app.recipes.hide(h, 'Liver and onions')
+    expect((await app.recipes.hidden(h)).map((x) => x.title)).toContain('Liver and onions')
+    await app.recipes.unhide(hidden.id)
+    expect(await app.recipes.hidden(h)).toEqual([])
+
+    const recipe = {
+      title: 'Crêpes',
+      mealType: 'breakfast' as const,
+      minutes: 20,
+      difficulty: 'easy' as const,
+      servings: 4,
+      ingredients: [{ name: 'Flour', quantity: '1 cup', itemId: null, have: false }],
+      steps: ['Mix.', 'Cook.'],
+      source: null,
+    }
+    const saved = await app.recipes.save(h, recipe, false)
+    expect(saved).toMatchObject({ starred: false })
+    await app.recipes.setStarred(saved.id, true)
+    expect((await app.recipes.saved(h)).map((s) => [s.recipe.title, s.starred])).toEqual([['Crêpes', true]])
+    await app.recipes.unsave(saved.id)
+    expect(await app.recipes.saved(h)).toEqual([])
+  })
+
+  it('stores: defaults, add, the same name twice, update, remove', async () => {
+    const before = await app.stores.list(h)
+    const store = await app.stores.add(h, { name: 'Marché Jean-Talon', address: null, website: null })
+    expect(await code(app.stores.add(h, { name: 'Marché Jean-Talon', address: null, website: null }))).toBe('store_exists')
+    const moved = await app.stores.update(store.id, { name: 'Marché Jean-Talon', address: '7070 avenue Henri-Julien', website: null })
+    expect(moved.address).toBe('7070 avenue Henri-Julien')
+    await app.stores.remove(store.id)
+    expect((await app.stores.list(h)).length).toBe(before.length)
+  })
+
+  it('a second household: open either; leaving one keeps the other', async () => {
+    const invite = await other.client.rpc('create_invite', { p_household_id: otherHousehold })
+    expect(await code(app.households.join('ZZZZZZ'))).toBe('invalid_invite')
+    const joined = await app.households.join(invite.data.code)
+    expect(joined.id).toBe(otherHousehold)
+    expect(await code(app.households.join(invite.data.code))).not.toBe('ok')
+    const mine = await app.households.getMine(otherHousehold)
+    expect(mine?.household.id).toBe(otherHousehold)
+    expect(mine?.all.map((x) => x.id).sort()).toEqual([h, otherHousehold].sort())
+    expect((await app.households.getMine(h))?.household.id).toBe(h)
+    await app.households.leave(otherHousehold)
+    expect((await app.households.getMine(otherHousehold))?.household.id).toBe(h)
+  })
+
+  it('deleting the household needs its exact name', async () => {
+    expect(await code(app.households.deleteAll(h, 'wrong'))).toBe('wrong_name')
+    await app.households.deleteAll(h, 'Maison')
+    expect(await app.households.getMine()).toBeNull()
+  })
+})

@@ -231,3 +231,18 @@ For pantry items with a barcode (cans, boxes, sauces, cereal), point the camera 
 5. **Barcodes.**
 6. **AI on the PC:** only if Google's free plan changes.
 7. **Opening to everyone:** a separate decision, later.
+
+---
+
+## Open questions for the owner (2026-12-18, after the whole-app review)
+
+Nothing is blocked on these; each says what happens without an answer.
+
+1. **Shopping list language.** Food names from photos and typed changes follow the household's language, but lines added from a recipe ("Add missing to the list") are in the language of the person who added them. Should they follow the household's language too? It would need the recipe to give each ingredient's name in that language (prompt change, no extra request). *Without an answer: unchanged.*
+2. **Changing the household's language.** Existing item names stay as they were; only new food is named in the new language. Should a change offer to translate the existing names (one AI request per 50 items or so)? *Without an answer: unchanged.*
+3. **Removed items deleted for good after 7 days** (owner: "a week max"; the mark is for live updates on the other phones and for Undo).
+4. **Backups** (plan 5): add the `BACKUP_PASSPHRASE` secret in GitHub (a made-up passphrase kept in a password manager), and I build the weekly backup and test a restore. *Without an answer: no backups (Supabase's free plan has none).*
+5. **Smaller ideas** (plan 7): pick two or three, for example running low → list, tick off bought items after a groceries photo, cooking mode, scaling a recipe, what we threw away. *Without an answer: none built.*
+6. **Barcodes** (plan 6): OK to build, and allow `world.openfoodfacts.org` in the cloud environment's network settings? *Without an answer: not built.*
+7. **iPhone** (plan 1): 20 minutes with the iPhone for the check list. *Without an answer: iPhone fixes wait.*
+8. **Phone checks** still open in PROGRESS (zoom, color icon, food-name language, 20 photos). *Without an answer: they stay open.*

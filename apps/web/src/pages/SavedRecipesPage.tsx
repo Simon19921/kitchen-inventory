@@ -11,6 +11,7 @@ import { useServices } from '../services/ServicesContext'
 import { useMyHousehold } from '../state/household'
 import { useSavedRecipes } from '../state/saved'
 import { useShopping } from '../state/shopping'
+import { missingForList } from '../lib/recipes'
 
 /** Every recipe the household kept (M7): favorites first, then the others, newest first. */
 export function SavedRecipesPage() {
@@ -24,9 +25,7 @@ export function SavedRecipesPage() {
   const fail = (e: unknown) => setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
 
   async function addMissing(recipe: Recipe) {
-    await shopping.add(
-      recipe.ingredients.filter((g) => g.status === 'missing').map((g) => ({ name: g.name, quantity: g.quantity, recipeTitle: recipe.title })),
-    )
+    await shopping.add(missingForList(recipe))
   }
   async function hide(recipe: Recipe) {
     try {

@@ -210,4 +210,40 @@ describe('GeminiProvider: a shared recipe link (URL context)', () => {
     await expect(q.readRecipePage(input, URL_)).rejects.toMatchObject({ code: 'ai_bad_output' })
     expect(g.calls).toHaveLength(1)
   })
+
+  it('reports a refused key, a busy model, a lost connection and a spent time budget', async () => {
+    const refused = linkFetch({ a: [403] })
+    await expect(new GeminiProvider({ apiKey: 'k', visionModels: [], textModels: ['a', 'b'], fetch: refused.fn }).readRecipePage(input, URL_))
+      .rejects.toMatchObject({ code: 'ai_unavailable' })
+    expect(refused.calls).toHaveLength(1)
+
+    // 400 without the schema too: on to the next model, which can't be reached.
+    const lost = linkFetch({ a: [400, 400] })
+    const net = (async (url: string, init: RequestInit) => {
+      if (url.includes('/b:')) throw new TypeError('fetch failed')
+      return lost.fn(url, init)
+    }) as unknown as typeof fetch
+    const logs: string[] = []
+    await expect(new GeminiProvider({ apiKey: 'k', visionModels: [], textModels: ['a', 'b'], fetch: net, log: (l) => logs.push(l) }).readRecipePage(input, URL_))
+      .rejects.toMatchObject({ code: 'ai_unavailable' })
+    expect(logs.at(-1)).toMatch(/^ai link fail model=b status=network/)
+
+    await expect(new GeminiProvider({ apiKey: '', visionModels: [], textModels: ['a'] }).readRecipePage(input, URL_)).rejects.toMatchObject({ code: 'ai_unavailable' })
+    const none = linkFetch({})
+    await expect(new GeminiProvider({ apiKey: 'k', visionModels: [], textModels: ['a'], fetch: none.fn, budgetMs: 1000, minCallMs: 5000 }).readRecipePage(input, URL_))
+      .rejects.toMatchObject({ code: 'ai_unavailable' })
+    expect(none.calls).toHaveLength(0)
+  })
+
+  it('a web search: busy, refused key, lost connection, no key', async () => {
+    const site = { name: 'Ricardo', domain: 'ricardocuisine.com' }
+    const search = (fetchFn: typeof fetch, apiKey = 'k') => new GeminiProvider({ apiKey, visionModels: [], textModels: ['a'], searchModels: ['s1', 's2'], fetch: fetchFn })
+      .searchRecipe({ ...input, text: 'pâté chinois' }, site)
+    await expect(search(linkFetch({ s1: [429], s2: [500] }).fn)).rejects.toMatchObject({ code: 'ai_busy' })
+    const refused = linkFetch({ s1: [401] })
+    await expect(search(refused.fn)).rejects.toMatchObject({ code: 'ai_unavailable' })
+    expect(refused.calls).toHaveLength(1)
+    await expect(search((async () => { throw new TypeError('fetch failed') }) as unknown as typeof fetch)).rejects.toMatchObject({ code: 'ai_unavailable' })
+    await expect(search(linkFetch({}).fn, '')).rejects.toMatchObject({ code: 'ai_unavailable' })
+  })
 })

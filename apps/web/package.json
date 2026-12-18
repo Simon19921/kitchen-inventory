@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "typecheck": "tsc -b",
     "test": "vitest run",
+    "coverage": "vitest run --coverage --coverage.provider=v8 --coverage.include='src/**' --coverage.exclude='src/**/*.test.*' --coverage.exclude='src/test/**' --coverage.exclude='src/services/supabase.ts' --coverage.reportsDirectory=../../coverage/app",
     "generate-pwa-assets": "pwa-assets-generator",
     "generate-color-icons": "node scripts/color-icons.mjs"
   },

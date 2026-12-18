@@ -5,7 +5,7 @@ import { PageHeader } from '../components/PageHeader'
 import { RecipeCard } from '../components/RecipeCard'
 import { Button, Spinner } from '../components/ui'
 import { aiLanguage } from '../lib/aiLanguage'
-import { findLink } from '../lib/recipes'
+import { findLink, missingForList } from '../lib/recipes'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type LinkAnswer, type Recipe } from '../services/types'
 import { useMyHousehold } from '../state/household'
@@ -72,9 +72,7 @@ export function RecipeLinkPage() {
     void read(text)
   }
   async function addMissing(recipe: Recipe) {
-    await shopping.add(
-      recipe.ingredients.filter((g) => g.status === 'missing').map((g) => ({ name: g.name, quantity: g.quantity, recipeTitle: recipe.title })),
-    )
+    await shopping.add(missingForList(recipe))
   }
   async function hide(recipe: Recipe) {
     try {

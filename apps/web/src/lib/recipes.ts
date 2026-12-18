@@ -1,6 +1,6 @@
 // Recipe helpers for the app. titleKey and the search link match the function's copies
 // (supabase/functions/_shared/ai/recipes/sites.ts) and are tested with the same cases.
-import type { Difficulty, InventoryItem, Language, MealType, Recipe } from '../services/types'
+import type { Difficulty, InventoryItem, Language, MealType, NewShoppingItem, Recipe } from '../services/types'
 import { findFood, normalizeFoodName } from './shelfLife'
 
 /** Lowercase, no accents, no punctuation, single spaces: "Pâté chinois!" → "pate chinois". */
@@ -152,4 +152,9 @@ export function findLink(text: string): string | null {
   url.hash = ''
   const clean = url.toString()
   return clean.length <= 2000 ? clean : null
+}
+
+/** A recipe's missing ingredients as shopping-list lines, marked with the recipe they are for. */
+export function missingForList(recipe: Recipe): NewShoppingItem[] {
+  return recipe.ingredients.filter((g) => g.status === 'missing').map((g) => ({ name: g.name, quantity: g.quantity, recipeTitle: recipe.title }))
 }

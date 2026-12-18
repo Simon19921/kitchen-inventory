@@ -154,8 +154,13 @@ describe('AI functions: access and input', () => {
   })
 
   it('stops a household at its daily limit', async () => {
-    const r = await read(await handleAnalyzePhoto(post({ photos: [{ data: PHOTO, location: 'fridge' }], language: 'en' }), deps({ used: DAILY_LIMITS.photo + 1 }).d))
+    const two = [{ data: PHOTO, location: 'fridge' }, { data: PHOTO, location: 'pantry' }]
+    const { d, refunds, households } = deps({ used: DAILY_LIMITS.photo + 1 })
+    const r = await read(await handleAnalyzePhoto(post({ photos: two, language: 'en' }), d))
     expect(r).toEqual({ status: 429, body: { error: 'household_limit', limit: DAILY_LIMITS.photo } })
+    // Refused, so not counted: a smaller batch may still fit.
+    expect(refunds).toEqual(['photo ×2'])
+    expect(households).toEqual(['quota -', 'refund -'])
   })
 })
 

@@ -131,6 +131,7 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | M8 | Price Check: prices typed by hand (no store allows reading its prices), best price per item, cheapest store, saving from splitting; More → Stores | Live since 2026-12-18; owner phone check pending |
 | M9 | Hardening: privacy notice, Export data, delete household data, crash screen, cost check (GitHub Actions minutes), all browser tests | Live since 2026-12-18. Done only after the owner's phone check of the MVP criteria and a French read-through |
 | M10 | iPhone and later options. Started: seasonal and holiday recipes; one person in several households; photo zoom; icon in the chosen color | Seasonal recipes live since 2026-12-18. Found one? box, Valentine's Day, Saint-Jean and Halloween, several households, the photo zoom on questions, the app icon in the chosen color, the household's language for food names and 20 photos per scan live since 2026-12-18 (owner phone check pending). Other M10 items: owner's choice (`docs/PLANS-M10.md`) |
+| Review | Whole-app review (tests for every part, fixes, daily clean-up of removed items after 7 days, architecture guide) | On branch `m10-review`, waiting for the owner's OK to merge. Open questions at the end of `docs/PLANS-M10.md` |
 
 ### Expiry dates and morning alerts (from M4)
 
@@ -199,7 +200,7 @@ Who holds which secret (never in this repo or in the chat):
 ## How deployment works
 
 - **App:** push to `main` → Cloudflare builds (`npm run build`) and publishes `apps/web/dist` (config: `wrangler.jsonc`). Other branches get preview versions.
-- **Database, sign-in settings and server functions:** push to `main` that changes `supabase/` → GitHub Actions workflow **Deploy Supabase** (`.github/workflows/deploy-supabase.yml`) applies new migrations, the Auth settings and email templates from `supabase/config.jsonc`, and deploys the Edge Functions (`analyze-photo`, `parse-text-update`, `send-expiry-push`). The hourly expiry job (Supabase Cron, `expiry-alerts`) is created by a migration and calls `send-expiry-push` once someone has turned alerts on. It can also be run by hand from the Actions tab. The Supabase access token needs Edge Functions read and write.
+- **Database, sign-in settings and server functions:** push to `main` that changes `supabase/` → GitHub Actions workflow **Deploy Supabase** (`.github/workflows/deploy-supabase.yml`) applies new migrations, the Auth settings and email templates from `supabase/config.jsonc`, and deploys the Edge Functions (`analyze-photo`, `parse-text-update`, `suggest-recipes`, `read-recipe-link`, `send-expiry-push`). Three Supabase Cron jobs are created by migrations: `expiry-alerts` (hourly, calls `send-expiry-push` once someone has turned alerts on), `delete-stale-guests` (daily, guest accounts that never joined a household) and `purge-old-rows` (daily: removed items and list lines after 7 days, old suggestions, AI counts and invitation codes). It can also be run by hand from the Actions tab. The Supabase access token needs Edge Functions read and write.
 - **CI:** every push runs lint, types, tests, the database tests and the browser tests (`.github/workflows/ci.yml`), except docs-only pushes; a newer push to a branch cancels the older run. The repo is private: Actions minutes are limited (2,000 a month, see `docs/SERVICES.md`).
 - **AI eval:** GitHub Actions workflow **AI eval** (`.github/workflows/ai-eval.yml`) scores the AI on the typed sentences and golden photos in `ai/` and lists the Gemini model IDs the key can use. Run it from the Actions tab; it also runs when `ai/` or a prompt changes. See [`ai/README.md`](ai/README.md).
 - **Checks:** every push runs lint, type checks, unit tests, build, the database security tests against a local Supabase, and a phone-size browser test of scanning and typed changes on the built app with its security headers on, and an accessibility check of every screen in English and French (`.github/workflows/ci.yml`).
@@ -220,6 +221,7 @@ npm run dev                          # http://localhost:5173
 
 npm run lint && npm run typecheck && npm test && npm run build
 npm run test:rls                     # database security tests (needs db:start)
+npm run coverage                     # test coverage of the app and the functions (reports in coverage/)
 npm run db:seed                      # optional: two test users sharing one household
 GEMINI_API_KEY=… npm run ai:eval -- --only text   # AI eval with your own key (uses its free quota)
 GEMINI_API_KEY=… npm run ai:eval -- --only recipes --no-search   # recipe cases, without the 2 Google searches
@@ -237,18 +239,19 @@ Local sign-in emails are not sent: read them at http://127.0.0.1:54324 (Mailpit)
 ```text
 apps/web               React + TypeScript + Vite + Tailwind PWA
   src/services/        Backend interfaces (types.ts) and the Supabase implementation
-  src/state/           Session, household and inventory state (live sync, offline cache)
-  src/lib/             Pure helpers (expiry, shelf life, push, sorting, invite links, install)
+  src/state/           Session, households, inventory, shopping list, saved recipes, stores and alerts state (live sync, offline cache)
+  src/lib/             Pure helpers (expiry, shelf life, recipes, prices, photos, themes, push, install, export)
   src/assets/food/     Food category pictures (Microsoft Fluent Emoji, MIT, see its LICENSE)
   src/pages/           Screens
   src/i18n/locales/    English (en) and French (fr-CA) text
 supabase/
-  functions/           Edge Functions: analyze-photo, parse-text-update, send-expiry-push
-    _shared/ai/        AIProvider interface, Gemini and fake providers, prompts, output schemas
+  functions/           Edge Functions: analyze-photo, parse-text-update, suggest-recipes, read-recipe-link, send-expiry-push
+    _shared/ai/        AIProvider interface, Gemini and fake providers, prompts, output schemas (recipes/ for recipes)
+    _shared/recipes/   Recipe suggestions and shared-link handling
     _shared/push/      Expiry alerts: request handling, notification texts, Web Push sender
   migrations/          Database tables, security rules, functions
   templates/           Sign-in and add-email emails (English and French)
-  tests/               Row-Level Security, live-sync, AI-function and expiry-alert tests
+  tests/               Row-Level Security, live-sync, AI-function, expiry-alert, app-service and function-runtime tests (local stack)
   config.jsonc         Local stack and hosted Auth settings
 ai/                    AI eval: typed-update cases, golden photos, scoring
 data/foodkeeper/       USDA FoodKeeper source data and build_shelf_life.py (makes apps/web/src/lib/shelfLife.data.json)
@@ -270,6 +273,7 @@ wrangler.jsonc         Cloudflare deploy config
 | [`docs/SERVICES.md`](docs/SERVICES.md) | Free-tier limits of every service, with dates checked |
 | [`docs/PRICES.md`](docs/PRICES.md) | Where store prices could come from, each store's rules, and why prices are typed by hand |
 | [`docs/PLANS-M10.md`](docs/PLANS-M10.md) | Plans for the bigger features after the MVP (iPhone, several households, AI on the PC, opening to everyone, backups, barcodes), with the suggested order |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | How the pieces fit, the data model, and how to add a feature end to end |
 | [`docs/ui/mockup.png`](docs/ui/mockup.png) | Visual reference |
 | [`CLAUDE.md`](CLAUDE.md) | Working rules for the coding agent |
 

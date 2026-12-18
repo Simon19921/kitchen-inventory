@@ -87,7 +87,9 @@ export class GeminiProvider implements AIProvider {
       searchModels: DEFAULT_SEARCH_MODELS,
       fetch: globalThis.fetch.bind(globalThis),
       log: () => undefined,
-      timeoutMs: 45_000,
+      // A crowded pantry photo can take 30-50 s at high resolution; 60 s per call still leaves
+      // the next model about 50 s of the budget.
+      timeoutMs: 60_000,
       budgetMs: 110_000,
       minCallMs: 5_000,
       mediaResolution: 'MEDIA_RESOLUTION_HIGH',

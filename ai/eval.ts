@@ -187,7 +187,9 @@ async function evalRecipes(model: string, searchModels: string[], items: CaseIte
     } catch (e) {
       rows.push(`| ${c.id} | error | | | ${errorText(e)} |`)
     }
-    await sleep(pauseMs(c.search ? searchModels[0] : model))
+    // A search case with no search model makes no AI request: no pause needed.
+    if (!c.search) await sleep(pauseMs(model))
+    else if (searchModels.length) await sleep(pauseMs(searchModels[0]))
   }
   const score = cases.length ? passed / cases.length : 0
   say(`### Recipes: ${model} (search: ${searchModels.join(', ') || 'none'}) — ${passed}/${cases.length} (${pct(score)}) ${score >= RECIPE_TARGET ? '✅' : '❌'}`)

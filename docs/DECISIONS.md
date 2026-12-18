@@ -215,3 +215,12 @@ Facts and links: `docs/SERVICES.md`, "Scheduled job, Web Push and shelf-life dat
 - **Strong confirmation:** a warning panel says how many items go and that it affects everyone; the user must type the place's name (as shown on the tab, capitals and accents ignored: "congelateur" works) before the **Remove N items** button unlocks. Cancel forgets what was typed.
 - **Undo:** after clearing, the panel offers **Undo** (puts the same items back) and **Scan the freezer now**. Undo lasts until the user leaves the screen or picks another place.
 - **How:** one soft-delete `UPDATE` (sets `deleted_at`) scoped to the household, the place and live items: all or nothing, checked by the existing Row-Level Security and synced to the other phone like any removal. Undo clears `deleted_at` on the returned ids. No new SQL or policy; database tests cover a member clearing and restoring and an outsider failing at both.
+
+## 2026-12-18 (owner request): project skills for Claude
+
+Four short instruction files in `.claude/skills/` so every Claude session works the same way,
+even after a long conversation is summarized: **milestone-done** (all checks, docs, push, ask
+before merging), **local-stack** (Docker and Supabase repair, builds, database and browser
+tests), **ai-eval** (run, read and record the eval), **add-ui-text** (English and Québec French
+strings, plurals, typography). Markdown only; they change nothing in the app. Update them
+when a command or a rule changes.

@@ -184,6 +184,7 @@ ai/                    AI eval: typed-update cases, golden photos, scoring
 data/foodkeeper/       USDA FoodKeeper shelf-life source data (for the M4 table)
 e2e/                   Browser checks run against the local stack (Playwright)
 docs/                  Spec, progress, decisions, service limits, UI mockup
+.claude/skills/        Instructions Claude follows every session: milestone-done, local-stack, ai-eval, add-ui-text
 wrangler.jsonc         Cloudflare deploy config
 ```
 

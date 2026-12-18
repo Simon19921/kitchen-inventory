@@ -466,3 +466,24 @@ Asked after the second member joined: "Receive the invitation with the code / do
 **Owner checks**
 - [ ] More → Language of food names → English, then scan or type "j'ai acheté du lait": the new item is "Milk"; the question (if any) is in French.
 - [ ] Scan 19 photos at once: a short pause message, then the review.
+
+## Whole-app review, tests and docs — 2026-12-18 on branch `m10-review` (owner request of 2026-12-18; waiting for the owner's OK to merge)
+
+**Built**
+- **Tests for what had none:** the app's Supabase services run against the local stack (households, invitations, inventory, shopping, recipes, stores, leaving); the server functions' runtime (keys, AI provider choice, daily limits and refunds, push database and sender); the phone code (notifications, install prompt, photo resizing); the 20-photo limit, a refused star or list tick being undone, the Gemini error paths. `npm run coverage` shows the coverage.
+- **Fixes:**
+  - a photo batch refused at the daily limit no longer counts, so a smaller batch still fits;
+  - 60 s per AI call (crowded pantry photos timed out at 45 s);
+  - a photo's memory is freed even when it can't be encoded;
+  - `.env.example` said web search was on by default (it has been off since M5).
+- **Daily clean-up:** removed food and list items are deleted for good after 30 days (they were kept forever), along with old suggestions, AI counts and expired invitation codes. The privacy notice says so. Migration `20261219000000_purge_old_rows.sql`.
+- **Docs:** `docs/ARCHITECTURE.md` (how the pieces fit, the data model, adding a feature step by step, common traps). The README's developer sections were brought up to date (all 5 functions, 3 scheduled jobs, the layout, the coverage command). Review findings are in DECISIONS; the open questions are at the end of `docs/PLANS-M10.md`.
+
+**Verified here**
+- App tests 281 passed; function tests 147 passed; database tests 153 passed, 11 skipped (the Edge Function runtime can't be downloaded here; CI runs them). New: daily clean-up (keeps recent and live rows; only the database can run it).
+- Coverage: app 95.9% of lines, functions 94%.
+- Lint and types clean. Browser: accessibility audit clean in English and French; AI flow e2e passes.
+- AI eval, photos only, 3.1 Flash-Lite (run 50339148339): 79% right, 71% found, 49 of 49 questions said where the item is. pantry-a answered (it timed out at 45 s before); kitchen-freezer timed out even at 60 s. In the app, a timeout moves on to the second model.
+
+**Owner checks**
+- [ ] Nothing new to check on the phone: after the merge, More → Privacy mentions the 30 days.

@@ -1,28 +1,13 @@
 // M4: push subscriptions, alert settings, the morning check and the server-only functions.
 // Run: npm run test:rls (local Supabase stack).
-import { execSync } from 'node:child_process'
 import { webcrypto } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { adminClient, createHousehold, createTestUser, deleteTestUsers, type TestUser } from './helpers'
+import { adminClient, createHousehold, createTestUser, deleteTestUsers, psql, type TestUser } from './helpers'
 
 /** Who owns a phone (read as the database owner: the server key has no table access). */
 const ownerOf = (endpoint: string) =>
   psql(`select coalesce(user_id::text, '') from public.push_subscriptions where endpoint = '${endpoint.replace(/'/g, "''")}'`).out
 
-/** SQL as a database role, inside the local database container. */
-function psql(query: string, role = 'postgres'): { out: string; error: string | null } {
-  const container = execSync("docker ps --filter name=supabase_db_ --format '{{.Names}}'", { encoding: 'utf8' }).trim().split('\n')[0]
-  try {
-    const out = execSync(`docker exec -i ${container} psql -q -v ON_ERROR_STOP=1 -U postgres -d postgres -At`, {
-      input: `set role ${role};\n${query}`,
-      encoding: 'utf8',
-      stdio: ['pipe', 'pipe', 'pipe'],
-    })
-    return { out: out.trim(), error: null }
-  } catch (e) {
-    return { out: '', error: String((e as { stderr?: string }).stderr ?? e) }
-  }
-}
 
 const sub = (n: number | string) => ({
   p_endpoint: `https://push.example.test/send/${n}-${crypto.randomUUID()}`,

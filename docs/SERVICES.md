@@ -58,6 +58,8 @@ Checked 2026-12-17 (Brevo help center and third-party reviews; brevo.com is not 
 
 Supabase applies its own email rate limit on top: 30 per hour (set in `supabase/config.jsonc`, `auth.rate_limit.email_sent`).
 
+**Guest (anonymous) sign-ins** (checked 2026-12-18, Supabase docs `auth/auth-anonymous`): on through `auth.enable_anonymous_sign_ins`; 30 per hour per IP (`auth.rate_limit.anonymous_users`); CAPTCHA recommended but optional; guests are never deleted automatically (our daily cleanup does it). Adding an email uses the "Change email" template and counts toward the email limit above.
+
 ## Google Gemini API (free tier): AI (needed from M3)
 
 **Verified 2026-12-17** by the owner from Google AI Studio → "Limite de débit de l'API Gemini", project *Kitchen-Inventory*, free tier ("Niveau sans frais"). Limits are per project and **per model** (each model has its own quota).

@@ -19,7 +19,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (!s) clearAllCaches()
       setState((prev) => {
         // Token refreshes re-send the same user: keep the same object to avoid re-renders.
-        if (s && prev.status === 'signedIn' && prev.session.userId === s.userId) return prev
+        // (Adding an email to a guest account changes the session: same user, new email.)
+        const p = prev.status === 'signedIn' ? prev.session : null
+        if (s && p && p.userId === s.userId && p.email === s.email && p.anonymous === s.anonymous) return prev
         return s ? { status: 'signedIn', session: s } : { status: 'signedOut' }
       })
     }

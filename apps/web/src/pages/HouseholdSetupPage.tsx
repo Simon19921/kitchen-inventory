@@ -4,6 +4,7 @@ import { Button, Card, TextField } from '../components/ui'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type InviteKind } from '../services/types'
 import { useHousehold } from '../state/household'
+import { useSignedInSession } from '../state/session'
 import { clearPendingInvite, getPendingInvite, normalizeInviteCode } from '../lib/pendingInvite'
 
 /**
@@ -14,6 +15,8 @@ export function HouseholdSetupPage() {
   const { t } = useTranslation()
   const { households, profiles, auth } = useServices()
   const { reload } = useHousehold()
+  // A guest (signed in with an invitation code) has no name yet: the profile says "Me".
+  const { anonymous } = useSignedInSession()
   const [displayName, setDisplayName] = useState('')
   const [householdName, setHouseholdName] = useState('')
   const [code, setCode] = useState(() => getPendingInvite() ?? '')
@@ -33,12 +36,12 @@ export function HouseholdSetupPage() {
     let active = true
     profiles
       .getMine()
-      .then((p) => active && setDisplayName((cur) => cur || p.displayName))
+      .then((p) => active && !anonymous && setDisplayName((cur) => cur || p.displayName))
       .catch(() => undefined)
     return () => {
       active = false
     }
-  }, [profiles])
+  }, [profiles, anonymous])
 
   useEffect(() => {
     if (!clean) return
@@ -59,7 +62,7 @@ export function HouseholdSetupPage() {
 
   async function onSubmit(ev: FormEvent) {
     ev.preventDefault()
-    if (!clean || !kind) return
+    if (!clean || !kind || !displayName.trim()) return
     setBusy(true)
     setSubmitError(null)
     try {
@@ -85,6 +88,7 @@ export function HouseholdSetupPage() {
         <TextField
           label={t('setup.yourName')}
           hint={t('setup.yourNameHint')}
+          required
           autoComplete="given-name"
           maxLength={60}
           value={displayName}
@@ -116,7 +120,7 @@ export function HouseholdSetupPage() {
         {kind === 'join' && (
           <>
             <p>{t('setup.joinHint')}</p>
-            <Button type="submit" busy={busy} disabled={busy}>
+            <Button type="submit" busy={busy} disabled={busy || !displayName.trim()}>
               {t('setup.join')}
             </Button>
           </>
@@ -131,7 +135,7 @@ export function HouseholdSetupPage() {
               value={householdName}
               onChange={(e) => setHouseholdName(e.target.value)}
             />
-            <Button type="submit" busy={busy} disabled={busy}>
+            <Button type="submit" busy={busy} disabled={busy || !displayName.trim()}>
               {t('setup.create')}
             </Button>
           </>

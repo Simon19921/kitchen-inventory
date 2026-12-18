@@ -125,7 +125,7 @@ function toItemColumns(i: ItemPatch) {
 }
 
 function toSession(s: SbSession): Session {
-  return { userId: s.user.id, email: s.user.email ?? '' }
+  return { userId: s.user.id, email: s.user.email ?? '', anonymous: s.user.is_anonymous === true }
 }
 
 function rememberSession(s: Session | null) {
@@ -140,7 +140,7 @@ function rememberSession(s: Session | null) {
 function lastSession(): Session | null {
   try {
     const v = JSON.parse(localStorage.getItem(LAST_SESSION_KEY) ?? 'null') as Session | null
-    return v?.userId ? v : null
+    return v?.userId ? { ...v, anonymous: v.anonymous === true } : null
   } catch {
     return null
   }
@@ -203,6 +203,23 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     async verifyCode(email: string, code: string) {
       const { error } = await sb.auth.verifyOtp({ email, token: code, type: 'email' })
       if (error) throw toServiceError(error)
+    },
+    async signInAsGuest(language) {
+      const { error } = await sb.auth.signInAnonymously({ options: { data: { preferred_language: language } } })
+      if (error) throw toServiceError(error)
+    },
+    async addEmail(email, language) {
+      const { error } = await sb.auth.updateUser(
+        { email, data: { preferred_language: language } },
+        { emailRedirectTo: `${window.location.origin}/` },
+      )
+      if (error) throw (error as { code?: string }).code === 'email_exists' ? new ServiceError('email_taken') : toServiceError(error)
+    },
+    async confirmEmail(email, code) {
+      const { error } = await sb.auth.verifyOtp({ email, token: code, type: 'email_change' })
+      if (error) throw toServiceError(error)
+      // The access token still says "guest" until it is refreshed.
+      await sb.auth.refreshSession()
     },
     async signOut() {
       const { error } = await sb.auth.signOut()

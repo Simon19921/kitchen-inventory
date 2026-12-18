@@ -1,4 +1,20 @@
+import { execSync } from 'node:child_process'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+
+/** SQL as a database role, inside the local database container. */
+export function psql(query: string, role = 'postgres'): { out: string; error: string | null } {
+  const container = execSync("docker ps --filter name=supabase_db_ --format '{{.Names}}'", { encoding: 'utf8' }).trim().split('\n')[0]
+  try {
+    const out = execSync(`docker exec -i ${container} psql -q -v ON_ERROR_STOP=1 -U postgres -d postgres -At`, {
+      input: `set role ${role};\n${query}`,
+      encoding: 'utf8',
+      stdio: ['pipe', 'pipe', 'pipe'],
+    })
+    return { out: out.trim(), error: null }
+  } catch (e) {
+    return { out: '', error: String((e as { stderr?: string }).stderr ?? e) }
+  }
+}
 
 const url = () => process.env.SUPABASE_URL!
 const options = { auth: { persistSession: false, autoRefreshToken: false } }
@@ -30,6 +46,14 @@ export async function createTestUser(label: string, displayName = label): Promis
   const signIn = await client.auth.signInWithPassword({ email, password })
   if (signIn.error) throw signIn.error
   return { id: data.user.id, email, client }
+}
+
+/** A guest (anonymous) account, as made by "I have an invitation code". */
+export async function createGuest(language = 'en'): Promise<TestUser> {
+  const client = anonClient()
+  const { data, error } = await client.auth.signInAnonymously({ options: { data: { preferred_language: language } } })
+  if (error) throw error
+  return { id: data.user!.id, email: '', client }
 }
 
 export async function deleteTestUsers(users: TestUser[]) {

@@ -211,7 +211,11 @@
     // Allow/disallow new user signups to your project. Existing users can still sign in.
     "enable_signup": true,
     // Allow/disallow anonymous sign-ins to your project.
-    "enable_anonymous_sign_ins": false,
+    // On (owner choice 2026-12-18): an invited person signs in with the invitation code alone,
+    // as a guest account; adding an email later is optional (More → Account). A guest account
+    // can do nothing without a valid invitation code (households are invitation-only), and
+    // guests who never joined a household are deleted after 2 days (daily Cron job).
+    "enable_anonymous_sign_ins": true,
     // Allow/disallow testing manual linking of accounts
     "enable_manual_linking": false,
     // Passwords shorter than this value will be rejected as weak. Minimum 6, recommended 8 or more.
@@ -265,7 +269,10 @@
       // addresses. If disabled, only the new email is required to confirm.
       "double_confirm_changes": true,
       // If enabled, users need to confirm their email address before signing in.
-      "enable_confirmations": false,
+      // On (2026-12-18): when off, Supabase applies an email change at once, with no code, so a
+      // guest could claim someone else's address. Email sign-in is unchanged: a new person gets
+      // the "confirmation" email, which is the same code email as sign-in (templates below).
+      "enable_confirmations": true,
       // If enabled, users will need to reauthenticate or have logged in recently to change their password.
       "secure_password_change": false,
       // If enabled, users will need to provide their current password to change their password, unless
@@ -300,6 +307,11 @@
         "confirmation": {
           "subject": "Kitchen Inventory: your sign-in code / votre code de connexion",
           "content_path": "./supabase/templates/sign-in.html"
+        },
+        // Adding an email to a guest account (signed in with an invitation code).
+        "email_change": {
+          "subject": "Kitchen Inventory: confirm your email / confirmez votre courriel",
+          "content_path": "./supabase/templates/add-email.html"
         }
       },
 

@@ -230,3 +230,22 @@
 - [ ] Inventory: the **Get a heads-up before food goes bad?** card shows; **Turn on alerts** and allow notifications.
 - [x] More → Expiry alerts → **Send a test now**: a notification arrives within seconds; tapping it opens the alert screen. **This is the M4 "done when" test** (passed 2026-12-18, owner).
 - [ ] Set an item's date to tomorrow: the next morning at the chosen time, one notification lists it.
+
+## Owner request: join with the invitation code alone — 2026-12-18 (branch `invite-code-signin`, waiting for the owner's OK to merge)
+
+Asked after the second member joined: "Receive the invitation with the code / download the app / add the code". Owner's choice: the code is the sign-in, with an optional email.
+
+**What changed**
+- First screen: **Have an invitation code?** (type the code, Continue) above **Already have an account?** (email, as before). From an invite link, one card: install first, then **Continue with my invitation** (or **Continue here without installing** in a browser tab).
+- Continue makes a guest account (Supabase anonymous sign-in), then the usual setup screen with the code filled in. The name is now required there and starts empty for guests.
+- More → Account for a guest: **Add your email (optional)** with a 6-digit code (new bilingual email); signing out asks first. Email accounts look the same as before.
+- New share messages (invite and Share the app): install, Continue with my invitation, name, Join/Create. No email mentioned.
+- Database: guests who never joined a household are deleted after 2 days (daily job).
+- **Security fix found while testing:** email confirmations were off, which let Supabase apply an email change without a code. Now on; email sign-in still works the same way.
+
+**Checks:** 146 app tests (11 new), 57 function tests, 98 database tests (8 new for guests, adding an email, and the cleanup), lint and types. Accessibility clean in English and French on every screen, including 6 new ones (code error, invite card, guest setup, guest account, sign-out warning, add-email code, email added). Two-browser sync and offline scripts still pass.
+
+**Owner checks (after the merge, live app)**
+- [ ] Share the invite (or Share the app) to a second phone. On it: open the link, install, open the app, tap **Continue with my invitation**, type a name, **Join household**. No email is asked.
+- [ ] On that phone, More → Account → add an email, type the code from the email: it then says "Signed in as …".
+- [ ] Sign out on that phone and sign in again with that email: the household is still there.

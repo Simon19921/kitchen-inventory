@@ -315,7 +315,7 @@ Create accounts and repo, verify current free-tier limits, scaffold the PWA with
 
 ### M1. Auth and household
 
-Email sign-in (code or link), create a household, join with an invite code, RLS policies. **Done when:** two accounts see the same household, and a third account cannot read it (automated RLS test).
+Email sign-in (code or link), create a household, join with an invite code, RLS policies. (Owner addition 2026-12-18: an invited person can join with the invitation code alone, without an email, and add an email later in More → Account.) **Done when:** two accounts see the same household, and a third account cannot read it (automated RLS test).
 
 ### M2. Inventory and sync
 

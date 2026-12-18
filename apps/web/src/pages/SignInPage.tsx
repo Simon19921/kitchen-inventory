@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { ChefHatIcon } from '../components/icons'
 import { InstallGuide } from '../components/InstallGuide'
 import { formatInviteCode } from '../components/HouseholdCard'
-import { getPendingInvite } from '../lib/pendingInvite'
+import { getPendingInvite, normalizeInviteCode, savePendingInvite } from '../lib/pendingInvite'
+import { isStandalone } from '../lib/install'
 import { Button, TextField } from '../components/ui'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type Language } from '../services/types'
@@ -12,6 +13,10 @@ const RESEND_SECONDS = 60
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /**
+ * Two ways in. New people use their invitation code alone (a guest account, no email; owner
+ * choice 2026-12-18): from an invite link the code is remembered, otherwise they type it. The
+ * household setup screen then uses the code. People with an account sign in by email.
+ *
  * Passwordless sign-in by email. The email always has a sign-in link; with a custom email
  * provider it also carries a 6-digit code (supabase/templates/sign-in.html), which lets people
  * finish inside the installed app (iPhone Home Screen apps don't share Safari's storage, and
@@ -27,6 +32,11 @@ export function SignInPage() {
   const [error, setError] = useState<string | null>(null)
   const [cooldown, setCooldown] = useState(0)
   const [invite] = useState(getPendingInvite)
+  const [typedCode, setTypedCode] = useState('')
+  const [codeError, setCodeError] = useState<string | null>(null)
+  const [joining, setJoining] = useState(false)
+  const installed = isStandalone()
+  const language = (): Language => (i18n.resolvedLanguage === 'en' ? 'en' : 'fr-CA')
 
   useEffect(() => {
     if (cooldown <= 0) return
@@ -36,12 +46,30 @@ export function SignInPage() {
 
   const explain = (e: unknown) => t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`)
 
+  /** Signs in as a guest with this invitation code; the setup screen then uses the code. */
+  async function continueWithCode(raw: string) {
+    const code = normalizeInviteCode(raw)
+    if (!code) {
+      setCodeError(t('signIn.codeFormat'))
+      return
+    }
+    setJoining(true)
+    setCodeError(null)
+    try {
+      savePendingInvite(code)
+      await auth.signInAsGuest(language())
+      // The session listener moves the app to the setup screen.
+    } catch (e) {
+      setCodeError(explain(e))
+      setJoining(false)
+    }
+  }
+
   async function send(target: string) {
     setBusy(true)
     setError(null)
     try {
-      const lang: Language = i18n.resolvedLanguage === 'en' ? 'en' : 'fr-CA'
-      await auth.sendSignInEmail(target, lang)
+      await auth.sendSignInEmail(target, language())
       setSentTo(target)
       setCooldown(RESEND_SECONDS)
     } catch (e) {
@@ -83,17 +111,60 @@ export function SignInPage() {
         <p className="text-muted">{t('app.tagline')}</p>
       </header>
 
-      {invite && (
-        <section className="rounded-card border border-accent/40 bg-card p-4" aria-labelledby="invite-title">
-          <h2 id="invite-title" className="font-bold">
+      {invite ? (
+        <section className="flex flex-col gap-3 rounded-card border border-accent/40 bg-card p-4" aria-labelledby="invite-title">
+          <h2 id="invite-title" className="text-lg font-bold">
             {t('inviteLink.title')}
           </h2>
-          <p className="mt-1 text-muted">{t('inviteLink.body')}</p>
-          <p className="mt-2 text-sm text-muted">
+          {installed ? (
+            <p className="text-muted">{t('inviteLink.body')}</p>
+          ) : (
+            <p className="text-muted">{t('inviteLink.installFirst')}</p>
+          )}
+          <p className="text-sm text-muted">
             {t('inviteLink.keepCode')}{' '}
             <span className="font-mono font-bold tracking-wider text-accent">{formatInviteCode(invite)}</span>
           </p>
+          {!installed && <InstallGuide />}
+          <Button variant={installed ? 'primary' : 'secondary'} busy={joining} onClick={() => void continueWithCode(invite)}>
+            {installed ? t('inviteLink.continue') : t('inviteLink.continueHere')}
+          </Button>
+          {codeError && (
+            <p role="alert" className="text-sm text-warn">
+              {codeError}
+            </p>
+          )}
         </section>
+      ) : (
+        <form
+          noValidate
+          className="flex flex-col gap-4 rounded-card bg-card p-4"
+          onSubmit={(ev) => {
+            ev.preventDefault()
+            void continueWithCode(typedCode)
+          }}
+        >
+          <h2 className="text-lg font-bold">{t('signIn.codeTitle')}</h2>
+          <p className="text-muted">{t('signIn.codeIntro')}</p>
+          <TextField
+            label={t('setup.inviteCode')}
+            hint={t('setup.inviteCodeHint')}
+            autoCapitalize="characters"
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={12}
+            value={typedCode}
+            onChange={(e) => {
+              setTypedCode(e.target.value.toUpperCase())
+              setCodeError(null)
+            }}
+            error={codeError}
+            className="text-center text-xl tracking-[0.2em]"
+          />
+          <Button type="submit" busy={joining} disabled={!typedCode.trim()}>
+            {t('signIn.codeContinue')}
+          </Button>
+        </form>
       )}
 
       {sentTo === null ? (
@@ -151,7 +222,7 @@ export function SignInPage() {
           </div>
         </form>
       )}
-      <InstallGuide />
+      {!invite && <InstallGuide />}
     </main>
   )
 }

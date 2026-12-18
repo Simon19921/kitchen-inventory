@@ -46,21 +46,25 @@ The installed app updates itself: after a new version is published, it switches 
 
 The app is **by invitation only**: a new account needs a code to start or join a household. Both options are under **More** and open the phone's share menu (email, SMS, Messenger…). The message explains every step and includes the code.
 
+**The invited person needs no email or password** (since 2026-12-18): open the link, install the app, open it, tap **Continue with my invitation** (or type the code on the first screen), type their name, then **Join household** or **Create household**. They can add an email later in **More → Account**, so they can sign in again on a new phone. People who already have an account sign in with their email under **Already have an account?**.
+
 | Option | Use it for | What the link does |
 | --- | --- | --- |
-| **Share the invite** | The person you live with: they join **your** household | `…/join/CODE`: sign in, the invite code is filled in, tap **Join household**, then install. The code works once and expires after 72 hours. |
-| **Share the app** | Family or friends: they get **their own, separate** household | `…/join/CODE`: sign in, the code is filled in, name the household, tap **Create household**, then install. Each share makes a new one-time code, valid 7 days (at most 10 waiting at once). |
+| **Share the invite** | The person you live with: they join **your** household | `…/join/CODE`: install, **Continue with my invitation**, type a name, **Join household**. The code works once and expires after 72 hours. |
+| **Share the app** | Family or friends: they get **their own, separate** household | `…/join/CODE`: install, **Continue with my invitation**, type a name and a household name, **Create household**. Each share makes a new one-time code, valid 7 days (at most 10 waiting at once). |
 
-Someone who signs in without a code sees **You need an invitation** and can type the code from the message.
+Someone who signs in by email without a code sees **You need an invitation** and can type the code from the message.
+
+**Account without an email (guest):** More → Account says so and offers **Add your email (optional)**: type it, then the 6-digit code from the email. Signing out a guest account asks first, because without an email there is no way back into it (a new invitation is needed). Guest accounts that never joined a household are deleted after 2 days.
 
 **No member left to invite (fresh project)?** In the Supabase dashboard → SQL Editor, run `select code from public.admin_app_invite();` and send the code; it starts one household and lasts 7 days.
 
-On iPhone, the installed app asks to sign in once more (a new code); the person stays in the household.
+On iPhone, the installed app doesn't share Safari's storage: someone who continued in Safari before installing must sign in again in the installed app (with the email they added, or a new invitation). Installing first, as the message says, avoids it.
 
 ### Let someone test it
 
-- Use **More → Share the app** (their own household) or **More → Share the invite** (yours). Any email address can sign in, but without an invitation code it can't do anything. Sign-in emails go through Brevo: up to 30 per hour for the app and 300 per day.
-- Tell them to check their spam folder for the first sign-in email.
+- Use **More → Share the app** (their own household) or **More → Share the invite** (yours). They need only the code: no email. Anyone can open the app, but without an invitation code an account can't do anything. Emails (sign-in, adding an email) go through Brevo: up to 30 per hour for the app and 300 per day.
+- If they add an email or sign in by email, tell them to check their spam folder for the first email.
 - Each household is private: other households cannot see it.
 - The AI features (from M3) run on the Gemini free tier, shared by all households: photos and typed changes go first to the Flash-Lite models (500 requests a day each, one photo per request), then to the three Flash models (about 20 a day each). Google may use the prompts and photos to improve its products, so only take photos of food, not people or documents.
 - Sign-up is by invitation only, so strangers who find the address can't use the app or its free AI quota.
@@ -77,6 +81,7 @@ On iPhone, the installed app asks to sign in once more (a new code); the person 
 | M3 | Add food by photo (fridge, freezer, pantry) or by typing a sentence, with a review before saving | Merged and deployed 2026-12-18. AI eval: typed updates 100% (target 90%); photos 85% right (target 80%), 74% of the food found. Waiting for the owner's phone test |
 | M3b | Sign-up by invitation only: a new account needs an invitation code to start or join a household | Merged and deployed with M3 (2026-12-18). Waiting for the owner's phone test |
 | M4 | Estimated expiry dates and a morning notification before food expires (Web Push) | Done 2026-12-18: a test alert reached the owner's Android phone |
+| Owner request | Join with the invitation code alone (no email), add an email later (optional) | Built 2026-12-18 on `invite-code-signin`; waiting for the owner's OK to merge |
 | M5–M10 | Recipes (suggestions, filters, chat), groceries, shopping list and favorite recipes, prices, hardening, iPhone | Planned |
 
 ### Expiry dates and morning alerts (from M4)
@@ -98,13 +103,13 @@ All the checks that need a real phone, in one place. Tick them in [`docs/PROGRES
 - [ ] Airplane mode: the installed app opens and shows the inventory; changes are disabled until the connection is back.
 
 **Now, with a second person (live app)**
-- [ ] They sign in with the emailed 6-digit code and join with your invite (More → Share the invite); both see 2 members.
+- [ ] Send them your invite (More → Share the invite). They install, tap **Continue with my invitation**, type their name and **Join household**, with no email; both see 2 members.
 - [ ] Add an item on one phone: it appears on the other within 2 seconds. Same for moving and removing it.
 
 **M3 + M3b (live since 2026-12-18)**
 - [ ] Inventory → Scan: photograph the fridge, answer the questions, confirm. Nothing appears in the inventory before Confirm.
 - [ ] Inventory → Type a change: "We finished the milk", confirm; the milk is removed.
-- [ ] More → Share the app: the message has a link with a code; on another phone, open it, sign in and tap **Create household**.
+- [ ] More → Share the app: the message has a link with a code; on another phone, open it, tap **Continue with my invitation**, type a name and tap **Create household**.
 - [ ] Sign in with a new email and no code: the app shows **You need an invitation**.
 
 **M4, expiry alerts (live since 2026-12-18; on the Android phone, in the installed app)**
@@ -192,7 +197,7 @@ supabase/
     _shared/ai/        AIProvider interface, Gemini and fake providers, prompts, output schemas
     _shared/push/      Expiry alerts: request handling, notification texts, Web Push sender
   migrations/          Database tables, security rules, functions
-  templates/           Sign-in email (English and French)
+  templates/           Sign-in and add-email emails (English and French)
   tests/               Row-Level Security, live-sync, AI-function and expiry-alert tests
   config.jsonc         Local stack and hosted Auth settings
 ai/                    AI eval: typed-update cases, golden photos, scoring

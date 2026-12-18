@@ -21,6 +21,8 @@ export const FAKE_PUSH_KEY = 'B' + 'A'.repeat(86)
 
 type FakeOptions = {
   signedIn?: boolean
+  /** Signed in as a guest (invitation code, no email). */
+  guest?: boolean
   household?: boolean
   failHouseholdLoad?: boolean
   /** Extra members after "me" (u1). */
@@ -57,7 +59,11 @@ export function createFakeServices(opts: FakeOptions = {}) {
   const listeners = new Set<(s: Session | null) => void>()
   const feeds = new Set<{ onChange: (c: InventoryChange) => void; onStatus: (s: FeedStatus) => void }>()
   const state = {
-    session: (opts.signedIn ? { userId: 'u1', email: 'sasha@example.com' } : null) as Session | null,
+    session: (opts.signedIn
+      ? opts.guest
+        ? { userId: 'u1', email: '', anonymous: true }
+        : { userId: 'u1', email: 'sasha@example.com', anonymous: false }
+      : null) as Session | null,
     displayName: 'sasha',
     profile: {
       preferredLanguage: 'en',
@@ -78,6 +84,8 @@ export function createFakeServices(opts: FakeOptions = {}) {
     revokedInvites: [] as string[],
     appInviteError: null as ServiceError | null,
     sentEmails: [] as string[],
+    /** Emails that already belong to another account. */
+    takenEmails: [] as string[],
     failHouseholdLoad: opts.failHouseholdLoad ?? false,
     /** When true, every call that needs the network fails like it does offline. */
     offline: false,
@@ -159,7 +167,23 @@ export function createFakeServices(opts: FakeOptions = {}) {
       },
       verifyCode: async (email, code) => {
         if (code !== VALID_CODE) throw new ServiceError('invalid_code')
-        state.session = { userId: 'u1', email }
+        state.session = { userId: 'u1', email, anonymous: false }
+        emit()
+      },
+      signInAsGuest: async () => {
+        online()
+        state.session = { userId: 'u1', email: '', anonymous: true }
+        state.displayName = 'Me'
+        emit()
+      },
+      addEmail: async (email) => {
+        online()
+        if (state.takenEmails.includes(email)) throw new ServiceError('email_taken')
+        state.sentEmails.push(email)
+      },
+      confirmEmail: async (email, code) => {
+        if (code !== VALID_CODE) throw new ServiceError('invalid_code')
+        state.session = { userId: 'u1', email, anonymous: false }
         emit()
       },
       signOut: async () => {

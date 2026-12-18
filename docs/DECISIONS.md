@@ -224,3 +224,5 @@ before merging), **local-stack** (Docker and Supabase repair, builds, database a
 tests), **ai-eval** (run, read and record the eval), **add-ui-text** (English and Québec French
 strings, plurals, typography). Markdown only; they change nothing in the app. Update them
 when a command or a rule changes.
+- **Third-party skills (owner request, same day):** Supabase's `supabase` and `supabase-postgres-best-practices` (MIT) and Anthropic's `frontend-design` (Apache 2.0), copied unchanged into `.claude/skills/` instead of installing the plugins, so every session has them. The Supabase MCP server (direct access to the hosted database) is left out: changes keep going through migrations, tests and the deploy workflow. `CLAUDE.md` says which rules win when they differ (the mockup for the look; hand-written migrations).
+

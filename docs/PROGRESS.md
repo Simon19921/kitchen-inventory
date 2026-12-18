@@ -231,7 +231,7 @@
 - [x] More → Expiry alerts → **Send a test now**: a notification arrives within seconds; tapping it opens the alert screen. **This is the M4 "done when" test** (passed 2026-12-18, owner).
 - [ ] Set an item's date to tomorrow: the next morning at the chosen time, one notification lists it.
 
-## Owner request: join with the invitation code alone — 2026-12-18 (merged and deployed 2026-12-18; waiting for the owner's phone test)
+## Owner request: join with the invitation code alone — 2026-12-18 (merged and deployed 2026-12-18; phone test moved to the backlog, not urgent)
 
 Asked after the second member joined: "Receive the invitation with the code / download the app / add the code". Owner's choice: the code is the sign-in, with an optional email.
 

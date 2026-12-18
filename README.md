@@ -67,6 +67,14 @@ The installed app updates itself: after a new version is published, it switches 
 - **A recipe from a web page:** on Android, open the recipe in Chrome → **Share → Kitchen Inventory**. On iPhone or a computer: Recipes → **Add a recipe from a link**, paste the link. The app turns the page into a card (what you have, what is missing, the link to the page), ready to save or star. Works with Ricardo and Trois fois par jour; **Allrecipes doesn't allow it** (the app offers to open the page instead). Counts as a recipe request.
 - **List** is grouped by store aisle (fruits and vegetables, dairy and eggs, meat and fish, bakery, pantry, frozen, drinks, other), what is left to buy first.
 
+### Price Check (from M8, on branch `m8-prices` until merged)
+
+- **Home → Price Check**, or **List → Compare prices**: every item still to buy, with its price at each store. Tap a store to type the price you see in the flyer or at the store (and the size, like "4 L", to get the price per litre or per kg; tick **On sale** if it is).
+- The top shows the **cheapest single store** (once a store has a price for every item), the total if you buy **each item where it's cheapest**, and what splitting the list saves.
+- **Prices stay on the phone** where they were typed (never in the shared database); they come back the next time the same item is on the list, and are marked "maybe out of date" after 14 days.
+- Why typed by hand: Metro, Super C, Maxi and IGA don't allow apps to read their prices (details in [`docs/PRICES.md`](docs/PRICES.md)). Each store's website opens from the screen.
+- **More → Stores**: the household's stores (Metro, Super C, Maxi, IGA to start), with their address; add, edit or remove.
+
 ### Invite someone
 
 The app is **by invitation only**: a new account needs a code to start or join a household. Both options are under **More** and open the phone's share menu (email, SMS, Messenger…). The message explains every step and includes the code.
@@ -110,7 +118,8 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | M5 | Recipes: suggestions for the next meal, filters, ready-made prompts, chat, Choose ingredients, Don't suggest again, add missing to a basic shared shopping list | Built on branch `m5-recipes`, not merged yet (waiting for the owner's OK). AI eval: recipes 100% (target 90%). In-app site search off: no free Google Search for this project (decision pending) |
 | M6 | Grocery mode (photo of groceries tops up the inventory, fridge or freezer question) and **I made it** on recipes (takes the ingredients out after a review) | Built on branch `m6-grocery` (stacked on `m5-recipes`), not merged yet. A real groceries photo test waits for photos (`docs/BACKLOG.md`) |
 | M7 | Favorites and saved recipes, "Did you like it?", three suggestion sections, substitutes, recipes from a shared link, shopping list by aisle | Built on branch `m7-favorites` (stacked on `m6-grocery`), not merged yet. AI eval: recipes 26/26 (100%) with links and sections. Allrecipes pages can't be read (decision pending) |
-| M8–M10 | Prices, hardening, iPhone | Planned |
+| M8 | Price Check: prices typed by hand (no store allows reading its prices), best price per item, cheapest store, saving from splitting; More → Stores | Built on branch `m8-prices` (stacked on `m7-favorites`), not merged yet |
+| M9–M10 | Hardening, iPhone | Planned |
 
 ### Expiry dates and morning alerts (from M4)
 
@@ -247,6 +256,7 @@ wrangler.jsonc         Cloudflare deploy config
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Technical choices and why |
 | [`docs/BACKLOG.md`](docs/BACKLOG.md) | Ideas on hold until the owner asks for them |
 | [`docs/SERVICES.md`](docs/SERVICES.md) | Free-tier limits of every service, with dates checked |
+| [`docs/PRICES.md`](docs/PRICES.md) | Where store prices could come from, each store's rules, and why prices are typed by hand |
 | [`docs/ui/mockup.png`](docs/ui/mockup.png) | Visual reference |
 | [`CLAUDE.md`](CLAUDE.md) | Working rules for the coding agent |
 

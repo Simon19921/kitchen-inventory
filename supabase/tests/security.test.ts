@@ -52,6 +52,9 @@ const WRITABLE = [
   'saved_recipes:UPDATE',
   'shopping_list_items:INSERT',
   'shopping_list_items:UPDATE',
+  'stores:DELETE',
+  'stores:INSERT',
+  'stores:UPDATE',
 ]
 
 describe('database security guard', () => {

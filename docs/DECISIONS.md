@@ -329,3 +329,12 @@ For each recipe site (Ricardo, Trois fois par jour, Coup de Pouce, Allrecipes) a
 - **A recipe removed on one phone and starred on the other**: the app says it was removed and refreshes the list, instead of pretending it was starred.
 - **Only the link is sent** when a page is shared or pasted, not the text around it.
 - **Saved recipes match the inventory by food, not by any shared word**: "chicken" matches "frozen chicken breasts" and "basmati rice" matches "rice" (extra words that only name the cut or state, or the same food in the shelf-life table), but "butter" doesn't match "peanut butter", and "chicken" doesn't match "chicken broth".
+
+## M8 as built: Price Check with prices typed by hand (2026-12-18)
+- **Every store is manual price entry.** Research in `docs/PRICES.md`: no official or public aggregator API; Super C and IGA block robots outright; Metro forbids automated searches in its robots rules and limits use to "personal, non-commercial"; Maxi's price API (`api.pcexpress.ca`) disallows all robots but Google. Owner decision 2026-12-18: respect each site's rules, otherwise manual price. The plan's M8 "Done when" (fetched prices from three stores) is met with typed prices: flagged to the owner.
+- **Prices live in the phone's browser storage** (the app's local cache, cleared on sign-out), not IndexedDB: a few kilobytes of numbers don't need it. Spec rule kept: no prices in the shared database, so each phone has its own.
+- **Remembered per store and per item name** (the same normalized name as the shelf-life table), for 90 days; "maybe out of date" after 14. A price is for the item as bought (the amount on the list isn't multiplied in).
+- **No AI product matching** (Plan §7 step 4): a typed price already belongs to a list item. It comes back if a store's prices can ever be read.
+- **`PriceSource` interface per store** (`apps/web/src/lib/prices.ts`), with the manual source for all four. It runs in the app, not in an Edge Function: a store that allows reading its prices later gets an Edge Function and a source file (browsers can't call store sites directly).
+- **`stores` table** (Spec data model): name, chain, address, website; no prices. Defaults for every household; the existing households also get the nearest Metro's address (metro.ca store locator). The other addresses couldn't be checked without going against those sites' robot rules, so the owner adds them in More → Stores.
+

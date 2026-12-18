@@ -328,3 +328,27 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] **I made it** on a recipe → **Update the inventory** → **Did you like it?** → **Yes, add to favorites**.
 - [ ] List: add items from two phones at the same time, tick and remove on both; nothing is lost and the aisles make sense.
 
+## M8. Price comparison — built 2026-12-18 on branch `m8-prices`, stacked on `m7-favorites` (not merged)
+
+**Research first** (`docs/PRICES.md`): no store has an official price API, and Flipp's is for partners only. Super C and IGA block automated clients outright. Metro's robots rules forbid its search pages, and its terms allow personal, non-commercial use only. Loblaw's price API behind Maxi disallows every robot except Google. Following the owner's choice ("respect each site's rules, otherwise manual price"), **every store uses manual prices**.
+
+**Built**
+- **Price Check** (Home tile, and **Compare prices** on the list): each item still to buy, with its price at each store, **Best price** on the lowest, the size and the price per kg, per litre or each, **On sale**, and the day it was typed (marked as maybe out of date after 14 days).
+- **Summary:** each store's total and how many items it has no price for, the **cheapest single store** (among stores with a price for every item), the total when each item is bought where it's cheapest, and what splitting the list saves.
+- **Prices stay on the phone** where they were typed (browser storage, cleared on sign-out), remembered per store and per item name for 90 days. Nothing about prices goes to the database.
+- **More → Stores**: the household's stores, shared, with name, address and website (Metro, Super C, Maxi, IGA to start; at most 10). The nearest Metro's address comes from metro.ca's store locator. The others couldn't be checked from here (their sites block robots), so they are left for the owner.
+- **One price source per store behind one interface** (`PriceSource.findProducts`). All four use the manual source today; a store that one day allows reading its prices gets its own source file. Stores are asked in parallel with an 8-second limit, so one failing store never blocks the others.
+- Database: one new table, `stores` (members read, add, edit and remove their household's; https websites only; 10 at most; four stores for every household). No prices, no AI, no new Edge Function.
+
+**Verified here**
+- 228 app tests (new: reading prices and sizes, unit prices, prices kept per store and item, old prices, a failing or slow store, best price, ties, totals, cheapest store, saving; the Price Check screen with typed prices, typing, changing and removing a price, French amounts, the empty list; More → Stores), 124 function tests, 118 database tests (new: the four stores for a new household, members only, the chain can't be changed, https only, no duplicates, 10 at most). Lint and types clean.
+- Browser tests: `e2e/ai.mjs` with the stand-in AI passes; accessibility: **no problems on any screen in English and French**, with Price Check (a price typed, the price form open) and More → Stores. Screens checked at phone size in French.
+
+**Not as planned (flagged to the owner)**
+- The plan's "Done when" asks for prices *fetched* from at least three stores. With every store refusing automated reading, it is met with typed prices instead. AI product matching (Plan §7 step 4) isn't needed: the prices are typed against the list's own items.
+
+**Owner checks (after merging; Android phone, installed app)**
+- [ ] More → **Stores**: add the addresses of your Super C, Maxi and IGA (Metro is filled in).
+- [ ] With about 10 items on the list: **Compare prices**, type prices from three stores' flyers, check the best prices, the cheapest store and the saving.
+- [ ] The next day, the same items show the same prices; the other phone has its own prices (they aren't shared).
+

@@ -419,7 +419,7 @@ describe('More: recipe sites and hidden recipes', () => {
     const sites = await screen.findByRole('list', { name: 'Recipe sites' })
     expect(within(sites).getByText('Ricardo')).toBeInTheDocument()
 
-    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Coup de Pouce' } })
+    fireEvent.change(screen.getByLabelText('Name', { selector: '#site-name' }), { target: { value: 'Coup de Pouce' } })
     fireEvent.change(screen.getByLabelText('Address'), { target: { value: 'coup de pouce' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add site' }))
     expect(await screen.findByText('Enter a site address, like ricardocuisine.com.')).toBeInTheDocument()
@@ -429,7 +429,7 @@ describe('More: recipe sites and hidden recipes', () => {
     expect(await within(sites).findByText('coupdepouce.com')).toBeInTheDocument()
     expect(fake.state.sites.map((s) => s.domain)).toContain('coupdepouce.com')
 
-    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ricardo again' } })
+    fireEvent.change(screen.getByLabelText('Name', { selector: '#site-name' }), { target: { value: 'Ricardo again' } })
     fireEvent.change(screen.getByLabelText('Address'), { target: { value: 'ricardocuisine.com' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add site' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/already/i)

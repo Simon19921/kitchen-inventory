@@ -1,0 +1,61 @@
+# Price sources (M8)
+
+Research done 2026-12-18, before building M8 (Development Plan §7, step 1). Order of preference
+(owner addition 2026-12-18): (a) an official API or data feed whose terms allow this use; (b) an
+aggregator's API or feed whose terms allow it; (c) the store's online flyer or grocery site,
+where its terms and robots rules allow automated reading; (d) otherwise manual price entry
+(owner decision 2026-12-18: "Respect it, manual price").
+
+## Result: manual prices for all four stores
+
+| Store | (a) Official API | (b) Aggregator | (c) Robots rules and terms | Source chosen |
+| --- | --- | --- | --- | --- |
+| **Métro** (metro.ca) | None public | Flipp: see below | `robots.txt` disallows the search pages (`*keywords=*`, `*free-text=*`, `*filter=*`, `*page=*`, the flyer parameters). Terms of use (metro.ca/en/terms-of-use): "Use of our Site is limited to personal, non-commercial use", and "You may not use the Site for purposes other than the purposes set out in these Terms." | **Manual** |
+| **Super C** (superc.ca, Metro Inc.) | None public | Flipp: see below | The site answers automated clients with a Cloudflare challenge ("Just a moment…", HTTP 403), even for `robots.txt`. The terms page can't be read without a browser challenge. A site that blocks robots at the door is a clear "no". | **Manual** |
+| **Maxi** (maxi.ca, Loblaw) | None public. The site's own product and price API (`api.pcexpress.ca`) has a `robots.txt` that allows only Googlebot: `User-agent: * Disallow: /` | Flipp: see below | `maxi.ca/robots.txt` doesn't block search pages, but those pages are built in the browser from `api.pcexpress.ca`, which disallows every robot. The terms page loads by script (couldn't be read here). | **Manual** |
+| **IGA** (iga.net, Sobeys) | None public | Flipp: see below | Akamai answers "Access Denied" (HTTP 403) to automated clients, even for `robots.txt` and the terms page. | **Manual** |
+
+**Flipp (flyer aggregator, all four banners).** No public developer API: its developer documentation
+is behind a partner login (Flipp works with retailers and media partners). The endpoints its app
+uses (`backflipp.wishabi.com`) are undocumented and only used by unofficial scrapers; using them
+would be reading a private API without permission. Its terms page (corp.flipp.com) is not
+reachable from this environment; it would be the next thing to read if the owner wants to ask
+Flipp for partner access. **Not used.**
+
+**What this means.** No store offers a source we may read automatically, so, following the owner's
+choice, every store is **manual price entry** (Plan §7 step 6). The M8 "Done when" test ("prices
+from at least three of Métro, Super C, Maxi and IGA") can't be met by fetching. It is met with
+prices typed by hand. Flagged to the owner.
+
+## How it is built
+
+- **A price source per store, behind one interface** (`apps/web/src/lib/prices.ts`,
+  `PriceSource.findProducts(query)`, returning name, size, price, unit price, sale flag, source
+  and time). Today each store uses the manual source (the prices typed on this phone). A store
+  that one day allows reading (a partner API, an official feed) gets its own source in its own
+  file, and nothing else changes.
+- **Prices stay on the phone** (browser storage), never in the shared database (Spec rule). Each
+  phone has its own prices; a price typed on one phone isn't seen on the other.
+- **Prices are remembered per store and per item name**, so the next time "Milk 2% 4 L" is on the
+  list its prices come back. A price shows the date it was typed; after 14 days it is marked as
+  possibly out of date. Prices older than 90 days are forgotten.
+- **The household's stores** (name and address, no prices) are shared: More → Stores. Each
+  household starts with Métro, Super C, Maxi and IGA.
+- **Each store's website** opens from the price screen so the user can check the flyer by hand.
+
+## Nearest stores to the owner's home
+
+| Store | Address | Checked |
+| --- | --- | --- |
+| Métro | The owner's nearest Metro (address kept out of the public repo) | metro.ca store locator, 2026-12-18 |
+| Super C | Not checked: the site blocks automated reading | Owner to add in More → Stores |
+| Maxi | Not checked: the store locator uses `api.pcexpress.ca` (robots: no) | Owner to add in More → Stores |
+| IGA | Not checked: the site blocks automated reading | Owner to add in More → Stores |
+
+## Sources read
+
+- `https://www.metro.ca/robots.txt`, `https://www.maxi.ca/robots.txt`, `https://api.pcexpress.ca/robots.txt`,
+  `https://flipp.com/robots.txt`, `https://backflipp.wishabi.com/robots.txt` (2026-12-18).
+- `https://www.metro.ca/en/terms-of-use` (2026-12-18).
+- `https://www.superc.ca/robots.txt` and `https://www.iga.net/robots.txt`: refused (HTTP 403).
+- Web searches for official or partner APIs (Flipp, Loblaw/PC Express, Metro): none public.

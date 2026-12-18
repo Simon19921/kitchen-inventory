@@ -7,6 +7,7 @@ import { ColorCard } from '../components/ColorCard'
 import { AlertSettings } from '../components/ExpiryAlerts'
 import { AccountCard } from '../components/AccountCard'
 import { HiddenRecipesCard, RecipeSitesCard } from '../components/RecipeSettings'
+import { StoresCard } from '../components/StoreSettings'
 import { Button, Card, Segmented, TextField } from '../components/ui'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type Units } from '../services/types'
@@ -53,6 +54,10 @@ export function MorePage() {
       <Section title={t('pages.recipes')}>
         <RecipeSitesCard />
         <HiddenRecipesCard />
+      </Section>
+
+      <Section title={t('pages.prices')}>
+        <StoresCard />
       </Section>
 
       <AlertSettings />

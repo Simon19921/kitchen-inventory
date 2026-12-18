@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyState } from '../components/EmptyState'
-import { CameraIcon, CartIcon, TrashIcon } from '../components/icons'
+import { CameraIcon, CartIcon, TagIcon, TrashIcon } from '../components/icons'
 import { Button, Spinner, TextField } from '../components/ui'
 import { ServiceError } from '../services/types'
 import { useShopping } from '../state/shopping'
@@ -137,6 +137,14 @@ export function ShoppingListPage() {
             </Button>
           )}
         </>
+      )}
+
+      {/* Price Check (M8): what is left to buy, store by store. */}
+      {toBuy > 0 && (
+        <Link to="/prices" className="flex min-h-touch items-center justify-center gap-2 self-center px-3 font-semibold text-accent">
+          <TagIcon width={20} height={20} />
+          {t('prices.listLink')}
+        </Link>
       )}
 
       {/* Back from the store: grocery mode (M6) puts what was bought away in the inventory. */}

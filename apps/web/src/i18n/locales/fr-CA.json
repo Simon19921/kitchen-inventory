@@ -216,6 +216,33 @@
     "addByText": "Écrire",
     "typeChange": "Écrivez un changement, ex. « on a fini le lait »"
   },
+  "clear": {
+    "place": {
+      "fridge": "le frigo",
+      "freezer": "le congélateur",
+      "pantry": "le garde-manger"
+    },
+    "from": {
+      "fridge": "du frigo",
+      "freezer": "du congélateur",
+      "pantry": "du garde-manger"
+    },
+    "button": "Vider {{place}}…",
+    "title": "Vider {{place}} ?",
+    "warning_one": "Ceci retire le seul aliment {{from}}, pour tout le ménage.",
+    "warning_other": "Ceci retire les {{count}} aliments {{from}}, pour tout le ménage.",
+    "why": "Utile avant un grand ménage : ensuite, prenez en photo ou ajoutez ce qui reste.",
+    "typeLabel": "Pour confirmer, écrivez « {{word}} »",
+    "typeHint": "Les majuscules et les accents ne comptent pas.",
+    "confirm_one": "Retirer {{count}} aliment",
+    "confirm_other": "Retirer {{count}} aliments",
+    "done_one": "{{count}} aliment retiré {{from}}.",
+    "done_other": "{{count}} aliments retirés {{from}}.",
+    "undo": "Annuler",
+    "undone_one": "{{count}} aliment est de retour dans {{place}}.",
+    "undone_other": "{{count}} aliments sont de retour dans {{place}}.",
+    "scan": "Prendre {{place}} en photo"
+  },
   "location": {
     "all": "Tout",
     "fridge": "Frigo",
@@ -293,8 +320,13 @@
     "photosLabel": "Photos à analyser",
     "photoAlt": "Photo {{n}}, {{place}}",
     "removePhoto": "Retirer la photo {{n}}",
-    "intro": "Ouvrez la porte, reculez un peu et prenez une ou plusieurs photos. Vous pouvez mélanger frigo, congélateur et garde-manger : choisissez l’endroit avant chaque photo.",
-    "tips": "Un bon éclairage aide. Jusqu’à {{max}} photos par analyse.",
+    "tips": {
+      "title": "Conseils pour de bonnes photos",
+      "shelf": "Une tablette ou un tiroir par photo, assez près pour lire les étiquettes.",
+      "labels": "Tournez les étiquettes vers l’appareil et sortez les tiroirs.",
+      "light": "Un bon éclairage, et ne bougez pas pour que la photo soit nette.",
+      "place": "Choisissez l’endroit avant chaque photo : vous pouvez mélanger frigo, congélateur et garde-manger, jusqu’à {{max}} photos par analyse."
+    },
     "analyze_one": "Analyser {{count}} photo",
     "analyze_other": "Analyser {{count}} photos",
     "analyzing": "Analyse des photos… ({{done}} sur {{total}})",

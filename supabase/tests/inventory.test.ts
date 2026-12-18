@@ -173,6 +173,61 @@ describe('an outsider cannot read or change the inventory', () => {
   })
 })
 
+describe('clearing one place (big cleanup) and undo', () => {
+  it('a member empties one place of the household only; undo puts the items back', async () => {
+    const added = await alice.client
+      .from('inventory_items')
+      .insert([
+        { household_id: householdId, name: 'Rice', location: 'pantry' },
+        { household_id: householdId, name: 'Flour', location: 'pantry' },
+        { household_id: householdId, name: 'Jam', location: 'fridge' },
+      ])
+      .select('id, name')
+    expect(added.error).toBeNull()
+
+    // Same query as the app: one UPDATE, scoped to the household, the place and live items.
+    const cleared = await bob.client
+      .from('inventory_items')
+      .update({ deleted_at: new Date().toISOString() })
+      .eq('household_id', householdId)
+      .eq('location', 'pantry')
+      .is('deleted_at', null)
+      .select('id')
+    expect(cleared.error).toBeNull()
+    const ids = cleared.data!.map((r) => r.id)
+    const pantry = added.data!.filter((r) => r.name !== 'Jam').map((r) => r.id)
+    expect(ids.sort()).toEqual(pantry.sort())
+
+    const live = await alice.client.from('inventory_items').select('name').eq('household_id', householdId).is('deleted_at', null)
+    expect(live.data!.map((r) => r.name)).toContain('Jam')
+    expect(live.data!.map((r) => r.name)).not.toContain('Rice')
+    // Eve's own pantry is untouched.
+    const evePantry = await eve.client.from('inventory_items').select('name, deleted_at').eq('household_id', eveHouseholdId)
+    expect(evePantry.data!.every((r) => r.deleted_at === null)).toBe(true)
+
+    const restored = await bob.client.from('inventory_items').update({ deleted_at: null }).in('id', ids).select('name, deleted_at')
+    expect(restored.error).toBeNull()
+    expect(restored.data!.map((r) => r.name).sort()).toEqual(['Flour', 'Rice'])
+  })
+
+  it('an outsider cannot clear or restore the household\'s items', async () => {
+    const own = await alice.client.from('inventory_items').insert({ household_id: householdId, name: 'Oats', location: 'pantry' }).select('id').single()
+    const tried = await eve.client
+      .from('inventory_items')
+      .update({ deleted_at: new Date().toISOString() })
+      .eq('household_id', householdId)
+      .eq('location', 'pantry')
+      .select('id')
+    expect(tried.data).toEqual([])
+    const check = await alice.client.from('inventory_items').select('deleted_at').eq('id', own.data!.id).single()
+    expect(check.data!.deleted_at).toBeNull()
+
+    await alice.client.from('inventory_items').update({ deleted_at: new Date().toISOString() }).eq('id', own.data!.id)
+    const undo = await eve.client.from('inventory_items').update({ deleted_at: null }).eq('id', own.data!.id).select('id')
+    expect(undo.data).toEqual([])
+  })
+})
+
 describe('real-time sync', () => {
   it('a change by one member reaches another within 2 seconds, and never reaches an outsider', async () => {
     const bobEvents = await listen(bob, `household_id=eq.${householdId}`)

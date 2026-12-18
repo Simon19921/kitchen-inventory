@@ -35,6 +35,13 @@ Short records of choices not fixed by the Development Plan. Newest last.
 - Plan for M3: the app resizes photos (≤1280 px), drops near-duplicates and very blurry shots on the phone, labels each photo with its location (fridge/freezer/pantry), and sends them in batches (size to be checked against the model's per-request image cap, which Vertex lists as 10–14 for some models). The AI returns one merged list without duplicates across photos.
 - Measure on the golden photos: 1 photo per request vs batches vs 2×2 collages (accuracy and requests used), and record the result here. **Built:** the AI eval compares batches with one photo per request (`one_photo_per_request` option); results in "Golden-photo eval and photo changes (2026-12-18)" below: one photo per request won. Collages not built.
 
+## Photo tips, prompt v2 and two M5 additions (2026-12-18, owner decisions)
+
+- **Scan screen tips** (replace the old "step back" intro): one shelf or drawer per photo, close enough to read labels; labels toward the camera, drawers pulled out; good light, hold still; pick the place before each photo. Based on the eval: most misses were small items on crowded shelves.
+- **Photo prompt v2:** go shelf by shelf and include small items; name an item only from a readable label or a clear look, otherwise ask; containers are often reused (yogurt, ice cream, margarine tubs, jars) so ask unless the contents match the label; use handwritten labels. Measured with the AI eval against v1 (see `docs/PROGRESS.md`).
+- **Not done now** (ideas from the same review, for later): remembering a household's corrections as hints for the next scans (with M6 groceries), zooming into crowded photos (2–4 times the requests; measure first), barcode lookup with Open Food Facts for single items (M6), a paid model.
+- **M5 additions:** ready-made prompt buttons on the Recipes tab (fixed, bilingual, one tap), and suggestions saved for the day per meal so reopening the tab costs no AI request (refreshed when the meal or the inventory changes, or on pull-down). Recorded in the Spec (section 5, feature 6; M5 work list and Done-when).
+
 ## Golden-photo eval and photo changes (2026-12-18, owner decisions)
 
 - **Golden set:** the owner's 19 photos (kitchen fridge and freezer, pantry, basement fridge and freezer, chest freezer), shrunk to 1280 px with all metadata removed (one cropped to keep only the fridge door), in 6 cases of up to 4 photos with 150 expected foods. The owner corrected the uncertain ones (cantaloupe, frozen baguette, vinegar, prune juice, cider, Caesar dressing, frozen chocolatines; the freezer tubs hold spaghetti and poutine sauce, not yogurt or ice cream).
@@ -201,3 +208,10 @@ Facts and links: `docs/SERVICES.md`, "Scheduled job, Web Push and shelf-life dat
 1. **Shelf-life data:** the owner downloaded the FoodKeeper English JSON; it is in `data/foodkeeper/` with its source and checksum. Checked: the real USDA file, 661 foods in 14 categories. Its own version sheet says version 128, modified 2018-09-06, although data.gov lists a 2025-01-22 update. Some foods give a rule instead of days (milk: "Package use-by date"), so the table will need category defaults for those.
 2. **Push keys:** automated with a one-time GitHub Actions workflow (built in M4) that creates the VAPID keys, saves the private key directly as a Supabase function secret with the existing deploy token, and prints only the public key to commit.
 3. **Defaults:** 8:00 in the morning, food expiring within 2 days; both changeable in Settings.
+
+## 2026-12-18 (owner request): clear a place before a big cleanup
+
+- **What:** on the Inventory screen, with one place picked (Fridge, Freezer or Pantry), a **Clear the freezer…** button at the bottom of the list removes every item of that place for the whole household, so a fresh scan can replace it. Never offered on **All**, on an empty place, or offline.
+- **Strong confirmation:** a warning panel says how many items go and that it affects everyone; the user must type the place's name (as shown on the tab, capitals and accents ignored: "congelateur" works) before the **Remove N items** button unlocks. Cancel forgets what was typed.
+- **Undo:** after clearing, the panel offers **Undo** (puts the same items back) and **Scan the freezer now**. Undo lasts until the user leaves the screen or picks another place.
+- **How:** one soft-delete `UPDATE` (sets `deleted_at`) scoped to the household, the place and live items: all or nothing, checked by the existing Row-Level Security and synced to the other phone like any removal. Undo clears `deleted_at` on the returned ids. No new SQL or policy; database tests cover a member clearing and restoring and an outsider failing at both.

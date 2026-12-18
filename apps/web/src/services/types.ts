@@ -141,6 +141,10 @@ export interface InventoryService {
   add(householdId: string, item: NewItem): Promise<InventoryItem>
   update(id: string, patch: ItemPatch): Promise<InventoryItem>
   remove(id: string): Promise<void>
+  /** Removes every current item in one place of the household (a big cleanup). Returns the ids removed, for undo. */
+  clearLocation(householdId: string, location: ItemLocation): Promise<string[]>
+  /** Puts removed items back (undo of clearLocation). Returns the items restored. */
+  restore(ids: string[]): Promise<InventoryItem[]>
   /** Live changes made by anyone in the household. Returns a function that stops the feed. */
   subscribe(householdId: string, onChange: (c: InventoryChange) => void, onStatus: (s: FeedStatus) => void): () => void
 }

@@ -215,6 +215,33 @@
     "addByText": "Add by text",
     "typeChange": "Type a change, e.g. “we finished the milk”"
   },
+  "clear": {
+    "place": {
+      "fridge": "the fridge",
+      "freezer": "the freezer",
+      "pantry": "the pantry"
+    },
+    "from": {
+      "fridge": "from the fridge",
+      "freezer": "from the freezer",
+      "pantry": "from the pantry"
+    },
+    "button": "Clear {{place}}…",
+    "title": "Clear {{place}}?",
+    "warning_one": "This removes the {{count}} item {{from}}, for everyone in the household.",
+    "warning_other": "This removes all {{count}} items {{from}}, for everyone in the household.",
+    "why": "Use it before a big cleanup, then scan or add what is left.",
+    "typeLabel": "To confirm, type “{{word}}”",
+    "typeHint": "Capitals and accents don’t matter.",
+    "confirm_one": "Remove {{count}} item",
+    "confirm_other": "Remove {{count}} items",
+    "done_one": "{{count}} item removed {{from}}.",
+    "done_other": "{{count}} items removed {{from}}.",
+    "undo": "Undo",
+    "undone_one": "{{count}} item is back in {{place}}.",
+    "undone_other": "{{count}} items are back in {{place}}.",
+    "scan": "Scan {{place}} now"
+  },
   "location": {
     "all": "All",
     "fridge": "Fridge",
@@ -290,8 +317,13 @@
     "photosLabel": "Photos to analyze",
     "photoAlt": "Photo {{n}}, {{place}}",
     "removePhoto": "Remove photo {{n}}",
-    "intro": "Open the door, step back, and take one or more photos. You can mix fridge, freezer and pantry: pick the place before each photo.",
-    "tips": "Good light helps. Up to {{max}} photos per scan.",
+    "tips": {
+      "title": "Tips for good photos",
+      "shelf": "One shelf or one drawer per photo, close enough to read the labels.",
+      "labels": "Turn labels toward the camera and pull drawers out.",
+      "light": "Good light, and hold still so the photo is sharp.",
+      "place": "Pick the place before each photo: you can mix fridge, freezer and pantry, up to {{max}} photos per scan."
+    },
     "analyze_one": "Analyze {{count}} photo",
     "analyze_other": "Analyze {{count}} photos",
     "analyzing": "Looking at your photos… ({{done}} of {{total}})",

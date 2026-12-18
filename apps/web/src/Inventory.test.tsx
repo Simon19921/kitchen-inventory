@@ -193,6 +193,103 @@ describe('inventory screen', () => {
   })
 })
 
+describe('clear a place (big cleanup)', () => {
+  const stocked = () =>
+    createFakeServices({
+      signedIn: true,
+      household: true,
+      items: [
+        { id: 'p1', name: 'Peas', location: 'freezer' },
+        { id: 'p2', name: 'Pizza', location: 'freezer' },
+        { id: 'm1', name: 'Milk', location: 'fridge' },
+      ],
+    })
+
+  it('is only offered on one place, never on All', async () => {
+    renderApp(stocked().services, '/inventory')
+    await screen.findByRole('list', { name: 'Items' })
+    expect(screen.queryByRole('button', { name: /^Clear/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: 'Pantry 0' }))
+    expect(screen.queryByRole('button', { name: /^Clear/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: 'Freezer 2' }))
+    expect(screen.getByRole('button', { name: 'Clear the freezer…' })).toBeInTheDocument()
+  })
+
+  it('needs the place typed before it removes anything, then offers Undo and a scan', async () => {
+    const { services, state } = stocked()
+    renderApp(services, '/inventory?in=freezer')
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear the freezer…' }))
+
+    const dialog = screen.getByRole('alertdialog', { name: 'Clear the freezer?' })
+    expect(dialog).toHaveAccessibleDescription('This removes all 2 items from the freezer, for everyone in the household.')
+    const word = within(dialog).getByLabelText('To confirm, type “Freezer”')
+    expect(word).toHaveFocus()
+    const go = within(dialog).getByRole('button', { name: 'Remove 2 items' })
+    expect(go).toBeDisabled()
+    fireEvent.change(word, { target: { value: 'fridge' } })
+    expect(go).toBeDisabled()
+    fireEvent.change(word, { target: { value: ' FREEZER ' } })
+    expect(go).toBeEnabled()
+
+    fireEvent.click(go)
+    expect(await screen.findByRole('status')).toHaveTextContent('2 items removed from the freezer.')
+    expect(state.items.map((i) => i.name)).toEqual(['Milk'])
+    expect(screen.getByRole('radio', { name: 'Freezer 0' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Scan the freezer now' })).toHaveAttribute('href', '/scan?in=freezer')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(await screen.findByText('2 items are back in the freezer.')).toBeInTheDocument()
+    expect(state.items.map((i) => i.name).sort()).toEqual(['Milk', 'Peas', 'Pizza'])
+    expect(names()).toEqual(['Peas', 'Pizza'])
+  })
+
+  it('cancel keeps everything', async () => {
+    const { services, state } = stocked()
+    renderApp(services, '/inventory?in=freezer')
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear the freezer…' }))
+    fireEvent.change(screen.getByLabelText('To confirm, type “Freezer”'), { target: { value: 'freezer' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(state.items).toHaveLength(3)
+    // The typed word does not stay: a second try starts locked again.
+    fireEvent.click(screen.getByRole('button', { name: 'Clear the freezer…' }))
+    expect(screen.getByRole('button', { name: 'Remove 2 items' })).toBeDisabled()
+  })
+
+  it('works in French, with or without accents', async () => {
+    await act(() => i18n.changeLanguage('fr-CA'))
+    const { services, state } = stocked()
+    renderApp(services, '/inventory?in=freezer')
+    fireEvent.click(await screen.findByRole('button', { name: 'Vider le congélateur…' }))
+    const dialog = screen.getByRole('alertdialog', { name: 'Vider le congélateur ?' })
+    expect(dialog).toHaveAccessibleDescription('Ceci retire les 2 aliments du congélateur, pour tout le ménage.')
+    fireEvent.change(within(dialog).getByLabelText('Pour confirmer, écrivez « Congélateur »'), { target: { value: 'congelateur' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Retirer 2 aliments' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('2 aliments retirés du congélateur.')
+    expect(state.items).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'Prendre le congélateur en photo' })).toBeInTheDocument()
+  })
+
+  it('says so when the connection drops, and removes nothing', async () => {
+    const { services, state } = stocked()
+    renderApp(services, '/inventory?in=freezer')
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear the freezer…' }))
+    fireEvent.change(screen.getByLabelText('To confirm, type “Freezer”'), { target: { value: 'Freezer' } })
+    state.writesBeforeFailure = 0
+    fireEvent.click(screen.getByRole('button', { name: 'Remove 2 items' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('No connection.')
+    expect(state.items).toHaveLength(3)
+    expect(names()).toEqual(['Peas', 'Pizza'])
+  })
+
+  it('is hidden offline', async () => {
+    renderApp(stocked().services, '/inventory?in=freezer')
+    await screen.findByRole('button', { name: 'Clear the freezer…' })
+    setOnline(false)
+    expect(screen.queryByRole('button', { name: 'Clear the freezer…' })).not.toBeInTheDocument()
+  })
+})
+
 describe('sync status and offline use', () => {
   it('shows the real sync state on Home', async () => {
     renderApp(createFakeServices({ signedIn: true, household: true }).services)

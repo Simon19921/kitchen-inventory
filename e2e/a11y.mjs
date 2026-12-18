@@ -130,6 +130,14 @@ async function run(lang) {
   await page.getByRole('button', { name: t('textUpdate.read') }).click()
   await page.getByText('“caviar” is not in the inventory.').waitFor({ timeout: 20_000 })
   await audit(page, lang, 'typed change')
+
+  await page.goto(APP + '/inventory?in=fridge')
+  await page.getByRole('button', { name: t('clear.button', { place: t('clear.place.fridge') }) }).click()
+  await page.getByLabel(t('clear.typeLabel', { word: t('location.fridge') })).fill(t('location.fridge'))
+  await audit(page, lang, 'clear a place: confirmation')
+  await page.getByRole('button', { name: t('clear.confirm_other', { count: 2 }) }).click()
+  await page.getByRole('button', { name: t('clear.undo') }).waitFor()
+  await audit(page, lang, 'clear a place: done, with undo')
   await ctx.close()
 }
 

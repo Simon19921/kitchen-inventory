@@ -4,6 +4,7 @@ import {
   ServiceError,
   type InventoryChange,
   type InventoryItem,
+  type ItemLocation,
   type ItemPatch,
   type NewItem,
 } from '../services/types'
@@ -23,6 +24,9 @@ type InventoryContextValue = {
   add: (item: NewItem) => Promise<InventoryItem>
   update: (id: string, patch: ItemPatch) => Promise<InventoryItem>
   remove: (id: string) => Promise<void>
+  /** Removes every item in one place. Returns the ids removed, for undo. */
+  clearLocation: (location: ItemLocation) => Promise<string[]>
+  restore: (ids: string[]) => Promise<void>
 }
 
 type Cached = { items: InventoryItem[]; syncedAt: string }
@@ -137,9 +141,29 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
     [guard, inventory],
   )
 
+  const clearLocation = useCallback(
+    async (location: ItemLocation) => {
+      guard()
+      const ids = await inventory.clearLocation(householdId, location)
+      const gone = new Set(ids)
+      setItems((prev) => (prev ?? []).filter((i) => !gone.has(i.id)))
+      return ids
+    },
+    [guard, inventory, householdId],
+  )
+
+  const restore = useCallback(
+    async (ids: string[]) => {
+      guard()
+      const back = await inventory.restore(ids)
+      setItems((prev) => back.reduce((list, item) => apply(list, { type: 'upsert', item }), prev ?? []))
+    },
+    [guard, inventory],
+  )
+
   const value = useMemo(
-    () => ({ items, sync: shownSync, lastSyncedAt, canEdit, refresh, add, update, remove }),
-    [items, shownSync, lastSyncedAt, canEdit, refresh, add, update, remove],
+    () => ({ items, sync: shownSync, lastSyncedAt, canEdit, refresh, add, update, remove, clearLocation, restore }),
+    [items, shownSync, lastSyncedAt, canEdit, refresh, add, update, remove, clearLocation, restore],
   )
   return <InventoryContext.Provider value={value}>{children}</InventoryContext.Provider>
 }

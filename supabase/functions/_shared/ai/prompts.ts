@@ -3,7 +3,7 @@
 import type { InventoryContextItem } from './provider.ts'
 import type { Language, Location } from './schemas.ts'
 
-export const PROMPT_VERSION = 'v1'
+export const PROMPT_VERSION = 'v2'
 
 const LANGUAGE_NAME: Record<Language, string> = { en: 'English', 'fr-CA': 'Canadian French (Québec)' }
 
@@ -22,7 +22,11 @@ export function detectSystemPrompt(language: Language): string {
 You receive one or more photos. Each photo is labelled with the place it was taken (fridge, freezer or pantry).
 
 List every distinct food or drink item you can see.
+- Go shelf by shelf and door bin by door bin. Include small and partly hidden items (cans, jars, bottles, packets) when you can tell what they are.
 - One entry per kind of item. If the same item appears in several photos, list it once.
+- Read the labels. Name an item from its label or its clear look, never from a guess: if the label is unreadable and the look could fit several foods, ask.
+- Containers are often reused, especially in freezers: a yogurt, ice cream or margarine tub, a jar or a deli container may hold something else (sauce, soup, leftovers). Name it from the label only when what you see inside matches the label; otherwise ask what is in it.
+- A handwritten label on a container says what is inside: use it.
 - Ignore non-food things (containers without visible food, appliances, people, papers).
 - name: what a person would call it, in ${LANGUAGE_NAME[language]}. Include an obvious variety or fat level ("Milk 2%", "Lait 2 %"), not the brand unless it is the only way to tell.
 - canonical_name: a short lowercase English key, singular, no brand ("milk", "cheddar cheese", "green pepper").

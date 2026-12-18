@@ -374,6 +374,19 @@ describe('scan: photo, analysis, review', () => {
     renderApp(createFakeServices({ signedIn: true, household: true }).services, '/scan')
     expect(await screen.findByText(/elles ne sont jamais enregistrées/)).toBeInTheDocument()
   })
+
+  it('gives tips for photos the AI reads well, in both languages, also once photos are added', async () => {
+    renderApp(createFakeServices({ signedIn: true, household: true }).services, '/scan')
+    const tips = await screen.findByRole('region', { name: 'Tips for good photos' })
+    expect(within(tips).getAllByRole('listitem')).toHaveLength(4)
+    expect(tips).toHaveTextContent('One shelf or one drawer per photo')
+    expect(tips).toHaveTextContent('up to 12 photos per scan')
+    fireEvent.change(screen.getByTestId('camera-input'), { target: { files: [photo()] } })
+    expect(screen.getByRole('region', { name: 'Tips for good photos' })).toBeInTheDocument()
+
+    await act(() => i18n.changeLanguage('fr-CA'))
+    expect(screen.getByRole('region', { name: 'Conseils pour de bonnes photos' })).toHaveTextContent('Une tablette ou un tiroir par photo')
+  })
 })
 
 describe('typed updates', () => {

@@ -293,8 +293,13 @@
     "photosLabel": "Photos à analyser",
     "photoAlt": "Photo {{n}}, {{place}}",
     "removePhoto": "Retirer la photo {{n}}",
-    "intro": "Ouvrez la porte, reculez un peu et prenez une ou plusieurs photos. Vous pouvez mélanger frigo, congélateur et garde-manger : choisissez l’endroit avant chaque photo.",
-    "tips": "Un bon éclairage aide. Jusqu’à {{max}} photos par analyse.",
+    "tips": {
+      "title": "Conseils pour de bonnes photos",
+      "shelf": "Une tablette ou un tiroir par photo, assez près pour lire les étiquettes.",
+      "labels": "Tournez les étiquettes vers l’appareil et sortez les tiroirs.",
+      "light": "Un bon éclairage, et ne bougez pas pour que la photo soit nette.",
+      "place": "Choisissez l’endroit avant chaque photo : vous pouvez mélanger frigo, congélateur et garde-manger, jusqu’à {{max}} photos par analyse."
+    },
     "analyze_one": "Analyser {{count}} photo",
     "analyze_other": "Analyser {{count}} photos",
     "analyzing": "Analyse des photos… ({{done}} sur {{total}})",

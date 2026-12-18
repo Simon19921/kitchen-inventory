@@ -156,7 +156,7 @@ export function ScanPage() {
         <input ref={galleryInput} type="file" accept="image/*" multiple className="hidden" onChange={addFiles} data-testid="gallery-input" />
       </div>
 
-      {shots.length > 0 ? (
+      {shots.length > 0 && (
         <ul className="grid grid-cols-3 gap-2" aria-label={t('scan.photosLabel')}>
           {shots.map((s, i) => (
             <li key={s.id} className="relative overflow-hidden rounded-card bg-card">
@@ -175,11 +175,20 @@ export function ScanPage() {
             </li>
           ))}
         </ul>
-      ) : (
-        <p className="text-muted">{t('scan.intro')}</p>
       )}
 
-      <p className="text-sm text-muted">{t('scan.tips', { max: MAX_PHOTOS_PER_SCAN })}</p>
+      {/* What makes the AI find the most food (golden-photo eval, 2026-12-18): close, labels readable. */}
+      <section aria-labelledby="photo-tips" className="rounded-card bg-card px-4 py-3 text-sm">
+        <h2 id="photo-tips" className="mb-1 font-medium">
+          {t('scan.tips.title')}
+        </h2>
+        <ul className="list-disc space-y-1 pl-5 text-muted">
+          <li>{t('scan.tips.shelf')}</li>
+          <li>{t('scan.tips.labels')}</li>
+          <li>{t('scan.tips.light')}</li>
+          <li>{t('scan.tips.place', { max: MAX_PHOTOS_PER_SCAN })}</li>
+        </ul>
+      </section>
 
       {error && <AIErrorMessage error={error} />}
 

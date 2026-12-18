@@ -2,7 +2,7 @@
 --
 -- * Removed inventory items and shopping lines are only marked (deleted_at, so the removal
 --   reaches the other phones through live updates). Undo happens within seconds, so after
---   30 days nothing needs them: they are deleted. Live updates never send the deletion
+--   7 days nothing needs them: they are deleted (owner choice 2026-12-18: a week at most). Live updates never send the deletion
 --   itself (they listen per household and Realtime can't filter DELETE events).
 -- * Recipe suggestions are kept for the day they were made; older ones are never shown.
 -- * Daily AI counts older than 90 days, and invitation codes expired more than 30 days ago.
@@ -21,9 +21,9 @@ declare
   v_invites integer;
   v_today date := (now() at time zone 'America/Toronto')::date;
 begin
-  delete from public.inventory_items where deleted_at < now() - interval '30 days';
+  delete from public.inventory_items where deleted_at < now() - interval '7 days';
   get diagnostics v_items = row_count;
-  delete from public.shopping_list_items where deleted_at < now() - interval '30 days';
+  delete from public.shopping_list_items where deleted_at < now() - interval '7 days';
   get diagnostics v_lines = row_count;
   delete from public.recipe_suggestions where day < v_today - 7;
   get diagnostics v_suggestions = row_count;

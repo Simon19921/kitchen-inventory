@@ -486,4 +486,4 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - AI eval, photos only, 3.1 Flash-Lite (run 50339148339): 79% right, 71% found, 49 of 49 questions said where the item is. pantry-a answered (it timed out at 45 s before); kitchen-freezer timed out even at 60 s. In the app, a timeout moves on to the second model.
 
 **Owner checks**
-- [ ] Nothing new to check on the phone: after the merge, More → Privacy mentions the 30 days.
+- [ ] Nothing new to check on the phone: after the merge, More → Privacy mentions the 7 days.

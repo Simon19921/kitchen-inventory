@@ -21,16 +21,16 @@ const count = (sql: string) => Number(psql(sql).out)
 const code = (prefix: string) => (prefix + Math.random().toString(36).replace(/[^a-z]/g, '').toUpperCase() + 'XXXXXXXX').slice(0, 8)
 
 describe('daily clean-up of old data', () => {
-  it('deletes items and list lines removed over 30 days ago, old suggestions, counts and codes; keeps the rest', () => {
+  it('deletes items and list lines removed over 7 days ago, old suggestions, counts and codes; keeps the rest', () => {
     const h = `'${householdId}'`
     const [oldCode, newCode] = [code('PO'), code('PN')]
     const setup = psql(`
       insert into public.inventory_items (household_id, name, location, deleted_at) values
-        (${h}, 'Old removed', 'fridge', now() - interval '31 days'),
+        (${h}, 'Old removed', 'fridge', now() - interval '8 days'),
         (${h}, 'Just removed', 'fridge', now() - interval '1 day'),
         (${h}, 'Still here', 'fridge', null);
       insert into public.shopping_list_items (household_id, name, deleted_at) values
-        (${h}, 'Old line', now() - interval '40 days'),
+        (${h}, 'Old line', now() - interval '8 days'),
         (${h}, 'Open line', null);
       insert into public.recipe_suggestions (household_id, cache_key, day, language, recipes) values
         (${h}, 'purge:old', current_date - 10, 'en', '[]'),

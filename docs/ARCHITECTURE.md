@@ -58,7 +58,7 @@ GitHub Actions ── CI, Deploy Supabase, AI eval
 | `profiles` | person | Name, app language, alert settings, time zone |
 | `households`, `household_members` | household; person in a household | Name, diet, food-name language; role owner or member |
 | `invite_codes` | invitation | "Join" codes (72 h) and "start a household" codes (7 days) |
-| `inventory_items` | food item | Soft delete (`deleted_at`) so removals reach other phones; purged after 30 days |
+| `inventory_items` | food item | Soft delete (`deleted_at`) so removals reach other phones; purged after 7 days |
 | `shopping_list_items` | list line | Same soft delete |
 | `ai_usage` | household, day, kind | The daily AI counts (kept 90 days) |
 | `recipe_suggestions` | household, kind of request | The day's answer, shared by the household (kept 7 days) |

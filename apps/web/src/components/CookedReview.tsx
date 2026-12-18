@@ -13,7 +13,7 @@ const amountText = (n: number | null, locale: string) =>
   n === null
     ? ''
     : new Intl.NumberFormat(locale, {
-        maximumFractionDigits: 2,
+        maximumFractionDigits: 3,
         useGrouping: false,
       }).format(n)
 
@@ -29,11 +29,11 @@ export function CookedReview({ recipe, onDone, onCancel }: { recipe: Recipe; onD
   const apply = useApplyOperations()
   // The plan is made once, when the panel opens: later changes on another phone don't reset what is typed.
   const [rows, setRows] = useState(() =>
-    planCooked(recipe, inventory ?? []).map((r) => ({
-      ...r,
-      include: true,
-      leftText: amountText(r.left ?? r.item.quantity, locale),
-    })),
+    planCooked(recipe, inventory ?? []).map((r) => {
+      const shown = r.left ?? r.item.quantity
+      const text = amountText(shown, locale)
+      return { ...r, include: true, leftText: text, shownText: text, shown }
+    }),
   )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -42,7 +42,7 @@ export function CookedReview({ recipe, onDone, onCancel }: { recipe: Recipe; onD
   async function confirm() {
     setBusy(true)
     setError(null)
-    const ops = cookedOperations(rows)
+    const ops = cookedOperations(rows, inventory ?? [])
     try {
       await apply(ops)
       onDone(ops.length)

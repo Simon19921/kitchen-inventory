@@ -11,8 +11,15 @@ export const fold = (s: string | null | undefined) => (s ?? '').trim().toLowerCa
 export function mergeDetected(batches: ProposedItem[][]): ProposedItem[] {
   const seen = new Map<string, ProposedItem>()
   for (const item of batches.flat()) {
-    const key = `${fold(item.name)}|${item.location}`
+    // Bought food stays apart from food seen in a place (one tops up, the other replaces).
+    const key = `${fold(item.name)}|${item.location}|${item.bought ? 'bought' : ''}`
     const prev = seen.get(key)
+    if (prev && item.bought) {
+      // The same food in two groceries photos (two bags): the amounts add up, or both stay.
+      const sum = addAmounts(prev, item)
+      seen.set(sum ? key : `${key}|${seen.size}`, sum ? { ...prev, ...sum } : item)
+      continue
+    }
     // Keep the surer one.
     if (!prev || (prev.question && !item.question)) seen.set(key, item)
   }
@@ -52,6 +59,23 @@ export function rematch(item: Pick<ReviewItem, 'location'>, name: string, invent
   return same.length === 1 ? same[0].id : null
 }
 
+/**
+ * The same for bought food after a rename: the food in that place first, else the one item with
+ * that name in any place (the purchase tops it up there), as the server matches groceries.
+ */
+export function rematchBought(
+  item: Pick<ReviewItem, 'location'>,
+  name: string,
+  inventory: InventoryItem[],
+  taken: ReadonlySet<string> = new Set(),
+): { matchId: string | null; location: ReviewItem['location'] } {
+  const n = fold(name)
+  const same = inventory.filter((i) => !taken.has(i.id) && (fold(i.name) === n || (i.canonicalName && fold(i.canonicalName) === n)))
+  const here = same.filter((i) => i.location === item.location)
+  const pick = here.length === 1 ? here[0] : here.length === 0 && same.length === 1 ? same[0] : undefined
+  return pick ? { matchId: pick.id, location: pick.location } : { matchId: null, location: item.location }
+}
+
 /** One save, with the review entry it comes from (to drop it once saved). */
 export type Operation =
   | { kind: 'add'; source: string; item: NewItem }
@@ -66,6 +90,8 @@ type Amount = { quantity: number | null; unit: string | null }
  */
 export function addAmounts(existing: Amount, added: Amount): Amount | null {
   if (added.quantity === null) return { quantity: existing.quantity, unit: existing.unit }
+  // A count never adds to a weight or a volume ("2" chicken breasts on "600 g").
+  if (existing.quantity !== null && !existing.unit !== !added.unit && isMeasure(existing.unit ?? added.unit)) return null
   if (existing.quantity === null) return { quantity: added.quantity, unit: added.unit ?? existing.unit }
   const converted = convertQuantity(added.quantity, added.unit, existing.unit)
   if (converted === null) return null
@@ -119,6 +145,8 @@ const UNIT_FACTORS: Record<string, { base: string; factor: number }> = {
   lb: { base: 'oz', factor: 16 },
 }
 const unitKey = (u: string | null) => fold(u).replace(/\.$/, '').replace(/^(liters?|litres?)$/, 'l').replace(/^lbs$/, 'lb')
+
+const isMeasure = (u: string | null) => UNIT_FACTORS[unitKey(u)] !== undefined
 
 /** The amount expressed in another unit, when the units are the same or convert; otherwise null. */
 export function convertQuantity(quantity: number, from: string | null, to: string | null): number | null {

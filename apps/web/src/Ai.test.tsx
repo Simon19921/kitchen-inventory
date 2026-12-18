@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
-import { mergeDetected, photoOperations, planText, rematch, textOperations, type ReviewChange, type ReviewItem } from './lib/proposals'
+import { addAmounts, mergeDetected, photoOperations, planText, rematch, rematchBought, textOperations, type ReviewChange, type ReviewItem } from './lib/proposals'
 import { runLimited } from './lib/photos'
 import { ServiceError } from './services/types'
 import { createFakeServices, fakeItem, proposedChange, proposedItem } from './test/fakeServices'
@@ -186,6 +186,37 @@ describe('proposal logic', () => {
       { kind: 'update', source: 'e', id: 'ham', patch: { location: 'fridge', quantity: 300, unit: 'g' } },
     ])
     expect(rematch({ location: 'fridge' }, 'Milk', [fakeItem({ id: 'milk', name: 'Milk' })], new Set(['milk']))).toBeNull()
+  })
+})
+
+describe('groceries: amounts and matches', () => {
+  it('a count never adds to a weight or a volume; counts and units of the same kind do', () => {
+    expect(addAmounts({ quantity: 600, unit: 'g' }, { quantity: 2, unit: null })).toBeNull()
+    expect(addAmounts({ quantity: 2, unit: null }, { quantity: 1, unit: 'L' })).toBeNull()
+    expect(addAmounts({ quantity: 6, unit: null }, { quantity: 6, unit: 'pcs' })).toEqual({ quantity: 12, unit: 'pcs' })
+    expect(addAmounts({ quantity: 1, unit: 'L' }, { quantity: 500, unit: 'ml' })).toEqual({ quantity: 1.5, unit: 'L' })
+  })
+
+  it('the same food in two groceries photos adds up, and stays apart from food seen in a place', () => {
+    const merged = mergeDetected([
+      [proposedItem({ name: 'Milk 2%', quantity: 2, unit: 'L', bought: true, matchId: 'm1' })],
+      [proposedItem({ name: 'Milk 2%', quantity: 2, unit: 'L', bought: true })],
+      [proposedItem({ name: 'Milk 2%', quantity: 1, unit: 'L' })],
+      [proposedItem({ name: 'Eggs', quantity: 12, unit: 'pcs', bought: true }), proposedItem({ name: 'Eggs', quantity: 1, unit: 'kg', bought: true })],
+    ])
+    expect(merged.map((i) => [i.name, i.quantity, i.unit, !!i.bought, i.matchId])).toEqual([
+      ['Milk 2%', 4, 'L', true, 'm1'],
+      ['Milk 2%', 1, 'L', false, null],
+      ['Eggs', 12, 'pcs', true, null],
+      ['Eggs', 1, 'kg', true, null],
+    ])
+  })
+
+  it('renamed bought food tops up the same food in another place when that place has none', () => {
+    const inventory = [fakeItem({ id: 'rice', name: 'Rice', location: 'pantry' }), fakeItem({ id: 'ch1', name: 'Chicken', location: 'fridge' }), fakeItem({ id: 'ch2', name: 'Chicken', location: 'freezer' })]
+    expect(rematchBought({ location: 'fridge' }, 'Rice', inventory)).toEqual({ matchId: 'rice', location: 'pantry' })
+    expect(rematchBought({ location: 'fridge' }, 'Chicken', inventory)).toEqual({ matchId: 'ch1', location: 'fridge' })
+    expect(rematchBought({ location: 'pantry' }, 'Chicken', inventory)).toEqual({ matchId: null, location: 'pantry' })
   })
 })
 
@@ -490,6 +521,20 @@ describe('groceries (M6)', () => {
       ['fridge', 1],
       ['freezer', 6],
     ])
+  })
+
+  it('answering a question on bought food tops up that food where it is', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: [{ id: 'rice', name: 'Rice', quantity: 1, unit: 'kg', location: 'pantry' }] })
+    fake.state.aiItems = [[proposedItem({ name: 'Bag', canonicalName: 'bag', quantity: 2, unit: 'kg', confidence: 0.4, question: 'What is in the bag?', choices: ['Rice', 'Sugar'], bought: true })]]
+    renderApp(fake.services, '/scan?in=groceries')
+    fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
+    await screen.findByRole('heading', { name: 'Detected items' })
+    fireEvent.click(within(screen.getByRole('group', { name: 'What is in the bag?' })).getByRole('button', { name: 'Rice' }))
+    expect(screen.getByText('Adds to Rice (1 kg): 3 kg after saving.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
+    await screen.findByRole('list', { name: 'Items' })
+    expect(fake.state.items.map((i) => [i.name, i.location, i.quantity])).toEqual([['Rice', 'pantry', 3]])
   })
 
   it('speaks French: Épicerie, and the fridge or freezer question', async () => {

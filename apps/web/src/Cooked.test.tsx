@@ -61,20 +61,36 @@ describe('cooked: amounts', () => {
   })
 
   it('saves 0 as removed, another amount as an update, and leaves the rest alone', () => {
-    const item = (id: string, quantity: number | null) => fakeItem({ id, quantity })
+    const items = [['a', 2], ['b', 2], ['c', 2], ['d', null], ['e', 2], ['f', 2]].map(([id, quantity]) => fakeItem({ id: id as string, quantity: quantity as number | null }))
+    const choice = (i: number, leftText: string, include = true) => ({ item: items[i], include, leftText, shownText: '2', shown: 2 })
     expect(
-      cookedOperations([
-        { item: item('a', 2), include: true, leftText: '0' },
-        { item: item('b', 2), include: true, leftText: '0,5' },
-        { item: item('c', 2), include: true, leftText: '2' },
-        { item: item('d', null), include: true, leftText: '' },
-        { item: item('e', 2), include: false, leftText: '0' },
-        { item: item('f', 2), include: true, leftText: 'abc' },
-      ]),
+      cookedOperations([choice(0, '0'), choice(1, '0,5'), choice(2, '2'), choice(3, ''), choice(4, '0', false), choice(5, 'abc')], items),
     ).toEqual([
       { kind: 'remove', source: 'a', id: 'a' },
       { kind: 'update', source: 'b', id: 'b', patch: { quantity: 0.5 } },
     ])
+  })
+
+  it('an amount left as shown is saved exactly, not as its rounded text', () => {
+    const item = fakeItem({ id: 'r', quantity: 1.125, unit: 'kg' })
+    // Units that don't compare: the amount shown is the item's own, so nothing changes.
+    expect(cookedOperations([{ item, include: true, leftText: '1.125', shownText: '1.125', shown: 1.125 }], [item])).toEqual([])
+    expect(cookedOperations([{ item: { ...item, quantity: 1.1254 }, include: true, leftText: '1.125', shownText: '1.125', shown: 1.1254 }], [{ ...item, quantity: 1.1254 }])).toEqual([])
+  })
+
+  it('takes what was used off the amount there now, and leaves an item removed meanwhile alone', () => {
+    const milk = fakeItem({ id: 'milk', quantity: 2, unit: 'L' })
+    const ham = fakeItem({ id: 'ham', quantity: 300, unit: 'g' })
+    // Opened at 2 L, the recipe uses 0.25 L; another phone set the milk to 1 L meanwhile.
+    expect(
+      cookedOperations(
+        [
+          { item: milk, include: true, leftText: '1.75', shownText: '1.75', shown: 1.75 },
+          { item: ham, include: true, leftText: '0', shownText: '200', shown: 200 },
+        ],
+        [{ ...milk, quantity: 1 }],
+      ),
+    ).toEqual([{ kind: 'update', source: 'milk', id: 'milk', patch: { quantity: 0.75 } }])
   })
 })
 

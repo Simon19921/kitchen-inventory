@@ -122,28 +122,38 @@ export function planCooked(recipe: Recipe, inventory: InventoryItem[]): CookedRo
   })
 }
 
-/** A row as the user reviews it: included or not, and the amount left as typed. */
+/**
+ * A row as the user reviews it: included or not, and the amount left as typed. `item` is the
+ * item as it was when the panel opened; `shownText` and `shown` are the amount first shown
+ * (kept exact, since the text is rounded).
+ */
 export type CookedChoice = {
   item: InventoryItem
   include: boolean
   leftText: string
+  shownText: string
+  shown: number | null
 }
 
-/** Saves for the reviewed rows: 0 left removes the item, another amount updates it, empty keeps it. */
-export function cookedOperations(choices: CookedChoice[]): Operation[] {
+/**
+ * Saves for the reviewed rows: 0 left removes the item, another amount updates it, empty keeps it.
+ * What the recipe used comes off the item as it is now in `inventory`, so a change made on
+ * another phone while the panel was open is kept; an item removed meanwhile is left alone.
+ */
+export function cookedOperations(choices: CookedChoice[], inventory: InventoryItem[]): Operation[] {
   const ops: Operation[] = []
   for (const c of choices) {
     if (!c.include) continue
-    const left = parseQuantity(c.leftText)
-    if (left === null || Number.isNaN(left) || left === c.item.quantity) continue
+    const current = inventory.find((i) => i.id === c.item.id)
+    if (!current) continue
+    let left = c.leftText === c.shownText ? c.shown : parseQuantity(c.leftText)
+    if (left === null || Number.isNaN(left)) continue
+    if (c.item.quantity !== null && current.quantity !== null && current.quantity !== c.item.quantity) {
+      left = Math.max(0, Math.round((current.quantity - (c.item.quantity - left)) * 1000) / 1000)
+    }
+    if (left === current.quantity) continue
     if (left <= 0) ops.push({ kind: 'remove', source: c.item.id, id: c.item.id })
-    else
-      ops.push({
-        kind: 'update',
-        source: c.item.id,
-        id: c.item.id,
-        patch: { quantity: left },
-      })
+    else ops.push({ kind: 'update', source: c.item.id, id: c.item.id, patch: { quantity: left } })
   }
   return ops
 }

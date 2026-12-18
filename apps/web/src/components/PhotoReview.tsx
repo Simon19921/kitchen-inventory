@@ -4,7 +4,7 @@ import { PageHeader } from './PageHeader'
 import { FoodIcon } from './FoodIcon'
 import { Button, Segmented, SelectField, TextField } from './ui'
 import { formatQuantity, parseQuantity } from '../lib/inventory'
-import { matchedUpdate, needsAnswer, photoOperations, rematch, type ReviewItem } from '../lib/proposals'
+import { matchedUpdate, needsAnswer, photoOperations, rematch, rematchBought, type ReviewItem } from '../lib/proposals'
 import { CATEGORIES, LOCATIONS, ServiceError, type Category } from '../services/types'
 import { useInventory } from '../state/inventory'
 import { ApplyError, useApplyOperations } from '../state/applyOperations'
@@ -43,6 +43,8 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
         const moved = patch.location !== undefined && patch.location !== i.location
         if (!renamed && !moved) return next
         const taken = new Set(items.flatMap((o) => (o.key !== key && o.include && o.matchId ? [o.matchId] : [])))
+        // Renamed bought food may top up the same food in another place; a place the user picks stays.
+        if (next.bought && !moved) return { ...next, ...rematchBought(next, next.name, inventory ?? [], taken) }
         return { ...next, matchId: rematch(next, next.name, inventory ?? [], taken) }
       }),
     )

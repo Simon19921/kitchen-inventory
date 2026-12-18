@@ -2,6 +2,7 @@ import { useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { HouseholdCard } from '../components/HouseholdCard'
+import { HouseholdsCard } from '../components/HouseholdsCard'
 import { ShareAppCard } from '../components/ShareAppCard'
 import { ColorCard } from '../components/ColorCard'
 import { AlertSettings } from '../components/ExpiryAlerts'
@@ -46,6 +47,7 @@ export function MorePage() {
 
       <Section title={t('settings.household')}>
         <HouseholdCard />
+        <HouseholdsCard />
       </Section>
 
       <Section title={t('settings.preferences')}>

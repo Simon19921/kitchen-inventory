@@ -31,7 +31,7 @@ The installed app updates itself: after a new version is published, it switches 
 - **Add item**: name, where it is, category (sets the picture), approximate quantity and unit, optional expiry date (left empty, the app estimates it, from M4). Tap an item to edit it, **move** it (change Fridge/Freezer/Pantry), or **remove** it.
 - Changes show up on the other phones of the household within about a second (live sync). Home shows **Expiring Soon** (past date or within 3 days) and the sync state with the last sync time.
 - **Offline**: the app opens with the last saved household and inventory, read-only, and catches up when the connection returns.
-- **More** is the Settings screen: household name, members (the owner can remove one), invite, **Leave household**, language, **color** (8 colors or any color you pick; saved on this phone), units (metric or imperial), dietary preference, share the app, sign out.
+- **More** is the Settings screen: household name, members (the owner can remove one), invite, **Leave household**, **Your households** (see below), language, **color** (8 colors or any color you pick; saved on this phone), units (metric or imperial), dietary preference, share the app, sign out.
 
 **App icon:** a white chef's hat on a dark background, whatever color is chosen in the app.
 
@@ -96,6 +96,8 @@ The app is **by invitation only**: a new account needs a code to start or join a
 
 Someone who signs in by email without a code sees **You need an invitation** and can type the code from the message.
 
+**Several households (M10, on branch `m10-households`, not merged yet):** one person can be in up to 5 households, for example their home and a cottage, or their parents'. Each keeps its own inventory, lists, recipes, stores and AI limits. In **More → Your households**: **Open** another household, **Join another household** with its invitation code, or **Start another household** (no code needed once you are in one). With more than one, Home shows a row of buttons to switch; the phone remembers which one is open. An invite link opened by someone already in a household waits on Home (**See the invitation**). Leaving one household opens another. Morning alerts name each item's household when they come from more than one.
+
 **Account without an email (guest):** More → Account says so and offers **Add your email (optional)**: type it, then the 6-digit code from the email. Signing out a guest account asks first, because without an email there is no way back into it (a new invitation is needed). Guest accounts that never joined a household are deleted after 2 days.
 
 **No member left to invite (fresh project)?** In the Supabase dashboard → SQL Editor, run `select code from public.admin_app_invite();` and send the code; it starts one household and lasts 7 days.
@@ -128,7 +130,7 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | M7 | Favorites and saved recipes, "Did you like it?", three suggestion sections, substitutes, recipes from a shared link, shopping list by aisle | Live since 2026-12-18; owner phone check pending. AI eval: recipes 26/26 (100%) with links and sections. Allrecipes pages can't be read (decision pending) |
 | M8 | Price Check: prices typed by hand (no store allows reading its prices), best price per item, cheapest store, saving from splitting; More → Stores | Live since 2026-12-18; owner phone check pending |
 | M9 | Hardening: privacy notice, Export data, delete household data, crash screen, cost check (GitHub Actions minutes), all browser tests | Live since 2026-12-18. Done only after the owner's phone check of the MVP criteria and a French read-through |
-| M10 | iPhone and later options. Started: seasonal and holiday recipes | Seasonal recipes live since 2026-12-18. Other M10 items: owner's choice |
+| M10 | iPhone and later options. Started: seasonal and holiday recipes; one person in several households | Seasonal recipes live since 2026-12-18. Found one? box and more holidays (`m10-recipe-extras`), plans (`m10-plans`) and several households (`m10-households`) built, not merged. Other M10 items: owner's choice (`docs/PLANS-M10.md`) |
 
 ### Expiry dates and morning alerts (from M4)
 

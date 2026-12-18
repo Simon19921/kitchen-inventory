@@ -154,7 +154,29 @@
     "leaveOwner": "Quitter ce foyer? {{name}} en deviendra propriétaire. Pour créer ou rejoindre un autre foyer ensuite, il vous faudra une nouvelle invitation.",
     "leaveMember": "Quitter ce foyer? Vous perdrez l’accès à son inventaire. Pour créer ou rejoindre un autre foyer ensuite, il vous faudra une nouvelle invitation.",
     "leaveConfirm": "Quitter",
-    "saveName": "Enregistrer le nom"
+    "saveName": "Enregistrer le nom",
+    "leaveOwnerSeveral": "Quitter ce foyer ? {{name}} en deviendra propriétaire. Vous restez dans vos autres foyers.",
+    "leaveMemberSeveral": "Quitter ce foyer ? Vous perdrez l’accès à son inventaire. Vous restez dans vos autres foyers."
+  },
+  "households": {
+    "title": "Vos foyers",
+    "intro": "Vous pouvez faire partie de 5 foyers au plus, par exemple votre maison et un chalet. Chacun a son inventaire, ses listes et ses recettes.",
+    "switcherLabel": "Vos foyers",
+    "openNow": "Ouvert",
+    "open": "Ouvrir",
+    "openName": "Ouvrir {{name}}",
+    "owner": "propriétaire",
+    "joinTitle": "Rejoindre un autre foyer",
+    "joinHint": "Entrez le code d’invitation que l’autre foyer vous a envoyé.",
+    "join": "Rejoindre ce foyer",
+    "startTitle": "Créer un autre foyer",
+    "startHint": "Un nouveau foyer vide, avec son propre inventaire et ses listes. Vous pourrez ensuite y inviter des gens.",
+    "newName": "Nom du nouveau foyer",
+    "start": "Créer ce foyer",
+    "limit": "Vous faites partie de 5 foyers, le maximum. Quittez-en un pour en rejoindre ou en créer un autre.",
+    "invitationWaiting": "Vous avez une invitation à rejoindre un autre foyer.",
+    "seeInvitation": "Voir l’invitation",
+    "dismiss": "Ignorer l’invitation"
   },
   "account": {
     "title": "Compte",
@@ -194,7 +216,10 @@
     "saved_gone": "Cette recette a été retirée des recettes enregistrées, peut-être sur un autre téléphone. La liste est maintenant à jour.",
     "too_many_stores": "Votre foyer a déjà 10 magasins. Retirez-en un d’abord.",
     "store_exists": "Un magasin porte déjà ce nom.",
-    "wrong_name": "Ce n’est pas le nom du foyer. Tapez-le exactement comme indiqué."
+    "wrong_name": "Ce n’est pas le nom du foyer. Tapez-le exactement comme indiqué.",
+    "choose_household": "Choisissez le foyer visé, puis réessayez.",
+    "too_many_households": "Vous faites déjà partie de 5 foyers, le maximum. Quittez-en un d’abord.",
+    "already_member": "Vous faites déjà partie de ce foyer."
   },
   "shareApp": {
     "title": "Partager l’application",
@@ -466,7 +491,9 @@
     "viewItem": "Voir l’aliment",
     "viewAll": "Tout voir",
     "dismiss": "Fermer",
-    "nothingLeft": "Ces aliments ne sont plus dans l’inventaire. Rien à faire !"
+    "nothingLeft": "Ces aliments ne sont plus dans l’inventaire. Rien à faire !",
+    "otherHousehold": "Une partie de ces aliments est peut-être dans un autre de vos foyers. Ouvrez-le pour la voir :",
+    "otherHouseholdTitle": "Ces aliments sont peut-être dans un autre de vos foyers."
   },
   "recipes": {
     "mealLabel": "Repas",

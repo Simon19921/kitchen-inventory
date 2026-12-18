@@ -101,7 +101,11 @@ export function createFakeServices(opts: FakeOptions = {}) {
     /** Phones saved for alerts (push addresses). */
     pushAddresses: [] as PushAddress[],
     pushTests: 0,
-    mine: null as MyHousehold | null,
+    /** The person's first household (null: none yet). `others`: the ones they also belong to (M10). */
+    mine: null as Omit<MyHousehold, 'all'> | null,
+    others: [] as Omit<MyHousehold, 'all'>[],
+    /** The household each AI or recipe request was sent for. */
+    aiHouseholds: [] as string[],
     invite: null as Invite | null,
     joinableCode: 'ABCDEFGH',
     /** A "Share the app" code that starts a household; used once. */
@@ -176,6 +180,26 @@ export function createFakeServices(opts: FakeOptions = {}) {
     }
   }
 
+  /** Every household the person is in, the first one first. */
+  const pool = () => [...(state.mine ? [state.mine] : []), ...state.others]
+  function membership(id: string) {
+    const h = pool().find((x) => x.household.id === id)
+    if (!h) throw new ServiceError('not_in_household')
+    return h
+  }
+  function addMembership(h: Omit<MyHousehold, 'all'>) {
+    if (state.mine) state.others = [...state.others, h]
+    else state.mine = h
+  }
+  function replaceMembership(id: string, h: Omit<MyHousehold, 'all'>) {
+    if (state.mine?.household.id === id) state.mine = h
+    else state.others = state.others.map((x) => (x.household.id === id ? h : x))
+  }
+  function dropMembership(id: string) {
+    if (state.mine?.household.id === id) state.mine = state.others.shift() ?? null
+    else state.others = state.others.filter((x) => x.household.id !== id)
+  }
+
   /** Simulates a change made on another device, delivered through the live feed. */
   function remoteChange(change: InventoryChange) {
     if (change.type === 'upsert') {
@@ -188,8 +212,9 @@ export function createFakeServices(opts: FakeOptions = {}) {
 
   let inFlight = 0
   const ai: Services['ai'] = {
-    analyzePhotos: async (photos) => {
+    analyzePhotos: async (householdId, photos) => {
       online()
+      state.aiHouseholds.push(householdId)
       state.aiPhotoCalls.push(photos)
       const next = state.aiItems.shift() ?? []
       inFlight++
@@ -200,8 +225,9 @@ export function createFakeServices(opts: FakeOptions = {}) {
       if (next instanceof ServiceError) throw next
       return { items: next, usage: { used: state.aiPhotoCalls.length, limit: 30 } }
     },
-    parseText: async (text) => {
+    parseText: async (householdId, text) => {
       online()
+      state.aiHouseholds.push(householdId)
       state.aiTextCalls.push(text)
       if (state.aiError) throw state.aiError
       return { changes: state.aiChanges, usage: { used: state.aiTextCalls.length, limit: 60 } }
@@ -239,8 +265,9 @@ export function createFakeServices(opts: FakeOptions = {}) {
   }
 
   const recipes: Services['recipes'] = {
-    suggest: async (r, language): Promise<RecipeAnswer> => {
+    suggest: async (householdId, r, language): Promise<RecipeAnswer> => {
       online()
+      state.aiHouseholds.push(householdId)
       state.recipeCalls.push(r)
       const none = { usage: null, searchSuggestionsHtml: null, fallback: null }
       const hidden = new Set(state.hiddenRecipes.map((h) => titleKey(h.title)))
@@ -276,8 +303,9 @@ export function createFakeServices(opts: FakeOptions = {}) {
       if (keepable) state.keptRecipes.set(key, made)
       return { recipes: made, cached: false, usage: { used: state.recipeAiCalls, limit: 40 }, searchSuggestionsHtml: null, fallback: null }
     },
-    readLink: async (text): Promise<LinkAnswer> => {
+    readLink: async (householdId, text): Promise<LinkAnswer> => {
       online()
+      state.aiHouseholds.push(householdId)
       state.linkCalls.push(text)
       await new Promise((res) => setTimeout(res, 0))
       const url = findLink(text)
@@ -453,26 +481,35 @@ export function createFakeServices(opts: FakeOptions = {}) {
       },
     },
     households: {
-      getMine: async () => {
+      getMine: async (preferredId) => {
         online()
         if (state.failHouseholdLoad) throw new ServiceError('network')
-        return state.mine
+        const all = pool()
+        if (all.length === 0) return null
+        const open = all.find((h) => h.household.id === preferredId) ?? all[0]
+        return {
+          ...open,
+          all: all.map((h) => ({ id: h.household.id, name: h.household.name, role: h.members.find((m) => m.userId === 'u1')?.role ?? 'member' })),
+        }
       },
       create: async (name, code) => {
-        if (state.mine) throw new ServiceError('already_in_household')
-        if (code.replace(/[^A-Z0-9]/gi, '').toUpperCase() !== state.appCode) throw new ServiceError('invalid_invite')
-        state.appCode = null
-        const household: Household = { id: 'h1', name, dietaryPreference: null }
-        state.mine = { household, members: [me()] }
+        online()
+        const clean = code.replace(/[^A-Z0-9]/gi, '').toUpperCase()
+        // A code is needed to start a first household; someone already in one may start another without.
+        if ((clean || !state.mine) && clean !== state.appCode) throw new ServiceError('invalid_invite')
+        if (pool().length >= 5) throw new ServiceError('too_many_households')
+        if (clean) state.appCode = null
+        const household: Household = { id: state.mine ? `h${pool().length + 10}` : 'h1', name, dietaryPreference: null }
+        addMembership({ household, members: [me()] })
         return household
       },
       join: async (code) => {
+        online()
         if (code.replace(/[^A-Z0-9]/gi, '').toUpperCase() !== state.joinableCode) throw new ServiceError('invalid_invite')
+        if (pool().some((h) => h.household.id === 'h2')) throw new ServiceError('already_member')
+        if (pool().length >= 5) throw new ServiceError('too_many_households')
         const household: Household = { id: 'h2', name: 'Their home', dietaryPreference: null }
-        state.mine = {
-          household,
-          members: [{ userId: 'u0', displayName: 'Alex', role: 'owner' }, me('member')],
-        }
+        addMembership({ household, members: [{ userId: 'u0', displayName: 'Alex', role: 'owner' }, me('member')] })
         return household
       },
       inviteKind: async (code) => {
@@ -496,35 +533,36 @@ export function createFakeServices(opts: FakeOptions = {}) {
         return state.invite
       },
       getActiveInvite: async () => state.invite,
-      update: async (_id, patch) => {
+      update: async (id, patch) => {
         online()
-        if (!state.mine) throw new ServiceError('not_in_household')
-        const h = { ...state.mine.household }
-        if (patch.name !== undefined) h.name = patch.name.trim()
-        if (patch.dietaryPreference !== undefined) h.dietaryPreference = patch.dietaryPreference?.trim() || null
-        state.mine = { ...state.mine, household: h }
-        return h
+        const h = membership(id)
+        const household = { ...h.household }
+        if (patch.name !== undefined) household.name = patch.name.trim()
+        if (patch.dietaryPreference !== undefined) household.dietaryPreference = patch.dietaryPreference?.trim() || null
+        replaceMembership(id, { ...h, household })
+        return household
       },
-      leave: async () => {
+      leave: async (id) => {
         online()
-        if (!state.mine) throw new ServiceError('not_in_household')
-        state.mine = null
-        state.items = []
+        membership(id)
+        dropMembership(id)
+        state.items = state.items.filter((i) => i.householdId !== id)
       },
-      deleteAll: async (confirmName) => {
+      deleteAll: async (id, confirmName) => {
         online()
-        if (state.mine?.members.find((m) => m.userId === 'u1')?.role !== 'owner') throw new ServiceError('not_owner')
-        if (confirmName.trim().toLowerCase() !== state.mine!.household.name.trim().toLowerCase()) throw new ServiceError('wrong_name')
-        state.mine = null
-        state.items = []
+        const h = membership(id)
+        if (h.members.find((m) => m.userId === 'u1')?.role !== 'owner') throw new ServiceError('not_owner')
+        if (confirmName.trim().toLowerCase() !== h.household.name.trim().toLowerCase()) throw new ServiceError('wrong_name')
+        dropMembership(id)
+        state.items = state.items.filter((i) => i.householdId !== id)
         state.shoppingItems = []
         state.savedRecipes = []
       },
-      removeMember: async (userId) => {
+      removeMember: async (id, userId) => {
         online()
-        if (!state.mine) throw new ServiceError('not_in_household')
-        if (state.mine.members.find((m) => m.userId === 'u1')?.role !== 'owner') throw new ServiceError('not_owner')
-        state.mine = { ...state.mine, members: state.mine.members.filter((m) => m.userId !== userId) }
+        const h = membership(id)
+        if (h.members.find((m) => m.userId === 'u1')?.role !== 'owner') throw new ServiceError('not_owner')
+        replaceMembership(id, { ...h, members: h.members.filter((m) => m.userId !== userId) })
       },
     },
     profiles: {
@@ -541,9 +579,9 @@ export function createFakeServices(opts: FakeOptions = {}) {
       },
     },
     inventory: {
-      list: async () => {
+      list: async (householdId) => {
         online()
-        return [...state.items]
+        return state.items.filter((i) => i.householdId === householdId)
       },
       add: async (householdId, item) => {
         write()

@@ -5,6 +5,8 @@ import { BellIcon, CartIcon, ChefHatIcon, ChevronRightIcon, FridgeIcon, PotIcon,
 import { SyncStatus } from '../components/SyncStatus'
 import { InstallGuide } from '../components/InstallGuide'
 import { WhoAmI } from '../components/WhoAmI'
+import { HouseholdSwitcher } from '../components/HouseholdSwitcher'
+import { InvitationWaiting } from '../components/InvitationWaiting'
 import { useMyDisplayName } from '../state/household'
 import { useInventory } from '../state/inventory'
 import { EXPIRING_SOON_DAYS, expiringSoon } from '../lib/inventory'
@@ -33,6 +35,8 @@ export function HomePage() {
       </header>
 
       <WhoAmI />
+      <HouseholdSwitcher />
+      <InvitationWaiting />
 
       <div className="text-center">
         <h1 className="text-2xl font-bold">{t('home.welcome', { name })}</h1>

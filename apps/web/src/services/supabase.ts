@@ -14,6 +14,7 @@ import {
   type AuthService,
   type Household,
   type HouseholdService,
+  type HouseholdSummary,
   type InventoryItem,
   type InventoryService,
   type AIService,
@@ -70,7 +71,7 @@ const ITEM_COLUMNS =
   'id, household_id, name, canonical_name, category, quantity, unit, location, added_at, expires_on, expiry_estimated, status, confirmed, updated_at, deleted_at'
 
 const KNOWN_DB_ERRORS = [
-  'already_in_household', 'invalid_invite', 'not_in_household', 'not_owner', 'too_many_invites', 'too_many_sites', 'list_full', 'saved_full', 'too_many_stores', 'wrong_name',
+  'already_in_household', 'already_member', 'too_many_households', 'choose_household', 'invalid_invite', 'not_in_household', 'not_owner', 'too_many_invites', 'too_many_sites', 'list_full', 'saved_full', 'too_many_stores', 'wrong_name',
 ] as const
 
 /** Last signed-in identity, so the app can open offline after the access token expired. */
@@ -243,12 +244,21 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
   }
 
   const households: HouseholdService = {
-    async getMine() {
+    async getMine(preferredId) {
       const me = await uid()
-      const mine = await sb.from('household_members').select('household_id').eq('user_id', me).maybeSingle()
+      const mine = await sb
+        .from('household_members')
+        .select('household_id, role, households(name)')
+        .eq('user_id', me)
+        .order('joined_at')
       if (mine.error) throw toServiceError(mine.error)
-      if (!mine.data) return null
-      const householdId = mine.data.household_id as string
+      const all: HouseholdSummary[] = (mine.data as unknown as Array<{
+        household_id: string
+        role: 'owner' | 'member'
+        households: { name: string } | null
+      }>).map((r) => ({ id: r.household_id, role: r.role, name: r.households?.name ?? '' }))
+      if (all.length === 0) return null
+      const householdId = (all.find((h) => h.id === preferredId) ?? all[0]).id
 
       const [h, m] = await Promise.all([
         sb.from('households').select('id, name, dietary_preference').eq('id', householdId).single(),
@@ -265,7 +275,7 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
         role: 'owner' | 'member'
         profiles: { display_name: string } | null
       }>).map((r) => ({ userId: r.user_id, role: r.role, displayName: r.profiles?.display_name ?? '' }))
-      return { household: toHousehold(h.data as HouseholdRow), members }
+      return { household: toHousehold(h.data as HouseholdRow), members, all }
     },
     async create(name: string, code: string) {
       const { data, error } = await sb.rpc('create_household', { p_name: name, p_code: code })
@@ -282,13 +292,13 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       if (error) throw toServiceError(error)
       return (data as InviteKind | null) ?? null
     },
-    async createInvite() {
-      const { data, error } = await sb.rpc('create_invite')
+    async createInvite(householdId) {
+      const { data, error } = await sb.rpc('create_invite', { p_household_id: householdId })
       if (error) throw toServiceError(error)
       return toInvite(data as InviteRow)
     },
-    async createAppInvite() {
-      const { data, error } = await sb.rpc('create_app_invite')
+    async createAppInvite(householdId) {
+      const { data, error } = await sb.rpc('create_app_invite', { p_household_id: householdId })
       if (error) throw toServiceError(error)
       return toInvite(data as InviteRow)
     },
@@ -297,10 +307,11 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       const { error } = await sb.from('invite_codes').delete().eq('code', code).eq('used', false)
       if (error) throw toServiceError(error)
     },
-    async getActiveInvite() {
+    async getActiveInvite(householdId) {
       const { data, error } = await sb
         .from('invite_codes')
         .select('code, expires_at')
+        .eq('household_id', householdId)
         .eq('kind', 'join')
         .eq('used', false)
         .gt('expires_at', new Date().toISOString())
@@ -318,16 +329,16 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       if (error) throw toServiceError(error)
       return toHousehold(data as HouseholdRow)
     },
-    async leave() {
-      const { error } = await sb.rpc('leave_household')
+    async leave(householdId) {
+      const { error } = await sb.rpc('leave_household', { p_household_id: householdId })
       if (error) throw toServiceError(error)
     },
-    async deleteAll(confirmName) {
-      const { error } = await sb.rpc('delete_household', { p_confirm_name: confirmName })
+    async deleteAll(householdId, confirmName) {
+      const { error } = await sb.rpc('delete_household', { p_confirm_name: confirmName, p_household_id: householdId })
       if (error) throw toServiceError(error)
     },
-    async removeMember(userId) {
-      const { error } = await sb.rpc('remove_member', { p_user_id: userId })
+    async removeMember(householdId, userId) {
+      const { error } = await sb.rpc('remove_member', { p_user_id: userId, p_household_id: householdId })
       if (error) throw toServiceError(error)
     },
   }
@@ -494,7 +505,7 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     if (error instanceof FunctionsFetchError) throw new ServiceError('network', error.message)
     if (error instanceof FunctionsHttpError) {
       const payload = (await (error.context as Response).json().catch(() => ({}))) as { error?: string }
-      const known: ServiceErrorCode[] = ['household_limit', 'ai_busy', 'ai_unavailable', 'ai_bad_output', 'not_in_household', 'no_subscription', 'bad_link']
+      const known: ServiceErrorCode[] = ['household_limit', 'ai_busy', 'ai_unavailable', 'ai_bad_output', 'not_in_household', 'choose_household', 'no_subscription', 'bad_link']
       if (payload.error === 'server_error') throw new ServiceError('unknown', payload.error)
       const code = known.find((k) => k === payload.error)
       throw new ServiceError(code ?? 'unknown', payload.error)
@@ -503,15 +514,20 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
   }
 
   const ai: AIService = {
-    async analyzePhotos(photos, language) {
+    async analyzePhotos(householdId, photos, language) {
       const r = await callFunction<{ items: ProposedItem[]; used: number; limit: number }>('analyze-photo', {
         photos: photos.map((p) => ({ data: p.jpegBase64, location: p.location })),
         language,
+        household_id: householdId,
       })
       return { items: r.items, usage: { used: r.used, limit: r.limit } }
     },
-    async parseText(text, language) {
-      const r = await callFunction<{ changes: ProposedChange[]; used: number; limit: number }>('parse-text-update', { text, language })
+    async parseText(householdId, text, language) {
+      const r = await callFunction<{ changes: ProposedChange[]; used: number; limit: number }>('parse-text-update', {
+        text,
+        language,
+        household_id: householdId,
+      })
       return { changes: r.changes, usage: { used: r.used, limit: r.limit } }
     },
   }
@@ -543,9 +559,10 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
   }
 
   const recipes: RecipeService = {
-    async suggest(r, language) {
+    async suggest(householdId, r, language) {
       const a = await callFunction<RecipeAnswerWire>('suggest-recipes', {
         language,
+        household_id: householdId,
         mode: r.mode,
         meal_type: r.mealType,
         prompt_key: r.promptKey,
@@ -565,9 +582,9 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
         fallback: a.fallback ?? null,
       }
     },
-    async readLink(text, language) {
+    async readLink(householdId, text, language) {
       const a = await callFunction<{ recipe: Recipe | null; reason?: LinkAnswer['reason']; site: string; used?: number; limit?: number }>(
-        'read-recipe-link', { url: text, language },
+        'read-recipe-link', { url: text, language, household_id: householdId },
       )
       return {
         recipe: a.recipe,

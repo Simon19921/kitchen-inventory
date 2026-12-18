@@ -6,7 +6,7 @@ import { readCache } from './cache'
 export const EXPORT_VERSION = 1
 
 /** Everything of the household, read from the server, plus the prices typed on this phone. */
-export async function buildExport(services: Services, mine: MyHousehold, now = new Date()) {
+export async function buildExport(services: Services, mine: Pick<MyHousehold, 'household' | 'members'>, now = new Date()) {
   const id = mine.household.id
   const [inventory, shoppingList, savedRecipes, hiddenRecipes, recipeSites, stores] = await Promise.all([
     services.inventory.list(id),

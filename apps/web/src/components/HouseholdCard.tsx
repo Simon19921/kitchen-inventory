@@ -14,7 +14,7 @@ export const formatInviteCode = (code: string) => `${code.slice(0, 4)}-${code.sl
 export function HouseholdCard() {
   const { t, i18n } = useTranslation()
   const { households } = useServices()
-  const { household, members } = useMyHousehold()
+  const { household, members, all } = useMyHousehold()
   const { reload, patch } = useHousehold()
   const session = useSignedInSession()
   const owner = useAmIOwner()
@@ -29,19 +29,19 @@ export function HouseholdCard() {
   useEffect(() => {
     let active = true
     households
-      .getActiveInvite()
+      .getActiveInvite(household.id)
       .then((i) => active && setInvite(i))
       .catch(() => undefined)
     return () => {
       active = false
     }
-  }, [households])
+  }, [households, household.id])
 
   async function newInvite() {
     setBusy(true)
     setError(null)
     try {
-      setInvite(await households.createInvite())
+      setInvite(await households.createInvite(household.id))
     } catch (e) {
       setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
     } finally {
@@ -73,7 +73,7 @@ export function HouseholdCard() {
   async function removeMember(userId: string) {
     setError(null)
     try {
-      await households.removeMember(userId)
+      await households.removeMember(household.id, userId)
       await reload()
     } catch (e) {
       explain(e)
@@ -83,8 +83,8 @@ export function HouseholdCard() {
   async function leave() {
     setError(null)
     try {
-      await households.leave()
-      await reload() // No household any more: back to the setup screen.
+      await households.leave(household.id)
+      await reload() // Opens another household, or the setup screen when none is left.
     } catch (e) {
       explain(e)
     }
@@ -96,8 +96,8 @@ export function HouseholdCard() {
     others.length === 0
       ? t('household.leaveLast')
       : nextOwner
-        ? t('household.leaveOwner', { name: nextOwner })
-        : t('household.leaveMember')
+        ? t(all.length > 1 ? 'household.leaveOwnerSeveral' : 'household.leaveOwner', { name: nextOwner })
+        : t(all.length > 1 ? 'household.leaveMemberSeveral' : 'household.leaveMember')
 
   async function share() {
     setCopied((await shareText(t('app.name'), message)) === 'copied')

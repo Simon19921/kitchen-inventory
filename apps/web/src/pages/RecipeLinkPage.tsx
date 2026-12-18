@@ -21,6 +21,7 @@ export function RecipeLinkPage() {
   const language = aiLanguage(i18n.resolvedLanguage)
   const { recipes } = useServices()
   const { household } = useMyHousehold()
+  const householdId = household.id
   const shopping = useShopping()
   const [params] = useSearchParams()
   // Browsers put the link in "url" or in "text" (often after the page title).
@@ -46,7 +47,7 @@ export function RecipeLinkPage() {
       setError(null)
       setLoading(true)
       try {
-        const a = await recipes.readLink(link, language)
+        const a = await recipes.readLink(householdId, link, language)
         if (mine === ticket.current) setAnswer(a)
       } catch (e) {
         if (mine === ticket.current) setError(e instanceof ServiceError ? e : new ServiceError('unknown'))
@@ -54,7 +55,7 @@ export function RecipeLinkPage() {
         if (mine === ticket.current) setLoading(false)
       }
     },
-    [recipes, language],
+    [recipes, language, householdId],
   )
 
   // A shared page is read once, as soon as the screen opens.

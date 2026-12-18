@@ -50,6 +50,8 @@ The app already installs and works on an iPhone. The second member of the owner'
 
 ## 2. One person in several households
 
+> **Built 2026-12-18** on branch `m10-households` (not merged). See `docs/PROGRESS.md`. One change from this plan: alerts stay one notification per morning, naming each item's household.
+
 ### What it means
 Today a person belongs to exactly one household; the database enforces it. With this feature, one person can be in several, for example:
 - their own household and their parents' (to help with the parents' shopping list, or check what's in their fridge);

@@ -536,6 +536,7 @@
     "intro": "Les quantités sont estimées d’après la recette : corrigez-les au besoin. 0 retire l’aliment de l’inventaire.",
     "nothing": "Aucun ingrédient de cette recette n’est encore dans l’inventaire.",
     "had": "Vous aviez {{qty}} · la recette utilise {{uses}}",
+    "uses": "La recette utilise {{uses}}",
     "left": "Reste",
     "leftIn": "Reste ({{unit}})",
     "unknown": "Impossible à calculer d’après la recette : entrez ce qui reste, ou laissez tel quel.",

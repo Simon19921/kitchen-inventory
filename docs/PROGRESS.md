@@ -283,3 +283,23 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] On a card, **Add … missing items to the list**: they appear in **List** on both phones.
 - [ ] **Don't suggest again** on a card; it shows under More → Hidden recipes; **Suggest again** brings it back.
 - [ ] More → Recipe sites: add a site (name and address), then remove it.
+
+## M6. Grocery mode and "I made it" — built 2026-12-18 on branch `m6-grocery`, stacked on `m5-recipes` (not merged)
+
+**Built**
+- **Groceries photos.** The scan screen has a fourth choice, **Groceries**, next to Fridge, Freezer and Pantry (the List tab also links to it: "Back from the store? Scan your groceries"). The AI puts each item where it belongs (fridge, freezer, pantry) and recognizes food you already have **in any place**.
+- **Review of what was bought:** food you already have is **topped up**, in the unit you store it in ("Adds to Milk 2% (1 L): 3 L after saving"). When the units don't add up (eggs counted vs eggs in kg), it is saved as its own item and the review says so. Bought food that keeps well frozen asks **Fridge or freezer?**. Moving an item to the other place tops up the food there instead. Nothing is saved before **Confirm**. A topped-up item keeps its older expiry date, so the alert follows the oldest food.
+- **I made it** on every recipe card: lists the inventory items the recipe used, with what would be left, worked out from the recipe ("500 g" off 1 kg; cups and spoons for litres; fractions; "2 eggs"). When the units don't compare (3 cloves of a head of garlic), the app asks what is left. **All used** sets 0, and 0 takes the item out. Untick what you didn't use. Nothing is saved before **Update the inventory**. Then the card offers **Don't suggest again** or **Keep suggesting it**. (The full "Did you like it?" with a star comes with favorites in M7.)
+- The groceries rules are added to the AI prompt **only** for groceries photos (prompt v3), so fridge, freezer and pantry scans get the same instructions as before.
+- No database change.
+
+**Verified here**
+- 184 app tests (new: groceries flow from the List, top-ups and units, moving bought milk to the freezer, French; I made it with amounts, All used, unticked items, Cancel, a wrong amount, French), 107 function and eval-scoring tests (groceries matching in any place, a groceries photo through the function, the prompt only for groceries, a misplaced item in the eval score), 111 database tests. Lint and types clean.
+- Browser tests: `e2e/ai.mjs` with the stand-in AI passes; accessibility: no problems on any screen in English and French, with the new screens (groceries scan, groceries review, I made it, I made it saved). Screens checked at phone size in French.
+- The AI eval can now score groceries photos (where each item should go); no groceries photo yet, see `docs/BACKLOG.md`.
+
+**Owner checks (after merging; Android phone, installed app)**
+- [ ] List → **Back from the store? Scan your groceries**: take a photo of groceries on the counter, labels up. Check the places proposed, the "Adds to …" lines for food you already had, and the **Fridge or freezer?** question; Confirm, then look at the inventory.
+- [ ] Recipes → a card → **I made it**: check the amounts left, fix one, tap **All used** on another, **Update the inventory**; check the inventory, then try **Don't suggest again**.
+- [ ] The M6 "Done when" with a real groceries photo stays in `docs/BACKLOG.md` until photos exist.
+

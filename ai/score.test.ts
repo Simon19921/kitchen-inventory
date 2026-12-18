@@ -59,6 +59,15 @@ describe('photo scoring', () => {
     expect(s.score).toBeCloseTo(3 / 6)
   })
 
+  it('groceries: a correct item in another place than expected is reported as misplaced, still correct', () => {
+    const s = scorePhotos(
+      [{ name: ['chicken'], location: 'freezer' }, { name: ['rice'], location: 'pantry' }],
+      [item({ name: 'Chicken', location: 'fridge' }), item({ name: 'Rice', location: 'pantry' })],
+    )
+    expect(s).toMatchObject({ correct: 2, misplaced: 1 })
+    expect(s.details).toContain('✓ Chicken (place fridge, wanted freezer)')
+  })
+
   it('the same food found twice counts once', () => {
     const s = scorePhotos([{ name: ['apple'] }], [item({ name: 'Apples' }), item({ name: 'Red apple' })])
     expect(s).toMatchObject({ correct: 1, wrong: 1, missed: 0 })

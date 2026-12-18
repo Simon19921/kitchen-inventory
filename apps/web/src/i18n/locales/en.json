@@ -527,6 +527,7 @@
     "intro": "The amounts are estimates from the recipe: fix them if needed. 0 takes the item out of the inventory.",
     "nothing": "None of this recipe’s ingredients are in the inventory any more.",
     "had": "Had {{qty}} · the recipe uses {{uses}}",
+    "uses": "The recipe uses {{uses}}",
     "left": "Left",
     "leftIn": "Left ({{unit}})",
     "unknown": "Can’t tell from the recipe: enter what is left, or leave it as is.",

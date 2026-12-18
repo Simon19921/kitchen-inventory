@@ -81,36 +81,45 @@ export function CookedReview({ recipe, onDone, onCancel }: { recipe: Recipe; onD
                     <span className="min-w-0 flex-1">
                       <span className={`block font-medium wrap-anywhere ${r.include ? '' : 'text-muted line-through'}`}>{r.item.name}</span>
                       <span className="block text-sm text-muted">
-                        {t('cooked.had', {
-                          qty: formatQuantity(r.item, locale) || '—',
-                          uses: r.uses.join(' + '),
-                        })}
+                        {r.item.quantity === null
+                          ? t('cooked.uses', { uses: r.uses.join(' + ') })
+                          : t('cooked.had', { qty: formatQuantity(r.item, locale), uses: r.uses.join(' + ') })}
                       </span>
                     </span>
                   </label>
                   {r.include && (
-                    <div className="flex items-end gap-2">
-                      <div className="min-w-0 flex-1">
-                        <TextField
-                          id={id}
-                          label={r.item.unit ? t('cooked.leftIn', { unit: r.item.unit }) : t('cooked.left')}
-                          value={r.leftText}
-                          inputMode="decimal"
-                          hint={r.left === null ? t('cooked.unknown') : undefined}
-                          error={badAmount(r.leftText) ? t('cooked.badAmount') : undefined}
-                          onChange={(e) => set(r.item.id, { leftText: e.target.value })}
-                        />
+                    <div className="flex flex-col gap-1">
+                      {/* The note goes under the row, so the button stays level with the box. */}
+                      <div className="flex items-end gap-2">
+                        <div className="min-w-0 flex-1">
+                          <TextField
+                            id={id}
+                            label={r.item.unit ? t('cooked.leftIn', { unit: r.item.unit }) : t('cooked.left')}
+                            value={r.leftText}
+                            inputMode="decimal"
+                            aria-invalid={badAmount(r.leftText) || undefined}
+                            aria-describedby={badAmount(r.leftText) || r.left === null ? `${id}-note` : undefined}
+                            onChange={(e) => set(r.item.id, { leftText: e.target.value })}
+                          />
+                        </div>
+                        <Button
+                          variant="secondary"
+                          className="shrink-0 px-4"
+                          onClick={() => set(r.item.id, { leftText: '0' })}
+                          aria-label={t('cooked.allUsedLabel', { name: r.item.name })}
+                        >
+                          {t('cooked.allUsed')}
+                        </Button>
                       </div>
-                      <Button
-                        variant="secondary"
-                        className="shrink-0 px-4"
-                        onClick={() => set(r.item.id, { leftText: '0' })}
-                        aria-label={t('cooked.allUsedLabel', {
-                          name: r.item.name,
-                        })}
-                      >
-                        {t('cooked.allUsed')}
-                      </Button>
+                      {badAmount(r.leftText) ? (
+                        <p id={`${id}-note`} role="alert" className="text-sm text-warn">
+                          {t('cooked.badAmount')}
+                        </p>
+                      ) : r.left === null ? (
+                        <p id={`${id}-note`} className="text-sm text-muted">
+                          {t('cooked.unknown')}
+                        </p>
+                      ) : null}
                     </div>
                   )}
                 </li>

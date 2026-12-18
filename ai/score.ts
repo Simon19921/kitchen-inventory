@@ -1,6 +1,6 @@
 // Scoring rules for the AI eval (M3 "Done when"). Pure functions, unit-tested in score.test.ts.
 import type { ProposedChange, ProposedItem } from '../supabase/functions/_shared/ai/normalize.ts'
-import type { Action, Location } from '../supabase/functions/_shared/ai/schemas.ts'
+import type { Action, Location, PhotoSource } from '../supabase/functions/_shared/ai/schemas.ts'
 
 /** One expected change for a typed sentence. */
 export type ExpectedChange = {
@@ -69,8 +69,9 @@ export function scoreText(expect: ExpectedChange[], got: ProposedChange[]): { pa
 /** A photo case: up to 4 photos sent together, and the food a person sees in them. */
 export type PhotoCase = {
   id: string
-  photos: { file: string; location: Location }[]
-  items: { name: string[]; quantity?: number }[]
+  photos: { file: string; location: PhotoSource }[]
+  /** location: where the food should go (groceries photos); a wrong place is reported as misplaced. */
+  items: { name: string[]; quantity?: number; location?: Location }[]
 }
 
 export type PhotoScore = {
@@ -84,6 +85,8 @@ export type PhotoScore = {
   precision: number
   /** Of the expected food, the share the AI named or asked about. */
   found: number
+  /** Correct items put in another place than the expected one (groceries). */
+  misplaced: number
   details: string[]
 }
 
@@ -130,14 +133,18 @@ export function scorePhotos(expected: PhotoCase['items'], got: ProposedItem[]): 
   })
   const pairs = pairUp(edges, expected.length)
   const pairOf = new Map(order.map((i, n) => [i, pairs[n]]))
-  const s: PhotoScore = { correct: 0, flagged: 0, wrong: 0, missed: 0, score: 0, precision: 0, found: 0, details: [] }
+  const s: PhotoScore = { correct: 0, flagged: 0, wrong: 0, missed: 0, score: 0, precision: 0, found: 0, misplaced: 0, details: [] }
   const found = new Set<number>()
   got.forEach((g, i) => {
     const e = pairOf.get(i) ?? null
     if (e !== null) found.add(e)
     if (e !== null && (!g.question || nameMatches(expected[e].name, g.name, g.canonicalName))) {
       s.correct++
-      s.details.push(`✓ ${g.name}`)
+      const want = expected[e].location
+      if (want && g.location !== want) {
+        s.misplaced++
+        s.details.push(`✓ ${g.name} (place ${g.location}, wanted ${want})`)
+      } else s.details.push(`✓ ${g.name}`)
     } else if (g.question) {
       s.flagged++
       s.details.push(`? ${g.name} — ${g.question}`)

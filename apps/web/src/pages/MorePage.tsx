@@ -11,6 +11,7 @@ import { AccountCard } from '../components/AccountCard'
 import { HiddenRecipesCard, RecipeSitesCard } from '../components/RecipeSettings'
 import { StoresCard } from '../components/StoreSettings'
 import { PrivacyCards } from '../components/PrivacySettings'
+import { TranslateNames } from '../components/TranslateNames'
 import { Button, Card, Segmented, TextField } from '../components/ui'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type Units } from '../services/types'
@@ -233,11 +234,15 @@ function FoodLanguageCard() {
   const { patch } = useHousehold()
   const online = useOnline()
   const [error, setError] = useState<string | null>(null)
+  /** After a change: offer to translate the names already saved (owner answer of 2026-12-18). */
+  const [offer, setOffer] = useState(false)
   async function choose(language: Language) {
     setError(null)
+    setOffer(false)
     try {
       const updated = await households.update(household.id, { language })
       patch({ data: { household: updated } })
+      setOffer(updated.language !== household.language)
     } catch (e) {
       setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
     }
@@ -258,6 +263,9 @@ function FoodLanguageCard() {
         <p role="alert" className="text-sm text-warn">
           {error}
         </p>
+      )}
+      {offer && online && (
+        <TranslateNames key={household.language} householdId={household.id} language={household.language} onClose={() => setOffer(false)} />
       )}
     </Card>
   )

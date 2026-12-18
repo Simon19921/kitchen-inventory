@@ -76,6 +76,7 @@ The installed app updates itself: after a new version is published, it switches 
 - **This month** on Home: how many foods were used up and thrown out (from the removals that said why, and from I made it).
 - **Regulars** on the shopping list: the weekly basics (milk, bread, eggs), shared by the household; one tap adds those not already on the list.
 - **After a groceries photo**, the list lines for the food just bought are ticked off, and the inventory says which.
+- **Food names in the household's language everywhere**: recipe ingredients (and so the lines Add missing puts on the list) use the household's language even when your phone is in the other one. Changing that language in More → Food and recipes offers to translate the names already saved; you check each one before it changes.
 
 ### Price Check (from M8)
 
@@ -214,7 +215,7 @@ Who holds which secret (never in this repo or in the chat):
 ## How deployment works
 
 - **App:** push to `main` → Cloudflare builds (`npm run build`) and publishes `apps/web/dist` (config: `wrangler.jsonc`). Other branches get preview versions.
-- **Database, sign-in settings and server functions:** push to `main` that changes `supabase/` → GitHub Actions workflow **Deploy Supabase** (`.github/workflows/deploy-supabase.yml`) applies new migrations, the Auth settings and email templates from `supabase/config.jsonc`, and deploys the Edge Functions (`analyze-photo`, `parse-text-update`, `suggest-recipes`, `read-recipe-link`, `send-expiry-push`). Three Supabase Cron jobs are created by migrations: `expiry-alerts` (hourly, calls `send-expiry-push` once someone has turned alerts on), `delete-stale-guests` (daily, guest accounts that never joined a household) and `purge-old-rows` (daily: removed items and list lines after 7 days, old suggestions, AI counts and invitation codes). It can also be run by hand from the Actions tab. The Supabase access token needs Edge Functions read and write.
+- **Database, sign-in settings and server functions:** push to `main` that changes `supabase/` → GitHub Actions workflow **Deploy Supabase** (`.github/workflows/deploy-supabase.yml`) applies new migrations, the Auth settings and email templates from `supabase/config.jsonc`, and deploys the Edge Functions (`analyze-photo`, `parse-text-update`, `translate-names`, `suggest-recipes`, `read-recipe-link`, `send-expiry-push`). Three Supabase Cron jobs are created by migrations: `expiry-alerts` (hourly, calls `send-expiry-push` once someone has turned alerts on), `delete-stale-guests` (daily, guest accounts that never joined a household) and `purge-old-rows` (daily: removed items and list lines after 7 days, old suggestions, AI counts and invitation codes). It can also be run by hand from the Actions tab. The Supabase access token needs Edge Functions read and write.
 - **CI:** every push runs lint, types, tests, the database tests and the browser tests (`.github/workflows/ci.yml`), except docs-only pushes; a newer push to a branch cancels the older run. The repo is private: Actions minutes are limited (2,000 a month, see `docs/SERVICES.md`).
 - **AI eval:** GitHub Actions workflow **AI eval** (`.github/workflows/ai-eval.yml`) scores the AI on the typed sentences and golden photos in `ai/` and lists the Gemini model IDs the key can use. Run it from the Actions tab; it also runs when `ai/` or a prompt changes. See [`ai/README.md`](ai/README.md).
 - **Checks:** every push runs lint, type checks, unit tests, build, the database security tests against a local Supabase, and a phone-size browser test of scanning and typed changes on the built app with its security headers on, and an accessibility check of every screen in English and French (`.github/workflows/ci.yml`).
@@ -259,7 +260,7 @@ apps/web               React + TypeScript + Vite + Tailwind PWA
   src/pages/           Screens
   src/i18n/locales/    English (en) and French (fr-CA) text
 supabase/
-  functions/           Edge Functions: analyze-photo, parse-text-update, suggest-recipes, read-recipe-link, send-expiry-push
+  functions/           Edge Functions: analyze-photo, parse-text-update, translate-names, suggest-recipes, read-recipe-link, send-expiry-push
     _shared/ai/        AIProvider interface, Gemini and fake providers, prompts, output schemas (recipes/ for recipes)
     _shared/recipes/   Recipe suggestions and shared-link handling
     _shared/push/      Expiry alerts: request handling, notification texts, Web Push sender

@@ -58,6 +58,7 @@ function setup(opts: { provider?: AIProvider | null; household?: boolean; severa
     canSearch: true,
     detectItems: (...a) => fake.detectItems(...a),
     parseInventoryText: (...a) => fake.parseInventoryText(...a),
+    translateNames: (...a) => fake.translateNames(...a),
     suggestRecipes: (i) => {
       calls.provider++
       return fake.suggestRecipes(i)
@@ -234,6 +235,7 @@ describe('suggest-recipes: limits and failures', () => {
     const failing = (code: AIError['code']): AIProvider => ({
       ...new FakeProvider(),
       detectItems: new FakeProvider().detectItems,
+      translateNames: new FakeProvider().translateNames,
       parseInventoryText: new FakeProvider().parseInventoryText, readRecipePage: new FakeProvider().readRecipePage,
       searchRecipe: new FakeProvider().searchRecipe,
       suggestRecipes: () => Promise.reject(new AIError(code)),
@@ -277,7 +279,7 @@ describe('suggest-recipes: a recipe from a site', () => {
     expect(empty.body.fallback.reason).toBe('search_empty')
 
     const broken: AIProvider = { ...new FakeProvider(), suggestRecipes: new FakeProvider().suggestRecipes, detectItems: new FakeProvider().detectItems,
-      parseInventoryText: new FakeProvider().parseInventoryText, readRecipePage: new FakeProvider().readRecipePage, searchRecipe: () => Promise.reject(new AIError('ai_busy')) }
+      parseInventoryText: new FakeProvider().parseInventoryText, readRecipePage: new FakeProvider().readRecipePage, translateNames: new FakeProvider().translateNames, searchRecipe: () => Promise.reject(new AIError('ai_busy')) }
     const s = setup({ provider: broken })
     const failed = await call(s, { mode: 'chat', text: 'a recipe from Ricardo' })
     expect(failed.body.fallback.reason).toBe('search_failed')
@@ -298,6 +300,7 @@ describe('suggest-recipes: a recipe from a site', () => {
     const other: AIProvider = {
       ...new FakeProvider(), suggestRecipes: new FakeProvider().suggestRecipes, detectItems: new FakeProvider().detectItems,
       parseInventoryText: new FakeProvider().parseInventoryText, readRecipePage: new FakeProvider().readRecipePage,
+      translateNames: new FakeProvider().translateNames,
       searchRecipe: async (i, site) => {
         const r = await new FakeProvider().searchRecipe(i, site)
         return { ...r, value: { ...r.value, grounding: { groundingChunks: [{ web: { uri: 'https://vertexaisearch.cloud.google.com/x', title: 'otherblog.com' } }] } } }

@@ -1,6 +1,6 @@
 // The AI behind one interface (Development Plan section 5), so the provider can be swapped.
 // Only food photos, inventory text and the user's sentence are sent. Nothing is stored.
-import type { Category, ChangeOut, DetectedItemOut, Language, Location, PhotoSource } from './schemas.ts'
+import type { Category, ChangeOut, DetectedItemOut, Language, Location, PhotoSource, TranslatedName } from './schemas.ts'
 import type { GroundingMetadata } from './recipes/grounding.ts'
 import type { RecipeAsk, RecipeInventoryItem } from './recipes/prompts.ts'
 import type { Occasion, PromptKey, RecipeOut } from './recipes/schemas.ts'
@@ -60,6 +60,8 @@ export interface AIProvider {
   /** The recipe on a page the user shared (M7), read by Google with the URL context tool.
    *  `retrieved` says whether Google could fetch it: only then is the link shown as the source. */
   readRecipePage(input: RecipeInput, url: string): Promise<AIResult<PageResult>>
+  /** Saved food names into `to` (the household's new language); names already in it are left out. */
+  translateNames(names: string[], to: Language): Promise<AIResult<TranslatedName[]>>
 }
 
 export type AIErrorCode =

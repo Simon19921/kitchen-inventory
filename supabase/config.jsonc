@@ -479,6 +479,7 @@
   "functions": {
     "analyze-photo": { "verify_jwt": false },
     "parse-text-update": { "verify_jwt": false },
+    "translate-names": { "verify_jwt": false },
     "suggest-recipes": { "verify_jwt": false },
     "read-recipe-link": { "verify_jwt": false },
     // Signed-in calls (key, test) check the token; the hourly Cron call checks its Vault secret.

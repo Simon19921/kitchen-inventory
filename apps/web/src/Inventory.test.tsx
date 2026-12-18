@@ -410,6 +410,57 @@ describe('settings', () => {
     expect(i18n.language).toBe('en')
   })
 
+  it('after the food language changes, offers to translate the saved names; nothing changes before review', async () => {
+    const { services, state } = createFakeServices({
+      signedIn: true,
+      household: true,
+      items: [{ id: 'm', name: 'Lait 2 %' }, { id: 'p', name: 'Pain' }, { id: 'r', name: 'Riz sauvage' }],
+    })
+    const line = (id: string, name: string, checked = false) => ({ id, name, quantity: null, recipeTitle: null, checked, createdAt: '2026-12-18T00:00:00Z' })
+    state.shoppingItems = [line('s1', 'Œufs'), line('s2', 'Lait', true)]
+    state.regulars = [{ id: 'g1', name: 'Pain', quantity: '1' }]
+    renderApp(services, '/more/food')
+    const group = await screen.findByRole('radiogroup', { name: 'Language of food names' })
+    fireEvent.click(within(group).getByRole('radio', { name: 'English' }))
+
+    const offer = await screen.findByRole('region', { name: 'Translate the saved names into English?' })
+    // Lait 2 %, Pain (item and regular), Riz sauvage, Œufs; the ticked line is left alone.
+    expect(offer).toHaveTextContent('The 4 names already saved')
+    expect(state.items.map((i) => i.name)).toEqual(['Lait 2 %', 'Pain', 'Riz sauvage'])
+    fireEvent.click(within(offer).getByRole('button', { name: 'Translate names' }))
+
+    const review = await screen.findByRole('region', { name: 'Check the new names' })
+    expect(state.aiTranslateCalls).toEqual([['Lait 2 %', 'Pain', 'Riz sauvage', 'Œufs']])
+    expect(within(review).getAllByRole('checkbox').map((c) => c.closest('label')?.textContent)).toEqual([
+      'Lait 2 % becomes Milk 2%',
+      'Pain becomes Bread',
+      'Œufs becomes Eggs',
+    ])
+    fireEvent.click(within(review).getByRole('checkbox', { name: 'Œufs becomes Eggs' }))
+    fireEvent.click(within(review).getByRole('button', { name: 'Rename 2 names' }))
+
+    expect(await screen.findByText('2 names renamed.')).toBeInTheDocument()
+    expect(state.items.map((i) => i.name).sort()).toEqual(['Bread', 'Milk 2%', 'Riz sauvage'])
+    expect(state.regulars.map((r) => [r.name, r.quantity])).toEqual([['Bread', '1']])
+    expect(state.shoppingItems.map((l) => l.name)).toEqual(['Œufs', 'Lait'])
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByText('2 names renamed.')).not.toBeInTheDocument()
+  })
+
+  it('the translate offer can be dismissed, and says so when every name is already in the language', async () => {
+    const { services, state } = createFakeServices({ signedIn: true, household: true, items: [{ id: 'r', name: 'Riz sauvage' }] })
+    renderApp(services, '/more/food')
+    fireEvent.click(within(await screen.findByRole('radiogroup', { name: 'Language of food names' })).getByRole('radio', { name: 'English' }))
+    const offer = await screen.findByRole('region', { name: 'Translate the saved names into English?' })
+    expect(offer).toHaveTextContent('The name already saved')
+    fireEvent.click(within(offer).getByRole('button', { name: 'Translate names' }))
+    expect(await screen.findByText('The saved names are already in English.')).toBeInTheDocument()
+    expect(state.items[0].name).toBe('Riz sauvage')
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Language of food names' })).getByRole('radio', { name: 'Français' }))
+    fireEvent.click(within(await screen.findByRole('region', { name: 'Translate the saved names into French?' })).getByRole('button', { name: 'Not now' }))
+    expect(screen.queryByRole('region')).not.toBeInTheDocument()
+  })
+
   it('switches units', async () => {
     const { services, state } = createFakeServices({ signedIn: true, household: true })
     renderApp(services, '/more/look')

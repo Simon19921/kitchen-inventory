@@ -2,7 +2,7 @@
 // never trusted: every id must exist in the household's inventory. Low confidence always
 // produces a question (Development Plan section 5: below 0.6).
 import type { InventoryContextItem } from './provider.ts'
-import type { Action, Category, ChangeOut, DetectedItemOut, Language, Location, PhotoSource } from './schemas.ts'
+import type { Action, Category, ChangeOut, DetectedItemOut, Language, Location, PhotoSource, TranslatedName } from './schemas.ts'
 
 export const QUESTION_BELOW = 0.6
 
@@ -162,4 +162,15 @@ export function normalizeChanges(raw: ChangeOut[], inventory: InventoryContextIt
       unmatched,
     }
   })
+}
+
+/** Translations the app can offer: a name sent (by its number), once, and different from it. */
+export function normalizeTranslations(raw: TranslatedName[], names: string[]): TranslatedName[] {
+  const fold = (s: string) => s.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim()
+  const seen = new Set<number>()
+  return raw.filter((t) => {
+    if (t.i >= names.length || seen.has(t.i)) return false
+    seen.add(t.i)
+    return fold(t.name) !== fold(names[t.i])
+  }).map((t) => ({ i: t.i, name: t.name.replace(/\s+/g, ' ').trim() }))
 }

@@ -275,7 +275,13 @@ export interface AIService {
   /** Up to 4 photos per call. */
   analyzePhotos(householdId: string, photos: PreparedPhoto[], language: Language): Promise<{ items: ProposedItem[]; usage: AIUsage }>
   parseText(householdId: string, text: string, language: Language): Promise<{ changes: ProposedChange[]; usage: AIUsage }>
+  /** Saved names into the household's language (after it changed), at most MAX_TRANSLATE_NAMES.
+   *  Only the names to change come back, by their place in `names`. One typed request. */
+  translateNames(householdId: string, names: string[]): Promise<{ language: Language; names: TranslatedName[]; usage: AIUsage }>
 }
+
+export type TranslatedName = { i: number; name: string }
+export const MAX_TRANSLATE_NAMES = 300
 
 export const MAX_PHOTOS_PER_REQUEST = 4
 

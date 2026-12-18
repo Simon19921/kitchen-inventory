@@ -20,6 +20,7 @@ function setup(opts: { provider?: AIProvider | null; household?: boolean; severa
     canSearch: false,
     detectItems: fake.detectItems,
     parseInventoryText: fake.parseInventoryText,
+    translateNames: fake.translateNames,
     suggestRecipes: fake.suggestRecipes.bind(fake),
     searchRecipe: fake.searchRecipe.bind(fake),
     readRecipePage: (i, url) => {

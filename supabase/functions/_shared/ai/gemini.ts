@@ -8,8 +8,11 @@ import {
   AIError, type AIProvider, type AIResult, type DetectContext, type PageResult, type PhotoInput, type RecipeInput, type SearchResult, type TextContext,
   type UrlRetrieval,
 } from './provider.ts'
-import { detectSystemPrompt, detectUserText, textSystemPrompt, textUserText } from './prompts.ts'
-import { detectJsonSchema, detectOut, textJsonSchema, textOut, type ChangeOut, type DetectedItemOut } from './schemas.ts'
+import { detectSystemPrompt, detectUserText, textSystemPrompt, textUserText, translateSystemPrompt, translateUserText } from './prompts.ts'
+import {
+  detectJsonSchema, detectOut, textJsonSchema, textOut, translateJsonSchema, translateOut,
+  type ChangeOut, type DetectedItemOut, type Language, type TranslatedName,
+} from './schemas.ts'
 import type { GroundingMetadata } from './recipes/grounding.ts'
 import { linkSystemPrompt, linkUserText, recipeSystemPrompt, recipeUserText, searchSystemPrompt } from './recipes/prompts.ts'
 import { recipesJsonSchema, recipesOut, type RecipeOut } from './recipes/schemas.ts'
@@ -113,6 +116,12 @@ export class GeminiProvider implements AIProvider {
     const parts: Part[] = [{ text: textUserText(sentence, ctx.inventory) }]
     const r = await this.run(this.cfg.textModels, textSystemPrompt(ctx.language, ctx.foodLanguage), parts, textJsonSchema, textOut, false)
     return { value: r.value.changes, model: r.model }
+  }
+
+  async translateNames(names: string[], to: Language): Promise<AIResult<TranslatedName[]>> {
+    const parts: Part[] = [{ text: translateUserText(names) }]
+    const r = await this.run(this.cfg.textModels, translateSystemPrompt(to), parts, translateJsonSchema, translateOut, false)
+    return { value: r.value.names, model: r.model }
   }
 
   async suggestRecipes(input: RecipeInput): Promise<AIResult<RecipeOut[]>> {

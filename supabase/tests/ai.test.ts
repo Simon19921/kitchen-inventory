@@ -137,6 +137,17 @@ describe.skipIf(!up)('AI functions (edge runtime, fake AI)', () => {
     expect(data.items[1].question).toBe('Qu’y a-t-il dans le contenant bleu?')
   })
 
+  it('translates saved names into the household’s language read on the server, counted as a typed change', async () => {
+    expect((await alice.client.from('households').update({ language: 'fr-CA' }).eq('id', householdId)).error).toBeNull()
+    const before = (await alice.client.from('ai_usage').select('count').eq('kind', 'text').single()).data!.count
+    const { data, error } = await bob.client.functions.invoke('translate-names', { body: { names: ['Milk 2%', 'Lait', 'Bread'] } })
+    expect(error).toBeNull()
+    expect(data).toMatchObject({ language: 'fr-CA', names: [{ i: 0, name: 'Lait 2 %' }, { i: 2, name: 'Pain' }], used: before + 1 })
+    // Someone outside any household gets nothing.
+    const outsider = await loner.client.functions.invoke('translate-names', { body: { names: ['Milk'] } })
+    expect((outsider.error as { context?: Response }).context!.status).toBe(403)
+  })
+
   it('stops a household at its daily limit', async () => {
     const admin = adminClient()
     await admin.from('ai_usage').upsert({ household_id: householdId, day: today(), kind: 'text', count: 1000 })

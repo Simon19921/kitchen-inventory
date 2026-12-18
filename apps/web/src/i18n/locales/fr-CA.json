@@ -391,7 +391,7 @@
     "saved": "Enregistré.",
     "saveDietary": "Enregistrer la préférence",
     "foodLanguage": "Langue des noms d’aliments",
-    "foodLanguageHint": "Partagée avec votre foyer. Les aliments trouvés dans les photos et les phrases sont nommés dans cette langue, pour que la liste soit la même sur tous les téléphones. L’application reste dans votre langue."
+    "foodLanguageHint": "Partagée avec votre foyer. Les aliments trouvés dans les photos et les phrases, et les ingrédients des recettes, sont nommés dans cette langue, pour que la liste soit la même sur tous les téléphones. L’application reste dans votre langue."
   },
   "scan": {
     "title": "Photo de l’inventaire",
@@ -801,7 +801,7 @@
     "savedTitle": "Ce que l’application conserve",
     "saved": "Les données de votre foyer sont conservées sur le serveur de l’application (Supabase, au Canada) : le nom, le régime et la langue du foyer, l’inventaire, la liste d’épicerie et ses habituels, le nombre d’aliments utilisés ou jetés chaque mois, les recettes enregistrées et masquées, les sites de recettes et les magasins, le nom de chaque membre et son courriel s’il en a ajouté un, le nombre de demandes à l’IA de la journée et, si les alertes sont activées, l’adresse que votre téléphone fournit pour les notifications. Seuls les membres de votre foyer peuvent les voir. Les aliments et les articles de liste retirés sont supprimés pour de bon après 7 jours.",
     "aiTitle": "Ce qui est envoyé à l’IA de Google",
-    "ai": "Les photos d’aliments, les changements tapés, le nom des aliments de votre inventaire (pour reconnaître les articles et suggérer des recettes), le régime du foyer et les liens de recettes que vous partagez sont envoyés à l’IA Gemini de Google pour obtenir une réponse. Les photos ne sont jamais conservées. Avec le service gratuit, Google peut utiliser ce qui est envoyé pour améliorer ses produits : photographiez seulement des aliments. Les noms et les courriels ne sont jamais envoyés.",
+    "ai": "Les photos d’aliments, les changements tapés, le nom des aliments de votre inventaire et de votre liste (pour reconnaître les articles, suggérer des recettes et traduire les noms quand vous changez la langue du foyer), le régime du foyer et les liens de recettes que vous partagez sont envoyés à l’IA Gemini de Google pour obtenir une réponse. Les photos ne sont jamais conservées. Avec le service gratuit, Google peut utiliser ce qui est envoyé pour améliorer ses produits : photographiez seulement des aliments. Les noms et les courriels ne sont jamais envoyés.",
     "phoneTitle": "Ce qui reste sur ce téléphone",
     "phone": "Les prix entrés dans Comparer les prix, et une copie de vos listes pour ouvrir l’application sans connexion. La déconnexion les efface.",
     "never": "Aucune publicité et aucun pistage. Les courriels de connexion sont envoyés par Brevo.",
@@ -896,5 +896,25 @@
     "remove": "Retirer {{name}} de vos habituels",
     "addLabel": "Ajouter un habituel",
     "add": "Ajouter aux habituels"
+  },
+  "translate": {
+    "intoEn": "anglais",
+    "intoFr": "français",
+    "title": "Traduire les noms déjà enregistrés en {{language}} ?",
+    "offer_one": "Le nom déjà enregistré dans l’inventaire, la liste d’épicerie ou les habituels reste tel qu’il a été écrit. L’IA peut le traduire en {{language}} ; vous le vérifiez avant tout changement. Cela compte comme une des modifications écrites du jour.",
+    "offer_other": "Les {{count}} noms déjà enregistrés dans l’inventaire, la liste d’épicerie et les habituels restent tels qu’ils ont été écrits. L’IA peut les traduire en {{language}} ; vous vérifiez chacun avant tout changement. Cela compte comme une des modifications écrites du jour.",
+    "ask": "Traduire les noms",
+    "notNow": "Pas maintenant",
+    "check": "Vérifiez les nouveaux noms",
+    "checkHint": "Décochez un nom pour le garder tel quel.",
+    "becomes": "{{from}} devient {{to}}",
+    "rename_one": "Renommer {{count}} nom",
+    "rename_other": "Renommer {{count}} noms",
+    "renamed_one": "{{count}} nom renommé.",
+    "renamed_other": "{{count}} noms renommés.",
+    "failed_one": "{{count}} nom n’a pas pu être renommé. Renommez-le à la main ou réessayez plus tard.",
+    "failed_other": "{{count}} noms n’ont pas pu être renommés. Renommez-les à la main ou réessayez plus tard.",
+    "allThere": "Les noms enregistrés sont déjà en {{language}}.",
+    "close": "Fermer"
   }
 }

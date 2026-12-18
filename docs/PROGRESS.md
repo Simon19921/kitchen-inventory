@@ -575,9 +575,11 @@ Asked after the second member joined: "Receive the invitation with the code / do
 
 **Built**
 - A person who uses the app in English in a French household (or the reverse) gets recipe ingredient names in the household's language, so Add missing puts lines on the shared list in the same language as the inventory. Titles and steps stay in the person's language. Recipes from a link follow the same rule.
+- Changing the household's language (More → Food and recipes) offers to translate the names already saved: the inventory, the list lines not ticked and the regulars. The AI proposes the new names (one typed change of the day), you uncheck any you want to keep, then Rename. New Edge Function `translate-names` (deployed with the others on merge).
 
 **Verified here**
-- Function tests 149 passed (new: the prompt asks for the household's language only when it differs; kept answers are kept apart by food language). App tests 317 passed. Lint and types clean.
+- Function tests 154 passed (new: the prompt asks for the household's language only when it differs; kept answers are kept apart by food language; translate-names reads the language on the server, drops answers for names not sent or unchanged, refuses bad requests, gives the request back when the AI fails, and refuses a "recipes and list" member). App tests 319 passed (offer, review, rename in the inventory, list and regulars; Not now). Database tests 165 passed, 12 skipped (the new translate-names test runs in CI, where the functions run). Accessibility audit clean in English and French with two new screens (the offer and the review). Lint and types clean.
 
 **Owner checks**
 - [ ] With the household in French and your phone in English: Recipes → a suggestion lists ingredients in French; Add missing adds French lines to the list.
+- [ ] More → Food and recipes → change the language of food names: the app offers to translate the saved names; Translate names, uncheck one, Rename: the inventory and the list show the new names, the unchecked one stays.

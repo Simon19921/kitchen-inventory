@@ -314,6 +314,27 @@ async function run(lang) {
   await page.getByRole('button', { name: t('regulars.addAll_one', { count: 1 }) }).waitFor()
   await audit(page, lang, 'shopping list: regulars')
 
+  // The household's food language changed: the offer to translate saved names, then the review
+  // (the AI's answer stubbed), then the language set back.
+  const other = lang === 'en' ? 'fr-CA' : 'en'
+  await page.route('**/functions/v1/translate-names', (route) => {
+    const { names } = route.request().postDataJSON()
+    return route.fulfill({ json: { language: other, names: names.slice(0, 2).map((n, i) => ({ i, name: `${n} (2)` })), used: 2, limit: 60 } })
+  })
+  await page.goto(APP + '/more/food')
+  const foodLanguage = page.getByRole('radiogroup', { name: t('settings.foodLanguage') })
+  await foodLanguage.getByRole('radio', { name: t(other === 'en' ? 'language.en' : 'language.fr') }).click()
+  await page.getByRole('button', { name: t('translate.ask') }).waitFor()
+  await audit(page, lang, 'more: translate saved names, offer')
+  await page.getByRole('button', { name: t('translate.ask') }).click()
+  await page.getByRole('heading', { name: t('translate.check') }).waitFor()
+  await audit(page, lang, 'more: translate saved names, review')
+  await page.getByRole('button', { name: t('common.cancel') }).click()
+  await foodLanguage.getByRole('radio', { name: t(lang === 'en' ? 'language.en' : 'language.fr') }).click()
+  await page.getByRole('button', { name: t('translate.notNow') }).click()
+  await page.goto(APP + '/list')
+  await page.getByLabel(t('shopping.addLabel')).waitFor()
+
   // Price Check (M8): a price typed for one item, then the form open for another store.
   await page.getByLabel(t('shopping.addLabel')).fill('Cheddar')
   await page.getByRole('button', { name: t('shopping.add'), exact: true }).click()

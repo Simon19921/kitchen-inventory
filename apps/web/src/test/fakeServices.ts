@@ -83,6 +83,9 @@ export function fakeItem(p: Partial<InventoryItem> = {}): InventoryItem {
 }
 
 /** In-memory backend for UI tests. Mirrors the rules enforced by the database. */
+/** English and French names the fake AI translates (saved names after a language change). */
+const FAKE_WORDS: [string, string][] = [['Milk 2%', 'Lait 2 %'], ['Milk', 'Lait'], ['Bread', 'Pain'], ['Eggs', 'Œufs'], ['Chicken', 'Poulet'], ['Apples', 'Pommes']]
+
 export function createFakeServices(opts: FakeOptions = {}) {
   const VALID_CODE = '123456'
   const listeners = new Set<(s: Session | null) => void>()
@@ -157,6 +160,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
     ] as RecipeSite[],
     shoppingItems: [] as ShoppingItem[],
     regulars: [] as RegularItem[],
+    aiTranslateCalls: [] as string[][],
     /** This month's counts (used up, thrown out). */
     outcomes: { used: 0, thrown: 0 },
     stores: [
@@ -237,6 +241,19 @@ export function createFakeServices(opts: FakeOptions = {}) {
       state.aiTextCalls.push(text)
       if (state.aiError) throw state.aiError
       return { changes: state.aiChanges, usage: { used: state.aiTextCalls.length, limit: 60 } }
+    },
+    translateNames: async (householdId, names) => {
+      online()
+      state.aiHouseholds.push(householdId)
+      state.aiTranslateCalls.push(names)
+      if (state.aiError) throw state.aiError
+      const language = (state.mine?.household.id === householdId ? state.mine.household.language : null) ?? 'fr-CA'
+      const from = language === 'fr-CA' ? 0 : 1
+      const out = names.flatMap((n, i) => {
+        const pair = FAKE_WORDS.find((w) => w[from].toLowerCase() === n.toLowerCase())
+        return pair ? [{ i, name: pair[1 - from] }] : []
+      })
+      return { language, names: out, usage: { used: state.aiTextCalls.length + state.aiTranslateCalls.length, limit: 60 } }
     },
   }
   const shoppingFeeds = new Set<{ onChange: (c: ShoppingChange) => void; onStatus: (s: FeedStatus) => void }>()

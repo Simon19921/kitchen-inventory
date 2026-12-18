@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FakeProvider } from './ai/fake.ts'
 import { AIError, type AIProvider } from './ai/provider.ts'
-import { handleAnalyzePhoto, handleParseText, type Deps, type UserDb } from './handlers.ts'
+import { handleAnalyzePhoto, handleParseText, handleTranslateNames, type Deps, type UserDb } from './handlers.ts'
 import { DAILY_LIMITS } from './limits.ts'
 
 const PHOTO = 'A'.repeat(200)
@@ -12,6 +12,7 @@ const unused = {
   suggestRecipes: () => Promise.reject(new Error('not used')),
   searchRecipe: () => Promise.reject(new Error('not used')),
   readRecipePage: () => Promise.reject(new Error('not used')),
+  translateNames: (names: string[], to: 'en' | 'fr-CA') => new FakeProvider().translateNames(names, to),
 }
 
 function deps(opts: { user?: string | null; used?: number; noHousehold?: boolean; notAllowed?: boolean; several?: boolean; provider?: AIProvider | null; inventoryFails?: boolean; foodLanguage?: 'en' | 'fr-CA' } = {}) {
@@ -250,5 +251,45 @@ describe('AI functions: results', () => {
     expect((await handleAnalyzePhoto(post({ photos: [{ data: PHOTO, location: 'fridge' }], language: 'en' }), failing.d)).status).toBe(503)
     expect((await handleParseText(post({ text: 'we finished the milk', language: 'en' }), failing.d)).status).toBe(503)
     expect(failing.refunds).toEqual(['photo', 'text'])
+  })
+})
+
+describe('translate-names: saved names into the household’s new language', () => {
+  it('translates into the household’s language read on the server, one typed request', async () => {
+    const { d, counted, households } = deps({ foodLanguage: 'fr-CA' })
+    const r = await read(await handleTranslateNames(post({ names: ['Milk 2%', 'Lait', 'Bread', 'Za’atar'] }), d))
+    expect(r.status).toBe(200)
+    expect(r.body.language).toBe('fr-CA')
+    // "Lait" is already French and "Za’atar" unknown: left out.
+    expect(r.body.names).toEqual([{ i: 0, name: 'Lait 2 %' }, { i: 2, name: 'Pain' }])
+    expect(counted).toEqual([1])
+    expect(households).toEqual(['quota -', 'language -'])
+  })
+
+  it('drops answers for names not sent, repeated, or unchanged', async () => {
+    const provider: AIProvider = {
+      ...unused,
+      detectItems: () => Promise.reject(new Error('not used')),
+      parseInventoryText: () => Promise.reject(new Error('not used')),
+      translateNames: async () => ({ value: [{ i: 0, name: 'Pain' }, { i: 0, name: 'Pain blanc' }, { i: 1, name: ' lait ' }, { i: 9, name: 'Œufs' }], model: 'm' }),
+    }
+    const { d } = deps({ provider, foodLanguage: 'fr-CA' })
+    const r = await read(await handleTranslateNames(post({ names: ['Bread', 'Lait'] }), d))
+    expect(r.body.names).toEqual([{ i: 0, name: 'Pain' }])
+  })
+
+  it('refuses a bad request and gives the request back when the AI fails', async () => {
+    const { d } = deps()
+    expect((await handleTranslateNames(post({ names: [] }), d)).status).toBe(400)
+    expect((await handleTranslateNames(post({ names: Array.from({ length: 301 }, (_, i) => `n${i}`) }), d)).status).toBe(400)
+    expect((await handleTranslateNames(post({ names: ['x'.repeat(121)] }), d)).status).toBe(400)
+    const busy = deps({ provider: { ...unused, detectItems: () => Promise.reject(new Error('x')), parseInventoryText: () => Promise.reject(new Error('x')), translateNames: () => Promise.reject(new AIError('ai_busy')) } })
+    expect(await read(await handleTranslateNames(post({ names: ['Bread'] }), busy.d))).toEqual({ status: 429, body: { error: 'ai_busy' } })
+    expect(busy.refunds).toEqual(['text'])
+  })
+
+  it('a “recipes and list” member can’t use it', async () => {
+    const { d } = deps({ notAllowed: true })
+    expect((await handleTranslateNames(post({ names: ['Bread'] }), d)).status).toBe(403)
   })
 })

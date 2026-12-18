@@ -388,7 +388,7 @@
     "saved": "Saved.",
     "saveDietary": "Save the preference",
     "foodLanguage": "Language of food names",
-    "foodLanguageHint": "Shared with your household. Food the app finds in photos and sentences is named in this language, so the list reads the same on every phone. The app itself stays in your language."
+    "foodLanguageHint": "Shared with your household. Food the app finds in photos and sentences, and recipe ingredients, are named in this language, so the list reads the same on every phone. The app itself stays in your language."
   },
   "scan": {
     "title": "Scan inventory",
@@ -787,7 +787,7 @@
     "savedTitle": "What the app keeps",
     "saved": "Your household’s data is kept on the app’s server (Supabase, in Canada): the household’s name, diet and language, the inventory, the shopping list and its regulars, how many foods were used up or thrown out each month, saved and hidden recipes, recipe sites and stores, each member’s name and email if one was added, each day’s AI request count, and, if alerts are on, the address your phone gives for notifications. Only members of your household can see it. Removed food and list items are deleted for good after 7 days.",
     "aiTitle": "What goes to Google’s AI",
-    "ai": "Food photos, typed changes, the names of the food in your inventory (to match items and suggest recipes), the household’s diet, and recipe links you share are sent to Google’s Gemini AI to get an answer. Photos are never saved. On the free service, Google may use what is sent to improve its products, so photograph only food. Names and emails are never sent.",
+    "ai": "Food photos, typed changes, the names of the food in your inventory and on your list (to match items, suggest recipes, and translate names when you change the household’s language), the household’s diet, and recipe links you share are sent to Google’s Gemini AI to get an answer. Photos are never saved. On the free service, Google may use what is sent to improve its products, so photograph only food. Names and emails are never sent.",
     "phoneTitle": "What stays on this phone",
     "phone": "The prices you type in Price Check, and a copy of your lists so the app opens without a connection. Signing out clears them.",
     "never": "No ads and no tracking. Sign-in emails are sent through Brevo.",
@@ -882,5 +882,25 @@
     "remove": "Remove {{name}} from your regulars",
     "addLabel": "Add a regular",
     "add": "Add to regulars"
+  },
+  "translate": {
+    "intoEn": "English",
+    "intoFr": "French",
+    "title": "Translate the saved names into {{language}}?",
+    "offer_one": "The name already saved in the inventory, on the shopping list or in the regulars stays as it was typed. The AI can translate it into {{language}}; you check it before anything changes. This counts as one of today’s typed changes.",
+    "offer_other": "The {{count}} names already saved in the inventory, on the shopping list and in the regulars stay as they were typed. The AI can translate them into {{language}}; you check each one before anything changes. This counts as one of today’s typed changes.",
+    "ask": "Translate names",
+    "notNow": "Not now",
+    "check": "Check the new names",
+    "checkHint": "Uncheck a name to keep it as it is.",
+    "becomes": "{{from}} becomes {{to}}",
+    "rename_one": "Rename {{count}} name",
+    "rename_other": "Rename {{count}} names",
+    "renamed_one": "{{count}} name renamed.",
+    "renamed_other": "{{count}} names renamed.",
+    "failed_one": "{{count}} name could not be renamed. Rename it by hand, or try again later.",
+    "failed_other": "{{count}} names could not be renamed. Rename them by hand, or try again later.",
+    "allThere": "The saved names are already in {{language}}.",
+    "close": "Close"
   }
 }

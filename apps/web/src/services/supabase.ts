@@ -21,6 +21,7 @@ import {
   type InventoryService,
   type AIService,
   type ProposedChange,
+  type TranslatedName,
   type ProposedItem,
   type ServiceErrorCode,
   type Invite,
@@ -566,6 +567,13 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
         household_id: householdId,
       })
       return { changes: r.changes, usage: { used: r.used, limit: r.limit } }
+    },
+    async translateNames(householdId, names) {
+      const r = await callFunction<{ language: Language; names: TranslatedName[]; used: number; limit: number }>('translate-names', {
+        names,
+        household_id: householdId,
+      })
+      return { language: r.language, names: r.names, usage: { used: r.used, limit: r.limit } }
     },
   }
 

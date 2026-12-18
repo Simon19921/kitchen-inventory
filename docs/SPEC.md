@@ -110,7 +110,7 @@ Prices are **not** stored here. They live in the on-device cache. Quantities are
 
 - Vision: identify food items in photos, with a confidence level. Low confidence triggers a question to the user.
 - Text updates: turn typed sentences (English or French) into add, update, remove, and move changes with quantities. Ask when several items could match (for example two kinds of chicken).
-- Names: normalize item names to a canonical key so “lait” and “milk” are the same item. Each user sees names in their own language.
+- Names: normalize item names to a canonical key so “lait” and “milk” are the same item. Each user sees names in their own language. (Owner decision 2026-12-18: instead, each household has a language, set in Settings, and the food names the AI writes from photos and sentences are in that language, so the shared list reads the same for every member; the app and the AI's questions stay in each user's language.)
 - Chat: generate recipes using current inventory first, then list what’s missing.
 - Always show time and complexity per recipe.
 - Respect the user’s language. Use metric units by default (Canada), allow toggle.

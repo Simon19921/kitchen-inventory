@@ -84,7 +84,7 @@ async function evalText(model: string, inventory: InventoryContextItem[], cases:
   const rows: string[] = []
   for (const c of cases) {
     try {
-      const raw = await provider.parseInventoryText(c.text, { language: c.language, inventory })
+      const raw = await provider.parseInventoryText(c.text, { language: c.language, foodLanguage: c.foodLanguage, inventory })
       const result = scoreText(c.expect, normalizeChanges(raw.value, inventory, c.language))
       if (result.pass) passed++
       rows.push(`| ${c.id} | ${result.pass ? '✓' : '✗'} | ${result.problems.join('; ').replace(/\|/g, '/')} |`)

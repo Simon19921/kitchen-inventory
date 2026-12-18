@@ -25,14 +25,16 @@ export class FakeProvider implements AIProvider {
   }
 
   async detectItems(photos: PhotoInput[], ctx: DetectContext): Promise<AIResult<DetectedItemOut[]>> {
-    const fr = ctx.language === 'fr-CA'
+    // Names in the household's language, the question in the person's (as the real prompt asks).
+    const fr = (ctx.foodLanguage ?? ctx.language) === 'fr-CA'
+    const askFr = ctx.language === 'fr-CA'
     const items: RawItem[] = []
     photos.forEach((p, photo) => {
       if (p.location === 'fridge') {
         items.push(item(fr ? 'Lait 2 %' : 'Milk 2%', 'milk', 'dairy', 2, 'L', p.location, 0.95, true, photo))
         items.push({
           ...item(fr ? 'Contenant de restes' : 'Leftovers container', 'leftovers', 'leftovers', 1, 'pcs', p.location, 0.4, true, photo),
-          question: fr ? 'Qu’y a-t-il dans le contenant bleu?' : 'What is in the blue container?',
+          question: askFr ? 'Qu’y a-t-il dans le contenant bleu?' : 'What is in the blue container?',
           choices: fr ? ['Soupe', 'Chili'] : ['Soup', 'Chili'],
           box_2d: [550, 300, 750, 600],
         })

@@ -2,7 +2,7 @@
 // tested) the same in Deno and Node. Never logs photos, sentences or inventory.
 import { AIError, type AIProvider, type InventoryContextItem } from './ai/provider.ts'
 import { normalizeChanges, normalizeDetected } from './ai/normalize.ts'
-import { analyzePhotoRequest, parseTextRequest } from './ai/schemas.ts'
+import { analyzePhotoRequest, parseTextRequest, type Language } from './ai/schemas.ts'
 import { DAILY_LIMITS, type QuotaKind } from './limits.ts'
 import { CORS_HEADERS } from './cors.ts'
 
@@ -18,6 +18,8 @@ export interface UserDb {
   refundQuota(kind: QuotaKind, amount: number, householdId?: string): Promise<void>
   /** The household's items (its only one when no id is given: useQuota has checked there is one). */
   inventory(householdId?: string): Promise<InventoryContextItem[]>
+  /** The household's language: food names the AI writes are in it (the same household as inventory). */
+  foodLanguage(householdId?: string): Promise<Language>
 }
 
 export type Deps = {
@@ -115,8 +117,8 @@ export async function handleAnalyzePhoto(req: Request, deps: Deps): Promise<Resp
     const photos = p.body.photos.map((ph) => ({ base64Jpeg: ph.data, location: ph.location }))
     // From here on the request is counted: any failure gives it back.
     try {
-      const inventory = await p.db.inventory(p.householdId)
-      const r = await deps.provider!.detectItems(photos, { language: p.body.language, inventory })
+      const [inventory, foodLanguage] = await Promise.all([p.db.inventory(p.householdId), p.db.foodLanguage(p.householdId)])
+      const r = await deps.provider!.detectItems(photos, { language: p.body.language, foodLanguage, inventory })
       const items = normalizeDetected(r.value, inventory, p.body.language, photos.map((ph) => ph.location))
       return json(200, { items, model: r.model, used: p.used, limit: p.limit })
     } catch (e) {
@@ -133,8 +135,8 @@ export async function handleParseText(req: Request, deps: Deps): Promise<Respons
     if (p instanceof Response) return p
     // From here on the request is counted: any failure gives it back.
     try {
-      const inventory = await p.db.inventory(p.householdId)
-      const r = await deps.provider!.parseInventoryText(p.body.text, { language: p.body.language, inventory })
+      const [inventory, foodLanguage] = await Promise.all([p.db.inventory(p.householdId), p.db.foodLanguage(p.householdId)])
+      const r = await deps.provider!.parseInventoryText(p.body.text, { language: p.body.language, foodLanguage, inventory })
       const changes = normalizeChanges(r.value, inventory, p.body.language)
       return json(200, { changes, model: r.model, used: p.used, limit: p.limit })
     } catch (e) {

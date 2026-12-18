@@ -362,6 +362,19 @@ describe('settings', () => {
     expect(state.mine?.household.dietaryPreference).toBe('vegetarian')
   })
 
+  it('the household’s language for food names: shared, saved at once, separate from the app’s language', async () => {
+    const { services, state } = createFakeServices({ signedIn: true, household: true })
+    renderApp(services, '/more')
+    const group = await screen.findByRole('radiogroup', { name: 'Language of food names' })
+    expect(within(group).getByRole('radio', { name: 'Français' })).toBeChecked()
+    fireEvent.click(within(group).getByRole('radio', { name: 'English' }))
+    await waitFor(() => expect(state.mine?.household.language).toBe('en'))
+    expect(within(group).getByRole('radio', { name: 'English' })).toBeChecked()
+    // The app's own language did not change.
+    expect(screen.getByRole('heading', { name: 'Language of food names' })).toBeInTheDocument()
+    expect(i18n.language).toBe('en')
+  })
+
   it('switches units', async () => {
     const { services, state } = createFakeServices({ signedIn: true, household: true })
     renderApp(services, '/more')

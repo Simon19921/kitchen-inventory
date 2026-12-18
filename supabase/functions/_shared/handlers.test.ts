@@ -14,7 +14,7 @@ const unused = {
   readRecipePage: () => Promise.reject(new Error('not used')),
 }
 
-function deps(opts: { user?: string | null; used?: number; noHousehold?: boolean; several?: boolean; provider?: AIProvider | null; inventoryFails?: boolean } = {}) {
+function deps(opts: { user?: string | null; used?: number; noHousehold?: boolean; several?: boolean; provider?: AIProvider | null; inventoryFails?: boolean; foodLanguage?: 'en' | 'fr-CA' } = {}) {
   const seen: string[] = []
   const refunds: string[] = []
   const counted: number[] = []
@@ -32,6 +32,10 @@ function deps(opts: { user?: string | null; used?: number; noHousehold?: boolean
       if (opts.noHousehold) throw new Error('not_in_household')
       if (opts.several && !household) throw new Error('choose_household')
       return opts.used ?? 1
+    },
+    foodLanguage: async (household) => {
+      households.push(`language ${household ?? '-'}`)
+      return opts.foodLanguage ?? 'en'
     },
     inventory: async (household) => {
       households.push(`inventory ${household ?? '-'}`)
@@ -60,13 +64,33 @@ const post = (body: unknown, auth: string | null = 'Bearer token') =>
 
 const read = async (r: Response) => ({ status: r.status, body: await r.json() })
 
+describe('AI functions: the household’s language', () => {
+  it('food names follow the household’s language, the question the person’s', async () => {
+    const { d } = deps({ foodLanguage: 'en' })
+    const r = await read(await handleAnalyzePhoto(post({ photos: [{ data: PHOTO, location: 'fridge' }], language: 'fr-CA' }), d))
+    expect(r.status).toBe(200)
+    const names = r.body.items.map((i: { name: string }) => i.name)
+    expect(names).toContain('Milk 2%')
+    const asked = r.body.items.find((i: { question: string | null }) => i.question)
+    expect(asked.name).toBe('Leftovers container')
+    expect(asked.question).toBe('Qu’y a-t-il dans le contenant bleu?')
+    expect(asked.choices).toEqual(['Soup', 'Chili'])
+  })
+
+  it('a French household gets French names for an English-speaking person', async () => {
+    const { d } = deps({ foodLanguage: 'fr-CA' })
+    const r = await read(await handleAnalyzePhoto(post({ photos: [{ data: PHOTO, location: 'pantry' }], language: 'en' }), d))
+    expect(r.body.items.map((i: { name: string }) => i.name)).toEqual(['Riz basmati'])
+  })
+})
+
 describe('AI functions: one person in several households', () => {
   const H2 = '33333333-3333-4333-8333-333333333333'
   it('counts and reads the household named in the request', async () => {
     const { d, households } = deps({ several: true })
     const r = await read(await handleParseText(post({ text: 'add milk', language: 'en', household_id: H2 }), d))
     expect(r.status).toBe(200)
-    expect(households).toEqual([`quota ${H2}`, `inventory ${H2}`])
+    expect(households).toEqual([`quota ${H2}`, `inventory ${H2}`, `language ${H2}`])
   })
 
   it('asks which household when the person is in several and none is named', async () => {

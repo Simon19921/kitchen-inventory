@@ -6,7 +6,7 @@ import { PhotoReview } from '../components/PhotoReview'
 import { CameraIcon, ImageIcon } from '../components/icons'
 import { Button, Segmented, Spinner } from '../components/ui'
 import { AIErrorMessage } from '../components/AIErrorMessage'
-import { MAX_PHOTOS_PER_SCAN, PARALLEL_REQUESTS, preparePhoto, runLimited } from '../lib/photos'
+import { MAX_PHOTOS_PER_SCAN, PARALLEL_REQUESTS, REQUESTS_PER_MINUTE, preparePhoto, runLimited } from '../lib/photos'
 import { mergeDetected, type ReviewItem } from '../lib/proposals'
 import { useServices } from '../services/ServicesContext'
 import { PHOTO_SOURCES, ServiceError, type PhotoSource, type ProposedItem } from '../services/types'
@@ -19,7 +19,7 @@ type Shot = { id: string; file: Blob; url: string; location: PhotoSource }
 /** `unread`: photos whose request failed while others worked (their results are still shown). */
 type Step =
   | { kind: 'capture' }
-  | { kind: 'analyzing'; done: number; total: number }
+  | { kind: 'analyzing'; done: number; total: number; waiting?: boolean }
   | { kind: 'review'; items: ReviewItem[]; unread?: { count: number; reason: ServiceError } }
 
 /** Photo → analysis → review (Spec section 5, feature 2). Photos are never stored. */
@@ -79,6 +79,7 @@ export function ScanPage() {
     // Over the limit or offline: the photos not yet sent would fail the same way.
     let stop: ServiceError | null = null
     let done = 0
+    let waiting = false
     await runLimited(
       shots.map((shot, n) => async () => {
         try {
@@ -93,9 +94,17 @@ export function ScanPage() {
           failures.push(reason)
         }
         done++
-        setStep({ kind: 'analyzing', done, total })
+        setStep({ kind: 'analyzing', done, total, waiting })
       }),
       PARALLEL_REQUESTS,
+      {
+        perMinute: REQUESTS_PER_MINUTE,
+        onWait: (w) => {
+          if (w === waiting) return
+          waiting = w
+          setStep({ kind: 'analyzing', done, total, waiting })
+        },
+      },
     )
     const results = read.filter(Boolean)
     if (results.length === 0) {
@@ -198,7 +207,10 @@ export function ScanPage() {
       {analyzing ? (
         <div role="status" className="flex items-center justify-center gap-3 py-2">
           <Spinner className="text-accent" />
-          {t('scan.analyzing', { done: step.done, total: step.total })}
+          <span className="flex flex-col">
+            {t('scan.analyzing', { done: step.done, total: step.total })}
+            {step.waiting && <span className="text-sm text-muted">{t('scan.pacing')}</span>}
+          </span>
         </div>
       ) : (
         <Button onClick={() => void analyze()} disabled={shots.length === 0 || !canEdit}>

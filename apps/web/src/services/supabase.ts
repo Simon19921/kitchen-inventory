@@ -47,7 +47,7 @@ import {
 } from './types'
 import { titleKey } from '../lib/recipes'
 
-type HouseholdRow = { id: string; name: string; dietary_preference: string | null }
+type HouseholdRow = { id: string; name: string; dietary_preference: string | null; language: string }
 type InviteRow = { code: string; expires_at: string }
 type ItemRow = {
   id: string
@@ -100,7 +100,7 @@ export function toServiceError(err: AuthError | PostgrestError | Error | null | 
 }
 
 function toHousehold(r: HouseholdRow): Household {
-  return { id: r.id, name: r.name, dietaryPreference: r.dietary_preference }
+  return { id: r.id, name: r.name, dietaryPreference: r.dietary_preference, language: r.language === 'en' ? 'en' : 'fr-CA' }
 }
 
 function toInvite(r: InviteRow): Invite {
@@ -261,7 +261,7 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       const householdId = (all.find((h) => h.id === preferredId) ?? all[0]).id
 
       const [h, m] = await Promise.all([
-        sb.from('households').select('id, name, dietary_preference').eq('id', householdId).single(),
+        sb.from('households').select('id, name, dietary_preference, language').eq('id', householdId).single(),
         sb
           .from('household_members')
           .select('user_id, role, joined_at, profiles(display_name)')
@@ -325,7 +325,8 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       const row: Record<string, unknown> = {}
       if (patch.name !== undefined) row.name = patch.name.trim()
       if (patch.dietaryPreference !== undefined) row.dietary_preference = patch.dietaryPreference?.trim() || null
-      const { data, error } = await sb.from('households').update(row).eq('id', id).select('id, name, dietary_preference').single()
+      if (patch.language !== undefined) row.language = patch.language
+      const { data, error } = await sb.from('households').update(row).eq('id', id).select('id, name, dietary_preference, language').single()
       if (error) throw toServiceError(error)
       return toHousehold(data as HouseholdRow)
     },

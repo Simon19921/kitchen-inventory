@@ -41,6 +41,29 @@ describe('proposal logic', () => {
     expect(most).toBe(4)
   })
 
+  it('paces the photos: no more than the set number start in any minute', async () => {
+    let clock = 0
+    const startedAt: number[] = []
+    const waits: boolean[] = []
+    const tasks = Array.from({ length: 20 }, () => async () => {
+      startedAt.push(clock)
+      clock += 2_000 // each photo takes 2 seconds
+    })
+    await runLimited(tasks, 4, {
+      perMinute: 13,
+      onWait: (w) => waits.push(w),
+      now: () => clock,
+      sleep: async (ms) => {
+        clock += ms
+      },
+    })
+    expect(startedAt).toHaveLength(20)
+    for (const t of startedAt) expect(startedAt.filter((s) => s > t - 60_000 && s <= t).length).toBeLessThanOrEqual(13)
+    expect(startedAt[13]).toBeGreaterThanOrEqual(startedAt[0] + 60_000)
+    expect(waits).toContain(true)
+    expect(waits.at(-1)).toBe(false)
+  })
+
   it('merges batches: the same product in the same place once (the surer one); other products stay', () => {
     const merged = mergeDetected([
       [proposedItem({ name: 'Milk 2%', canonicalName: 'milk', question: 'Milk?' })],
@@ -442,7 +465,7 @@ describe('scan: photo, analysis, review', () => {
     const tips = await screen.findByRole('region', { name: 'Tips for good photos' })
     expect(within(tips).getAllByRole('listitem')).toHaveLength(4)
     expect(tips).toHaveTextContent('One shelf or one drawer per photo')
-    expect(tips).toHaveTextContent('up to 12 photos per scan')
+    expect(tips).toHaveTextContent('up to 20 photos per scan')
     fireEvent.change(screen.getByTestId('camera-input'), { target: { files: [photo()] } })
     expect(screen.getByRole('region', { name: 'Tips for good photos' })).toBeInTheDocument()
 

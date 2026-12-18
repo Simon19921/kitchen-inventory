@@ -159,7 +159,7 @@ Details and test results: [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
 ### Phone checks for the owner
 
-All the checks that need a real phone, in one place. Tick them in [`docs/PROGRESS.md`](docs/PROGRESS.md) (or tell Claude).
+All the checks that need a real phone, in one place. Tick them in [`docs/PROGRESS.md`](docs/PROGRESS.md) (or tell Claude). **Step-by-step instructions, with what you should see and what to try when you don't: [`docs/PHONE-TESTS.md`](docs/PHONE-TESTS.md).**
 
 **Now, alone (live app)**
 - [ ] More → Color: pick a color; buttons, tabs and icons change, and the color stays after closing and reopening the app.
@@ -283,6 +283,7 @@ wrangler.jsonc         Cloudflare deploy config
 | --- | --- |
 | [`docs/SPEC.md`](docs/SPEC.md) | Product spec and development plan (milestones M0–M10) |
 | [`docs/PROGRESS.md`](docs/PROGRESS.md) | What each milestone built and how it was tested |
+| [`docs/PHONE-TESTS.md`](docs/PHONE-TESTS.md) | Step-by-step phone checks for the owner, with what you should see |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Technical choices and why |
 | [`docs/BACKLOG.md`](docs/BACKLOG.md) | Ideas on hold until the owner asks for them |
 | [`docs/SERVICES.md`](docs/SERVICES.md) | Free-tier limits of every service, with dates checked |

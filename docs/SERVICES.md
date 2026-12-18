@@ -13,6 +13,7 @@ Free-tier limits change often. Re-check this page at the start of M3 and M8 (Dev
 | Supabase (Free) | One small database (a household is a few hundred rows; no photos, no prices), sign-in, live sync, 5 Edge Functions, an hourly expiry job | See below (500 MB database, 500,000 function calls a month, 50,000 monthly users) | $0 |
 | Cloudflare Workers (Free) | The app's files | 100,000 requests a day | $0 |
 | Gemini API (free tier) | Photos, typed changes, recipes, shared links; per-household daily limits in the app | Per model, per day (table below) | $0 (no billing account on the project) |
+| Cloudflare Workers AI (Free) | The second AI: only when every Gemini model is busy or down | 10,000 "neurons" a day (about a few hundred photos or typed changes) | $0 |
 | Brevo (Free) | Sign-in emails, only for people who add an email | 300 emails a day | $0 |
 | GitHub (Free) | Code, CI, deploys, AI eval | 2,000 Actions minutes a month (private repo) | $0. The one limit that came close this month (below) |
 | Web Push | Browser push services | No charge | $0 |
@@ -173,6 +174,23 @@ Other: Gemini Embedding 1/2: 100 RPM, 30K TPM, 1K RPD (possibly useful for produ
 - **Terms (§4, read 2026-12-18)**: free read-only use for real shopping questions, including letting software compare prices for you; no bulk extraction or rebuilding their database; show the date of each price and say when an item has no price; a chain median is not a store quote.
 - **How the app keeps to it**: only when the person picks a city; one request per product per day per phone (kept on the phone); the date is shown on each price; no price is stored on the server.
 - **Dashboard**: none. If it stops answering, Price Check falls back to typed prices without an error.
+
+## Cloudflare Workers AI (Free plan): the second AI (2026-12-18)
+
+- **What**: `POST https://api.cloudflare.com/client/v4/accounts/{account}/ai/run/@cf/<model>` with an API token (Workers AI, Read and Edit). OpenAI-style messages, photos as a `data:` URL, `response_format: {type: "json_schema"}`. Secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in Supabase (Edge Functions) and GitHub (AI eval). Without them the app uses Gemini alone, as before.
+- **Free limit**: 10,000 neurons a day for the account, reset at 00:00 UTC; error code 4006 when used up (the app then says the AI is busy, as for Gemini). No billing is set up, so nothing is charged past the limit.
+- **Data**: Cloudflare says Workers AI does not use customer prompts or outputs to train models.
+- **When it is used**: only when every Gemini model answers busy, quota or unavailable, and at least 15 s are left of the request's time (`FallbackProvider`). A bad answer from Gemini is never sent again to Workers AI. Searching recipe sites and reading a recipe link stay on Gemini.
+- **Models** (defaults in `workers.ts`, overridable with `WORKERS_AI_VISION_MODELS` / `WORKERS_AI_TEXT_MODELS`): photos Llama 4 Scout 17B then Mistral Small 3.1 24B; text Llama 4 Scout then Llama 3.3 70B.
+- **Measured (AI eval, golden photos and typed sentences)**:
+
+| Run | Model | Typed changes | Photos: right | Photos: found | Time per photo |
+| --- | --- | --- | --- | --- | --- |
+| 50409248179 | Llama 4 Scout | 13/16 (81%) | 64% | 43% | 14–77 s |
+| 50410348976 | Mistral Small 3.1 | 10/16 (63%) | 75% (1 photo of 6 answered) | 3% | 3 timeouts at 45 s, 2 bad answers |
+| (for comparison) | Gemini 3.1 Flash-Lite | 16/16 | about 81–85% | about 71–76% | 5–15 s |
+
+  Llama 4 Scout is clearly below Gemini (it finds about half as much food and makes more mistakes), so it is a **fallback only**: better a shorter list to check than "the AI is busy". Mistral is kept second only in case Scout is withdrawn.
 
 ## GitHub (Free): source control and CI
 

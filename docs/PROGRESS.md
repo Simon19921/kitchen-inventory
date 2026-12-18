@@ -636,3 +636,15 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] Inventory → Add an item → Scan a barcode: allow the camera; point at a packaged food (milk, a can, cereal). The name and size fill in. Save.
 - [ ] A product Open Food Facts doesn't know says to type its name.
 
+## Second AI (Cloudflare Workers AI) — built 2026-12-18 on branch `m10-more` (owner answer of 2026-12-18)
+
+**Built**
+- When every Gemini model is busy or its free quota is used up, a photo or a typed change goes to Cloudflare Workers AI instead of showing "the AI is busy". Same screens, same review. Recipe-site search and recipe links stay on Gemini. The privacy notice names Cloudflare.
+
+**Verified here**
+- Function tests (new `ai/workers.test.ts`, 6): request format, the three kinds of answer Cloudflare sends, busy and quota (code 4006), a bad token, the model order; the fallback only on busy or unavailable, never on a bad answer, and only with time left. Functions 166 passed.
+- AI eval on Workers AI (`only: workers`): Llama 4 Scout run 50409248179: typed changes **13/16** (81%), photos **64% right, 43% found**, 14–77 s a photo, every call answered. Mistral Small 3.1 run 50410348976: typed 10/16, photos timed out on 3 of 6. Gemini 3.1 Flash-Lite stays first (16/16, about 84% right and 73% found): Workers AI is a fallback only.
+
+**Owner checks**
+- [ ] Nothing to do on the phone: it only shows when Gemini is busy. Cloudflare dashboard → AI → Workers AI shows its use (it should stay near 0).
+

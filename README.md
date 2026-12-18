@@ -122,7 +122,7 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 - Use **More → Share the app** (their own household) or **More → Share the invite** (yours). They need only the code: no email. Anyone can open the app, but without an invitation code an account can't do anything. Emails (sign-in, adding an email) go through Brevo: up to 30 per hour for the app and 300 per day.
 - If they add an email or sign in by email, tell them to check their spam folder for the first email.
 - Each household is private: other households cannot see it.
-- The AI features (from M3) run on the Gemini free tier, shared by all households: photos and typed changes go first to the Flash-Lite models (500 requests a day each, one photo per request), then to the three Flash models (about 20 a day each). Google may use the prompts and photos to improve its products, so only take photos of food, not people or documents.
+- The AI features (from M3) run on the Gemini free tier, shared by all households: photos and typed changes go first to the Flash-Lite models (500 requests a day each, one photo per request), then to the three Flash models (about 20 a day each). Google may use the prompts and photos to improve its products, so only take photos of food, not people or documents. When every Gemini model is busy, photos and typed changes go to **Cloudflare Workers AI** instead (free, 10,000 "neurons" a day, no training on the data); it is less accurate (it finds about half as much food), so check its list more closely.
 - Sign-up is by invitation only, so strangers who find the address can't use the app or its free AI quota.
 
 ---
@@ -211,7 +211,7 @@ Who holds which secret (never in this repo or in the chat):
 | Gemini API key (M3) | Two copies: Supabase → Edge Functions → Secrets (`GEMINI_API_KEY`, used by the app) and GitHub → Actions secrets (`GEMINI_API_KEY`, used only by the **AI eval** workflow). Optional Supabase secrets `GEMINI_VISION_MODELS` / `GEMINI_TEXT_MODELS` / `GEMINI_RECIPE_MODELS` / `GEMINI_SEARCH_MODELS` (comma-separated model IDs, best first) override the default model lists without a code change |
 | Web Push keys and the hourly job's secret (M4) | Made automatically (no one types or sees them) and kept in Supabase Vault (project dashboard → **Integrations → Vault**). The public key is sent to the app on request. The hourly job and its past runs: **Integrations → Cron** |
 | Backup passphrase | GitHub → Actions secrets (`BACKUP_PASSPHRASE`), made up by the owner and kept in their password manager: without it no backup can be opened |
-| Cloudflare Workers AI (second AI) | Two copies: Supabase → Edge Functions → Secrets and GitHub → Actions secrets (`CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`; a Workers AI token, Read and Edit) |
+| Cloudflare Workers AI (second AI) | Two copies: Supabase → Edge Functions → Secrets and GitHub → Actions secrets (`CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`; a Workers AI token, Read and Edit). Optional `WORKERS_AI_VISION_MODELS` / `WORKERS_AI_TEXT_MODELS`. Remove the two secrets to turn the fallback off |
 | Supabase URL and publishable key | Committed in `apps/web/.env.production`: public by design, the database's Row-Level Security protects the data |
 
 ---
@@ -228,7 +228,7 @@ Who holds which secret (never in this repo or in the chat):
   Restore tested on the local stack (2026-12-18): accounts, households, items, lists and counts all came back.
 - **Error log (for debugging):** when a screen crashes or a request fails for an unexpected reason, the app writes one line to the hosted database (the kind, an error code, the screen, the app version and, for a crash, where in the app's code; never what was typed, names, food, photos or who it was). Lines are kept 30 days and nobody can read them through the app. To see them: GitHub → Actions → **Error log** → Run workflow; the run's Summary lists the most frequent errors and the latest 100. Claude reads the same summary with `gh run view`.
 - **CI:** every push runs lint, types, tests, the database tests and the browser tests (`.github/workflows/ci.yml`), except docs-only pushes; a newer push to a branch cancels the older run. The repo is private: Actions minutes are limited (2,000 a month, see `docs/SERVICES.md`).
-- **AI eval:** GitHub Actions workflow **AI eval** (`.github/workflows/ai-eval.yml`) scores the AI on the typed sentences and golden photos in `ai/` and lists the Gemini model IDs the key can use. Run it from the Actions tab; it also runs when `ai/` or a prompt changes. See [`ai/README.md`](ai/README.md).
+- **AI eval:** GitHub Actions workflow **AI eval** (`.github/workflows/ai-eval.yml`) scores the AI on the typed sentences and golden photos in `ai/` and lists the Gemini model IDs the key can use. Run it from the Actions tab; it also runs when `ai/` or a prompt changes. Choose **only: workers** to score the Cloudflare fallback. See [`ai/README.md`](ai/README.md).
 - **Checks:** every push runs lint, type checks, unit tests, build, the database security tests against a local Supabase, and a phone-size browser test of scanning and typed changes on the built app with its security headers on, and an accessibility check of every screen in English and French (`.github/workflows/ci.yml`).
 - **Security headers:** the build writes `apps/web/dist/_headers` (Content-Security-Policy and others) for its Supabase project; Cloudflare serves them with every page (`apps/web/src/lib/securityHeaders.ts`).
 
@@ -272,7 +272,7 @@ apps/web               React + TypeScript + Vite + Tailwind PWA
   src/i18n/locales/    English (en) and French (fr-CA) text
 supabase/
   functions/           Edge Functions: analyze-photo, parse-text-update, translate-names, suggest-recipes, read-recipe-link, send-expiry-push
-    _shared/ai/        AIProvider interface, Gemini and fake providers, prompts, output schemas (recipes/ for recipes)
+    _shared/ai/        AIProvider interface, Gemini, Workers AI (fallback) and fake providers, prompts, output schemas (recipes/ for recipes)
     _shared/recipes/   Recipe suggestions and shared-link handling
     _shared/push/      Expiry alerts: request handling, notification texts, Web Push sender
   migrations/          Database tables, security rules, functions

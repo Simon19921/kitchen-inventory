@@ -260,8 +260,8 @@ export function createFakeServices(opts: FakeOptions = {}) {
       }
       // With a favorite, the default suggestions come in three sections (as the function does).
       const sections = r.mode === 'suggest' && state.savedRecipes.some((x) => x.starred)
-      const key = [r.mode, r.promptKey ?? '', r.mealType, r.maxMinutes ?? '', [...(r.difficulties ?? [])].sort().join('+'), language].join(':') + (sections ? ':sections' : '')
-      const keepable = r.mode === 'suggest' || r.mode === 'prompt'
+      const key = [r.mode, r.promptKey ?? r.occasion ?? '', r.mealType, r.maxMinutes ?? '', [...(r.difficulties ?? [])].sort().join('+'), language].join(':') + (sections ? ':sections' : '')
+      const keepable = r.mode === 'suggest' || r.mode === 'prompt' || r.mode === 'occasion'
       const kept = keepable && !r.refresh ? state.keptRecipes.get(key) : undefined
       if (kept) return { recipes: kept.filter((x) => !hidden.has(titleKey(x.title))), cached: true, ...none }
       state.recipeAiCalls++

@@ -1,6 +1,6 @@
 // suggest-recipes: recipe suggestions, ready-made prompts, chat and chosen ingredients (M5).
 //
-// - Suggestions and ready-made prompts are kept for the day and shared by the household: the
+// - Suggestions, ready-made prompts and occasions (M10) are kept for the day and shared by the household: the
 //   same request again returns the kept answer (no AI request) until the meal changes, the
 //   inventory changes a lot, or the user refreshes.
 // - A chat sentence naming one of the household's recipe sites (or chosen ingredients with a
@@ -54,7 +54,7 @@ export type RecipeDeps = {
   today?: () => string
 }
 
-const COUNT = { suggest: 4, prompt: 4, chat: 3, ingredients: 3 } as const
+const COUNT = { suggest: 4, prompt: 4, chat: 3, ingredients: 3, occasion: 4 } as const
 const SECTIONED = SECTION_COUNTS.have + SECTION_COUNTS.like + SECTION_COUNTS.new
 
 export function json(status: number, body: unknown): Response {
@@ -67,10 +67,10 @@ export function quebecToday(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
 }
 
-/** The key of a kept answer: same mode, prompt, meal, filters and language (and, for the
+/** The key of a kept answer: same mode, prompt or occasion, meal, filters and language (and, for the
  *  default suggestions, whether they came in sections: the first favorite brings them). */
 export function keptKey(b: SuggestRecipesRequest, sections = false): string {
-  const key = [b.mode, b.prompt_key ?? '', b.meal_type, b.max_minutes ?? '', [...(b.difficulties ?? [])].sort().join('+'), b.language].join(':')
+  const key = [b.mode, b.prompt_key ?? b.occasion ?? '', b.meal_type, b.max_minutes ?? '', [...(b.difficulties ?? [])].sort().join('+'), b.language].join(':')
   return sections ? `${key}:sections` : key
 }
 
@@ -132,6 +132,7 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
       today,
       text: b.text,
       promptKey: b.prompt_key,
+      occasion: b.occasion,
       mustUse,
     }
 
@@ -162,8 +163,8 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
       return json(200, { recipes, cached: false, model: found.model, search: { html: searchSuggestions(found.value.grounding) } })
     }
 
-    // ---- Kept for the day: suggestions and ready-made prompts ----
-    const keepable = b.mode === 'suggest' || b.mode === 'prompt'
+    // ---- Kept for the day: suggestions, ready-made prompts and occasions ----
+    const keepable = b.mode === 'suggest' || b.mode === 'prompt' || b.mode === 'occasion'
     const key = keptKey(b, sections)
     const currentIds = ctx.inventory.map((i) => i.id)
     if (keepable && !b.refresh) {

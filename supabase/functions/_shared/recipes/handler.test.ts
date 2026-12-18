@@ -134,6 +134,23 @@ describe('suggest-recipes: suggestions kept for the day', () => {
     expect([...s.kept.keys()].sort()).toEqual(['prompt:quick:supper:::en', 'prompt:quick:supper:::fr-CA', 'suggest::supper:::en'])
   })
 
+  it('an occasion is kept for the day apart from the rest, and reaches the AI', async () => {
+    const s = setup()
+    const r = await call(s, { mode: 'occasion', occasion: 'christmas' })
+    expect(r.status).toBe(200)
+    expect(r.body.recipes).toHaveLength(4)
+    expect(r.body.recipes.every((x: { title: string }) => x.title.startsWith('Christmas: '))).toBe(true)
+    await call(s, { mode: 'occasion', occasion: 'christmas' })
+    await call(s, { mode: 'occasion', occasion: 'winter' })
+    expect(s.calls.provider).toBe(2)
+    expect([...s.kept.keys()].sort()).toEqual(['occasion:christmas:supper:::en', 'occasion:winter:supper:::en'])
+  })
+
+  it('an occasion request needs its occasion', async () => {
+    expect((await call(setup(), { mode: 'occasion' })).status).toBe(400)
+    expect((await call(setup(), { mode: 'occasion', occasion: 'halloween' })).status).toBe(400)
+  })
+
   it('"Quick" asks for 30 minutes at most', async () => {
     const r = await call(setup(), { mode: 'prompt', prompt_key: 'quick' })
     expect(r.body.recipes.every((x: { minutes: number }) => x.minutes <= 30)).toBe(true)

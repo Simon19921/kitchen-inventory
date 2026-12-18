@@ -10,6 +10,10 @@ export type Difficulty = (typeof DIFFICULTIES)[number]
 /** The ready-made prompt buttons (Spec 5, owner addition 2026-12-18). */
 export const PROMPT_KEYS = ['expiring', 'quick', 'freezer', 'leftovers'] as const
 export type PromptKey = (typeof PROMPT_KEYS)[number]
+/** Seasons and Québec holidays (M10, owner request 2026-12-17). The app offers the current
+ *  season and the holidays in date order; the season comes from the app, not the server. */
+export const OCCASIONS = ['winter', 'spring', 'summer', 'fall', 'christmas', 'newyear', 'sugar', 'easter', 'thanksgiving', 'bbq'] as const
+export type Occasion = (typeof OCCASIONS)[number]
 /** Default suggestions once the household has favorites (M7): from what you have, close to the
  *  favorites, and unlike them. */
 export const SECTIONS = ['have', 'like', 'new'] as const
@@ -86,10 +90,11 @@ export const suggestRecipesRequest = z
   .object({
     language: z.enum(LANGUAGES),
     /** suggest: the default suggestions; prompt: a ready-made prompt; chat: a typed request;
-     *  ingredients: "Choose ingredients" → Suggest with the AI. */
-    mode: z.enum(['suggest', 'prompt', 'chat', 'ingredients']),
+     *  ingredients: "Choose ingredients" → Suggest with the AI; occasion: a season or holiday. */
+    mode: z.enum(['suggest', 'prompt', 'chat', 'ingredients', 'occasion']),
     meal_type: z.enum(MEAL_TYPES),
     prompt_key: z.enum(PROMPT_KEYS).optional(),
+    occasion: z.enum(OCCASIONS).optional(),
     text: z.string().trim().min(1).max(300).optional(),
     item_ids: z.array(z.uuid()).min(1).max(10).optional(),
     /** With ingredients: the site picked, searched on the web while the day's searches last. */
@@ -100,6 +105,7 @@ export const suggestRecipesRequest = z
     refresh: z.boolean().optional(),
   })
   .refine((r) => r.mode !== 'prompt' || r.prompt_key !== undefined, { path: ['prompt_key'] })
+  .refine((r) => r.mode !== 'occasion' || r.occasion !== undefined, { path: ['occasion'] })
   .refine((r) => r.mode !== 'chat' || r.text !== undefined, { path: ['text'] })
   .refine((r) => r.mode !== 'ingredients' || r.item_ids !== undefined, { path: ['item_ids'] })
 export type SuggestRecipesRequest = z.infer<typeof suggestRecipesRequest>

@@ -378,3 +378,17 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] More → Privacy and your data → **Export data** saves a file you can open.
 - [ ] Only invited people can start or join a household.
 
+## M10. Seasonal and holiday recipes — built 2026-12-18 on branch `m10-seasonal` (not merged)
+
+**Built**
+- **Recipes → Seasons and holidays:** a row of buttons under the quick ideas. The season comes first (from the phone's date), then the Québec holidays happening now (outlined), then the next ones by date: Christmas & Réveillon (Nov 25–Dec 25), New Year's (Dec 26–Jan 1), sugar shack season (March–April), Easter (3 weeks before to Easter Monday), Thanksgiving (2 weeks before the second Monday of October), barbecue (mid-May to Labour Day). Every holiday is offered all year, to plan ahead.
+- Each gives four ideas for the chosen meal, built from the inventory with the missing items listed, kept for the day and shared like the other ideas. The time and difficulty filters apply.
+- Recipe prompt r3: every suggestion also suits the time of year in Québec.
+
+**Verified here**
+- 238 app tests (new: dates of Easter and Thanksgiving, the season, the order on several dates of the year, the buttons and the kept answer), 128 function tests (new: an occasion reaches the AI and is kept for the day apart from the rest; a wrong occasion is refused; every occasion is spelled out). Lint and types clean. Accessibility: no problems on any screen in English and French (new screen: a holiday's recipes). `e2e/ai.mjs` passes.
+- AI eval: 3 new cases (Christmas in French, sugar shack breakfast, barbecue supper): at least one title must fit the occasion. Run on push (results below once done).
+
+**Owner checks**
+- [ ] Recipes → the season and holiday buttons show, the current season first; Christmas & Réveillon gives festive ideas from what you have, in English and French.
+

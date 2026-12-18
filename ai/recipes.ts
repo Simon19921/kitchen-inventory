@@ -31,6 +31,8 @@ export type RecipeExpect = {
   browserSearch?: string
   /** A shared link (M7): the title matches this pattern (case-insensitive). */
   titleMatches?: string
+  /** A season or holiday (M10): at least one title matches this pattern (case-insensitive). */
+  anyTitleMatches?: string
   /** A shared link that is not a recipe page: no card at all (nothing made up from the link). */
   noRecipe?: boolean
   /** Default suggestions with favorites: every section has a recipe, and no favorite comes back. */
@@ -108,6 +110,7 @@ export function scoreRecipes(c: RecipeCase, a: RecipeAnswer, grounding: Groundin
     const favs = new Set((c.favorites ?? []).map((f) => titleKey(f.title)))
     for (const r of list) if (favs.has(titleKey(r.title))) p.push(`favorite “${r.title}” suggested again`)
   }
+  if (e.anyTitleMatches && !list.some((r) => new RegExp(e.anyTitleMatches!, 'i').test(r.title))) p.push('no recipe fits the occasion')
   if (e.usesAny && !list.some((r) => r.ingredients.some((g) => g.itemId && e.usesAny!.includes(g.itemId)))) p.push('no recipe uses the expected items')
   if (e.missingMatches) {
     const re = new RegExp(e.missingMatches, 'i')

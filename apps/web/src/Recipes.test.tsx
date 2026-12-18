@@ -181,6 +181,27 @@ describe('Recipes tab', () => {
     for (const c of cards()) expect(c).toHaveTextContent('Hard')
   })
 
+  it('seasons and holidays: the season first, every holiday offered, kept for the day', async () => {
+    const fake = openRecipes()
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    const row = screen.getByRole('region', { name: 'Seasons and holidays' })
+    const chips = within(row).getAllByRole('button')
+    expect(chips).toHaveLength(7)
+    expect(chips[0]).toHaveTextContent(/^(Winter|Spring|Summer|Fall) dishes$/)
+    fireEvent.click(within(row).getByRole('button', { name: 'Christmas & Réveillon' }))
+    await screen.findByRole('heading', { name: 'Christmas & Réveillon' })
+    expect(fake.state.recipeCalls.at(-1)).toMatchObject({ mode: 'occasion', occasion: 'christmas', mealType: expect.any(String) })
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    const calls = fake.state.recipeAiCalls
+    fireEvent.click(within(row).getByRole('button', { name: 'Barbecue' }))
+    await screen.findByRole('heading', { name: 'Barbecue' })
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    fireEvent.click(within(row).getByRole('button', { name: 'Christmas & Réveillon' }))
+    await screen.findByRole('heading', { name: 'Christmas & Réveillon' })
+    await screen.findByText(/kept from earlier today/i)
+    expect(fake.state.recipeAiCalls).toBe(calls + 1)
+  })
+
   it('each ready-made prompt asks the AI with its key', async () => {
     const fake = openRecipes()
     await waitFor(() => expect(cards()).toHaveLength(4))

@@ -27,6 +27,9 @@ const manifest: Partial<ManifestOptions> = {
     { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
     { src: 'maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
   ],
+  // Android: Share → Kitchen Inventory from the browser opens /recipes/link with the page (M7).
+  // GET, so the app shell (service worker) opens it like any other screen.
+  share_target: { action: '/recipes/link', method: 'GET', params: { title: 'title', text: 'text', url: 'url' } },
 }
 
 /** Writes dist/_headers (Cloudflare) with the security headers for this build's Supabase project. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import table from './lib/shelfLife.data.json'
-import { estimateExpiry, expiryForChange, expiryForNew, findFood, normalizeFoodName, roughDuration, shelfLifeDays } from './lib/shelfLife'
+import { AISLES, aisleOf, estimateExpiry, expiryForChange, expiryForNew, findFood, normalizeFoodName, roughDuration, shelfLifeDays } from './lib/shelfLife'
 import { CATEGORIES, LOCATIONS } from './services/types'
 import { fakeItem } from './test/fakeServices'
 
@@ -21,6 +21,13 @@ describe('shelf-life table', () => {
         seen.add(key)
       }
     }
+  })
+
+  it('every food has a store aisle, and shopping lines find theirs (M7)', () => {
+    for (const f of table.foods) expect(AISLES as readonly string[], f.names[0]).toContain(f.aisle)
+    expect(['Carrots', 'pommes', 'Lait 2 %', 'oeufs', 'Ground beef', 'saumon', 'Baguette', 'Basmati rice', 'Ketchup', 'Frozen peas', 'pois surgelés', 'jus d’orange', 'Mystery sauce'].map(aisleOf)).toEqual([
+      'produce', 'produce', 'dairy', 'dairy', 'meat', 'meat', 'bakery', 'pantry', 'pantry', 'frozen', 'frozen', 'beverages', 'other',
+    ])
   })
 
   it('finds foods by English or French name, without accents, capitals or plurals', () => {

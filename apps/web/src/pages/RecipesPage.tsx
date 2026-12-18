@@ -6,6 +6,8 @@ import { EmptyState } from '../components/EmptyState'
 import { RecipeCard } from '../components/RecipeCard'
 import { SearchSuggestions } from '../components/SearchSuggestions'
 import { ChooseIngredients } from '../components/ChooseIngredients'
+import { FavoritesSection } from '../components/FavoritesSection'
+import { SavedGoneNotice } from '../components/SavedGoneNotice'
 import { ChevronRightIcon, PotIcon } from '../components/icons'
 import { Button, Card, Segmented, Spinner } from '../components/ui'
 import { useServices } from '../services/ServicesContext'
@@ -13,6 +15,7 @@ import {
   DIFFICULTIES,
   MEAL_TYPES,
   PROMPT_KEYS,
+  RECIPE_SECTIONS,
   ServiceError,
   type Difficulty,
   type HiddenRecipe,
@@ -199,6 +202,9 @@ export function RecipesPage() {
     <div className="flex flex-col gap-4" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <PageHeader title={t('pages.recipes')} />
 
+      <SavedGoneNotice />
+      <FavoritesSection onAddMissing={addMissing} onHide={(x) => void hide(x)} disabled={!shopping.canEdit} />
+
       {/* Three sideways-scrolling rows: the recipes start on the first screen. Each row is named for screen readers. */}
       <div className="flex flex-col gap-2">
         <Segmented
@@ -253,6 +259,10 @@ export function RecipesPage() {
         <p id="recipe-ask-hint" className="text-sm text-muted">
           {t('recipes.askHint')}
         </p>
+        <Link to="/recipes/link" className="flex min-h-touch items-center gap-1 self-start text-accent">
+          {t('favorites.fromLink')}
+          <ChevronRightIcon width={18} height={18} />
+        </Link>
       </form>
 
       <section aria-label={t('recipes.promptsLabel')} className="-mx-page flex gap-2 overflow-x-auto px-page">
@@ -342,15 +352,19 @@ export function RecipesPage() {
         ) : (
           <>
             {answer?.cached && <p className="text-sm text-muted">{t('recipes.kept')}</p>}
-            {visible.map((r) => (
-              <RecipeCard
-                key={titleKey(r.title)}
-                recipe={r}
-                onAddMissing={addMissing}
-                onHide={(x) => void hide(x)}
-                disabled={!shopping.canEdit}
-              />
-            ))}
+            {RECIPE_SECTIONS.map((section) => {
+              // With favorites, the suggestions come in sections (M7); otherwise all are "have".
+              const list = visible.filter((r) => (r.section ?? 'have') === section)
+              if (list.length === 0) return null
+              return (
+                <div key={section} className="flex flex-col gap-3">
+                  {section !== 'have' && <h2 className="pt-2 text-lg font-bold">{t(`recipes.section.${section}`)}</h2>}
+                  {list.map((r) => (
+                    <RecipeCard key={titleKey(r.title)} recipe={r} onAddMissing={addMissing} onHide={(x) => void hide(x)} disabled={!shopping.canEdit} />
+                  ))}
+                </div>
+              )
+            })}
             {answer?.searchSuggestionsHtml && (
               <div className="flex flex-col gap-2">
                 <p className="text-sm text-muted">{t('recipe.foundWithGoogle')}</p>

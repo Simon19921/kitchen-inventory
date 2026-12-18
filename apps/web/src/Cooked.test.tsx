@@ -145,9 +145,24 @@ describe('cooked: I made it', () => {
       ['Rice', 2],
       ['Eggs', 4],
     ])
-    expect(within(card).getByText('Didn’t like it? You can stop suggesting it.')).toBeInTheDocument()
+    expect(within(card).getByText('Did you like it?')).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Yes, add to favorites' })).toBeInTheDocument()
     fireEvent.click(within(card).getByRole('button', { name: 'Don’t suggest again' }))
     await waitFor(() => expect(fake.state.hiddenRecipes.map((h) => h.title)).toEqual(['Chicken fried rice']))
+  })
+
+  it('Did you like it? Yes stars it: it is saved as a favorite for the household', async () => {
+    const fake = open()
+    const card = await screen.findByRole('article', { name: 'Chicken fried rice' })
+    fireEvent.click(within(card).getByRole('button', { name: 'I made it' }))
+    fireEvent.click(within(card).getByRole('button', { name: 'Update the inventory' }))
+    fireEvent.click(await within(card).findByRole('button', { name: 'Yes, add to favorites' }))
+    expect(await within(card).findByText('It’s in your favorites.')).toBeInTheDocument()
+    expect(fake.state.savedRecipes.map((s) => [s.recipe.title, s.starred])).toEqual([['Chicken fried rice', true]])
+    expect(within(card).getByRole('button', { name: 'Favorite' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(within(card).getByRole('button', { name: 'Close' }))
+    expect(within(card).getByText('In your favorites.')).toBeInTheDocument()
+    expect(fake.state.hiddenRecipes).toEqual([])
   })
 
   it('Cancel changes nothing, and a wrong amount blocks saving', async () => {

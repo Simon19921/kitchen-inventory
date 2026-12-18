@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
@@ -7,10 +7,11 @@ import { CameraIcon, CartIcon, TrashIcon } from '../components/icons'
 import { Button, Spinner, TextField } from '../components/ui'
 import { ServiceError } from '../services/types'
 import { useShopping } from '../state/shopping'
+import { AISLES, aisleOf } from '../lib/shelfLife'
 
 /**
- * The household's shopping list (M5 basic list): add, tick, remove; live on both phones.
- * M7 adds categories, substitutions and the rest.
+ * The household's shopping list: add, tick, remove, live on both phones (M5), grouped by store
+ * aisle (M7, from the shelf-life table's foods).
  */
 export function ShoppingListPage() {
   const { t } = useTranslation()
@@ -21,6 +22,15 @@ export function ShoppingListPage() {
   const [error, setError] = useState<string | null>(null)
   const toBuy = items?.filter((i) => !i.checked).length ?? 0
   const checked = items?.filter((i) => i.checked) ?? []
+  // By store aisle (M7), in the order of a Québec grocery store; what is left to buy first.
+  const groups = useMemo(
+    () =>
+      AISLES.map((aisle) => ({
+        aisle,
+        list: (items ?? []).filter((i) => aisleOf(i.name) === aisle).sort((a, b) => Number(a.checked) - Number(b.checked)),
+      })).filter((g) => g.list.length > 0),
+    [items],
+  )
 
   async function run(action: () => Promise<unknown>) {
     setError(null)
@@ -83,37 +93,44 @@ export function ShoppingListPage() {
       ) : (
         <>
           <p className="text-sm text-muted">{t('shopping.toBuy', { count: toBuy })}</p>
-          <ul className="flex flex-col gap-2" aria-label={t('shopping.listLabel')}>
-            {items.map((item) => (
-              <li key={item.id} className="flex items-center gap-2 rounded-card bg-card px-3">
-                <label className="flex min-h-touch min-w-0 flex-1 items-center gap-3 py-2">
-                  <input
-                    type="checkbox"
-                    checked={item.checked}
-                    disabled={!canEdit}
-                    onChange={(e) => void run(() => setChecked(item.id, e.target.checked))}
-                    className="size-6 shrink-0 accent-[var(--color-accent)]"
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className={`block ${item.checked ? 'text-muted line-through' : ''}`}>
-                      {item.name}
-                      {item.quantity ? <span className="text-muted"> · {item.quantity}</span> : null}
-                    </span>
-                    {item.recipeTitle && <span className="block truncate text-sm text-muted">{t('shopping.forRecipe', { title: item.recipeTitle })}</span>}
-                  </span>
-                </label>
-                <button
-                  type="button"
-                  disabled={!canEdit}
-                  onClick={() => void run(() => remove([item.id]))}
-                  aria-label={t('shopping.remove', { name: item.name })}
-                  className="flex size-touch shrink-0 items-center justify-center rounded-pill text-muted disabled:opacity-50"
-                >
-                  <TrashIcon width={20} height={20} />
-                </button>
-              </li>
-            ))}
-          </ul>
+          {groups.map(({ aisle, list }) => (
+            <section key={aisle} aria-labelledby={`aisle-${aisle}`} className="flex flex-col gap-2">
+              <h2 id={`aisle-${aisle}`} className="font-semibold text-muted">
+                {t(`aisle.${aisle}`)}
+              </h2>
+              <ul className="flex flex-col gap-2" aria-labelledby={`aisle-${aisle}`}>
+                {list.map((item) => (
+                  <li key={item.id} className="flex items-center gap-2 rounded-card bg-card px-3">
+                    <label className="flex min-h-touch min-w-0 flex-1 items-center gap-3 py-2">
+                      <input
+                        type="checkbox"
+                        checked={item.checked}
+                        disabled={!canEdit}
+                        onChange={(e) => void run(() => setChecked(item.id, e.target.checked))}
+                        className="size-6 shrink-0 accent-[var(--color-accent)]"
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className={`block ${item.checked ? 'text-muted line-through' : ''}`}>
+                          {item.name}
+                          {item.quantity ? <span className="text-muted"> · {item.quantity}</span> : null}
+                        </span>
+                        {item.recipeTitle && <span className="block truncate text-sm text-muted">{t('shopping.forRecipe', { title: item.recipeTitle })}</span>}
+                      </span>
+                    </label>
+                    <button
+                      type="button"
+                      disabled={!canEdit}
+                      onClick={() => void run(() => remove([item.id]))}
+                      aria-label={t('shopping.remove', { name: item.name })}
+                      className="flex size-touch shrink-0 items-center justify-center rounded-pill text-muted disabled:opacity-50"
+                    >
+                      <TrashIcon width={20} height={20} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
           {checked.length > 0 && (
             <Button variant="secondary" disabled={!canEdit} onClick={() => void run(() => remove(checked.map((i) => i.id)))}>
               {t('shopping.clearChecked', { count: checked.length })}

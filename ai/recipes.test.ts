@@ -62,4 +62,27 @@ describe('recipe eval scoring', () => {
     expect(scoreRecipes(ask({ missingMatches: 'cod|salmon' }), { recipes: [fish] }, undefined)).toEqual([])
     expect(scoreRecipes(ask({ missingMatches: 'cod|salmon' }), { recipes: [recipe()] }, undefined)).toEqual(['the missing ingredient to buy is not listed'])
   })
+
+  it('a shared link: the source is that link and the title the page recipe; a page with no recipe gives no card', () => {
+    const link = 'https://www.allrecipes.com/recipe/21151/simple-whole-roast-chicken/'
+    const c: RecipeCase = { id: 'l', link, request: { language: 'en' }, expect: { titleMatches: 'chicken' } }
+    expect(scoreRecipes(c, { recipes: [recipe({ source: { site: 'allrecipes.com', url: link } })] }, undefined)).toEqual([])
+    expect(scoreRecipes(c, { recipes: [recipe({ title: 'Beef stew', source: { site: 'allrecipes.com', url: 'https://x.com/' } })] }, undefined).join(' ')).toMatch(
+      /not the shared link.*not the page's recipe/,
+    )
+    expect(scoreRecipes(c, { recipes: [], reason: 'paywall' }, undefined)).toEqual(['no recipe (paywall)'])
+    const none: RecipeCase = { ...c, expect: { noRecipe: true } }
+    expect(scoreRecipes(none, { recipes: [], reason: 'not_recipe' }, undefined)).toEqual([])
+    expect(scoreRecipes(none, { recipes: [recipe()] }, undefined)[0]).toMatch(/made up/)
+    const blocked: RecipeCase = { ...c, expect: { blocked: true } }
+    expect(scoreRecipes(blocked, { recipes: [], reason: 'unreadable' }, undefined)).toEqual([])
+    expect(scoreRecipes(blocked, { recipes: [recipe()] }, undefined)[0]).toMatch(/can be read now/)
+  })
+
+  it('sections: each one has a recipe and no favorite comes back', () => {
+    const c: RecipeCase = { id: 's', favorites: [{ title: 'Pâté chinois', site: null }], request: { language: 'en' }, expect: { sections: true } }
+    const three = ['have', 'like', 'new'].map((section, i) => recipe({ title: `Dish ${i}`, section: section as Recipe['section'] }))
+    expect(scoreRecipes(c, { recipes: three }, undefined)).toEqual([])
+    expect(scoreRecipes(c, { recipes: [three[0], recipe({ title: 'Pate chinois!', section: 'like' })] }, undefined).join(' ')).toMatch(/no “new”.*favorite “Pate chinois!” suggested again/)
+  })
 })

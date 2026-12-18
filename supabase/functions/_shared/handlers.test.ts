@@ -11,6 +11,7 @@ const unused = {
   canSearch: false,
   suggestRecipes: () => Promise.reject(new Error('not used')),
   searchRecipe: () => Promise.reject(new Error('not used')),
+  readRecipePage: () => Promise.reject(new Error('not used')),
 }
 
 function deps(opts: { user?: string | null; used?: number; noHousehold?: boolean; provider?: AIProvider | null; inventoryFails?: boolean } = {}) {

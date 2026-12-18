@@ -188,7 +188,10 @@
     "email_taken": "Ce courriel a déjà un compte. Utilisez un autre courriel, ou déconnectez-vous et connectez-vous avec celui-ci (il vous faudrait alors une nouvelle invitation pour rejoindre ce foyer).",
     "too_many_sites": "Votre foyer a déjà 20 sites de recettes. Retirez-en un d’abord.",
     "site_exists": "Ce site est déjà dans la liste.",
-    "list_full": "La liste d’épicerie est pleine (300 articles). Retirez d’abord les articles cochés."
+    "list_full": "La liste d’épicerie est pleine (300 articles). Retirez d’abord les articles cochés.",
+    "saved_full": "Vous avez 200 recettes enregistrées, le maximum. Retirez-en d’abord.",
+    "bad_link": "Ce n’est pas un lien vers une page de recette. Il doit commencer par https://.",
+    "saved_gone": "Cette recette a été retirée des recettes enregistrées, peut-être sur un autre téléphone. La liste est maintenant à jour."
   },
   "shareApp": {
     "title": "Partager l’application",
@@ -508,7 +511,11 @@
     "loading": "Recherche de recettes…",
     "noneMatch": "Aucune recette ne correspond à ces filtres. Changez un filtre, ou touchez Nouvelles idées.",
     "usage": "{{used}} des {{limit}} demandes de recettes utilisées aujourd’hui par votre foyer.",
-    "limit": "Votre foyer a utilisé ses demandes de recettes d’aujourd’hui. Réessayez demain, ou utilisez Choisir des ingrédients → Chercher sur le Web."
+    "limit": "Votre foyer a utilisé ses demandes de recettes d’aujourd’hui. Réessayez demain, ou utilisez Choisir des ingrédients → Chercher sur le Web.",
+    "section": {
+      "like": "Vous pourriez aimer",
+      "new": "À découvrir"
+    }
   },
   "recipe": {
     "minutes": "{{count}} min",
@@ -528,7 +535,14 @@
     "added": "Ajouté à la liste d’épicerie.",
     "hide": "Ne plus suggérer",
     "hidden": "« {{title}} » ne sera plus suggérée.",
-    "undo": "Annuler"
+    "undo": "Annuler",
+    "favorite": "Favori",
+    "save": "Enregistrer la recette",
+    "saved": "Enregistrée dans vos recettes.",
+    "inFavorites": "Dans vos favoris.",
+    "unsave": "Retirer des recettes enregistrées",
+    "substitute": "Sinon : {{name}}",
+    "substituteHave": "Sinon : {{name}} (vous en avez)"
   },
   "cooked": {
     "button": "J’ai fait cette recette",
@@ -549,8 +563,40 @@
     "saved_many": "Inventaire mis à jour : {{count}} aliments.",
     "saved_other": "Inventaire mis à jour : {{count}} aliments.",
     "savedNothing": "Rien à changer dans l’inventaire.",
-    "again": "Pas aimé ? Vous pouvez arrêter de la suggérer.",
-    "keep": "Continuer à la suggérer"
+    "liked": "Vous avez aimé ?",
+    "star": "Oui, l’ajouter aux favoris",
+    "inFavorites": "Elle est dans vos favoris.",
+    "skip": "Passer",
+    "close": "Fermer"
+  },
+  "favorites": {
+    "title": "Vos favoris",
+    "savedTitle": "Recettes enregistrées",
+    "all_one": "Toutes ({{count}})",
+    "all_many": "Toutes ({{count}})",
+    "all_other": "Toutes ({{count}})",
+    "pageTitle": "Recettes enregistrées",
+    "others": "Autres recettes enregistrées",
+    "none": "Aucune recette enregistrée pour l’instant. Touchez Enregistrer la recette ou l’étoile d’une recette pour la garder ici.",
+    "haveAll": "Vous avez tout",
+    "missing_one": "{{count}} à acheter",
+    "missing_many": "{{count}} à acheter",
+    "missing_other": "{{count}} à acheter",
+    "removed": "« {{title}} » a été retirée de vos recettes enregistrées.",
+    "fromLink": "Ajouter une recette à partir d’un lien",
+    "gone": "« {{title}} » a été retirée des recettes enregistrées, peut-être sur un autre téléphone. La liste est maintenant à jour."
+  },
+  "link": {
+    "title": "Recette à partir d’un lien",
+    "label": "Lien vers une page de recette",
+    "hint": "Collez le lien, ou partagez une page de recette vers Inventaire cuisine depuis votre navigateur. L’application lit la recette et vérifie ce que vous avez.",
+    "read": "Lire la recette",
+    "result": "Recette du lien",
+    "loading": "Lecture de la page de recette…",
+    "paywall": "Cette page de {{site}} est réservée aux abonnés : l’application ne peut pas la lire.",
+    "unreadable": "L’application n’a pas pu lire la page de {{site}}. Certains sites ne le permettent pas : ouvrez la page pour cuisiner à partir de celle-ci, ou vérifiez le lien.",
+    "not_recipe": "Aucune recette trouvée sur cette page de {{site}}.",
+    "open": "Ouvrir la page sur {{site}}"
   },
   "fallback": {
     "search_off": "Les recettes de {{site}} s’ouvrent dans votre navigateur : la recherche est prête ci-dessous.",
@@ -595,12 +641,21 @@
     "add": "Ajouter",
     "forRecipe": "Pour {{title}}",
     "remove": "Retirer {{name}}",
-    "listLabel": "Articles de la liste d’épicerie",
     "toBuy_one": "{{count}} article à acheter",
     "toBuy_other": "{{count}} articles à acheter",
     "clearChecked_one": "Retirer {{count}} article coché",
     "clearChecked_other": "Retirer {{count}} articles cochés",
     "offline": "Pas de connexion : la liste ne peut pas être modifiée pour le moment.",
     "scanGroceries": "De retour de l’épicerie ? Photographiez vos achats"
+  },
+  "aisle": {
+    "produce": "Fruits et légumes",
+    "dairy": "Produits laitiers et œufs",
+    "meat": "Viandes et poissons",
+    "bakery": "Boulangerie",
+    "pantry": "Épicerie",
+    "frozen": "Surgelés",
+    "beverages": "Boissons",
+    "other": "Autres"
   }
 }

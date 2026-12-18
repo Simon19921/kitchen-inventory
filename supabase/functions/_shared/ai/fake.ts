@@ -1,6 +1,6 @@
 // Deterministic stand-in for the AI, for local development, CI and browser tests.
 // Selected only with the AI_PROVIDER=fake secret; never the default.
-import type { AIProvider, AIResult, DetectContext, PhotoInput, RecipeInput, SearchResult, TextContext } from './provider.ts'
+import type { AIProvider, AIResult, DetectContext, PageResult, PhotoInput, RecipeInput, SearchResult, TextContext } from './provider.ts'
 import { detectOut, textOut, type ChangeOut, type DetectedItemOut, type Location } from './schemas.ts'
 import { byExpiry } from './recipes/prompts.ts'
 import { recipesOut, type RecipeOut } from './recipes/schemas.ts'
@@ -86,12 +86,20 @@ export class FakeProvider implements AIProvider {
     const minutes = Math.min(input.ask.maxMinutes ?? 40, input.promptKey === 'quick' ? 25 : 40)
     const difficulty = input.ask.difficulties?.[0] ?? 'easy'
     const recipes: z.input<typeof recipesOut>['recipes'] = []
+    // With favorites: 3 from what you have, 2 close to the first favorite, 2 new (M7 sections).
+    const favorite = input.ask.favorites?.[0]?.title
+    const sectionOf = (n: number) => (!favorite ? undefined : n < 3 ? 'have' : n < 5 ? 'like' : 'new') as 'have' | 'like' | 'new' | undefined
     for (let n = 0; n < input.ask.count; n++) {
       const main = pool[n % Math.max(pool.length, 1)]
+      const section = sectionOf(n)
       const base = main?.name ?? (fr ? 'Légumes' : 'Vegetables')
       const used = input.mustUse?.length ? input.mustUse : main ? [main] : []
       recipes.push({
-        title: `${fr ? ['Poêlée', 'Soupe', 'Salade', 'Gratin'][n % 4] : ['Skillet', 'Soup', 'Salad', 'Bake'][n % 4]} — ${base}${n >= pool.length ? ` ${n + 1}` : ''}`,
+        title:
+          section === 'like' ? `${fr ? 'Comme' : 'Like'} ${favorite} — ${base} ${n + 1}`
+          : section === 'new' ? `${fr ? 'Nouveau' : 'New'}: ${fr ? 'cari' : 'curry'} — ${base} ${n + 1}`
+          : `${fr ? ['Poêlée', 'Soupe', 'Salade', 'Gratin'][n % 4] : ['Skillet', 'Soup', 'Salad', 'Bake'][n % 4]} — ${base}${n >= pool.length ? ` ${n + 1}` : ''}`,
+        ...(section ? { section } : {}),
         meal_type: input.ask.mealType,
         total_minutes: minutes,
         difficulty,
@@ -99,7 +107,7 @@ export class FakeProvider implements AIProvider {
         ingredients: [
           ...used.map((i) => ({ name: i.name, quantity: '1', item_id: i.id, staple: false })),
           ...(wantsFish ? [{ name: fr ? 'Filet de morue' : 'Cod fillet', quantity: '400 g', staple: false }] : []),
-          { name: fr ? 'Oignon' : 'Onion', quantity: '1', staple: false },
+          { name: fr ? 'Oignon' : 'Onion', quantity: '1', staple: false, substitute: fr ? 'Échalote' : 'Shallot' },
           { name: fr ? 'Sel' : 'Salt', staple: true },
         ],
         steps: fr ? ['Préparer les ingrédients.', 'Cuire 20 minutes.', 'Servir.'] : ['Prepare the ingredients.', 'Cook for 20 minutes.', 'Serve.'],
@@ -124,6 +132,20 @@ export class FakeProvider implements AIProvider {
       },
       model: 'fake',
     }
+  }
+
+  /** The recipe "on" a shared page, named after the link's last part ("…/1234-pate-chinois" →
+   *  "Pate chinois"). A link with "paywall" or "unreadable" can't be fetched; "not-a-recipe" is
+   *  fetched but has no recipe. */
+  async readRecipePage(input: RecipeInput, url: string): Promise<AIResult<PageResult>> {
+    if (/paywall/.test(url)) return { value: { recipes: [], retrieved: [{ url, status: 'URL_RETRIEVAL_STATUS_PAYWALL' }] }, model: 'fake' }
+    if (/unreadable/.test(url)) return { value: { recipes: [], retrieved: [{ url, status: 'URL_RETRIEVAL_STATUS_ERROR' }] }, model: 'fake' }
+    const retrieved = [{ url, status: 'URL_RETRIEVAL_STATUS_SUCCESS' }]
+    if (/not-a-recipe/.test(url)) return { value: { recipes: [], retrieved }, model: 'fake' }
+    const slug = (new URL(url).pathname.split('/').filter(Boolean).pop() ?? '').replace(/\.[a-z]+$/, '').replace(/^\d+-?/, '').replace(/-/g, ' ').trim()
+    const [recipe] = (await this.suggestRecipes({ ...input, ask: { ...input.ask, count: 1 } })).value
+    const title = slug ? slug[0].toUpperCase() + slug.slice(1) : recipe.title
+    return { value: { recipes: [{ ...recipe, title }], retrieved }, model: 'fake' }
   }
 }
 

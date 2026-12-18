@@ -112,6 +112,9 @@ export type ServiceErrorCode =
   | 'too_many_sites'
   | 'site_exists'
   | 'list_full'
+  | 'saved_full'
+  | 'bad_link'
+  | 'saved_gone'
   | 'unknown'
 
 export class ServiceError extends Error {
@@ -267,7 +270,13 @@ export type RecipeIngredient = {
   /** have: from the inventory; staple: water, salt, pepper, oil; missing: to buy. */
   status: 'have' | 'missing' | 'staple'
   itemId: string | null
+  /** A missing ingredient's replacement (M7), with the inventory item when the household has it. */
+  substitute?: { name: string; itemId: string | null }
 }
+
+/** Default suggestions with favorites (M7): from what you have, close to the favorites, new. */
+export const RECIPE_SECTIONS = ['have', 'like', 'new'] as const
+export type RecipeSection = (typeof RECIPE_SECTIONS)[number]
 
 export type Recipe = {
   title: string
@@ -277,8 +286,9 @@ export type Recipe = {
   servings: number
   ingredients: RecipeIngredient[]
   steps: string[]
-  /** Only for a recipe found with Google Search: the site and Google's link to the page. */
+  /** A recipe found with Google Search (Google's link) or read from a shared page (that link). */
   source: { site: string; url: string } | null
+  section?: RecipeSection
 }
 
 export type RecipeRequest = {
@@ -308,11 +318,25 @@ export type RecipeAnswer = {
   fallback: { reason: 'search_off' | 'search_limit' | 'search_empty' | 'search_failed'; site: string; url: string } | null
 }
 
+/** The recipe on a shared page (M7), or why there is none: Google could not fetch the page
+ *  (paywall, unreadable) or it holds no recipe. */
+export type LinkAnswer = {
+  recipe: Recipe | null
+  reason: 'paywall' | 'unreadable' | 'not_recipe' | null
+  /** The link's site, e.g. ricardocuisine.com. */
+  site: string
+  usage: AIUsage | null
+}
+
 export type HiddenRecipe = { id: string; title: string; createdAt: string }
+/** A recipe the household kept (M7); starred = favorite. */
+export type SavedRecipe = { id: string; recipe: Recipe; starred: boolean; createdAt: string }
 export type RecipeSite = { id: string; name: string; domain: string }
 
 export interface RecipeService {
   suggest(request: RecipeRequest, language: Language): Promise<RecipeAnswer>
+  /** Reads the recipe on a shared page (the first https link in `text`). ServiceError 'bad_link'. */
+  readLink(text: string, language: Language): Promise<LinkAnswer>
   /** Most recent first. */
   hidden(householdId: string): Promise<HiddenRecipe[]>
   hide(householdId: string, title: string): Promise<HiddenRecipe>
@@ -321,6 +345,12 @@ export interface RecipeService {
   /** ServiceError 'site_exists' or 'too_many_sites'. */
   addSite(householdId: string, name: string, domain: string): Promise<RecipeSite>
   removeSite(id: string): Promise<void>
+  /** Saved recipes (M7): favorites first, then the newest. */
+  saved(householdId: string): Promise<SavedRecipe[]>
+  /** Saves it (once per title; saving again can only add the star). ServiceError 'saved_full' past 200. */
+  save(householdId: string, recipe: Recipe, starred: boolean): Promise<SavedRecipe>
+  setStarred(id: string, starred: boolean): Promise<void>
+  unsave(id: string): Promise<void>
 }
 
 // ---- Shopping list (M5 basic; M7 adds the rest) ------------------------------------
@@ -341,7 +371,8 @@ export interface ShoppingService {
   list(householdId: string): Promise<ShoppingItem[]>
   /** ServiceError 'list_full' past 300 items. */
   add(householdId: string, items: NewShoppingItem[]): Promise<ShoppingItem[]>
-  update(id: string, patch: Partial<Pick<ShoppingItem, 'name' | 'quantity' | 'checked'>>): Promise<ShoppingItem>
+  /** null when the item is gone (removed on another phone meanwhile). */
+  update(id: string, patch: Partial<Pick<ShoppingItem, 'name' | 'quantity' | 'checked'>>): Promise<ShoppingItem | null>
   remove(ids: string[]): Promise<void>
   /** Live changes, as for the inventory. */
   subscribe(householdId: string, onChange: (c: ShoppingChange) => void, onStatus: (s: FeedStatus) => void): () => void

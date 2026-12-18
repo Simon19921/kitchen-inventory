@@ -12,7 +12,7 @@ const inventory = (): RecipeInventoryItem[] => [
   { id: RICE, name: 'Basmati rice', canonicalName: 'rice', quantity: 2, unit: 'kg', location: 'pantry', expiresOn: null },
 ]
 
-function setup(opts: { provider?: AIProvider | null; household?: boolean; used?: number; searchesLeft?: number; hidden?: string[] } = {}) {
+function setup(opts: { provider?: AIProvider | null; household?: boolean; used?: number; searchesLeft?: number; hidden?: string[]; favorites?: RecipeContext['favorites'] } = {}) {
   const kept = new Map<string, KeptAnswer>()
   const calls = { quota: 0, refunds: 0, searches: 0, searchRefunds: 0, provider: 0 }
   let searchesLeft = opts.searchesLeft ?? 5
@@ -22,6 +22,7 @@ function setup(opts: { provider?: AIProvider | null; household?: boolean; used?:
     inventory: inventory(),
     hiddenTitles: opts.hidden ?? [],
     sites: [{ name: 'Ricardo', domain: 'ricardocuisine.com' }],
+    favorites: opts.favorites ?? [],
   }
   const db: RecipeDb = {
     userId: async () => 'u1',
@@ -53,6 +54,10 @@ function setup(opts: { provider?: AIProvider | null; household?: boolean; used?:
     searchRecipe: (i, s) => {
       calls.provider++
       return fake.searchRecipe(i, s)
+    },
+    readRecipePage: (i, url) => {
+      calls.provider++
+      return fake.readRecipePage(i, url)
     },
   }
   let day = '2026-12-18'
@@ -188,7 +193,7 @@ describe('suggest-recipes: limits and failures', () => {
     const failing = (code: AIError['code']): AIProvider => ({
       ...new FakeProvider(),
       detectItems: new FakeProvider().detectItems,
-      parseInventoryText: new FakeProvider().parseInventoryText,
+      parseInventoryText: new FakeProvider().parseInventoryText, readRecipePage: new FakeProvider().readRecipePage,
       searchRecipe: new FakeProvider().searchRecipe,
       suggestRecipes: () => Promise.reject(new AIError(code)),
     })
@@ -231,7 +236,7 @@ describe('suggest-recipes: a recipe from a site', () => {
     expect(empty.body.fallback.reason).toBe('search_empty')
 
     const broken: AIProvider = { ...new FakeProvider(), suggestRecipes: new FakeProvider().suggestRecipes, detectItems: new FakeProvider().detectItems,
-      parseInventoryText: new FakeProvider().parseInventoryText, searchRecipe: () => Promise.reject(new AIError('ai_busy')) }
+      parseInventoryText: new FakeProvider().parseInventoryText, readRecipePage: new FakeProvider().readRecipePage, searchRecipe: () => Promise.reject(new AIError('ai_busy')) }
     const s = setup({ provider: broken })
     const failed = await call(s, { mode: 'chat', text: 'a recipe from Ricardo' })
     expect(failed.body.fallback.reason).toBe('search_failed')
@@ -251,7 +256,7 @@ describe('suggest-recipes: a recipe from a site', () => {
   it('never shows a source that is not a page Google returned from that site', async () => {
     const other: AIProvider = {
       ...new FakeProvider(), suggestRecipes: new FakeProvider().suggestRecipes, detectItems: new FakeProvider().detectItems,
-      parseInventoryText: new FakeProvider().parseInventoryText,
+      parseInventoryText: new FakeProvider().parseInventoryText, readRecipePage: new FakeProvider().readRecipePage,
       searchRecipe: async (i, site) => {
         const r = await new FakeProvider().searchRecipe(i, site)
         return { ...r, value: { ...r.value, grounding: { groundingChunks: [{ web: { uri: 'https://vertexaisearch.cloud.google.com/x', title: 'otherblog.com' } }] } } }
@@ -275,5 +280,59 @@ describe('Québec day', () => {
   it('uses the Québec date, not UTC', () => {
     expect(quebecToday(new Date('2026-12-19T03:00:00Z'))).toBe('2026-12-18')
     expect(quebecToday(new Date('2026-12-19T06:00:00Z'))).toBe('2026-12-19')
+  })
+})
+
+describe('suggest-recipes: sections and substitutes (M7)', () => {
+  it('with favorites, the default suggestions come in three sections, kept apart from the plain ones', async () => {
+    const s = setup({ favorites: [{ title: 'Pâté chinois', site: 'ricardocuisine.com' }] })
+    const r = await call(s)
+    expect(r.status).toBe(200)
+    expect(r.body.recipes.map((x: { section: string }) => x.section)).toEqual(['have', 'have', 'have', 'like', 'like', 'new', 'new'])
+    expect(s.kept.has('suggest::supper:::en:sections')).toBe(true)
+    expect(s.kept.has('suggest::supper:::en')).toBe(false)
+    expect((await call(s)).body.cached).toBe(true)
+    // Ready-made prompts and chat stay one list.
+    const p = await call(s, { mode: 'prompt', prompt_key: 'quick' })
+    expect(p.body.recipes.every((x: object) => !('section' in x))).toBe(true)
+  })
+
+  it('a suggestion starred after the day’s answer was kept is not shown again in the sections', async () => {
+    const s = setup({ favorites: [{ title: 'Pâté chinois', site: null }] })
+    const first = (await call(s)).body.recipes as { title: string }[]
+    s.ctx.favorites = [{ title: first[3].title, site: null }, ...s.ctx.favorites]
+    const again = await call(s)
+    expect(again.body.cached).toBe(true)
+    expect(again.body.recipes.map((r: { title: string }) => r.title)).toEqual(first.filter((_, i) => i !== 3).map((r) => r.title))
+  })
+
+  it('never suggests a favorite again, and keeps a substitute only for a missing ingredient', async () => {
+    const fake = new FakeProvider()
+    const provider: AIProvider = Object.assign(Object.create(fake), {
+      suggestRecipes: async () => ({
+        model: 'x',
+        value: [
+          { title: 'Pâté Chinois', meal_type: 'supper', total_minutes: 40, difficulty: 'easy', servings: 4, ingredients: [{ name: 'Beef', staple: false }], steps: ['Cook.'], section: 'like' },
+          {
+            title: 'Rice bowl', meal_type: 'supper', total_minutes: 20, difficulty: 'easy', servings: 2, steps: ['Cook.'],
+            ingredients: [
+              { name: 'Rice', item_id: RICE, staple: false, substitute: 'Quinoa' },
+              { name: 'Chicken breast', staple: false, substitute: 'Chicken thighs', substitute_item_id: CHICKEN },
+              { name: 'Tofu', staple: false, substitute: 'Paneer', substitute_item_id: 'not-an-item' },
+              { name: 'Leek', staple: false, substitute: 'leek' },
+            ],
+          },
+        ],
+      }),
+    })
+    const r = await call(setup({ provider, favorites: [{ title: 'Pâté chinois', site: null }] }))
+    expect(r.body.recipes.map((x: { title: string }) => x.title)).toEqual(['Rice bowl'])
+    expect(r.body.recipes[0].section).toBe('have')
+    expect(r.body.recipes[0].ingredients.map((g: { substitute?: unknown }) => g.substitute ?? null)).toEqual([
+      null,
+      { name: 'Chicken thighs', itemId: CHICKEN },
+      { name: 'Paneer', itemId: null },
+      null,
+    ])
   })
 })

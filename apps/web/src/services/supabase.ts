@@ -33,10 +33,12 @@ import {
   type Session,
   type FeedStatus,
   type HiddenRecipe,
+  type LinkAnswer,
   type Recipe,
   type RecipeAnswer,
   type RecipeService,
   type RecipeSite,
+  type SavedRecipe,
   type ShoppingItem,
   type ShoppingService,
 } from './types'
@@ -66,7 +68,7 @@ const ITEM_COLUMNS =
   'id, household_id, name, canonical_name, category, quantity, unit, location, added_at, expires_on, expiry_estimated, status, confirmed, updated_at, deleted_at'
 
 const KNOWN_DB_ERRORS = [
-  'already_in_household', 'invalid_invite', 'not_in_household', 'not_owner', 'too_many_invites', 'too_many_sites', 'list_full',
+  'already_in_household', 'invalid_invite', 'not_in_household', 'not_owner', 'too_many_invites', 'too_many_sites', 'list_full', 'saved_full',
 ] as const
 
 /** Last signed-in identity, so the app can open offline after the access token expired. */
@@ -486,7 +488,7 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     if (error instanceof FunctionsFetchError) throw new ServiceError('network', error.message)
     if (error instanceof FunctionsHttpError) {
       const payload = (await (error.context as Response).json().catch(() => ({}))) as { error?: string }
-      const known: ServiceErrorCode[] = ['household_limit', 'ai_busy', 'ai_unavailable', 'ai_bad_output', 'not_in_household', 'no_subscription']
+      const known: ServiceErrorCode[] = ['household_limit', 'ai_busy', 'ai_unavailable', 'ai_bad_output', 'not_in_household', 'no_subscription', 'bad_link']
       if (payload.error === 'server_error') throw new ServiceError('unknown', payload.error)
       const code = known.find((k) => k === payload.error)
       throw new ServiceError(code ?? 'unknown', payload.error)
@@ -556,6 +558,17 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
         fallback: a.fallback ?? null,
       }
     },
+    async readLink(text, language) {
+      const a = await callFunction<{ recipe: Recipe | null; reason?: LinkAnswer['reason']; site: string; used?: number; limit?: number }>(
+        'read-recipe-link', { url: text, language },
+      )
+      return {
+        recipe: a.recipe,
+        reason: a.reason ?? null,
+        site: a.site,
+        usage: a.used !== undefined && a.limit !== undefined ? { used: a.used, limit: a.limit } : null,
+      }
+    },
     async hidden(householdId) {
       const { data, error } = await sb.from('hidden_recipes').select('id, title, created_at')
         .eq('household_id', householdId).order('created_at', { ascending: false })
@@ -594,7 +607,59 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       const { error } = await sb.from('recipe_sites').delete().eq('id', id)
       if (error) throw toServiceError(error)
     },
+    async saved(householdId) {
+      const { data, error } = await sb.from('saved_recipes').select(SAVED_COLUMNS).eq('household_id', householdId)
+        .order('starred', { ascending: false }).order('created_at', { ascending: false })
+      if (error) throw toServiceError(error)
+      return ((data ?? []) as SavedRow[]).map(toSaved)
+    },
+    async save(householdId, recipe, starred) {
+      const { title, source, ...card } = recipe
+      const ins = await sb.from('saved_recipes')
+        .upsert(
+          { household_id: householdId, title, title_key: titleKey(title), recipe: card, source_site: source?.site ?? null, source_url: source?.url ?? null, starred },
+          { onConflict: 'household_id,title_key', ignoreDuplicates: true },
+        )
+        .select(SAVED_COLUMNS)
+      if (ins.error) throw toServiceError(ins.error)
+      if (ins.data?.[0]) return toSaved(ins.data[0] as SavedRow)
+      // Already saved (by the other member): keep that one, adding the star if asked.
+      const q = sb.from('saved_recipes').select(SAVED_COLUMNS).eq('household_id', householdId).eq('title_key', titleKey(title))
+      const existing = starred
+        ? await sb.from('saved_recipes').update({ starred: true }).eq('household_id', householdId).eq('title_key', titleKey(title)).select(SAVED_COLUMNS).single()
+        : await q.single()
+      if (existing.error) throw toServiceError(existing.error)
+      return toSaved(existing.data as SavedRow)
+    },
+    async setStarred(id, starred) {
+      const { data, error } = await sb.from('saved_recipes').update({ starred }).eq('id', id).select('id')
+      if (error) throw toServiceError(error)
+      // Removed by someone else in the household: say so instead of pretending it worked.
+      if (!data?.length) throw new ServiceError('saved_gone')
+    },
+    async unsave(id) {
+      // Already removed elsewhere counts as done.
+      const { error } = await sb.from('saved_recipes').delete().eq('id', id)
+      if (error) throw toServiceError(error)
+    },
   }
+
+  type SavedRow = {
+    id: string
+    title: string
+    recipe: Omit<Recipe, 'title' | 'source'>
+    source_site: string | null
+    source_url: string | null
+    starred: boolean
+    created_at: string
+  }
+  const SAVED_COLUMNS = 'id, title, recipe, source_site, source_url, starred, created_at'
+  const toSaved = (r: SavedRow): SavedRecipe => ({
+    id: r.id,
+    recipe: { ...r.recipe, title: r.title, source: r.source_site && r.source_url ? { site: r.source_site, url: r.source_url } : null },
+    starred: r.starred,
+    createdAt: r.created_at,
+  })
 
   type ShoppingRow = {
     id: string
@@ -625,9 +690,11 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       return (data as ShoppingRow[]).map(toShoppingItem)
     },
     async update(id, patch) {
-      const { data, error } = await sb.from('shopping_list_items').update(patch).eq('id', id).select(SHOPPING_COLUMNS).single()
+      // A removed item stays removed: ticking it on another phone meanwhile doesn't bring it back.
+      const { data, error } = await sb.from('shopping_list_items').update(patch).eq('id', id).is('deleted_at', null)
+        .select(SHOPPING_COLUMNS).maybeSingle()
       if (error) throw toServiceError(error)
-      return toShoppingItem(data as ShoppingRow)
+      return data ? toShoppingItem(data as ShoppingRow) : null
     },
     async remove(ids) {
       for (let i = 0; i < ids.length; i += 100) {

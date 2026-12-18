@@ -107,7 +107,7 @@ function recipeDb(authorization: string): RecipeDb {
       const member = check(await sb.from('household_members').select('household_id').eq('user_id', user!).maybeSingle())
       if (!member) return null
       const householdId = member.household_id as string
-      const [household, items, hidden, sites] = await Promise.all([
+      const [household, items, hidden, sites, favorites] = await Promise.all([
         sb.from('households').select('dietary_preference').eq('id', householdId).single(),
         sb.from('inventory_items')
           .select('id, name, canonical_name, quantity, unit, location, expires_on')
@@ -115,6 +115,8 @@ function recipeDb(authorization: string): RecipeDb {
           .order('expires_on', { ascending: true, nullsFirst: false }).limit(300),
         sb.from('hidden_recipes').select('title').eq('household_id', householdId).order('created_at', { ascending: false }).limit(500),
         sb.from('recipe_sites').select('name, domain').eq('household_id', householdId).order('name'),
+        sb.from('saved_recipes').select('title, source_site').eq('household_id', householdId).eq('starred', true)
+          .order('updated_at', { ascending: false }).limit(20),
       ])
       return {
         householdId,
@@ -130,6 +132,7 @@ function recipeDb(authorization: string): RecipeDb {
         })),
         hiddenTitles: (check(hidden) ?? []).map((h) => h.title as string),
         sites: (check(sites) ?? []) as { name: string; domain: string }[],
+        favorites: (check(favorites) ?? []).map((f) => ({ title: f.title as string, site: (f.source_site as string | null) ?? null })),
       }
     },
     async kept(householdId, key) {

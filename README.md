@@ -57,7 +57,15 @@ The installed app updates itself: after a new version is published, it switches 
 ### Groceries and "I made it" (from M6, on branch `m6-grocery` until merged)
 
 - **After shopping:** List → **Back from the store? Scan your groceries** (or Scan → **Groceries**). Spread what you bought on the counter, labels up, and take a photo. The app proposes where each item goes; food you already have is **topped up** ("Adds to Milk 2% (1 L): 3 L after saving"), and food that keeps frozen asks **Fridge or freezer?**. Nothing is saved before **Confirm**. Groceries photos count in the same 100 photos a day.
-- **I made it** on a recipe card: the app shows what is left of each ingredient it took from your inventory (an estimate from the recipe, editable; **All used** or 0 takes the item out; untick what you didn't use), then **Update the inventory**. Afterwards it offers **Don't suggest again**.
+- **I made it** on a recipe card: the app shows what is left of each ingredient it took from your inventory (an estimate from the recipe, editable; **All used** or 0 takes the item out; untick what you didn't use), then **Update the inventory**. Afterwards it asks **Did you like it?** (add to favorites, or don't suggest again; favorites from M7).
+
+### Favorites, recipes from a link, the list by aisle (from M7, on branch `m7-favorites` until merged)
+
+- **Star** a recipe to make it a favorite, or **Save recipe** to keep it. Up to 3 favorites show at the top of **Recipes** (the ones you have everything for first); **All saved** opens the household's saved recipes, each checked against what you have now.
+- Once there is a favorite, the day's ideas come in three parts: from what you have, **You might like these** and **Something new to explore**.
+- A missing ingredient may show a substitute ("Instead: shallot"), marked **(you have it)** when it is in the inventory.
+- **A recipe from a web page:** on Android, open the recipe in Chrome → **Share → Kitchen Inventory**. On iPhone or a computer: Recipes → **Add a recipe from a link**, paste the link. The app turns the page into a card (what you have, what is missing, the link to the page), ready to save or star. Works with Ricardo and Trois fois par jour; **Allrecipes doesn't allow it** (the app offers to open the page instead). Counts as a recipe request.
+- **List** is grouped by store aisle (fruits and vegetables, dairy and eggs, meat and fish, bakery, pantry, frozen, drinks, other), what is left to buy first.
 
 ### Invite someone
 
@@ -101,7 +109,8 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | Owner request | Join with the invitation code alone (no email), add an email later (optional) | Merged and deployed 2026-12-18. Phone test in `docs/BACKLOG.md` (not urgent) |
 | M5 | Recipes: suggestions for the next meal, filters, ready-made prompts, chat, Choose ingredients, Don't suggest again, add missing to a basic shared shopping list | Built on branch `m5-recipes`, not merged yet (waiting for the owner's OK). AI eval: recipes 100% (target 90%). In-app site search off: no free Google Search for this project (decision pending) |
 | M6 | Grocery mode (photo of groceries tops up the inventory, fridge or freezer question) and **I made it** on recipes (takes the ingredients out after a review) | Built on branch `m6-grocery` (stacked on `m5-recipes`), not merged yet. A real groceries photo test waits for photos (`docs/BACKLOG.md`) |
-| M7–M10 | Shopping list and favorite recipes, prices, hardening, iPhone | Planned |
+| M7 | Favorites and saved recipes, "Did you like it?", three suggestion sections, substitutes, recipes from a shared link, shopping list by aisle | Built on branch `m7-favorites` (stacked on `m6-grocery`), not merged yet. AI eval: recipes 26/26 (100%) with links and sections. Allrecipes pages can't be read (decision pending) |
+| M8–M10 | Prices, hardening, iPhone | Planned |
 
 ### Expiry dates and morning alerts (from M4)
 

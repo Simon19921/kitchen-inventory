@@ -7,7 +7,10 @@ import { todayIso } from './inventory'
 
 type Days = number | 'never'
 type Times = Partial<Record<ItemLocation, Days>>
-type Food = Times & { names: string[]; src: string }
+/** Where it is found in a Québec grocery store (M7: the shopping list is grouped by aisle). */
+export const AISLES = ['produce', 'dairy', 'meat', 'bakery', 'pantry', 'frozen', 'beverages', 'other'] as const
+export type Aisle = (typeof AISLES)[number]
+type Food = Times & { names: string[]; aisle: Aisle; src: string }
 
 const NEVER = 'never'
 
@@ -56,6 +59,13 @@ export function findFood(name: string | null | undefined): Food | null {
     }
   }
   return best?.food ?? null
+}
+
+/** The aisle for a shopping list line: "frozen …" (or surgelé, congelé) is frozen; otherwise the
+ *  table's aisle for the food; unknown foods are "other". */
+export function aisleOf(name: string): Aisle {
+  if (/\b(frozen|surgele|congele)/.test(normalizeFoodName(name))) return 'frozen'
+  return findFood(name)?.aisle ?? 'other'
 }
 
 type FoodLike = { name: string; canonicalName?: string | null; category: Category }

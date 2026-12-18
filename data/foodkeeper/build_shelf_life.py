@@ -66,11 +66,19 @@ HC = {
     'soup': {'fridge': 2, 'freezer': 120},
 }
 
+class AISLE(str):
+    """Marks where the entries after it are found in a Québec grocery store (M7: the shopping
+    list is grouped by aisle). Not an entry itself."""
+
+
+AISLES = ('produce', 'dairy', 'meat', 'bakery', 'pantry', 'frozen', 'beverages', 'other')
+
 # Each entry: names (English first, then French) → a FoodKeeper ID, an HC key, or explicit days
 # (dict). Names are matched in the app without accents, capitals or a final plural "s".
 # The AI gives a short singular English name ("cheddar cheese"); people may type French.
 FOODS = [
     # Dairy and eggs
+    AISLE('dairy'),
     (['butter', 'beurre'], 1),
     (['buttermilk', 'babeurre'], 2),
     (['cheese', 'hard cheese', 'cheddar', 'cheddar cheese', 'swiss cheese', 'gouda', 'parmesan block',
@@ -108,6 +116,7 @@ FOODS = [
     (['powdered milk', 'lait en poudre'], 465),
     (['evaporated milk', 'condensed milk', 'lait evapore', 'lait condense'], 383),
     # Meat (raw): Health Canada wins for ground meat
+    AISLE('meat'),
     (['ground beef', 'ground pork', 'ground veal', 'ground lamb', 'ground meat', 'minced meat',
       'boeuf hache', 'porc hache', 'veau hache', 'agneau hache', 'viande hachee'], 'ground'),
     (['ground chicken', 'ground turkey', 'poulet hache', 'dinde hachee'], 'ground'),
@@ -160,12 +169,14 @@ FOODS = [
     (['anchovy', 'anchois'], 673),
     (['caviar'], 147),
     # Vegetarian proteins
+    AISLE('produce'),
     (['tofu'], 168),
     (['miso'], 169),
     (['tempeh'], 328),
     (['veggie burger', 'plant based burger', 'burger vegetarien', 'galette vegetarienne'], 327),
     (['hummus', 'houmous'], 181),
     # Leftovers and prepared food: Health Canada
+    AISLE('other'),
     (['leftover', 'leftovers', 'reste', 'restes', 'casserole', 'chili', 'stew', 'ragout', 'pate chinois',
       'lasagna', 'lasagne', 'spaghetti sauce leftover', 'meal', 'repas', 'plat cuisine', 'cooked meat',
       'viande cuite', 'pizza leftover', 'reste de pizza'], 'leftover_meat'),
@@ -187,6 +198,7 @@ FOODS = [
       'sauce pour pates'], 359),
     (['poutine sauce', 'gravy', 'sauce poutine', 'sauce brune'], 344),
     # Bakery
+    AISLE('bakery'),
     (['bread', 'sliced bread', 'roll', 'bun', 'pita', 'naan', 'flatbread', 'english muffin', 'pain',
       'pain tranche', 'petit pain', 'pain pita', 'pain naan', 'muffin anglais', 'hamburger bun',
       'hot dog bun', 'pain a hamburger', 'pain a hot dog'], 195),
@@ -205,6 +217,7 @@ FOODS = [
     (['cookie dough', 'pate a biscuits'], 247),
     (['waffle', 'pancake', 'gaufre', 'crepe'], 321),
     # Fruit
+    AISLE('produce'),
     (['apple', 'pomme'], 248),
     (['apricot', 'abricot'], 249),
     (['avocado', 'avocat'], 250),
@@ -282,6 +295,7 @@ FOODS = [
     (['frozen fries', 'french fries', 'hash brown', 'frites', 'frites surgelees'], 313),
     (['kimchi'], 493),
     # Pantry staples
+    AISLE('pantry'),
     (['flour', 'all purpose flour', 'farine', 'farine tout usage'], 222),
     (['whole wheat flour', 'farine de ble entier'], 223),
     (['baking powder', 'poudre a pate'], 212),
@@ -350,6 +364,7 @@ FOODS = [
       'graines de tournesol'], 573),
     (['sesame seeds', 'graines de sesame'], 613),
     # Condiments and sauces
+    AISLE('pantry'),
     (['barbecue sauce', 'bbq sauce', 'sauce barbecue', 'sauce bbq'], 340),
     (['honey', 'miel'], 345),
     (['horseradish', 'raifort'], 346),
@@ -385,6 +400,7 @@ FOODS = [
     (['capers', 'caprons', 'capres'], {'fridge': 180, 'freezer': None, 'pantry': 365}),
     (['bacon bits', 'miettes de bacon'], 371),
     # Beverages
+    AISLE('beverages'),
     (['coffee', 'ground coffee', 'cafe', 'cafe moulu'], 541),
     (['coffee beans', 'cafe en grains'], 400),
     (['instant coffee', 'cafe instantane'], 402),
@@ -405,10 +421,12 @@ FOODS = [
     (['white wine', 'sparkling wine', 'vin blanc', 'vin mousseux'], 463),
     (['liquor', 'spirits', 'alcool', 'spiritueux'], 539),
     # Frozen desserts
+    AISLE('frozen'),
     (['ice cream', 'creme glacee'], 317),
     (['popsicle', 'ice pop', 'sucette glacee'], 318),
     (['sorbet', 'sherbet'], 324),
     # Baby food
+    AISLE('pantry'),
     (['baby food', 'baby food jar', 'baby food pouch', 'puree pour bebe', 'nourriture pour bebe'], 363),
     (['baby cereal', 'cereales pour bebe'], {'fridge': None, 'freezer': None, 'pantry': 365}),
     (['infant formula', 'formula', 'lait maternise', 'preparation pour nourrissons'], 369),
@@ -456,7 +474,15 @@ def main():
     products = {int(p['ID']): p for p in rows(sheets['Product'])}
     foods = []
     seen = {}
-    for names, source in FOODS:
+    aisle = None
+    for item in FOODS:
+        if isinstance(item, AISLE):
+            assert item in AISLES, item
+            aisle = str(item)
+            continue
+        if aisle is None:
+            raise SystemExit('the first entry needs an AISLE marker')
+        names, source = item
         if isinstance(source, int):
             p = products[source]
             entry = {place: days_for(p, place) for place in FIELDS}
@@ -476,7 +502,7 @@ def main():
                 raise SystemExit(f'duplicate name {n!r} ({seen[key]} and {src})')
             seen[key] = src
             kept.append(n)
-        foods.append({'names': kept, **{k: v for k, v in entry.items() if v is not None}, 'src': src})
+        foods.append({'names': kept, **{k: v for k, v in entry.items() if v is not None}, 'aisle': aisle, 'src': src})
     out = {
         'about': 'Generated by data/foodkeeper/build_shelf_life.py. Days per place; "never" = does not expire; '
                  'a missing place uses the category default.',

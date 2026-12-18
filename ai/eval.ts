@@ -170,7 +170,7 @@ async function evalRecipes(model: string, searchModels: string[], items: CaseIte
     textModels: [model],
     recipeModels: [model],
     searchModels,
-    log: (l) => l.startsWith('ai search') && console.log(`  (${l})`),
+    log: (l) => (l.startsWith('ai search') || l.startsWith('ai link')) && console.log(`  (${l})`),
   })
   const today = quebecToday()
   let passed = 0
@@ -249,7 +249,7 @@ if (only.has('recipes')) {
   const cases = file.cases.filter((c) => !(args['no-search'] && c.search) && (!args.cases || new RegExp(args.cases).test(c.id)))
   say(`## Recipes (${cases.length} cases, target ${pct(RECIPE_TARGET)})`)
   say()
-  say('Each case goes through the suggest-recipes function code with the real model. A source must be a page Google returned for that request, from the named site.')
+  say('Each case goes through the suggest-recipes (or read-recipe-link) function code with the real model. A source must be a page Google returned for that request, from the named site; a shared link\'s source must be that link.')
   say()
   const cheap = DEFAULT_TEXT_MODELS.filter((m) => m.includes('flash-lite'))
   const searchModels = pick(args['search-models'], DEFAULT_SEARCH_MODELS)

@@ -15,14 +15,16 @@ import {
   type Services,
   type Session,
   type HiddenRecipe,
+  type LinkAnswer,
   type Recipe,
   type RecipeAnswer,
   type RecipeRequest,
   type RecipeSite,
+  type SavedRecipe,
   type ShoppingChange,
   type ShoppingItem,
 } from '../services/types'
-import { titleKey } from '../lib/recipes'
+import { findLink, titleKey } from '../lib/recipes'
 
 /** A made-up public push key (65 bytes, base64url), as the server would give. */
 export const FAKE_PUSH_KEY = 'B' + 'A'.repeat(86)
@@ -137,6 +139,10 @@ export function createFakeServices(opts: FakeOptions = {}) {
     canSearch: true,
     webSearchesLeft: 5,
     hiddenRecipes: [] as HiddenRecipe[],
+    savedRecipes: [] as SavedRecipe[],
+    /** Shared links read so far (the text sent), and scripted answers (else a recipe named after the link). */
+    linkCalls: [] as string[],
+    linkAnswers: [] as (Partial<LinkAnswer> | ServiceError)[],
     sites: [
       { id: 's1', name: 'Ricardo', domain: 'ricardocuisine.com' },
       { id: 's2', name: 'Allrecipes', domain: 'allrecipes.com' },
@@ -245,7 +251,9 @@ export function createFakeServices(opts: FakeOptions = {}) {
           searchSuggestionsHtml: '<div class="chip"><a href="https://www.google.com/search?q=x">x</a></div>',
         }
       }
-      const key = [r.mode, r.promptKey ?? '', r.mealType, r.maxMinutes ?? '', [...(r.difficulties ?? [])].sort().join('+'), language].join(':')
+      // With a favorite, the default suggestions come in three sections (as the function does).
+      const sections = r.mode === 'suggest' && state.savedRecipes.some((x) => x.starred)
+      const key = [r.mode, r.promptKey ?? '', r.mealType, r.maxMinutes ?? '', [...(r.difficulties ?? [])].sort().join('+'), language].join(':') + (sections ? ':sections' : '')
       const keepable = r.mode === 'suggest' || r.mode === 'prompt'
       const kept = keepable && !r.refresh ? state.keptRecipes.get(key) : undefined
       if (kept) return { recipes: kept.filter((x) => !hidden.has(titleKey(x.title))), cached: true, ...none }
@@ -253,10 +261,27 @@ export function createFakeServices(opts: FakeOptions = {}) {
       await new Promise((res) => setTimeout(res, 0))
       const next = state.recipeAnswers.shift()
       if (next instanceof ServiceError) throw next
-      const count = r.mode === 'chat' || r.mode === 'ingredients' ? 3 : 4
-      const made = (next ?? madeRecipes(r, count)).filter((x) => !hidden.has(titleKey(x.title)))
+      const count = sections ? 7 : r.mode === 'chat' || r.mode === 'ingredients' ? 3 : 4
+      const favorites = new Set(state.savedRecipes.filter((x) => x.starred).map((x) => titleKey(x.recipe.title)))
+      const made = (next ?? madeRecipes(r, count))
+        .map((x, n) => (sections && !next ? { ...x, title: n < 3 ? x.title : `${n < 5 ? 'Like your favorites' : 'Something new'} ${n + 1}`, section: n < 3 ? 'have' : n < 5 ? 'like' : 'new' } as Recipe : x))
+        .filter((x) => !hidden.has(titleKey(x.title)) && !(sections && favorites.has(titleKey(x.title))))
       if (keepable) state.keptRecipes.set(key, made)
       return { recipes: made, cached: false, usage: { used: state.recipeAiCalls, limit: 40 }, searchSuggestionsHtml: null, fallback: null }
+    },
+    readLink: async (text): Promise<LinkAnswer> => {
+      online()
+      state.linkCalls.push(text)
+      await new Promise((res) => setTimeout(res, 0))
+      const url = findLink(text)
+      if (!url) throw new ServiceError('bad_link')
+      const site = new URL(url).hostname.replace(/^www\./, '')
+      const next = state.linkAnswers.shift()
+      if (next instanceof ServiceError) throw next
+      state.recipeAiCalls++
+      const slug = (new URL(url).pathname.split('/').filter(Boolean).pop() ?? '').replace(/^\d+-?/, '').replace(/-/g, ' ') || 'recipe from the page'
+      const recipe = fakeRecipe({ title: slug[0].toUpperCase() + slug.slice(1), source: { site, url } })
+      return { recipe, reason: null, site, usage: { used: state.recipeAiCalls, limit: 40 }, ...next }
     },
     hidden: async () => {
       online()
@@ -290,6 +315,31 @@ export function createFakeServices(opts: FakeOptions = {}) {
       online()
       state.sites = state.sites.filter((s) => s.id !== id)
     },
+    saved: async () => {
+      online()
+      return [...state.savedRecipes].sort((a, b) => Number(b.starred) - Number(a.starred) || b.createdAt.localeCompare(a.createdAt))
+    },
+    save: async (_h, recipe, starred) => {
+      online()
+      const existing = state.savedRecipes.find((s) => titleKey(s.recipe.title) === titleKey(recipe.title))
+      if (existing) {
+        if (starred) existing.starred = true
+        return { ...existing }
+      }
+      if (state.savedRecipes.length >= 200) throw new ServiceError('saved_full')
+      const s = { id: `saved-${nextId++}`, recipe, starred, createdAt: new Date(Date.now() + nextId).toISOString() }
+      state.savedRecipes = [s, ...state.savedRecipes]
+      return { ...s }
+    },
+    setStarred: async (id, starred) => {
+      online()
+      if (!state.savedRecipes.some((s) => s.id === id)) throw new ServiceError('saved_gone')
+      state.savedRecipes = state.savedRecipes.map((s) => (s.id === id ? { ...s, starred } : s))
+    },
+    unsave: async (id) => {
+      online()
+      state.savedRecipes = state.savedRecipes.filter((s) => s.id !== id)
+    },
   }
 
   const shopping: Services['shopping'] = {
@@ -310,7 +360,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
     update: async (id, patch) => {
       write()
       const item = state.shoppingItems.find((i) => i.id === id)
-      if (!item) throw new ServiceError('unknown')
+      if (!item) return null
       const next = { ...item, ...patch }
       state.shoppingItems = state.shoppingItems.map((i) => (i.id === id ? next : i))
       return next

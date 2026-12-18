@@ -83,6 +83,50 @@ describe('hidden recipes', () => {
   })
 })
 
+describe('saved and favorite recipes (M7)', () => {
+  const card = { mealType: 'supper', minutes: 30, difficulty: 'easy', servings: 4, ingredients: [], steps: ['Cook.'] }
+  const row = (household: string, title = 'Pâté chinois', key = 'pate chinois') => ({ household_id: household, title, title_key: key, recipe: card })
+
+  it('members save, star and remove; the other member sees it; another household sees nothing', async () => {
+    const r = await ann.client.from('saved_recipes').insert(row(home)).select().single()
+    expect(r.error).toBeNull()
+    expect(r.data).toMatchObject({ starred: false, created_by: ann.id })
+    expect((await ben.client.from('saved_recipes').update({ starred: true }).eq('id', r.data.id).select('starred, updated_by').single()).data)
+      .toEqual({ starred: true, updated_by: ben.id })
+    expect((await olga.client.from('saved_recipes').select('id')).data).toEqual([])
+    expect((await olga.client.from('saved_recipes').update({ starred: false }).eq('id', r.data.id).select()).data).toEqual([])
+    expect((await olga.client.from('saved_recipes').delete().eq('id', r.data.id).select()).data).toEqual([])
+    expect((await olga.client.from('saved_recipes').insert(row(home, 'X', 'x'))).error).not.toBeNull()
+    expect((await lone.client.from('saved_recipes').insert(row(other, 'Y', 'y'))).error).not.toBeNull()
+    // One save per recipe.
+    expect((await ben.client.from('saved_recipes').insert(row(home, 'Pate chinois'))).error).not.toBeNull()
+    // Only the star can change, never the card or the source.
+    expect((await ann.client.from('saved_recipes').update({ title: 'Other' }).eq('id', r.data.id)).error).not.toBeNull()
+    expect((await ben.client.from('saved_recipes').delete().eq('id', r.data.id).select('id')).data).toHaveLength(1)
+  })
+
+  it('keeps a source only as an https link with its site, and refuses a card that is not an object', async () => {
+    const ok = await ann.client.from('saved_recipes').insert({ ...row(home, 'Soupe', 'soupe'), source_site: 'ricardocuisine.com', source_url: 'https://www.ricardocuisine.com/recettes/1-soupe' })
+    expect(ok.error).toBeNull()
+    expect((await ann.client.from('saved_recipes').insert({ ...row(home, 'A', 'a'), source_site: 'x.com', source_url: 'javascript:alert(1)' })).error).not.toBeNull()
+    expect((await ann.client.from('saved_recipes').insert({ ...row(home, 'B', 'b'), source_site: 'x.com' })).error).not.toBeNull()
+    expect((await ann.client.from('saved_recipes').insert({ ...row(home, 'C', 'c'), recipe: ['x'] })).error).not.toBeNull()
+    await ann.client.from('saved_recipes').delete().eq('household_id', home)
+  })
+
+  it('stops at 200 saved recipes per household', async () => {
+    psql(`insert into public.saved_recipes (household_id, title, title_key, recipe)
+      select '${home}', 'R' || g, 'r' || g, '{}'::jsonb from generate_series(1, 200) g`)
+    const r = await ann.client.from('saved_recipes').insert(row(home, 'One more', 'one more'))
+    expect(r.error?.message).toContain('saved_full')
+    // Saving one that is already there (to star it) still works when the list is full.
+    const again = await ben.client.from('saved_recipes').upsert(row(home, 'R5', 'r5'), { onConflict: 'household_id,title_key', ignoreDuplicates: true })
+    expect(again.error).toBeNull()
+    expect((await ben.client.from('saved_recipes').update({ starred: true }).eq('household_id', home).eq('title_key', 'r5').select('starred')).data).toEqual([{ starred: true }])
+    psql(`delete from public.saved_recipes where household_id = '${home}'`)
+  })
+})
+
 describe('suggestions kept for the day', () => {
   const row = (household: string, key = 'default:supper') => ({
     household_id: household, cache_key: key, day: '2026-12-18', language: 'en', recipes: [{ title: 'Soup' }], inventory_ids: [],
@@ -120,6 +164,30 @@ describe('shopping list', () => {
     expect((await ann.client.from('shopping_list_items').update({ deleted_at: new Date().toISOString() }).eq('id', a.data.id)).error).toBeNull()
     await ann.client.from('shopping_list_items').delete().eq('id', a.data.id)
     expect((await adminClient().from('shopping_list_items').select('id').eq('id', a.data.id)).data).toHaveLength(1)
+  })
+
+  it('both members editing at once lose nothing (M7 "Done when"), and a removed item stays removed', async () => {
+    const [milk, eggs] = (await ann.client.from('shopping_list_items').insert([{ household_id: home, name: 'Milk' }, { household_id: home, name: 'Eggs' }]).select()).data!
+    // At the same moment: Ann ticks milk, Ben renames it and adds bread, Ben ticks eggs.
+    const results = await Promise.all([
+      ann.client.from('shopping_list_items').update({ checked: true }).eq('id', milk.id).is('deleted_at', null).select('id').maybeSingle(),
+      ben.client.from('shopping_list_items').update({ quantity: '2 L' }).eq('id', milk.id).is('deleted_at', null).select('id').maybeSingle(),
+      ben.client.from('shopping_list_items').insert({ household_id: home, name: 'Bread' }).select('id').single(),
+      ben.client.from('shopping_list_items').update({ checked: true }).eq('id', eggs.id).is('deleted_at', null).select('id').maybeSingle(),
+    ])
+    for (const r of results) expect(r.error).toBeNull()
+    const rows = (await ben.client.from('shopping_list_items').select('name, quantity, checked').eq('household_id', home).is('deleted_at', null).order('name')).data
+    expect(rows).toEqual([
+      { name: 'Bread', quantity: null, checked: false },
+      { name: 'Eggs', quantity: null, checked: true },
+      { name: 'Milk', quantity: '2 L', checked: true },
+    ])
+
+    // Ann removes the eggs; Ben ticks them off a moment later: no row comes back, nothing changes.
+    await ann.client.from('shopping_list_items').update({ deleted_at: new Date().toISOString() }).eq('id', eggs.id)
+    const late = await ben.client.from('shopping_list_items').update({ checked: false }).eq('id', eggs.id).is('deleted_at', null).select('id').maybeSingle()
+    expect(late).toMatchObject({ error: null, data: null })
+    expect((await adminClient().from('shopping_list_items').select('checked, deleted_at').eq('id', eggs.id).single()).data).toMatchObject({ checked: true, deleted_at: expect.any(String) })
   })
 
   it('sends changes live', () => {

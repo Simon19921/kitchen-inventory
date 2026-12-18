@@ -79,7 +79,7 @@ The installed app updates itself: after a new version is published, it switches 
 
 ### Privacy and your data (from M9)
 
-- **More → Privacy and your data** says what the app keeps (on its server in Canada), what goes to Google's AI (food photos, typed changes, food names; photos are never saved) what stays on the phone (typed prices), and what goes to GroceryPulse when a city is chosen in Price Check (the city and product numbers).
+- **More → Privacy and your data** says what the app keeps (on its server in Canada), what goes to Google's AI (food photos, typed changes, food names; photos are never saved), what stays on the phone (typed prices), and what goes to GroceryPulse when a city is chosen in Price Check (the city and product numbers).
 - **Export data** saves a file (JSON) with everything of the household: inventory, list, saved and hidden recipes, recipe sites, stores, and the prices on that phone. Keep it as a backup.
 - **Delete the household's data** (owner only): type the household's name, then confirm. Everything goes, for every member; accounts stay.
 - If a screen ever crashes, the app shows **Something went wrong** with **Reload** and **Home** instead of a blank page.

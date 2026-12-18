@@ -30,10 +30,26 @@ const CALLABLE = [
   'save_push_subscription',
   'shares_household_with',
   'use_ai_quota',
+  'use_web_search',
 ]
 
 /** What signed-in users may write directly (always further limited by the table's policies). */
-const WRITABLE = ['households:UPDATE', 'inventory_items:INSERT', 'inventory_items:UPDATE', 'invite_codes:DELETE', 'profiles:UPDATE', 'push_subscriptions:DELETE']
+const WRITABLE = [
+  'hidden_recipes:DELETE',
+  'hidden_recipes:INSERT',
+  'households:UPDATE',
+  'inventory_items:INSERT',
+  'inventory_items:UPDATE',
+  'invite_codes:DELETE',
+  'profiles:UPDATE',
+  'push_subscriptions:DELETE',
+  'recipe_sites:DELETE',
+  'recipe_sites:INSERT',
+  'recipe_suggestions:INSERT',
+  'recipe_suggestions:UPDATE',
+  'shopping_list_items:INSERT',
+  'shopping_list_items:UPDATE',
+]
 
 describe('database security guard', () => {
   it('every table has Row-Level Security on', () => {

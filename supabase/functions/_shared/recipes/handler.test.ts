@@ -1,0 +1,279 @@
+import { describe, expect, it } from 'vitest'
+import { FakeProvider } from '../ai/fake.ts'
+import { AIError, type AIProvider } from '../ai/provider.ts'
+import type { RecipeInventoryItem } from '../ai/recipes/prompts.ts'
+import { DAILY_LIMITS } from '../limits.ts'
+import { handleSuggestRecipes, keptKey, quebecToday, type KeptAnswer, type RecipeContext, type RecipeDb } from './handler.ts'
+
+const CHICKEN = '11111111-1111-4111-8111-111111111111'
+const RICE = '22222222-2222-4222-8222-222222222222'
+const inventory = (): RecipeInventoryItem[] => [
+  { id: CHICKEN, name: 'Chicken thighs', canonicalName: 'chicken', quantity: 1, unit: 'kg', location: 'fridge', expiresOn: '2026-12-19' },
+  { id: RICE, name: 'Basmati rice', canonicalName: 'rice', quantity: 2, unit: 'kg', location: 'pantry', expiresOn: null },
+]
+
+function setup(opts: { provider?: AIProvider | null; household?: boolean; used?: number; searchesLeft?: number; hidden?: string[] } = {}) {
+  const kept = new Map<string, KeptAnswer>()
+  const calls = { quota: 0, refunds: 0, searches: 0, searchRefunds: 0, provider: 0 }
+  let searchesLeft = opts.searchesLeft ?? 5
+  const ctx: RecipeContext = {
+    householdId: 'h1',
+    dietaryPreference: null,
+    inventory: inventory(),
+    hiddenTitles: opts.hidden ?? [],
+    sites: [{ name: 'Ricardo', domain: 'ricardocuisine.com' }],
+  }
+  const db: RecipeDb = {
+    userId: async () => 'u1',
+    context: async () => (opts.household === false ? null : ctx),
+    kept: async (_h, key) => kept.get(key) ?? null,
+    keep: async (_h, key, a) => void kept.set(key, a),
+    useRecipeQuota: async () => {
+      calls.quota++
+      return opts.used ?? calls.quota
+    },
+    refundRecipeQuota: async () => void calls.refunds++,
+    useWebSearch: async () => {
+      if (searchesLeft <= 0) return false
+      searchesLeft--
+      calls.searches++
+      return true
+    },
+    refundWebSearch: async () => void calls.searchRefunds++,
+  }
+  const fake = new FakeProvider()
+  const counting: AIProvider = {
+    canSearch: true,
+    detectItems: (...a) => fake.detectItems(...a),
+    parseInventoryText: (...a) => fake.parseInventoryText(...a),
+    suggestRecipes: (i) => {
+      calls.provider++
+      return fake.suggestRecipes(i)
+    },
+    searchRecipe: (i, s) => {
+      calls.provider++
+      return fake.searchRecipe(i, s)
+    },
+  }
+  let day = '2026-12-18'
+  const deps = {
+    provider: opts.provider === undefined ? counting : opts.provider,
+    db: () => db,
+    today: () => day,
+  }
+  return { deps, ctx, kept, calls, nextDay: () => (day = '2026-12-19') }
+}
+
+const post = (body: unknown, auth: string | null = 'Bearer t') =>
+  new Request('http://x/suggest-recipes', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...(auth ? { authorization: auth } : {}) },
+    body: JSON.stringify(body),
+  })
+const ask = (b: object = {}) => ({ language: 'en', mode: 'suggest', meal_type: 'supper', ...b })
+async function call(s: ReturnType<typeof setup>, b: object = {}) {
+  const r = await handleSuggestRecipes(post(ask(b)), s.deps)
+  return { status: r.status, body: await r.json() }
+}
+
+describe('suggest-recipes: access', () => {
+  it('needs a sign-in, a valid request and a household', async () => {
+    expect((await handleSuggestRecipes(post(ask(), null), setup().deps)).status).toBe(401)
+    expect((await call(setup(), { mode: 'chat' })).status).toBe(400)
+    expect((await call(setup({ household: false }))).body).toEqual({ error: 'not_in_household' })
+    expect((await call(setup({ provider: null }))).status).toBe(503)
+    expect((await handleSuggestRecipes(new Request('http://x', { method: 'OPTIONS' }), setup().deps)).status).toBe(204)
+  })
+})
+
+describe('suggest-recipes: suggestions kept for the day', () => {
+  it('makes suggestions for the meal, then gives the same ones again without an AI request', async () => {
+    const s = setup()
+    const first = await call(s)
+    expect(first.status).toBe(200)
+    expect(first.body.cached).toBe(false)
+    expect(first.body.recipes).toHaveLength(4)
+    expect(first.body.recipes.every((r: { mealType: string }) => r.mealType === 'supper')).toBe(true)
+    expect(first.body.recipes[0].ingredients[0]).toMatchObject({ name: 'Chicken thighs', status: 'have', itemId: CHICKEN })
+
+    const again = await call(s)
+    expect(again.body).toEqual({ recipes: first.body.recipes, cached: true })
+    expect(s.calls).toMatchObject({ quota: 1, provider: 1 })
+  })
+
+  it('makes new ones on refresh, for another meal, another day, or after the inventory changed', async () => {
+    const s = setup()
+    await call(s)
+    await call(s, { refresh: true })
+    expect(s.calls.provider).toBe(2)
+    await call(s, { meal_type: 'lunch' })
+    expect(s.calls.provider).toBe(3)
+    // An item a suggestion uses is gone.
+    s.ctx.inventory = s.ctx.inventory.filter((i) => i.id !== CHICKEN)
+    await call(s)
+    expect(s.calls.provider).toBe(4)
+    await call(s)
+    expect(s.calls.provider).toBe(4)
+    s.nextDay()
+    await call(s)
+    expect(s.calls.provider).toBe(5)
+  })
+
+  it('keeps ready-made prompts the same way, separately from suggestions and per language', async () => {
+    const s = setup()
+    await call(s, { mode: 'prompt', prompt_key: 'quick' })
+    await call(s, { mode: 'prompt', prompt_key: 'quick' })
+    await call(s, { mode: 'prompt', prompt_key: 'quick', language: 'fr-CA' })
+    await call(s)
+    expect(s.calls.provider).toBe(3)
+    expect([...s.kept.keys()].sort()).toEqual(['prompt:quick:supper:::en', 'prompt:quick:supper:::fr-CA', 'suggest::supper:::en'])
+  })
+
+  it('"Quick" asks for 30 minutes at most', async () => {
+    const r = await call(setup(), { mode: 'prompt', prompt_key: 'quick' })
+    expect(r.body.recipes.every((x: { minutes: number }) => x.minutes <= 30)).toBe(true)
+  })
+
+  it('filters are part of the kept answer and are enforced', async () => {
+    const s = setup()
+    const r = await call(s, { max_minutes: 20, difficulties: ['hard'] })
+    expect(r.body.recipes.length).toBeGreaterThan(0)
+    expect(r.body.recipes.every((x: { minutes: number; difficulty: string }) => x.minutes <= 20 && x.difficulty === 'hard')).toBe(true)
+    expect(keptKey(ask({ difficulties: ['hard', 'easy'] }) as never)).toBe('suggest::supper::easy+hard:en')
+  })
+
+  it('never returns a hidden recipe, even one kept from earlier', async () => {
+    const s = setup()
+    const first = await call(s)
+    const title = first.body.recipes[0].title
+    s.ctx.hiddenTitles = [title.toUpperCase()]
+    const again = await call(s)
+    expect(again.body.cached).toBe(true)
+    expect(again.body.recipes.map((r: { title: string }) => r.title)).not.toContain(title)
+  })
+
+  it('chat and chosen ingredients are not kept', async () => {
+    const s = setup()
+    const chat = await call(s, { mode: 'chat', text: "I'd like a fish meal" })
+    expect(chat.body.recipes).toHaveLength(3)
+    expect(chat.body.recipes[0].ingredients.some((g: { name: string; status: string }) => g.name === 'Cod fillet' && g.status === 'missing')).toBe(true)
+    await call(s, { mode: 'chat', text: "I'd like a fish meal" })
+    const picked = await call(s, { mode: 'ingredients', item_ids: [CHICKEN, RICE] })
+    expect(picked.body.recipes.every((r: { ingredients: { itemId: string }[] }) =>
+      [CHICKEN, RICE].every((id) => r.ingredients.some((g) => g.itemId === id)))).toBe(true)
+    expect(s.calls.provider).toBe(3)
+    expect(s.kept.size).toBe(0)
+  })
+
+  it('chosen ingredients must be in the inventory', async () => {
+    expect((await call(setup(), { mode: 'ingredients', item_ids: ['33333333-3333-4333-8333-333333333333'] })).status).toBe(400)
+  })
+})
+
+describe('suggest-recipes: limits and failures', () => {
+  it('stops at the household limit', async () => {
+    const r = await call(setup({ used: DAILY_LIMITS.recipe + 1 }))
+    expect(r).toEqual({ status: 429, body: { error: 'household_limit', limit: DAILY_LIMITS.recipe } })
+  })
+
+  it('a kept answer costs nothing even at the limit', async () => {
+    const s = setup()
+    await call(s)
+    const after = setup({ used: DAILY_LIMITS.recipe + 1 })
+    after.kept.set('suggest::supper:::en', s.kept.get('suggest::supper:::en')!)
+    expect((await call(after)).body.cached).toBe(true)
+  })
+
+  it('gives the request back when the AI fails, with a clear code', async () => {
+    const failing = (code: AIError['code']): AIProvider => ({
+      ...new FakeProvider(),
+      detectItems: new FakeProvider().detectItems,
+      parseInventoryText: new FakeProvider().parseInventoryText,
+      searchRecipe: new FakeProvider().searchRecipe,
+      suggestRecipes: () => Promise.reject(new AIError(code)),
+    })
+    const s = setup({ provider: failing('ai_busy') })
+    expect(await call(s)).toEqual({ status: 429, body: { error: 'ai_busy' } })
+    expect(s.calls.refunds).toBe(1)
+    expect((await call(setup({ provider: failing('ai_bad_output') }))).status).toBe(502)
+  })
+})
+
+describe('suggest-recipes: a recipe from a site', () => {
+  it('searches the named site and shows its source and Google search suggestions', async () => {
+    const s = setup()
+    const r = await call(s, { mode: 'chat', text: 'Give me a recipe for lunch from Ricardo' })
+    expect(r.status).toBe(200)
+    expect(r.body.recipes).toHaveLength(1)
+    expect(r.body.recipes[0].source).toEqual({
+      site: 'ricardocuisine.com',
+      url: 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/fake-ricardocuisine.com',
+    })
+    expect(r.body.search.html).toContain('chip')
+    expect(s.calls).toMatchObject({ searches: 1, quota: 0 })
+    // Never kept (Google's terms).
+    expect(s.kept.size).toBe(0)
+  })
+
+  it('opens a browser search instead when the searches are used up', async () => {
+    const s = setup({ searchesLeft: 0 })
+    const r = await call(s, { mode: 'chat', text: 'Give me a recipe for lunch from Ricardo with chicken' })
+    expect(r.body).toEqual({
+      recipes: [],
+      cached: false,
+      fallback: { reason: 'search_limit', site: 'Ricardo', url: 'https://www.google.com/search?q=site%3Aricardocuisine.com%20lunch%20chicken' },
+    })
+    expect(s.calls.provider).toBe(0)
+  })
+
+  it('opens a browser search when nothing from the site is found, or the search fails (given back)', async () => {
+    const empty = await call(setup(), { mode: 'chat', text: 'nothing from Ricardo' })
+    expect(empty.body.fallback.reason).toBe('search_empty')
+
+    const broken: AIProvider = { ...new FakeProvider(), suggestRecipes: new FakeProvider().suggestRecipes, detectItems: new FakeProvider().detectItems,
+      parseInventoryText: new FakeProvider().parseInventoryText, searchRecipe: () => Promise.reject(new AIError('ai_busy')) }
+    const s = setup({ provider: broken })
+    const failed = await call(s, { mode: 'chat', text: 'a recipe from Ricardo' })
+    expect(failed.body.fallback.reason).toBe('search_failed')
+    expect(s.calls.searchRefunds).toBe(1)
+  })
+
+  it('with no search model, opens the browser search at once and counts nothing', async () => {
+    const s = setup({ provider: new FakeProvider({ canSearch: false }) })
+    const r = await call(s, { mode: 'chat', text: 'a lunch recipe from Ricardo' })
+    expect(r.status).toBe(200)
+    expect(r.body.recipes).toEqual([])
+    expect(r.body.fallback.reason).toBe('search_off')
+    expect(r.body.fallback.url).toMatch(/^https:\/\/www\.google\.com\/search\?q=site%3Aricardocuisine\.com/)
+    expect(s.calls.searches).toBe(0)
+  })
+
+  it('never shows a source that is not a page Google returned from that site', async () => {
+    const other: AIProvider = {
+      ...new FakeProvider(), suggestRecipes: new FakeProvider().suggestRecipes, detectItems: new FakeProvider().detectItems,
+      parseInventoryText: new FakeProvider().parseInventoryText,
+      searchRecipe: async (i, site) => {
+        const r = await new FakeProvider().searchRecipe(i, site)
+        return { ...r, value: { ...r.value, grounding: { groundingChunks: [{ web: { uri: 'https://vertexaisearch.cloud.google.com/x', title: 'otherblog.com' } }] } } }
+      },
+    }
+    const r = await call(setup({ provider: other }), { mode: 'chat', text: 'a recipe from Ricardo' })
+    expect(r.body.recipes).toEqual([])
+    expect(r.body.fallback.reason).toBe('search_empty')
+  })
+
+  it('chosen ingredients with a site search that site; a site not on the list is ignored', async () => {
+    const s = setup()
+    const r = await call(s, { mode: 'ingredients', item_ids: [CHICKEN], site: 'ricardocuisine.com' })
+    expect(r.body.recipes[0].source.site).toBe('ricardocuisine.com')
+    const notListed = await call(s, { mode: 'ingredients', item_ids: [CHICKEN], site: 'example.com' })
+    expect(notListed.body.recipes[0].source).toBeNull()
+  })
+})
+
+describe('Québec day', () => {
+  it('uses the Québec date, not UTC', () => {
+    expect(quebecToday(new Date('2026-12-19T03:00:00Z'))).toBe('2026-12-18')
+    expect(quebecToday(new Date('2026-12-19T06:00:00Z'))).toBe('2026-12-19')
+  })
+})

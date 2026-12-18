@@ -31,7 +31,16 @@ import {
   type PushTestResult,
   type Services,
   type Session,
+  type FeedStatus,
+  type HiddenRecipe,
+  type Recipe,
+  type RecipeAnswer,
+  type RecipeService,
+  type RecipeSite,
+  type ShoppingItem,
+  type ShoppingService,
 } from './types'
+import { titleKey } from '../lib/recipes'
 
 type HouseholdRow = { id: string; name: string; dietary_preference: string | null }
 type InviteRow = { code: string; expires_at: string }
@@ -56,7 +65,9 @@ type ItemRow = {
 const ITEM_COLUMNS =
   'id, household_id, name, canonical_name, category, quantity, unit, location, added_at, expires_on, expiry_estimated, status, confirmed, updated_at, deleted_at'
 
-const KNOWN_DB_ERRORS = ['already_in_household', 'invalid_invite', 'not_in_household', 'not_owner', 'too_many_invites'] as const
+const KNOWN_DB_ERRORS = [
+  'already_in_household', 'invalid_invite', 'not_in_household', 'not_owner', 'too_many_invites', 'too_many_sites', 'list_full',
+] as const
 
 /** Last signed-in identity, so the app can open offline after the access token expired. */
 const LAST_SESSION_KEY = 'lastSession'
@@ -406,53 +417,66 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       return restored
     },
     subscribe(householdId, onChange, onStatus) {
-      let channel: RealtimeChannel | null = null
-      let retry: ReturnType<typeof setTimeout> | undefined
-      let stopped = false
-
-      const start = () => {
-        if (stopped) return
-        const ch = sb.channel(`inventory:${householdId}:${crypto.randomUUID()}`)
-        channel = ch
-        ch.on<ItemRow>(
-          'postgres_changes',
-          { event: '*', schema: 'public', table: 'inventory_items', filter: `household_id=eq.${householdId}` },
-          (p) => {
-            if (p.eventType === 'DELETE') {
-              if (p.old.id) onChange({ type: 'remove', id: p.old.id })
-            } else if (p.new.deleted_at) {
-              onChange({ type: 'remove', id: p.new.id })
-            } else {
-              onChange({ type: 'upsert', item: toItem(p.new) })
-            }
-          },
-        )
-          // Fires once the database subscription is in place, including after a reconnect.
-          .on('system', {}, (msg: { extension?: string; status?: string }) => {
-            if (channel === ch && msg.extension === 'postgres_changes' && msg.status === 'ok') onStatus('live')
-          })
-          .subscribe((status) => {
-            if (channel !== ch || stopped) return
-            if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-              // Rebuild the channel ourselves: after a dropped connection (phone asleep,
-              // network change) the built-in rejoin can take a long time.
-              onStatus('reconnecting')
-              channel = null
-              void sb.removeChannel(ch)
-              clearTimeout(retry)
-              retry = setTimeout(start, 3000)
-            }
-          })
-      }
-
-      void sb.realtime.setAuth().finally(start)
-      return () => {
-        stopped = true
-        clearTimeout(retry)
-        if (channel) void sb.removeChannel(channel)
-        channel = null
-      }
+      return liveTable<ItemRow>('inventory_items', householdId, {
+        upsert: (row) => onChange({ type: 'upsert', item: toItem(row) }),
+        remove: (id) => onChange({ type: 'remove', id }),
+        status: onStatus,
+      })
     },
+  }
+
+  /**
+   * Live changes to a household table (Realtime, checked by RLS). Rows are soft-deleted
+   * (deleted_at), so a removal arrives as an update. Calls status('live') each time the feed is
+   * in place, including after a reconnect, so the caller can reload what it missed.
+   */
+  function liveTable<R extends { id: string; deleted_at: string | null }>(
+    table: string,
+    householdId: string,
+    on: { upsert: (row: R) => void; remove: (id: string) => void; status: (s: FeedStatus) => void },
+  ): () => void {
+    let channel: RealtimeChannel | null = null
+    let retry: ReturnType<typeof setTimeout> | undefined
+    let stopped = false
+
+    const start = () => {
+      if (stopped) return
+      const ch = sb.channel(`${table}:${householdId}:${crypto.randomUUID()}`)
+      channel = ch
+      ch.on<R>('postgres_changes', { event: '*', schema: 'public', table, filter: `household_id=eq.${householdId}` }, (p) => {
+        if (p.eventType === 'DELETE') {
+          if (p.old.id) on.remove(p.old.id)
+        } else if (p.new.deleted_at) {
+          on.remove(p.new.id)
+        } else {
+          on.upsert(p.new)
+        }
+      })
+        // Fires once the database subscription is in place, including after a reconnect.
+        .on('system', {}, (msg: { extension?: string; status?: string }) => {
+          if (channel === ch && msg.extension === 'postgres_changes' && msg.status === 'ok') on.status('live')
+        })
+        .subscribe((status) => {
+          if (channel !== ch || stopped) return
+          if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+            // Rebuild the channel ourselves: after a dropped connection (phone asleep,
+            // network change) the built-in rejoin can take a long time.
+            on.status('reconnecting')
+            channel = null
+            void sb.removeChannel(ch)
+            clearTimeout(retry)
+            retry = setTimeout(start, 3000)
+          }
+        })
+    }
+
+    void sb.realtime.setAuth().finally(start)
+    return () => {
+      stopped = true
+      clearTimeout(retry)
+      if (channel) void sb.removeChannel(channel)
+      channel = null
+    }
   }
 
   /** Calls an Edge Function; its error codes become ServiceErrors the screens can explain. */
@@ -463,6 +487,7 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     if (error instanceof FunctionsHttpError) {
       const payload = (await (error.context as Response).json().catch(() => ({}))) as { error?: string }
       const known: ServiceErrorCode[] = ['household_limit', 'ai_busy', 'ai_unavailable', 'ai_bad_output', 'not_in_household', 'no_subscription']
+      if (payload.error === 'server_error') throw new ServiceError('unknown', payload.error)
       const code = known.find((k) => k === payload.error)
       throw new ServiceError(code ?? 'unknown', payload.error)
     }
@@ -500,6 +525,125 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     },
   }
 
-  return { auth, households, profiles, inventory, ai, push }
+  type RecipeAnswerWire = {
+    recipes: Recipe[]
+    cached: boolean
+    used?: number
+    limit?: number
+    search?: { html: string | null }
+    fallback?: RecipeAnswer['fallback']
+  }
+
+  const recipes: RecipeService = {
+    async suggest(r, language) {
+      const a = await callFunction<RecipeAnswerWire>('suggest-recipes', {
+        language,
+        mode: r.mode,
+        meal_type: r.mealType,
+        prompt_key: r.promptKey,
+        text: r.text,
+        item_ids: r.itemIds,
+        site: r.site,
+        max_minutes: r.maxMinutes,
+        difficulties: r.difficulties,
+        refresh: r.refresh,
+      })
+      return {
+        recipes: a.recipes,
+        cached: a.cached,
+        usage: a.used !== undefined && a.limit !== undefined ? { used: a.used, limit: a.limit } : null,
+        searchSuggestionsHtml: a.search?.html ?? null,
+        fallback: a.fallback ?? null,
+      }
+    },
+    async hidden(householdId) {
+      const { data, error } = await sb.from('hidden_recipes').select('id, title, created_at')
+        .eq('household_id', householdId).order('created_at', { ascending: false })
+      if (error) throw toServiceError(error)
+      return (data ?? []).map((r): HiddenRecipe => ({ id: r.id, title: r.title, createdAt: r.created_at }))
+    },
+    async hide(householdId, title) {
+      const { data, error } = await sb.from('hidden_recipes')
+        .upsert({ household_id: householdId, title, title_key: titleKey(title) }, { onConflict: 'household_id,title_key', ignoreDuplicates: true })
+        .select('id, title, created_at')
+      if (error) throw toServiceError(error)
+      const row = data?.[0]
+      if (row) return { id: row.id, title: row.title, createdAt: row.created_at }
+      // Already hidden (by the other member): return that one.
+      const existing = await sb.from('hidden_recipes').select('id, title, created_at')
+        .eq('household_id', householdId).eq('title_key', titleKey(title)).single()
+      if (existing.error) throw toServiceError(existing.error)
+      return { id: existing.data.id, title: existing.data.title, createdAt: existing.data.created_at }
+    },
+    async unhide(id) {
+      const { error } = await sb.from('hidden_recipes').delete().eq('id', id)
+      if (error) throw toServiceError(error)
+    },
+    async sites(householdId) {
+      const { data, error } = await sb.from('recipe_sites').select('id, name, domain').eq('household_id', householdId).order('name')
+      if (error) throw toServiceError(error)
+      return (data ?? []) as RecipeSite[]
+    },
+    async addSite(householdId, name, domain) {
+      const { data, error } = await sb.from('recipe_sites').insert({ household_id: householdId, name, domain }).select('id, name, domain').single()
+      if (error?.code === '23505') throw new ServiceError('site_exists', error.message)
+      if (error) throw toServiceError(error)
+      return data as RecipeSite
+    },
+    async removeSite(id) {
+      const { error } = await sb.from('recipe_sites').delete().eq('id', id)
+      if (error) throw toServiceError(error)
+    },
+  }
+
+  type ShoppingRow = {
+    id: string
+    household_id: string
+    name: string
+    quantity: string | null
+    recipe_title: string | null
+    checked: boolean
+    created_at: string
+    deleted_at: string | null
+  }
+  const SHOPPING_COLUMNS = 'id, household_id, name, quantity, recipe_title, checked, created_at, deleted_at'
+  const toShoppingItem = (r: ShoppingRow): ShoppingItem => ({
+    id: r.id, name: r.name, quantity: r.quantity, recipeTitle: r.recipe_title, checked: r.checked, createdAt: r.created_at,
+  })
+
+  const shopping: ShoppingService = {
+    async list(householdId) {
+      const { data, error } = await sb.from('shopping_list_items').select(SHOPPING_COLUMNS)
+        .eq('household_id', householdId).is('deleted_at', null).order('created_at')
+      if (error) throw toServiceError(error)
+      return (data as ShoppingRow[]).map(toShoppingItem)
+    },
+    async add(householdId, items) {
+      const rows = items.map((i) => ({ household_id: householdId, name: i.name, quantity: i.quantity ?? null, recipe_title: i.recipeTitle ?? null }))
+      const { data, error } = await sb.from('shopping_list_items').insert(rows).select(SHOPPING_COLUMNS)
+      if (error) throw toServiceError(error)
+      return (data as ShoppingRow[]).map(toShoppingItem)
+    },
+    async update(id, patch) {
+      const { data, error } = await sb.from('shopping_list_items').update(patch).eq('id', id).select(SHOPPING_COLUMNS).single()
+      if (error) throw toServiceError(error)
+      return toShoppingItem(data as ShoppingRow)
+    },
+    async remove(ids) {
+      for (let i = 0; i < ids.length; i += 100) {
+        const { error } = await sb.from('shopping_list_items').update({ deleted_at: new Date().toISOString() }).in('id', ids.slice(i, i + 100))
+        if (error) throw toServiceError(error)
+      }
+    },
+    subscribe(householdId, onChange, onStatus) {
+      return liveTable<ShoppingRow>('shopping_list_items', householdId, {
+        upsert: (row) => onChange({ type: 'upsert', item: toShoppingItem(row) }),
+        remove: (id) => onChange({ type: 'remove', id }),
+        status: onStatus,
+      })
+    },
+  }
+
+  return { auth, households, profiles, inventory, ai, push, recipes, shopping }
 }
 

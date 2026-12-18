@@ -32,6 +32,22 @@ export function contentSecurityPolicy(supabaseUrl: string | undefined): string {
   ].join('; ')
 }
 
+/**
+ * Google's Search Suggestions (shown with a recipe found with Google Search) are HTML with inline
+ * styles. They are shown in public/search-suggestions/, a page the app frames in a sandbox with
+ * no same-origin access, so it gets its own looser policy: inline styles and https images, but
+ * still only the app's own script, no connections, and framing only by the app.
+ */
+export const SEARCH_SUGGESTIONS_POLICY = [
+  "default-src 'none'",
+  "script-src 'self'",
+  "style-src 'unsafe-inline'",
+  'img-src https: data:',
+  "base-uri 'self'",
+  "form-action 'none'",
+  "frame-ancestors 'self'",
+].join('; ')
+
 export function headersFile(supabaseUrl: string | undefined): string {
   return [
     '/*',
@@ -40,6 +56,13 @@ export function headersFile(supabaseUrl: string | undefined): string {
     '  X-Frame-Options: DENY',
     '  Referrer-Policy: strict-origin-when-cross-origin',
     '  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=()',
+    '',
+    // Applied after /* (rules apply in order): "! Name" removes a header set by /*.
+    '/search-suggestions/*',
+    '  ! Content-Security-Policy',
+    '  ! X-Frame-Options',
+    `  Content-Security-Policy: ${SEARCH_SUGGESTIONS_POLICY}`,
+    '  X-Frame-Options: SAMEORIGIN',
     '',
   ].join('\n')
 }

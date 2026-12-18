@@ -251,3 +251,35 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] Share the invite (or Share the app) to a second phone. On it: open the link, install, open the app, tap **Continue with my invitation**, type a name, **Join household**. No email is asked.
 - [ ] On that phone, More → Account → add an email, type the code from the email: it then says "Signed in as …".
 - [ ] Sign out on that phone and sign in again with that email: the household is still there.
+
+## M5. Recipes: suggestions, filters and chat — built 2026-12-18 on branch `m5-recipes` (not merged: the owner chose "stack, don't merge" for the night)
+
+**Built**
+- **Recipes tab:** opens on ideas for the next meal by the phone's clock (breakfast, lunch, supper, then a snack after 20:00), closest-to-expiry food first. Meal, time (under 20 or 45 min) and difficulty filters; the filters narrow what is shown and ask again only when fewer than 2 are left.
+- Ideas are **kept for the day and shared by the household**: reopening the tab, or the other member opening it, makes no AI request. **New ideas** and pull-down make new ones; they are also redone when the inventory changes a lot.
+- **Quick ideas** buttons (expiring soon, quick, freezer, leftovers) and the **chat** ("I want a recipe with the leftover chicken"), in English or French.
+- **Choose ingredients:** tick items, then **Search the web** (a Google search in the browser, with the meal word in your language and the site if chosen) or **Suggest with the AI**.
+- **Recipe cards:** time, difficulty, servings, have / missing / basics, steps, **Add N missing items to the list**, **Don't suggest again** with Undo.
+- **"From <site>" requests:** built with Google Search and real sources checked against Google's results, but **off**: Google offers no free search to this project (see below). They open the same search in the browser instead.
+- **Shopping list (basic):** shared and live on both phones, add with an amount, tick, remove, remove ticked, read-only offline.
+- **More:** Recipe sites (4 to start, editable, shared) and Hidden recipes.
+- Database: recipe sites, hidden recipes, kept suggestions, shopping list, recipe limit (40 a day per household) and web-search counts, all with Row-Level Security.
+
+**Found while testing: no free Google Search for this project.** Gemini 2.5 (the only free models with search) answers "no longer available to new users", and Gemini 3 and newer have a free search quota of 0. The app has no search model until the owner decides (choices in `docs/DECISIONS.md`).
+
+**Verified here**
+- 173 app tests (27 new for Recipes, the list and the More cards, including French), 100 function and eval-scoring tests, 111 database tests (new: sites, hidden recipes, kept suggestions, shopping list, limits) plus the function's edge-runtime tests in CI. Lint and types clean.
+- Accessibility: no problems on any screen in English and French, new screens included (Recipes, hidden with Undo, Choose ingredients, a recipe from a site with Google's suggestions, the list). Screens looked at on a phone size in French; filters made compact so the first recipe shows on the first screen.
+- **AI eval, recipes: 20 of 20 (100%, target 90%)** on Gemini 3.1 Flash-Lite (run 50224831102): the three Spec prompts, suggestions for breakfast and supper, each ready-made prompt in English and French, the time and difficulty filters, a hidden recipe, chosen ingredients, and "from Ricardo" / "de Trois fois par jour" opening the browser search. Typed updates 100% and photos 85% right in the same week's run (50222291005).
+- The Search Suggestions frame's own security headers checked with Cloudflare's local server and in a browser; the e2e test now applies `_headers` per path like Cloudflare.
+- CI green on the branch.
+
+**Owner checks (after merging; Android phone, installed app)**
+- [ ] Open **Recipes**: ideas for the right meal show without typing. Close and reopen: the same ideas, with "Kept from earlier today".
+- [ ] Tap **Under 20 min** and **Easy**: only matching recipes show.
+- [ ] Tap a **Quick ideas** button, then ask something in the chat, in French.
+- [ ] Type "a lunch recipe from Ricardo": the browser search on ricardocuisine.com opens from the button.
+- [ ] **Choose ingredients:** tick two items, **Search the web** opens Google with those items.
+- [ ] On a card, **Add … missing items to the list**: they appear in **List** on both phones.
+- [ ] **Don't suggest again** on a card; it shows under More → Hidden recipes; **Suggest again** brings it back.
+- [ ] More → Recipe sites: add a site (name and address), then remove it.

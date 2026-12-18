@@ -1,9 +1,11 @@
 // Deno-only wiring: secrets, the Supabase client acting as the caller, and the provider.
 import { createClient } from '@supabase/supabase-js'
 import { FakeProvider } from './ai/fake.ts'
-import { DEFAULT_TEXT_MODELS, DEFAULT_VISION_MODELS, GeminiProvider, modelList } from './ai/gemini.ts'
+import { DEFAULT_SEARCH_MODELS, DEFAULT_TEXT_MODELS, DEFAULT_VISION_MODELS, GeminiProvider, modelList } from './ai/gemini.ts'
 import type { AIProvider, InventoryContextItem } from './ai/provider.ts'
+import type { Recipe } from './ai/recipes/normalize.ts'
 import type { Deps, UserDb } from './handlers.ts'
+import type { RecipeDb, RecipeDeps } from './recipes/handler.ts'
 import { publicKey, secretKey } from './keys.ts'
 
 const env = (name: string) => Deno.env.get(name) ?? undefined
@@ -16,6 +18,8 @@ function providerFromEnv(): AIProvider | null {
     apiKey,
     visionModels: modelList(env('GEMINI_VISION_MODELS'), DEFAULT_VISION_MODELS),
     textModels: modelList(env('GEMINI_TEXT_MODELS'), DEFAULT_TEXT_MODELS),
+    recipeModels: modelList(env('GEMINI_RECIPE_MODELS'), modelList(env('GEMINI_TEXT_MODELS'), DEFAULT_TEXT_MODELS)),
+    searchModels: modelList(env('GEMINI_SEARCH_MODELS'), DEFAULT_SEARCH_MODELS),
     log: (l) => console.log(l),
   })
 }
@@ -70,4 +74,89 @@ function userDb(authorization: string): UserDb {
 
 export function deps(): Deps {
   return { provider: providerFromEnv(), db: userDb, log: (l) => console.log(l) }
+}
+
+/** The caller's client (RLS applies) and, for refunds only, the server key. */
+function clients(authorization: string) {
+  const sb = createClient(env('SUPABASE_URL')!, publicKey(), {
+    global: { headers: { Authorization: authorization } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+  const admin = () => {
+    const key = secretKey()
+    if (!key) throw new Error('no secret key')
+    return createClient(env('SUPABASE_URL')!, key, { auth: { persistSession: false, autoRefreshToken: false } })
+  }
+  return { sb, admin, token: authorization.replace(/^Bearer\s+/i, '') }
+}
+
+function recipeDb(authorization: string): RecipeDb {
+  const { sb, admin, token } = clients(authorization)
+  let user: string | null = null
+  const check = <T>(r: { data: T; error: { message: string } | null }): T => {
+    if (r.error) throw new Error(r.error.message)
+    return r.data
+  }
+  return {
+    async userId() {
+      const { data, error } = await sb.auth.getUser(token)
+      user = error ? null : (data.user?.id ?? null)
+      return user
+    },
+    async context() {
+      const member = check(await sb.from('household_members').select('household_id').eq('user_id', user!).maybeSingle())
+      if (!member) return null
+      const householdId = member.household_id as string
+      const [household, items, hidden, sites] = await Promise.all([
+        sb.from('households').select('dietary_preference').eq('id', householdId).single(),
+        sb.from('inventory_items')
+          .select('id, name, canonical_name, quantity, unit, location, expires_on')
+          .eq('household_id', householdId).is('deleted_at', null).neq('status', 'used_up')
+          .order('expires_on', { ascending: true, nullsFirst: false }).limit(300),
+        sb.from('hidden_recipes').select('title').eq('household_id', householdId).order('created_at', { ascending: false }).limit(500),
+        sb.from('recipe_sites').select('name, domain').eq('household_id', householdId).order('name'),
+      ])
+      return {
+        householdId,
+        dietaryPreference: (check(household) as { dietary_preference: string | null }).dietary_preference,
+        inventory: (check(items) ?? []).map((r) => ({
+          id: r.id,
+          name: r.name,
+          canonicalName: r.canonical_name,
+          quantity: r.quantity === null ? null : Number(r.quantity),
+          unit: r.unit,
+          location: r.location,
+          expiresOn: r.expires_on,
+        })),
+        hiddenTitles: (check(hidden) ?? []).map((h) => h.title as string),
+        sites: (check(sites) ?? []) as { name: string; domain: string }[],
+      }
+    },
+    async kept(householdId, key) {
+      const row = check(await sb.from('recipe_suggestions').select('day, language, recipes, inventory_ids')
+        .eq('household_id', householdId).eq('cache_key', key).maybeSingle())
+      return row ? { day: row.day, language: row.language, recipes: row.recipes as Recipe[], inventoryIds: row.inventory_ids ?? [] } : null
+    },
+    async keep(householdId, key, a) {
+      check(await sb.from('recipe_suggestions').upsert({
+        household_id: householdId, cache_key: key, day: a.day, language: a.language, recipes: a.recipes, inventory_ids: a.inventoryIds,
+      }))
+    },
+    async useRecipeQuota() {
+      return check(await sb.rpc('use_ai_quota', { p_kind: 'recipe', p_amount: 1 })) as number
+    },
+    async refundRecipeQuota() {
+      check(await admin().rpc('refund_ai_quota', { p_user_id: user, p_kind: 'recipe', p_amount: 1 }))
+    },
+    async useWebSearch(perHousehold, project) {
+      return check(await sb.rpc('use_web_search', { p_household_limit: perHousehold, p_project_limit: project })) === true
+    },
+    async refundWebSearch() {
+      check(await admin().rpc('refund_web_search', { p_user_id: user }))
+    },
+  }
+}
+
+export function recipeDeps(): RecipeDeps {
+  return { provider: providerFromEnv(), db: recipeDb, log: (l) => console.log(l) }
 }

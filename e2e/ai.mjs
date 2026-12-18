@@ -84,15 +84,25 @@ const HEADERS = process.env.HEADERS_FILE
 const ctx = await browser.newContext({ ...devices['Pixel 7'], locale: 'en-CA', ...(HEADERS ? { serviceWorkers: 'block' } : {}) })
 const cspViolations = []
 if (HEADERS) {
-  const extra = Object.fromEntries(
-    readFileSync(HEADERS, 'utf8')
-      .split('\n')
-      .filter((l) => /^\s+[\w-]+:/.test(l))
-      .map((l) => [l.slice(0, l.indexOf(':')).trim(), l.slice(l.indexOf(':') + 1).trim()]),
-  )
+  // Rules apply in file order to the paths they match ("*" matches anything): "! Name" removes
+  // a header set by an earlier rule, "Name: value" sets one (Cloudflare's _headers behaviour).
+  const rules = []
+  for (const line of readFileSync(HEADERS, 'utf8').split('\n')) {
+    if (/^\S/.test(line)) {
+      const pattern = new RegExp('^' + line.trim().replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$')
+      rules.push({ pattern, set: {}, unset: [] })
+    } else if (/^\s+!\s*[\w-]+/.test(line)) rules.at(-1).unset.push(line.trim().slice(1).trim().toLowerCase())
+    else if (/^\s+[\w-]+:/.test(line)) rules.at(-1).set[line.slice(0, line.indexOf(':')).trim().toLowerCase()] = line.slice(line.indexOf(':') + 1).trim()
+  }
   await ctx.route(`${APP}/**`, async (route) => {
     const response = await route.fetch()
-    await route.fulfill({ response, headers: { ...response.headers(), ...extra } })
+    const headers = { ...response.headers() }
+    const path = new URL(route.request().url()).pathname
+    for (const r of rules.filter((x) => x.pattern.test(path))) {
+      for (const name of r.unset) delete headers[name]
+      Object.assign(headers, r.set)
+    }
+    await route.fulfill({ response, headers })
   })
 }
 const page = await ctx.newPage()

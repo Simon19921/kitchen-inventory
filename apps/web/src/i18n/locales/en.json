@@ -58,7 +58,7 @@
   },
   "empty": {
     "inventory": "Your inventory is empty. Scan a photo of your fridge, freezer or pantry, or type what you have.",
-    "recipes": "Ask for a recipe here once your inventory has some food in it.",
+    "recipes": "Add some food to your inventory first, then come back here for recipe ideas.",
     "list": "Your shopping list is empty.",
     "prices": "Price comparison for Métro, Super C, Maxi and IGA comes in a later update."
   },
@@ -184,7 +184,10 @@
     "ai_bad_output": "The AI’s answer could not be read. Try again.",
     "too_many_invites": "You already have 10 invitations waiting. Wait until some are used or expire (7 days).",
     "no_subscription": "No phone has alerts turned on yet. Turn them on first.",
-    "email_taken": "This email already has an account. Use another email, or sign out and sign in with that one (you would then need a new invitation to join this household)."
+    "email_taken": "This email already has an account. Use another email, or sign out and sign in with that one (you would then need a new invitation to join this household).",
+    "too_many_sites": "Your household already has 20 recipe sites. Remove one first.",
+    "site_exists": "This site is already on the list.",
+    "list_full": "The shopping list is full (300 items). Remove checked items first."
   },
   "shareApp": {
     "title": "Share the app",
@@ -442,5 +445,123 @@
     "viewAll": "View all",
     "dismiss": "Dismiss",
     "nothingLeft": "These items are no longer in the inventory. Nothing to do!"
+  },
+  "recipes": {
+    "mealLabel": "Meal",
+    "meal": {
+      "breakfast": "Breakfast",
+      "lunch": "Lunch",
+      "supper": "Supper",
+      "dessert": "Dessert",
+      "snack": "Snack"
+    },
+    "forMeal": {
+      "breakfast": "Breakfast ideas from what you have",
+      "lunch": "Lunch ideas from what you have",
+      "supper": "Supper ideas from what you have",
+      "dessert": "Dessert ideas from what you have",
+      "snack": "Snack ideas from what you have"
+    },
+    "timeLabel": "Time",
+    "time": {
+      "any": "Any time",
+      "20": "Under 20 min",
+      "45": "Under 45 min"
+    },
+    "difficultyLabel": "Difficulty",
+    "difficulty": {
+      "easy": "Easy",
+      "medium": "Medium",
+      "hard": "Hard"
+    },
+    "askLabel": "Ask for a recipe",
+    "askHint": "For example: “I want a recipe with the leftover chicken.” Name a site, like Ricardo, to search that site.",
+    "ask": "Ask",
+    "promptsLabel": "Quick ideas",
+    "prompt": {
+      "expiring": "Use what expires soon",
+      "quick": "Quick meal under 30 min",
+      "freezer": "Something from the freezer",
+      "leftovers": "A meal with the leftovers"
+    },
+    "forChat": "For “{{text}}”",
+    "forIngredients": "With the ingredients you chose",
+    "refresh": "New ideas",
+    "pullHint": "Pull down for new ideas",
+    "kept": "Kept from earlier today: no new AI request.",
+    "loading": "Finding recipes…",
+    "noneMatch": "No recipe matches these filters. Change a filter, or tap New ideas.",
+    "usage": "{{used}} of {{limit}} recipe requests used today by your household.",
+    "limit": "Your household has used today’s recipe requests. Try again tomorrow, or use Choose ingredients → Search the web."
+  },
+  "recipe": {
+    "minutes": "{{count}} min",
+    "servings_one": "{{count}} serving",
+    "servings_other": "{{count}} servings",
+    "suggestedByAI": "Suggested by the AI",
+    "openSource": "Open the recipe on {{site}}",
+    "foundWithGoogle": "Found with Google Search. Shown only to you, and not kept.",
+    "searchSuggestions": "Google Search suggestions",
+    "have": "You have",
+    "missing": "Missing",
+    "staples": "Basics: {{list}}",
+    "noneMissing": "Nothing missing.",
+    "steps": "Steps",
+    "addMissing_one": "Add {{count}} missing item to the list",
+    "addMissing_other": "Add {{count}} missing items to the list",
+    "added": "Added to the shopping list.",
+    "hide": "Don’t suggest again",
+    "hidden": "“{{title}}” won’t be suggested again.",
+    "undo": "Undo"
+  },
+  "fallback": {
+    "search_off": "Recipes from {{site}} open in your browser: the search is ready below.",
+    "search_limit": "The app’s web searches for today are used up. Search {{site}} in your browser instead.",
+    "search_empty": "The app found no recipe from {{site}} for this. Try the search in your browser.",
+    "search_failed": "The search on {{site}} didn’t work just now. Try it in your browser.",
+    "open": "Search {{site}} in the browser"
+  },
+  "choose": {
+    "title": "Choose ingredients",
+    "intro": "Tick a few items, then search the web or ask the AI for recipes that use them all.",
+    "itemsLabel": "Food, closest to expiry first",
+    "picked_one": "{{count}} item chosen",
+    "picked_other": "{{count}} items chosen",
+    "showAll": "Show all {{count}}",
+    "siteLabel": "Site (optional)",
+    "anySite": "Any site",
+    "searchWeb": "Search the web",
+    "suggest": "Suggest with the AI",
+    "pickFirst": "Tick at least one item."
+  },
+  "recipeSites": {
+    "title": "Recipe sites",
+    "intro": "Used by Choose ingredients, and when you ask for a recipe from a site (“a recipe from Ricardo”). Shared by your household.",
+    "nameLabel": "Name",
+    "domainLabel": "Address",
+    "domainHint": "For example: ricardocuisine.com",
+    "add": "Add site",
+    "remove": "Remove {{name}}",
+    "badDomain": "Enter a site address, like ricardocuisine.com."
+  },
+  "hiddenRecipes": {
+    "title": "Hidden recipes",
+    "intro": "Recipes your household doesn’t want suggested again.",
+    "none": "No hidden recipes.",
+    "showAgain": "Suggest again",
+    "showAgainLabel": "Suggest again: “{{title}}”"
+  },
+  "shopping": {
+    "addLabel": "Add an item",
+    "quantityLabel": "Amount (optional)",
+    "add": "Add",
+    "forRecipe": "For {{title}}",
+    "remove": "Remove {{name}}",
+    "listLabel": "Shopping list items",
+    "toBuy_one": "{{count}} item to buy",
+    "toBuy_other": "{{count}} items to buy",
+    "clearChecked_one": "Remove {{count}} checked item",
+    "clearChecked_other": "Remove {{count}} checked items",
+    "offline": "No connection: the list can’t be changed right now."
   }
 }

@@ -1,0 +1,125 @@
+import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import { PageHeader } from '../components/PageHeader'
+import { EmptyState } from '../components/EmptyState'
+import { CartIcon, TrashIcon } from '../components/icons'
+import { Button, Spinner, TextField } from '../components/ui'
+import { ServiceError } from '../services/types'
+import { useShopping } from '../state/shopping'
+
+/**
+ * The household's shopping list (M5 basic list): add, tick, remove; live on both phones.
+ * M7 adds categories, substitutions and the rest.
+ */
+export function ShoppingListPage() {
+  const { t } = useTranslation()
+  const { items, canEdit, add, setChecked, remove } = useShopping()
+  const [name, setName] = useState('')
+  const [quantity, setQuantity] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const toBuy = items?.filter((i) => !i.checked).length ?? 0
+  const checked = items?.filter((i) => i.checked) ?? []
+
+  async function run(action: () => Promise<unknown>) {
+    setError(null)
+    try {
+      await action()
+    } catch (e) {
+      setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
+    }
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (!name.trim()) return
+    setBusy(true)
+    await run(async () => {
+      await add([{ name: name.trim(), quantity: quantity.trim() || null }])
+      setName('')
+      setQuantity('')
+    })
+    setBusy(false)
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <PageHeader title={t('pages.list')} />
+
+      {!canEdit && (
+        <p role="status" className="rounded-card border border-warn px-4 py-3 text-sm">
+          {t('shopping.offline')}
+        </p>
+      )}
+
+      <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3 rounded-card bg-card p-4">
+        <TextField label={t('shopping.addLabel')} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} disabled={!canEdit} />
+        <TextField
+          label={t('shopping.quantityLabel')}
+          value={quantity}
+          maxLength={40}
+          onChange={(e) => setQuantity(e.target.value)}
+          disabled={!canEdit}
+        />
+        <Button type="submit" busy={busy} disabled={!canEdit || !name.trim()}>
+          {t('shopping.add')}
+        </Button>
+      </form>
+
+      {error && (
+        <p role="alert" className="text-sm text-warn">
+          {error}
+        </p>
+      )}
+
+      {items === null ? (
+        <div className="flex justify-center py-10">
+          <Spinner className="size-8 text-accent" />
+          <span className="sr-only">{t('common.loading')}</span>
+        </div>
+      ) : items.length === 0 ? (
+        <EmptyState icon={<CartIcon width={32} height={32} />}>{t('empty.list')}</EmptyState>
+      ) : (
+        <>
+          <p className="text-sm text-muted">{t('shopping.toBuy', { count: toBuy })}</p>
+          <ul className="flex flex-col gap-2" aria-label={t('shopping.listLabel')}>
+            {items.map((item) => (
+              <li key={item.id} className="flex items-center gap-2 rounded-card bg-card px-3">
+                <label className="flex min-h-touch min-w-0 flex-1 items-center gap-3 py-2">
+                  <input
+                    type="checkbox"
+                    checked={item.checked}
+                    disabled={!canEdit}
+                    onChange={(e) => void run(() => setChecked(item.id, e.target.checked))}
+                    className="size-6 shrink-0 accent-[var(--color-accent)]"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className={`block ${item.checked ? 'text-muted line-through' : ''}`}>
+                      {item.name}
+                      {item.quantity ? <span className="text-muted"> · {item.quantity}</span> : null}
+                    </span>
+                    {item.recipeTitle && <span className="block truncate text-sm text-muted">{t('shopping.forRecipe', { title: item.recipeTitle })}</span>}
+                  </span>
+                </label>
+                <button
+                  type="button"
+                  disabled={!canEdit}
+                  onClick={() => void run(() => remove([item.id]))}
+                  aria-label={t('shopping.remove', { name: item.name })}
+                  className="flex size-touch shrink-0 items-center justify-center rounded-pill text-muted disabled:opacity-50"
+                >
+                  <TrashIcon width={20} height={20} />
+                </button>
+              </li>
+            ))}
+          </ul>
+          {checked.length > 0 && (
+            <Button variant="secondary" disabled={!canEdit} onClick={() => void run(() => remove(checked.map((i) => i.id)))}>
+              {t('shopping.clearChecked', { count: checked.length })}
+            </Button>
+          )}
+        </>
+      )}
+    </div>
+  )
+}

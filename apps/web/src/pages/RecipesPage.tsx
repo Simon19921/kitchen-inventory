@@ -1,0 +1,367 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type TouchEvent } from 'react'
+import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { PageHeader } from '../components/PageHeader'
+import { EmptyState } from '../components/EmptyState'
+import { RecipeCard } from '../components/RecipeCard'
+import { SearchSuggestions } from '../components/SearchSuggestions'
+import { ChooseIngredients } from '../components/ChooseIngredients'
+import { ChevronRightIcon, PotIcon } from '../components/icons'
+import { Button, Card, Segmented, Spinner } from '../components/ui'
+import { useServices } from '../services/ServicesContext'
+import {
+  DIFFICULTIES,
+  MEAL_TYPES,
+  PROMPT_KEYS,
+  ServiceError,
+  type Difficulty,
+  type HiddenRecipe,
+  type MealType,
+  type Recipe,
+  type RecipeAnswer,
+  type RecipeRequest,
+  type RecipeSite,
+} from '../services/types'
+import { filterRecipes, mealForTime, TIME_FILTERS, titleKey, type TimeFilter } from '../lib/recipes'
+import { aiLanguage } from '../lib/aiLanguage'
+import { useInventory } from '../state/inventory'
+import { useMyHousehold } from '../state/household'
+import { useShopping } from '../state/shopping'
+
+/** Fewer recipes than this left by the filters: ask the AI again, with the filters. */
+const TOO_FEW = 2
+/** How far to pull down (px) at the top of the page for new ideas. */
+const PULL = 80
+
+type Shown = { request: RecipeRequest; answer: RecipeAnswer; filtered: boolean }
+
+/**
+ * The Recipes tab (Spec 5 feature 6, section 11 note 9): suggestions for the next meal right away,
+ * filters, ready-made prompts, chat, Choose ingredients, and the recipe cards.
+ */
+export function RecipesPage() {
+  const { t, i18n } = useTranslation()
+  const language = aiLanguage(i18n.resolvedLanguage)
+  const { recipes } = useServices()
+  const { household } = useMyHousehold()
+  const { items } = useInventory()
+  const shopping = useShopping()
+
+  const [meal, setMeal] = useState<MealType>(() => mealForTime())
+  const [time, setTime] = useState<TimeFilter>('any')
+  const [difficulties, setDifficulties] = useState<Difficulty[]>([])
+  const [text, setText] = useState('')
+  const [choosing, setChoosing] = useState(false)
+  const [sites, setSites] = useState<RecipeSite[]>([])
+
+  const [shown, setShown] = useState<Shown | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<ServiceError | null>(null)
+  const [hidden, setHidden] = useState<Set<string>>(new Set())
+  const [lastHidden, setLastHidden] = useState<HiddenRecipe | null>(null)
+  const [lastAsked, setLastAsked] = useState<{ request: RecipeRequest; filtered: boolean } | null>(null)
+  const ticket = useRef(0)
+  const hasFood = (items?.length ?? 0) > 0
+
+  const ask = useCallback(
+    async (request: RecipeRequest, filtered = false) => {
+      const mine = ++ticket.current
+      setLoading(true)
+      setError(null)
+      setLastAsked({ request, filtered })
+      try {
+        const answer = await recipes.suggest(request, language)
+        if (mine !== ticket.current) return
+        setShown({ request, answer, filtered })
+      } catch (e) {
+        if (mine !== ticket.current) return
+        setError(e instanceof ServiceError ? e : new ServiceError('unknown'))
+      } finally {
+        if (mine === ticket.current) setLoading(false)
+      }
+    },
+    [recipes, language],
+  )
+
+  // Suggestions for the meal as soon as the tab opens (kept for the day: usually no AI request).
+  useEffect(() => {
+    // ask() talks to the server, then sets state with the answer.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (hasFood) void ask({ mode: 'suggest', mealType: meal })
+  }, [hasFood, meal, ask])
+
+  useEffect(() => {
+    recipes
+      .sites(household.id)
+      .then(setSites)
+      .catch(() => undefined)
+  }, [recipes, household.id])
+
+  const visible = useMemo(
+    () => (shown ? filterRecipes(shown.answer.recipes, time, difficulties, hidden) : []),
+    [shown, time, difficulties, hidden],
+  )
+
+  // The filters narrow what is shown; with too few left, ask again with the filters (once).
+  const narrowed = time !== 'any' || difficulties.length > 0
+  const fromSearch = Boolean(shown?.answer.searchSuggestionsHtml || shown?.answer.fallback)
+  useEffect(() => {
+    if (!shown || loading || !narrowed || fromSearch || shown.filtered || visible.length >= TOO_FEW) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void ask({ ...shown.request, maxMinutes: time === 'any' ? undefined : time, difficulties, refresh: undefined }, true)
+  }, [shown, loading, narrowed, fromSearch, visible.length, time, difficulties, ask])
+
+  function changeFilter(apply: () => void) {
+    apply()
+    // A new filter may ask again once more.
+    setShown((s) => (s ? { ...s, filtered: false } : s))
+  }
+
+  const refresh = useCallback(() => {
+    if (!shown || loading) return
+    void ask({ ...shown.request, refresh: true }, shown.filtered)
+  }, [shown, loading, ask])
+
+  // Pull down at the top of the page for new ideas.
+  const pullStart = useRef<number | null>(null)
+  const onTouchStart = (e: TouchEvent) => {
+    pullStart.current = window.scrollY <= 0 ? e.touches[0].clientY : null
+  }
+  const onTouchEnd = (e: TouchEvent) => {
+    if (pullStart.current !== null && e.changedTouches[0].clientY - pullStart.current > PULL) refresh()
+    pullStart.current = null
+  }
+
+  function submitChat(e: FormEvent) {
+    e.preventDefault()
+    const value = text.trim()
+    if (value) void ask({ mode: 'chat', mealType: meal, text: value })
+  }
+
+  async function hide(recipe: Recipe) {
+    try {
+      const row = await recipes.hide(household.id, recipe.title)
+      setHidden((h) => new Set(h).add(titleKey(recipe.title)))
+      setLastHidden(row)
+    } catch (e) {
+      setError(e instanceof ServiceError ? e : new ServiceError('unknown'))
+    }
+  }
+
+  async function undoHide() {
+    if (!lastHidden) return
+    const row = lastHidden
+    try {
+      await recipes.unhide(row.id)
+      setHidden((h) => {
+        const next = new Set(h)
+        next.delete(titleKey(row.title))
+        return next
+      })
+      setLastHidden(null)
+    } catch (e) {
+      setError(e instanceof ServiceError ? e : new ServiceError('unknown'))
+    }
+  }
+
+  async function addMissing(recipe: Recipe) {
+    await shopping.add(
+      recipe.ingredients
+        .filter((g) => g.status === 'missing')
+        .map((g) => ({ name: g.name, quantity: g.quantity, recipeTitle: recipe.title })),
+    )
+  }
+
+  const heading = !shown
+    ? t(`recipes.forMeal.${meal}`)
+    : shown.request.mode === 'prompt' && shown.request.promptKey
+      ? t(`recipes.prompt.${shown.request.promptKey}`)
+      : shown.request.mode === 'chat'
+        ? t('recipes.forChat', { text: shown.request.text })
+        : shown.request.mode === 'ingredients'
+          ? t('recipes.forIngredients')
+          : t(`recipes.forMeal.${shown.request.mealType}`)
+
+  if (items !== null && !hasFood) {
+    return (
+      <div className="flex flex-col gap-4">
+        <PageHeader title={t('pages.recipes')} />
+        <EmptyState icon={<PotIcon width={32} height={32} />}>{t('empty.recipes')}</EmptyState>
+        <Link to="/inventory" className="flex min-h-touch items-center justify-center rounded-pill bg-accent px-4 font-semibold text-on-accent">
+          {t('pages.inventory')}
+        </Link>
+      </div>
+    )
+  }
+
+  const answer = shown?.answer
+  return (
+    <div className="flex flex-col gap-4" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      <PageHeader title={t('pages.recipes')} />
+
+      {/* Three sideways-scrolling rows: the recipes start on the first screen. Each row is named for screen readers. */}
+      <div className="flex flex-col gap-2">
+        <Segmented
+          scroll
+          label={t('recipes.mealLabel')}
+          value={meal}
+          onChange={setMeal}
+          options={MEAL_TYPES.map((m) => ({ value: m, label: t(`recipes.meal.${m}`) }))}
+        />
+        <Segmented
+          scroll
+          label={t('recipes.timeLabel')}
+          value={String(time)}
+          onChange={(v) => changeFilter(() => setTime(v === 'any' ? 'any' : (Number(v) as TimeFilter)))}
+          options={TIME_FILTERS.map((f) => ({ value: String(f), label: t(`recipes.time.${f}`) }))}
+        />
+        <div role="group" aria-label={t('recipes.difficultyLabel')} className="-mx-page flex gap-2 overflow-x-auto px-page">
+          {DIFFICULTIES.map((d) => {
+            const on = difficulties.includes(d)
+            return (
+              <button
+                key={d}
+                type="button"
+                aria-pressed={on}
+                onClick={() => changeFilter(() => setDifficulties((ds) => (on ? ds.filter((x) => x !== d) : [...ds, d])))}
+                className={`min-h-touch shrink-0 rounded-pill border px-5 font-medium ${on ? 'border-accent bg-accent text-on-accent' : 'border-border text-text'}`}
+              >
+                {t(`recipes.difficulty.${d}`)}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      <form onSubmit={submitChat} className="flex flex-col gap-2">
+        <label htmlFor="recipe-ask" className="font-medium">
+          {t('recipes.askLabel')}
+        </label>
+        <div className="flex gap-2">
+          <input
+            id="recipe-ask"
+            value={text}
+            maxLength={300}
+            onChange={(e) => setText(e.target.value)}
+            aria-describedby="recipe-ask-hint"
+            className="min-h-touch min-w-0 flex-1 rounded-pill border border-border bg-card px-4 text-base text-text placeholder:text-muted focus:border-accent focus:outline-none"
+          />
+          <Button type="submit" disabled={!text.trim() || loading}>
+            {t('recipes.ask')}
+          </Button>
+        </div>
+        <p id="recipe-ask-hint" className="text-sm text-muted">
+          {t('recipes.askHint')}
+        </p>
+      </form>
+
+      <section aria-label={t('recipes.promptsLabel')} className="-mx-page flex gap-2 overflow-x-auto px-page">
+        {PROMPT_KEYS.map((key) => (
+          <button
+            key={key}
+            type="button"
+            disabled={loading}
+            onClick={() => void ask({ mode: 'prompt', mealType: meal, promptKey: key })}
+            className="min-h-touch shrink-0 rounded-pill border border-border bg-card px-4 font-medium disabled:opacity-50"
+          >
+            {t(`recipes.prompt.${key}`)}
+          </button>
+        ))}
+      </section>
+
+      <Card className="flex flex-col gap-3 py-1">
+        <button
+          type="button"
+          aria-expanded={choosing}
+          onClick={() => setChoosing((c) => !c)}
+          className="flex min-h-touch w-full items-center justify-between gap-2 font-semibold text-accent"
+        >
+          {t('choose.title')}
+          <ChevronRightIcon width={20} height={20} className={`shrink-0 transition-transform ${choosing ? 'rotate-90' : ''}`} />
+        </button>
+        {choosing && (
+          <ChooseIngredients
+            items={items ?? []}
+            sites={sites}
+            meal={meal}
+            disabled={loading}
+            onSuggest={(itemIds, site) => void ask({ mode: 'ingredients', mealType: meal, itemIds, site: site ?? undefined })}
+          />
+        )}
+      </Card>
+
+      <section aria-labelledby="recipes-results" aria-busy={loading} className="flex flex-col gap-3">
+        <div className="flex items-center gap-2">
+          <h2 id="recipes-results" className="min-w-0 flex-1 text-lg font-bold">
+            {heading}
+          </h2>
+          {shown && !fromSearch && (
+            <Button variant="ghost" disabled={loading} onClick={refresh} title={t('recipes.pullHint')}>
+              {t('recipes.refresh')}
+            </Button>
+          )}
+        </div>
+
+        {lastHidden && (
+          <div role="status" className="flex items-center gap-2 rounded-card border border-border px-4 py-2 text-sm">
+            <span className="flex-1">{t('recipe.hidden', { title: lastHidden.title })}</span>
+            <Button variant="ghost" onClick={() => void undoHide()}>
+              {t('recipe.undo')}
+            </Button>
+          </div>
+        )}
+
+        {loading ? (
+          <div role="status" className="flex items-center justify-center gap-3 py-10 text-muted">
+            <Spinner className="size-8 text-accent" />
+            {t('recipes.loading')}
+          </div>
+        ) : error ? (
+          <div role="alert" className="flex flex-col gap-2 rounded-card border border-warn p-4">
+            <p>{error.code === 'household_limit' ? t('recipes.limit') : t(`errors.${error.code}`)}</p>
+            {lastAsked && (
+              <Button variant="ghost" onClick={() => void ask(lastAsked.request, lastAsked.filtered)}>
+                {t('common.retry')}
+              </Button>
+            )}
+          </div>
+        ) : answer?.fallback ? (
+          <div role="status" className="flex flex-col gap-3 rounded-card border border-border p-4">
+            <p>{t(`fallback.${answer.fallback.reason}`, { site: answer.fallback.site })}</p>
+            <a
+              href={answer.fallback.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex min-h-touch items-center justify-center rounded-pill bg-accent px-4 text-center font-semibold text-on-accent"
+            >
+              {t('fallback.open', { site: answer.fallback.site })}
+            </a>
+          </div>
+        ) : shown && visible.length === 0 ? (
+          <p className="rounded-card bg-card p-4 text-muted">{t('recipes.noneMatch')}</p>
+        ) : (
+          <>
+            {answer?.cached && <p className="text-sm text-muted">{t('recipes.kept')}</p>}
+            {visible.map((r) => (
+              <RecipeCard
+                key={titleKey(r.title)}
+                recipe={r}
+                onAddMissing={addMissing}
+                onHide={(x) => void hide(x)}
+                disabled={!shopping.canEdit}
+              />
+            ))}
+            {answer?.searchSuggestionsHtml && (
+              <div className="flex flex-col gap-2">
+                <p className="text-sm text-muted">{t('recipe.foundWithGoogle')}</p>
+                <SearchSuggestions html={answer.searchSuggestionsHtml} />
+              </div>
+            )}
+            {answer?.usage && <p className="text-sm text-muted">{t('recipes.usage', answer.usage)}</p>}
+          </>
+        )}
+      </section>
+    </div>
+  )
+}
+

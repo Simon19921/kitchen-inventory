@@ -1,7 +1,10 @@
 // Deterministic stand-in for the AI, for local development, CI and browser tests.
 // Selected only with the AI_PROVIDER=fake secret; never the default.
-import type { AIProvider, AIResult, DetectContext, PhotoInput, TextContext } from './provider.ts'
+import type { AIProvider, AIResult, DetectContext, PhotoInput, RecipeInput, SearchResult, TextContext } from './provider.ts'
 import { detectOut, textOut, type ChangeOut, type DetectedItemOut, type Location } from './schemas.ts'
+import { byExpiry } from './recipes/prompts.ts'
+import { recipesOut, type RecipeOut } from './recipes/schemas.ts'
+import type { RecipeSite } from './recipes/sites.ts'
 import type { z } from 'zod'
 
 type RawItem = z.input<typeof detectOut>['items'][number]
@@ -15,6 +18,12 @@ const PLACES: Record<string, Location> = {
 const NUMBERS: Record<string, number> = { a: 1, an: 1, one: 1, un: 1, une: 1, two: 2, deux: 2, three: 3, trois: 3, dozen: 12, douzaine: 12 }
 
 export class FakeProvider implements AIProvider {
+  readonly canSearch: boolean
+
+  constructor(opts: { canSearch?: boolean } = {}) {
+    this.canSearch = opts.canSearch ?? true
+  }
+
   async detectItems(photos: PhotoInput[], ctx: DetectContext): Promise<AIResult<DetectedItemOut[]>> {
     const fr = ctx.language === 'fr-CA'
     const items: RawItem[] = []
@@ -61,6 +70,55 @@ export class FakeProvider implements AIProvider {
       }
     }
     return { value: [], model: 'fake' }
+  }
+
+  /** One recipe per inventory item, closest to expiry first, following the requested meal and
+   *  filters. A sentence mentioning fish adds fish as a missing ingredient. */
+  async suggestRecipes(input: RecipeInput): Promise<AIResult<RecipeOut[]>> {
+    const fr = input.ask.language === 'fr-CA'
+    const pool = input.mustUse?.length ? input.mustUse : byExpiry(input.inventory)
+    const wantsFish = /fish|poisson/i.test(input.text ?? '')
+    const minutes = Math.min(input.ask.maxMinutes ?? 40, input.promptKey === 'quick' ? 25 : 40)
+    const difficulty = input.ask.difficulties?.[0] ?? 'easy'
+    const recipes: z.input<typeof recipesOut>['recipes'] = []
+    for (let n = 0; n < input.ask.count; n++) {
+      const main = pool[n % Math.max(pool.length, 1)]
+      const base = main?.name ?? (fr ? 'Légumes' : 'Vegetables')
+      const used = input.mustUse?.length ? input.mustUse : main ? [main] : []
+      recipes.push({
+        title: `${fr ? ['Poêlée', 'Soupe', 'Salade', 'Gratin'][n % 4] : ['Skillet', 'Soup', 'Salad', 'Bake'][n % 4]} — ${base}${n >= pool.length ? ` ${n + 1}` : ''}`,
+        meal_type: input.ask.mealType,
+        total_minutes: minutes,
+        difficulty,
+        servings: 4,
+        ingredients: [
+          ...used.map((i) => ({ name: i.name, quantity: '1', item_id: i.id, staple: false })),
+          ...(wantsFish ? [{ name: fr ? 'Filet de morue' : 'Cod fillet', quantity: '400 g', staple: false }] : []),
+          { name: fr ? 'Oignon' : 'Onion', quantity: '1', staple: false },
+          { name: fr ? 'Sel' : 'Salt', staple: true },
+        ],
+        steps: fr ? ['Préparer les ingrédients.', 'Cuire 20 minutes.', 'Servir.'] : ['Prepare the ingredients.', 'Cook for 20 minutes.', 'Serve.'],
+      })
+    }
+    return { value: recipesOut.parse({ recipes }).recipes, model: 'fake' }
+  }
+
+  /** A recipe "found" on the site, with a grounding chunk from that site. A sentence with
+   *  "nothing" or "rien" finds nothing. */
+  async searchRecipe(input: RecipeInput, site: RecipeSite): Promise<AIResult<SearchResult>> {
+    if (/nothing|rien/i.test(input.text ?? '')) return { value: { recipes: [], grounding: { groundingChunks: [] } }, model: 'fake' }
+    const [recipe] = (await this.suggestRecipes({ ...input, ask: { ...input.ask, count: 1 } })).value
+    return {
+      value: {
+        recipes: [{ ...recipe, title: `${recipe.title} (${site.name})` }],
+        grounding: {
+          groundingChunks: [{ web: { uri: `https://vertexaisearch.cloud.google.com/grounding-api-redirect/fake-${site.domain}`, title: site.domain } }],
+          groundingSupports: [{ segment: { text: recipe.title }, groundingChunkIndices: [0] }],
+          searchEntryPoint: { renderedContent: '<style>.chip{color:#1a73e8}</style><div class="chip"><a href="https://www.google.com/search?q=recipe">recipe</a></div>' },
+        },
+      },
+      model: 'fake',
+    }
   }
 }
 

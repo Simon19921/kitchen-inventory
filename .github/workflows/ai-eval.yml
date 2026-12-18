@@ -1,9 +1,13 @@
-# AI eval (M3 "Done when"): scores the typed sentences (ai/text-cases.json) and the golden
-# photos (ai/golden/) on the real Gemini models, and lists the model IDs the key can use.
+# AI eval (M3 and M5 "Done when"): scores the typed sentences (ai/text-cases.json), the golden
+# photos (ai/golden/) and the recipe cases (ai/recipe-cases.json) on the real Gemini models,
+# and lists the model IDs the key can use.
 # The report is on the run's Summary page and kept as the "ai-eval-report" artifact.
 # Needs the GEMINI_API_KEY repository secret; without it the run is skipped.
 # Free tier: one full run uses about 14 requests per text model and one per golden photo (19)
 # per vision model (docs/SERVICES.md). Full Flash models (20 a day) are used only when named.
+# Recipes: one request per case (19) plus 2 Google Search requests on gemini-2.5-flash-lite,
+# whose ~20 a day are shared with the app's "from <site>" searches. A push runs only the parts
+# whose files changed.
 name: AI eval
 
 on:
@@ -12,7 +16,7 @@ on:
       only:
         description: What to test
         type: choice
-        options: [both, text, photos]
+        options: [both, text, photos, recipes, all]
         default: both
       text_models:
         description: Text models, comma-separated (empty = the Flash-Lite defaults)
@@ -20,6 +24,19 @@ on:
       vision_models:
         description: Photo models, comma-separated (empty = the Flash-Lite defaults)
         required: false
+      recipe_models:
+        description: Recipe models, comma-separated (empty = the first Flash-Lite default)
+        required: false
+      recipe_cases:
+        description: Only the recipe cases whose id matches this pattern (e.g. ^site- for the searches)
+        required: false
+      search_models:
+        description: Search models for "from <site>", comma-separated (empty = gemini-2.5-flash-lite)
+        required: false
+      no_search:
+        description: Skip the recipe cases that use Google Search
+        type: boolean
+        default: false
       together:
         description: Send a case's photos in one request (the app sends each photo on its own)
         type: boolean
@@ -36,6 +53,8 @@ on:
       - supabase/functions/_shared/ai/prompts.ts
       - supabase/functions/_shared/ai/gemini.ts
       - supabase/functions/_shared/ai/normalize.ts
+      - supabase/functions/_shared/ai/recipes/**
+      - supabase/functions/_shared/recipes/handler.ts
       - .github/workflows/ai-eval.yml
 
 permissions:
@@ -56,6 +75,8 @@ jobs:
         run: echo "No GEMINI_API_KEY secret yet, so the eval was skipped." >> "$GITHUB_STEP_SUMMARY"
       - if: env.GEMINI_API_KEY != ''
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - if: env.GEMINI_API_KEY != ''
         uses: actions/setup-node@v7
         with:
@@ -65,14 +86,32 @@ jobs:
         run: npm ci
       - if: env.GEMINI_API_KEY != ''
         env:
-          ONLY: ${{ inputs.only || 'both' }}
+          ONLY_INPUT: ${{ inputs.only }}
+          BEFORE: ${{ github.event.before }}
           TEXT_MODELS: ${{ inputs.text_models }}
           VISION_MODELS: ${{ inputs.vision_models }}
           TOGETHER: ${{ inputs.together && '--together' || '' }}
           MEDIUM: ${{ inputs.medium_resolution && '--medium-resolution' || '' }}
+          RECIPE_MODELS: ${{ inputs.recipe_models }}
+          NO_SEARCH: ${{ inputs.no_search && '--no-search' || '' }}
+          RECIPE_CASES: ${{ inputs.recipe_cases }}
+          SEARCH_MODELS: ${{ inputs.search_models }}
         run: |
-          # shellcheck disable=SC2086 # TOGETHER and MEDIUM are one flag or empty
-          node ai/eval.ts --only "$ONLY" --text-models "$TEXT_MODELS" --vision-models "$VISION_MODELS" $TOGETHER $MEDIUM --out ai-eval-report.md
+          if [ -n "$ONLY_INPUT" ]; then
+            ONLY="$ONLY_INPUT"
+            [ "$ONLY" = all ] && ONLY=text,photos,recipes
+          else
+            # A push: run the parts whose files changed (shared AI code runs everything).
+            changed=$(git diff --name-only "$BEFORE" HEAD 2>/dev/null || git diff --name-only HEAD~1 HEAD)
+            parts=()
+            grep -qE '^(ai/(eval|score)\.ts|ai/text-cases\.json|supabase/functions/_shared/ai/(gemini|prompts|normalize)\.ts|\.github/)' <<<"$changed" && parts+=(text)
+            grep -qE '^(ai/(eval|score)\.ts|ai/golden/|supabase/functions/_shared/ai/(gemini|prompts|normalize)\.ts|\.github/)' <<<"$changed" && parts+=(photos)
+            grep -qE '^(ai/(eval|recipes)\.ts|ai/recipe-cases\.json|supabase/functions/_shared/ai/gemini\.ts|supabase/functions/_shared/(ai/)?recipes/|\.github/)' <<<"$changed" && parts+=(recipes)
+            ONLY=$(IFS=,; echo "${parts[*]:-text,photos}")
+          fi
+          echo "Running: $ONLY"
+          # shellcheck disable=SC2086 # the flags are one word or empty
+          node ai/eval.ts --only "$ONLY" --text-models "$TEXT_MODELS" --vision-models "$VISION_MODELS" --recipe-models "$RECIPE_MODELS" --search-models "$SEARCH_MODELS" --cases "$RECIPE_CASES" $NO_SEARCH $TOGETHER $MEDIUM --out ai-eval-report.md
           cat ai-eval-report.md >> "$GITHUB_STEP_SUMMARY"
       - if: always() && env.GEMINI_API_KEY != ''
         uses: actions/upload-artifact@v7

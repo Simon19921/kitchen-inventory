@@ -106,6 +106,9 @@ export type ServiceErrorCode =
   | 'ai_bad_output'
   | 'no_subscription'
   | 'email_taken'
+  | 'too_many_sites'
+  | 'site_exists'
+  | 'list_full'
   | 'unknown'
 
 export class ServiceError extends Error {
@@ -243,6 +246,102 @@ export interface PushService {
   sendTest(): Promise<PushTestResult>
 }
 
+// ---- Recipes (M5) ------------------------------------------------------------
+
+export const MEAL_TYPES = ['breakfast', 'lunch', 'supper', 'dessert', 'snack'] as const
+export type MealType = (typeof MEAL_TYPES)[number]
+export const DIFFICULTIES = ['easy', 'medium', 'hard'] as const
+export type Difficulty = (typeof DIFFICULTIES)[number]
+/** The ready-made prompt buttons. */
+export const PROMPT_KEYS = ['expiring', 'quick', 'freezer', 'leftovers'] as const
+export type PromptKey = (typeof PROMPT_KEYS)[number]
+
+export type RecipeIngredient = {
+  name: string
+  quantity: string | null
+  /** have: from the inventory; staple: water, salt, pepper, oil; missing: to buy. */
+  status: 'have' | 'missing' | 'staple'
+  itemId: string | null
+}
+
+export type Recipe = {
+  title: string
+  mealType: MealType
+  minutes: number
+  difficulty: Difficulty
+  servings: number
+  ingredients: RecipeIngredient[]
+  steps: string[]
+  /** Only for a recipe found with Google Search: the site and Google's link to the page. */
+  source: { site: string; url: string } | null
+}
+
+export type RecipeRequest = {
+  /** suggest: default suggestions; prompt: a ready-made prompt; chat: typed; ingredients: chosen items. */
+  mode: 'suggest' | 'prompt' | 'chat' | 'ingredients'
+  mealType: MealType
+  promptKey?: PromptKey
+  text?: string
+  itemIds?: string[]
+  /** With chosen items: a site to search. */
+  site?: string
+  maxMinutes?: number
+  difficulties?: Difficulty[]
+  /** Make new ones even if some are kept for today. */
+  refresh?: boolean
+}
+
+export type RecipeAnswer = {
+  recipes: Recipe[]
+  /** Kept from earlier today (no AI request). */
+  cached: boolean
+  usage: AIUsage | null
+  /** A recipe found with Google Search: Google's search suggestions (HTML), shown with it. */
+  searchSuggestionsHtml: string | null
+  /** The site is not searched in the app (no search model, searches used up, nothing found or an
+   * error): open this search in the browser. */
+  fallback: { reason: 'search_off' | 'search_limit' | 'search_empty' | 'search_failed'; site: string; url: string } | null
+}
+
+export type HiddenRecipe = { id: string; title: string; createdAt: string }
+export type RecipeSite = { id: string; name: string; domain: string }
+
+export interface RecipeService {
+  suggest(request: RecipeRequest, language: Language): Promise<RecipeAnswer>
+  /** Most recent first. */
+  hidden(householdId: string): Promise<HiddenRecipe[]>
+  hide(householdId: string, title: string): Promise<HiddenRecipe>
+  unhide(id: string): Promise<void>
+  sites(householdId: string): Promise<RecipeSite[]>
+  /** ServiceError 'site_exists' or 'too_many_sites'. */
+  addSite(householdId: string, name: string, domain: string): Promise<RecipeSite>
+  removeSite(id: string): Promise<void>
+}
+
+// ---- Shopping list (M5 basic; M7 adds the rest) ------------------------------------
+
+export type ShoppingItem = {
+  id: string
+  name: string
+  quantity: string | null
+  /** The recipe it was added for. */
+  recipeTitle: string | null
+  checked: boolean
+  createdAt: string
+}
+export type NewShoppingItem = { name: string; quantity?: string | null; recipeTitle?: string | null }
+export type ShoppingChange = { type: 'upsert'; item: ShoppingItem } | { type: 'remove'; id: string }
+
+export interface ShoppingService {
+  list(householdId: string): Promise<ShoppingItem[]>
+  /** ServiceError 'list_full' past 300 items. */
+  add(householdId: string, items: NewShoppingItem[]): Promise<ShoppingItem[]>
+  update(id: string, patch: Partial<Pick<ShoppingItem, 'name' | 'quantity' | 'checked'>>): Promise<ShoppingItem>
+  remove(ids: string[]): Promise<void>
+  /** Live changes, as for the inventory. */
+  subscribe(householdId: string, onChange: (c: ShoppingChange) => void, onStatus: (s: FeedStatus) => void): () => void
+}
+
 export type Services = {
   auth: AuthService
   households: HouseholdService
@@ -250,4 +349,6 @@ export type Services = {
   inventory: InventoryService
   ai: AIService
   push: PushService
+  recipes: RecipeService
+  shopping: ShoppingService
 }

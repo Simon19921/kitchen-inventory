@@ -1,0 +1,424 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import i18n from './i18n'
+import { todayIso } from './lib/inventory'
+import { browserSearchLink, cleanDomain, filterRecipes, mealForTime, titleKey } from './lib/recipes'
+import { ServiceError } from './services/types'
+import { createFakeServices, fakeRecipe } from './test/fakeServices'
+import { renderApp } from './test/render'
+
+const isoIn = (days: number) => todayIso(new Date(Date.now() + days * 86_400_000))
+const food = [
+  { id: 'chicken', name: 'Chicken', location: 'fridge' as const, expiresOn: isoIn(1) },
+  { id: 'rice', name: 'Rice', location: 'pantry' as const },
+  { id: 'broccoli', name: 'Broccoli', location: 'fridge' as const, expiresOn: isoIn(3) },
+]
+
+function setOnline(value: boolean) {
+  Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => value })
+  act(() => {
+    window.dispatchEvent(new Event(value ? 'online' : 'offline'))
+  })
+}
+
+/** Today at hh:mm, phone time. */
+function at(hh: number, mm = 0) {
+  const d = new Date()
+  d.setHours(hh, mm, 0, 0)
+  return d
+}
+
+beforeEach(async () => {
+  localStorage.clear()
+  setOnline(true)
+  await act(() => i18n.changeLanguage('en'))
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  setOnline(true)
+})
+
+const cards = () => screen.queryAllByRole('article')
+const titles = () => cards().map((c) => c.getAttribute('aria-label'))
+const minutesOf = (card: HTMLElement) => Number(within(card).getByText(/^\d+ min$/).textContent!.split(' ')[0])
+
+function openRecipes(opts: Parameters<typeof createFakeServices>[0] = {}) {
+  const fake = createFakeServices({ signedIn: true, household: true, items: food, ...opts })
+  renderApp(fake.services, '/recipes')
+  return fake
+}
+
+describe('recipe helpers', () => {
+  it('picks the next meal by the phone’s clock', () => {
+    expect(mealForTime(at(7))).toBe('breakfast')
+    expect(mealForTime(at(10, 29))).toBe('breakfast')
+    expect(mealForTime(at(10, 30))).toBe('lunch')
+    expect(mealForTime(at(13, 59))).toBe('lunch')
+    expect(mealForTime(at(17))).toBe('supper')
+    expect(mealForTime(at(20))).toBe('snack')
+    expect(mealForTime(at(0, 30))).toBe('breakfast')
+  })
+
+  it('makes a browser search in the user’s language, with the site when chosen', () => {
+    const q = (url: string) => new URL(url).searchParams.get('q')
+    expect(q(browserSearchLink(['Poulet', 'Riz'], 'fr-CA', 'supper'))).toBe('poulet riz recette souper')
+    expect(q(browserSearchLink(['Chicken'], 'en', 'supper'))).toBe('chicken recipe dinner')
+    expect(q(browserSearchLink(['Poulet'], 'fr-CA', 'lunch', 'ricardocuisine.com'))).toBe('site:ricardocuisine.com poulet dîner')
+    expect(browserSearchLink(['x'], 'en', null).startsWith('https://www.google.com/search?q=')).toBe(true)
+  })
+
+  it('filters by time, difficulty and hidden titles', () => {
+    const list = [
+      fakeRecipe({ title: 'A', minutes: 15, difficulty: 'easy' }),
+      fakeRecipe({ title: 'B', minutes: 40, difficulty: 'hard' }),
+      fakeRecipe({ title: 'Pâté chinois', minutes: 20, difficulty: 'medium' }),
+    ]
+    expect(filterRecipes(list, 20, []).map((r) => r.title)).toEqual(['A', 'Pâté chinois'])
+    expect(filterRecipes(list, 'any', ['hard']).map((r) => r.title)).toEqual(['B'])
+    expect(filterRecipes(list, 'any', [], new Set([titleKey('PATE CHINOIS!')])).map((r) => r.title)).toEqual(['A', 'B'])
+  })
+
+  it('cleans a typed site address', () => {
+    expect(cleanDomain('https://www.Ricardocuisine.com/fr/recettes')).toBe('ricardocuisine.com')
+    expect(cleanDomain(' coupdepouce.com ')).toBe('coupdepouce.com')
+    expect(cleanDomain('ricardo')).toBeNull()
+    expect(cleanDomain('')).toBeNull()
+    expect(cleanDomain('javascript:alert(1)')).toBeNull()
+  })
+})
+
+describe('Recipes tab', () => {
+  it('shows suggestions for the next meal without typing', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(at(12))
+    const fake = openRecipes()
+    expect(await screen.findByRole('heading', { name: 'Lunch ideas from what you have' })).toBeInTheDocument()
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    expect(fake.state.recipeCalls[0]).toMatchObject({ mode: 'suggest', mealType: 'lunch' })
+    // Closest to expiry first; each card shows time, difficulty, servings and its source.
+    expect(titles()[0]).toBe('Skillet with Chicken')
+    const first = cards()[0]
+    expect(first).toHaveTextContent('15 min')
+    expect(first).toHaveTextContent('Easy')
+    expect(first).toHaveTextContent('4 servings')
+    expect(first).toHaveTextContent('Suggested by the AI')
+    expect(within(first).getByText('Onion (1)')).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Lunch' })).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('opens on supper in the evening and a snack late at night', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(at(18))
+    const fake = openRecipes()
+    await screen.findByRole('heading', { name: 'Supper ideas from what you have' })
+    await waitFor(() => expect(fake.state.recipeCalls[0]?.mealType).toBe('supper'))
+    cleanup()
+    vi.setSystemTime(at(21))
+    const late = openRecipes()
+    await screen.findByRole('heading', { name: 'Snack ideas from what you have' })
+    await waitFor(() => expect(late.state.recipeCalls[0]?.mealType).toBe('snack'))
+  })
+
+  it('reopening the tab for the same meal uses no new AI request; New ideas does', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    renderApp(fake.services, '/recipes')
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    expect(fake.state.recipeAiCalls).toBe(1)
+    const before = titles()
+    cleanup()
+
+    renderApp(fake.services, '/recipes')
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    expect(fake.state.recipeAiCalls).toBe(1)
+    expect(titles()).toEqual(before)
+    expect(screen.getByText('Kept from earlier today: no new AI request.')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'New ideas' }))
+    await waitFor(() => expect(fake.state.recipeAiCalls).toBe(2))
+    expect(fake.state.recipeCalls.at(-1)).toMatchObject({ mode: 'suggest', refresh: true })
+    await waitFor(() => expect(titles()).not.toEqual(before))
+  })
+
+  it('pulling down at the top of the page asks for new ideas', async () => {
+    const fake = openRecipes()
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    const page = screen.getByRole('heading', { name: 'Recipes' }).closest('div.flex-col')!
+    fireEvent.touchStart(page, { touches: [{ clientY: 100 }] })
+    fireEvent.touchEnd(page, { changedTouches: [{ clientY: 260 }] })
+    await waitFor(() => expect(fake.state.recipeAiCalls).toBe(2))
+    expect(fake.state.recipeCalls.at(-1)?.refresh).toBe(true)
+  })
+
+  it('a meal type asks for that meal', async () => {
+    const fake = openRecipes()
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    fireEvent.click(screen.getByRole('radio', { name: 'Dessert' }))
+    await screen.findByRole('heading', { name: 'Dessert ideas from what you have' })
+    expect(fake.state.recipeCalls.at(-1)).toMatchObject({ mode: 'suggest', mealType: 'dessert' })
+  })
+
+  it('the time filter narrows what is shown, then asks again with the filter when too few are left', async () => {
+    const fake = openRecipes()
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    fireEvent.click(screen.getByRole('radio', { name: 'Under 45 min' }))
+    // 15, 30, 40, 40 minutes: all under 45, no new request.
+    expect(cards()).toHaveLength(4)
+    fireEvent.click(screen.getByRole('radio', { name: 'Under 20 min' }))
+    // Only one left: ask again with at most 20 minutes.
+    await waitFor(() => expect(fake.state.recipeCalls.at(-1)).toMatchObject({ maxMinutes: 20 }))
+    await waitFor(() => expect(cards().length).toBeGreaterThanOrEqual(2))
+    for (const c of cards()) expect(minutesOf(c)).toBeLessThanOrEqual(20)
+  })
+
+  it('the difficulty filter only shows matching recipes', async () => {
+    const fake = openRecipes()
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    fireEvent.click(screen.getByRole('button', { name: 'Hard' }))
+    expect(screen.getByRole('button', { name: 'Hard' })).toHaveAttribute('aria-pressed', 'true')
+    await waitFor(() => expect(fake.state.recipeCalls.at(-1)).toMatchObject({ difficulties: ['hard'] }))
+    await waitFor(() => expect(cards().length).toBeGreaterThanOrEqual(2))
+    for (const c of cards()) expect(c).toHaveTextContent('Hard')
+  })
+
+  it('each ready-made prompt asks the AI with its key', async () => {
+    const fake = openRecipes()
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    for (const [label, key] of [
+      ['Use what expires soon', 'expiring'],
+      ['Quick meal under 30 min', 'quick'],
+      ['Something from the freezer', 'freezer'],
+      ['A meal with the leftovers', 'leftovers'],
+    ] as const) {
+      fireEvent.click(screen.getByRole('button', { name: label }))
+      await screen.findByRole('heading', { name: label })
+      expect(fake.state.recipeCalls.at(-1)).toMatchObject({ mode: 'prompt', promptKey: key })
+      await waitFor(() => expect(cards().length).toBeGreaterThan(0))
+      if (key === 'quick') for (const c of cards()) expect(minutesOf(c)).toBeLessThanOrEqual(30)
+    }
+  })
+
+  it('the chat asks for what was typed', async () => {
+    const fake = openRecipes()
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    fireEvent.change(screen.getByLabelText('Ask for a recipe'), { target: { value: 'Something with fish' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Ask' }))
+    await screen.findByRole('heading', { name: 'For “Something with fish”' })
+    expect(fake.state.recipeCalls.at(-1)).toMatchObject({ mode: 'chat', text: 'Something with fish' })
+    await waitFor(() => expect(cards()).toHaveLength(3))
+    expect(within(cards()[0]).getByText('Cod fillet (400 g)')).toBeInTheDocument()
+  })
+
+  it('“from Ricardo” shows a real source and Google’s search suggestions, and no New ideas', async () => {
+    openRecipes()
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    fireEvent.change(screen.getByLabelText('Ask for a recipe'), { target: { value: 'A lunch recipe from Ricardo' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Ask' }))
+    await waitFor(() => expect(cards()).toHaveLength(1))
+    const link = within(cards()[0]).getByRole('link', { name: 'Open the recipe on ricardocuisine.com' })
+    expect(link).toHaveAttribute('href', expect.stringMatching(/^https:\/\/vertexaisearch\.cloud\.google\.com\//))
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(screen.getByText('Found with Google Search. Shown only to you, and not kept.')).toBeInTheDocument()
+    const frame = screen.getByTitle('Google Search suggestions')
+    expect(frame).toHaveAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox')
+    expect(frame).toHaveAttribute('src', '/search-suggestions/')
+    expect(screen.queryByRole('button', { name: 'New ideas' })).not.toBeInTheDocument()
+  })
+
+  it('“from Ricardo” with no searches left opens the browser search instead of inventing a recipe', async () => {
+    const fake = openRecipes()
+    fake.state.webSearchesLeft = 0
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    fireEvent.change(screen.getByLabelText('Ask for a recipe'), { target: { value: 'A lunch recipe from Ricardo' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Ask' }))
+    const open = await screen.findByRole('link', { name: 'Search Ricardo in the browser' })
+    expect(open.getAttribute('href')).toContain('https://www.google.com/search?q=site%3Aricardocuisine.com')
+    expect(screen.getByText(/web searches for today are used up/)).toBeInTheDocument()
+    expect(cards()).toHaveLength(0)
+  })
+
+  it('without in-app search (the free tier has none), “from Ricardo” opens the browser search at once', async () => {
+    const fake = openRecipes()
+    fake.state.canSearch = false
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    fireEvent.change(screen.getByLabelText('Ask for a recipe'), { target: { value: 'A lunch recipe from Ricardo' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Ask' }))
+    expect(await screen.findByText('Recipes from Ricardo open in your browser: the search is ready below.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Search Ricardo in the browser' })).toHaveAttribute('target', '_blank')
+    expect(fake.state.webSearchesLeft).toBe(5)
+  })
+
+  it('a hidden recipe disappears, can be undone, and is not suggested again', async () => {
+    const fake = openRecipes()
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    fireEvent.click(within(cards()[1]).getByRole('button', { name: 'Don’t suggest again' }))
+    expect(await screen.findByText('“Soup with Broccoli” won’t be suggested again.')).toBeInTheDocument()
+    expect(titles()).not.toContain('Soup with Broccoli')
+    expect(fake.state.hiddenRecipes.map((h) => h.title)).toEqual(['Soup with Broccoli'])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(titles()).toContain('Soup with Broccoli'))
+    expect(fake.state.hiddenRecipes).toHaveLength(0)
+
+    fireEvent.click(within(cards()[1]).getByRole('button', { name: 'Don’t suggest again' }))
+    await screen.findByText('“Soup with Broccoli” won’t be suggested again.')
+    fireEvent.click(screen.getByRole('button', { name: 'New ideas' }))
+    await waitFor(() => expect(fake.state.recipeAiCalls).toBe(2))
+    await waitFor(() => expect(cards().length).toBeGreaterThan(0))
+    expect(titles().map((x) => titleKey(x!))).not.toContain('soup with broccoli')
+  })
+
+  it('adds the missing ingredients to the shopping list', async () => {
+    const fake = openRecipes()
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    fireEvent.click(within(cards()[0]).getByRole('button', { name: 'Add 1 missing item to the list' }))
+    expect(await within(cards()[0]).findByText('Added to the shopping list.')).toBeInTheDocument()
+    expect(fake.state.shoppingItems).toMatchObject([{ name: 'Onion', quantity: '1', recipeTitle: 'Skillet with Chicken', checked: false }])
+  })
+
+  it('Choose ingredients opens a browser search with those items and the site, or asks the AI', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(at(18))
+    const fake = openRecipes()
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    fireEvent.click(screen.getByRole('button', { name: 'Choose ingredients' }))
+    const items = screen.getByRole('group', { name: 'Food, closest to expiry first' })
+    // Closest to expiry first.
+    expect(within(items).getAllByRole('checkbox').map((c) => c.closest('label')?.textContent)).toEqual([
+      expect.stringContaining('Chicken'),
+      expect.stringContaining('Broccoli'),
+      expect.stringContaining('Rice'),
+    ])
+    fireEvent.click(screen.getByRole('button', { name: 'Search the web' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Tick at least one item.')
+
+    fireEvent.click(within(items).getByRole('checkbox', { name: /Chicken/ }))
+    fireEvent.click(within(items).getByRole('checkbox', { name: /Broccoli/ }))
+    expect(screen.getByText('2 items chosen')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Site (optional)'), { target: { value: 'ricardocuisine.com' } })
+    const search = screen.getByRole('link', { name: 'Search the web' })
+    expect(new URL(search.getAttribute('href')!).searchParams.get('q')).toBe('site:ricardocuisine.com chicken broccoli dinner')
+    expect(search).toHaveAttribute('target', '_blank')
+
+    fireEvent.change(screen.getByLabelText('Site (optional)'), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Suggest with the AI' }))
+    await screen.findByRole('heading', { name: 'With the ingredients you chose' })
+    expect(fake.state.recipeCalls.at(-1)).toMatchObject({ mode: 'ingredients', itemIds: ['chicken', 'broccoli'], mealType: 'supper' })
+    await waitFor(() => expect(cards()).toHaveLength(3))
+    expect(within(cards()[0]).getByText('Chicken (1)')).toBeInTheDocument()
+    expect(within(cards()[0]).getByText('Broccoli (1)')).toBeInTheDocument()
+  })
+
+  it('says when the recipe limit is reached and offers to try again', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    fake.state.recipeAnswers.push(new ServiceError('household_limit'))
+    renderApp(fake.services, '/recipes')
+    expect(await screen.findByRole('alert')).toHaveTextContent('used today’s recipe requests')
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(cards()).toHaveLength(4))
+  })
+
+  it('an empty inventory points to the inventory and asks nothing', async () => {
+    const fake = openRecipes({ items: [] })
+    expect(await screen.findByText(/Add some food to your inventory first/)).toBeInTheDocument()
+    expect(fake.state.recipeCalls).toHaveLength(0)
+  })
+
+  it('works in Québec French', async () => {
+    await act(() => i18n.changeLanguage('fr-CA'))
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(at(12))
+    const fake = openRecipes()
+    expect(await screen.findByRole('heading', { name: 'Idées de dîner avec ce que vous avez' })).toBeInTheDocument()
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    expect(screen.getByRole('radio', { name: 'Souper' })).toBeInTheDocument()
+    expect(within(cards()[0]).getByRole('button', { name: 'Ajouter 1 ingrédient manquant à la liste' })).toBeInTheDocument()
+    expect(fake.state.recipeCalls[0]).toMatchObject({ mode: 'suggest', mealType: 'lunch' })
+  })
+})
+
+describe('Shopping list', () => {
+  it('adds, ticks and removes items, and shows changes from the other phone', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    renderApp(fake.services, '/list')
+    expect(await screen.findByText('Your shopping list is empty.')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Add an item'), { target: { value: 'Milk' } })
+    fireEvent.change(screen.getByLabelText('Amount (optional)'), { target: { value: '2 L' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    const list = await screen.findByRole('list', { name: 'Shopping list items' })
+    expect(within(list).getByText('Milk')).toBeInTheDocument()
+    expect(screen.getByText('1 item to buy')).toBeInTheDocument()
+    expect(fake.state.shoppingItems).toMatchObject([{ name: 'Milk', quantity: '2 L' }])
+
+    act(() =>
+      fake.remoteShoppingChange({
+        type: 'upsert',
+        item: { id: 'r1', name: 'Eggs', quantity: null, recipeTitle: 'Omelette', checked: false, createdAt: new Date().toISOString() },
+      }),
+    )
+    expect(await within(list).findByText('Eggs')).toBeInTheDocument()
+    expect(within(list).getByText('For Omelette')).toBeInTheDocument()
+    expect(screen.getByText('2 items to buy')).toBeInTheDocument()
+
+    fireEvent.click(within(list).getByRole('checkbox', { name: /Milk/ }))
+    await waitFor(() => expect(fake.state.shoppingItems.find((i) => i.name === 'Milk')?.checked).toBe(true))
+    expect(screen.getByText('1 item to buy')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove 1 checked item' }))
+    await waitFor(() => expect(within(list).queryByText('Milk')).not.toBeInTheDocument())
+
+    fireEvent.click(within(list).getByRole('button', { name: 'Remove Eggs' }))
+    expect(await screen.findByText('Your shopping list is empty.')).toBeInTheDocument()
+    expect(fake.state.shoppingItems).toHaveLength(0)
+  })
+
+  it('is read-only offline, from what was last loaded', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.shoppingItems = [{ id: 'a', name: 'Bread', quantity: null, recipeTitle: null, checked: false, createdAt: new Date().toISOString() }]
+    renderApp(fake.services, '/list')
+    await screen.findByText('Bread')
+    setOnline(false)
+    expect(await screen.findByText('No connection: the list can’t be changed right now.')).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: /Bread/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Remove Bread' })).toBeDisabled()
+    expect(screen.getByLabelText('Add an item')).toBeDisabled()
+  })
+})
+
+describe('More: recipe sites and hidden recipes', () => {
+  it('lists, adds and removes the household’s recipe sites', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    renderApp(fake.services, '/more')
+    const sites = await screen.findByRole('list', { name: 'Recipe sites' })
+    expect(within(sites).getByText('Ricardo')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Coup de Pouce' } })
+    fireEvent.change(screen.getByLabelText('Address'), { target: { value: 'coup de pouce' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add site' }))
+    expect(await screen.findByText('Enter a site address, like ricardocuisine.com.')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Address'), { target: { value: 'https://www.CoupDePouce.com/recettes/' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add site' }))
+    expect(await within(sites).findByText('coupdepouce.com')).toBeInTheDocument()
+    expect(fake.state.sites.map((s) => s.domain)).toContain('coupdepouce.com')
+
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ricardo again' } })
+    fireEvent.change(screen.getByLabelText('Address'), { target: { value: 'ricardocuisine.com' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add site' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/already/i)
+
+    fireEvent.click(within(sites).getByRole('button', { name: 'Remove Ricardo' }))
+    await waitFor(() => expect(within(sites).queryByText('Ricardo')).not.toBeInTheDocument())
+    expect(fake.state.sites.map((s) => s.name)).not.toContain('Ricardo')
+  })
+
+  it('lists hidden recipes and can suggest one again', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.hiddenRecipes = [{ id: 'h1', title: 'Liver and onions', createdAt: new Date().toISOString() }]
+    renderApp(fake.services, '/more')
+    const hidden = await screen.findByRole('list', { name: 'Hidden recipes' })
+    fireEvent.click(within(hidden).getByRole('button', { name: 'Suggest again: “Liver and onions”' }))
+    expect(await screen.findByText('No hidden recipes.')).toBeInTheDocument()
+    expect(fake.state.hiddenRecipes).toHaveLength(0)
+  })
+})

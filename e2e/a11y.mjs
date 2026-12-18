@@ -169,8 +169,56 @@ async function run(lang) {
   await ctx.close()
 }
 
+/** The invitation-code way in: invite link → guest → name and household → add an email later. */
+async function runGuest(lang) {
+  const t = translator(strings(lang))
+  const ctx = await browser.newContext({ ...devices['Pixel 7'], locale: lang })
+  await ctx.addInitScript((l) => localStorage.setItem('lang', l), lang)
+  const page = await ctx.newPage()
+  page.on('pageerror', (e) => console.log('PAGE ERROR', e.message))
+  const email = `a11y-guest-${lang.toLowerCase()}-${Math.random().toString(36).slice(2, 8)}@test.local`
+
+  // A typed code in the wrong format, on the plain sign-in screen.
+  await page.goto(APP)
+  await page.getByLabel(t('setup.inviteCode')).fill('abc')
+  await page.getByRole('button', { name: t('signIn.codeContinue') }).click()
+  await page.getByText(t('signIn.codeFormat')).waitFor()
+  await audit(page, lang, 'sign-in: code in the wrong format')
+
+  await page.goto(`${APP}/join/${await appInviteCode()}`)
+  await page.getByRole('heading', { name: t('inviteLink.title') }).waitFor()
+  await audit(page, lang, 'invite link, in a browser tab')
+  await page.getByRole('button', { name: t('inviteLink.continueHere') }).click()
+  await page.getByLabel(t('setup.householdName')).waitFor()
+  await audit(page, lang, 'setup as a guest (no name yet)')
+  await page.getByLabel(t('setup.yourName')).fill('Alex')
+  await page.getByLabel(t('setup.householdName')).fill('Alex & co')
+  await page.getByRole('button', { name: t('setup.create') }).click()
+  await page.getByRole('heading', { name: t('home.welcome', { name: 'Alex' }) }).waitFor()
+
+  await page.goto(APP + '/more')
+  await page.getByText(t('account.guest')).waitFor()
+  await audit(page, lang, 'more: guest account')
+  await page.getByRole('button', { name: t('account.signOut') }).click()
+  await page.getByRole('button', { name: t('account.signOutAnyway') }).waitFor()
+  await audit(page, lang, 'more: guest sign-out warning')
+  await page.getByRole('button', { name: t('common.cancel') }).click()
+  await page.getByLabel(t('signIn.emailLabel')).fill(email)
+  await page.getByRole('button', { name: t('signIn.sendCode') }).click()
+  await page.getByLabel(t('signIn.codeLabel')).waitFor()
+  await audit(page, lang, 'more: add email, code')
+  await page.getByLabel(t('signIn.codeLabel')).fill(await codeFor(email))
+  await page.getByRole('button', { name: t('account.addEmailConfirm') }).click()
+  await page.getByText(t('account.signedInAs', { email })).waitFor()
+  await audit(page, lang, 'more: email added')
+  await ctx.close()
+}
+
 try {
-  for (const lang of ['en', 'fr-CA']) await run(lang)
+  for (const lang of ['en', 'fr-CA']) {
+    await run(lang)
+    await runGuest(lang)
+  }
 } finally {
   await browser.close()
 }

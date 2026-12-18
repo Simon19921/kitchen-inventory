@@ -94,7 +94,7 @@
     "missingBody": "Cette version a été construite sans ses paramètres de serveur. Réessayez plus tard."
   },
   "signIn": {
-    "title": "Connexion",
+    "title": "Vous avez déjà un compte ?",
     "intro": "Entrez votre courriel. Nous vous enverrons un code à 6 chiffres. Aucun mot de passe requis.",
     "emailLabel": "Courriel",
     "sendCode": "M’envoyer un code",
@@ -104,7 +104,11 @@
     "verify": "Se connecter",
     "changeEmail": "Utiliser un autre courriel",
     "resend": "Envoyer un nouveau code",
-    "resendIn": "Nouveau code dans {{seconds}} s"
+    "resendIn": "Nouveau code dans {{seconds}} s",
+    "codeTitle": "Vous avez un code d’invitation ?",
+    "codeIntro": "Entrez le code de l’invitation reçue. Aucun courriel ni mot de passe requis.",
+    "codeContinue": "Continuer",
+    "codeFormat": "Vérifiez le code : 8 lettres et chiffres, comme dans l’invitation."
   },
   "setup": {
     "title": "Configurez votre foyer",
@@ -131,14 +135,14 @@
     "owner": "Propriétaire",
     "inviteTitle": "Inviter quelqu’un",
     "inviteIntro": "Créez une invitation pour la personne avec qui vous habitez. Vous pouvez l’envoyer par courriel, texto ou toute application de messagerie.",
-    "inviteHelp": "Partagez le lien d’invitation. Il fonctionne une fois et guide la personne pour se connecter, rejoindre le foyer et installer l’application.",
+    "inviteHelp": "Partagez l’invitation. La personne installe l’application et entre le code : aucun courriel ni mot de passe requis. Elle ne fonctionne qu’une fois.",
     "inviteCodeIs": "Code d’invitation : {{code}}",
     "inviteExpires": "Expire le {{date}}",
     "createCode": "Créer une invitation",
     "newCode": "Remplacer par une nouvelle invitation",
     "share": "Partager l’invitation",
     "copied": "Copié!",
-    "shareText": "Tu es invité·e à rejoindre « {{household}} » dans Inventaire cuisine, notre appli partagée de frigo et d’épicerie.\n\n1. Ouvre ce lien sur ton téléphone : {{url}}\n2. Connecte-toi avec ton courriel (tu recevras un code à 6 chiffres; vérifie les indésirables au besoin).\n3. Touche « Rejoindre le foyer ». Si on te le demande, le code d’invitation est {{code}}.\n4. Installe l’application comme indiqué à l’écran.\n\nLe code fonctionne une seule fois et expire dans 3 jours.",
+    "shareText": "Vous êtes invité à rejoindre « {{household}} » dans Inventaire cuisine, notre application commune pour le frigo et l’épicerie.\n\n1. Ouvrez ce lien sur votre téléphone et installez l’application : {{url}}\n2. Ouvrez l’application et touchez « Continuer avec mon invitation ». Au besoin, le code d’invitation est {{code}}.\n3. Entrez votre nom et touchez « Rejoindre le foyer ».\n\nAucun courriel ni mot de passe requis. Le code ne fonctionne qu’une fois et expire dans 3 jours.",
     "loadErrorTitle": "Impossible de charger votre foyer",
     "nameLabel": "Nom du foyer",
     "rename": "Renommer",
@@ -155,7 +159,14 @@
   "account": {
     "title": "Compte",
     "signedInAs": "Connecté en tant que {{email}}",
-    "signOut": "Se déconnecter"
+    "signOut": "Se déconnecter",
+    "guest": "Vous vous êtes joint avec un code d’invitation, sans courriel.",
+    "addEmailTitle": "Ajouter votre courriel (facultatif)",
+    "addEmailWhy": "Vous pourrez ensuite vous reconnecter sur un nouveau téléphone ou après avoir réinstallé l’application. Sans courriel, il vous faudrait une nouvelle invitation.",
+    "addEmailSent": "Nous avons envoyé un code à 6 chiffres à {{email}}. Entrez-le ci-dessous. Le courriel peut venir d’une adresse « brevosend.com » ; vérifiez vos courriels indésirables si vous ne le voyez pas.",
+    "addEmailConfirm": "Ajouter ce courriel",
+    "guestSignOutWarning": "Vous n’avez pas ajouté de courriel. Si vous vous déconnectez, vous ne pourrez pas revenir à ce compte : il vous faudrait une nouvelle invitation. Ajouter votre courriel d’abord ?",
+    "signOutAnyway": "Me déconnecter quand même"
   },
   "errors": {
     "network": "Aucune connexion. Vérifiez votre accès Internet et réessayez.",
@@ -173,19 +184,23 @@
     "ai_unavailable": "L’IA n’est pas disponible pour le moment. Ajoutez les aliments à la main, ou réessayez plus tard.",
     "ai_bad_output": "La réponse de l’IA est illisible. Réessayez.",
     "too_many_invites": "Vous avez déjà 10 invitations en attente. Attendez qu’elles soient utilisées ou expirées (7 jours).",
-    "no_subscription": "Aucun téléphone n’a encore les alertes activées. Activez-les d’abord."
+    "no_subscription": "Aucun téléphone n’a encore les alertes activées. Activez-les d’abord.",
+    "email_taken": "Ce courriel a déjà un compte. Utilisez un autre courriel, ou déconnectez-vous et connectez-vous avec celui-ci (il vous faudrait alors une nouvelle invitation pour rejoindre ce foyer)."
   },
   "shareApp": {
     "title": "Partager l’application",
     "body": "Invitez votre famille ou vos amis à utiliser Inventaire cuisine pour leur propre maison. Ils auront un foyer séparé : ils ne verront pas le vôtre. Chaque partage crée une invitation à usage unique, valide 7 jours.",
     "button": "Partager l’application",
-    "text": "Essaie Inventaire cuisine, une appli gratuite pour suivre ce qu’il y a dans ton frigo, ton congélateur et ton garde-manger.\n\n1. Ouvre ce lien sur ton téléphone : {{url}}\n2. Connecte-toi avec ton courriel (tu recevras un code à 6 chiffres; vérifie les indésirables au besoin).\n3. Ton code d’invitation ({{code}}) est déjà rempli si tu as ouvert le lien. Touche « Créer le foyer ».\n4. Installe l’application comme indiqué à l’écran.",
+    "text": "Essayez Inventaire cuisine, une application gratuite pour savoir ce qu’il y a dans votre frigo, votre congélateur et votre garde-manger.\n\n1. Ouvrez ce lien sur votre téléphone et installez l’application : {{url}}\n2. Ouvrez l’application et touchez « Continuer avec mon invitation ». Au besoin, le code d’invitation est {{code}}.\n3. Entrez votre nom, nommez votre foyer et touchez « Créer le foyer ».\n\nAucun courriel ni mot de passe requis. Le code ne fonctionne qu’une fois et expire dans 7 jours.",
     "failed": "Impossible d’ouvrir le partage sur cet appareil. Réessayez."
   },
   "inviteLink": {
     "title": "Vous avez une invitation",
-    "body": "Connectez-vous avec votre courriel pour l’accepter.",
-    "keepCode": "Votre code d’invitation, au cas où :"
+    "body": "Aucun courriel ni mot de passe requis : touchez Continuer, puis entrez votre nom.",
+    "keepCode": "Votre code d’invitation, au cas où :",
+    "installFirst": "Installez d’abord l’application comme indiqué ci-dessous, puis ouvrez-la à partir de son icône et touchez « Continuer avec mon invitation ». Aucun courriel ni mot de passe requis.",
+    "continue": "Continuer avec mon invitation",
+    "continueHere": "Continuer ici sans installer"
   },
   "install": {
     "title": "Installer l’application",

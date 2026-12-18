@@ -94,7 +94,7 @@
     "missingBody": "This version was built without its server settings. Please try again later."
   },
   "signIn": {
-    "title": "Sign in",
+    "title": "Already have an account?",
     "intro": "Enter your email. We will send you a 6-digit code. No password needed.",
     "emailLabel": "Email",
     "sendCode": "Send me a code",
@@ -104,7 +104,11 @@
     "verify": "Sign in",
     "changeEmail": "Use another email",
     "resend": "Send a new code",
-    "resendIn": "New code in {{seconds}} s"
+    "resendIn": "New code in {{seconds}} s",
+    "codeTitle": "Have an invitation code?",
+    "codeIntro": "Enter the code from the invitation you received. No email or password needed.",
+    "codeContinue": "Continue",
+    "codeFormat": "Check the code: 8 letters and numbers, as in the invitation."
   },
   "setup": {
     "title": "Set up your household",
@@ -130,14 +134,14 @@
     "owner": "Owner",
     "inviteTitle": "Invite someone",
     "inviteIntro": "Create an invite for the person you live with. You can send it by email, text or any messaging app.",
-    "inviteHelp": "Share the invite link. It works once and guides the person through signing in, joining and installing the app.",
+    "inviteHelp": "Share the invite. The person installs the app and enters the code: no email or password needed. It works once.",
     "inviteCodeIs": "Invite code: {{code}}",
     "inviteExpires": "Expires {{date}}",
     "createCode": "Create an invite",
     "newCode": "Replace with a new invite",
     "share": "Share the invite",
     "copied": "Copied!",
-    "shareText": "You're invited to join “{{household}}” in Kitchen Inventory, our shared fridge and grocery app.\n\n1. Open this link on your phone: {{url}}\n2. Sign in with your email (you'll get a 6-digit code; check spam if needed).\n3. Tap “Join household”. If asked, the invite code is {{code}}.\n4. Install the app as shown on the screen.\n\nThe code works once and expires in 3 days.",
+    "shareText": "You're invited to join “{{household}}” in Kitchen Inventory, our shared fridge and grocery app.\n\n1. Open this link on your phone and install the app: {{url}}\n2. Open the app and tap “Continue with my invitation”. If asked, the invitation code is {{code}}.\n3. Type your name and tap “Join household”.\n\nNo email or password needed. The code works once and expires in 3 days.",
     "loadErrorTitle": "Could not load your household",
     "nameLabel": "Household name",
     "rename": "Rename",
@@ -154,7 +158,14 @@
   "account": {
     "title": "Account",
     "signedInAs": "Signed in as {{email}}",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "guest": "You joined with an invitation code, without an email.",
+    "addEmailTitle": "Add your email (optional)",
+    "addEmailWhy": "Then you can sign in again on a new phone or after reinstalling the app. Without it, you would need a new invitation.",
+    "addEmailSent": "We sent a 6-digit code to {{email}}. Type it below. The email may come from a “brevosend.com” address; check your spam folder if you don’t see it.",
+    "addEmailConfirm": "Add this email",
+    "guestSignOutWarning": "You haven’t added an email. If you sign out, you can’t come back to this account: you would need a new invitation. Add your email first?",
+    "signOutAnyway": "Sign out anyway"
   },
   "errors": {
     "network": "No connection. Check your internet and try again.",
@@ -172,19 +183,23 @@
     "ai_unavailable": "The AI is not available right now. Add items by hand, or try again later.",
     "ai_bad_output": "The AI’s answer could not be read. Try again.",
     "too_many_invites": "You already have 10 invitations waiting. Wait until some are used or expire (7 days).",
-    "no_subscription": "No phone has alerts turned on yet. Turn them on first."
+    "no_subscription": "No phone has alerts turned on yet. Turn them on first.",
+    "email_taken": "This email already has an account. Use another email, or sign out and sign in with that one (you would then need a new invitation to join this household)."
   },
   "shareApp": {
     "title": "Share the app",
     "body": "Invite family or friends to use Kitchen Inventory for their own home. They get a separate household: they won't see yours. Each share makes a one-time invitation, valid 7 days.",
     "button": "Share the app",
-    "text": "Try Kitchen Inventory, a free app to track what's in your fridge, freezer and pantry.\n\n1. Open this link on your phone: {{url}}\n2. Sign in with your email (you'll get a 6-digit code; check spam if needed).\n3. Your invitation code ({{code}}) is filled in if you opened the link. Tap “Create household”.\n4. Install the app as shown on the screen.",
+    "text": "Try Kitchen Inventory, a free app to track what's in your fridge, freezer and pantry.\n\n1. Open this link on your phone and install the app: {{url}}\n2. Open the app and tap “Continue with my invitation”. If asked, the invitation code is {{code}}.\n3. Type your name, name your household and tap “Create household”.\n\nNo email or password needed. The code works once and expires in 7 days.",
     "failed": "Couldn't open sharing on this device. Try again."
   },
   "inviteLink": {
     "title": "You have an invitation",
-    "body": "Sign in with your email to accept it.",
-    "keepCode": "Your invite code, in case you need it:"
+    "body": "No email or password needed: tap Continue, then type your name.",
+    "keepCode": "Your invite code, in case you need it:",
+    "installFirst": "First install the app as shown below, then open it from its icon and tap “Continue with my invitation”. No email or password needed.",
+    "continue": "Continue with my invitation",
+    "continueHere": "Continue here without installing"
   },
   "install": {
     "title": "Install the app",

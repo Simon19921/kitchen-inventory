@@ -3,7 +3,8 @@
 
 export type Language = 'en' | 'fr-CA'
 
-export type Session = { userId: string; email: string }
+/** `anonymous`: a guest account, signed in with an invitation code and no email yet. */
+export type Session = { userId: string; email: string; anonymous: boolean }
 
 export type Household = { id: string; name: string; dietaryPreference: string | null }
 
@@ -104,6 +105,7 @@ export type ServiceErrorCode =
   | 'ai_unavailable'
   | 'ai_bad_output'
   | 'no_subscription'
+  | 'email_taken'
   | 'unknown'
 
 export class ServiceError extends Error {
@@ -121,6 +123,12 @@ export interface AuthService {
   /** Emails a sign-in code and link. Creates the account on first use. */
   sendSignInEmail(email: string, language: Language): Promise<void>
   verifyCode(email: string, code: string): Promise<void>
+  /** Signs in as a guest (no email), to use an invitation code. */
+  signInAsGuest(language: Language): Promise<void>
+  /** Guest accounts: emails a 6-digit code to add this email. ServiceError 'email_taken' if another account has it. */
+  addEmail(email: string, language: Language): Promise<void>
+  /** Confirms the emailed code; the account then signs in with this email anywhere. */
+  confirmEmail(email: string, code: string): Promise<void>
   signOut(): Promise<void>
 }
 

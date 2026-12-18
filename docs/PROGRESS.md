@@ -425,3 +425,15 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] Add an item in the chalet, switch back: it isn't in Chez nous. The other member's phone (Chez nous only) never sees it.
 - [ ] Leave the chalet: the app opens Chez nous.
 
+
+## M10 app icon in the chosen color — built 2026-12-18 on branch `m10-color-icon` (owner request of 2026-12-18)
+
+**Built**
+- The app icon is the chef's hat in the color chosen in More → Color again (8 icon sets; a custom color uses the closest). The tab icon changes at once; on Android the home screen icon changes when the app is next opened, with Chrome's confirmation for a big change.
+- All icons moved to new addresses (`icons/v2/<color>/`): Chrome 144 and later never re-download an installed app's icon from an address it already knows, which is why the white icon never reached the owner's phone.
+
+**Verified here**
+- App tests pass (every color has its 5 icon files in the v2 folder; the page links the chosen color's manifest and iPhone icon). The build writes 8 manifests with the same app id. Lint and types clean.
+
+**Owner checks**
+- [ ] Open the app once (it updates), pick Blue, close it fully, reopen: the home screen icon turns blue (accept Chrome's prompt or ⋮ → Review app update if shown).

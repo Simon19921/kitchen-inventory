@@ -45,6 +45,21 @@ function securityHeaders(supabaseUrl: string | undefined): Plugin {
 
 export default defineConfig(({ mode }) => ({
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  build: {
+    rolldownOptions: {
+      output: {
+        // Libraries in their own files: an app update then downloads only the app's code,
+        // the phone keeps the cached libraries (they change only when a library is updated).
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|react-router)[\\/]/, priority: 3 },
+            { name: 'supabase', test: /node_modules[\\/](@supabase|tslib|phoenix)[\\/]/, priority: 2 },
+            { name: 'vendor', test: /node_modules[\\/]/, priority: 1 },
+          ],
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     tailwindcss(),

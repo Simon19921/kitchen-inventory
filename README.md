@@ -75,6 +75,13 @@ The installed app updates itself: after a new version is published, it switches 
 - Why typed by hand: Metro, Super C, Maxi and IGA don't allow apps to read their prices (details in [`docs/PRICES.md`](docs/PRICES.md)). Each store's website opens from the screen.
 - **More → Stores**: the household's stores (Metro, Super C, Maxi, IGA to start), with their address; add, edit or remove.
 
+### Privacy and your data (from M9, on branch `m9-hardening` until merged)
+
+- **More → Privacy and your data** says what the app keeps (on its server in Canada), what goes to Google's AI (food photos, typed changes, food names; photos are never saved) and what stays on the phone (typed prices).
+- **Export data** saves a file (JSON) with everything of the household: inventory, list, saved and hidden recipes, recipe sites, stores, and the prices on that phone. Keep it as a backup.
+- **Delete the household's data** (owner only): type the household's name, then confirm. Everything goes, for every member; accounts stay.
+- If a screen ever crashes, the app shows **Something went wrong** with **Reload** and **Home** instead of a blank page.
+
 ### Invite someone
 
 The app is **by invitation only**: a new account needs a code to start or join a household. Both options are under **More** and open the phone's share menu (email, SMS, Messenger…). The message explains every step and includes the code.
@@ -119,7 +126,8 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | M6 | Grocery mode (photo of groceries tops up the inventory, fridge or freezer question) and **I made it** on recipes (takes the ingredients out after a review) | Built on branch `m6-grocery` (stacked on `m5-recipes`), not merged yet. A real groceries photo test waits for photos (`docs/BACKLOG.md`) |
 | M7 | Favorites and saved recipes, "Did you like it?", three suggestion sections, substitutes, recipes from a shared link, shopping list by aisle | Built on branch `m7-favorites` (stacked on `m6-grocery`), not merged yet. AI eval: recipes 26/26 (100%) with links and sections. Allrecipes pages can't be read (decision pending) |
 | M8 | Price Check: prices typed by hand (no store allows reading its prices), best price per item, cheapest store, saving from splitting; More → Stores | Built on branch `m8-prices` (stacked on `m7-favorites`), not merged yet |
-| M9–M10 | Hardening, iPhone | Planned |
+| M9 | Hardening: privacy notice, Export data, delete household data, crash screen, cost check (GitHub Actions minutes), all browser tests | Built on branch `m9-hardening` (stacked on `m8-prices`), not merged yet. Done only after the owner's phone check of the MVP criteria and a French read-through |
+| M10 | iPhone and later options | Planned |
 
 ### Expiry dates and morning alerts (from M4)
 
@@ -189,6 +197,7 @@ Who holds which secret (never in this repo or in the chat):
 
 - **App:** push to `main` → Cloudflare builds (`npm run build`) and publishes `apps/web/dist` (config: `wrangler.jsonc`). Other branches get preview versions.
 - **Database, sign-in settings and server functions:** push to `main` that changes `supabase/` → GitHub Actions workflow **Deploy Supabase** (`.github/workflows/deploy-supabase.yml`) applies new migrations, the Auth settings and email templates from `supabase/config.jsonc`, and deploys the Edge Functions (`analyze-photo`, `parse-text-update`, `send-expiry-push`). The hourly expiry job (Supabase Cron, `expiry-alerts`) is created by a migration and calls `send-expiry-push` once someone has turned alerts on. It can also be run by hand from the Actions tab. The Supabase access token needs Edge Functions read and write.
+- **CI:** every push runs lint, types, tests, the database tests and the browser tests (`.github/workflows/ci.yml`), except docs-only pushes; a newer push to a branch cancels the older run. The repo is private: Actions minutes are limited (2,000 a month, see `docs/SERVICES.md`).
 - **AI eval:** GitHub Actions workflow **AI eval** (`.github/workflows/ai-eval.yml`) scores the AI on the typed sentences and golden photos in `ai/` and lists the Gemini model IDs the key can use. Run it from the Actions tab; it also runs when `ai/` or a prompt changes. See [`ai/README.md`](ai/README.md).
 - **Checks:** every push runs lint, type checks, unit tests, build, the database security tests against a local Supabase, and a phone-size browser test of scanning and typed changes on the built app with its security headers on, and an accessibility check of every screen in English and French (`.github/workflows/ci.yml`).
 - **Security headers:** the build writes `apps/web/dist/_headers` (Content-Security-Policy and others) for its Supabase project; Cloudflare serves them with every page (`apps/web/src/lib/securityHeaders.ts`).

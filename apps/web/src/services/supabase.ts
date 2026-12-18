@@ -70,7 +70,7 @@ const ITEM_COLUMNS =
   'id, household_id, name, canonical_name, category, quantity, unit, location, added_at, expires_on, expiry_estimated, status, confirmed, updated_at, deleted_at'
 
 const KNOWN_DB_ERRORS = [
-  'already_in_household', 'invalid_invite', 'not_in_household', 'not_owner', 'too_many_invites', 'too_many_sites', 'list_full', 'saved_full', 'too_many_stores',
+  'already_in_household', 'invalid_invite', 'not_in_household', 'not_owner', 'too_many_invites', 'too_many_sites', 'list_full', 'saved_full', 'too_many_stores', 'wrong_name',
 ] as const
 
 /** Last signed-in identity, so the app can open offline after the access token expired. */
@@ -320,6 +320,10 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     },
     async leave() {
       const { error } = await sb.rpc('leave_household')
+      if (error) throw toServiceError(error)
+    },
+    async deleteAll(confirmName) {
+      const { error } = await sb.rpc('delete_household', { p_confirm_name: confirmName })
       if (error) throw toServiceError(error)
     },
     async removeMember(userId) {

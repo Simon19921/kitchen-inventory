@@ -6,6 +6,19 @@ Free-tier limits change often. Re-check this page at the start of M3 and M8 (Dev
 
 **How it was checked:** this build environment cannot open supabase.com, developers.cloudflare.com or ai.google.dev directly. For Supabase and Cloudflare, the numbers below come from the official documentation source files in the vendors' public GitHub repos (`supabase/supabase` and `cloudflare/cloudflare-docs`), which is the same text the docs sites publish. Gemini's numbers were read by the owner from their own Google AI Studio project.
 
+## Cost check (M9, 2026-12-18): $0 a month
+
+| Service | What the app uses | Free limit | Cost |
+| --- | --- | --- | --- |
+| Supabase (Free) | One small database (a household is a few hundred rows; no photos, no prices), sign-in, live sync, 5 Edge Functions, an hourly expiry job | See below (500 MB database, 500,000 function calls a month, 50,000 monthly users) | $0 |
+| Cloudflare Workers (Free) | The app's files | 100,000 requests a day | $0 |
+| Gemini API (free tier) | Photos, typed changes, recipes, shared links; per-household daily limits in the app | Per model, per day (table below) | $0 (no billing account on the project) |
+| Brevo (Free) | Sign-in emails, only for people who add an email | 300 emails a day | $0 |
+| GitHub (Free) | Code, CI, deploys, AI eval | 2,000 Actions minutes a month (private repo) | $0. The one limit that came close this month (below) |
+| Web Push | Browser push services | No charge | $0 |
+
+Usage dashboards (owner): Supabase → Project → Reports/Usage; Cloudflare → Workers → kitchen-inventory → Metrics; Google AI Studio → Rate limit; GitHub → Settings → Billing and plans → Usage. **Never turn on billing on the Google project without a budget cap** (Spec, risks).
+
 ## Supabase (Free plan): database, auth, realtime, Edge Functions
 
 Source: `apps/docs/content/guides/platform/billing-on-supabase.mdx`, `free-project-pausing.mdx`, `backups.mdx`, `functions/limits.mdx`.
@@ -155,6 +168,7 @@ Other: Gemini Embedding 1/2: 100 RPM, 30K TPM, 1K RPD (possibly useful for produ
 
 ## GitHub (Free): source control and CI
 
-- Unlimited private repos. GitHub Actions: 2,000 minutes/month on private repos, unlimited on public repos (long-standing limits, not re-verified this session; CI here takes about 1 minute per run).
+- Unlimited private repos. GitHub Actions: 2,000 minutes/month on private repos (GitHub's plans page now also describes it as "$12 of included compute usage" a month for personal Free accounts), unlimited on public repos. Re-checked 2026-12-18 by web search (docs.github.com isn't reachable from the build environment). The minutes reset at the start of each month. Without a payment method, GitHub stops running workflows when the allowance is used up instead of charging; with one, extra minutes are billed unless the budget is $0.
+- **Measured 2026-12-18 (M9 cost check):** this repo is **private**. A CI run is 3 jobs in parallel (checks about 1.5 min, database tests about 2 min, browser tests about 3.5 min), so about **7–8 billed minutes** per push. December so far (to the 18th): 141 CI runs, 36 AI eval runs, 15 deploys, roughly **1,200 of the 2,000 minutes**, mostly from the night's milestone work. To stay under: CI now skips docs-only pushes and cancels an older run on the same branch when a newer push arrives (M9). The owner can see the real figure in GitHub → Settings → Billing and plans → Usage. If it runs out this month, CI and the deploy workflow wait until January 1 (nothing is charged), or the repo can be made public (unlimited minutes; no secrets are in the repo).
 
 **Noted 2026-12-18 (M6, AI eval run 50228110468):** the AI eval uses the same Gemini key, so the same free daily quota, as the app. Several eval runs in one evening (M5 and M6, about 60 requests each) used up the ~500 a day of `gemini-3.1-flash-lite`; the app then falls back to `gemini-3.5-flash-lite`. The quota resets at midnight Pacific time. Run the full eval sparingly (a push changes only the parts whose files changed; `--only` narrows a manual run).

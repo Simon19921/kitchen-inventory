@@ -192,7 +192,8 @@
     "bad_link": "That isn’t a link to a recipe page. It must start with https://.",
     "saved_gone": "This recipe was removed from the saved recipes, maybe on another phone. The list is up to date now.",
     "too_many_stores": "Your household already has 10 stores. Remove one first.",
-    "store_exists": "There is already a store with this name."
+    "store_exists": "There is already a store with this name.",
+    "wrong_name": "That isn’t the household’s name. Type it exactly as shown."
   },
   "shareApp": {
     "title": "Share the app",
@@ -697,5 +698,32 @@
     "edit": "Edit",
     "remove": "Remove {{name}}",
     "noAddress": "No address yet"
+  },
+  "privacy": {
+    "title": "Privacy and your data",
+    "savedTitle": "What the app keeps",
+    "saved": "Your household’s data is kept on the app’s server (Supabase, in Canada): the household’s name and diet, the inventory, the shopping list, saved and hidden recipes, recipe sites and stores, each member’s name and email if one was added, each day’s AI request count, and, if alerts are on, the address your phone gives for notifications. Only members of your household can see it.",
+    "aiTitle": "What goes to Google’s AI",
+    "ai": "Food photos, typed changes, the names of the food in your inventory (to match items and suggest recipes), the household’s diet, and recipe links you share are sent to Google’s Gemini AI to get an answer. Photos are never saved. On the free service, Google may use what is sent to improve its products, so photograph only food. Names and emails are never sent.",
+    "phoneTitle": "What stays on this phone",
+    "phone": "The prices you type in Price Check, and a copy of your lists so the app opens without a connection. Signing out clears them.",
+    "never": "No ads and no tracking. Sign-in emails are sent through Brevo.",
+    "exportTitle": "Export your data",
+    "exportIntro": "Saves a file (JSON) with everything of your household in the app, and the prices typed on this phone. Keep it as a backup.",
+    "export": "Export data",
+    "exported": "Saved as {{file}}.",
+    "deleteTitle": "Delete the household’s data",
+    "deleteIntro": "Deletes the household and everything in it, for every member: inventory, lists, saved recipes, stores. This can’t be undone. Export your data first if you want a copy. Accounts stay; a new household needs a new invitation.",
+    "deleteLabel": "Type the household’s name, “{{name}}”, to confirm",
+    "delete": "Delete everything",
+    "deleteQuestion": "Delete “{{name}}” and all its data for every member? This can’t be undone.",
+    "deleteConfirm": "Yes, delete everything",
+    "ownerOnly": "Only the household’s owner can delete its data. You can leave the household instead (Household, above)."
+  },
+  "crash": {
+    "title": "Something went wrong",
+    "body": "This screen ran into a problem. Your data is safe. Reload the app, or go back to Home.",
+    "reload": "Reload",
+    "home": "Home"
   }
 }

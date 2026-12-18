@@ -22,6 +22,7 @@ const CALLABLE = [
   'create_app_invite',
   'create_household',
   'create_invite',
+  'delete_household',
   'invite_kind',
   'is_household_member',
   'join_household',

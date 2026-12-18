@@ -1,0 +1,54 @@
+// M9: Export data (JSON). A copy of everything the household has in the app, made on the phone
+// and saved as a file: a safeguard, since the free database plan has no backups we can count on.
+import type { MyHousehold, Services } from '../services/types'
+import { readCache } from './cache'
+
+export const EXPORT_VERSION = 1
+
+/** Everything of the household, read from the server, plus the prices typed on this phone. */
+export async function buildExport(services: Services, mine: MyHousehold, now = new Date()) {
+  const id = mine.household.id
+  const [inventory, shoppingList, savedRecipes, hiddenRecipes, recipeSites, stores] = await Promise.all([
+    services.inventory.list(id),
+    services.shopping.list(id),
+    services.recipes.saved(id),
+    services.recipes.hidden(id),
+    services.recipes.sites(id),
+    services.stores.list(id),
+  ])
+  return {
+    app: 'Kitchen Inventory',
+    version: EXPORT_VERSION,
+    exportedAt: now.toISOString(),
+    household: { name: mine.household.name, dietaryPreference: mine.household.dietaryPreference },
+    // Names and roles only: no emails or account ids.
+    members: mine.members.map((m) => ({ name: m.displayName, role: m.role })),
+    inventory: inventory.map((item) => {
+      const copy: Partial<typeof item> = { ...item }
+      delete copy.householdId
+      return copy
+    }),
+    shoppingList,
+    savedRecipes,
+    hiddenRecipes,
+    recipeSites,
+    stores,
+    pricesOnThisPhone: readCache(`prices:${id}`) ?? {},
+  }
+}
+
+/** "kitchen-inventory-2026-12-18.json" */
+export const exportFileName = (now = new Date()) => `kitchen-inventory-${now.toISOString().slice(0, 10)}.json`
+
+/** Saves the file through the browser (the phone's Downloads, or the share sheet on some phones). */
+export function downloadJson(data: unknown, fileName: string) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = fileName
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+}

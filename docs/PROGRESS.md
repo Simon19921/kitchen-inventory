@@ -352,3 +352,29 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] With about 10 items on the list: **Compare prices**, type prices from three stores' flyers, check the best prices, the cheapest store and the saving.
 - [ ] The next day, the same items show the same prices; the other phone has its own prices (they aren't shared).
 
+## M9. Hardening — built 2026-12-18 on branch `m9-hardening`, stacked on `m8-prices` (not merged; "Done when" needs the owner's phone)
+
+**Built**
+- **More → Privacy and your data:** what the app keeps and where (Supabase, Canada), what goes to Google's Gemini (food photos never saved, typed changes, food names, the diet, shared links; free-tier use by Google; no names or emails), what stays on the phone, no ads or tracking, sign-in emails through Brevo. Checked against the code: no names or emails reach the AI functions.
+- **Export data (JSON):** household, members' names and roles (no emails or ids), inventory, shopping list, saved and hidden recipes, recipe sites, stores, and the prices typed on that phone. Saved as `kitchen-inventory-YYYY-MM-DD.json`.
+- **Delete the household's data** (Spec section 11): owner only, the household's name typed again (checked on the server too), then a second confirmation. The whole household goes (every table cascades); members stay signed in and see the setup screen. New database function `delete_household`.
+- **Crash screen:** a screen that crashes shows "Something went wrong" with **Reload** and **Home**; the bottom bar keeps working, and moving to another screen clears it. Nothing is sent anywhere.
+- **More screen sections are named** for screen readers (each is a region named by its heading).
+- **Cost check** (`docs/SERVICES.md`): every service is on a free plan, $0 a month. The one limit that came close is **GitHub Actions minutes** (private repo: 2,000 a month; about 1,200 used by December 18, mostly by the night's milestones). CI now skips docs-only pushes and cancels outdated runs.
+- **Smaller updates:** the libraries (React, Supabase, the rest) are now separate files the phone keeps between app versions, so an update downloads about 87 kB instead of about 245 kB.
+- **Review pass over M5–M9:** security review of the whole stack (no problems found); in Price Check, the price form now sits joined to the store row it is for.
+- **End-to-end tests at phone size:** all browser suites pass on the local stack: `ai.mjs` (stand-in AI), `a11y.mjs` (every screen, English and French), `offline.mjs` (opens offline, edits paused, back online), `sync.mjs` (two phones: every live change in under 2 s, worst 790 ms).
+
+**Verified here**
+- 234 app tests (new: privacy notice in both languages, export content and no emails or ids, the export button, delete with the typed name and confirmation, a member can't delete, the crash screen), 124 function tests, 120 database tests (new: only the owner, only with the right name, everything of the household goes, other households untouched). Lint and types clean. Accessibility: no problems on any screen in English and French.
+
+**Owner checks (the M9 "Done when": the MVP criteria of Spec section 9 on the Android phone)**
+- [ ] Two phones see the same inventory change live.
+- [ ] A fridge photo → items to correct and save in about a minute.
+- [ ] Expiry estimates, "maybe gone bad", and an alert before an item expires.
+- [ ] A recipe request gives cards with time, difficulty and missing ingredients; the Recipes tab opens on the next meal's ideas; filters narrow them; the diet is respected.
+- [ ] "We finished the chicken" / « on a fini le poulet » proposes the right change.
+- [ ] The whole app in French reads naturally (native read-through: note anything odd).
+- [ ] More → Privacy and your data → **Export data** saves a file you can open.
+- [ ] Only invited people can start or join a household.
+

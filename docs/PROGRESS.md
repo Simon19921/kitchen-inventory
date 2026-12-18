@@ -435,6 +435,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 **Verified here**
 - 257 app tests (new `PhotoZoom.test.tsx`: zoom math stays inside the photo, outline, open and close, no box, French), 138 function tests (box kept and rounded, broken boxes dropped). Lint and types clean.
 - Accessibility audit clean in English and French with the new full-screen screen; screenshots checked at phone size.
+- AI eval of prompt v4: the push run 50325890421 had one photo time out and Google's 503s on 3.5 Flash-Lite; the photos-only re-run 50328937144 on 3.1 Flash-Lite (the app's first model): **84% right ✅, 78% found** (prompt v2: 82% / 76%), and **60 of 61 questions came with where the item is**. Typed updates 14/14, recipes 30/30 in the push run.
 
 **Owner checks**
 - [ ] Scan a fridge photo with something unclear: the question's photo is zoomed on that item, outlined in your accent color.

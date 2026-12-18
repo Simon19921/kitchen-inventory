@@ -4,6 +4,7 @@ import { FakeProvider } from './ai/fake.ts'
 import { DEFAULT_TEXT_MODELS, DEFAULT_VISION_MODELS, GeminiProvider, modelList } from './ai/gemini.ts'
 import type { AIProvider, InventoryContextItem } from './ai/provider.ts'
 import type { Deps, UserDb } from './handlers.ts'
+import { publicKey, secretKey } from './keys.ts'
 
 const env = (name: string) => Deno.env.get(name) ?? undefined
 
@@ -17,30 +18,6 @@ function providerFromEnv(): AIProvider | null {
     textModels: modelList(env('GEMINI_TEXT_MODELS'), DEFAULT_TEXT_MODELS),
     log: (l) => console.log(l),
   })
-}
-
-/** The project's public key: SUPABASE_ANON_KEY, or the first of SUPABASE_PUBLISHABLE_KEYS. */
-function publicKey(): string {
-  const anon = env('SUPABASE_ANON_KEY')
-  if (anon) return anon
-  try {
-    const keys = JSON.parse(env('SUPABASE_PUBLISHABLE_KEYS') ?? '{}') as Record<string, string>
-    return Object.values(keys)[0] ?? ''
-  } catch {
-    return ''
-  }
-}
-
-/** The project's secret key, for the one server-only call (refund_ai_quota). */
-function secretKey(): string {
-  const legacy = env('SUPABASE_SERVICE_ROLE_KEY')
-  if (legacy) return legacy
-  try {
-    const keys = JSON.parse(env('SUPABASE_SECRET_KEYS') ?? '{}') as Record<string, string>
-    return Object.values(keys)[0] ?? ''
-  } catch {
-    return ''
-  }
 }
 
 function userDb(authorization: string): UserDb {

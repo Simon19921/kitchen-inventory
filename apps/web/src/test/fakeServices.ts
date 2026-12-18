@@ -39,6 +39,7 @@ export function fakeItem(p: Partial<InventoryItem> = {}): InventoryItem {
     location: 'fridge',
     addedAt: '2026-12-01T12:00:00Z',
     expiresOn: null,
+    expiryEstimated: false,
     status: 'ok',
     confirmed: true,
     updatedAt: '2026-12-01T12:00:00Z',
@@ -239,7 +240,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
       },
       add: async (householdId, item) => {
         write()
-        const created = fakeItem({ ...item, name: item.name.trim(), householdId })
+        const created = fakeItem({ ...item, expiresOn: item.expiresOn ?? null, name: item.name.trim(), householdId, addedAt: new Date().toISOString() })
         state.items = [...state.items, created]
         return created
       },

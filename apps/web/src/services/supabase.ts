@@ -44,6 +44,7 @@ type ItemRow = {
   location: InventoryItem['location']
   added_at: string
   expires_on: string | null
+  expiry_estimated: boolean
   status: InventoryItem['status']
   confirmed: boolean
   updated_at: string
@@ -51,7 +52,7 @@ type ItemRow = {
 }
 
 const ITEM_COLUMNS =
-  'id, household_id, name, canonical_name, category, quantity, unit, location, added_at, expires_on, status, confirmed, updated_at, deleted_at'
+  'id, household_id, name, canonical_name, category, quantity, unit, location, added_at, expires_on, expiry_estimated, status, confirmed, updated_at, deleted_at'
 
 const KNOWN_DB_ERRORS = ['already_in_household', 'invalid_invite', 'not_in_household', 'not_owner', 'too_many_invites'] as const
 
@@ -100,6 +101,7 @@ function toItem(r: ItemRow): InventoryItem {
     location: r.location,
     addedAt: r.added_at,
     expiresOn: r.expires_on,
+    expiryEstimated: r.expiry_estimated,
     status: r.status,
     confirmed: r.confirmed,
     updatedAt: r.updated_at,
@@ -115,6 +117,7 @@ function toItemColumns(i: ItemPatch) {
   if (i.unit !== undefined) row.unit = i.unit?.trim() || null
   if (i.location !== undefined) row.location = i.location
   if (i.expiresOn !== undefined) row.expires_on = i.expiresOn
+  if (i.expiryEstimated !== undefined) row.expiry_estimated = i.expiryEstimated
   if (i.status !== undefined) row.status = i.status
   return row
 }

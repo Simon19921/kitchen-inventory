@@ -5,6 +5,7 @@ import { PageHeader } from '../components/PageHeader'
 import { FoodIcon } from '../components/FoodIcon'
 import { Button, ConfirmAction, Segmented, SelectField, TextField } from '../components/ui'
 import { parseQuantity, unitSuggestions } from '../lib/inventory'
+import { roughDuration, shelfLifeDays } from '../lib/shelfLife'
 import { CATEGORIES, LOCATIONS, ServiceError, type Category, type InventoryItem, type ItemLocation, type NewItem } from '../services/types'
 import { useMyProfile } from '../state/household'
 import { useInventory } from '../state/inventory'
@@ -44,6 +45,12 @@ function ItemForm({ item }: { item?: InventoryItem }) {
   const [quantity, setQuantity] = useState(item?.quantity === null || item?.quantity === undefined ? '' : String(item.quantity).replace('.', i18n.resolvedLanguage === 'fr-CA' ? ',' : '.'))
   const [unit, setUnit] = useState(item?.unit ?? '')
   const [expiresOn, setExpiresOn] = useState(item?.expiresOn ?? '')
+  // Only a date the person picks or clears is saved as theirs; otherwise the app estimates it.
+  const [dateTouched, setDateTouched] = useState(false)
+  const pickDate = (value: string) => {
+    setExpiresOn(value)
+    setDateTouched(true)
+  }
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [nameError, setNameError] = useState<string | null>(null)
@@ -63,7 +70,14 @@ function ItemForm({ item }: { item?: InventoryItem }) {
     setNameError(name.trim() ? null : t('item.nameRequired'))
     setQuantityError(Number.isNaN(q) ? t('item.quantityInvalid') : null)
     if (!name.trim() || Number.isNaN(q)) return
-    const values: NewItem = { name: name.trim(), location, category, quantity: q, unit: unit.trim() || null, expiresOn: expiresOn || null }
+    const values: NewItem = {
+      name: name.trim(),
+      location,
+      category,
+      quantity: q,
+      unit: unit.trim() || null,
+      ...(dateTouched && (item || expiresOn) ? { expiresOn: expiresOn || null } : {}),
+    }
     setBusy(true)
     setError(null)
     try {
@@ -75,6 +89,19 @@ function ItemForm({ item }: { item?: InventoryItem }) {
       fail(err)
       setBusy(false)
     }
+  }
+
+  // What the date field says about estimates.
+  const estimating = !dateTouched && (item ? item.expiryEstimated : !expiresOn)
+  let dateHint: string | undefined
+  if (estimating) {
+    const days = shelfLifeDays({ name: name || (item?.name ?? ''), canonicalName: name === item?.name ? item?.canonicalName : null, category }, location)
+    const place = t(`clear.place.${location}`)
+    const keeps =
+      days === 'never'
+        ? t('item.keepsLong', { place })
+        : t('item.keepsAbout', { duration: t(`item.duration.${roughDuration(days).unit}`, { count: roughDuration(days).count }), place })
+    dateHint = item ? `${t('item.estimated')} ${keeps}` : `${t('item.leaveEmpty')} ${keeps}`
   }
 
   const categoryOptions = CATEGORIES.map((c) => ({ value: c, label: t(`category.${c}`) })).sort((a, b) =>
@@ -159,11 +186,11 @@ function ItemForm({ item }: { item?: InventoryItem }) {
             label={t('item.expiresOn')}
             type="date"
             value={expiresOn}
-            onChange={(e) => setExpiresOn(e.target.value)}
-            hint={t('item.expiresHint')}
+            onChange={(e) => pickDate(e.target.value)}
+            hint={dateHint}
           />
           {expiresOn && (
-            <Button variant="ghost" className="self-start" onClick={() => setExpiresOn('')}>
+            <Button variant="ghost" className="self-start" onClick={() => pickDate('')}>
               {t('item.clearDate')}
             </Button>
           )}

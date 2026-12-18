@@ -27,12 +27,13 @@ const CALLABLE = [
   'join_household',
   'leave_household',
   'remove_member',
+  'save_push_subscription',
   'shares_household_with',
   'use_ai_quota',
 ]
 
 /** What signed-in users may write directly (always further limited by the table's policies). */
-const WRITABLE = ['households:UPDATE', 'inventory_items:INSERT', 'inventory_items:UPDATE', 'invite_codes:DELETE', 'profiles:UPDATE']
+const WRITABLE = ['households:UPDATE', 'inventory_items:INSERT', 'inventory_items:UPDATE', 'invite_codes:DELETE', 'profiles:UPDATE', 'push_subscriptions:DELETE']
 
 describe('database security guard', () => {
   it('every table has Row-Level Security on', () => {

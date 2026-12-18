@@ -49,14 +49,20 @@ export type InventoryItem = {
   addedAt: string
   /** Local calendar date, YYYY-MM-DD. */
   expiresOn: string | null
+  /** True when the date is the app's estimate (shelf-life table), false when a person set it. */
+  expiryEstimated: boolean
   status: ItemStatus
   confirmed: boolean
   updatedAt: string
 }
 
-export type NewItem = Pick<InventoryItem, 'name' | 'category' | 'quantity' | 'unit' | 'location' | 'expiresOn'> & {
+export type NewItem = Pick<InventoryItem, 'name' | 'category' | 'quantity' | 'unit' | 'location'> & {
   /** The AI's simple name for the food ("milk" for "Milk 2%"), used to match later scans and typed changes. */
   canonicalName?: string | null
+  /** Left out: the app estimates it from the shelf-life table. null: no date. */
+  expiresOn?: string | null
+  /** Set by the app with the date (see lib/shelfLife.ts). */
+  expiryEstimated?: boolean
 }
 
 export type ItemPatch = Partial<NewItem & Pick<InventoryItem, 'status'>>

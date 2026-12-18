@@ -79,7 +79,7 @@ export function photoOperations(items: ReviewItem[]): Operation[] {
       return {
         kind: 'add',
         source: i.key,
-        item: { name: i.name, canonicalName: i.canonicalName, category: i.category, quantity: i.quantity, unit: i.unit, location: i.location, expiresOn: null },
+        item: { name: i.name, canonicalName: i.canonicalName, category: i.category, quantity: i.quantity, unit: i.unit, location: i.location },
       }
     })
 }
@@ -148,7 +148,7 @@ export function planText(changes: ReviewChange[], inventory: InventoryItem[]): {
       ops.push({
         kind: 'add',
         source: c.key,
-        item: { name: c.name, canonicalName: c.canonicalName, category: c.category, quantity: c.quantity, unit: c.unit, location: c.location ?? 'fridge', expiresOn: null },
+        item: { name: c.name, canonicalName: c.canonicalName, category: c.category, quantity: c.quantity, unit: c.unit, location: c.location ?? 'fridge' },
       })
     } else if (c.action === 'remove') {
       state.delete(c.itemId!)

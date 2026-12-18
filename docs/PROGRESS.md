@@ -387,7 +387,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 
 **Verified here**
 - 238 app tests (new: dates of Easter and Thanksgiving, the season, the order on several dates of the year, the buttons and the kept answer), 128 function tests (new: an occasion reaches the AI and is kept for the day apart from the rest; a wrong occasion is refused; every occasion is spelled out). Lint and types clean. Accessibility: no problems on any screen in English and French (new screen: a holiday's recipes). `e2e/ai.mjs` passes.
-- AI eval: 3 new cases (Christmas in French, sugar shack breakfast, barbecue supper): at least one title must fit the occasion. Run on push (results below once done).
+- AI eval: 3 new cases (Christmas in French, sugar shack breakfast, barbecue supper): at least one title must fit the occasion. Run 50277702150: recipes 27/29 (93%); sugar shack gave plain breakfasts (no maple), and one case hit Google's "busy" answer. The occasion's key ingredient may now be bought; run 50278702095 on those cases: 4/4 (tourtière and festive dishes, maple oatmeal and maple-glazed eggs, BBQ skewers and burgers).
 
 **Owner checks**
 - [ ] Recipes → the season and holiday buttons show, the current season first; Christmas & Réveillon gives festive ideas from what you have, in English and French.

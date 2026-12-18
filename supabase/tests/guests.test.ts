@@ -73,7 +73,13 @@ describe('adding an email to a guest account', () => {
   it('the email is not on the account until the emailed code is typed', async () => {
     const g = await guest()
     const address = `guest-${Date.now()}@test.local`
-    const asked = await g.client.auth.updateUser({ email: address })
+    // Right after the local stack starts, the auth server may not have loaded the email
+    // templates yet and answers "Error sending email" (retryable): wait for it, a few seconds.
+    let asked = await g.client.auth.updateUser({ email: address })
+    for (let i = 0; i < 20 && asked.error?.name === 'AuthRetryableFetchError'; i++) {
+      await new Promise((r) => setTimeout(r, 500))
+      asked = await g.client.auth.updateUser({ email: address })
+    }
     expect(asked.error).toBeNull()
     // Still a guest with no email: claiming an address needs its code.
     const before = await adminClient().auth.admin.getUserById(g.id)

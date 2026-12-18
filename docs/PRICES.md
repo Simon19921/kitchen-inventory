@@ -114,5 +114,5 @@ Sources: [GroceryPulse API docs](https://grocerypulse.ca/api/docs), [Apify actor
 - **This week's flyer**: Price Check can open the store's own flyer page in the browser, so a sale price is typed in a few seconds.
 - Statistics Canada's monthly averages, as before, for an expected price.
 
-**Owner question (only if you want Super C and Metro sale prices filled in automatically):** the only free source is Flipp's flyer data (directly, or through the Apify actor, which needs your Apify account). Both go against Flipp's rules for automated use. Your rule so far has been to follow each site's rules, so they are not used.
+**Owner decision (2026-12-18): "Leave Flipp out."** Flipp's flyer data is not used, directly or through Apify (the Apify actors only run scrapers of Flipp, Instacart or the store sites, so they carry the same rules). Super C and Metro prices come from typed prices and receipt scans.
 

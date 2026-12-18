@@ -470,3 +470,8 @@ On the four cases where the second look ran, it found much more with right still
 - **Why not first:** the eval shows Llama 4 Scout well below Gemini on photos (64% right and 43% found, against about 84% and 73%) and a little below on typed changes (13/16 against 16/16). A shorter list to check is still better than no answer when Gemini's free quota is used up.
 - **Models:** Llama 4 Scout first for photos and text (the best of those tried), then Mistral Small 3.1 (photos) or Llama 3.3 70B (text). Overridable with `WORKERS_AI_VISION_MODELS` / `WORKERS_AI_TEXT_MODELS` secrets. Without the Cloudflare secrets the app runs on Gemini alone.
 - **Privacy:** the same food photos and inventory text as Gemini; Cloudflare doesn't train on them; nothing is stored. The privacy notice already says photos go to "the AI" without naming a vendor.
+
+## Super C and Metro prices (2026-12-18, owner: "Leave Flipp out")
+
+- Flipp's flyer data is not used, and neither is Apify: Apify is a platform that runs other people's scrapers, and the ones that have Metro or Super C prices read Flipp, Instacart or the store sites, all of which forbid it. Super C and Metro prices come from typed prices and receipt scans (kept on the phone).
+

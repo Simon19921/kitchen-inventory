@@ -221,10 +221,12 @@
 
 **Deployed:** migration applied and `send-expiry-push` deployed (Deploy Supabase run 50208505970); CI on main green (run 50208505964); the live app serves the alerts card and the service worker loads `push-handler.js`.
 
-**First phone try (2026-12-18):** turning alerts on failed with "No connection" on working Wi-Fi. Fixed how errors are reported (branch `m4-alert-errors`, merged and deployed the same day): the function now always answers with its CORS headers and logs the error, and the app tells a phone push-service failure from a server failure, with a "Details" line. Root cause still to find from that line or the function's logs.
+**First phone try (2026-12-18):** turning alerts on failed with "No connection" on working Wi-Fi. Fixed how errors are reported (branch `m4-alert-errors`, merged and deployed the same day): the function now always answers with its CORS headers and logs the error, and the app tells a phone push-service failure from a server failure, with a "Details" line. The next try showed `server_error` on the test send: the function read the phones table directly, which the hosted project does not allow without a grant (branch `m4-push-access`, merged the same day).
+
+**Done when — passed 2026-12-18:** after that fix, **Send a test now** brought a notification to the owner's Android phone.
 
 **Owner checks (live now; Android phone, installed app)**
 - [ ] Add "Milk" in the fridge without a date: it gets a date about a week ahead and the form says it was estimated.
 - [ ] Inventory: the **Get a heads-up before food goes bad?** card shows; **Turn on alerts** and allow notifications.
-- [ ] More → Expiry alerts → **Send a test now**: a notification arrives within seconds; tapping it opens the alert screen. **This is the M4 "done when" test.**
+- [x] More → Expiry alerts → **Send a test now**: a notification arrives within seconds; tapping it opens the alert screen. **This is the M4 "done when" test** (passed 2026-12-18, owner).
 - [ ] Set an item's date to tomorrow: the next morning at the chosen time, one notification lists it.

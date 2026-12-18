@@ -39,13 +39,13 @@ const { values: args } = parseArgs({
     together: { type: 'boolean', default: false },
     'medium-resolution': { type: 'boolean', default: false },
     // Several photo settings in one run, separated by ";", each a comma list of: base,
-    // ultra-high, medium-resolution, thinking=low|medium|high, second-look.
+    // ultra-high, medium-resolution, thinking=low|medium|high, second-look, second-look=<model>.
     // Example: "base;ultra-high;thinking=medium;second-look".
     'photo-variants': { type: 'string' },
   },
 })
 
-type PhotoVariant = { label: string; options: Pick<GeminiConfig, 'mediaResolution' | 'photoThinking' | 'secondLook'> }
+type PhotoVariant = { label: string; options: Pick<GeminiConfig, 'mediaResolution' | 'photoThinking' | 'secondLook' | 'secondLookModels'> }
 
 function photoVariants(value: string | undefined): PhotoVariant[] {
   const base: PhotoVariant['options'] = args['medium-resolution'] ? { mediaResolution: 'MEDIA_RESOLUTION_MEDIUM' } : {}
@@ -57,6 +57,10 @@ function photoVariants(value: string | undefined): PhotoVariant[] {
       else if (word === 'ultra-high') options.mediaResolution = 'MEDIA_RESOLUTION_ULTRA_HIGH'
       else if (word === 'medium-resolution') options.mediaResolution = 'MEDIA_RESOLUTION_MEDIUM'
       else if (word === 'second-look') options.secondLook = true
+      else if (/^second-look=[a-z0-9.-]+$/.test(word)) {
+        options.secondLook = true
+        options.secondLookModels = [word.split('=')[1]]
+      }
       else if (/^thinking=(low|medium|high)$/.test(word)) options.photoThinking = word.split('=')[1].toUpperCase() as 'LOW' | 'MEDIUM' | 'HIGH'
       else throw new Error(`Unknown photo setting: ${word}`)
     }

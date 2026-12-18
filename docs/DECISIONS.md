@@ -424,3 +424,16 @@ For each recipe site (Ricardo, Trois fois par jour, Coup de Pouce, Allrecipes) a
 - Kept answers (suggestions kept for the day) note the food language in their key (`…:food-en`) only when it differs, so existing kept answers stay valid and a person in the other language never gets a card written for someone else.
 - Two eval cases (English person in a French household and the reverse) check that missing and staple names contain no food words of the person's language.
 - **Translating saved names after a language change** (owner answer 2 of 2026-12-18: "Yes"): when a manager changes the household's language, More offers to translate the names already saved (inventory, list lines not ticked, regulars). The `translate-names` function reads the new language from the database and asks the AI once (one of the day's 60 typed changes); names already in that language are left out. Nothing is renamed before the person checks each new name. Regulars have no rename, so the new name is added and the old one removed. The English key used for matching (canonical name) doesn't change.
+
+## Photo recognition settings: finding more food for free (2026-12-18, owner request: "find what is the best free way to identify better the food on the pictures")
+
+Today: Gemini 3.1 Flash-Lite, one photo per request, high resolution, low thinking: about 80–85% right, 71–78% found (earlier runs). Free options measured on the 19 golden photos (AI eval run 50368819859, all on 3.1 Flash-Lite, same day):
+
+| Setting | Right | Found | Notes |
+|---|---|---|---|
+| Today's (high resolution) | 81% | 73% | kitchen freezer failed (time limit) |
+| Ultra-high resolution on each photo (2,240 tokens instead of 1,120) | 83% | 76% | no error; within the usual run-to-run swing |
+| More thinking (medium) | 83% | 67% | finds less: it drops items it isn't sure of |
+| A second look (same photo, "here is what you listed, what else is there?") | 84% | 71% | two cases got Google's "busy" answer (429) at the end of the run, counted as all missed |
+
+On the four cases where the second look ran, it found much more with right still above 80%: kitchen fridge 73% → 92%, pantry A 75% → 88%, kitchen freezer 86% → 100%, pantry B 83% → 83%. It is the only setting with a large gain. Its cost is a second request per photo, which would double the load on one model's 15-a-minute and 500-a-day free limits (a 20-photo scan would pass the per-minute limit). So the next measurement runs the second look on **Gemini 3.5 Flash-Lite**, which has its own limits, next to today's setting, after Google's daily reset. Overlapping tiles were not tried: the photos are 1280 px (the app's size), so tiles would only re-send the same pixels, which ultra-high already does on Google's side. A union of 3.1 and 3.5 answers is what the second look on 3.5 measures, with the advantage that 3.5 sees what 3.1 already listed. The provider options (`mediaResolution` ultra high, `photoThinking`, `secondLook`, `secondLookModels`) stay off until the result is confirmed.

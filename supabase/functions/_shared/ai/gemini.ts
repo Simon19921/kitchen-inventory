@@ -54,6 +54,9 @@ export type GeminiConfig = {
   photoThinking?: ThinkingLevel
   /** A second request per photo asking only for food the first answer missed (default off). */
   secondLook?: boolean
+  /** Models for the second look, best first (default: the model that gave the first answer).
+   *  Another model has its own per-minute and daily quota. */
+  secondLookModels?: string[]
   /** No new call with less time than this left in the budget: it could not finish. */
   minCallMs?: number
 }
@@ -98,7 +101,7 @@ export class GeminiProvider implements AIProvider {
     return this.cfg.searchModels.length > 0
   }
 
-  private readonly cfg: Required<Omit<GeminiConfig, 'log' | 'photoThinking'>> & { log: (l: string) => void; photoThinking?: ThinkingLevel }
+  private readonly cfg: Required<Omit<GeminiConfig, 'log' | 'photoThinking' | 'secondLookModels'>> & { log: (l: string) => void; photoThinking?: ThinkingLevel; secondLookModels?: string[] }
 
   constructor(cfg: GeminiConfig) {
     this.cfg = {
@@ -136,7 +139,7 @@ export class GeminiProvider implements AIProvider {
     if (!this.cfg.secondLook || Date.now() - started > SECOND_LOOK_AFTER_MS) return { value: r.value.items, model: r.model }
     // A second look on the same model, for food the first answer missed. Its failure keeps the first answer.
     try {
-      const again = await this.run([r.model], system, [...parts, { text: secondLookText(r.value.items) }], detectJsonSchema, detectOut, true,
+      const again = await this.run(this.cfg.secondLookModels?.length ? this.cfg.secondLookModels : [r.model], system, [...parts, { text: secondLookText(r.value.items) }], detectJsonSchema, detectOut, true,
         this.cfg.photoThinking, this.cfg.budgetMs - (Date.now() - started))
       const seen = new Set(r.value.items.map((it) => `${it.photo}:${it.canonical_name.toLowerCase()}`))
       const more = again.value.items.filter((it) => !seen.has(`${it.photo}:${it.canonical_name.toLowerCase()}`))

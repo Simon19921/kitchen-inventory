@@ -72,6 +72,13 @@ describe('GeminiProvider', () => {
     expect(second.contents[0].parts.at(-1).text).toContain('Already listed from these photos:\n- Milk (photo 0)')
   })
 
+  it('the second look can use another model (its own quota)', async () => {
+    const f = fakeFetch({ a: [goodItems], b: [JSON.stringify({ items: [] })] })
+    const p = new GeminiProvider({ apiKey: 'k', visionModels: ['a'], textModels: ['a'], fetch: f.fn, secondLook: true, secondLookModels: ['b'] })
+    expect((await p.detectItems([{ base64Jpeg: 'AAAA', location: 'fridge' }], ctx)).model).toBe('a')
+    expect(f.calls.map((c) => c.url.split('/models/')[1])).toEqual(['a:generateContent', 'b:generateContent'])
+  })
+
   it('a failed second look keeps the first answer', async () => {
     const f = fakeFetch({ a: [goodItems, 429, 429] })
     const p = new GeminiProvider({ apiKey: 'k', visionModels: ['a'], textModels: ['a'], fetch: f.fn, secondLook: true })

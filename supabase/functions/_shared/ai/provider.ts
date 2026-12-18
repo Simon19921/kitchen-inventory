@@ -1,6 +1,6 @@
 // The AI behind one interface (Development Plan section 5), so the provider can be swapped.
 // Only food photos, inventory text and the user's sentence are sent. Nothing is stored.
-import type { Category, ChangeOut, DetectedItemOut, Language, Location } from './schemas.ts'
+import type { Category, ChangeOut, DetectedItemOut, Language, Location, PhotoSource } from './schemas.ts'
 import type { GroundingMetadata } from './recipes/grounding.ts'
 import type { RecipeAsk, RecipeInventoryItem } from './recipes/prompts.ts'
 import type { PromptKey, RecipeOut } from './recipes/schemas.ts'
@@ -17,7 +17,8 @@ export type InventoryContextItem = {
   location: Location
 }
 
-export type PhotoInput = { base64Jpeg: string; location: Location }
+/** A photo and what it shows: a place, or groceries just bought (M6). */
+export type PhotoInput = { base64Jpeg: string; location: PhotoSource }
 
 export type DetectContext = { language: Language; inventory: InventoryContextItem[] }
 

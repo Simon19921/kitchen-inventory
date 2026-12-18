@@ -77,3 +77,8 @@ No grocery photos for now (owner, 2026-12-18). M6 is built and tested with the e
 - **Updates:** web changes still reach the wrapped apps without review; native changes (plugins, permissions) go through store review each time.
 
 **Total to start:** about 25 USD once (Google) and 99 USD a year (Apple). Everything else can stay on the free tiers for a small number of users.
+
+## Idea: tick bought items off the shopping list (noted 2026-12-18, not planned)
+
+After a groceries scan, items on the shopping list with the same name could be offered for ticking off. Not in the Spec; it would fit M7 (full shopping list). Waiting for the owner.
+

@@ -9,11 +9,11 @@ import { AIErrorMessage } from '../components/AIErrorMessage'
 import { MAX_PHOTOS_PER_SCAN, PARALLEL_REQUESTS, preparePhoto, runLimited } from '../lib/photos'
 import { mergeDetected, type ReviewItem } from '../lib/proposals'
 import { useServices } from '../services/ServicesContext'
-import { LOCATIONS, ServiceError, type ItemLocation, type ProposedItem } from '../services/types'
+import { PHOTO_SOURCES, ServiceError, type PhotoSource, type ProposedItem } from '../services/types'
 import { useInventory } from '../state/inventory'
 import { aiLanguage } from '../lib/aiLanguage'
 
-type Shot = { id: string; file: Blob; url: string; location: ItemLocation }
+type Shot = { id: string; file: Blob; url: string; location: PhotoSource }
 
 /** `unread`: photos whose request failed while others worked (their results are still shown). */
 type Step =
@@ -28,8 +28,9 @@ export function ScanPage() {
   const [params] = useSearchParams()
   const { ai } = useServices()
   const { canEdit } = useInventory()
-  const startPlace = (LOCATIONS as readonly string[]).includes(params.get('in') ?? '') ? (params.get('in') as ItemLocation) : 'fridge'
-  const [location, setLocation] = useState<ItemLocation>(startPlace)
+  const startPlace = (PHOTO_SOURCES as readonly string[]).includes(params.get('in') ?? '') ? (params.get('in') as PhotoSource) : 'fridge'
+  const [location, setLocation] = useState<PhotoSource>(startPlace)
+  const sourceLabel = (s: PhotoSource) => (s === 'groceries' ? t('scan.groceries') : t(`location.${s}`))
   const [shots, setShots] = useState<Shot[]>([])
   const [step, setStep] = useState<Step>({ kind: 'capture' })
   const [error, setError] = useState<ServiceError | null>(null)
@@ -139,7 +140,7 @@ export function ScanPage() {
           value={location}
           onChange={setLocation}
           disabled={analyzing}
-          options={LOCATIONS.map((l) => ({ value: l, label: t(`location.${l}`) }))}
+          options={PHOTO_SOURCES.map((s) => ({ value: s, label: sourceLabel(s) }))}
         />
       </div>
 
@@ -160,8 +161,8 @@ export function ScanPage() {
         <ul className="grid grid-cols-3 gap-2" aria-label={t('scan.photosLabel')}>
           {shots.map((s, i) => (
             <li key={s.id} className="relative overflow-hidden rounded-card bg-card">
-              <img src={s.url} alt={t('scan.photoAlt', { n: i + 1, place: t(`location.${s.location}`) })} className="aspect-square w-full object-cover" />
-              <span className="absolute bottom-1 left-1 rounded-pill bg-bg/80 px-2 text-xs">{t(`location.${s.location}`)}</span>
+              <img src={s.url} alt={t('scan.photoAlt', { n: i + 1, place: sourceLabel(s.location) })} className="aspect-square w-full object-cover" />
+              <span className="absolute bottom-1 left-1 rounded-pill bg-bg/80 px-2 text-xs">{sourceLabel(s.location)}</span>
               {!analyzing && (
                 <button
                   type="button"
@@ -183,7 +184,7 @@ export function ScanPage() {
           {t('scan.tips.title')}
         </h2>
         <ul className="list-disc space-y-1 pl-5 text-muted">
-          <li>{t('scan.tips.shelf')}</li>
+          <li>{location === 'groceries' ? t('scan.tips.groceries') : t('scan.tips.shelf')}</li>
           <li>{t('scan.tips.labels')}</li>
           <li>{t('scan.tips.light')}</li>
           <li>{t('scan.tips.place', { max: MAX_PHOTOS_PER_SCAN })}</li>

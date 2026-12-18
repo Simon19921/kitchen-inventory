@@ -110,7 +110,7 @@ async function evalPhotos(model: string, cases: PhotoCase[]) {
     textModels: [model],
     ...(args['medium-resolution'] ? { mediaResolution: 'MEDIA_RESOLUTION_MEDIUM' as const } : {}),
   })
-  const total = { correct: 0, flagged: 0, wrong: 0, missed: 0, expected: 0 }
+  const total = { correct: 0, flagged: 0, wrong: 0, missed: 0, expected: 0, misplaced: 0 }
   const rows: string[] = []
   for (const c of cases) {
     const photos = c.photos.map((p) => ({
@@ -128,8 +128,9 @@ async function evalPhotos(model: string, cases: PhotoCase[]) {
         const offset = args.together ? 0 : i
         raw.push(...(await provider.detectItems(group, ctx)).value.map((it) => ({ ...it, photo: it.photo + offset })))
       }
-      const s = scorePhotos(c.items, normalizeDetected(raw, [], 'en', photos.length))
+      const s = scorePhotos(c.items, normalizeDetected(raw, [], 'en', photos.map((p) => p.location)))
       total.correct += s.correct
+      total.misplaced += s.misplaced
       total.flagged += s.flagged
       total.wrong += s.wrong
       total.missed += s.missed
@@ -152,6 +153,7 @@ async function evalPhotos(model: string, cases: PhotoCase[]) {
   say(`### Photos: ${model}${mode} — ${pct(right)} right ${right >= PHOTO_TARGET ? '✅' : '❌'}, ${pct(found)} found`)
   say()
   say(`${total.correct} correct, ${total.flagged} flagged with a question, ${total.wrong} wrong, ${total.missed} missed.`)
+  if (total.misplaced > 0) say(`${total.misplaced} correct but proposed for another place than expected (groceries).`)
   say(`Of what it proposed, ${pct(right)} was correct or flagged. It found ${pct(found)} of the expected food.`)
   say()
   say('| Case | Score | Right | Found | Time | Items |')

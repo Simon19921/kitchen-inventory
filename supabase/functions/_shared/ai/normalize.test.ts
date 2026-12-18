@@ -18,13 +18,13 @@ const chg = (p: Record<string, unknown>) => changeOut.parse({ action: 'add', nam
 
 describe('photo results', () => {
   it('always asks when confidence is below 0.6, in the user language', () => {
-    const [a] = normalizeDetected([det({ name: 'Sauce', confidence: 0.4 })], [], 'fr-CA', 1)
+    const [a] = normalizeDetected([det({ name: 'Sauce', confidence: 0.4 })], [], 'fr-CA', ['fridge'])
     expect(a.question).toBe('Est-ce bien « Sauce »?')
     expect(a.choices).toEqual(['Sauce'])
   })
 
   it('keeps the model question and choices when given', () => {
-    const [a] = normalizeDetected([det({ confidence: 0.3, question: 'Soup or chili?', choices: ['Soup', 'Chili', 'Soup'] })], [], 'en', 1)
+    const [a] = normalizeDetected([det({ confidence: 0.3, question: 'Soup or chili?', choices: ['Soup', 'Chili', 'Soup'] })], [], 'en', ['fridge'])
     expect(a).toMatchObject({ question: 'Soup or chili?', choices: ['Soup', 'Chili'] })
   })
 
@@ -37,7 +37,7 @@ describe('photo results', () => {
       ],
       inventory,
       'en',
-      1,
+      ['fridge'],
     )
     expect(items.map((i) => i.matchId)).toEqual(['milk', null, null])
   })
@@ -51,20 +51,58 @@ describe('photo results', () => {
       ],
       inventory,
       'fr-CA',
-      1,
+      ['fridge'],
     )
     expect(items.map((i) => i.matchId)).toEqual(['milk', null, null])
   })
 
   it('lists the same food in the same place once, and keeps photo indexes in range', () => {
-    const items = normalizeDetected([det({ name: 'Eggs', canonical_name: 'egg', photo: 7 }), det({ name: 'eggs', canonical_name: 'Egg' })], [], 'en', 2)
+    const items = normalizeDetected([det({ name: 'Eggs', canonical_name: 'egg', photo: 7 }), det({ name: 'eggs', canonical_name: 'Egg' })], [], 'en', ['fridge', 'fridge'])
     expect(items).toHaveLength(1)
     expect(items[0].photo).toBe(1)
   })
 
   it('keeps different products that share a simple name', () => {
-    const items = normalizeDetected([det({ name: 'Milk 2%', canonical_name: 'milk' }), det({ name: 'Skim milk', canonical_name: 'milk' })], [], 'en', 1)
+    const items = normalizeDetected([det({ name: 'Milk 2%', canonical_name: 'milk' }), det({ name: 'Skim milk', canonical_name: 'milk' })], [], 'en', ['fridge'])
     expect(items.map((i) => i.name)).toEqual(['Milk 2%', 'Skim milk'])
+  })
+
+  it('marks items from a photo of groceries as bought, and nothing else', () => {
+    const items = normalizeDetected(
+      [det({ name: 'Eggs', canonical_name: 'egg', photo: 0 }), det({ name: 'Rice', canonical_name: 'rice', location: 'pantry', photo: 1 })],
+      [],
+      'en',
+      ['fridge', 'groceries'],
+    )
+    expect(items.map((i) => i.bought)).toEqual([false, true])
+  })
+
+  it('matches bought food in any place, and proposes the place where it already is', () => {
+    const items = normalizeDetected(
+      [
+        // The model proposes the fridge for fresh peas; the household keeps its peas in the freezer.
+        det({ name: 'Peas', canonical_name: 'pea', location: 'fridge' }),
+        // A model id in another place is accepted for groceries.
+        det({ name: 'Whole chicken', canonical_name: 'chicken', location: 'fridge', match_id: 'chk1' }),
+        det({ name: 'Lait 2 %', canonical_name: 'milk', location: 'fridge' }),
+      ],
+      inventory,
+      'fr-CA',
+      ['groceries'],
+    )
+    expect(items.map((i) => [i.matchId, i.location])).toEqual([
+      ['peas', 'freezer'],
+      ['chk1', 'freezer'],
+      ['milk', 'fridge'],
+    ])
+  })
+
+  it('prefers the bought food in the proposed place, and adds it when the place is ambiguous', () => {
+    const fridge = normalizeDetected([det({ name: 'Chicken thighs', canonical_name: 'chicken', location: 'fridge' })], inventory, 'en', ['groceries'])
+    expect(fridge[0]).toMatchObject({ matchId: 'chk2', location: 'fridge' })
+    // Chicken is in the fridge and the freezer: nothing in the pantry, two elsewhere, so no guess.
+    const pantry = normalizeDetected([det({ name: 'Chicken', canonical_name: 'chicken', location: 'pantry' })], inventory, 'en', ['groceries'])
+    expect(pantry[0]).toMatchObject({ matchId: null, location: 'pantry' })
   })
 })
 

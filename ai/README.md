@@ -54,3 +54,18 @@ location) removed: `python3 ai/prepare_golden.py <photos…> --name-prefix fridg
 ```
 
 `name` lists the words any of which counts as naming that food (English or French).
+
+Grocery mode (M6): a photo of groceries just bought has `"location": "groceries"`, and each
+item can say where it should go (`"location": "fridge"`, `"freezer"` or `"pantry"`). An item put
+elsewhere still counts as correct and is reported as misplaced:
+
+```json
+{
+  "id": "groceries-counter",
+  "photos": [{ "file": "groceries-counter.jpg", "location": "groceries" }],
+  "items": [{ "name": ["chicken", "poulet"], "location": "fridge" }, { "name": ["rice", "riz"], "location": "pantry" }]
+}
+```
+
+No groceries photo is in the set yet (owner, 2026-12-18): the groceries prompt is covered by the
+function tests with the stand-in AI until real photos come (`docs/BACKLOG.md`).

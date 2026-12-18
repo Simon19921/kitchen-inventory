@@ -2,7 +2,7 @@
 // never trusted: every id must exist in the household's inventory. Low confidence always
 // produces a question (Development Plan section 5: below 0.6).
 import type { InventoryContextItem } from './provider.ts'
-import type { Action, Category, ChangeOut, DetectedItemOut, Language, Location } from './schemas.ts'
+import type { Action, Category, ChangeOut, DetectedItemOut, Language, Location, PhotoSource } from './schemas.ts'
 
 export const QUESTION_BELOW = 0.6
 
@@ -21,6 +21,8 @@ export type ProposedItem = {
   /** Existing item this updates instead of adding a duplicate. */
   matchId: string | null
   photo: number
+  /** From a photo of groceries (M6): the amount adds to the matched item instead of replacing it. */
+  bought: boolean
 }
 
 export type ProposedChange = {
@@ -62,7 +64,12 @@ function sameFood(inventory: InventoryContextItem[], canonical: string, name: st
   return inventory.filter((i) => (i.canonicalName && key(i.canonicalName) === c) || key(i.name) === n)
 }
 
-export function normalizeDetected(raw: DetectedItemOut[], inventory: InventoryContextItem[], language: Language, photoCount: number): ProposedItem[] {
+/**
+ * `sources` says what each photo shows, in order. A photo of a place matches items in that place.
+ * A photo of groceries matches the same food in any place (the one in the proposed place first),
+ * and the item then goes where that food already is, since the purchase adds to it.
+ */
+export function normalizeDetected(raw: DetectedItemOut[], inventory: InventoryContextItem[], language: Language, sources: readonly PhotoSource[]): ProposedItem[] {
   const byId = new Map(inventory.map((i) => [i.id, i]))
   const seen = new Set<string>()
   // An inventory item is updated by one detected item at most; the others are added as new.
@@ -75,12 +82,18 @@ export function normalizeDetected(raw: DetectedItemOut[], inventory: InventoryCo
     if (seen.has(dedupe)) continue
     seen.add(dedupe)
 
-    let matchId = r.match_id && byId.get(r.match_id)?.location === r.location && !matched.has(r.match_id) ? r.match_id : null
+    const photo = Math.min(r.photo, Math.max(0, sources.length - 1))
+    const bought = sources[photo] === 'groceries'
+    const given = r.match_id ? byId.get(r.match_id) : undefined
+    let matchId = given && (bought || given.location === r.location) && !matched.has(given.id) ? given.id : null
     if (!matchId) {
-      const same = sameFood(inventory, r.canonical_name, r.name).filter((i) => i.location === r.location)
-      if (same.length === 1 && !matched.has(same[0].id)) matchId = same[0].id
+      const same = sameFood(inventory, r.canonical_name, r.name)
+      const here = same.filter((i) => i.location === r.location)
+      const pick = here.length === 1 ? here[0] : bought && here.length === 0 && same.length === 1 ? same[0] : undefined
+      if (pick && !matched.has(pick.id)) matchId = pick.id
     }
     if (matchId) matched.add(matchId)
+    const location = bought && matchId ? byId.get(matchId)!.location : r.location
     const choices = r.choices.filter((c, i, all) => all.indexOf(c) === i).slice(0, 4)
     const unsure = r.confidence < QUESTION_BELOW
     out.push({
@@ -89,13 +102,14 @@ export function normalizeDetected(raw: DetectedItemOut[], inventory: InventoryCo
       category: r.category,
       quantity: r.quantity ?? null,
       unit: r.unit ?? null,
-      location: r.location,
+      location,
       confidence: r.confidence,
       couldFreeze: r.could_freeze,
       question: r.question ?? (unsure ? FALLBACK[language].isThis(r.name) : null),
       choices: unsure && choices.length === 0 ? [r.name] : choices,
       matchId,
-      photo: Math.min(r.photo, Math.max(0, photoCount - 1)),
+      photo,
+      bought,
     })
   }
   return out

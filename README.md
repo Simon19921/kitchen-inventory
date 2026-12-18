@@ -54,6 +54,11 @@ The installed app updates itself: after a new version is published, it switches 
 - **More → Recipe sites:** Ricardo, Trois fois par jour, Coup de Pouce and Allrecipes to start; add a site (name and address) or remove one. Shared by the household.
 - Each household can make 40 recipe requests a day.
 
+### Groceries and "I made it" (from M6, on branch `m6-grocery` until merged)
+
+- **After shopping:** List → **Back from the store? Scan your groceries** (or Scan → **Groceries**). Spread what you bought on the counter, labels up, and take a photo. The app proposes where each item goes; food you already have is **topped up** ("Adds to Milk 2% (1 L): 3 L after saving"), and food that keeps frozen asks **Fridge or freezer?**. Nothing is saved before **Confirm**. Groceries photos count in the same 100 photos a day.
+- **I made it** on a recipe card: the app shows what is left of each ingredient it took from your inventory (an estimate from the recipe, editable; **All used** or 0 takes the item out; untick what you didn't use), then **Update the inventory**. Afterwards it offers **Don't suggest again**.
+
 ### Invite someone
 
 The app is **by invitation only**: a new account needs a code to start or join a household. Both options are under **More** and open the phone's share menu (email, SMS, Messenger…). The message explains every step and includes the code.
@@ -95,7 +100,8 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | M4 | Estimated expiry dates and a morning notification before food expires (Web Push) | Done 2026-12-18: a test alert reached the owner's Android phone |
 | Owner request | Join with the invitation code alone (no email), add an email later (optional) | Merged and deployed 2026-12-18. Phone test in `docs/BACKLOG.md` (not urgent) |
 | M5 | Recipes: suggestions for the next meal, filters, ready-made prompts, chat, Choose ingredients, Don't suggest again, add missing to a basic shared shopping list | Built on branch `m5-recipes`, not merged yet (waiting for the owner's OK). AI eval: recipes 100% (target 90%). In-app site search off: no free Google Search for this project (decision pending) |
-| M6–M10 | Groceries, shopping list and favorite recipes, prices, hardening, iPhone | Planned |
+| M6 | Grocery mode (photo of groceries tops up the inventory, fridge or freezer question) and **I made it** on recipes (takes the ingredients out after a review) | Built on branch `m6-grocery` (stacked on `m5-recipes`), not merged yet. A real groceries photo test waits for photos (`docs/BACKLOG.md`) |
+| M7–M10 | Shopping list and favorite recipes, prices, hardening, iPhone | Planned |
 
 ### Expiry dates and morning alerts (from M4)
 

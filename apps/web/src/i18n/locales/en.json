@@ -343,7 +343,8 @@
   },
   "scan": {
     "title": "Scan inventory",
-    "where": "Where are you taking the photos?",
+    "where": "What are you photographing?",
+    "groceries": "Groceries",
     "takePhoto": "Take a photo",
     "choosePhotos": "Choose photos",
     "photosLabel": "Photos to analyze",
@@ -352,6 +353,7 @@
     "tips": {
       "title": "Tips for good photos",
       "shelf": "One shelf or one drawer per photo, close enough to read the labels.",
+      "groceries": "Groceries: spread what you bought on the counter, labels up. Each item goes to its place, and what you already have is topped up.",
       "labels": "Turn labels toward the camera and pull drawers out.",
       "light": "Good light, and hold still so the photo is sharp.",
       "place": "Pick the place before each photo: you can mix fridge, freezer and pantry, up to {{max}} photos per scan."
@@ -366,9 +368,12 @@
   "review": {
     "title": "Detected items",
     "intro": "Check each item. Untick what is wrong, tap Edit to fix a name or amount.",
+    "introGroceries": "Check what you bought. Each item goes to the place shown, and food you already have is topped up. Untick what is wrong, tap Edit to fix it.",
     "listLabel": "Detected items",
     "nothingFound": "No food was found in these photos. Try again closer, with more light.",
     "updates": "Already in inventory: {{name}} ({{qty}}). Saving updates it.",
+    "addsTo": "Adds to {{name}} ({{qty}}): {{total}} after saving.",
+    "savedApart": "Saved as its own item: {{name}} ({{qty}}) uses another unit.",
     "edit": "Edit",
     "done": "Done",
     "editItem": "Edit {{name}}",
@@ -376,6 +381,8 @@
     "somethingElse": "Something else",
     "skip": "Not food, skip it",
     "freezeIt": "Put it in the freezer instead",
+    "whereKeep": "Fridge or freezer?",
+    "whereKeepLabel": "Where to keep {{name}}",
     "answerFirst_one": "Answer {{count}} question first.",
     "answerFirst_other": "Answer {{count}} questions first.",
     "confirm_one": "Confirm {{count}} item",
@@ -514,6 +521,27 @@
     "hidden": "“{{title}}” won’t be suggested again.",
     "undo": "Undo"
   },
+  "cooked": {
+    "button": "I made it",
+    "title": "What’s left after cooking?",
+    "intro": "The amounts are estimates from the recipe: fix them if needed. 0 takes the item out of the inventory.",
+    "nothing": "None of this recipe’s ingredients are in the inventory any more.",
+    "had": "Had {{qty}} · the recipe uses {{uses}}",
+    "uses": "The recipe uses {{uses}}",
+    "left": "Left",
+    "leftIn": "Left ({{unit}})",
+    "unknown": "Can’t tell from the recipe: enter what is left, or leave it as is.",
+    "badAmount": "Enter a number, like 2 or 0.5.",
+    "allUsed": "All used",
+    "allUsedLabel": "All used: {{name}}",
+    "confirm": "Update the inventory",
+    "confirmNothing": "Done",
+    "saved_one": "Inventory updated: {{count}} item.",
+    "saved_other": "Inventory updated: {{count}} items.",
+    "savedNothing": "Nothing to change in the inventory.",
+    "again": "Didn’t like it? You can stop suggesting it.",
+    "keep": "Keep suggesting it"
+  },
   "fallback": {
     "search_off": "Recipes from {{site}} open in your browser: the search is ready below.",
     "search_limit": "The app’s web searches for today are used up. Search {{site}} in your browser instead.",
@@ -562,6 +590,7 @@
     "toBuy_other": "{{count}} items to buy",
     "clearChecked_one": "Remove {{count}} checked item",
     "clearChecked_other": "Remove {{count}} checked items",
-    "offline": "No connection: the list can’t be changed right now."
+    "offline": "No connection: the list can’t be changed right now.",
+    "scanGroceries": "Back from the store? Scan your groceries"
   }
 }

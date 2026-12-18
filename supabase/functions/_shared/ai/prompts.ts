@@ -1,9 +1,9 @@
 // Versioned prompts. Bump PROMPT_VERSION with any wording change and re-run the golden
 // set (ai/README.md) to compare.
 import type { InventoryContextItem } from './provider.ts'
-import type { Language, Location } from './schemas.ts'
+import type { Language, PhotoSource } from './schemas.ts'
 
-export const PROMPT_VERSION = 'v2'
+export const PROMPT_VERSION = 'v3'
 
 const LANGUAGE_NAME: Record<Language, string> = { en: 'English', 'fr-CA': 'Canadian French (Québec)' }
 
@@ -17,8 +17,8 @@ function inventoryLines(items: InventoryContextItem[]): string {
     .join('\n')
 }
 
-export function detectSystemPrompt(language: Language): string {
-  return `You help a household keep track of the food in its fridge, freezer and pantry, in Québec, Canada.
+export function detectSystemPrompt(language: Language, sources: PhotoSource[] = []): string {
+  const base = `You help a household keep track of the food in its fridge, freezer and pantry, in Québec, Canada.
 You receive one or more photos. Each photo is labelled with the place it was taken (fridge, freezer or pantry).
 
 List every distinct food or drink item you can see.
@@ -36,9 +36,17 @@ List every distinct food or drink item you can see.
 - If confidence is below 0.6, or an item could be several things (for example an unlabelled container), ask a short question in ${LANGUAGE_NAME[language]} and give up to 4 likely answers in "choices". Never guess silently.
 - could_freeze: true if this food keeps well in a home freezer.
 - match_id: if the item is the same food as one already in the current inventory, in the same place, give that inventory id. Otherwise leave it out.`
+  return sources.includes('groceries') ? `${base}\n\n${GROCERIES_RULES}` : base
 }
 
-export function detectUserText(locations: Location[], inventory: InventoryContextItem[]): string[] {
+/** Only sent with a photo of groceries (M6), so the other photo prompts stay as they were. */
+const GROCERIES_RULES = `Some photos are labelled "groceries": food just bought and not put away yet (on a counter, a table or in bags). For items in those photos only:
+- location: where this item should be kept at home: fridge for fresh food that needs the cold (milk, meat, cheese, most vegetables), freezer for frozen food, pantry for dry goods, cans, bread and what keeps at room temperature (bananas, potatoes, onions).
+- quantity and unit: the amount bought. Count identical packages ("pcs") unless the size is printed (2 bags of 1 kg = 2 kg).
+- match_id: if the same food is already in the current inventory, in any place, give that inventory id: the purchase adds to it.
+- Ignore bags, receipts and packaging that holds no food.`
+
+export function detectUserText(locations: PhotoSource[], inventory: InventoryContextItem[]): string[] {
   return [
     `Current inventory:\n${inventoryLines(inventory)}`,
     ...locations.map((l, i) => `Photo ${i} (${l}):`),

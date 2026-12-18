@@ -99,7 +99,7 @@ export class GeminiProvider implements AIProvider {
       parts.push({ text: labels[i + 1] })
       parts.push({ inlineData: { mimeType: 'image/jpeg', data: p.base64Jpeg } })
     })
-    const r = await this.run(this.cfg.visionModels, detectSystemPrompt(ctx.language), parts, detectJsonSchema, detectOut, true)
+    const r = await this.run(this.cfg.visionModels, detectSystemPrompt(ctx.language, photos.map((p) => p.location)), parts, detectJsonSchema, detectOut, true)
     return { value: r.value.items, model: r.model }
   }
 

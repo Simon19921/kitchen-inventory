@@ -4,7 +4,7 @@ import { PageHeader } from './PageHeader'
 import { FoodIcon } from './FoodIcon'
 import { Button, Segmented, SelectField, TextField } from './ui'
 import { formatQuantity, parseQuantity } from '../lib/inventory'
-import { needsAnswer, photoOperations, rematch, type ReviewItem } from '../lib/proposals'
+import { matchedUpdate, needsAnswer, photoOperations, rematch, rematchBought, type ReviewItem } from '../lib/proposals'
 import { CATEGORIES, LOCATIONS, ServiceError, type Category } from '../services/types'
 import { useInventory } from '../state/inventory'
 import { ApplyError, useApplyOperations } from '../state/applyOperations'
@@ -22,7 +22,8 @@ type Props = {
 /**
  * Review of what the AI saw: every item can be edited or left out, unsure items ask a
  * question, food that freezes well offers the freezer, and food already in the inventory is
- * proposed as an update. Nothing is saved until Confirm (Spec section 11, deviation 6).
+ * proposed as an update (bought groceries add to it). Nothing is saved until Confirm (Spec
+ * section 11, deviation 6).
  */
 export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSaved }: Props) {
   const { t } = useTranslation()
@@ -42,6 +43,8 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
         const moved = patch.location !== undefined && patch.location !== i.location
         if (!renamed && !moved) return next
         const taken = new Set(items.flatMap((o) => (o.key !== key && o.include && o.matchId ? [o.matchId] : [])))
+        // Renamed bought food may top up the same food in another place; a place the user picks stays.
+        if (next.bought && !moved) return { ...next, ...rematchBought(next, next.name, inventory ?? [], taken) }
         return { ...next, matchId: rematch(next, next.name, inventory ?? [], taken) }
       }),
     )
@@ -52,7 +55,7 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
     setBusy(true)
     setError(null)
     try {
-      await apply(photoOperations(items))
+      await apply(photoOperations(items, inventory ?? []))
       onSaved()
     } catch (e) {
       // What was saved leaves the list, so trying again does not save it twice.
@@ -77,7 +80,7 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
         <p className="rounded-card bg-card p-4 text-muted">{t('review.nothingFound')}</p>
       ) : (
         <>
-          <p className="text-muted">{t('review.intro')}</p>
+          <p className="text-muted">{t(items.some((i) => i.bought) ? 'review.introGroceries' : 'review.intro')}</p>
           <ul className="flex flex-col gap-2" aria-label={t('review.listLabel')}>
             {items.map((item) => (
               <ReviewRow key={item.key} item={item} photoUrl={photoUrls[item.photo]} onChange={(p) => set(item.key, p)} />
@@ -116,6 +119,9 @@ function ReviewRow({ item, photoUrl, onChange }: { item: ReviewItem; photoUrl?: 
   const [qtyText, setQtyText] = useState(item.quantity === null ? '' : String(item.quantity))
   const locale = i18n.resolvedLanguage ?? 'en'
   const match = item.matchId ? inventory?.find((i) => i.id === item.matchId) : undefined
+  const update = matchedUpdate(item, inventory ?? [])
+  // Bought food that keeps in the freezer: say where it goes (Spec section 6, freezer prompt).
+  const chooseCold = item.include && item.bought && item.couldFreeze && item.location !== 'pantry' && !editing
   const asking = needsAnswer(item)
   const nameId = `name-${item.key}`
 
@@ -139,10 +145,18 @@ function ReviewRow({ item, photoUrl, onChange }: { item: ReviewItem; photoUrl?: 
           <p className="text-sm text-muted">
             {[formatQuantity(item, locale), t(`location.${item.location}`)].filter(Boolean).join(' · ')}
           </p>
-          {match && (
+          {match && !item.bought && (
             <p className="text-sm text-ok">
               {t('review.updates', { name: match.name, qty: formatQuantity(match, locale) || '—' })}
             </p>
+          )}
+          {match && item.bought && update && (
+            <p className="text-sm text-ok">
+              {t('review.addsTo', { name: match.name, qty: formatQuantity(match, locale) || '—', total: formatQuantity(update.next, locale) || '—' })}
+            </p>
+          )}
+          {match && item.bought && !update && (
+            <p className="text-sm text-muted">{t('review.savedApart', { name: match.name, qty: formatQuantity(match, locale) || '—' })}</p>
           )}
         </div>
         <Button variant="ghost" className="px-3" onClick={() => setEditing((v) => !v)} aria-expanded={editing} aria-label={t(editing ? 'review.doneItem' : 'review.editItem', { name: item.name })}>
@@ -175,7 +189,21 @@ function ReviewRow({ item, photoUrl, onChange }: { item: ReviewItem; photoUrl?: 
         </div>
       )}
 
-      {item.include && item.couldFreeze && item.location === 'fridge' && !editing && (
+      {chooseCold && (
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-medium" aria-hidden="true">
+            {t('review.whereKeep')}
+          </span>
+          <Segmented
+            label={t('review.whereKeepLabel', { name: item.name })}
+            value={item.location}
+            onChange={(location) => onChange({ location })}
+            options={(['fridge', 'freezer'] as const).map((l) => ({ value: l, label: t(`location.${l}`) }))}
+          />
+        </div>
+      )}
+
+      {item.include && !item.bought && item.couldFreeze && item.location === 'fridge' && !editing && (
         <button type="button" onClick={() => onChange({ location: 'freezer' })} className="min-h-touch self-start rounded-pill bg-card-raised px-4 text-sm">
           {t('review.freezeIt')}
         </button>

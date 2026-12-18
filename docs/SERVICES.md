@@ -152,3 +152,5 @@ Other: Gemini Embedding 1/2: 100 RPM, 30K TPM, 1K RPD (possibly useful for produ
 ## GitHub (Free): source control and CI
 
 - Unlimited private repos. GitHub Actions: 2,000 minutes/month on private repos, unlimited on public repos (long-standing limits, not re-verified this session; CI here takes about 1 minute per run).
+
+**Noted 2026-12-18 (M6, AI eval run 50228110468):** the AI eval uses the same Gemini key, so the same free daily quota, as the app. Several eval runs in one evening (M5 and M6, about 60 requests each) used up the ~500 a day of `gemini-3.1-flash-lite`; the app then falls back to `gemini-3.5-flash-lite`. The quota resets at midnight Pacific time. Run the full eval sparingly (a push changes only the parts whose files changed; `--only` narrows a manual run).

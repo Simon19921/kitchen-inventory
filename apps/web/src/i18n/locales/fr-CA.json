@@ -346,7 +346,8 @@
   },
   "scan": {
     "title": "Photo de l’inventaire",
-    "where": "Où prenez-vous les photos?",
+    "where": "Que photographiez-vous ?",
+    "groceries": "Épicerie",
     "takePhoto": "Prendre une photo",
     "choosePhotos": "Choisir des photos",
     "photosLabel": "Photos à analyser",
@@ -355,6 +356,7 @@
     "tips": {
       "title": "Conseils pour de bonnes photos",
       "shelf": "Une tablette ou un tiroir par photo, assez près pour lire les étiquettes.",
+      "groceries": "Épicerie : étalez vos achats sur le comptoir, étiquettes vers le haut. Chaque aliment va à sa place, et ce que vous avez déjà est complété.",
       "labels": "Tournez les étiquettes vers l’appareil et sortez les tiroirs.",
       "light": "Un bon éclairage, et ne bougez pas pour que la photo soit nette.",
       "place": "Choisissez l’endroit avant chaque photo : vous pouvez mélanger frigo, congélateur et garde-manger, jusqu’à {{max}} photos par analyse."
@@ -370,9 +372,12 @@
   "review": {
     "title": "Aliments détectés",
     "intro": "Vérifiez chaque aliment. Décochez ce qui est faux, touchez Modifier pour corriger un nom ou une quantité.",
+    "introGroceries": "Vérifiez vos achats. Chaque aliment va à l’endroit indiqué, et ce que vous avez déjà est complété. Décochez ce qui est faux, touchez Modifier pour corriger.",
     "listLabel": "Aliments détectés",
     "nothingFound": "Aucun aliment trouvé sur ces photos. Réessayez de plus près, avec plus de lumière.",
     "updates": "Déjà dans l’inventaire : {{name}} ({{qty}}). Il sera mis à jour.",
+    "addsTo": "S’ajoute à {{name}} ({{qty}}) : {{total}} après l’enregistrement.",
+    "savedApart": "Enregistré à part : {{name}} ({{qty}}) a une autre unité.",
     "edit": "Modifier",
     "done": "OK",
     "editItem": "Modifier {{name}}",
@@ -380,6 +385,8 @@
     "somethingElse": "Autre chose",
     "skip": "Pas un aliment, ignorer",
     "freezeIt": "Le mettre plutôt au congélateur",
+    "whereKeep": "Frigo ou congélateur ?",
+    "whereKeepLabel": "Où ranger {{name}}",
     "answerFirst_one": "Répondez d’abord à {{count}} question.",
     "answerFirst_other": "Répondez d’abord à {{count}} questions.",
     "confirm_one": "Confirmer {{count}} aliment",
@@ -523,6 +530,28 @@
     "hidden": "« {{title}} » ne sera plus suggérée.",
     "undo": "Annuler"
   },
+  "cooked": {
+    "button": "J’ai fait cette recette",
+    "title": "Que reste-t-il après la recette ?",
+    "intro": "Les quantités sont estimées d’après la recette : corrigez-les au besoin. 0 retire l’aliment de l’inventaire.",
+    "nothing": "Aucun ingrédient de cette recette n’est encore dans l’inventaire.",
+    "had": "Vous aviez {{qty}} · la recette utilise {{uses}}",
+    "uses": "La recette utilise {{uses}}",
+    "left": "Reste",
+    "leftIn": "Reste ({{unit}})",
+    "unknown": "Impossible à calculer d’après la recette : entrez ce qui reste, ou laissez tel quel.",
+    "badAmount": "Entrez un nombre, ex. 2 ou 0,5.",
+    "allUsed": "Tout utilisé",
+    "allUsedLabel": "Tout utilisé : {{name}}",
+    "confirm": "Mettre à jour l’inventaire",
+    "confirmNothing": "Terminé",
+    "saved_one": "Inventaire mis à jour : {{count}} aliment.",
+    "saved_many": "Inventaire mis à jour : {{count}} aliments.",
+    "saved_other": "Inventaire mis à jour : {{count}} aliments.",
+    "savedNothing": "Rien à changer dans l’inventaire.",
+    "again": "Pas aimé ? Vous pouvez arrêter de la suggérer.",
+    "keep": "Continuer à la suggérer"
+  },
   "fallback": {
     "search_off": "Les recettes de {{site}} s’ouvrent dans votre navigateur : la recherche est prête ci-dessous.",
     "search_limit": "Les recherches Web de l’application sont épuisées pour aujourd’hui. Cherchez plutôt sur {{site}} dans votre navigateur.",
@@ -571,6 +600,7 @@
     "toBuy_other": "{{count}} articles à acheter",
     "clearChecked_one": "Retirer {{count}} article coché",
     "clearChecked_other": "Retirer {{count}} articles cochés",
-    "offline": "Pas de connexion : la liste ne peut pas être modifiée pour le moment."
+    "offline": "Pas de connexion : la liste ne peut pas être modifiée pour le moment.",
+    "scanGroceries": "De retour de l’épicerie ? Photographiez vos achats"
   }
 }

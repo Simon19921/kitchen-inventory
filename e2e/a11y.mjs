@@ -44,10 +44,33 @@ const photoAnswer = {
   ],
   model: 'stand-in', used: 1, limit: 30,
 }
+/** The household's items, read as the signed-in user (the request's own headers), by name. */
+async function householdItems(route) {
+  const h = route.request().headers()
+  const url = new URL('/rest/v1/inventory_items?select=id,name', route.request().url())
+  const rows = await fetch(url, { headers: { apikey: h.apikey, authorization: h.authorization } }).then((r) => r.json())
+  return Object.fromEntries(rows.map((r) => [r.name, r.id]))
+}
+// Groceries: milk tops up the milk the first scan saved; chicken asks fridge or freezer.
+async function groceriesAnswer(route) {
+  const ids = await householdItems(route)
+  const bought = { ...base, bought: true, photo: 0 }
+  return {
+    items: [
+      { ...bought, name: 'Milk 2%', canonicalName: 'milk', category: 'dairy', quantity: 2, unit: 'L', location: 'fridge', couldFreeze: true, matchId: ids['Milk 2%'] ?? null },
+      { ...bought, name: 'Chicken breasts', canonicalName: 'chicken breast', category: 'meat', quantity: 600, unit: 'g', location: 'fridge', couldFreeze: true },
+      { ...bought, name: 'Rice', canonicalName: 'rice', category: 'grains', quantity: 2, unit: 'kg', location: 'pantry' },
+    ],
+    model: 'stand-in', used: 2, limit: 30,
+  }
+}
+let chiliId = null
+let milkId = null
 const recipe = (title, minutes, difficulty, source = null) => ({
   title, mealType: 'supper', minutes, difficulty, servings: 4, source,
   ingredients: [
-    { name: 'Chili', quantity: '500 g', status: 'have', itemId: null },
+    { name: 'Chili', quantity: '500 g', status: 'have', itemId: chiliId },
+    { name: 'Milk 2%', quantity: '1 cup', status: 'have', itemId: milkId },
     { name: 'Rice', quantity: '1 cup', status: 'missing', itemId: null },
     { name: 'Salt', quantity: null, status: 'staple', itemId: null },
   ],
@@ -107,11 +130,18 @@ async function run(lang) {
   await ctx.addInitScript(() => Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'default' }))
   const page = await ctx.newPage()
   page.on('pageerror', (e) => console.log('PAGE ERROR', e.message))
-  await page.route('**/functions/v1/analyze-photo', (route) => route.fulfill({ json: photoAnswer }))
-  await page.route('**/functions/v1/parse-text-update', (route) => route.fulfill({ json: textAnswer }))
-  await page.route('**/functions/v1/suggest-recipes', (route) =>
-    route.request().method() === 'POST' ? route.fulfill({ json: recipeAnswer(route.request().postDataJSON()) }) : route.fallback(),
+  await page.route('**/functions/v1/analyze-photo', async (route) =>
+    route.fulfill({ json: route.request().postDataJSON().photos[0].location === 'groceries' ? await groceriesAnswer(route) : photoAnswer }),
   )
+  await page.route('**/functions/v1/parse-text-update', (route) => route.fulfill({ json: textAnswer }))
+  await page.route('**/functions/v1/suggest-recipes', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback()
+    // "Have" ingredients point at this household's items, so "I made it" has something to show.
+    const ids = await householdItems(route)
+    chiliId = ids.Chili ?? null
+    milkId = ids['Milk 2%'] ?? null
+    return route.fulfill({ json: recipeAnswer(route.request().postDataJSON()) })
+  })
   const email = `a11y-${lang.toLowerCase()}-${Math.random().toString(36).slice(2, 8)}@test.local`
 
   await page.goto(APP)
@@ -161,6 +191,18 @@ async function run(lang) {
   await page.getByRole('button', { name: t('item.save') }).waitFor()
   await audit(page, lang, 'item form')
 
+  // Groceries: the place choice, the review with a top-up and the fridge-or-freezer question.
+  await page.goto(APP + '/scan?in=groceries')
+  await page.getByTestId('camera-input').setInputFiles(PHOTO)
+  await page.getByRole('button', { name: t('scan.analyze_one', { count: 1 }) }).waitFor()
+  await audit(page, lang, 'scan: groceries with a photo')
+  await page.getByRole('button', { name: t('scan.analyze_one', { count: 1 }) }).click()
+  await page.getByRole('heading', { name: t('review.title') }).waitFor({ timeout: 20_000 })
+  await page.getByRole('radiogroup', { name: t('review.whereKeepLabel', { name: 'Chicken breasts' }) }).getByRole('radio', { name: t('location.freezer') }).click()
+  await audit(page, lang, 'groceries review (top-up, fridge or freezer)')
+  await page.getByRole('button', { name: t('review.confirm_other', { count: 3 }) }).click()
+  await page.waitForURL('**/inventory')
+
   await page.goto(APP + '/inventory/update')
   await page.getByLabel(t('textUpdate.label')).fill('add bread, no more caviar')
   await page.getByRole('button', { name: t('textUpdate.read') }).click()
@@ -183,6 +225,12 @@ async function run(lang) {
   await audit(page, lang, 'recipes: from a site, with search suggestions')
   await page.getByRole('button', { name: t('recipe.addMissing_one', { count: 1 }) }).click()
   await page.getByText(t('recipe.added')).waitFor()
+  await page.getByRole('button', { name: t('cooked.button') }).first().click()
+  await page.getByRole('button', { name: t('cooked.confirm') }).waitFor()
+  await audit(page, lang, 'recipes: I made it, what is left')
+  await page.getByRole('button', { name: t('cooked.confirm') }).click()
+  await page.getByRole('button', { name: t('cooked.keep') }).waitFor()
+  await audit(page, lang, 'recipes: I made it, saved')
   await page.goto(APP + '/list')
   await page.getByRole('list', { name: t('shopping.listLabel') }).waitFor()
   await page.getByRole('checkbox').first().check()

@@ -11,8 +11,15 @@ export const fold = (s: string | null | undefined) => (s ?? '').trim().toLowerCa
 export function mergeDetected(batches: ProposedItem[][]): ProposedItem[] {
   const seen = new Map<string, ProposedItem>()
   for (const item of batches.flat()) {
-    const key = `${fold(item.name)}|${item.location}`
+    // Bought food stays apart from food seen in a place (one tops up, the other replaces).
+    const key = `${fold(item.name)}|${item.location}|${item.bought ? 'bought' : ''}`
     const prev = seen.get(key)
+    if (prev && item.bought) {
+      // The same food in two groceries photos (two bags): the amounts add up, or both stay.
+      const sum = addAmounts(prev, item)
+      seen.set(sum ? key : `${key}|${seen.size}`, sum ? { ...prev, ...sum } : item)
+      continue
+    }
     // Keep the surer one.
     if (!prev || (prev.question && !item.question)) seen.set(key, item)
   }
@@ -52,29 +59,73 @@ export function rematch(item: Pick<ReviewItem, 'location'>, name: string, invent
   return same.length === 1 ? same[0].id : null
 }
 
+/**
+ * The same for bought food after a rename: the food in that place first, else the one item with
+ * that name in any place (the purchase tops it up there), as the server matches groceries.
+ */
+export function rematchBought(
+  item: Pick<ReviewItem, 'location'>,
+  name: string,
+  inventory: InventoryItem[],
+  taken: ReadonlySet<string> = new Set(),
+): { matchId: string | null; location: ReviewItem['location'] } {
+  const n = fold(name)
+  const same = inventory.filter((i) => !taken.has(i.id) && (fold(i.name) === n || (i.canonicalName && fold(i.canonicalName) === n)))
+  const here = same.filter((i) => i.location === item.location)
+  const pick = here.length === 1 ? here[0] : here.length === 0 && same.length === 1 ? same[0] : undefined
+  return pick ? { matchId: pick.id, location: pick.location } : { matchId: null, location: item.location }
+}
+
 /** One save, with the review entry it comes from (to drop it once saved). */
 export type Operation =
   | { kind: 'add'; source: string; item: NewItem }
   | { kind: 'update'; source: string; id: string; patch: ItemPatch }
   | { kind: 'remove'; source: string; id: string }
 
+type Amount = { quantity: number | null; unit: string | null }
+
+/**
+ * An existing amount topped up with another one, in the stored unit ("500 mL" on "1 L" gives
+ * 1.5 L). An unknown amount on either side keeps the other. null when the units don't convert.
+ */
+export function addAmounts(existing: Amount, added: Amount): Amount | null {
+  if (added.quantity === null) return { quantity: existing.quantity, unit: existing.unit }
+  // A count never adds to a weight or a volume ("2" chicken breasts on "600 g").
+  if (existing.quantity !== null && !existing.unit !== !added.unit && isMeasure(existing.unit ?? added.unit)) return null
+  if (existing.quantity === null) return { quantity: added.quantity, unit: added.unit ?? existing.unit }
+  const converted = convertQuantity(added.quantity, added.unit, existing.unit)
+  if (converted === null) return null
+  return { quantity: Math.round((existing.quantity + converted) * 1000) / 1000, unit: existing.unit ?? added.unit }
+}
+
+/**
+ * The existing item a reviewed photo item updates, and the amount it will have: what the AI saw
+ * replaces the amount, and bought groceries add to it. null when it is saved as its own item (no
+ * match, the item is gone, or bought in a unit that does not convert).
+ */
+export function matchedUpdate(item: ReviewItem, inventory: InventoryItem[]): { existing: InventoryItem; next: Amount } | null {
+  const existing = item.matchId ? inventory.find((i) => i.id === item.matchId) : undefined
+  if (!existing) return null
+  if (!item.bought) return { existing, next: item.quantity !== null ? { quantity: item.quantity, unit: item.unit } : existing }
+  const next = addAmounts(existing, item)
+  return next ? { existing, next } : null
+}
+
 /**
  * What saving the reviewed photo items does: a seen item updates its match, others are added.
  * An update never erases an amount the AI did not read, and one item is updated once at most.
+ * Bought groceries add to the amount already there.
  */
-export function photoOperations(items: ReviewItem[]): Operation[] {
+export function photoOperations(items: ReviewItem[], inventory: InventoryItem[]): Operation[] {
   const updated = new Set<string>()
   return items
     .filter((i) => i.include)
     .map((i): Operation => {
-      if (i.matchId && !updated.has(i.matchId)) {
-        updated.add(i.matchId)
-        return {
-          kind: 'update',
-          source: i.key,
-          id: i.matchId,
-          patch: { location: i.location, ...(i.quantity !== null ? { quantity: i.quantity, unit: i.unit } : {}) },
-        }
+      const m = i.matchId && !updated.has(i.matchId) ? matchedUpdate(i, inventory) : null
+      if (m) {
+        updated.add(m.existing.id)
+        const amount = i.bought ? m.next : i.quantity !== null ? { quantity: i.quantity, unit: i.unit } : {}
+        return { kind: 'update', source: i.key, id: m.existing.id, patch: { location: i.location, ...amount } }
       }
       return {
         kind: 'add',
@@ -94,6 +145,8 @@ const UNIT_FACTORS: Record<string, { base: string; factor: number }> = {
   lb: { base: 'oz', factor: 16 },
 }
 const unitKey = (u: string | null) => fold(u).replace(/\.$/, '').replace(/^(liters?|litres?)$/, 'l').replace(/^lbs$/, 'lb')
+
+const isMeasure = (u: string | null) => UNIT_FACTORS[unitKey(u)] !== undefined
 
 /** The amount expressed in another unit, when the units are the same or convert; otherwise null. */
 export function convertQuantity(quantity: number, from: string | null, to: string | null): number | null {
@@ -132,15 +185,10 @@ export function planText(changes: ReviewChange[], inventory: InventoryItem[]): {
         problems.set(c.key, 'noAmount')
         continue
       }
-      let next: { quantity: number; unit: string | null }
-      if (existing.quantity === null) next = { quantity: c.quantity, unit: c.unit ?? existing.unit }
-      else {
-        const added = convertQuantity(c.quantity, c.unit, existing.unit)
-        if (added === null) {
-          problems.set(c.key, 'units')
-          continue
-        }
-        next = { quantity: Math.round((existing.quantity + added) * 1000) / 1000, unit: existing.unit ?? c.unit }
+      const next = addAmounts(existing, c)
+      if (!next) {
+        problems.set(c.key, 'units')
+        continue
       }
       state.set(c.itemId, next)
       ops.push({ kind: 'update', source: c.key, id: c.itemId, patch: next })

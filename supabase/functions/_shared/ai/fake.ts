@@ -35,6 +35,11 @@ export class FakeProvider implements AIProvider {
           question: fr ? 'Qu’y a-t-il dans le contenant bleu?' : 'What is in the blue container?',
           choices: fr ? ['Soupe', 'Chili'] : ['Soup', 'Chili'],
         })
+      } else if (p.location === 'groceries') {
+        // Groceries: each item gets the place it should go; milk matches the milk in the fridge.
+        items.push(item(fr ? 'Lait 2 %' : 'Milk 2%', 'milk', 'dairy', 2, 'L', 'fridge', 0.95, true, photo))
+        items.push(item(fr ? 'Poitrines de poulet' : 'Chicken breasts', 'chicken breast', 'meat', 600, 'g', 'fridge', 0.9, true, photo))
+        items.push(item(fr ? 'Pommes' : 'Apples', 'apple', 'produce', 6, 'pcs', 'fridge', 0.9, false, photo))
       } else if (p.location === 'freezer') {
         items.push(item(fr ? 'Petits pois surgelés' : 'Frozen peas', 'pea', 'frozen', 500, 'g', p.location, 0.9, true, photo))
       } else {

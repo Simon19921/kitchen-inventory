@@ -5,7 +5,8 @@ import { deviceTimeZone } from '../lib/push'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type ProfilePatch } from '../services/types'
 import { useHousehold, useMyProfile } from '../state/household'
-import { usePushAlerts, type AlertsStatus } from '../state/pushAlerts'
+import { AlertSetupError, usePushAlerts, type AlertsStatus } from '../state/pushAlerts'
+import type { TFunction } from 'i18next'
 import { useInventory } from '../state/inventory'
 import { BellIcon } from './icons'
 import { Button, Card, SelectField, Spinner } from './ui'
@@ -24,15 +25,44 @@ function formatTime(hhmm: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(new Date(2000, 0, 1, h, m))
 }
 
-type Message = { ok: boolean; text: string } | null
+type Message = { ok: boolean; text: string; detail?: string } | null
 
 function Note({ message }: { message: Message }) {
+  const { t } = useTranslation()
   if (!message) return null
   return (
-    <p role={message.ok ? 'status' : 'alert'} className={`text-sm ${message.ok ? 'text-ok' : 'text-warn'}`}>
-      {message.text}
-    </p>
+    <div role={message.ok ? 'status' : 'alert'} className="flex flex-col gap-1 text-sm">
+      <p className={message.ok ? 'text-ok' : 'text-warn'}>{message.text}</p>
+      {message.detail && <p className="break-words text-muted">{t('alerts.details', { detail: message.detail })}</p>}
+    </div>
   )
+}
+
+/** A short technical note (error code and message), so the owner can report what failed. */
+function detailOf(e: unknown): string {
+  const inner = e instanceof AlertSetupError ? e.original : e
+  const text =
+    inner instanceof ServiceError
+      ? inner.message && inner.message !== inner.code
+        ? `${inner.code}: ${inner.message}`
+        : inner.code
+      : inner instanceof Error
+        ? `${inner.name}: ${inner.message}`
+        : String(inner)
+  return text.slice(0, 160)
+}
+
+/**
+ * Why turning alerts on (or a test) failed. "No connection" only when the phone is offline: a
+ * server that fails can look like a lost connection to the browser.
+ */
+function explain(e: unknown, t: TFunction, kind: 'on' | 'test'): Message {
+  const inner = e instanceof AlertSetupError ? e.original : e
+  const code = inner instanceof ServiceError ? inner.code : null
+  if (!navigator.onLine) return { ok: false, text: t('errors.network') }
+  if (code === 'no_subscription') return { ok: false, text: t('alerts.testGone') }
+  if (e instanceof AlertSetupError && e.step === 'phone') return { ok: false, text: t('alerts.failedPhone'), detail: detailOf(e) }
+  return { ok: false, text: t(kind === 'test' ? 'alerts.testFailed' : 'alerts.failedServer'), detail: detailOf(e) }
 }
 
 /** Settings → Expiry alerts: on/off for this phone, the morning time, days before, and a test. */
@@ -57,11 +87,8 @@ export function AlertSettings() {
         setMessage(r.sent > 0 ? { ok: true, text: t('alerts.testSent') } : { ok: false, text: t(r.gone > 0 ? 'alerts.testGone' : 'alerts.testFailed') })
       }
     } catch (e) {
-      const code = e instanceof ServiceError ? e.code : null
-      const text =
-        code === 'no_subscription' ? t('alerts.testGone') : code === 'network' ? t('errors.network') : kind === 'test' ? t('alerts.testFailed') : t('alerts.failed')
-      setMessage({ ok: false, text })
-      if (code === 'no_subscription') void alerts.refresh()
+      setMessage(explain(e, t, kind === 'test' ? 'test' : 'on'))
+      if (e instanceof ServiceError && e.code === 'no_subscription') void alerts.refresh()
     } finally {
       setBusy(null)
     }
@@ -217,7 +244,7 @@ export function AlertPrompt() {
       else if (result === 'blocked') notNow()
       else setMessage({ ok: false, text: t('alerts.unanswered') })
     } catch (e) {
-      setMessage({ ok: false, text: e instanceof ServiceError && e.code === 'network' ? t('errors.network') : t('alerts.failed') })
+      setMessage(explain(e, t, 'on'))
     } finally {
       setBusy(false)
     }

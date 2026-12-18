@@ -115,6 +115,8 @@ export type ServiceErrorCode =
   | 'saved_full'
   | 'bad_link'
   | 'saved_gone'
+  | 'too_many_stores'
+  | 'store_exists'
   | 'unknown'
 
 export class ServiceError extends Error {
@@ -378,6 +380,22 @@ export interface ShoppingService {
   subscribe(householdId: string, onChange: (c: ShoppingChange) => void, onStatus: (s: FeedStatus) => void): () => void
 }
 
+/** The chains Price Check knows (M8); 'other' for any other store. */
+export const BANNERS = ['metro', 'superc', 'maxi', 'iga', 'other'] as const
+export type Banner = (typeof BANNERS)[number]
+/** One of the household's stores (shared). Never holds prices: those stay on the phone. */
+export type Store = { id: string; banner: Banner; name: string; address: string | null; website: string | null }
+export type StoreFields = { name: string; address: string | null; website: string | null }
+
+export interface StoreService {
+  list(householdId: string): Promise<Store[]>
+  /** ServiceError 'store_exists' (same name) or 'too_many_stores' (10). */
+  add(householdId: string, fields: StoreFields): Promise<Store>
+  /** ServiceError 'store_exists'. */
+  update(id: string, fields: StoreFields): Promise<Store>
+  remove(id: string): Promise<void>
+}
+
 export type Services = {
   auth: AuthService
   households: HouseholdService
@@ -387,4 +405,5 @@ export type Services = {
   push: PushService
   recipes: RecipeService
   shopping: ShoppingService
+  stores: StoreService
 }

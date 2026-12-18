@@ -60,7 +60,7 @@
     "inventory": "Your inventory is empty. Scan a photo of your fridge, freezer or pantry, or type what you have.",
     "recipes": "Add some food to your inventory first, then come back here for recipe ideas.",
     "list": "Your shopping list is empty.",
-    "prices": "Price comparison for Métro, Super C, Maxi and IGA comes in a later update."
+    "prices": "Your shopping list is empty. Add what you need, then compare prices here."
   },
   "language": {
     "label": "Language",
@@ -190,7 +190,9 @@
     "list_full": "The shopping list is full (300 items). Remove checked items first.",
     "saved_full": "You have 200 saved recipes, the most there can be. Remove some first.",
     "bad_link": "That isn’t a link to a recipe page. It must start with https://.",
-    "saved_gone": "This recipe was removed from the saved recipes, maybe on another phone. The list is up to date now."
+    "saved_gone": "This recipe was removed from the saved recipes, maybe on another phone. The list is up to date now.",
+    "too_many_stores": "Your household already has 10 stores. Remove one first.",
+    "store_exists": "There is already a store with this name."
   },
   "shareApp": {
     "title": "Share the app",
@@ -645,5 +647,55 @@
     "frozen": "Frozen",
     "beverages": "Drinks",
     "other": "Other"
+  },
+  "prices": {
+    "manualNote": "The stores don’t let apps read their prices, so you type the prices you see in the flyer or at the store. They stay on this phone.",
+    "websites": "Store websites",
+    "openSite": "{{name}} website (opens in your browser)",
+    "summary": "Summary",
+    "cheapest": "Cheapest single store: {{store}}, {{total}}",
+    "noCheapest": "No store has a price for every item yet.",
+    "split": "Each item where it’s cheapest: {{total}}",
+    "splitPartial_one": "Each item where it’s cheapest: {{total}} ({{count}} item without a price)",
+    "splitPartial_other": "Each item where it’s cheapest: {{total}} ({{count}} items without a price)",
+    "saving": "Splitting the list saves {{amount}}.",
+    "noSaving": "Splitting the list saves nothing: one store has every best price.",
+    "storeTotal": "{{total}}",
+    "missing_one": "{{count}} without a price",
+    "missing_other": "{{count}} without a price",
+    "totals": "Total by store",
+    "items": "Prices by item",
+    "best": "Best price",
+    "onSale": "On sale",
+    "noPrice": "No price",
+    "addPrice": "Add the price at",
+    "changePrice": "Change the price at",
+    "entered": "Typed {{date}}",
+    "old": "Typed {{date}}, maybe out of date",
+    "perKg": "{{price}}/kg",
+    "perL": "{{price}}/L",
+    "perUnit": "{{price}} each",
+    "formTitle": "{{item}} at {{store}}",
+    "priceLabel": "Price ($)",
+    "badPrice": "Enter a price, like 3.99.",
+    "sizeLabel": "Size (optional)",
+    "sizeHint": "For example: 4 L, 500 g, 12. Gives the price per kg, per litre or each.",
+    "onSaleLabel": "On sale",
+    "remove": "Remove the price",
+    "noStores": "Add your stores in More → Stores to compare prices.",
+    "listLink": "Compare prices"
+  },
+  "stores": {
+    "title": "Stores",
+    "intro": "The stores you compare in Price Check. Shared by your household; prices are not shared.",
+    "nameLabel": "Name",
+    "addressLabel": "Address (optional)",
+    "websiteLabel": "Website (optional)",
+    "websiteHint": "For example: https://www.metro.ca",
+    "badWebsite": "Enter an address that starts with https://.",
+    "add": "Add store",
+    "edit": "Edit",
+    "remove": "Remove {{name}}",
+    "noAddress": "No address yet"
   }
 }

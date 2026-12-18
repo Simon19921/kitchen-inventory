@@ -1,5 +1,6 @@
 import {
   ServiceError,
+  type Store,
   type FeedStatus,
   type Household,
   type InventoryChange,
@@ -148,6 +149,12 @@ export function createFakeServices(opts: FakeOptions = {}) {
       { id: 's2', name: 'Allrecipes', domain: 'allrecipes.com' },
     ] as RecipeSite[],
     shoppingItems: [] as ShoppingItem[],
+    stores: [
+      { id: 'st-metro', banner: 'metro', name: 'Metro', address: '100, rue Principale', website: 'https://www.metro.ca' },
+      { id: 'st-superc', banner: 'superc', name: 'Super C', address: null, website: 'https://www.superc.ca' },
+      { id: 'st-maxi', banner: 'maxi', name: 'Maxi', address: null, website: 'https://www.maxi.ca' },
+      { id: 'st-iga', banner: 'iga', name: 'IGA', address: null, website: 'https://www.iga.net' },
+    ] as Store[],
   }
   const emit = () => listeners.forEach((l) => l(state.session))
   const me = (role: Member['role'] = 'owner'): Member => ({ userId: 'u1', displayName: state.displayName, role })
@@ -377,9 +384,38 @@ export function createFakeServices(opts: FakeOptions = {}) {
     },
   }
 
+  let storeIds = 0
+  const stores: Services['stores'] = {
+    list: async () => {
+      online()
+      return state.stores.map((x) => ({ ...x }))
+    },
+    add: async (_h, fields) => {
+      online()
+      if (state.stores.some((x) => x.name === fields.name)) throw new ServiceError('store_exists')
+      if (state.stores.length >= 10) throw new ServiceError('too_many_stores')
+      const store: Store = { id: `st-new-${++storeIds}`, banner: 'other', ...fields }
+      state.stores = [...state.stores, store]
+      return { ...store }
+    },
+    update: async (id, fields) => {
+      online()
+      if (state.stores.some((x) => x.name === fields.name && x.id !== id)) throw new ServiceError('store_exists')
+      state.stores = state.stores.map((x) => (x.id === id ? { ...x, ...fields } : x))
+      const store = state.stores.find((x) => x.id === id)
+      if (!store) throw new ServiceError('not_in_household')
+      return { ...store }
+    },
+    remove: async (id) => {
+      online()
+      state.stores = state.stores.filter((x) => x.id !== id)
+    },
+  }
+
   const services: Services = {
     recipes,
     shopping,
+    stores,
     auth: {
       getSession: async () => state.session,
       onSessionChange: (cb) => {

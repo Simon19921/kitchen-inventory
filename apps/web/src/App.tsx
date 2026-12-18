@@ -4,7 +4,7 @@ import { AlertPage } from './pages/AlertPage'
 import { useKeepAlertsCurrent } from './state/pushAlerts'
 import { HomePage } from './pages/HomePage'
 import { MorePage } from './pages/MorePage'
-import { PlaceholderPage } from './pages/PlaceholderPage'
+import { PricesPage } from './pages/PricesPage'
 import { InventoryPage } from './pages/InventoryPage'
 import { ItemFormPage } from './pages/ItemFormPage'
 import { ScanPage } from './pages/ScanPage'
@@ -13,9 +13,6 @@ import { SavedRecipesPage } from './pages/SavedRecipesPage'
 import { RecipeLinkPage } from './pages/RecipeLinkPage'
 import { RecipesPage } from './pages/RecipesPage'
 import { ShoppingListPage } from './pages/ShoppingListPage'
-import { TagIcon } from './components/icons'
-
-const big = { width: 32, height: 32 }
 
 export function App() {
   useKeepAlertsCurrent()
@@ -33,7 +30,7 @@ export function App() {
         <Route path="inventory/:id" element={<ItemFormPage />} />
         <Route path="scan" element={<ScanPage />} />
         <Route path="alert" element={<AlertPage />} />
-        <Route path="prices" element={<PlaceholderPage page="prices" back icon={<TagIcon {...big} />} />} />
+        <Route path="prices" element={<PricesPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

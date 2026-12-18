@@ -1,4 +1,5 @@
-// Small localStorage cache for offline start (read-only). Never holds photos or prices.
+// Small localStorage cache for offline start (read-only). Never holds photos. The prices typed
+// for Price Check live here too (this phone only, never sent anywhere; cleared on sign-out).
 
 const PREFIX = 'cache:'
 

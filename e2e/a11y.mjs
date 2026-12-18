@@ -276,6 +276,21 @@ async function run(lang) {
   await page.getByRole('button', { name: t('shopping.clearChecked_one', { count: 1 }) }).waitFor()
   await audit(page, lang, 'shopping list with a checked item')
 
+  // Price Check (M8): a price typed for one item, then the form open for another store.
+  await page.getByLabel(t('shopping.addLabel')).fill('Cheddar')
+  await page.getByRole('button', { name: t('shopping.add'), exact: true }).click()
+  await page.getByRole('checkbox', { name: /Cheddar/ }).waitFor()
+  await page.goto(APP + '/prices')
+  await page.getByRole('button', { name: new RegExp(`^${t('prices.addPrice')} Metro`) }).first().click()
+  await page.getByLabel(t('prices.priceLabel')).fill(lang === 'fr-CA' ? '3,99' : '3.99')
+  await page.getByLabel(t('prices.sizeLabel')).fill('500 g')
+  await page.getByRole('button', { name: t('common.save') }).click()
+  await page.getByText(t('prices.best'), { exact: true }).first().waitFor()
+  await audit(page, lang, 'price check with a price')
+  await page.getByRole('button', { name: new RegExp(`^${t('prices.addPrice')} Maxi`) }).first().click()
+  await page.getByLabel(t('prices.priceLabel')).waitFor()
+  await audit(page, lang, 'price check: typing a price')
+
   await page.goto(APP + '/inventory?in=fridge')
   await page.getByRole('button', { name: t('clear.button', { place: t('clear.place.fridge') }) }).click()
   await page.getByLabel(t('clear.typeLabel', { word: t('location.fridge') })).fill(t('location.fridge'))

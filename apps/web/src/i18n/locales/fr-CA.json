@@ -60,7 +60,7 @@
     "inventory": "Votre inventaire est vide. Prenez en photo votre frigo, congélateur ou garde-manger, ou écrivez ce que vous avez.",
     "recipes": "Ajoutez d’abord des aliments à votre inventaire, puis revenez ici pour des idées de recettes.",
     "list": "Votre liste d’épicerie est vide.",
-    "prices": "La comparaison des prix chez Métro, Super C, Maxi et IGA arrive dans une prochaine mise à jour."
+    "prices": "Votre liste d’épicerie est vide. Ajoutez ce qu’il vous faut, puis comparez les prix ici."
   },
   "language": {
     "label": "Langue",
@@ -191,7 +191,9 @@
     "list_full": "La liste d’épicerie est pleine (300 articles). Retirez d’abord les articles cochés.",
     "saved_full": "Vous avez 200 recettes enregistrées, le maximum. Retirez-en d’abord.",
     "bad_link": "Ce n’est pas un lien vers une page de recette. Il doit commencer par https://.",
-    "saved_gone": "Cette recette a été retirée des recettes enregistrées, peut-être sur un autre téléphone. La liste est maintenant à jour."
+    "saved_gone": "Cette recette a été retirée des recettes enregistrées, peut-être sur un autre téléphone. La liste est maintenant à jour.",
+    "too_many_stores": "Votre foyer a déjà 10 magasins. Retirez-en un d’abord.",
+    "store_exists": "Un magasin porte déjà ce nom."
   },
   "shareApp": {
     "title": "Partager l’application",
@@ -657,5 +659,57 @@
     "frozen": "Surgelés",
     "beverages": "Boissons",
     "other": "Autres"
+  },
+  "prices": {
+    "manualNote": "Les épiceries ne permettent pas aux applications de lire leurs prix : vous entrez les prix vus dans la circulaire ou en magasin. Ils restent sur ce téléphone.",
+    "websites": "Sites des magasins",
+    "openSite": "Site de {{name}} (s’ouvre dans votre navigateur)",
+    "summary": "Résumé",
+    "cheapest": "Magasin le moins cher pour tout : {{store}}, {{total}}",
+    "noCheapest": "Aucun magasin n’a encore un prix pour chaque article.",
+    "split": "Chaque article là où il est le moins cher : {{total}}",
+    "splitPartial_one": "Chaque article là où il est le moins cher : {{total}} ({{count}} article sans prix)",
+    "splitPartial_many": "Chaque article là où il est le moins cher : {{total}} ({{count}} articles sans prix)",
+    "splitPartial_other": "Chaque article là où il est le moins cher : {{total}} ({{count}} articles sans prix)",
+    "saving": "Partager la liste fait économiser {{amount}}.",
+    "noSaving": "Partager la liste n’économise rien : un seul magasin a tous les meilleurs prix.",
+    "storeTotal": "{{total}}",
+    "missing_one": "{{count}} sans prix",
+    "missing_many": "{{count}} sans prix",
+    "missing_other": "{{count}} sans prix",
+    "totals": "Total par magasin",
+    "items": "Prix par article",
+    "best": "Meilleur prix",
+    "onSale": "En solde",
+    "noPrice": "Aucun prix",
+    "addPrice": "Ajouter le prix chez",
+    "changePrice": "Modifier le prix chez",
+    "entered": "Entré {{date}}",
+    "old": "Entré {{date}}, peut-être plus à jour",
+    "perKg": "{{price}}/kg",
+    "perL": "{{price}}/L",
+    "perUnit": "{{price}} chacun",
+    "formTitle": "{{item}} chez {{store}}",
+    "priceLabel": "Prix ($)",
+    "badPrice": "Entrez un prix, ex. 3,99.",
+    "sizeLabel": "Format (facultatif)",
+    "sizeHint": "Ex. 4 L, 500 g, 12. Donne le prix au kilo, au litre ou à l’unité.",
+    "onSaleLabel": "En solde",
+    "remove": "Retirer le prix",
+    "noStores": "Ajoutez vos magasins dans Plus → Magasins pour comparer les prix.",
+    "listLink": "Comparer les prix"
+  },
+  "stores": {
+    "title": "Magasins",
+    "intro": "Les magasins comparés dans Comparer les prix. Partagés par votre foyer ; les prix ne le sont pas.",
+    "nameLabel": "Nom",
+    "addressLabel": "Adresse (facultatif)",
+    "websiteLabel": "Site Web (facultatif)",
+    "websiteHint": "Ex. https://www.metro.ca",
+    "badWebsite": "Entrez une adresse qui commence par https://.",
+    "add": "Ajouter le magasin",
+    "edit": "Modifier",
+    "remove": "Retirer {{name}}",
+    "noAddress": "Pas encore d’adresse"
   }
 }

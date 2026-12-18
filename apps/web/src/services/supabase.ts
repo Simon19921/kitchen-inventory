@@ -38,6 +38,8 @@ import {
   type RecipeAnswer,
   type RecipeService,
   type RecipeSite,
+  type Store,
+  type StoreService,
   type SavedRecipe,
   type ShoppingItem,
   type ShoppingService,
@@ -68,7 +70,7 @@ const ITEM_COLUMNS =
   'id, household_id, name, canonical_name, category, quantity, unit, location, added_at, expires_on, expiry_estimated, status, confirmed, updated_at, deleted_at'
 
 const KNOWN_DB_ERRORS = [
-  'already_in_household', 'invalid_invite', 'not_in_household', 'not_owner', 'too_many_invites', 'too_many_sites', 'list_full', 'saved_full',
+  'already_in_household', 'invalid_invite', 'not_in_household', 'not_owner', 'too_many_invites', 'too_many_sites', 'list_full', 'saved_full', 'too_many_stores',
 ] as const
 
 /** Last signed-in identity, so the app can open offline after the access token expired. */
@@ -711,6 +713,31 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     },
   }
 
-  return { auth, households, profiles, inventory, ai, push, recipes, shopping }
+  const STORE_COLUMNS = 'id, banner, name, address, website'
+  const storeError = (error: PostgrestError) => (error.code === '23505' ? new ServiceError('store_exists', error.message) : toServiceError(error))
+  const stores: StoreService = {
+    async list(householdId) {
+      const { data, error } = await sb.from('stores').select(STORE_COLUMNS).eq('household_id', householdId).order('created_at').order('name')
+      if (error) throw toServiceError(error)
+      return data as Store[]
+    },
+    async add(householdId, fields) {
+      const { data, error } = await sb.from('stores').insert({ household_id: householdId, ...fields }).select(STORE_COLUMNS).single()
+      if (error) throw storeError(error)
+      return data as Store
+    },
+    async update(id, fields) {
+      const { data, error } = await sb.from('stores').update(fields).eq('id', id).select(STORE_COLUMNS).maybeSingle()
+      if (error) throw storeError(error)
+      if (!data) throw new ServiceError('not_in_household')
+      return data as Store
+    },
+    async remove(id) {
+      const { error } = await sb.from('stores').delete().eq('id', id)
+      if (error) throw toServiceError(error)
+    },
+  }
+
+  return { auth, households, profiles, inventory, ai, push, recipes, shopping, stores }
 }
 

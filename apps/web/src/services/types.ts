@@ -269,7 +269,13 @@ export type RecipeIngredient = {
   /** have: from the inventory; staple: water, salt, pepper, oil; missing: to buy. */
   status: 'have' | 'missing' | 'staple'
   itemId: string | null
+  /** A missing ingredient's replacement (M7), with the inventory item when the household has it. */
+  substitute?: { name: string; itemId: string | null }
 }
+
+/** Default suggestions with favorites (M7): from what you have, close to the favorites, new. */
+export const RECIPE_SECTIONS = ['have', 'like', 'new'] as const
+export type RecipeSection = (typeof RECIPE_SECTIONS)[number]
 
 export type Recipe = {
   title: string
@@ -279,8 +285,9 @@ export type Recipe = {
   servings: number
   ingredients: RecipeIngredient[]
   steps: string[]
-  /** Only for a recipe found with Google Search: the site and Google's link to the page. */
+  /** A recipe found with Google Search (Google's link) or read from a shared page (that link). */
   source: { site: string; url: string } | null
+  section?: RecipeSection
 }
 
 export type RecipeRequest = {

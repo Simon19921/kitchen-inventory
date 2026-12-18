@@ -116,6 +116,53 @@ describe('saved recipes: on the Recipes tab', () => {
   })
 })
 
+describe('suggestions in sections, and substitutes (M7)', () => {
+  it('with a favorite, the suggestions show “You might like these” and “Something new to explore”, in French too', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    fake.state.savedRecipes = [saved('Chicken bowl', true)]
+    renderApp(fake.services, '/recipes')
+    const like = await screen.findByRole('heading', { name: 'You might like these' })
+    expect(screen.getByRole('heading', { name: 'Something new to explore' })).toBeInTheDocument()
+    expect(within(like.parentElement!).getAllByRole('article')).toHaveLength(2)
+    expect(fake.state.recipeCalls).toEqual([expect.objectContaining({ mode: 'suggest' })])
+    await act(() => i18n.changeLanguage('fr-CA'))
+    expect(await screen.findByRole('heading', { name: 'Vous pourriez aimer' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'À découvrir' })).toBeInTheDocument()
+  })
+
+  it('without favorites there are no sections', async () => {
+    renderApp(createFakeServices({ signedIn: true, household: true, items: food }).services, '/recipes')
+    await waitFor(() => expect(screen.getAllByRole('article').length).toBeGreaterThan(1))
+    expect(screen.queryByRole('heading', { name: 'You might like these' })).not.toBeInTheDocument()
+  })
+
+  it('shows a substitute under a missing ingredient, and says when you have it', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    fake.state.recipeAnswers = [[
+      fakeRecipe({
+        title: 'Leek soup',
+        ingredients: [
+          { name: 'Leek', quantity: '2', status: 'missing', itemId: null, substitute: { name: 'Onion', itemId: null } },
+          { name: 'Chicken stock', quantity: '1 L', status: 'missing', itemId: null, substitute: { name: 'Chicken', itemId: 'chicken' } },
+        ],
+      }),
+    ]]
+    renderApp(fake.services, '/recipes')
+    const card = await screen.findByRole('article', { name: 'Leek soup' })
+    expect(within(card).getByText('Instead: Onion')).toBeInTheDocument()
+    expect(within(card).getByText('Instead: Chicken (you have it)')).toBeInTheDocument()
+  })
+
+  it('a kept recipe’s substitute is checked against the inventory as it is now', () => {
+    const r = withInventory(
+      fakeRecipe({ ingredients: [{ name: 'Leek', quantity: '1', status: 'missing', itemId: null, substitute: { name: 'Shallot', itemId: 'gone' } }] }),
+      [fakeItem({ id: 'sh', name: 'Shallots' })],
+    )
+    expect(r.ingredients[0].substitute).toEqual({ name: 'Shallot', itemId: 'sh' })
+    expect(withInventory(r, []).ingredients[0].substitute).toEqual({ name: 'Shallot', itemId: null })
+  })
+})
+
 describe('saved recipes: the list', () => {
   it('shows favorites, then the others; a recipe can be opened, unstarred and removed', async () => {
     const fake = createFakeServices({ signedIn: true, household: true, items: food })

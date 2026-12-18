@@ -30,7 +30,7 @@ function setup(opts: { provider?: AIProvider | null; household?: boolean; used?:
   const db: RecipeDb = {
     userId: async () => 'u1',
     context: async () =>
-      opts.household === false ? null : { householdId: 'h1', dietaryPreference: null, inventory, hiddenTitles: ['Pate chinois'], sites: [] },
+      opts.household === false ? null : { householdId: 'h1', dietaryPreference: null, inventory, hiddenTitles: ['Pate chinois'], sites: [], favorites: [] },
     kept: async () => null,
     keep: async () => undefined,
     useRecipeQuota: async () => opts.used ?? ++calls.quota,

@@ -78,4 +78,11 @@ describe('recipe eval scoring', () => {
     expect(scoreRecipes(blocked, { recipes: [], reason: 'unreadable' }, undefined)).toEqual([])
     expect(scoreRecipes(blocked, { recipes: [recipe()] }, undefined)[0]).toMatch(/can be read now/)
   })
+
+  it('sections: each one has a recipe and no favorite comes back', () => {
+    const c: RecipeCase = { id: 's', favorites: [{ title: 'Pâté chinois', site: null }], request: { language: 'en' }, expect: { sections: true } }
+    const three = ['have', 'like', 'new'].map((section, i) => recipe({ title: `Dish ${i}`, section: section as Recipe['section'] }))
+    expect(scoreRecipes(c, { recipes: three }, undefined)).toEqual([])
+    expect(scoreRecipes(c, { recipes: [three[0], recipe({ title: 'Pate chinois!', section: 'like' })] }, undefined).join(' ')).toMatch(/no “new”.*favorite “Pate chinois!” suggested again/)
+  })
 })

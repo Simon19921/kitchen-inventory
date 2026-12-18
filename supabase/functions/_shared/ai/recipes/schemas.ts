@@ -10,6 +10,10 @@ export type Difficulty = (typeof DIFFICULTIES)[number]
 /** The ready-made prompt buttons (Spec 5, owner addition 2026-12-18). */
 export const PROMPT_KEYS = ['expiring', 'quick', 'freezer', 'leftovers'] as const
 export type PromptKey = (typeof PROMPT_KEYS)[number]
+/** Default suggestions once the household has favorites (M7): from what you have, close to the
+ *  favorites, and unlike them. */
+export const SECTIONS = ['have', 'like', 'new'] as const
+export type Section = (typeof SECTIONS)[number]
 
 export const recipesJsonSchema = {
   type: 'object',
@@ -33,11 +37,14 @@ export const recipesJsonSchema = {
                 quantity: { type: 'string', description: 'Amount with its unit, e.g. "250 g", "2", "1 tbsp". Metric.' },
                 item_id: { type: 'string', description: 'id of the inventory item used for this ingredient. Leave out if the household does not have it.' },
                 staple: { type: 'boolean', description: 'True for water, salt, pepper and cooking oil (assumed to be in every kitchen).' },
+                substitute: { type: 'string', description: 'Only for an ingredient the household does not have: one common replacement, preferably an inventory item. Leave out if none.' },
+                substitute_item_id: { type: 'string', description: 'id of the inventory item used as the substitute. Leave out if it is not in the inventory.' },
               },
               required: ['name'],
             },
           },
           steps: { type: 'array', items: { type: 'string' }, description: "Short steps in the user's language." },
+          section: { type: 'string', enum: [...SECTIONS], description: 'Only when sections are asked for.' },
         },
         required: ['title', 'meal_type', 'total_minutes', 'difficulty', 'servings', 'ingredients', 'steps'],
       },
@@ -55,6 +62,8 @@ export const ingredientOut = z.object({
   quantity: optText(40),
   item_id: optText(64),
   staple: z.boolean().nullish().transform((v) => v ?? false),
+  substitute: optText(80),
+  substitute_item_id: optText(64),
 })
 export const recipeOut = z.object({
   title: text(200),
@@ -64,6 +73,7 @@ export const recipeOut = z.object({
   servings: z.number().int().min(1).max(50).catch(4),
   ingredients: z.array(ingredientOut).min(1).max(40),
   steps: z.array(text(600)).min(1).max(25),
+  section: z.enum(SECTIONS).nullish().catch(undefined).transform((v) => v ?? undefined),
 })
 export const recipesOut = z.object({ recipes: z.array(recipeOut).max(10) })
 export type RecipeOut = z.infer<typeof recipeOut>

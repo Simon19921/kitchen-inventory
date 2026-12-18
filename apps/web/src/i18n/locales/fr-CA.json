@@ -510,7 +510,11 @@
     "loading": "Recherche de recettes…",
     "noneMatch": "Aucune recette ne correspond à ces filtres. Changez un filtre, ou touchez Nouvelles idées.",
     "usage": "{{used}} des {{limit}} demandes de recettes utilisées aujourd’hui par votre foyer.",
-    "limit": "Votre foyer a utilisé ses demandes de recettes d’aujourd’hui. Réessayez demain, ou utilisez Choisir des ingrédients → Chercher sur le Web."
+    "limit": "Votre foyer a utilisé ses demandes de recettes d’aujourd’hui. Réessayez demain, ou utilisez Choisir des ingrédients → Chercher sur le Web.",
+    "section": {
+      "like": "Vous pourriez aimer",
+      "new": "À découvrir"
+    }
   },
   "recipe": {
     "minutes": "{{count}} min",
@@ -535,7 +539,9 @@
     "save": "Enregistrer la recette",
     "saved": "Enregistrée dans vos recettes.",
     "inFavorites": "Dans vos favoris.",
-    "unsave": "Retirer des recettes enregistrées"
+    "unsave": "Retirer des recettes enregistrées",
+    "substitute": "Sinon : {{name}}",
+    "substituteHave": "Sinon : {{name}} (vous en avez)"
   },
   "cooked": {
     "button": "J’ai fait cette recette",

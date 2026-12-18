@@ -85,6 +85,12 @@ export function isSearchResult(recipe: Recipe): boolean {
 const words = (s: string | null | undefined) => new Set(normalizeFoodName(s ?? '').split(' ').filter(Boolean))
 const within = (a: Set<string>, b: Set<string>) => a.size > 0 && [...a].every((w) => b.has(w))
 
+/** The inventory item with the same name (all the words of one in the other). */
+function matching(name: string, inventory: InventoryItem[]): InventoryItem | undefined {
+  const n = words(name)
+  return inventory.find((i) => [words(i.name), words(i.canonicalName)].some((w) => within(w, n) || within(n, w)))
+}
+
 /**
  * A kept recipe against the inventory as it is now: an ingredient is "have" when its item is
  * still there, or when an item has the same name (all the words of one in the other: "chicken"
@@ -97,9 +103,11 @@ export function withInventory(recipe: Recipe, inventory: InventoryItem[]): Recip
     ingredients: recipe.ingredients.map((g) => {
       if (g.status === 'staple') return g
       if (g.itemId && ids.has(g.itemId)) return { ...g, status: 'have' as const }
-      const name = words(g.name)
-      const item = inventory.find((i) => [words(i.name), words(i.canonicalName)].some((w) => within(w, name) || within(name, w)))
-      return item ? { ...g, status: 'have' as const, itemId: item.id } : { ...g, status: 'missing' as const, itemId: null }
+      const item = matching(g.name, inventory)
+      if (item) return { ...g, status: 'have' as const, itemId: item.id }
+      // Still missing: is the substitute in the inventory now?
+      const sub = g.substitute && { name: g.substitute.name, itemId: g.substitute.itemId && ids.has(g.substitute.itemId) ? g.substitute.itemId : (matching(g.substitute.name, inventory)?.id ?? null) }
+      return { ...g, status: 'missing' as const, itemId: null, ...(sub ? { substitute: sub } : {}) }
     }),
   }
 }

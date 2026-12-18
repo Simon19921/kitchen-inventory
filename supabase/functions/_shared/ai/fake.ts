@@ -86,12 +86,20 @@ export class FakeProvider implements AIProvider {
     const minutes = Math.min(input.ask.maxMinutes ?? 40, input.promptKey === 'quick' ? 25 : 40)
     const difficulty = input.ask.difficulties?.[0] ?? 'easy'
     const recipes: z.input<typeof recipesOut>['recipes'] = []
+    // With favorites: 3 from what you have, 2 close to the first favorite, 2 new (M7 sections).
+    const favorite = input.ask.favorites?.[0]?.title
+    const sectionOf = (n: number) => (!favorite ? undefined : n < 3 ? 'have' : n < 5 ? 'like' : 'new') as 'have' | 'like' | 'new' | undefined
     for (let n = 0; n < input.ask.count; n++) {
       const main = pool[n % Math.max(pool.length, 1)]
+      const section = sectionOf(n)
       const base = main?.name ?? (fr ? 'Légumes' : 'Vegetables')
       const used = input.mustUse?.length ? input.mustUse : main ? [main] : []
       recipes.push({
-        title: `${fr ? ['Poêlée', 'Soupe', 'Salade', 'Gratin'][n % 4] : ['Skillet', 'Soup', 'Salad', 'Bake'][n % 4]} — ${base}${n >= pool.length ? ` ${n + 1}` : ''}`,
+        title:
+          section === 'like' ? `${fr ? 'Comme' : 'Like'} ${favorite} — ${base} ${n + 1}`
+          : section === 'new' ? `${fr ? 'Nouveau' : 'New'}: ${fr ? 'cari' : 'curry'} — ${base} ${n + 1}`
+          : `${fr ? ['Poêlée', 'Soupe', 'Salade', 'Gratin'][n % 4] : ['Skillet', 'Soup', 'Salad', 'Bake'][n % 4]} — ${base}${n >= pool.length ? ` ${n + 1}` : ''}`,
+        ...(section ? { section } : {}),
         meal_type: input.ask.mealType,
         total_minutes: minutes,
         difficulty,
@@ -99,7 +107,7 @@ export class FakeProvider implements AIProvider {
         ingredients: [
           ...used.map((i) => ({ name: i.name, quantity: '1', item_id: i.id, staple: false })),
           ...(wantsFish ? [{ name: fr ? 'Filet de morue' : 'Cod fillet', quantity: '400 g', staple: false }] : []),
-          { name: fr ? 'Oignon' : 'Onion', quantity: '1', staple: false },
+          { name: fr ? 'Oignon' : 'Onion', quantity: '1', staple: false, substitute: fr ? 'Échalote' : 'Shallot' },
           { name: fr ? 'Sel' : 'Salt', staple: true },
         ],
         steps: fr ? ['Préparer les ingrédients.', 'Cuire 20 minutes.', 'Servir.'] : ['Prepare the ingredients.', 'Cook for 20 minutes.', 'Serve.'],

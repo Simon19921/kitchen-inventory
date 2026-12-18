@@ -14,6 +14,7 @@ import {
   DIFFICULTIES,
   MEAL_TYPES,
   PROMPT_KEYS,
+  RECIPE_SECTIONS,
   ServiceError,
   type Difficulty,
   type HiddenRecipe,
@@ -349,15 +350,19 @@ export function RecipesPage() {
         ) : (
           <>
             {answer?.cached && <p className="text-sm text-muted">{t('recipes.kept')}</p>}
-            {visible.map((r) => (
-              <RecipeCard
-                key={titleKey(r.title)}
-                recipe={r}
-                onAddMissing={addMissing}
-                onHide={(x) => void hide(x)}
-                disabled={!shopping.canEdit}
-              />
-            ))}
+            {RECIPE_SECTIONS.map((section) => {
+              // With favorites, the suggestions come in sections (M7); otherwise all are "have".
+              const list = visible.filter((r) => (r.section ?? 'have') === section)
+              if (list.length === 0) return null
+              return (
+                <div key={section} className="flex flex-col gap-3">
+                  {section !== 'have' && <h2 className="pt-2 text-lg font-bold">{t(`recipes.section.${section}`)}</h2>}
+                  {list.map((r) => (
+                    <RecipeCard key={titleKey(r.title)} recipe={r} onAddMissing={addMissing} onHide={(x) => void hide(x)} disabled={!shopping.canEdit} />
+                  ))}
+                </div>
+              )
+            })}
             {answer?.searchSuggestionsHtml && (
               <div className="flex flex-col gap-2">
                 <p className="text-sm text-muted">{t('recipe.foundWithGoogle')}</p>

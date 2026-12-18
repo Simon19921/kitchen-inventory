@@ -85,6 +85,17 @@ describe('recipe prompts', () => {
     expect(p).toContain('Never claim a recipe comes from a website')
   })
 
+  it('asks for three sections only when favorites are sent, with their sites as the style', () => {
+    const base = { language: 'en' as const, count: 7, mealType: 'supper' as const, mealFixed: true, dietaryPreference: null, hiddenTitles: [] }
+    expect(recipeSystemPrompt(base)).not.toContain('three sections')
+    const p = recipeSystemPrompt({ ...base, favorites: [{ title: 'Pâté chinois', site: 'ricardocuisine.com' }, { title: 'Quiche', site: null }] })
+    expect(p).toContain('- Pâté chinois (from ricardocuisine.com)')
+    expect(p).toContain('"like": 2 recipes')
+    expect(p).toContain('in the style of ricardocuisine.com')
+    expect(p).toContain('Never repeat a favorite')
+    expect(p).toContain('give one common substitute')
+  })
+
   it('the web search prompt asks for one real recipe from the site, as JSON', () => {
     const p = searchSystemPrompt({ language: 'en', count: 3, mealType: 'lunch', mealFixed: false, dietaryPreference: null, hiddenTitles: [] }, SITES[0])
     expect(p).toContain('site:ricardocuisine.com')

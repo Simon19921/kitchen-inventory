@@ -501,7 +501,11 @@
     "loading": "Finding recipes…",
     "noneMatch": "No recipe matches these filters. Change a filter, or tap New ideas.",
     "usage": "{{used}} of {{limit}} recipe requests used today by your household.",
-    "limit": "Your household has used today’s recipe requests. Try again tomorrow, or use Choose ingredients → Search the web."
+    "limit": "Your household has used today’s recipe requests. Try again tomorrow, or use Choose ingredients → Search the web.",
+    "section": {
+      "like": "You might like these",
+      "new": "Something new to explore"
+    }
   },
   "recipe": {
     "minutes": "{{count}} min",
@@ -526,7 +530,9 @@
     "save": "Save recipe",
     "saved": "Saved in your recipes.",
     "inFavorites": "In your favorites.",
-    "unsave": "Remove from saved"
+    "unsave": "Remove from saved",
+    "substitute": "Instead: {{name}}",
+    "substituteHave": "Instead: {{name}} (you have it)"
   },
   "cooked": {
     "button": "I made it",

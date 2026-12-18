@@ -3,7 +3,7 @@
 import type { Language } from '../schemas.ts'
 import type { Difficulty, MealType, PromptKey } from './schemas.ts'
 
-export const RECIPE_PROMPT_VERSION = 'r1'
+export const RECIPE_PROMPT_VERSION = 'r2'
 
 const LANGUAGE_NAME: Record<Language, string> = { en: 'English', 'fr-CA': 'Canadian French (Québec)' }
 
@@ -62,7 +62,13 @@ export type RecipeAsk = {
   dietaryPreference: string | null
   /** The household's hidden recipes, most recent first (at most 50 are sent). */
   hiddenTitles: string[]
+  /** Default suggestions in three sections (M7): the household's favorites, most recent first
+   *  (at most 20 are sent), with the site each came from. */
+  favorites?: { title: string; site: string | null }[]
 }
+
+/** How many recipes each section gets when the favorites are sent. */
+export const SECTION_COUNTS = { have: 3, like: 2, new: 2 } as const
 
 export function recipeSystemPrompt(a: RecipeAsk, fromWeb = false): string {
   const limits: string[] = []
@@ -79,12 +85,27 @@ ${limits.join('\n')}
 - Realistic home cooking: common techniques, ingredients found in a Québec grocery store, honest times.
 - For each ingredient taken from the inventory, give its item_id. An ingredient the household does not have has no item_id: it is missing and will go on the shopping list, so keep missing ingredients few (at most 4 per recipe), and none at all when the user asks to use only what they have.
 - Water, salt, pepper and cooking oil: mark them staple and give no item_id.
+- For a missing ingredient, give one common substitute when there is a good one, preferably an inventory item (then give its substitute_item_id). Leave it out otherwise.
 - Quantities in metric units (g, kg, mL, L) or pieces, spoons and cups.
 - Steps: short and clear, at most 10.
 - Write the titles, ingredients and steps in ${LANGUAGE_NAME[a.language]}, unless the user writes in another language: then use theirs.
 ${fromWeb ? '' : '- Never claim a recipe comes from a website, a cookbook or a chef. These are your own suggestions.'}${
     hidden.length ? `\n- The household does not want these recipes again; suggest none of them or close variants:\n${hidden.map((t) => `  - ${t}`).join('\n')}` : ''
-  }`
+  }${a.favorites?.length ? sectionRules(a.favorites) : ''}`
+}
+
+function sectionRules(favorites: { title: string; site: string | null }[]): string {
+  const list = favorites.slice(0, 20)
+  const sites = [...new Set(list.map((f) => f.site).filter((s): s is string => Boolean(s)))]
+  return `
+
+The household's favorite recipes:
+${list.map((f) => `  - ${f.title}${f.site ? ` (from ${f.site})` : ''}`).join('\n')}
+Give the recipes in three sections (the section field), still built around the inventory:
+- "have": ${SECTION_COUNTS.have} recipes from what the household has, as usual.
+- "like": ${SECTION_COUNTS.like} recipes the household will probably like: close to the favorites in kind of dish, cuisine or main ingredients${sites.length ? `, in the style of ${sites.join(', ')}` : ''}.
+- "new": ${SECTION_COUNTS.new} recipes to explore: a cuisine, technique or kind of dish unlike the favorites.
+- Never repeat a favorite: they are already shown.`
 }
 
 /** The ready-made prompts, in the app's language (Spec 5). */

@@ -8,6 +8,7 @@ import type { Recipe } from '../supabase/functions/_shared/ai/recipes/normalize.
 import type { RecipeInventoryItem } from '../supabase/functions/_shared/ai/recipes/prompts.ts'
 import type { RecipeSite } from '../supabase/functions/_shared/ai/recipes/sites.ts'
 import { sameSite, type GroundingMetadata } from '../supabase/functions/_shared/ai/recipes/grounding.ts'
+import { titleKey } from '../supabase/functions/_shared/ai/recipes/sites.ts'
 
 export type CaseItem = Omit<RecipeInventoryItem, 'expiresOn'> & { expiresInDays: number | null }
 
@@ -32,6 +33,8 @@ export type RecipeExpect = {
   titleMatches?: string
   /** A shared link that is not a recipe page: no card at all (nothing made up from the link). */
   noRecipe?: boolean
+  /** Default suggestions with favorites: every section has a recipe, and no favorite comes back. */
+  sections?: boolean
   /** A site known to refuse Google's page reader: no card (nothing made up). A card means the
    *  site can be read now: update the case. */
   blocked?: boolean
@@ -45,6 +48,8 @@ export type RecipeCase = {
    *  The recipe's source must be this link. */
   link?: string
   hidden?: string[]
+  /** The household's favorites (M7): default suggestions then come in three sections. */
+  favorites?: { title: string; site: string | null }[]
   request: Record<string, unknown> & { language: 'en' | 'fr-CA' }
   expect: RecipeExpect
 }
@@ -98,6 +103,11 @@ export function scoreRecipes(c: RecipeCase, a: RecipeAnswer, grounding: Groundin
       if (e.titleMatches && !new RegExp(e.titleMatches, 'i').test(r.title)) p.push(`${name} is not the page's recipe`)
     } else if (!e.source && r.source) p.push(`${name} has a source without a search`)
   }
+  if (e.sections) {
+    for (const section of ['have', 'like', 'new']) if (!list.some((r) => r.section === section)) p.push(`no “${section}” recipe`)
+    const favs = new Set((c.favorites ?? []).map((f) => titleKey(f.title)))
+    for (const r of list) if (favs.has(titleKey(r.title))) p.push(`favorite “${r.title}” suggested again`)
+  }
   if (e.usesAny && !list.some((r) => r.ingredients.some((g) => g.itemId && e.usesAny!.includes(g.itemId)))) p.push('no recipe uses the expected items')
   if (e.missingMatches) {
     const re = new RegExp(e.missingMatches, 'i')
@@ -149,7 +159,7 @@ export async function runRecipeCase(
   const inventory: RecipeInventoryItem[] = items.map(({ expiresInDays, ...i }) => ({ ...i, expiresOn: expiresInDays === null ? null : day(expiresInDays) }))
   const db: RecipeDb = {
     userId: async () => 'eval',
-    context: async () => ({ householdId: 'eval', dietaryPreference: null, inventory, hiddenTitles: c.hidden ?? [], sites }),
+    context: async () => ({ householdId: 'eval', dietaryPreference: null, inventory, hiddenTitles: c.hidden ?? [], sites, favorites: c.favorites ?? [] }),
     kept: async () => null,
     keep: async () => undefined,
     useRecipeQuota: async () => 1,

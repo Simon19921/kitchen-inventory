@@ -12,7 +12,7 @@
 import { AIError, type AIProvider, type RecipeInput } from '../ai/provider.ts'
 import { pickSource, searchSuggestions } from '../ai/recipes/grounding.ts'
 import { inventoryChanged, normalizeRecipes, type Recipe, type RecipeFilters } from '../ai/recipes/normalize.ts'
-import type { RecipeInventoryItem } from '../ai/recipes/prompts.ts'
+import { SECTION_COUNTS, type RecipeInventoryItem } from '../ai/recipes/prompts.ts'
 import { suggestRecipesRequest, type SuggestRecipesRequest } from '../ai/recipes/schemas.ts'
 import { findSite, searchLink, searchWords, titleKey, type RecipeSite } from '../ai/recipes/sites.ts'
 import { CORS_HEADERS } from '../cors.ts'
@@ -25,6 +25,8 @@ export type RecipeContext = {
   /** All hidden titles, most recent first. */
   hiddenTitles: string[]
   sites: RecipeSite[]
+  /** Starred saved recipes, most recent first (M7). */
+  favorites: { title: string; site: string | null }[]
 }
 
 export type KeptAnswer = { day: string; language: string; recipes: Recipe[]; inventoryIds: string[] }
@@ -53,6 +55,7 @@ export type RecipeDeps = {
 }
 
 const COUNT = { suggest: 4, prompt: 4, chat: 3, ingredients: 3 } as const
+const SECTIONED = SECTION_COUNTS.have + SECTION_COUNTS.like + SECTION_COUNTS.new
 
 export function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { ...CORS_HEADERS, 'content-type': 'application/json' } })
@@ -64,9 +67,11 @@ export function quebecToday(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
 }
 
-/** The key of a kept answer: same mode, prompt, meal, filters and language. */
-export function keptKey(b: SuggestRecipesRequest): string {
-  return [b.mode, b.prompt_key ?? '', b.meal_type, b.max_minutes ?? '', [...(b.difficulties ?? [])].sort().join('+'), b.language].join(':')
+/** The key of a kept answer: same mode, prompt, meal, filters and language (and, for the
+ *  default suggestions, whether they came in sections: the first favorite brings them). */
+export function keptKey(b: SuggestRecipesRequest, sections = false): string {
+  const key = [b.mode, b.prompt_key ?? '', b.meal_type, b.max_minutes ?? '', [...(b.difficulties ?? [])].sort().join('+'), b.language].join(':')
+  return sections ? `${key}:sections` : key
 }
 
 export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Promise<Response> {
@@ -100,6 +105,8 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
     if (b.mode === 'ingredients' && !mustUse?.length) return fail(400, 'bad_request')
 
     const maxMinutes = b.prompt_key === 'quick' ? Math.min(30, b.max_minutes ?? 30) : b.max_minutes
+    // Default suggestions come in three sections once the household has favorites (M7).
+    const sections = b.mode === 'suggest' && ctx.favorites.length > 0
     const filters: RecipeFilters = {
       mealType: b.meal_type,
       mealFixed: b.mode !== 'chat',
@@ -107,17 +114,19 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
       difficulties: b.difficulties,
       hiddenKeys: new Set(ctx.hiddenTitles.map(titleKey)),
       mustUse: mustUse?.map((i) => i.id),
+      favoriteKeys: sections ? new Set(ctx.favorites.map((f) => titleKey(f.title))) : undefined,
     }
     const input: RecipeInput = {
       ask: {
         language: b.language,
-        count: COUNT[b.mode],
+        count: sections ? SECTIONED : COUNT[b.mode],
         mealType: b.meal_type,
         mealFixed: filters.mealFixed,
         maxMinutes,
         difficulties: b.difficulties,
         dietaryPreference: ctx.dietaryPreference,
         hiddenTitles: ctx.hiddenTitles,
+        favorites: sections ? ctx.favorites : undefined,
       },
       inventory: ctx.inventory,
       today,
@@ -155,7 +164,7 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
 
     // ---- Kept for the day: suggestions and ready-made prompts ----
     const keepable = b.mode === 'suggest' || b.mode === 'prompt'
-    const key = keptKey(b)
+    const key = keptKey(b, sections)
     const currentIds = ctx.inventory.map((i) => i.id)
     if (keepable && !b.refresh) {
       const kept = await db.kept(ctx.householdId, key).catch(() => null)
@@ -172,7 +181,7 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
     let model: string
     try {
       const r = await provider.suggestRecipes(input)
-      recipes = normalizeRecipes(r.value, ctx.inventory, filters)
+      recipes = normalizeRecipes(r.value, ctx.inventory, filters).map(({ section, ...x }) => (sections ? { ...x, section: section ?? 'have' } : x))
       model = r.model
     } catch (e) {
       await db.refundRecipeQuota().catch((err) => log(`suggest-recipes refund failed: ${(err as Error)?.message}`))

@@ -123,7 +123,14 @@ export function RecipeCard({
           {missing.length ? (
             <ul className="list-disc pl-5">
               {missing.map((g, i) => (
-                <li key={i}>{line(g)}</li>
+                <li key={i}>
+                  {line(g)}
+                  {g.substitute && (
+                    <span className="block text-sm text-muted">
+                      {t(g.substitute.itemId ? 'recipe.substituteHave' : 'recipe.substitute', { name: g.substitute.name })}
+                    </span>
+                  )}
+                </li>
               ))}
             </ul>
           ) : (

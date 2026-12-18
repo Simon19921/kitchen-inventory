@@ -251,7 +251,9 @@ export function createFakeServices(opts: FakeOptions = {}) {
           searchSuggestionsHtml: '<div class="chip"><a href="https://www.google.com/search?q=x">x</a></div>',
         }
       }
-      const key = [r.mode, r.promptKey ?? '', r.mealType, r.maxMinutes ?? '', [...(r.difficulties ?? [])].sort().join('+'), language].join(':')
+      // With a favorite, the default suggestions come in three sections (as the function does).
+      const sections = r.mode === 'suggest' && state.savedRecipes.some((x) => x.starred)
+      const key = [r.mode, r.promptKey ?? '', r.mealType, r.maxMinutes ?? '', [...(r.difficulties ?? [])].sort().join('+'), language].join(':') + (sections ? ':sections' : '')
       const keepable = r.mode === 'suggest' || r.mode === 'prompt'
       const kept = keepable && !r.refresh ? state.keptRecipes.get(key) : undefined
       if (kept) return { recipes: kept.filter((x) => !hidden.has(titleKey(x.title))), cached: true, ...none }
@@ -259,8 +261,11 @@ export function createFakeServices(opts: FakeOptions = {}) {
       await new Promise((res) => setTimeout(res, 0))
       const next = state.recipeAnswers.shift()
       if (next instanceof ServiceError) throw next
-      const count = r.mode === 'chat' || r.mode === 'ingredients' ? 3 : 4
-      const made = (next ?? madeRecipes(r, count)).filter((x) => !hidden.has(titleKey(x.title)))
+      const count = sections ? 7 : r.mode === 'chat' || r.mode === 'ingredients' ? 3 : 4
+      const favorites = new Set(state.savedRecipes.filter((x) => x.starred).map((x) => titleKey(x.recipe.title)))
+      const made = (next ?? madeRecipes(r, count))
+        .map((x, n) => (sections && !next ? { ...x, title: n < 3 ? x.title : `${n < 5 ? 'Like your favorites' : 'Something new'} ${n + 1}`, section: n < 3 ? 'have' : n < 5 ? 'like' : 'new' } as Recipe : x))
+        .filter((x) => !hidden.has(titleKey(x.title)) && !(sections && favorites.has(titleKey(x.title))))
       if (keepable) state.keptRecipes.set(key, made)
       return { recipes: made, cached: false, usage: { used: state.recipeAiCalls, limit: 40 }, searchSuggestionsHtml: null, fallback: null }
     },

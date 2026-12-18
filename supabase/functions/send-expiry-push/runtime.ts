@@ -50,10 +50,10 @@ function db(): PushDb {
       }))
     },
     async subscriptions(userId) {
-      return check(await admin.from('push_subscriptions').select('endpoint, p256dh, auth').eq('user_id', userId)) ?? []
+      return (check(await admin.rpc('push_addresses_of', { p_user: userId })) as { endpoint: string; p256dh: string; auth: string }[]) ?? []
     },
     async removeSubscription(endpoint) {
-      check(await admin.from('push_subscriptions').delete().eq('endpoint', endpoint))
+      check(await admin.rpc('forget_push_address', { p_endpoint: endpoint }))
     },
   }
 }

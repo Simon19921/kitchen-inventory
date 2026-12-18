@@ -2,18 +2,23 @@
 // Gemini model, using the same prompts and clean-up as the Edge Functions, and writes a
 // Markdown report. Run by the "AI eval" GitHub workflow with the GEMINI_API_KEY secret.
 //
-//   GEMINI_API_KEY=… node ai/eval.ts [--only text|photos] [--text-models a,b] [--vision-models a,b]
+//   GEMINI_API_KEY=… node ai/eval.ts [--only text,photos,recipes] [--text-models a,b] [--vision-models a,b]
+//                                    [--recipe-models a,b] [--search-models a,b] [--no-search]
 //
 // Photos are read from ai/golden/ and sent to the API only; nothing is stored or logged.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { AIError, type InventoryContextItem } from '../supabase/functions/_shared/ai/provider.ts'
-import { DEFAULT_TEXT_MODELS, DEFAULT_VISION_MODELS, GeminiProvider, modelList } from '../supabase/functions/_shared/ai/gemini.ts'
+import { DEFAULT_SEARCH_MODELS, DEFAULT_TEXT_MODELS, DEFAULT_VISION_MODELS, GeminiProvider, modelList } from '../supabase/functions/_shared/ai/gemini.ts'
 import { normalizeChanges, normalizeDetected } from '../supabase/functions/_shared/ai/normalize.ts'
 import { MAX_PHOTOS_PER_REQUEST } from '../supabase/functions/_shared/ai/schemas.ts'
 import { scorePhotos, scoreText, type PhotoCase, type TextCase } from './score.ts'
+import { quebecToday } from '../supabase/functions/_shared/recipes/handler.ts'
+import { recording, runRecipeCase, scoreRecipes, type CaseItem, type RecipeCase } from './recipes.ts'
+import type { RecipeSite } from '../supabase/functions/_shared/ai/recipes/sites.ts'
 
 const TEXT_TARGET = 0.9
+const RECIPE_TARGET = 0.9
 const PHOTO_TARGET = 0.8
 const dir = new URL('.', import.meta.url)
 
@@ -22,6 +27,10 @@ const { values: args } = parseArgs({
     only: { type: 'string' },
     'text-models': { type: 'string' },
     'vision-models': { type: 'string' },
+    'recipe-models': { type: 'string' },
+    'search-models': { type: 'string' },
+    // Skip the cases that use Google Search (about 20 a day on the free tier).
+    'no-search': { type: 'boolean', default: false },
     out: { type: 'string', default: 'ai-eval-report.md' },
     // The app sends each photo on its own at high resolution. These compare the alternatives:
     // all photos of a case in one request, and medium resolution.
@@ -60,6 +69,9 @@ async function listModels(): Promise<string[]> {
     .filter((m) => m.supportedGenerationMethods?.includes('generateContent'))
     .map((m) => m.name.replace(/^models\//, ''))
 }
+
+/** What to run: "both" (the default) is typed updates and photos; recipes are asked for by name. */
+const only = new Set((args.only ?? 'both').split(',').flatMap((x) => (x.trim() === 'both' ? ['text', 'photos'] : [x.trim()])))
 
 const errorText = (e: unknown) => (e instanceof AIError ? `${e.code} (${e.message})` : String(e))
 const pct = (x: number) => `${Math.round(x * 100)}%`
@@ -147,6 +159,35 @@ async function evalPhotos(model: string, cases: PhotoCase[]) {
   return { score, right, found }
 }
 
+async function evalRecipes(model: string, searchModel: string, items: CaseItem[], sites: RecipeSite[], cases: RecipeCase[]) {
+  const gemini = new GeminiProvider({ apiKey: apiKey!, visionModels: [model], textModels: [model], recipeModels: [model], searchModels: [searchModel] })
+  const today = quebecToday()
+  let passed = 0
+  const rows: string[] = []
+  for (const c of cases) {
+    const { provider, seen } = recording(gemini)
+    const started = Date.now()
+    try {
+      const answer = await runRecipeCase(provider, c, items, sites, today)
+      const problems = scoreRecipes(c, answer, seen.grounding)
+      if (problems.length === 0) passed++
+      const shown = (answer.recipes ?? []).map((r) => `${r.title} (${r.minutes} min, ${r.difficulty}${r.source ? `, ${r.source.site}` : ''})`).join('; ')
+      rows.push(`| ${c.id} | ${problems.length ? '✗' : '✓'} | ${((Date.now() - started) / 1000).toFixed(1)} s | ${shown.replace(/\|/g, '/')} | ${problems.join('; ').replace(/\|/g, '/')} |`)
+    } catch (e) {
+      rows.push(`| ${c.id} | error | | | ${errorText(e)} |`)
+    }
+    await sleep(pauseMs(c.search ? searchModel : model))
+  }
+  const score = cases.length ? passed / cases.length : 0
+  say(`### Recipes: ${model} (search: ${searchModel}) — ${passed}/${cases.length} (${pct(score)}) ${score >= RECIPE_TARGET ? '✅' : '❌'}`)
+  say()
+  say('| Case | Result | Time | Recipes | Problems |')
+  say('|---|---|---|---|---|')
+  rows.forEach((r) => say(r))
+  say()
+  return score
+}
+
 const available = await listModels()
 say('# AI eval')
 say()
@@ -163,7 +204,7 @@ const pick = (value: string | undefined, fallback: string[]) =>
   modelList(value, fallback).filter((m) => available.includes(m) || (console.warn(`skipping ${m}: not available`), false))
 
 const summary: string[] = []
-if (args.only !== 'photos') {
+if (only.has('text')) {
   const { inventory, cases } = JSON.parse(readFileSync(new URL('text-cases.json', dir), 'utf8')) as { inventory: InventoryContextItem[]; cases: TextCase[] }
   say(`## Typed updates (${cases.length} sentences, target ${pct(TEXT_TARGET)})`)
   say()
@@ -173,7 +214,7 @@ if (args.only !== 'photos') {
     summary.push(`| typed | ${model} | ${pct(await evalText(model, inventory, cases))} |`)
   }
 }
-if (args.only !== 'text') {
+if (only.has('photos')) {
   const cases = JSON.parse(readFileSync(new URL('golden/cases.json', dir), 'utf8')) as PhotoCase[]
   const tooMany = cases.find((c) => c.photos.length > MAX_PHOTOS_PER_REQUEST)
   if (tooMany) throw new Error(`${tooMany.id}: at most ${MAX_PHOTOS_PER_REQUEST} photos per case`)
@@ -187,6 +228,20 @@ if (args.only !== 'text') {
       summary.push(`| photos${args.together ? ' (together)' : ''}${args['medium-resolution'] ? ' (medium resolution)' : ''} | ${model} | right ${pct(r.right)}, found ${pct(r.found)} (score ${pct(r.score)}) |`)
     }
   say()
+}
+if (only.has('recipes')) {
+  const file = JSON.parse(readFileSync(new URL('recipe-cases.json', dir), 'utf8')) as { inventory: CaseItem[]; sites: RecipeSite[]; cases: RecipeCase[] }
+  const cases = file.cases.filter((c) => !(args['no-search'] && c.search))
+  say(`## Recipes (${cases.length} cases, target ${pct(RECIPE_TARGET)})`)
+  say()
+  say('Each case goes through the suggest-recipes function code with the real model. A source must be a page Google returned for that request, from the named site.')
+  say()
+  const cheap = DEFAULT_TEXT_MODELS.filter((m) => m.includes('flash-lite'))
+  const searchModel = pick(args['search-models'], DEFAULT_SEARCH_MODELS)[0]
+  if (!searchModel) say('No search model available: the search cases will fail.')
+  for (const model of pick(args['recipe-models'], cheap.slice(0, 1))) {
+    summary.push(`| recipes | ${model} | ${pct(await evalRecipes(model, searchModel ?? DEFAULT_SEARCH_MODELS[0], file.inventory, file.sites, cases))} |`)
+  }
 }
 say('## Summary')
 say()

@@ -1,0 +1,142 @@
+// Recipe cases for the AI eval (M5 "Done when"): each case goes through the real suggest-recipes
+// handler with the real Gemini provider and a stand-in database (the cases' inventory, no
+// kept answers, no limits), so the prompts, clean-up, filters and source checks are the app's own.
+import { handleSuggestRecipes, type RecipeDb } from '../supabase/functions/_shared/recipes/handler.ts'
+import type { AIProvider, RecipeInput } from '../supabase/functions/_shared/ai/provider.ts'
+import type { Recipe } from '../supabase/functions/_shared/ai/recipes/normalize.ts'
+import type { RecipeInventoryItem } from '../supabase/functions/_shared/ai/recipes/prompts.ts'
+import type { RecipeSite } from '../supabase/functions/_shared/ai/recipes/sites.ts'
+import { sameSite, type GroundingMetadata } from '../supabase/functions/_shared/ai/recipes/grounding.ts'
+
+export type CaseItem = Omit<RecipeInventoryItem, 'expiresOn'> & { expiresInDays: number | null }
+
+export type RecipeExpect = {
+  minCards?: number
+  mealType?: string
+  maxMinutes?: number
+  difficulties?: string[]
+  /** Every recipe uses all these items. */
+  uses?: string[]
+  /** At least one recipe uses one of these items. */
+  usesAny?: string[]
+  /** A missing ingredient matches this pattern (case-insensitive). */
+  missingMatches?: string
+  /** No title matches this pattern (case-insensitive). */
+  notTitles?: string
+  /** A recipe found with Google Search on this site. */
+  source?: string
+}
+
+export type RecipeCase = {
+  id: string
+  /** Uses Google Search (counted against the small daily search limit). */
+  search?: boolean
+  hidden?: string[]
+  request: Record<string, unknown> & { language: 'en' | 'fr-CA' }
+  expect: RecipeExpect
+}
+
+export type RecipeAnswer = {
+  recipes?: Recipe[]
+  search?: { html: string }
+  fallback?: { reason: string; url: string }
+  error?: string
+}
+
+const FR = /\b(le|la|les|des|du|et|avec|dans|une|un|pour|ajoutez|faites|cuire|jusqu|minutes?)\b/gi
+const EN = /\b(the|and|with|in|a|an|for|add|until|cook|stir|into|minutes?)\b/gi
+
+/** Rough language check on titles and steps: more French than English words, or the reverse. */
+export function looksLike(language: 'en' | 'fr-CA', text: string): boolean {
+  const fr = text.match(FR)?.length ?? 0
+  const en = text.match(EN)?.length ?? 0
+  return language === 'fr-CA' ? fr > en : en > fr
+}
+
+/** Problems with an answer; none means the case passes. */
+export function scoreRecipes(c: RecipeCase, a: RecipeAnswer, grounding: GroundingMetadata | undefined): string[] {
+  const p: string[] = []
+  const e = c.expect
+  if (a.error) return [`error ${a.error}`]
+  if (a.fallback) return [`fallback ${a.fallback.reason}`]
+  const list = a.recipes ?? []
+  const min = e.minCards ?? 1
+  if (list.length < min) p.push(`${list.length} recipe(s), expected at least ${min}`)
+  for (const r of list) {
+    const name = `“${r.title}”`
+    if (!r.title.trim() || r.minutes <= 0 || r.servings <= 0 || r.steps.length === 0 || r.ingredients.length === 0) p.push(`${name} incomplete`)
+    if (!looksLike(c.request.language, [r.title, ...r.steps].join(' '))) p.push(`${name} not in ${c.request.language}`)
+    if (e.mealType && r.mealType !== e.mealType) p.push(`${name} is ${r.mealType}`)
+    if (e.maxMinutes && r.minutes > e.maxMinutes) p.push(`${name} takes ${r.minutes} min`)
+    if (e.difficulties && !e.difficulties.includes(r.difficulty)) p.push(`${name} is ${r.difficulty}`)
+    for (const id of e.uses ?? []) if (!r.ingredients.some((g) => g.itemId === id)) p.push(`${name} doesn't use ${id.slice(-2)}`)
+    if (e.notTitles && new RegExp(e.notTitles, 'i').test(r.title)) p.push(`${name} was hidden`)
+    if (!e.source && r.source) p.push(`${name} has a source without a search`)
+  }
+  if (e.usesAny && !list.some((r) => r.ingredients.some((g) => g.itemId && e.usesAny!.includes(g.itemId)))) p.push('no recipe uses the expected items')
+  if (e.missingMatches) {
+    const re = new RegExp(e.missingMatches, 'i')
+    if (!list.some((r) => r.ingredients.some((g) => g.status === 'missing' && re.test(g.name)))) p.push('the missing ingredient to buy is not listed')
+  }
+  if (e.source) {
+    const r = list[0]
+    const chunks = (grounding?.groundingChunks ?? []).map((ch) => ch.web).filter((w) => w !== undefined)
+    if (!r?.source) p.push('no source')
+    else {
+      // The link must be one Google returned for this request, from the named site.
+      const chunk = chunks.find((w) => w.uri === r.source!.url)
+      if (!chunk) p.push(`source ${r.source.url} is not among the ${chunks.length} pages Google returned`)
+      else if (!sameSite(chunk.title ?? '', e.source)) p.push(`source page is from ${chunk.title}, not ${e.source}`)
+      if (r.source.site !== e.source) p.push(`source site ${r.source.site}`)
+    }
+    if (!a.search?.html) p.push("no Google Search suggestions")
+  }
+  return p
+}
+
+/** Wraps the provider to keep the grounding data of the last search (for the source check). */
+export function recording(provider: AIProvider) {
+  const seen: { grounding: GroundingMetadata | undefined } = { grounding: undefined }
+  const wrapped: AIProvider = {
+    detectItems: (...a) => provider.detectItems(...a),
+    parseInventoryText: (...a) => provider.parseInventoryText(...a),
+    suggestRecipes: (input: RecipeInput) => provider.suggestRecipes(input),
+    searchRecipe: async (input: RecipeInput, site: RecipeSite) => {
+      const r = await provider.searchRecipe(input, site)
+      seen.grounding = r.value.grounding
+      return r
+    },
+  }
+  return { provider: wrapped, seen }
+}
+
+/** Runs one case through the handler. */
+export async function runRecipeCase(
+  provider: AIProvider,
+  c: RecipeCase,
+  items: CaseItem[],
+  sites: RecipeSite[],
+  today: string,
+): Promise<RecipeAnswer> {
+  const day = (n: number) => new Date(Date.parse(`${today}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
+  const inventory: RecipeInventoryItem[] = items.map(({ expiresInDays, ...i }) => ({ ...i, expiresOn: expiresInDays === null ? null : day(expiresInDays) }))
+  const db: RecipeDb = {
+    userId: async () => 'eval',
+    context: async () => ({ householdId: 'eval', dietaryPreference: null, inventory, hiddenTitles: c.hidden ?? [], sites }),
+    kept: async () => null,
+    keep: async () => undefined,
+    useRecipeQuota: async () => 1,
+    refundRecipeQuota: async () => undefined,
+    useWebSearch: async () => true,
+    refundWebSearch: async () => undefined,
+  }
+  const res = await handleSuggestRecipes(
+    new Request('http://eval/suggest-recipes', {
+      method: 'POST',
+      headers: { authorization: 'Bearer eval', 'content-type': 'application/json' },
+      body: JSON.stringify(c.request),
+    }),
+    { provider, db: () => db, today: () => today, log: (l) => console.log(`  (${l})`) },
+  )
+  return (await res.json()) as RecipeAnswer
+}

@@ -341,7 +341,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - Database: one new table, `stores` (members read, add, edit and remove their household's; https websites only; 10 at most; four stores for every household). No prices, no AI, no new Edge Function.
 
 **Verified here**
-- 227 app tests (new: reading prices and sizes, unit prices, prices kept per store and item, old prices, a failing store, best price, ties, totals, cheapest store, saving; the Price Check screen with typed prices, typing, changing and removing a price, French amounts, the empty list; More → Stores), 124 function tests, 118 database tests (new: the four stores for a new household, members only, the chain can't be changed, https only, no duplicates, 10 at most). Lint and types clean.
+- 228 app tests (new: reading prices and sizes, unit prices, prices kept per store and item, old prices, a failing or slow store, best price, ties, totals, cheapest store, saving; the Price Check screen with typed prices, typing, changing and removing a price, French amounts, the empty list; More → Stores), 124 function tests, 118 database tests (new: the four stores for a new household, members only, the chain can't be changed, https only, no duplicates, 10 at most). Lint and types clean.
 - Browser tests: `e2e/ai.mjs` with the stand-in AI passes; accessibility: **no problems on any screen in English and French**, with Price Check (a price typed, the price form open) and More → Stores. Screens checked at phone size in French.
 
 **Not as planned (flagged to the owner)**

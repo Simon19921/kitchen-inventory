@@ -91,14 +91,21 @@ export function priceSource(householdId: string, store: Pick<Store, 'id' | 'bann
 }
 
 /** Asks every store at once; a store that fails or takes over 8 s gives no prices, the others still do. */
-export async function quotesFor(householdId: string, stores: Store[], items: ShoppingItem[], timeoutMs = 8000): Promise<Quotes> {
+export async function quotesFor(householdId: string, stores: Store[], items: ShoppingItem[], timeoutMs = 8000, sourceFor = priceSource): Promise<Quotes> {
   const quotes: Quotes = new Map()
   await Promise.allSettled(
     stores.map(async (store) => {
-      const source = priceSource(householdId, store)
-      const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), timeoutMs))
-      const found = await Promise.race([Promise.all(items.map(async (i) => [i.id, (await source.findProducts(i.name))[0] ?? null] as const)), timeout])
-      quotes.set(store.id, new Map(found))
+      const source = sourceFor(householdId, store)
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const timeout = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('timeout')), timeoutMs)
+      })
+      try {
+        const found = await Promise.race([Promise.all(items.map(async (i) => [i.id, (await source.findProducts(i.name))[0] ?? null] as const)), timeout])
+        quotes.set(store.id, new Map(found))
+      } finally {
+        clearTimeout(timer)
+      }
     }),
   )
   return quotes

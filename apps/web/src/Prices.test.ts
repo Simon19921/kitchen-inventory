@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { compare, isStale, manualPrice, parsePrice, priceSource, quotesFor, setManualPrice, unitPrice, type PriceQuote, type Quotes } from './lib/prices'
+import { compare, isStale, manualPrice, manualSource, parsePrice, priceSource, quotesFor, setManualPrice, unitPrice, type PriceQuote, type Quotes } from './lib/prices'
 import type { ShoppingItem, Store } from './services/types'
 
 beforeEach(() => localStorage.clear())
@@ -49,6 +49,14 @@ describe('prices typed on this phone', () => {
     expect(manualPrice('h1', 's', 'Eggs')).toBeNull()
     expect(isStale(new Date(now - 15 * 86_400_000).toISOString(), now)).toBe(true)
     expect(isStale(new Date(now - 13 * 86_400_000).toISOString(), now)).toBe(false)
+  })
+
+  it('a store that takes too long gives no prices; the others still do', async () => {
+    const slow = { kind: 'online' as const, findProducts: () => new Promise<never>(() => {}) }
+    setManualPrice('h1', 'a', 'Eggs', { price: 4, size: null, onSale: false })
+    const got = await quotesFor('h1', [store('a'), store('b')], [item('e', 'Eggs')], 20, (h, s) => (s.id === 'b' ? slow : manualSource(h, s.id)))
+    expect(got.get('a')?.get('e')?.price).toBe(4)
+    expect(got.has('b')).toBe(false)
   })
 
   it('asks every store; one store failing leaves the others', async () => {

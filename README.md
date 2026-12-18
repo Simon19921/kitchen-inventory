@@ -81,7 +81,7 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | M3 | Add food by photo (fridge, freezer, pantry) or by typing a sentence, with a review before saving | Merged and deployed 2026-12-18. AI eval: typed updates 100% (target 90%); photos 85% right (target 80%), 74% of the food found. Waiting for the owner's phone test |
 | M3b | Sign-up by invitation only: a new account needs an invitation code to start or join a household | Merged and deployed with M3 (2026-12-18). Waiting for the owner's phone test |
 | M4 | Estimated expiry dates and a morning notification before food expires (Web Push) | Done 2026-12-18: a test alert reached the owner's Android phone |
-| Owner request | Join with the invitation code alone (no email), add an email later (optional) | Built 2026-12-18 on `invite-code-signin`; waiting for the owner's OK to merge |
+| Owner request | Join with the invitation code alone (no email), add an email later (optional) | Merged and deployed 2026-12-18. Waiting for the owner's phone test |
 | M5–M10 | Recipes (suggestions, filters, chat), groceries, shopping list and favorite recipes, prices, hardening, iPhone | Planned |
 
 ### Expiry dates and morning alerts (from M4)

@@ -231,7 +231,7 @@
 - [x] More → Expiry alerts → **Send a test now**: a notification arrives within seconds; tapping it opens the alert screen. **This is the M4 "done when" test** (passed 2026-12-18, owner).
 - [ ] Set an item's date to tomorrow: the next morning at the chosen time, one notification lists it.
 
-## Owner request: join with the invitation code alone — 2026-12-18 (branch `invite-code-signin`, waiting for the owner's OK to merge)
+## Owner request: join with the invitation code alone — 2026-12-18 (merged and deployed 2026-12-18; waiting for the owner's phone test)
 
 Asked after the second member joined: "Receive the invitation with the code / download the app / add the code". Owner's choice: the code is the sign-in, with an optional email.
 
@@ -245,7 +245,9 @@ Asked after the second member joined: "Receive the invitation with the code / do
 
 **Checks:** 146 app tests (11 new), 57 function tests, 98 database tests (8 new for guests, adding an email, and the cleanup), lint and types. Accessibility clean in English and French on every screen, including 6 new ones (code error, invite card, guest setup, guest account, sign-out warning, add-email code, email added). Two-browser sync and offline scripts still pass.
 
-**Owner checks (after the merge, live app)**
+**Deployed:** CI and Deploy Supabase green on main (runs 50216304619 and 50216304557): the guest-cleanup migration applied; anonymous sign-ins, email confirmations and the add-email template pushed to the hosted project. The live app shows the new screens.
+
+**Owner checks (live app)**
 - [ ] Share the invite (or Share the app) to a second phone. On it: open the link, install, open the app, tap **Continue with my invitation**, type a name, **Join household**. No email is asked.
 - [ ] On that phone, More → Account → add an email, type the code from the email: it then says "Signed in as …".
 - [ ] Sign out on that phone and sign in again with that email: the household is still there.

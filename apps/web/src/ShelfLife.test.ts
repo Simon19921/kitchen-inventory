@@ -33,7 +33,7 @@ describe('shelf-life table', () => {
   it('finds foods by English or French name, without accents, capitals or plurals', () => {
     expect(findFood('milk')?.names[0]).toBe('milk')
     expect(findFood('Lait')?.names[0]).toBe('milk')
-    expect(findFood('Bœuf haché')).toBeNull() // "œ" is not an accent: people type "boeuf"
+    expect(findFood('Bœuf haché')?.src).toBe('HC:ground') // "œ" is read as "oe" (French keyboards type it)
     expect(findFood('boeuf haché')?.src).toBe('HC:ground')
     expect(findFood('Fraises')?.names[0]).toBe('strawberry')
     expect(findFood('carrots')?.names[0]).toBe('carrot')

@@ -1,0 +1,86 @@
+// Used up or thrown out, counted per month; regulars (owner ideas, 2026-12-18).
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { createHousehold, createTestUser, deleteTestUsers, type TestUser } from './helpers'
+
+let owner: TestUser
+let reader: TestUser
+let outsider: TestUser
+let home: string
+
+beforeAll(async () => {
+  ;[owner, reader, outsider] = await Promise.all(['Uma', 'Ray', 'Oz'].map((n) => createTestUser(n)))
+  home = (await createHousehold(owner, 'Outcomes home')).data.id
+  const invite = await owner.client.rpc('create_invite', { p_household_id: home })
+  await reader.client.rpc('join_household', { p_code: invite.data.code })
+  await owner.client.rpc('set_member_role', { p_household_id: home, p_user_id: reader.id, p_role: 'recipes' })
+  await createHousehold(outsider, 'Elsewhere')
+})
+
+afterAll(async () => {
+  await deleteTestUsers([owner, reader, outsider])
+})
+
+const addItem = async (name: string) =>
+  (await owner.client.from('inventory_items').insert({ household_id: home, name, location: 'fridge' }).select('id').single()).data!.id as string
+const removeAs = (id: string, removed_as: string | null) =>
+  owner.client.from('inventory_items').update({ deleted_at: new Date().toISOString(), removed_as }).eq('id', id)
+const counts = async (user = owner) => {
+  const { data } = await user.client.from('food_outcomes').select('used, thrown').eq('household_id', home)
+  return data?.[0] ?? null
+}
+
+describe('used up or thrown out', () => {
+  it('counts each removal with a reason in this month; a removal without one is not counted', async () => {
+    const milk = await addItem('Milk')
+    const lettuce = await addItem('Lettuce')
+    const eggs = await addItem('Eggs')
+    const cheese = await addItem('Cheese')
+    expect((await removeAs(milk, 'used')).error).toBeNull()
+    expect((await removeAs(eggs, 'used')).error).toBeNull()
+    expect((await removeAs(lettuce, 'thrown')).error).toBeNull()
+    expect((await removeAs(cheese, null)).error).toBeNull()
+    expect(await counts()).toEqual({ used: 2, thrown: 1 })
+    const month = await owner.client.from('food_outcomes').select('month').eq('household_id', home).single()
+    expect(month.data!.month).toMatch(/^\d{4}-\d{2}-01$/)
+
+    // Undo puts it back and takes it off the count; the reason is cleared.
+    expect((await owner.client.from('inventory_items').update({ deleted_at: null }).eq('id', lettuce)).error).toBeNull()
+    expect(await counts()).toEqual({ used: 2, thrown: 0 })
+    const back = await owner.client.from('inventory_items').select('removed_as').eq('id', lettuce).single()
+    expect(back.data!.removed_as).toBeNull()
+
+    // A reason given afterwards, or to a current item, changes nothing.
+    await owner.client.from('inventory_items').update({ removed_as: 'thrown' }).eq('id', cheese)
+    await owner.client.from('inventory_items').update({ removed_as: 'thrown' }).eq('id', lettuce)
+    expect(await counts()).toEqual({ used: 2, thrown: 0 })
+    expect((await owner.client.from('inventory_items').select('removed_as').eq('id', lettuce).single()).data!.removed_as).toBeNull()
+    expect((await removeAs(lettuce, 'spoiled')).error?.code).toBe('23514')
+  })
+
+  it('every member reads the count; nobody writes it; outsiders see nothing', async () => {
+    expect(await counts(reader)).toEqual({ used: 2, thrown: 0 })
+    expect(await counts(outsider)).toBeNull()
+    const write = await owner.client.from('food_outcomes').update({ thrown: 0 }).eq('household_id', home)
+    expect(write.error?.code).toBe('42501')
+    const insert = await outsider.client.from('food_outcomes').insert({ household_id: home, month: '2026-12-01' })
+    expect(insert.error?.code).toBe('42501')
+  })
+})
+
+describe('regulars', () => {
+  it('members (the "Recipes and list" level too) add, read and remove; one name once; outsiders nothing', async () => {
+    const milk = await reader.client.from('regular_items').insert({ household_id: home, name: 'Milk 2%', quantity: '4 L' }).select('id, name, quantity').single()
+    expect(milk.error).toBeNull()
+    expect((await owner.client.from('regular_items').insert({ household_id: home, name: ' milk 2% ' })).error?.code).toBe('23505')
+    expect((await owner.client.from('regular_items').insert({ household_id: home, name: 'Bread' })).error).toBeNull()
+    expect((await owner.client.from('regular_items').select('name').eq('household_id', home).order('created_at')).data).toEqual([
+      { name: 'Milk 2%' },
+      { name: 'Bread' },
+    ])
+    expect((await outsider.client.from('regular_items').select('id').eq('household_id', home)).data).toEqual([])
+    expect((await outsider.client.from('regular_items').insert({ household_id: home, name: 'Cake' })).error?.code).toBe('42501')
+    const gone = await outsider.client.from('regular_items').delete().eq('id', milk.data!.id).select('id')
+    expect(gone.data).toEqual([])
+    expect((await reader.client.from('regular_items').delete().eq('id', milk.data!.id).select('id')).data).toHaveLength(1)
+  })
+})

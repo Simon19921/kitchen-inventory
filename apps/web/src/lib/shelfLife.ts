@@ -17,6 +17,8 @@ const NEVER = 'never'
 /** Lowercase, no accents or punctuation, and no plural "s" or "x" on each word. */
 export function normalizeFoodName(s: string): string {
   return s
+    .replace(/œ/gi, 'oe')
+    .replace(/æ/gi, 'ae')
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()

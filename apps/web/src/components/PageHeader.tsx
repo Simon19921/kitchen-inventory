@@ -1,17 +1,24 @@
 import type { ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ArrowLeftIcon } from './icons'
 
-export function PageHeader({ title, back = false, action }: { title: string; back?: boolean; action?: ReactNode }) {
+/**
+ * A page title, with a back arrow when `back` is set. `backTo` names the page the arrow returns
+ * to when this page was opened from a link elsewhere (otherwise the arrow goes back one step).
+ */
+export function PageHeader({ title, back = false, backTo, action }: { title: string; back?: boolean; backTo?: string; action?: ReactNode }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const location = useLocation()
+  const fromParent = (location.state as { fromParent?: boolean } | null)?.fromParent === true
+  const goBack = () => (backTo && !fromParent ? navigate(backTo, { replace: true }) : navigate(-1))
   return (
     <header className="mb-4 flex min-h-touch items-center gap-2">
-      {back && (
+      {(back || backTo) && (
         <button
           type="button"
-          onClick={() => navigate(-1)}
+          onClick={goBack}
           aria-label={t('pages.back')}
           className="-ml-2 flex size-touch items-center justify-center rounded-pill text-accent"
         >

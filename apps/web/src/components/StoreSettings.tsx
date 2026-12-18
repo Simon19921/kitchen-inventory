@@ -4,7 +4,7 @@ import { Button, Card, TextField } from './ui'
 import { TrashIcon } from './icons'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type Store, type StoreFields } from '../services/types'
-import { useMyHousehold } from '../state/household'
+import { useMyHousehold, useCan } from '../state/household'
 import { useStores } from '../state/stores'
 import { useOnline } from '../lib/online'
 
@@ -22,6 +22,7 @@ function cleanWebsite(text: string): string | null | false {
 
 /** More → Stores (Spec section 11, Settings): the household's stores for Price Check. No prices. */
 export function StoresCard() {
+  const { manage } = useCan()
   const { t } = useTranslation()
   const { stores: service } = useServices()
   const { household } = useMyHousehold()
@@ -43,7 +44,7 @@ export function StoresCard() {
 
   return (
     <Card className="flex flex-col gap-3">
-      <h3 className="font-semibold">{t('stores.title')}</h3>
+      <h2 className="font-semibold">{t('stores.title')}</h2>
       <p className="text-sm text-muted">{t('stores.intro')}</p>
       {stores && stores.length > 0 && (
         <ul className="flex flex-col gap-1" aria-label={t('stores.title')}>
@@ -67,7 +68,7 @@ export function StoresCard() {
               <li key={s.id} className="flex items-center gap-2 rounded-card bg-card-raised pl-3">
                 <button
                   type="button"
-                  disabled={!online}
+                  disabled={!online || !manage}
                   onClick={() => setEditing(s.id)}
                   className="min-h-touch min-w-0 flex-1 py-2 text-left disabled:opacity-50"
                 >
@@ -78,7 +79,7 @@ export function StoresCard() {
                 </button>
                 <button
                   type="button"
-                  disabled={!online}
+                  disabled={!online || !manage}
                   onClick={() => void remove(s)}
                   aria-label={t('stores.remove', { name: s.name })}
                   className="flex size-touch shrink-0 items-center justify-center rounded-pill text-muted disabled:opacity-50"
@@ -90,15 +91,18 @@ export function StoresCard() {
           )}
         </ul>
       )}
+      {!manage && <p className="text-sm text-muted">{t('roles.managersOnly')}</p>}
+      {manage && (
       <StoreForm
-        id="store-new"
-        submitLabel={t('stores.add')}
-        disabled={!online}
-        onSubmit={async (fields) => {
-          const added = await service.add(household.id, fields)
-          setStores([...(stores ?? []), added])
-        }}
-      />
+          id="store-new"
+          submitLabel={t('stores.add')}
+          disabled={!online}
+          onSubmit={async (fields) => {
+            const added = await service.add(household.id, fields)
+            setStores([...(stores ?? []), added])
+          }}
+        />
+      )}
       {(error || (failed !== null && !stores)) && (
         <p role="alert" className="text-sm text-warn">
           {error ?? errorText(failed)}

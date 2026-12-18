@@ -33,7 +33,12 @@
     "expiringSoon": "Expire bientôt",
     "viewAll": "Tout voir",
     "nothingExpiring": "Rien n’expire bientôt.",
-    "whoAmIPrefix": "Connecté·e en tant que"
+    "whoAmIPrefix": "Connecté·e en tant que",
+    "thisMonth": "Ce mois-ci",
+    "used_one": "{{count}} aliment utilisé au complet",
+    "used_other": "{{count}} aliments utilisés au complet",
+    "thrown_one": "{{count}} jeté",
+    "thrown_other": "{{count}} jetés"
   },
   "sync": {
     "label": "État de la synchronisation",
@@ -78,7 +83,7 @@
     "green": "Vert",
     "yellow": "Jaune",
     "custom": "Choisir une autre couleur",
-    "hint": "Utilisée pour les boutons, l’onglet choisi, les éléments en évidence et l’icône de l’app. Enregistrée sur ce téléphone. Sur Android, l’icône de l’écran d’accueil change après avoir fermé et rouvert l’app ; Chrome peut vous demander de confirmer la nouvelle icône.",
+    "hint": "Utilisée pour les boutons, l’onglet choisi, les éléments en évidence et l’icône de l’app. Enregistrée sur ce téléphone. Sur Android, fermez complètement l’app et rouvrez-la : Chrome propose alors la nouvelle icône et attend votre accord (un message, ou une option de mise à jour de l’app dans le menu ⋮ de Chrome). L’écran d’accueil peut prendre quelques minutes à changer.",
     "customHint": "Votre propre couleur. Enregistrée sur ce téléphone. L’icône de l’app utilise la couleur la plus proche ci-dessus.",
     "adjusted": "Votre propre couleur, un peu éclaircie pour que le texte reste lisible sur le fond sombre. Enregistrée sur ce téléphone. L’icône de l’app utilise la couleur la plus proche ci-dessus."
   },
@@ -124,7 +129,7 @@
     "joinHint": "Ce code vous invite à rejoindre un foyer existant. Vous partagerez son inventaire et sa liste d’épicerie.",
     "createHint": "Ce code vous permet de créer votre propre foyer. Donnez-lui un nom :",
     "needInviteTitle": "Il vous faut une invitation",
-    "needInviteBody": "Inventaire cuisine fonctionne sur invitation pour l’instant. Demandez-en une à quelqu’un qui l’utilise : Plus → Partager l’application (pour votre propre foyer) ou Inviter quelqu’un (pour rejoindre le sien)."
+    "needInviteBody": "Inventaire cuisine fonctionne sur invitation pour l’instant. Demandez-en une à quelqu’un qui l’utilise, dans Plus → Foyer : Partager l’application (pour votre propre foyer) ou Inviter quelqu’un (pour rejoindre le sien)."
   },
   "household": {
     "members": "Membres",
@@ -219,7 +224,10 @@
     "wrong_name": "Ce n’est pas le nom du foyer. Tapez-le exactement comme indiqué.",
     "choose_household": "Choisissez le foyer visé, puis réessayez.",
     "too_many_households": "Vous faites déjà partie de 5 foyers, le maximum. Quittez-en un d’abord.",
-    "already_member": "Vous faites déjà partie de ce foyer."
+    "already_member": "Vous faites déjà partie de ce foyer.",
+    "not_allowed": "Votre niveau dans ce foyer ne permet pas ceci. Demandez au propriétaire ou à un gestionnaire.",
+    "regulars_full": "Le foyer a 100 habituels, le maximum. Retirez-en un d’abord.",
+    "regular_exists": "C’est déjà dans vos habituels."
   },
   "shareApp": {
     "title": "Partager l’application",
@@ -264,7 +272,10 @@
     "scan": "Photo",
     "scanPhoto": "Prendre une photo",
     "addByText": "Écrire",
-    "typeChange": "Écrivez un changement, ex. « on a fini le lait »"
+    "typeChange": "Écrivez un changement, ex. « on a fini le lait »",
+    "ticked_one": "Coché sur la liste d’épicerie : {{list}}.",
+    "ticked_other": "Cochés sur la liste d’épicerie ({{count}}) : {{list}}.",
+    "openList": "Ouvrir la liste d’épicerie"
   },
   "clear": {
     "place": {
@@ -359,8 +370,13 @@
     "save": "Enregistrer",
     "addButton": "Ajouter à l’inventaire",
     "remove": "Retirer de l’inventaire",
-    "removeQuestion": "Retirer « {{name}} » de l’inventaire?",
-    "removeConfirm": "Retirer"
+    "runningLow": "Il en reste peu ? Ajouter à la liste d’épicerie",
+    "onList": "Sur la liste d’épicerie.",
+    "removeWhy": "Pourquoi « {{name}} » quitte-t-il l’inventaire ?",
+    "alsoList": "L’ajouter aussi à la liste d’épicerie",
+    "usedUp": "Tout utilisé",
+    "thrownOut": "Jeté",
+    "mistake": "Ajouté par erreur"
   },
   "settings": {
     "household": "Foyer",
@@ -375,7 +391,7 @@
     "saved": "Enregistré.",
     "saveDietary": "Enregistrer la préférence",
     "foodLanguage": "Langue des noms d’aliments",
-    "foodLanguageHint": "Partagée avec votre foyer. Les aliments trouvés dans les photos et les phrases sont nommés dans cette langue, pour que la liste soit la même sur tous les téléphones. L’application reste dans votre langue."
+    "foodLanguageHint": "Partagée avec votre foyer. Les aliments trouvés dans les photos et les phrases, et les ingrédients des recettes, sont nommés dans cette langue, pour que la liste soit la même sur tous les téléphones. L’application reste dans votre langue."
   },
   "scan": {
     "title": "Photo de l’inventaire",
@@ -595,7 +611,12 @@
     "inFavorites": "Dans vos favoris.",
     "unsave": "Retirer des recettes enregistrées",
     "substitute": "Sinon : {{name}}",
-    "substituteHave": "Sinon : {{name}} (vous en avez)"
+    "substituteHave": "Sinon : {{name}} (vous en avez)",
+    "servingsLabel": "Portions",
+    "fewer": "Moins de portions",
+    "more": "Plus de portions",
+    "servingsReset_one": "Revenir à {{count}}",
+    "servingsReset_other": "Revenir à {{count}}"
   },
   "cooked": {
     "button": "J’ai fait cette recette",
@@ -717,7 +738,7 @@
     "other": "Autres"
   },
   "prices": {
-    "manualNote": "Les épiceries ne permettent pas aux applications de lire leurs prix : vous entrez les prix vus dans la circulaire ou en magasin. Ils restent sur ce téléphone.",
+    "manualNote": "Pour les autres aliments, ou le prix de votre magasin, touchez un magasin et entrez le prix vu. Il reste sur ce téléphone et remplace le prix en ligne.",
     "websites": "Sites des magasins",
     "openSite": "Site de {{name}} (s’ouvre dans votre navigateur)",
     "summary": "Résumé",
@@ -753,7 +774,14 @@
     "onSaleLabel": "En solde",
     "remove": "Retirer le prix",
     "noStores": "Ajoutez vos magasins dans Plus → Magasins pour comparer les prix.",
-    "listLink": "Comparer les prix"
+    "listLink": "Comparer les prix",
+    "addStores": "Ajouter vos magasins",
+    "sourceTitle": "D’où viennent les prix",
+    "onlineNote": "GroceryPulse lit les prix d’environ 90 aliments courants sur les sites de Maxi, Metro, Super C, IGA et d’autres chaînes. Choisissez votre ville pour les voir. C’est le prix habituel de la chaîne dans cette ville : votre magasin peut différer.",
+    "cityLabel": "Ville pour les prix en ligne",
+    "noCity": "Aucun prix en ligne",
+    "privacyNote": "Seuls les numéros de produits et la ville vont à GroceryPulse, jamais votre liste. Prix de",
+    "online": "Prix de la chaîne lu le {{date}} (GroceryPulse)"
   },
   "stores": {
     "title": "Magasins",
@@ -771,9 +799,9 @@
   "privacy": {
     "title": "Confidentialité et vos données",
     "savedTitle": "Ce que l’application conserve",
-    "saved": "Les données de votre foyer sont conservées sur le serveur de l’application (Supabase, au Canada) : le nom, le régime et la langue du foyer, l’inventaire, la liste d’épicerie, les recettes enregistrées et masquées, les sites de recettes et les magasins, le nom de chaque membre et son courriel s’il en a ajouté un, le nombre de demandes à l’IA de la journée et, si les alertes sont activées, l’adresse que votre téléphone fournit pour les notifications. Seuls les membres de votre foyer peuvent les voir. Les aliments et les articles de liste retirés sont supprimés pour de bon après 7 jours.",
+    "saved": "Les données de votre foyer sont conservées sur le serveur de l’application (Supabase, au Canada) : le nom, le régime et la langue du foyer, l’inventaire, la liste d’épicerie et ses habituels, le nombre d’aliments utilisés ou jetés chaque mois, les recettes enregistrées et masquées, les sites de recettes et les magasins, le nom de chaque membre et son courriel s’il en a ajouté un, le nombre de demandes à l’IA de la journée et, si les alertes sont activées, l’adresse que votre téléphone fournit pour les notifications. Seuls les membres de votre foyer peuvent les voir. Les aliments et les articles de liste retirés sont supprimés pour de bon après 7 jours.",
     "aiTitle": "Ce qui est envoyé à l’IA de Google",
-    "ai": "Les photos d’aliments, les changements tapés, le nom des aliments de votre inventaire (pour reconnaître les articles et suggérer des recettes), le régime du foyer et les liens de recettes que vous partagez sont envoyés à l’IA Gemini de Google pour obtenir une réponse. Les photos ne sont jamais conservées. Avec le service gratuit, Google peut utiliser ce qui est envoyé pour améliorer ses produits : photographiez seulement des aliments. Les noms et les courriels ne sont jamais envoyés.",
+    "ai": "Les photos d’aliments, les changements tapés, le nom des aliments de votre inventaire et de votre liste (pour reconnaître les articles, suggérer des recettes et traduire les noms quand vous changez la langue du foyer), le régime du foyer et les liens de recettes que vous partagez sont envoyés à l’IA Gemini de Google pour obtenir une réponse. Les photos ne sont jamais conservées. Avec le service gratuit, Google peut utiliser ce qui est envoyé pour améliorer ses produits : photographiez seulement des aliments. Les noms et les courriels ne sont jamais envoyés.",
     "phoneTitle": "Ce qui reste sur ce téléphone",
     "phone": "Les prix entrés dans Comparer les prix, et une copie de vos listes pour ouvrir l’application sans connexion. La déconnexion les efface.",
     "never": "Aucune publicité et aucun pistage. Les courriels de connexion sont envoyés par Brevo.",
@@ -787,12 +815,106 @@
     "delete": "Tout supprimer",
     "deleteQuestion": "Supprimer « {{name}} » et toutes ses données pour tous les membres ? C’est définitif.",
     "deleteConfirm": "Oui, tout supprimer",
-    "ownerOnly": "Seul le propriétaire du foyer peut en supprimer les données. Vous pouvez plutôt quitter le foyer (Foyer, plus haut)."
+    "ownerOnly": "Seul le propriétaire du foyer peut en supprimer les données. Vous pouvez plutôt quitter le foyer (Foyer, plus haut).",
+    "pricesTitle": "Ce qui va à GroceryPulse",
+    "prices": "Seulement si vous choisissez une ville dans Comparer les prix : la ville et les numéros des produits de votre liste que GroceryPulse suit (comme « poulet »), jamais votre liste, votre foyer ni votre compte. Ses prix sont gardés sur ce téléphone pour la journée."
   },
   "crash": {
     "title": "Un problème est survenu",
     "body": "Cet écran a rencontré un problème. Vos données sont en sécurité. Rechargez l’application ou revenez à l’accueil.",
     "reload": "Recharger",
     "home": "Accueil"
+  },
+  "roles": {
+    "owner": "Propriétaire",
+    "manager": "Gestionnaire",
+    "member": "Membre",
+    "recipes": "Recettes et liste",
+    "ownerHelp": "Tous les droits, y compris supprimer le foyer.",
+    "managerHelp": "Tous les droits, sauf supprimer le foyer et changer le propriétaire.",
+    "memberHelp": "Utilise tout : les aliments, les photos, la liste et les recettes. Ne change pas les réglages du foyer ni ses membres.",
+    "recipesHelp": "Voit les aliments, demande des recettes et utilise la liste d’épicerie. Ne modifie pas les aliments.",
+    "whatCan": "Que peut faire chaque niveau ?",
+    "manage": "Gérer {{name}}",
+    "manageShort": "Gérer",
+    "nameLabel": "Nom dans ce foyer",
+    "nameHint": "Laissez vide pour utiliser son propre nom ({{name}}).",
+    "saveName": "Enregistrer le nom",
+    "nameSaved": "Nom enregistré.",
+    "levelLabel": "Niveau",
+    "levelSaved": "Niveau modifié.",
+    "makeOwner": "Faire de {{name}} le propriétaire",
+    "makeOwnerQuestion": "Faire de {{name}} le propriétaire ? Vous devenez gestionnaire : vous gardez tous les droits sauf supprimer le foyer.",
+    "makeOwnerConfirm": "Faire propriétaire",
+    "close": "Fermer",
+    "inviteManagersOnly": "Demandez au propriétaire ou à un gestionnaire d’inviter quelqu’un.",
+    "managersOnly": "Seuls le propriétaire ou un gestionnaire peuvent modifier ceci.",
+    "recipesOnly": "Votre niveau vous permet de voir les aliments, de demander des recettes et d’utiliser la liste d’épicerie. Demandez au propriétaire ou à un gestionnaire de le changer."
+  },
+  "more": {
+    "shared": "Partagé avec votre foyer",
+    "yours": "Pour vous seulement",
+    "account": "Vous et vos données",
+    "food": "Aliments et recettes",
+    "look": "Langue, couleur et unités",
+    "foodNames": "Noms des aliments : {{language}}",
+    "storeCount_one": "{{count}} magasin",
+    "storeCount_other": "{{count}} magasins",
+    "noStores": "Aucun magasin pour l’instant",
+    "ownColor": "Votre couleur",
+    "metric": "Métrique",
+    "imperial": "Impérial",
+    "alertsOn": "Activées sur ce téléphone",
+    "alertsOff": "Désactivées sur ce téléphone",
+    "guest": "Invité, sans courriel"
+  },
+  "cooking": {
+    "open": "Mode cuisine",
+    "title": "Mode cuisine : {{title}}",
+    "close": "Fermer le mode cuisine",
+    "ingredients_one": "Ingrédients pour {{count}} portion",
+    "ingredients_other": "Ingrédients pour {{count}} portions",
+    "step": "Étape {{n}} sur {{total}}",
+    "missing": "Pas dans votre inventaire",
+    "awake": "L’écran reste allumé pendant que vous cuisinez.",
+    "previous": "Précédent",
+    "next": "Étape suivante",
+    "start": "Commencer",
+    "done": "Terminé"
+  },
+  "regulars": {
+    "title": "Habituels",
+    "titleCount_one": "Habituels ({{count}})",
+    "titleCount_other": "Habituels ({{count}})",
+    "intro": "Ce que vous achetez chaque semaine, comme le lait, le pain et les œufs. Partagé avec votre foyer.",
+    "offline": "Vos habituels s’affichent quand le téléphone est connecté.",
+    "addAll_one": "Ajouter {{count}} habituel à la liste",
+    "addAll_other": "Ajouter {{count}} habituels à la liste",
+    "added_one": "{{count}} habituel ajouté à la liste.",
+    "added_other": "{{count}} habituels ajoutés à la liste.",
+    "allThere": "Vos habituels sont déjà tous sur la liste.",
+    "remove": "Retirer {{name}} de vos habituels",
+    "addLabel": "Ajouter un habituel",
+    "add": "Ajouter aux habituels"
+  },
+  "translate": {
+    "intoEn": "anglais",
+    "intoFr": "français",
+    "title": "Traduire les noms déjà enregistrés en {{language}} ?",
+    "offer_one": "Le nom déjà enregistré dans l’inventaire, la liste d’épicerie ou les habituels reste tel qu’il a été écrit. L’IA peut le traduire en {{language}} ; vous le vérifiez avant tout changement. Cela compte comme une des modifications écrites du jour.",
+    "offer_other": "Les {{count}} noms déjà enregistrés dans l’inventaire, la liste d’épicerie et les habituels restent tels qu’ils ont été écrits. L’IA peut les traduire en {{language}} ; vous vérifiez chacun avant tout changement. Cela compte comme une des modifications écrites du jour.",
+    "ask": "Traduire les noms",
+    "notNow": "Pas maintenant",
+    "check": "Vérifiez les nouveaux noms",
+    "checkHint": "Décochez un nom pour le garder tel quel.",
+    "becomes": "{{from}} devient {{to}}",
+    "rename_one": "Renommer {{count}} nom",
+    "rename_other": "Renommer {{count}} noms",
+    "renamed_one": "{{count}} nom renommé.",
+    "renamed_other": "{{count}} noms renommés.",
+    "failed_one": "{{count}} nom n’a pas pu être renommé. Renommez-le à la main ou réessayez plus tard.",
+    "failed_other": "{{count}} noms n’ont pas pu être renommés. Renommez-les à la main ou réessayez plus tard.",
+    "allThere": "Les noms enregistrés sont déjà en {{language}}.",
+    "close": "Fermer"
   }
 }

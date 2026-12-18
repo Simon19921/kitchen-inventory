@@ -16,11 +16,14 @@ import { SECTION_COUNTS, type RecipeInventoryItem } from '../ai/recipes/prompts.
 import { suggestRecipesRequest, type SuggestRecipesRequest } from '../ai/recipes/schemas.ts'
 import { findSite, searchLink, searchWords, titleKey, type RecipeSite } from '../ai/recipes/sites.ts'
 import { CORS_HEADERS } from '../cors.ts'
+import type { Language } from '../ai/schemas.ts'
 import { DAILY_LIMITS, WEB_SEARCHES } from '../limits.ts'
 
 export type RecipeContext = {
   householdId: string
   dietaryPreference: string | null
+  /** The household's language for food names (inventory, shopping list). */
+  foodLanguage: Language
   inventory: RecipeInventoryItem[]
   /** All hidden titles, most recent first. */
   hiddenTitles: string[]
@@ -69,9 +72,11 @@ export function quebecToday(now = new Date()): string {
 }
 
 /** The key of a kept answer: same mode, prompt or occasion, meal, filters and language (and, for the
- *  default suggestions, whether they came in sections: the first favorite brings them). */
-export function keptKey(b: SuggestRecipesRequest, sections = false): string {
-  const key = [b.mode, b.prompt_key ?? b.occasion ?? '', b.meal_type, b.max_minutes ?? '', [...(b.difficulties ?? [])].sort().join('+'), b.language].join(':')
+ *  default suggestions, whether they came in sections: the first favorite brings them). The
+ *  household's food language counts when it is not the person's (ingredient names follow it). */
+export function keptKey(b: SuggestRecipesRequest, sections = false, foodLanguage: Language = b.language): string {
+  let key = [b.mode, b.prompt_key ?? b.occasion ?? '', b.meal_type, b.max_minutes ?? '', [...(b.difficulties ?? [])].sort().join('+'), b.language].join(':')
+  if (foodLanguage !== b.language) key += `:food-${foodLanguage}`
   return sections ? `${key}:sections` : key
 }
 
@@ -121,6 +126,7 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
     const input: RecipeInput = {
       ask: {
         language: b.language,
+        foodLanguage: ctx.foodLanguage,
         count: sections ? SECTIONED : COUNT[b.mode],
         mealType: b.meal_type,
         mealFixed: filters.mealFixed,
@@ -167,7 +173,7 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
 
     // ---- Kept for the day: suggestions, ready-made prompts and occasions ----
     const keepable = b.mode === 'suggest' || b.mode === 'prompt' || b.mode === 'occasion'
-    const key = keptKey(b, sections)
+    const key = keptKey(b, sections, ctx.foodLanguage)
     const currentIds = ctx.inventory.map((i) => i.id)
     if (keepable && !b.refresh) {
       const kept = await db.kept(ctx.householdId, key).catch(() => null)

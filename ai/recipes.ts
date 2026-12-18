@@ -52,6 +52,8 @@ export type RecipeCase = {
   hidden?: string[]
   /** The household's favorites (M7): default suggestions then come in three sections. */
   favorites?: { title: string; site: string | null }[]
+  /** The household's language for food names, when it is not the person's: ingredient names follow it. */
+  foodLanguage?: 'en' | 'fr-CA'
   request: Record<string, unknown> & { language: 'en' | 'fr-CA' }
   expect: RecipeExpect
 }
@@ -67,6 +69,12 @@ export type RecipeAnswer = {
 
 const FR = /\b(le|la|les|des|du|et|avec|dans|une|un|pour|ajoutez|faites|cuire|jusqu|minutes?)\b/gi
 const EN = /\b(the|and|with|in|a|an|for|add|until|cook|stir|into|minutes?)\b/gi
+
+/** Common food words: an ingredient name in the household's food language has none of the other's. */
+const FOOD_WORDS = {
+  en: /\b(onions?|garlic|cream|cheese|butter|flour|milk|eggs?|chicken|rice|tomato(es)?|sugar|broth|stock|lemon|beef|pork|carrots?|potato(es)?|parsley|bread)\b/i,
+  'fr-CA': /\b(oignons?|ail|crème|fromage|beurre|farine|lait|œufs?|oeufs?|poulet|riz|tomates?|sucre|bouillon|citron|bœuf|boeuf|porc|carottes?|pommes de terre|persil|pain)\b/i,
+} as const
 
 /** Rough language check on titles and steps: more French than English words, or the reverse. */
 export function looksLike(language: 'en' | 'fr-CA', text: string): boolean {
@@ -95,6 +103,12 @@ export function scoreRecipes(c: RecipeCase, a: RecipeAnswer, grounding: Groundin
     const name = `“${r.title}”`
     if (!r.title.trim() || r.minutes <= 0 || r.servings <= 0 || r.steps.length === 0 || r.ingredients.length === 0) p.push(`${name} incomplete`)
     if (!looksLike(c.request.language, [r.title, ...r.steps].join(' '))) p.push(`${name} not in ${c.request.language}`)
+    if (c.foodLanguage && c.foodLanguage !== c.request.language) {
+      const other = FOOD_WORDS[c.request.language]
+      // Items the household has keep their inventory name: only missing and staple ones are checked.
+      const wrong = r.ingredients.filter((g) => g.status !== 'have' && other.test(g.name)).map((g) => g.name)
+      if (wrong.length) p.push(`${name}: ingredient names not in ${c.foodLanguage}: ${wrong.join(', ')}`)
+    }
     if (e.mealType && r.mealType !== e.mealType) p.push(`${name} is ${r.mealType}`)
     if (e.maxMinutes && r.minutes > e.maxMinutes) p.push(`${name} takes ${r.minutes} min`)
     if (e.difficulties && !e.difficulties.includes(r.difficulty)) p.push(`${name} is ${r.difficulty}`)
@@ -141,6 +155,7 @@ export function recording(provider: AIProvider) {
     parseInventoryText: (...a) => provider.parseInventoryText(...a),
     suggestRecipes: (input: RecipeInput) => provider.suggestRecipes(input),
     readRecipePage: (input: RecipeInput, url: string) => provider.readRecipePage(input, url),
+    translateNames: (...a) => provider.translateNames(...a),
     searchRecipe: async (input: RecipeInput, site: RecipeSite) => {
       const r = await provider.searchRecipe(input, site)
       seen.grounding = r.value.grounding
@@ -162,7 +177,7 @@ export async function runRecipeCase(
   const inventory: RecipeInventoryItem[] = items.map(({ expiresInDays, ...i }) => ({ ...i, expiresOn: expiresInDays === null ? null : day(expiresInDays) }))
   const db: RecipeDb = {
     userId: async () => 'eval',
-    context: async () => ({ householdId: 'eval', dietaryPreference: null, inventory, hiddenTitles: c.hidden ?? [], sites, favorites: c.favorites ?? [] }),
+    context: async () => ({ householdId: 'eval', dietaryPreference: null, foodLanguage: c.foodLanguage ?? c.request.language, inventory, hiddenTitles: c.hidden ?? [], sites, favorites: c.favorites ?? [] }),
     kept: async () => null,
     keep: async () => undefined,
     useRecipeQuota: async () => 1,

@@ -24,6 +24,7 @@ import {
   type SavedRecipe,
   type ShoppingChange,
   type ShoppingItem,
+  type RegularItem,
 } from '../services/types'
 import { findLink, titleKey } from '../lib/recipes'
 
@@ -38,6 +39,8 @@ type FakeOptions = {
   failHouseholdLoad?: boolean
   /** Extra members after "me" (u1). */
   otherMembers?: Member[]
+  /** My level in the household (member rights); default owner. */
+  myRole?: Member['role']
   items?: Partial<InventoryItem>[]
 }
 
@@ -80,6 +83,9 @@ export function fakeItem(p: Partial<InventoryItem> = {}): InventoryItem {
 }
 
 /** In-memory backend for UI tests. Mirrors the rules enforced by the database. */
+/** English and French names the fake AI translates (saved names after a language change). */
+const FAKE_WORDS: [string, string][] = [['Milk 2%', 'Lait 2 %'], ['Milk', 'Lait'], ['Bread', 'Pain'], ['Eggs', 'Œufs'], ['Chicken', 'Poulet'], ['Apples', 'Pommes']]
+
 export function createFakeServices(opts: FakeOptions = {}) {
   const VALID_CODE = '123456'
   const listeners = new Set<(s: Session | null) => void>()
@@ -153,6 +159,10 @@ export function createFakeServices(opts: FakeOptions = {}) {
       { id: 's2', name: 'Allrecipes', domain: 'allrecipes.com' },
     ] as RecipeSite[],
     shoppingItems: [] as ShoppingItem[],
+    regulars: [] as RegularItem[],
+    aiTranslateCalls: [] as string[][],
+    /** This month's counts (used up, thrown out). */
+    outcomes: { used: 0, thrown: 0 },
     stores: [
       { id: 'st-metro', banner: 'metro', name: 'Metro', address: '100, rue Principale', website: 'https://www.metro.ca' },
       { id: 'st-superc', banner: 'superc', name: 'Super C', address: null, website: 'https://www.superc.ca' },
@@ -176,7 +186,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
   if (opts.household) {
     state.mine = {
       household: { id: 'h1', name: 'Chez nous', dietaryPreference: null, language: 'fr-CA' },
-      members: [me(), ...(opts.otherMembers ?? [])],
+      members: [me(opts.myRole), ...(opts.otherMembers ?? [])],
     }
   }
 
@@ -231,6 +241,19 @@ export function createFakeServices(opts: FakeOptions = {}) {
       state.aiTextCalls.push(text)
       if (state.aiError) throw state.aiError
       return { changes: state.aiChanges, usage: { used: state.aiTextCalls.length, limit: 60 } }
+    },
+    translateNames: async (householdId, names) => {
+      online()
+      state.aiHouseholds.push(householdId)
+      state.aiTranslateCalls.push(names)
+      if (state.aiError) throw state.aiError
+      const language = (state.mine?.household.id === householdId ? state.mine.household.language : null) ?? 'fr-CA'
+      const from = language === 'fr-CA' ? 0 : 1
+      const out = names.flatMap((n, i) => {
+        const pair = FAKE_WORDS.find((w) => w[from].toLowerCase() === n.toLowerCase())
+        return pair ? [{ i, name: pair[1 - from] }] : []
+      })
+      return { language, names: out, usage: { used: state.aiTextCalls.length + state.aiTranslateCalls.length, limit: 60 } }
     },
   }
   const shoppingFeeds = new Set<{ onChange: (c: ShoppingChange) => void; onStatus: (s: FeedStatus) => void }>()
@@ -404,6 +427,23 @@ export function createFakeServices(opts: FakeOptions = {}) {
       write()
       state.shoppingItems = state.shoppingItems.filter((i) => !ids.includes(i.id))
     },
+    regulars: async () => {
+      online()
+      return [...state.regulars]
+    },
+    addRegular: async (_h, item) => {
+      write()
+      const name = item.name.trim()
+      if (state.regulars.some((r) => r.name.toLowerCase() === name.toLowerCase())) throw new ServiceError('regular_exists')
+      if (state.regulars.length >= 100) throw new ServiceError('regulars_full')
+      const added = { id: `reg-${nextId++}`, name, quantity: item.quantity ?? null }
+      state.regulars = [...state.regulars, added]
+      return added
+    },
+    removeRegular: async (id) => {
+      write()
+      state.regulars = state.regulars.filter((r) => r.id !== id)
+    },
     subscribe: (_h, onChange, onStatus) => {
       const feed = { onChange, onStatus }
       shoppingFeeds.add(feed)
@@ -562,8 +602,40 @@ export function createFakeServices(opts: FakeOptions = {}) {
       removeMember: async (id, userId) => {
         online()
         const h = membership(id)
-        if (h.members.find((m) => m.userId === 'u1')?.role !== 'owner') throw new ServiceError('not_owner')
+        const mine = h.members.find((m) => m.userId === 'u1')?.role
+        if (mine !== 'owner' && mine !== 'manager') throw new ServiceError('not_owner')
+        if (h.members.find((m) => m.userId === userId)?.role === 'owner') throw new ServiceError('not_allowed')
         replaceMembership(id, { ...h, members: h.members.filter((m) => m.userId !== userId) })
+      },
+      // Same rules as set_member_role / set_member_name in the database.
+      setMemberRole: async (id, userId, role) => {
+        online()
+        const h = membership(id)
+        const mine = h.members.find((m) => m.userId === 'u1')?.role
+        const target = h.members.find((m) => m.userId === userId)
+        if (!target) throw new ServiceError('unknown')
+        if ((mine !== 'owner' && mine !== 'manager') || target.role === 'owner' || (role === 'owner' && mine !== 'owner')) throw new ServiceError('not_allowed')
+        replaceMembership(id, {
+          ...h,
+          members: h.members.map((m) =>
+            m.userId === userId ? { ...m, role } : role === 'owner' && m.userId === 'u1' ? { ...m, role: 'manager' as const } : m,
+          ),
+        })
+      },
+      setMemberName: async (id, userId, name) => {
+        online()
+        const h = membership(id)
+        const mine = h.members.find((m) => m.userId === 'u1')?.role
+        if (mine !== 'owner' && mine !== 'manager') throw new ServiceError('not_allowed')
+        const nickname = name?.trim() || null
+        replaceMembership(id, {
+          ...h,
+          members: h.members.map((m) => {
+            if (m.userId !== userId) return m
+            const ownName = m.ownName ?? m.displayName
+            return { ...m, ownName, nickname, displayName: nickname ?? ownName }
+          }),
+        })
       },
     },
     profiles: {
@@ -598,9 +670,14 @@ export function createFakeServices(opts: FakeOptions = {}) {
         state.items = state.items.map((i) => (i.id === id ? updated : i))
         return updated
       },
-      remove: async (id) => {
+      remove: async (id, as) => {
         write()
         state.items = state.items.filter((i) => i.id !== id)
+        if (as) state.outcomes = { ...state.outcomes, [as]: state.outcomes[as] + 1 }
+      },
+      outcomes: async () => {
+        online()
+        return { ...state.outcomes }
       },
       clearLocation: async (_householdId, location) => {
         write()

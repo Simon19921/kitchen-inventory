@@ -8,6 +8,8 @@ import { matchedUpdate, needsAnswer, photoOperations, rematch, rematchBought, ty
 import { CATEGORIES, LOCATIONS, ServiceError, type Category } from '../services/types'
 import { useInventory } from '../state/inventory'
 import { ApplyError, useApplyOperations } from '../state/applyOperations'
+import { useShopping } from '../state/shopping'
+import { boughtLines } from '../lib/bought'
 import { PhotoZoom } from './PhotoZoom'
 
 type Props = {
@@ -17,7 +19,8 @@ type Props = {
   photoUrls: string[]
   onChange: (items: ReviewItem[]) => void
   onRetake: () => void
-  onSaved: () => void
+  /** Saved; `ticked`: shopping list lines ticked off because that food was bought. */
+  onSaved: (ticked: string[]) => void
 }
 
 /**
@@ -30,6 +33,7 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
   const { t } = useTranslation()
   const { canEdit, items: inventory } = useInventory()
   const apply = useApplyOperations()
+  const shopping = useShopping()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -52,12 +56,28 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
   const included = items.filter((i) => i.include)
   const open = items.filter(needsAnswer).length
 
+  /** Groceries photo: the list lines for food just bought are ticked off (a failure only skips one). */
+  async function tickBought(): Promise<string[]> {
+    const bought = items.filter((i) => i.include && i.bought)
+    if (!bought.length || !shopping.canEdit || !shopping.items) return []
+    const ticked: string[] = []
+    for (const line of boughtLines(shopping.items, bought)) {
+      try {
+        await shopping.setChecked(line.id, true)
+        ticked.push(line.name)
+      } catch {
+        // Left unticked: the list still shows it.
+      }
+    }
+    return ticked
+  }
+
   async function confirm() {
     setBusy(true)
     setError(null)
     try {
       await apply(photoOperations(items, inventory ?? []))
-      onSaved()
+      onSaved(await tickBought())
     } catch (e) {
       // What was saved leaves the list, so trying again does not save it twice.
       if (e instanceof ApplyError) onChange(items.filter((i) => !e.saved.includes(i.key)))

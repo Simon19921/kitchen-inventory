@@ -33,7 +33,12 @@
     "expiringSoon": "Expiring Soon",
     "viewAll": "View all",
     "nothingExpiring": "Nothing is expiring soon.",
-    "whoAmIPrefix": "Signed in as"
+    "whoAmIPrefix": "Signed in as",
+    "thisMonth": "This month",
+    "used_one": "{{count}} item used up",
+    "used_other": "{{count}} items used up",
+    "thrown_one": "{{count}} thrown out",
+    "thrown_other": "{{count}} thrown out"
   },
   "sync": {
     "label": "Sync status",
@@ -78,7 +83,7 @@
     "green": "Green",
     "yellow": "Yellow",
     "custom": "Choose any color",
-    "hint": "Used for buttons, the selected tab, highlights and the app icon. Saved on this phone. On Android, the icon on your home screen changes after you close and reopen the app; Chrome may ask you to confirm the new icon.",
+    "hint": "Used for buttons, the selected tab, highlights and the app icon. Saved on this phone. On Android, close the app fully and open it again: Chrome then offers the new icon and waits for you to accept it (a message, or “Review app update” in Chrome’s ⋮ menu). The home screen can take a few minutes to change.",
     "customHint": "Your own color. Saved on this phone. The app icon uses the closest color above.",
     "adjusted": "Your own color, made a little lighter so text stays readable on the dark background. Saved on this phone. The app icon uses the closest color above."
   },
@@ -124,7 +129,7 @@
     "joinHint": "This code invites you to join an existing household. You'll share its inventory and shopping list.",
     "createHint": "This code lets you start your own household. Give it a name:",
     "needInviteTitle": "You need an invitation",
-    "needInviteBody": "Kitchen Inventory is by invitation for now. Ask someone who uses it to send you one: More → Share the app (for your own household) or Invite someone (to join theirs)."
+    "needInviteBody": "Kitchen Inventory is by invitation for now. Ask someone who uses it to send you one from More → Household: Share the app (for your own household) or Invite someone (to join theirs)."
   },
   "household": {
     "members": "Members",
@@ -218,7 +223,10 @@
     "wrong_name": "That isn’t the household’s name. Type it exactly as shown.",
     "choose_household": "Choose which household this is for, then try again.",
     "too_many_households": "You are already in 5 households, the most allowed. Leave one first.",
-    "already_member": "You are already in this household."
+    "already_member": "You are already in this household.",
+    "not_allowed": "Your level in this household doesn’t allow this. Ask the owner or a manager.",
+    "regulars_full": "The household has 100 regulars, the most it can have. Remove one first.",
+    "regular_exists": "It’s already in your regulars."
   },
   "shareApp": {
     "title": "Share the app",
@@ -263,7 +271,10 @@
     "scan": "Scan",
     "scanPhoto": "Scan a photo",
     "addByText": "Add by text",
-    "typeChange": "Type a change, e.g. “we finished the milk”"
+    "typeChange": "Type a change, e.g. “we finished the milk”",
+    "ticked_one": "Ticked off on the shopping list: {{list}}.",
+    "ticked_other": "Ticked off on the shopping list ({{count}}): {{list}}.",
+    "openList": "Open the shopping list"
   },
   "clear": {
     "place": {
@@ -356,8 +367,13 @@
     "save": "Save",
     "addButton": "Add to inventory",
     "remove": "Remove from inventory",
-    "removeQuestion": "Remove “{{name}}” from the inventory?",
-    "removeConfirm": "Remove"
+    "runningLow": "Running low? Add to the shopping list",
+    "onList": "On the shopping list.",
+    "removeWhy": "Why is “{{name}}” leaving the inventory?",
+    "alsoList": "Add it to the shopping list too",
+    "usedUp": "Used it all",
+    "thrownOut": "Threw it out",
+    "mistake": "Added by mistake"
   },
   "settings": {
     "household": "Household",
@@ -372,7 +388,7 @@
     "saved": "Saved.",
     "saveDietary": "Save the preference",
     "foodLanguage": "Language of food names",
-    "foodLanguageHint": "Shared with your household. Food the app finds in photos and sentences is named in this language, so the list reads the same on every phone. The app itself stays in your language."
+    "foodLanguageHint": "Shared with your household. Food the app finds in photos and sentences, and recipe ingredients, are named in this language, so the list reads the same on every phone. The app itself stays in your language."
   },
   "scan": {
     "title": "Scan inventory",
@@ -586,7 +602,12 @@
     "inFavorites": "In your favorites.",
     "unsave": "Remove from saved",
     "substitute": "Instead: {{name}}",
-    "substituteHave": "Instead: {{name}} (you have it)"
+    "substituteHave": "Instead: {{name}} (you have it)",
+    "servingsLabel": "Servings",
+    "fewer": "Fewer servings",
+    "more": "More servings",
+    "servingsReset_one": "Back to {{count}}",
+    "servingsReset_other": "Back to {{count}}"
   },
   "cooked": {
     "button": "I made it",
@@ -705,7 +726,7 @@
     "other": "Other"
   },
   "prices": {
-    "manualNote": "The stores don’t let apps read their prices, so you type the prices you see in the flyer or at the store. They stay on this phone.",
+    "manualNote": "For other foods, or your own store’s price, tap a store and type the price you see. It stays on this phone and replaces the online price.",
     "websites": "Store websites",
     "openSite": "{{name}} website (opens in your browser)",
     "summary": "Summary",
@@ -739,7 +760,14 @@
     "onSaleLabel": "On sale",
     "remove": "Remove the price",
     "noStores": "Add your stores in More → Stores to compare prices.",
-    "listLink": "Compare prices"
+    "listLink": "Compare prices",
+    "addStores": "Add your stores",
+    "sourceTitle": "Where the prices come from",
+    "onlineNote": "GroceryPulse reads the prices of about 90 common foods on the websites of Maxi, Metro, Super C, IGA and other chains. Choose your city to see them. They are the chain’s usual price in that city: your store can differ.",
+    "cityLabel": "City for online prices",
+    "noCity": "No online prices",
+    "privacyNote": "Only the product numbers and the city go to GroceryPulse, never your list. Prices from",
+    "online": "Chain price read on {{date}} (GroceryPulse)"
   },
   "stores": {
     "title": "Stores",
@@ -757,9 +785,9 @@
   "privacy": {
     "title": "Privacy and your data",
     "savedTitle": "What the app keeps",
-    "saved": "Your household’s data is kept on the app’s server (Supabase, in Canada): the household’s name, diet and language, the inventory, the shopping list, saved and hidden recipes, recipe sites and stores, each member’s name and email if one was added, each day’s AI request count, and, if alerts are on, the address your phone gives for notifications. Only members of your household can see it. Removed food and list items are deleted for good after 7 days.",
+    "saved": "Your household’s data is kept on the app’s server (Supabase, in Canada): the household’s name, diet and language, the inventory, the shopping list and its regulars, how many foods were used up or thrown out each month, saved and hidden recipes, recipe sites and stores, each member’s name and email if one was added, each day’s AI request count, and, if alerts are on, the address your phone gives for notifications. Only members of your household can see it. Removed food and list items are deleted for good after 7 days.",
     "aiTitle": "What goes to Google’s AI",
-    "ai": "Food photos, typed changes, the names of the food in your inventory (to match items and suggest recipes), the household’s diet, and recipe links you share are sent to Google’s Gemini AI to get an answer. Photos are never saved. On the free service, Google may use what is sent to improve its products, so photograph only food. Names and emails are never sent.",
+    "ai": "Food photos, typed changes, the names of the food in your inventory and on your list (to match items, suggest recipes, and translate names when you change the household’s language), the household’s diet, and recipe links you share are sent to Google’s Gemini AI to get an answer. Photos are never saved. On the free service, Google may use what is sent to improve its products, so photograph only food. Names and emails are never sent.",
     "phoneTitle": "What stays on this phone",
     "phone": "The prices you type in Price Check, and a copy of your lists so the app opens without a connection. Signing out clears them.",
     "never": "No ads and no tracking. Sign-in emails are sent through Brevo.",
@@ -773,12 +801,106 @@
     "delete": "Delete everything",
     "deleteQuestion": "Delete “{{name}}” and all its data for every member? This can’t be undone.",
     "deleteConfirm": "Yes, delete everything",
-    "ownerOnly": "Only the household’s owner can delete its data. You can leave the household instead (Household, above)."
+    "ownerOnly": "Only the household’s owner can delete its data. You can leave the household instead (Household, above).",
+    "pricesTitle": "What goes to GroceryPulse",
+    "prices": "Only if you choose a city in Price Check: the city and the numbers of the products on your list that GroceryPulse follows (like “chicken”), never your list, your household or your account. Its prices are kept on this phone for the day."
   },
   "crash": {
     "title": "Something went wrong",
     "body": "This screen ran into a problem. Your data is safe. Reload the app, or go back to Home.",
     "reload": "Reload",
     "home": "Home"
+  },
+  "roles": {
+    "owner": "Owner",
+    "manager": "Manager",
+    "member": "Member",
+    "recipes": "Recipes and list",
+    "ownerHelp": "Every right, including deleting the household.",
+    "managerHelp": "Every right except deleting the household and changing the owner.",
+    "memberHelp": "Uses everything: the food, photos, the list and recipes. Doesn’t change the household’s settings or its people.",
+    "recipesHelp": "Sees the food, asks for recipes and uses the shopping list. Doesn’t change the food.",
+    "whatCan": "What can each level do?",
+    "manage": "Manage {{name}}",
+    "manageShort": "Manage",
+    "nameLabel": "Name in this household",
+    "nameHint": "Leave empty to use their own name ({{name}}).",
+    "saveName": "Save the name",
+    "nameSaved": "Name saved.",
+    "levelLabel": "Level",
+    "levelSaved": "Level changed.",
+    "makeOwner": "Make {{name}} the owner",
+    "makeOwnerQuestion": "Make {{name}} the owner? You become a manager: you keep every right except deleting the household.",
+    "makeOwnerConfirm": "Make owner",
+    "close": "Close",
+    "inviteManagersOnly": "Ask the owner or a manager to invite someone.",
+    "managersOnly": "Only the owner or a manager can change this.",
+    "recipesOnly": "Your level lets you see the food, ask for recipes and use the shopping list. Ask the owner or a manager to change it."
+  },
+  "more": {
+    "shared": "Shared with your household",
+    "yours": "Just for you",
+    "account": "You and your data",
+    "food": "Food and recipes",
+    "look": "Language, color and units",
+    "foodNames": "Food names: {{language}}",
+    "storeCount_one": "{{count}} store",
+    "storeCount_other": "{{count}} stores",
+    "noStores": "No stores yet",
+    "ownColor": "Your own color",
+    "metric": "Metric",
+    "imperial": "Imperial",
+    "alertsOn": "On for this phone",
+    "alertsOff": "Off on this phone",
+    "guest": "Guest, no email"
+  },
+  "cooking": {
+    "open": "Cooking mode",
+    "title": "Cooking mode: {{title}}",
+    "close": "Close cooking mode",
+    "ingredients_one": "Ingredients for {{count}} serving",
+    "ingredients_other": "Ingredients for {{count}} servings",
+    "step": "Step {{n}} of {{total}}",
+    "missing": "Not in your inventory",
+    "awake": "The screen stays on while you cook.",
+    "previous": "Previous",
+    "next": "Next step",
+    "start": "Start",
+    "done": "Done"
+  },
+  "regulars": {
+    "title": "Regulars",
+    "titleCount_one": "Regulars ({{count}})",
+    "titleCount_other": "Regulars ({{count}})",
+    "intro": "The basics you buy every week, like milk, bread and eggs. Shared with your household.",
+    "offline": "Your regulars show when the phone is connected.",
+    "addAll_one": "Add {{count}} regular to the list",
+    "addAll_other": "Add {{count}} regulars to the list",
+    "added_one": "{{count}} regular added to the list.",
+    "added_other": "{{count}} regulars added to the list.",
+    "allThere": "Your regulars are all on the list already.",
+    "remove": "Remove {{name}} from your regulars",
+    "addLabel": "Add a regular",
+    "add": "Add to regulars"
+  },
+  "translate": {
+    "intoEn": "English",
+    "intoFr": "French",
+    "title": "Translate the saved names into {{language}}?",
+    "offer_one": "The name already saved in the inventory, on the shopping list or in the regulars stays as it was typed. The AI can translate it into {{language}}; you check it before anything changes. This counts as one of today’s typed changes.",
+    "offer_other": "The {{count}} names already saved in the inventory, on the shopping list and in the regulars stay as they were typed. The AI can translate them into {{language}}; you check each one before anything changes. This counts as one of today’s typed changes.",
+    "ask": "Translate names",
+    "notNow": "Not now",
+    "check": "Check the new names",
+    "checkHint": "Uncheck a name to keep it as it is.",
+    "becomes": "{{from}} becomes {{to}}",
+    "rename_one": "Rename {{count}} name",
+    "rename_other": "Rename {{count}} names",
+    "renamed_one": "{{count}} name renamed.",
+    "renamed_other": "{{count}} names renamed.",
+    "failed_one": "{{count}} name could not be renamed. Rename it by hand, or try again later.",
+    "failed_other": "{{count}} names could not be renamed. Rename them by hand, or try again later.",
+    "allThere": "The saved names are already in {{language}}.",
+    "close": "Close"
   }
 }

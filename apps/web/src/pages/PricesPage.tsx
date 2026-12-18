@@ -6,7 +6,8 @@ import { EmptyState } from '../components/EmptyState'
 import { TagIcon } from '../components/icons'
 import { Button, Spinner, TextField } from '../components/ui'
 import type { ShoppingItem, Store } from '../services/types'
-import { compare, isStale, parsePrice, quotesFor, setManualPrice, type PriceQuote, type Quotes, type UnitPrice } from '../lib/prices'
+import { compare, GROCERYPULSE, isStale, parsePrice, quotesFor, setManualPrice, type PriceQuote, type Quotes, type UnitPrice } from '../lib/prices'
+import { CITIES, savedCity, saveCity, type City } from '../lib/grocerypulse'
 import { useMyHousehold } from '../state/household'
 import { useShopping } from '../state/shopping'
 import { useStores } from '../state/stores'
@@ -24,6 +25,7 @@ export function PricesPage() {
   const [quotes, setQuotes] = useState<Quotes | null>(null)
   const [version, setVersion] = useState(0)
   const [editing, setEditing] = useState<{ item: ShoppingItem; store: Store } | null>(null)
+  const [city, setCity] = useState<City | null>(savedCity)
 
   const locale = i18n.resolvedLanguage === 'fr-CA' ? 'fr-CA' : 'en-CA'
   const money = useMemo(() => new Intl.NumberFormat(locale, { style: 'currency', currency: 'CAD' }), [locale])
@@ -60,12 +62,51 @@ export function PricesPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title={t('pages.prices')} back />
-      <p className="text-sm text-muted">{t('prices.manualNote')}</p>
+      <section aria-labelledby="prices-source" className="flex flex-col gap-2 rounded-card border border-accent/40 bg-card p-4">
+        <h2 id="prices-source" className="font-semibold">
+          {t('prices.sourceTitle')}
+        </h2>
+        <p className="text-sm text-muted">{t('prices.onlineNote')}</p>
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium">{t('prices.cityLabel')}</span>
+          <select
+            value={city ?? ''}
+            onChange={(e) => {
+              const next = (e.target.value || null) as City | null
+              saveCity(next)
+              setCity(next)
+              setVersion((v) => v + 1)
+            }}
+            className="min-h-touch rounded-pill border border-border bg-card-raised px-4 text-base text-text"
+          >
+            <option value="">{t('prices.noCity')}</option>
+            {CITIES.map(([slug, name]) => (
+              <option key={slug} value={slug}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="text-sm text-muted">{t('prices.manualNote')}</p>
+        {city && (
+          <p className="text-xs text-muted">
+            {t('prices.privacyNote')}{' '}
+            <a href={GROCERYPULSE} target="_blank" rel="noopener noreferrer" className="text-accent underline">
+              GroceryPulse.ca
+            </a>
+          </p>
+        )}
+      </section>
 
       {!stores || !result ? (
         <Spinner className="self-center text-accent" />
       ) : stores.length === 0 ? (
-        <p className="rounded-card bg-card p-4 text-muted">{t('prices.noStores')}</p>
+        <div className="flex flex-col gap-3 rounded-card bg-card p-4">
+          <p className="text-muted">{t('prices.noStores')}</p>
+          <Link to="/more/stores" className="flex min-h-touch items-center justify-center rounded-pill border border-accent px-5 font-semibold text-accent">
+            {t('prices.addStores')}
+          </Link>
+        </div>
       ) : (
         <>
           <section aria-labelledby="price-summary" className="flex flex-col gap-2 rounded-card bg-card p-4">
@@ -183,7 +224,11 @@ function QuoteDetails({ quote, day, perUnit }: { quote: PriceQuote; day: Intl.Da
   return (
     <>
       {parts.length > 0 && <span className="block text-sm">{parts.join(' · ')}</span>}{' '}
-      <span className={`block text-xs ${isStale(quote.at) ? 'text-warn' : 'text-muted'}`}>{t(isStale(quote.at) ? 'prices.old' : 'prices.entered', { date })}</span>
+      {quote.source === 'manual' ? (
+        <span className={`block text-xs ${isStale(quote.at) ? 'text-warn' : 'text-muted'}`}>{t(isStale(quote.at) ? 'prices.old' : 'prices.entered', { date })}</span>
+      ) : (
+        <span className="block text-xs text-muted">{t('prices.online', { date })}</span>
+      )}
     </>
   )
 }

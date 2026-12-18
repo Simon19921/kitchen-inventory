@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
+import { savedCity } from './lib/grocerypulse'
 import { setManualPrice } from './lib/prices'
 import type { ShoppingItem } from './services/types'
 import { createFakeServices } from './test/fakeServices'
@@ -10,6 +11,7 @@ beforeEach(async () => {
   localStorage.clear()
   await act(() => i18n.changeLanguage('en'))
 })
+afterEach(() => vi.unstubAllGlobals())
 
 const line = (id: string, name: string, checked = false): ShoppingItem => ({ id, name, quantity: null, recipeTitle: null, checked, createdAt: `2026-12-18T00:00:0${id.length}Z` })
 const withList = (...items: ShoppingItem[]) => {
@@ -74,6 +76,34 @@ describe('Price Check', () => {
     expect(screen.getByText('No store has a price for every item yet.')).toBeInTheDocument()
   })
 
+  it('with a city chosen, shows the chain prices read by GroceryPulse; a typed price still wins', async () => {
+    const fetcher = vi.fn(async (url: string) => {
+      expect(url).toBe('https://grocerypulse.ca/api/shopper/compare?city=montreal&items=7')
+      const row = (key: string, price: number) => ({
+        key, totalCad: price, pricedItemIds: [7], onSaleItemIds: key === 'maxi' ? [7] : [],
+        itemObservationDates: [{ itemId: 7, observedAt: '2026-12-17' }], storeLinks: [{ itemId: 7, url: `https://www.${key}.ca/p/7` }],
+      })
+      return { ok: true, json: async () => ({ stores: [row('metro', 14.99), row('maxi', 11.5), row('superc', 12.25)] }) } as Response
+    })
+    vi.stubGlobal('fetch', fetcher)
+    price('st-iga', 'Chicken breasts', 13)
+    const fake = withList(line('c', 'Chicken breasts'), line('s', 'Saffron'))
+    renderApp(fake.services, '/prices')
+
+    const source = await screen.findByRole('region', { name: 'Where the prices come from' })
+    fireEvent.change(within(source).getByLabelText('City for online prices'), { target: { value: 'montreal' } })
+    expect(within(source).getByRole('link', { name: /GroceryPulse/ })).toHaveAttribute('href', 'https://grocerypulse.ca')
+
+    const chicken = await screen.findByRole('region', { name: 'Chicken breasts' })
+    expect(await within(chicken).findByRole('button', { name: /^Change the price at Maxi .*\$11\.50.*Best price/ })).toBeInTheDocument()
+    expect(within(chicken).getByRole('button', { name: /^Change the price at IGA .*\$13\.00/ })).toBeInTheDocument()
+    expect(within(chicken).getAllByText(/^Chain price read on .+ \(GroceryPulse\)$/)).toHaveLength(3)
+    const saffron = screen.getByRole('region', { name: 'Saffron' })
+    expect(within(saffron).getByRole('button', { name: /^Add the price at Maxi/ })).toBeInTheDocument()
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    expect(savedCity()).toBe('montreal')
+  })
+
   it('marks a price typed more than 14 days ago', async () => {
     const fake = withList(line('e', 'Eggs'))
     setManualPrice('h1', 'st-metro', 'Eggs', { price: 3.99, size: null, onSale: false }, new Date(Date.now() - 20 * 86_400_000))
@@ -104,7 +134,7 @@ describe('Price Check', () => {
 describe('More → Stores', () => {
   it('shows the household’s stores; adds, edits and removes one', async () => {
     const fake = createFakeServices({ signedIn: true, household: true })
-    renderApp(fake.services, '/more')
+    renderApp(fake.services, '/more/stores')
     const list = await screen.findByRole('list', { name: 'Stores' })
     expect(within(list).getAllByRole('button', { name: /^Edit / }).map((b) => b.textContent)).toEqual([
       'Edit Metro 100, rue Principale',

@@ -3,7 +3,7 @@ import { GeminiProvider } from '../gemini.ts'
 import type { RecipeInput } from '../provider.ts'
 import { pickSource, sameSite, searchSuggestions } from './grounding.ts'
 import { inventoryChanged, keep, normalizeRecipes, type RecipeFilters } from './normalize.ts'
-import { inventoryLines, OCCASION_DETAIL, READY_PROMPTS, recipeSystemPrompt, recipeUserText, searchSystemPrompt, type RecipeInventoryItem } from './prompts.ts'
+import { inventoryLines, linkSystemPrompt, OCCASION_DETAIL, READY_PROMPTS, recipeSystemPrompt, recipeUserText, searchSystemPrompt, type RecipeInventoryItem } from './prompts.ts'
 import { OCCASIONS, recipesOut, suggestRecipesRequest, type RecipeOut } from './schemas.ts'
 import { findSite, searchLink, searchWords, titleKey } from './sites.ts'
 
@@ -127,6 +127,16 @@ describe('recipe prompts', () => {
     }
     const p = recipeSystemPrompt({ language: 'en', count: 4, mealType: 'supper', mealFixed: true, dietaryPreference: null, hiddenTitles: [] })
     expect(p).toContain('Suit the time of year in Québec')
+  })
+
+  it('ingredient names follow the household’s food language when it is not the person’s (owner decision 2026-12-18)', () => {
+    const base = { count: 4, mealType: 'supper' as const, mealFixed: true, dietaryPreference: null, hiddenTitles: [] }
+    const mixed = recipeSystemPrompt({ ...base, language: 'en', foodLanguage: 'fr-CA' })
+    expect(mixed).toContain('write every ingredient name (and substitute name) in Canadian French (Québec)')
+    expect(mixed).toContain('titles and steps stay in English')
+    expect(recipeSystemPrompt({ ...base, language: 'en', foodLanguage: 'en' })).not.toContain('Exception')
+    expect(recipeSystemPrompt({ ...base, language: 'en' })).not.toContain('Exception')
+    expect(linkSystemPrompt({ ...base, language: 'fr-CA', foodLanguage: 'en' })).toContain('ingredient name (and substitute name) in English')
   })
 
   it('spells out each ready-made prompt in both languages', () => {

@@ -1,4 +1,4 @@
-import type { InventoryItem, ItemPatch, NewItem, ProposedChange, ProposedItem } from '../services/types'
+import type { InventoryItem, ItemPatch, NewItem, ProposedChange, ProposedItem, RemovedAs } from '../services/types'
 
 /** Lower case, no accents, trimmed: how names are compared. */
 export const fold = (s: string | null | undefined) => (s ?? '').trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
@@ -80,7 +80,8 @@ export function rematchBought(
 export type Operation =
   | { kind: 'add'; source: string; item: NewItem }
   | { kind: 'update'; source: string; id: string; patch: ItemPatch }
-  | { kind: 'remove'; source: string; id: string }
+  /** `as`: why, when it is known (cooking uses the food up). */
+  | { kind: 'remove'; source: string; id: string; as?: RemovedAs }
 
 type Amount = { quantity: number | null; unit: string | null }
 

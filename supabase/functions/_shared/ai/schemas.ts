@@ -154,3 +154,35 @@ export const parseTextRequest = z.object({
   language: z.enum(LANGUAGES),
   household_id: z.uuid().optional(),
 })
+
+// ---- Translating saved names (household language changed) -----------------
+
+/** Names translated per request: the inventory (300), the list and the regulars, deduplicated. */
+export const MAX_TRANSLATE_NAMES = 300
+
+export const translateJsonSchema = {
+  type: 'object',
+  properties: {
+    names: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          i: { type: 'integer', description: 'The number of the name in the list.' },
+          name: { type: 'string', description: 'The name in the target language.' },
+        },
+        required: ['i', 'name'],
+      },
+    },
+  },
+  required: ['names'],
+} as const
+
+export const translatedNameOut = z.object({ i: z.number().int().min(0), name: text(120) })
+export const translateOut = z.object({ names: z.array(translatedNameOut).max(MAX_TRANSLATE_NAMES * 2) })
+export type TranslatedName = z.infer<typeof translatedNameOut>
+
+export const translateNamesRequest = z.object({
+  names: z.array(z.string().trim().min(1).max(120)).min(1).max(MAX_TRANSLATE_NAMES),
+  household_id: z.uuid().optional(),
+})

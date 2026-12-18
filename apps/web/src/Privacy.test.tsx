@@ -16,14 +16,15 @@ const food = [{ id: 'milk', name: 'Milk', location: 'fridge' as const }]
 
 describe('privacy notice', () => {
   it('says what is kept, what goes to the AI and what stays on the phone, in French too', async () => {
-    renderApp(createFakeServices({ signedIn: true, household: true }).services, '/more')
-    const section = await screen.findByRole('region', { name: 'Privacy and your data' })
+    renderApp(createFakeServices({ signedIn: true, household: true }).services, '/more/privacy')
+    await screen.findByRole('heading', { name: 'What the app keeps' })
+    const section = screen.getByRole('main')
     for (const heading of ['What the app keeps', 'What goes to Google’s AI', 'What stays on this phone']) {
       expect(within(section).getByRole('heading', { name: heading })).toBeInTheDocument()
     }
     expect(within(section).getByText(/Photos are never saved/)).toBeInTheDocument()
     await act(() => i18n.changeLanguage('fr-CA'))
-    expect(screen.getByRole('region', { name: 'Confidentialité et vos données' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Confidentialité et vos données' })).toBeInTheDocument()
   })
 })
 
@@ -31,6 +32,8 @@ describe('Export data', () => {
   it('puts everything of the household in the file, with no emails or account ids', async () => {
     const fake = createFakeServices({ signedIn: true, household: true, items: food, otherMembers: [{ userId: 'u2', displayName: 'Ben', role: 'member' }] })
     fake.state.shoppingItems = [{ id: 's', name: 'Eggs', quantity: '12', recipeTitle: null, checked: false, createdAt: '2026-12-18T00:00:00Z' }]
+    fake.state.regulars = [{ id: 'r', name: 'Bread', quantity: null }]
+    fake.state.outcomes = { used: 4, thrown: 1 }
     setManualPrice('h1', 'st-metro', 'Eggs', { price: 3.99, size: null, onSale: false })
     const data = await buildExport(fake.services, fake.state.mine!, new Date('2026-12-18T12:00:00Z'))
     expect(data).toMatchObject({
@@ -41,6 +44,8 @@ describe('Export data', () => {
       members: [{ name: expect.any(String), role: 'owner' }, { name: 'Ben', role: 'member' }],
       inventory: [expect.objectContaining({ name: 'Milk', location: 'fridge' })],
       shoppingList: [expect.objectContaining({ name: 'Eggs', quantity: '12' })],
+      regulars: [{ name: 'Bread', quantity: null }],
+      thisMonth: { used: 4, thrown: 1 },
       stores: expect.arrayContaining([expect.objectContaining({ name: 'Metro' })]),
       pricesOnThisPhone: { 'st-metro': { egg: expect.objectContaining({ price: 3.99 }) } },
     })
@@ -57,7 +62,7 @@ describe('Export data', () => {
     })
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
-    renderApp(createFakeServices({ signedIn: true, household: true, items: food }).services, '/more')
+    renderApp(createFakeServices({ signedIn: true, household: true, items: food }).services, '/more/privacy')
     fireEvent.click(await screen.findByRole('button', { name: 'Export data' }))
     expect(await screen.findByText(/^Saved as kitchen-inventory-\d{4}-\d\d-\d\d\.json\.$/)).toBeInTheDocument()
     expect(click).toHaveBeenCalledOnce()
@@ -68,7 +73,7 @@ describe('Export data', () => {
 describe('delete the household’s data', () => {
   it('needs the household’s name typed, then a second confirmation; then the app goes back to setup', async () => {
     const fake = createFakeServices({ signedIn: true, household: true, items: food })
-    renderApp(fake.services, '/more')
+    renderApp(fake.services, '/more/privacy')
     const button = await screen.findByRole('button', { name: 'Delete everything' })
     expect(button).toBeDisabled()
     fireEvent.change(screen.getByLabelText('Type the household’s name, “Chez nous”, to confirm'), { target: { value: 'Chez' } })
@@ -86,7 +91,7 @@ describe('delete the household’s data', () => {
   it('a member who is not the owner is told to leave instead', async () => {
     const fake = createFakeServices({ signedIn: true, household: true })
     fake.state.mine!.members = [{ userId: 'u0', displayName: 'Alex', role: 'owner' }, { ...fake.state.mine!.members[0], role: 'member' }]
-    renderApp(fake.services, '/more')
+    renderApp(fake.services, '/more/privacy')
     expect(await screen.findByText(/Only the household’s owner can delete its data/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Delete everything' })).not.toBeInTheDocument()
   })

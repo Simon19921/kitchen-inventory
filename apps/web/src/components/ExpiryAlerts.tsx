@@ -66,6 +66,7 @@ function explain(e: unknown, t: TFunction, kind: 'on' | 'test'): Message {
 }
 
 /** Settings → Expiry alerts: on/off for this phone, the morning time, days before, and a test. */
+/** Expiry alerts settings, on the Expiry alerts page (its title is the page's). */
 export function AlertSettings() {
   const { t } = useTranslation()
   const alerts = usePushAlerts()
@@ -95,15 +96,12 @@ export function AlertSettings() {
   }
 
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="alerts-title">
-      <h2 id="alerts-title" className="text-lg font-bold">
-        {t('alerts.title')}
-      </h2>
+    <section className="flex flex-col gap-3" aria-label={t('alerts.title')}>
       <Card className="flex flex-col gap-3">
-        <h3 className="flex items-center gap-2 font-semibold">
+        <h2 className="flex items-center gap-2 font-semibold">
           <BellIcon className="text-accent" />
           {t('alerts.onThisPhone')}
-        </h3>
+        </h2>
         <StatusText status={alerts.status} />
         {alerts.status === 'off' && (
           <Button busy={busy === 'on'} disabled={!online || busy !== null} onClick={() => void run('on')}>

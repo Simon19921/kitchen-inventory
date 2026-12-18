@@ -136,11 +136,42 @@ describe('inventory screen', () => {
 
     fireEvent.click(screen.getByRole('link', { name: /Peas/ }))
     fireEvent.click(await screen.findByRole('button', { name: 'Remove from inventory' }))
-    const dialog = screen.getByRole('alertdialog')
-    expect(dialog).toHaveTextContent('Remove “Peas” from the inventory?')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }))
+    const panel = screen.getByRole('group', { name: 'Remove from inventory' })
+    expect(panel).toHaveTextContent('Why is “Peas” leaving the inventory?')
+    fireEvent.click(within(panel).getByRole('checkbox', { name: 'Add it to the shopping list too' }))
+    fireEvent.click(within(panel).getByRole('button', { name: 'Threw it out' }))
     await waitFor(() => expect(state.items).toEqual([]))
     expect(await screen.findByText(/Your inventory is empty/)).toBeInTheDocument()
+    expect(state.outcomes).toEqual({ used: 0, thrown: 1 })
+    expect(state.shoppingItems.map((i) => i.name)).toEqual(['Peas'])
+  })
+
+  it('running low adds the food to the list once; used up is counted, added by mistake is not', async () => {
+    const { services, state } = createFakeServices({ signedIn: true, household: true, items: [{ id: 'milk', name: 'Milk' }, { id: 'kale', name: 'Kale' }] })
+    renderApp(services, '/inventory/milk')
+    fireEvent.click(await screen.findByRole('button', { name: 'Running low? Add to the shopping list' }))
+    expect(await screen.findByText('On the shopping list.')).toBeInTheDocument()
+    expect(state.shoppingItems.map((i) => i.name)).toEqual(['Milk'])
+    expect(state.items).toHaveLength(2)
+
+    // Already on the list: no second line is offered.
+    fireEvent.click(screen.getByRole('button', { name: 'Remove from inventory' }))
+    let panel = screen.getByRole('group', { name: 'Remove from inventory' })
+    expect(within(panel).queryByRole('checkbox')).not.toBeInTheDocument()
+    fireEvent.click(within(panel).getByRole('button', { name: 'Used it all' }))
+    await waitFor(() => expect(state.items.map((i) => i.id)).toEqual(['kale']))
+    expect(state.outcomes).toEqual({ used: 1, thrown: 0 })
+
+    fireEvent.click(await screen.findByRole('link', { name: /Kale/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove from inventory' }))
+    panel = screen.getByRole('group', { name: 'Remove from inventory' })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('group', { name: 'Remove from inventory' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove from inventory' }))
+    fireEvent.click(within(screen.getByRole('group', { name: 'Remove from inventory' })).getByRole('button', { name: 'Added by mistake' }))
+    await waitFor(() => expect(state.items).toEqual([]))
+    expect(state.outcomes).toEqual({ used: 1, thrown: 0 })
+    expect(state.shoppingItems).toHaveLength(1)
   })
 
   it('shows changes made on another device without reloading', async () => {
@@ -349,14 +380,18 @@ describe('settings', () => {
 
   it('renames the household and saves the dietary preference', async () => {
     const { services, state } = createFakeServices({ signedIn: true, household: true })
-    renderApp(services, '/more')
+    renderApp(services, '/more/household')
     fireEvent.click(await screen.findByRole('button', { name: 'Rename' }))
     fireEvent.change(screen.getByLabelText('Household name'), { target: { value: 'Le chalet' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save the name' }))
     expect(await screen.findByRole('heading', { name: 'Le chalet' })).toBeInTheDocument()
     expect(state.mine?.household.name).toBe('Le chalet')
 
-    fireEvent.change(screen.getByLabelText('Dietary preference'), { target: { value: 'vegetarian' } })
+    // Back to the menu (it shows the new name), then Food and recipes.
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(await screen.findByRole('link', { name: /Household Le chalet · 1 member/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('link', { name: /Food and recipes/ }))
+    fireEvent.change(await screen.findByLabelText('Dietary preference'), { target: { value: 'vegetarian' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save the preference' }))
     expect(await screen.findByText('Saved.')).toBeInTheDocument()
     expect(state.mine?.household.dietaryPreference).toBe('vegetarian')
@@ -364,7 +399,7 @@ describe('settings', () => {
 
   it('the household’s language for food names: shared, saved at once, separate from the app’s language', async () => {
     const { services, state } = createFakeServices({ signedIn: true, household: true })
-    renderApp(services, '/more')
+    renderApp(services, '/more/food')
     const group = await screen.findByRole('radiogroup', { name: 'Language of food names' })
     expect(within(group).getByRole('radio', { name: 'Français' })).toBeChecked()
     fireEvent.click(within(group).getByRole('radio', { name: 'English' }))
@@ -375,9 +410,60 @@ describe('settings', () => {
     expect(i18n.language).toBe('en')
   })
 
+  it('after the food language changes, offers to translate the saved names; nothing changes before review', async () => {
+    const { services, state } = createFakeServices({
+      signedIn: true,
+      household: true,
+      items: [{ id: 'm', name: 'Lait 2 %' }, { id: 'p', name: 'Pain' }, { id: 'r', name: 'Riz sauvage' }],
+    })
+    const line = (id: string, name: string, checked = false) => ({ id, name, quantity: null, recipeTitle: null, checked, createdAt: '2026-12-18T00:00:00Z' })
+    state.shoppingItems = [line('s1', 'Œufs'), line('s2', 'Lait', true)]
+    state.regulars = [{ id: 'g1', name: 'Pain', quantity: '1' }]
+    renderApp(services, '/more/food')
+    const group = await screen.findByRole('radiogroup', { name: 'Language of food names' })
+    fireEvent.click(within(group).getByRole('radio', { name: 'English' }))
+
+    const offer = await screen.findByRole('region', { name: 'Translate the saved names into English?' })
+    // Lait 2 %, Pain (item and regular), Riz sauvage, Œufs; the ticked line is left alone.
+    expect(offer).toHaveTextContent('The 4 names already saved')
+    expect(state.items.map((i) => i.name)).toEqual(['Lait 2 %', 'Pain', 'Riz sauvage'])
+    fireEvent.click(within(offer).getByRole('button', { name: 'Translate names' }))
+
+    const review = await screen.findByRole('region', { name: 'Check the new names' })
+    expect(state.aiTranslateCalls).toEqual([['Lait 2 %', 'Pain', 'Riz sauvage', 'Œufs']])
+    expect(within(review).getAllByRole('checkbox').map((c) => c.closest('label')?.textContent)).toEqual([
+      'Lait 2 % becomes Milk 2%',
+      'Pain becomes Bread',
+      'Œufs becomes Eggs',
+    ])
+    fireEvent.click(within(review).getByRole('checkbox', { name: 'Œufs becomes Eggs' }))
+    fireEvent.click(within(review).getByRole('button', { name: 'Rename 2 names' }))
+
+    expect(await screen.findByText('2 names renamed.')).toBeInTheDocument()
+    expect(state.items.map((i) => i.name).sort()).toEqual(['Bread', 'Milk 2%', 'Riz sauvage'])
+    expect(state.regulars.map((r) => [r.name, r.quantity])).toEqual([['Bread', '1']])
+    expect(state.shoppingItems.map((l) => l.name)).toEqual(['Œufs', 'Lait'])
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByText('2 names renamed.')).not.toBeInTheDocument()
+  })
+
+  it('the translate offer can be dismissed, and says so when every name is already in the language', async () => {
+    const { services, state } = createFakeServices({ signedIn: true, household: true, items: [{ id: 'r', name: 'Riz sauvage' }] })
+    renderApp(services, '/more/food')
+    fireEvent.click(within(await screen.findByRole('radiogroup', { name: 'Language of food names' })).getByRole('radio', { name: 'English' }))
+    const offer = await screen.findByRole('region', { name: 'Translate the saved names into English?' })
+    expect(offer).toHaveTextContent('The name already saved')
+    fireEvent.click(within(offer).getByRole('button', { name: 'Translate names' }))
+    expect(await screen.findByText('The saved names are already in English.')).toBeInTheDocument()
+    expect(state.items[0].name).toBe('Riz sauvage')
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Language of food names' })).getByRole('radio', { name: 'Français' }))
+    fireEvent.click(within(await screen.findByRole('region', { name: 'Translate the saved names into French?' })).getByRole('button', { name: 'Not now' }))
+    expect(screen.queryByRole('region')).not.toBeInTheDocument()
+  })
+
   it('switches units', async () => {
     const { services, state } = createFakeServices({ signedIn: true, household: true })
-    renderApp(services, '/more')
+    renderApp(services, '/more/look')
     fireEvent.click(await screen.findByRole('radio', { name: 'Imperial (oz, lb, cups)' }))
     await waitFor(() => expect(state.profile.units).toBe('imperial'))
     expect(screen.getByRole('radio', { name: 'Imperial (oz, lb, cups)' })).toHaveAttribute('aria-checked', 'true')
@@ -385,8 +471,9 @@ describe('settings', () => {
 
   it('the owner removes a member after confirming', async () => {
     const { services, state } = createFakeServices({ signedIn: true, household: true, otherMembers: [alex] })
-    renderApp(services, '/more')
-    fireEvent.click(await screen.findByRole('button', { name: 'Remove Alex' }))
+    renderApp(services, '/more/household')
+    fireEvent.click(await screen.findByRole('button', { name: 'Manage Alex' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Alex' }))
     const dialog = screen.getByRole('alertdialog')
     expect(dialog).toHaveTextContent('Remove Alex from the household?')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }))
@@ -396,7 +483,7 @@ describe('settings', () => {
 
   it('leaving says who becomes owner, then returns to household setup', async () => {
     const { services } = createFakeServices({ signedIn: true, household: true, otherMembers: [alex] })
-    renderApp(services, '/more')
+    renderApp(services, '/more/household')
     fireEvent.click(await screen.findByRole('button', { name: 'Leave household' }))
     const dialog = screen.getByRole('alertdialog')
     expect(dialog).toHaveTextContent('Alex becomes the owner')
@@ -405,13 +492,13 @@ describe('settings', () => {
   })
 
   it('the last member is warned that leaving deletes everything', async () => {
-    renderApp(createFakeServices({ signedIn: true, household: true }).services, '/more')
+    renderApp(createFakeServices({ signedIn: true, household: true }).services, '/more/household')
     fireEvent.click(await screen.findByRole('button', { name: 'Leave household' }))
     expect(screen.getByRole('alertdialog')).toHaveTextContent('deletes the household, its inventory and any invitations it sent')
   })
 
   it('a member who leaves is told they will need a new invitation', async () => {
-    renderApp(createFakeServices({ signedIn: true, household: true, otherMembers: [alex] }).services, '/more')
+    renderApp(createFakeServices({ signedIn: true, household: true, otherMembers: [alex] }).services, '/more/household')
     fireEvent.click(await screen.findByRole('button', { name: 'Leave household' }))
     expect(screen.getByRole('alertdialog')).toHaveTextContent('you will need a new invitation')
   })
@@ -419,7 +506,7 @@ describe('settings', () => {
   it('a member (not owner) cannot remove anyone', async () => {
     const fake = createFakeServices({ signedIn: true, household: true, otherMembers: [{ ...alex, role: 'owner' }] })
     fake.state.mine!.members[0].role = 'member'
-    renderApp(fake.services, '/more')
+    renderApp(fake.services, '/more/household')
     await screen.findByRole('button', { name: 'Leave household' })
     expect(screen.queryByRole('button', { name: 'Remove Alex' })).not.toBeInTheDocument()
   })

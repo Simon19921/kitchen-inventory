@@ -3,7 +3,7 @@ import { AppShell } from './components/AppShell'
 import { AlertPage } from './pages/AlertPage'
 import { useKeepAlertsCurrent } from './state/pushAlerts'
 import { HomePage } from './pages/HomePage'
-import { MorePage } from './pages/MorePage'
+import { MorePage, SettingsSectionPage } from './pages/MorePage'
 import { PricesPage } from './pages/PricesPage'
 import { InventoryPage } from './pages/InventoryPage'
 import { ItemFormPage } from './pages/ItemFormPage'
@@ -25,6 +25,7 @@ export function App() {
         <Route path="recipes/link" element={<RecipeLinkPage />} />
         <Route path="list" element={<ShoppingListPage />} />
         <Route path="more" element={<MorePage />} />
+        <Route path="more/:section" element={<SettingsSectionPage />} />
         <Route path="inventory" element={<InventoryPage />} />
         <Route path="inventory/update" element={<TextUpdatePage />} />
         <Route path="inventory/:id" element={<ItemFormPage />} />

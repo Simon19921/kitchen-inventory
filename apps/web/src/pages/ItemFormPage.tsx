@@ -3,12 +3,13 @@ import { useLocation, useNavigate, useParams, useSearchParams } from 'react-rout
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { FoodIcon } from '../components/FoodIcon'
-import { Button, ConfirmAction, Segmented, SelectField, TextField } from '../components/ui'
+import { Button, Segmented, SelectField, TextField } from '../components/ui'
 import { parseQuantity, unitSuggestions } from '../lib/inventory'
-import { roughDuration, shelfLifeDays } from '../lib/shelfLife'
-import { CATEGORIES, LOCATIONS, ServiceError, type Category, type InventoryItem, type ItemLocation, type NewItem } from '../services/types'
+import { normalizeFoodName, roughDuration, shelfLifeDays } from '../lib/shelfLife'
+import { CATEGORIES, LOCATIONS, ServiceError, type Category, type InventoryItem, type ItemLocation, type NewItem, type RemovedAs } from '../services/types'
 import { useMyProfile } from '../state/household'
 import { useInventory } from '../state/inventory'
+import { useShopping } from '../state/shopping'
 
 /** Add (/inventory/new) or edit (/inventory/:id) one item. Moving = changing its location. */
 export function ItemFormPage() {
@@ -35,7 +36,7 @@ function ItemForm({ item }: { item?: InventoryItem }) {
   const navigate = useNavigate()
   const routerLocation = useLocation()
   const [params] = useSearchParams()
-  const { canEdit, add, update, remove } = useInventory()
+  const { canEdit, allowed, add, update, remove } = useInventory()
   const units = useMyProfile()?.units ?? 'metric'
 
   const startLocation = (LOCATIONS as readonly string[]).includes(params.get('in') ?? '') ? (params.get('in') as ItemLocation) : 'fridge'
@@ -114,7 +115,7 @@ function ItemForm({ item }: { item?: InventoryItem }) {
 
       {!canEdit && (
         <p role="status" className="rounded-card border border-warn px-4 py-3 text-sm">
-          {t('inventory.readOnly')}
+          {t(allowed ? 'inventory.readOnly' : 'roles.recipesOnly')}
         </p>
       )}
 
@@ -207,23 +208,128 @@ function ItemForm({ item }: { item?: InventoryItem }) {
         {item ? t('item.save') : t('item.addButton')}
       </Button>
 
-      {item && (
-        <ConfirmAction
-          label={t('item.remove')}
-          question={t('item.removeQuestion', { name: item.name })}
-          confirmLabel={t('item.removeConfirm')}
-          cancelLabel={t('common.cancel')}
-          disabled={!canEdit}
-          onConfirm={async () => {
-            try {
-              await remove(item.id)
-              done()
-            } catch (err) {
-              fail(err)
-            }
-          }}
-        />
-      )}
+      {item && <ToShoppingList item={item} />}
+      {item && <RemoveItem item={item} disabled={!canEdit} onRemove={(as) => remove(item.id, as)} onDone={done} onError={fail} />}
     </form>
+  )
+}
+
+/** The shopping list line already there for this food (unticked), if any. */
+function useListed(name: string) {
+  const { items } = useShopping()
+  const key = normalizeFoodName(name)
+  return items?.find((l) => !l.checked && normalizeFoodName(l.name) === key) ?? null
+}
+
+/** Running low (owner idea, 2026-12-18): put the food on the shopping list without removing it. */
+function ToShoppingList({ item }: { item: InventoryItem }) {
+  const { t } = useTranslation()
+  const shopping = useShopping()
+  const listed = useListed(item.name)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  if (listed) {
+    return (
+      <p role="status" className="min-h-touch content-center text-center text-sm text-muted">
+        {t('item.onList')}
+      </p>
+    )
+  }
+  return (
+    <>
+      <Button
+        variant="secondary"
+        busy={busy}
+        disabled={!shopping.canEdit}
+        onClick={async () => {
+          setBusy(true)
+          setError(null)
+          try {
+            await shopping.add([{ name: item.name }])
+          } catch (e) {
+            setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
+          } finally {
+            setBusy(false)
+          }
+        }}
+      >
+        {t('item.runningLow')}
+      </Button>
+      {error && (
+        <p role="alert" className="text-sm text-warn">
+          {error}
+        </p>
+      )}
+    </>
+  )
+}
+
+/**
+ * Remove, saying why (owner idea, 2026-12-18): used it all or threw it out are counted for the
+ * month on Home; added by mistake is not. It can go on the shopping list at the same time.
+ */
+function RemoveItem({
+  item,
+  disabled,
+  onRemove,
+  onDone,
+  onError,
+}: {
+  item: InventoryItem
+  disabled: boolean
+  onRemove: (as?: RemovedAs) => Promise<void>
+  onDone: () => void
+  onError: (e: unknown) => void
+}) {
+  const { t } = useTranslation()
+  const shopping = useShopping()
+  const listed = useListed(item.name)
+  const [asking, setAsking] = useState(false)
+  const [busy, setBusy] = useState<RemovedAs | 'mistake' | null>(null)
+  const [toList, setToList] = useState(false)
+
+  if (!asking) {
+    return (
+      <Button variant="secondary" className="border-warn text-warn" disabled={disabled} onClick={() => setAsking(true)}>
+        {t('item.remove')}
+      </Button>
+    )
+  }
+
+  async function go(why: RemovedAs | 'mistake') {
+    setBusy(why)
+    try {
+      await onRemove(why === 'mistake' ? undefined : why)
+      // The list is a nice extra: a failure there doesn't undo the removal.
+      if (toList && why !== 'mistake') await shopping.add([{ name: item.name }]).catch(() => {})
+      onDone()
+    } catch (e) {
+      onError(e)
+      setBusy(null)
+    }
+  }
+
+  return (
+    <div role="group" aria-label={t('item.remove')} className="flex flex-col gap-3 rounded-card border border-warn p-4">
+      <p>{t('item.removeWhy', { name: item.name })}</p>
+      {!listed && shopping.canEdit && (
+        <label className="flex min-h-touch items-center gap-3">
+          <input type="checkbox" checked={toList} onChange={(e) => setToList(e.target.checked)} className="size-5 accent-accent" />
+          {t('item.alsoList')}
+        </label>
+      )}
+      <Button busy={busy === 'used'} disabled={busy !== null} onClick={() => void go('used')}>
+        {t('item.usedUp')}
+      </Button>
+      <Button variant="secondary" className="border-warn text-warn" busy={busy === 'thrown'} disabled={busy !== null} onClick={() => void go('thrown')}>
+        {t('item.thrownOut')}
+      </Button>
+      <Button variant="secondary" busy={busy === 'mistake'} disabled={busy !== null} onClick={() => void go('mistake')}>
+        {t('item.mistake')}
+      </Button>
+      <Button variant="ghost" disabled={busy !== null} onClick={() => setAsking(false)}>
+        {t('common.cancel')}
+      </Button>
+    </div>
   )
 }

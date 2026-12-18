@@ -102,7 +102,7 @@ function AddEmail() {
   if (sentTo === null) {
     return (
       <form onSubmit={send} noValidate className="flex flex-col gap-3">
-        <h3 className="font-semibold">{t('account.addEmailTitle')}</h3>
+        <h2 className="font-semibold">{t('account.addEmailTitle')}</h2>
         <p className="text-muted">{t('account.addEmailWhy')}</p>
         <TextField
           label={t('signIn.emailLabel')}
@@ -123,7 +123,7 @@ function AddEmail() {
   }
   return (
     <form onSubmit={confirm} noValidate className="flex flex-col gap-3">
-      <h3 className="font-semibold">{t('signIn.checkEmailTitle')}</h3>
+      <h2 className="font-semibold">{t('signIn.checkEmailTitle')}</h2>
       <p className="text-muted">{t('account.addEmailSent', { email: sentTo })}</p>
       <TextField
         label={t('signIn.codeLabel')}

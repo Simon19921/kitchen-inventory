@@ -29,3 +29,22 @@ export async function startHousehold(page) {
   await page.getByLabel('Invitation code').fill(await appInviteCode())
   await page.getByRole('button', { name: 'Create household' }).click()
 }
+
+/** Adds a second person (a new test account) to the household of the account with this email. */
+export async function addMember(ownerEmail, name) {
+  const key = secretKey()
+  const h = { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' }
+  const users = await fetch(`${SUPABASE}/auth/v1/admin/users?per_page=1000`, { headers: h }).then((r) => r.json())
+  const owner = users.users.find((u) => u.email === ownerEmail)
+  if (!owner) throw new Error('no user ' + ownerEmail)
+  const rows = await fetch(`${SUPABASE}/rest/v1/household_members?select=household_id&user_id=eq.${owner.id}`, { headers: h }).then((r) => r.json())
+  const email = `member-${Math.random().toString(36).slice(2, 10)}@test.local`
+  const made = await fetch(`${SUPABASE}/auth/v1/admin/users`, { method: 'POST', headers: h, body: JSON.stringify({ email, email_confirm: true }) })
+  if (!made.ok) throw new Error(`create user: ${made.status} ${await made.text()}`)
+  const id = (await made.json()).id
+  // A new account already has a profile (made by the database): set its name.
+  for (const [table, row] of [['profiles', { id, display_name: name }], ['household_members', { household_id: rows[0].household_id, user_id: id, role: 'member' }]]) {
+    const r = await fetch(`${SUPABASE}/rest/v1/${table}`, { method: 'POST', headers: { ...h, prefer: 'return=minimal,resolution=merge-duplicates' }, body: JSON.stringify(row) })
+    if (!r.ok) throw new Error(`${table}: ${r.status} ${await r.text()}`)
+  }
+}

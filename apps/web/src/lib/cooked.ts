@@ -152,7 +152,7 @@ export function cookedOperations(choices: CookedChoice[], inventory: InventoryIt
       left = Math.max(0, Math.round((current.quantity - (c.item.quantity - left)) * 1000) / 1000)
     }
     if (left === current.quantity) continue
-    if (left <= 0) ops.push({ kind: 'remove', source: c.item.id, id: c.item.id })
+    if (left <= 0) ops.push({ kind: 'remove', source: c.item.id, id: c.item.id, as: 'used' })
     else ops.push({ kind: 'update', source: c.item.id, id: c.item.id, patch: { quantity: left } })
   }
   return ops

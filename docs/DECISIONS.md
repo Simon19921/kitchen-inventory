@@ -377,3 +377,63 @@ For each recipe site (Ricardo, Trois fois par jour, Coup de Pouce, Allrecipes) a
   - `npm audit` reports 4 moderate issues in build tools only (workbox-build's `glob`/`minimatch`, used while building the service worker; nothing runs on the phone or the server). The fix is a breaking major upgrade of vite-plugin-pwa; wait for its next release.
   - `use_web_search` takes the household and project limits from its caller. The suggest-recipes function always passes `WEB_SEARCHES`, but a signed-in person calling the SQL function directly could spend the project's daily searches (bounded at 1,000, never more searches for themselves through the function). Web search is off (no free search model), so it matters only if it is turned back on: then the limits should move into the SQL function (a small migration).
   - The JavaScript is about 255 kB compressed, cached by the service worker after the first visit. Splitting rarely used screens (Price Check, Privacy) would save little for an installed app.
+
+## Member levels (2026-12-18, owner request: "different levels... the owner should be able to rename other members")
+
+- Four fixed levels instead of a list of switches: easy to explain on one screen and to enforce in the database. Owner, Manager, Member, "Recipes and list" (plan in `docs/PLANS-M10.md` section 6b).
+- Existing members became **Manager** so nobody lost a right with this change; new joins start as **Member**, which the owner or a manager can raise or lower.
+- "Recipes and list" can still ask for recipes (it uses the household's recipe limit) and use the shopping list, but can't scan or type changes, so it uses no photo or sentence AI requests.
+- The name in this household is kept on the membership, not the person's profile: the person's own name stays theirs, and each household can call them something else.
+- Every rule is checked by the database (policies and functions); the app only hides what a level can't use.
+
+## App icon in the chosen color: what the app controls and what Chrome controls (2026-12-18, owner report: "it does not work")
+
+- Checked on the live site with Chrome's own tools: after a color is picked and the app reopened, Chrome reads that color's manifest (for example `manifest-blue.webmanifest`, blue icons, same app `id`) before the page finishes loading. The app side works.
+- Chrome decides the rest. Since Chrome 144 (January 2026, developer.chrome.com/blog/improvements-to-web-app-updates), a new icon is never applied without the person's OK: Chrome offers it (a message or "Review app update" in its ⋮ menu) and the person may ignore it. Chrome checks when the installed app is opened (developer.chrome.com/blog/webapk-update-frequency), and the new icon then reaches the home screen through Android, which can take a few minutes.
+- The Color hint now says exactly that. If the offer never shows, removing the app from the home screen and installing it again picks up the current color's icon (the phone-only prices stay unless Android is told to delete the app's data). This goes in the phone test guide.
+
+## Settings in sections (2026-12-18, owner request: "one big page... finding something is getting harder")
+
+- A menu with one page per section, not folding sections (accordions): one thing on screen at a time, the phone's back gesture works, links can open a section, each page stays short. Search isn't needed with 7 rows.
+- Groups say who a setting is for (shared with the household, just for you, your data), which is the question people ask before changing something.
+- The design review (frontend-design skill) asked for plain row names ("Language, color and units" instead of "Preferences"), one card per group with divided rows instead of a card per setting, and no repeated title inside a section page. It also flagged "A · B · C" summaries as a generic pattern; they stay because the app already uses that separator on Home and in the inventory, and consistency wins (CLAUDE.md: the current components set the look).
+
+## Online prices from GroceryPulse (2026-12-18, owner request: "what about something like these: GroceryPulse, Apify, Savvi, OpenPriceEngine")
+
+- **GroceryPulse's free shopper API is used**, the only lead that is free, covers Maxi, Metro, Super C and IGA, and whose terms allow software to compare prices for a shopper (§4). Apify and Savvi are paid scrapers of sites that don't open their prices to apps (against the owner's "follow each site's rules"); OpenPriceEngine has no clear Canadian coverage; HuntPrice has no API; Instacart's public API has no prices and DoorDash has no product prices.
+- **Called from the phone, not from a server function**: the API allows any website (CORS `*`), so the phone asks directly; nothing passes through the app's server and no price can end up in the shared database. The phone sends only the city and product numbers.
+- **Opt-in by city**: no city, no request. The city and the day's prices are kept on the phone (cleared at sign-out). One request per product per day.
+- **A typed price wins** over the online price for a store: the person saw the real price in their store.
+- **Shown as the chain's price in the city**, with the date read, never as their store's quote (GroceryPulse's own rule).
+- **Statistics Canada averages not built**: GroceryPulse already gives an expected price for the common foods; StatCan stays the option for the rest if the owner wants it.
+- **"œ" is read as "oe"** when matching food names (the app's shared name folding), so "Œufs" finds eggs. The server-side matchers keep "œ" as it is on both sides, so they were not changed.
+
+## Smaller ideas (2026-12-18, owner: "All of them are good ideas. Implement them all but make sure they fit in the existing plan")
+
+- **Servings and cooking mode stay on the phone**: the scaled recipe is worked out on the card (no AI request); the recipe is saved as it came. Amounts become fractions for cups, spoons and counts (½, ⅓, ¼, ⅛) and are rounded for grams and millilitres (steps of 5 above 100 g). Cooking mode keeps the screen on with the browser's Screen Wake Lock (Chrome on Android, Safari on iPhone since iOS 16.4); without it, the mode works and says nothing.
+- **Why an item leaves** is asked in the Remove panel (used it all, threw it out, added by mistake): a mistake is not counted. I made it counts as used. Typed changes ("no more milk") and clearing a place are not counted, since they don't say whether the food was eaten or thrown out.
+- **The monthly count is kept by the database** (`food_outcomes`, one row per household and month, Québec time), written only by a trigger on the inventory, because removed items are deleted for good after 7 days. Undo takes the item off the count. Members read it; nobody writes it directly.
+- **Regulars are a shared table** (`regular_items`, names and an optional amount, at most 100), usable by every level that uses the list. "Add to the list" skips names already on the list and not ticked.
+- **Ticking off after a groceries photo** is done by the app after saving: a list line is ticked when every word of it (amounts and units aside) is in the bought food's name or the AI's English name, so "Milk" matches "Milk 2%" bought but "Cream cheese" doesn't match "Cheese". The inventory then says which lines were ticked; a wrong tick is undone on the list.
+
+
+## Recipe ingredients in the household's language (2026-12-18, owner answer: "Yes" to recipe shopping lines following the household language)
+
+- When the person's language differs from the household's language for food, the recipe prompts ask for ingredient and substitute names in the household's language; titles, steps and amounts stay in the person's language. Add missing then puts lines on the shared list in the same language as the inventory, and ingredient matching compares like with like.
+- The household's language is read by the server (as for photos and typed changes), never sent by the phone.
+- Kept answers (suggestions kept for the day) note the food language in their key (`…:food-en`) only when it differs, so existing kept answers stay valid and a person in the other language never gets a card written for someone else.
+- Two eval cases (English person in a French household and the reverse) check that missing and staple names contain no food words of the person's language.
+- **Translating saved names after a language change** (owner answer 2 of 2026-12-18: "Yes"): when a manager changes the household's language, More offers to translate the names already saved (inventory, list lines not ticked, regulars). The `translate-names` function reads the new language from the database and asks the AI once (one of the day's 60 typed changes); names already in that language are left out. Nothing is renamed before the person checks each new name. Regulars have no rename, so the new name is added and the old one removed. The English key used for matching (canonical name) doesn't change.
+
+## Photo recognition settings: finding more food for free (2026-12-18, owner request: "find what is the best free way to identify better the food on the pictures")
+
+Today: Gemini 3.1 Flash-Lite, one photo per request, high resolution, low thinking: about 80–85% right, 71–78% found (earlier runs). Free options measured on the 19 golden photos (AI eval run 50368819859, all on 3.1 Flash-Lite, same day):
+
+| Setting | Right | Found | Notes |
+|---|---|---|---|
+| Today's (high resolution) | 81% | 73% | kitchen freezer failed (time limit) |
+| Ultra-high resolution on each photo (2,240 tokens instead of 1,120) | 83% | 76% | no error; within the usual run-to-run swing |
+| More thinking (medium) | 83% | 67% | finds less: it drops items it isn't sure of |
+| A second look (same photo, "here is what you listed, what else is there?") | 84% | 71% | two cases got Google's "busy" answer (429) at the end of the run, counted as all missed |
+
+On the four cases where the second look ran, it found much more with right still above 80%: kitchen fridge 73% → 92%, pantry A 75% → 88%, kitchen freezer 86% → 100%, pantry B 83% → 83%. It is the only setting with a large gain. Its cost is a second request per photo, which would double the load on one model's 15-a-minute and 500-a-day free limits (a 20-photo scan would pass the per-minute limit). So the next measurement runs the second look on **Gemini 3.5 Flash-Lite**, which has its own limits, next to today's setting, after Google's daily reset. Overlapping tiles were not tried: the photos are 1280 px (the app's size), so tiles would only re-send the same pixels, which ultra-high already does on Google's side. A union of 3.1 and 3.5 answers is what the second look on 3.5 measures, with the advantage that 3.5 sees what 3.1 already listed. The provider options (`mediaResolution` ultra high, `photoThinking`, `secondLook`, `secondLookModels`) stay off until the result is confirmed.

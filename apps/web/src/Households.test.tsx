@@ -27,7 +27,7 @@ describe('one person in several households', () => {
     await screen.findByRole('heading', { name: /Welcome/ })
     expect(screen.queryByRole('list', { name: 'Your households' })).not.toBeInTheDocument()
     cleanup()
-    renderApp(createFakeServices({ signedIn: true, household: true }).services, '/more')
+    renderApp(createFakeServices({ signedIn: true, household: true }).services, '/more/household')
     expect(await screen.findByRole('heading', { name: 'Your households' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Join this household' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Start this household' })).toBeEnabled()
@@ -60,7 +60,7 @@ describe('one person in several households', () => {
 
   it('starts another household without a code and opens it', async () => {
     const fake = createFakeServices({ signedIn: true, household: true })
-    renderApp(fake.services, '/more')
+    renderApp(fake.services, '/more/household')
     fireEvent.change(await screen.findByRole('textbox', { name: 'Name of the new household' }), { target: { value: 'Le chalet' } })
     fireEvent.click(screen.getByRole('button', { name: 'Start this household' }))
     await waitFor(() => expect(fake.state.others.map((h) => h.household.name)).toEqual(['Le chalet']))
@@ -100,7 +100,7 @@ describe('one person in several households', () => {
   it('leaving one household opens another instead of the setup screen', async () => {
     const fake = twoHouseholds()
     fake.state.mine!.members.push({ userId: 'u2', displayName: 'Alex', role: 'member' })
-    renderApp(fake.services, '/more')
+    renderApp(fake.services, '/more/household')
     fireEvent.click(await screen.findByRole('button', { name: 'Leave household' }))
     const dialog = screen.getByRole('alertdialog')
     expect(dialog).toHaveTextContent('You stay in your other households.')
@@ -115,14 +115,14 @@ describe('one person in several households', () => {
       household: { id: `h${n + 10}`, name: `House ${n}`, dietaryPreference: null, language: 'fr-CA' as const },
       members: [{ userId: 'u1', displayName: 'Me', role: 'owner' as const }],
     }))
-    renderApp(fake.services, '/more')
+    renderApp(fake.services, '/more/household')
     expect(await screen.findByText(/You are in 5 households, the most allowed/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Start this household' })).not.toBeInTheDocument()
   })
 
   it('reads in French', async () => {
     await act(() => i18n.changeLanguage('fr-CA'))
-    renderApp(twoHouseholds().services, '/more')
+    renderApp(twoHouseholds().services, '/more/household')
     expect(await screen.findByRole('heading', { name: 'Vos foyers' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Ouvrir Le chalet' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Créer ce foyer' })).toBeInTheDocument()

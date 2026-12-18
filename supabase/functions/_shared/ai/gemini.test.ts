@@ -54,6 +54,37 @@ describe('GeminiProvider', () => {
     expect(c.body.systemInstruction.parts[0].text).not.toContain('groceries')
   })
 
+  it('photo options (eval only for now): ultra high on each photo, more thinking, a second look', async () => {
+    const f = fakeFetch({ a: [goodItems, JSON.stringify({ items: [
+      { name: 'Milk', canonical_name: 'milk', category: 'dairy', location: 'fridge', confidence: 0.9, could_freeze: true, photo: 0 },
+      { name: 'Jam', canonical_name: 'jam', category: 'condiments', location: 'fridge', confidence: 0.9, could_freeze: false, photo: 0 },
+    ] })] })
+    const p = new GeminiProvider({ apiKey: 'k', visionModels: ['a'], textModels: ['a'], fetch: f.fn,
+      mediaResolution: 'MEDIA_RESOLUTION_ULTRA_HIGH', photoThinking: 'MEDIUM', secondLook: true })
+    const r = await p.detectItems([{ base64Jpeg: 'AAAA', location: 'fridge' }], ctx)
+    // The second answer adds jam; milk, already listed, is not repeated.
+    expect(r.value.map((i) => i.name)).toEqual(['Milk', 'Jam'])
+    expect(f.calls).toHaveLength(2)
+    const [first, second] = f.calls.map((c) => c.body)
+    expect(first.generationConfig.mediaResolution).toBeUndefined()
+    expect(first.generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'MEDIUM' })
+    expect(first.contents[0].parts[2]).toEqual({ inlineData: { mimeType: 'image/jpeg', data: 'AAAA' }, mediaResolution: { level: 'MEDIA_RESOLUTION_ULTRA_HIGH' } })
+    expect(second.contents[0].parts.at(-1).text).toContain('Already listed from these photos:\n- Milk (photo 0)')
+  })
+
+  it('the second look can use another model (its own quota)', async () => {
+    const f = fakeFetch({ a: [goodItems], b: [JSON.stringify({ items: [] })] })
+    const p = new GeminiProvider({ apiKey: 'k', visionModels: ['a'], textModels: ['a'], fetch: f.fn, secondLook: true, secondLookModels: ['b'] })
+    expect((await p.detectItems([{ base64Jpeg: 'AAAA', location: 'fridge' }], ctx)).model).toBe('a')
+    expect(f.calls.map((c) => c.url.split('/models/')[1])).toEqual(['a:generateContent', 'b:generateContent'])
+  })
+
+  it('a failed second look keeps the first answer', async () => {
+    const f = fakeFetch({ a: [goodItems, 429, 429] })
+    const p = new GeminiProvider({ apiKey: 'k', visionModels: ['a'], textModels: ['a'], fetch: f.fn, secondLook: true })
+    expect((await p.detectItems([{ base64Jpeg: 'AAAA', location: 'fridge' }], ctx)).value.map((i) => i.name)).toEqual(['Milk'])
+  })
+
   it('adds the groceries rules only for a photo of groceries', async () => {
     const { p, calls } = provider({ a: [goodItems] })
     await p.detectItems([{ base64Jpeg: 'AAAA', location: 'groceries' }], ctx)

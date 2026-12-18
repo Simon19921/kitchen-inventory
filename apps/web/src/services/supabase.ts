@@ -13,12 +13,15 @@ import {
   ServiceError,
   type AuthService,
   type Household,
+  type Role,
   type HouseholdService,
   type HouseholdSummary,
+  type RegularItem,
   type InventoryItem,
   type InventoryService,
   type AIService,
   type ProposedChange,
+  type TranslatedName,
   type ProposedItem,
   type ServiceErrorCode,
   type Invite,
@@ -71,8 +74,16 @@ const ITEM_COLUMNS =
   'id, household_id, name, canonical_name, category, quantity, unit, location, added_at, expires_on, expiry_estimated, status, confirmed, updated_at, deleted_at'
 
 const KNOWN_DB_ERRORS = [
-  'already_in_household', 'already_member', 'too_many_households', 'choose_household', 'invalid_invite', 'not_in_household', 'not_owner', 'too_many_invites', 'too_many_sites', 'list_full', 'saved_full', 'too_many_stores', 'wrong_name',
+  'already_in_household', 'already_member', 'too_many_households', 'choose_household', 'invalid_invite', 'not_in_household', 'not_owner', 'not_allowed', 'too_many_invites', 'too_many_sites', 'list_full', 'saved_full', 'too_many_stores', 'wrong_name', 'regulars_full',
 ] as const
+
+/** The first day of this month in Québec time, as the database counts months (food_outcomes). */
+export function quebecMonth(now = new Date()): string {
+  const [y, m] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit' })
+    .format(now)
+    .split('-')
+  return `${y}-${m}-01`
+}
 
 /** Last signed-in identity, so the app can open offline after the access token expired. */
 const LAST_SESSION_KEY = 'lastSession'
@@ -254,7 +265,7 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       if (mine.error) throw toServiceError(mine.error)
       const all: HouseholdSummary[] = (mine.data as unknown as Array<{
         household_id: string
-        role: 'owner' | 'member'
+        role: Role
         households: { name: string } | null
       }>).map((r) => ({ id: r.household_id, role: r.role, name: r.households?.name ?? '' }))
       if (all.length === 0) return null
@@ -264,7 +275,7 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
         sb.from('households').select('id, name, dietary_preference, language').eq('id', householdId).single(),
         sb
           .from('household_members')
-          .select('user_id, role, joined_at, profiles(display_name)')
+          .select('user_id, role, display_name, joined_at, profiles(display_name)')
           .eq('household_id', householdId)
           .order('joined_at'),
       ])
@@ -272,9 +283,13 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       if (m.error) throw toServiceError(m.error)
       const members: Member[] = (m.data as unknown as Array<{
         user_id: string
-        role: 'owner' | 'member'
+        role: Role
+        display_name: string | null
         profiles: { display_name: string } | null
-      }>).map((r) => ({ userId: r.user_id, role: r.role, displayName: r.profiles?.display_name ?? '' }))
+      }>).map((r) => {
+        const ownName = r.profiles?.display_name ?? ''
+        return { userId: r.user_id, role: r.role, ownName, nickname: r.display_name, displayName: r.display_name || ownName }
+      })
       return { household: toHousehold(h.data as HouseholdRow), members, all }
     },
     async create(name: string, code: string) {
@@ -342,6 +357,14 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       const { error } = await sb.rpc('remove_member', { p_user_id: userId, p_household_id: householdId })
       if (error) throw toServiceError(error)
     },
+    async setMemberRole(householdId, userId, role) {
+      const { error } = await sb.rpc('set_member_role', { p_household_id: householdId, p_user_id: userId, p_role: role })
+      if (error) throw toServiceError(error)
+    },
+    async setMemberName(householdId, userId, name) {
+      const { error } = await sb.rpc('set_member_name', { p_household_id: householdId, p_user_id: userId, p_name: name?.trim() || null })
+      if (error) throw toServiceError(error)
+    },
   }
 
   const profiles: ProfileService = {
@@ -405,10 +428,24 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       if (error) throw toServiceError(error)
       return toItem(data as ItemRow)
     },
-    async remove(id) {
-      // Soft delete: Realtime applies RLS to updates, not to deletes (see the M2 migration).
-      const { error } = await sb.from('inventory_items').update({ deleted_at: new Date().toISOString() }).eq('id', id)
+    async remove(id, as) {
+      // Soft delete: Realtime applies RLS to updates, not to deletes (see the M2 migration). With a
+      // reason, the database counts it for the month.
+      const { error } = await sb
+        .from('inventory_items')
+        .update({ deleted_at: new Date().toISOString(), ...(as ? { removed_as: as } : {}) })
+        .eq('id', id)
       if (error) throw toServiceError(error)
+    },
+    async outcomes(householdId) {
+      const { data, error } = await sb
+        .from('food_outcomes')
+        .select('used, thrown')
+        .eq('household_id', householdId)
+        .eq('month', quebecMonth())
+        .maybeSingle()
+      if (error) throw toServiceError(error)
+      return { used: data?.used ?? 0, thrown: data?.thrown ?? 0 }
     },
     async clearLocation(householdId, location) {
       // One soft-delete UPDATE: all or nothing. RLS limits it to the user's own household.
@@ -506,7 +543,7 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     if (error instanceof FunctionsFetchError) throw new ServiceError('network', error.message)
     if (error instanceof FunctionsHttpError) {
       const payload = (await (error.context as Response).json().catch(() => ({}))) as { error?: string }
-      const known: ServiceErrorCode[] = ['household_limit', 'ai_busy', 'ai_unavailable', 'ai_bad_output', 'not_in_household', 'choose_household', 'no_subscription', 'bad_link']
+      const known: ServiceErrorCode[] = ['household_limit', 'ai_busy', 'ai_unavailable', 'ai_bad_output', 'not_in_household', 'choose_household', 'not_allowed', 'no_subscription', 'bad_link']
       if (payload.error === 'server_error') throw new ServiceError('unknown', payload.error)
       const code = known.find((k) => k === payload.error)
       throw new ServiceError(code ?? 'unknown', payload.error)
@@ -530,6 +567,13 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
         household_id: householdId,
       })
       return { changes: r.changes, usage: { used: r.used, limit: r.limit } }
+    },
+    async translateNames(householdId, names) {
+      const r = await callFunction<{ language: Language; names: TranslatedName[]; used: number; limit: number }>('translate-names', {
+        names,
+        household_id: householdId,
+      })
+      return { language: r.language, names: r.names, usage: { used: r.used, limit: r.limit } }
     },
   }
 
@@ -726,6 +770,24 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
         const { error } = await sb.from('shopping_list_items').update({ deleted_at: new Date().toISOString() }).in('id', ids.slice(i, i + 100))
         if (error) throw toServiceError(error)
       }
+    },
+    async regulars(householdId) {
+      const { data, error } = await sb.from('regular_items').select('id, name, quantity').eq('household_id', householdId).order('created_at')
+      if (error) throw toServiceError(error)
+      return data as RegularItem[]
+    },
+    async addRegular(householdId, item) {
+      const { data, error } = await sb
+        .from('regular_items')
+        .insert({ household_id: householdId, name: item.name, quantity: item.quantity ?? null })
+        .select('id, name, quantity')
+        .single()
+      if (error) throw error.code === '23505' ? new ServiceError('regular_exists', error.message) : toServiceError(error)
+      return data as RegularItem
+    },
+    async removeRegular(id) {
+      const { error } = await sb.from('regular_items').delete().eq('id', id)
+      if (error) throw toServiceError(error)
     },
     subscribe(householdId, onChange, onStatus) {
       return liveTable<ShoppingRow>('shopping_list_items', householdId, {

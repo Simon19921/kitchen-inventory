@@ -49,7 +49,7 @@ describe('app shell (signed in, with a household)', () => {
   })
 
   it('switches the whole UI to French', async () => {
-    renderApp(signedIn(), '/more')
+    renderApp(signedIn(), '/more/look')
     fireEvent.click(within(await screen.findByRole('radiogroup', { name: 'Language' })).getByRole('radio', { name: 'Français' }))
     const nav = screen.getByRole('navigation', { name: 'Navigation principale' })
     expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Accueil', 'Recettes', 'Liste', 'Plus'])
@@ -66,7 +66,7 @@ describe('home: who is signed in', () => {
     expect(within(card).getByText('Chez nous · 1 member')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Welcome, sasha!' })).toBeInTheDocument()
     fireEvent.click(card)
-    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Household' })).toBeInTheDocument()
   })
 })
 
@@ -191,7 +191,7 @@ describe('household setup', () => {
 describe('More: household and invite', () => {
   it('shows members and creates a shareable invite code', async () => {
     const fake = createFakeServices({ signedIn: true, household: true })
-    renderApp(fake.services, '/more')
+    renderApp(fake.services, '/more/household')
     expect(await screen.findByRole('heading', { name: 'Chez nous' })).toBeInTheDocument()
     expect(screen.getByText('1 member')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Create an invite' }))
@@ -223,7 +223,7 @@ describe('More: household and invite', () => {
         throw new DOMException('Share canceled', 'AbortError')
       },
     })
-    renderApp(fake.services, '/more')
+    renderApp(fake.services, '/more/household')
     fireEvent.click(await screen.findByRole('button', { name: 'Share the app' }))
     await waitFor(() => expect(fake.state.revokedInvites).toEqual(['SHARE234']))
     expect(fake.state.appInvites).toBe(0)
@@ -241,7 +241,7 @@ describe('More: household and invite', () => {
       },
     })
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t: string) => void copied.push(t) } })
-    renderApp(fake.services, '/more')
+    renderApp(fake.services, '/more/household')
     fireEvent.click(await screen.findByRole('button', { name: 'Share the app' }))
     await waitFor(() => expect(copied).toHaveLength(1))
     expect(copied[0]).toContain('SHAR-E234')
@@ -258,16 +258,15 @@ describe('More: household and invite', () => {
   it('Share the app explains when too many invitations are waiting', async () => {
     const fake = createFakeServices({ signedIn: true, household: true })
     fake.state.appInviteError = new ServiceError('too_many_invites')
-    renderApp(fake.services, '/more')
+    renderApp(fake.services, '/more/household')
     fireEvent.click(await screen.findByRole('button', { name: 'Share the app' }))
     expect(await screen.findByText(en.errors.too_many_invites)).toBeInTheDocument()
   })
 
   it('signs out back to the sign-in screen', async () => {
     const { services } = createFakeServices({ signedIn: true, household: true })
-    renderApp(services, '/more')
-    const account = (await screen.findByRole('heading', { name: 'Account' })).parentElement!
-    fireEvent.click(within(account).getByRole('button', { name: 'Sign out' }))
+    renderApp(services, '/more/account')
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
     expect(await screen.findByRole('button', { name: 'Send me a code' })).toBeInTheDocument()
   })
 })

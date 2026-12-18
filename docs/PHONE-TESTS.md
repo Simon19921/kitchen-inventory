@@ -1,0 +1,187 @@
+# Phone tests
+
+Step-by-step checks for the Android phone. Only you can do these (CLAUDE.md: "testing on the owner's
+Android phone"). Each one says what to do, what you should see, and what to try if you don't see it.
+Tick the matching box in `docs/PROGRESS.md` when a check passes, or tell me what you saw.
+
+**Before you start**
+
+- Open the app from its home-screen icon (installed), not from a Chrome tab, unless a step says otherwise.
+- Part A is already live. Part B arrives when the `m10-next` branch is merged; until then those screens
+  don't exist on the live app.
+- Some checks need a second person in the household (member levels). Two phones, or a second Chrome
+  profile on a computer signed in as the other person, both work.
+- Every check works in French too: More → Language, color and units → Français switches the app.
+
+---
+
+## Part A: already live
+
+### A1. Photo zoom on a question (2 minutes)
+
+1. Tap **Scan** (the camera button), pick **Fridge**, take a photo of a shelf with an unlabelled
+   container (leftovers in a tub, a jar without a label).
+2. Tap **Analyze 1 photo** and wait for **Detected items**.
+3. An item with a question shows a small photo. Tap it (**Enlarge the photo of …**).
+
+**You should see:** the photo full screen with an outline around the item the question is about, and the
+text "Outlined: the item the question is about." Pinch to zoom works; **Close the photo** returns to the list.
+**If not:** if there is no question, the AI was sure of everything: try a less clear container.
+
+### A2. App icon in the chosen color (5 minutes, plus a few minutes of waiting)
+
+1. More → **Language, color and units** → pick a color other than orange (for example **Blue**).
+   Buttons and the selected tab change at once.
+2. Close the app fully: open Android's recent apps and swipe the app away.
+3. Open the app again from its home-screen icon.
+4. Chrome now offers the new icon. It shows a message, or the offer waits in Chrome's **⋮** menu as
+   **Review app update**. Accept it.
+5. Wait a few minutes, then look at the home screen.
+
+**You should see:** the home-screen icon in the new color.
+**Why it isn't instant:** since early 2026 Chrome never changes an installed app's icon without asking
+you, and it checks only when the app is opened. That part is Chrome's, not the app's.
+**If the offer never comes after a day:** long-press the icon → **Uninstall** (or remove it), open the live
+site in Chrome, and install it again (**⋮** → **Add to home screen** → **Install**). You stay signed in
+and nothing is lost: the inventory is on the server, and prices typed by hand stay unless Android is
+told to delete the app's data.
+
+### A3. Food names in the household's language (3 minutes)
+
+1. More → **Food and recipes** → **Language of food names**: pick **Français**.
+2. More → **Language, color and units**: set the app to **English**.
+3. Scan a fridge photo with milk in it.
+
+**You should see:** the app speaks English (buttons, the question), but the food is named in French
+("Lait 2 %"). Questions about a container are in English; their answer choices are food names in French.
+
+### A4. 20 photos in one scan (5 minutes)
+
+1. Tap **Scan**. Take or choose 20 photos (you can mix Fridge, Freezer and Pantry; pick the place
+   before each photo).
+2. Tap **Analyze 20 photos**.
+
+**You should see:** "Looking at your photos… (3 of 20)" counting up; after 15 photos, the line "The free AI
+reads 15 photos a minute: the rest start in a moment." Then one review list for all of them.
+A 21st photo can't be added. If a photo fails, the review says how many could not be read.
+
+---
+
+## Part B: after the `m10-next` merge
+
+### B1. Settings in sections (1 minute)
+
+1. Tap **More**.
+
+**You should see:** three groups: **Shared with your household** (Household, Food and recipes, Stores),
+**Just for you** (Language, color and units; Expiry alerts) and **You and your data** (Privacy and your
+data; Account). Each row shows what is set now. Tapping a row opens its own page; the phone's back gesture
+returns to More.
+
+### B2. Member levels and names (5 minutes, needs a second person)
+
+1. More → **Household** → **Invite someone**, send the code to the other person; they install the app and
+   enter it.
+2. Back in **Household**, tap **Manage** next to their name.
+3. Change **Name in this household** and save. Open **What can each level do?** and read it.
+4. Set their level to **Recipes and list**.
+5. On their phone: open an inventory item, then Scan.
+
+**You should see:** the new name everywhere on both phones. With **Recipes and list**, they can use
+Recipes and the shopping list but can't change the inventory (no Scan, no editing items). Set them back to
+**Member** afterwards. Only the **Owner** and **Managers** can change shared settings; others see
+"managers only" notes.
+
+### B3. Online prices (3 minutes)
+
+1. Put **chicken**, **milk** and **eggs** on the shopping list.
+2. Open **Price Check**. Under **Where the prices come from**, choose your city in **City for online prices**.
+
+**You should see:** a price at Maxi, Metro, Super C and IGA for each of the three, with the size and
+"Chain price read on <date> (GroceryPulse)".
+
+3. Tap **Add the price at** one store for milk and type a price.
+
+**You should see:** your price replaces the online one for that store.
+
+4. Add **saffron** to the list.
+
+**You should see:** it asks you to type its price (GroceryPulse follows about 95 common foods).
+
+### B4. Servings and cooking mode (4 minutes)
+
+1. Open **Recipes**, open a suggestion's card.
+2. Tap **More servings** (+) twice, then **Fewer servings** (−) once.
+
+**You should see:** the number of servings and every amount change (fractions for cups and spoons,
+rounded grams). **Add N missing items to the list** and **I made it** use the new amounts.
+
+3. Tap **Cooking mode**.
+
+**You should see:** full screen, big text, "Ingredients for N servings", then **Start** and one step at a time
+("Step 2 of 6") with **Previous** and **Next step**. Leave the phone on a step for longer than its usual
+screen timeout: **the screen stays on**. On the last step, **Done** closes it and **I made it** opens the
+"What's left after cooking?" review.
+
+### B5. Running low, used up, thrown out, This month (4 minutes)
+
+1. Open an item (for example the milk). Tap **Running low? Add to the shopping list**.
+
+**You should see:** "On the shopping list." and the milk on the list.
+
+2. Open another item, tap **Remove from inventory**.
+
+**You should see:** "Why is "…" leaving the inventory?" with **Used it all**, **Threw it out**,
+**Added by mistake**, and a box **Add it to the shopping list too**.
+
+3. Tap **Threw it out**. Go to **Home**.
+
+**You should see:** a **This month** section: "1 item thrown out". **Added by mistake** is not counted;
+**Undo** after a removal takes it off the count.
+
+### B6. Regulars (2 minutes)
+
+1. Open the shopping list, open **Regulars** (bottom of the list).
+2. In **Add a regular**, add **Milk**, then **Bread** (**Add to regulars** each time).
+3. Tap **Add 2 regulars to the list**.
+
+**You should see:** Milk and Bread on the list. Tapping it again with both still unticked on the list says
+they are all there already. The other phone sees the same regulars.
+
+### B7. List ticked off after a groceries photo (3 minutes)
+
+1. Put **Milk** on the shopping list (not ticked).
+2. Tap **Scan**, pick **Groceries**, take a photo of a milk carton on the counter, analyze, then
+   **Confirm**.
+
+**You should see:** the Inventory opens with "Ticked off on the shopping list: Milk." and **Open the
+shopping list**; the milk line is ticked. A wrong tick is undone by tapping the line.
+
+### B8. Recipe ingredients in the household's language (3 minutes)
+
+1. Household language **Français** (More → **Food and recipes**), app in **English**.
+2. Recipes → a suggestion with something missing → **Add N missing items to the list**.
+
+**You should see:** the recipe's title and steps in English, its ingredients in French, and French lines
+on the shopping list (the same language as the inventory).
+
+### B9. Translate saved names after a language change (3 minutes)
+
+1. More → **Food and recipes** → **Language of food names**: switch to the other language.
+
+**You should see:** "Translate the saved names into …?" with the number of names saved in the inventory, the
+list and the regulars, **Translate names** and **Not now**.
+
+2. Tap **Translate names**. Uncheck one name, tap **Rename N names**.
+
+**You should see:** "N names renamed."; the inventory, the list and the regulars show the new names; the
+unchecked one is unchanged. It counts as one typed change of the day. Switch the language back if you like
+(the offer comes again the other way).
+
+---
+
+## When something goes wrong
+
+- "The free AI is busy": wait a minute and try again (the free Gemini service has a per-minute limit).
+- "Your household has used today's AI requests": the daily limits reset at midnight.
+- A screen looks wrong: a screenshot and the steps that led there are the best report.

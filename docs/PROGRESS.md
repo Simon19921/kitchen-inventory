@@ -467,7 +467,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] More → Language of food names → English, then scan or type "j'ai acheté du lait": the new item is "Milk"; the question (if any) is in French.
 - [ ] Scan 19 photos at once: a short pause message, then the review.
 
-## Whole-app review, tests and docs — 2026-12-18 on branch `m10-review` (owner request of 2026-12-18; waiting for the owner's OK to merge)
+## Whole-app review, tests and docs — 2026-12-18 on branch `m10-review` (owner request of 2026-12-18; merged and deployed 2026-12-18)
 
 **Built**
 - **Tests for what had none:** the app's Supabase services run against the local stack (households, invitations, inventory, shopping, recipes, stores, leaving); the server functions' runtime (keys, AI provider choice, daily limits and refunds, push database and sender); the phone code (notifications, install prompt, photo resizing); the 20-photo limit, a refused star or list tick being undone, the Gemini error paths. `npm run coverage` shows the coverage.
@@ -487,3 +487,99 @@ Asked after the second member joined: "Receive the invitation with the code / do
 
 **Owner checks**
 - [ ] Nothing new to check on the phone: after the merge, More → Privacy mentions the 7 days.
+
+## Member levels and names — built 2026-12-18 on branch `m10-next` (owner request of 2026-12-18; waiting for the owner's OK to merge)
+
+**Built**
+- **Four levels** (More → Household → **Manage** next to a person):
+  - **Owner**: every right, including deleting the household. One per household.
+  - **Manager**: every right except deleting the household and handing it over (for the person you live with).
+  - **Member**: uses everything (food, photos, list, recipes) but doesn't change the household's settings or its people.
+  - **Recipes and list**: sees the food, asks for recipes and uses the shopping list; doesn't change the food.
+  - "What can each level do?" explains them in plain words.
+- **A name in this household**: the owner or a manager can give someone another name (empty = their own name).
+- **Make owner**: the owner hands the household over after confirming and becomes a manager.
+- Everyone already in a household became a **Manager** (nobody loses a right); people who join from now on start as **Member**.
+- The database enforces every rule (Row-Level Security and checks in each function), so hiding a button is never the only protection. Migration `20261219010000_member_rights.sql`.
+
+**Verified here**
+- Database tests 161 passed, 11 skipped (new `rights.test.ts`: each level can and can't do what the table says; only the owner hands over; nobody removes the owner; names are checked). Function tests: "not allowed" answers 403. App tests 289 passed (new `Rights.test.tsx`: what each level sees, the panel renames, changes the level and hands over).
+- Browser: accessibility audit clean in English and French, including the new member panel; AI flow and two-browser sync e2e pass. Lint and types clean.
+
+**Owner checks**
+- [ ] More → Household → **Manage** next to the other member's name: they are a **Manager** (everything except deleting the household).
+- [ ] Set someone to **Recipes and list**: on their phone, Inventory shows the food without **Add item** or **Scan**; Recipes has no **I made it**; More shows no invite.
+- [ ] Give someone a name in this household: everyone in the household sees the new name.
+
+## Settings in sections — built 2026-12-18 on branch `m10-next` (owner request of 2026-12-18; waiting for the owner's OK to merge)
+
+**Built**
+- More is now a short menu that fits on one screen: 7 rows in 3 groups, each with an icon, its name and what is set now (for example "Our home · 2 members", "English · Blue · Metric", "Off on this phone"):
+  - **Shared with your household**: Household (members, invite, other households, Share the app), Food and recipes (food-name language, dietary preference, recipe sites, hidden recipes), Stores;
+  - **Just for you**: Language, color and units; Expiry alerts;
+  - **You and your data**: Privacy and your data; Account.
+- A row opens its section on its own page; the back arrow returns to the menu, also when the section was opened from a link (the name on Home opens Household; Price Check without stores has **Add your stores**).
+- The cards and their rules are the same as before. Plan and design review in `docs/PLANS-M10.md` section 6c.
+
+**Verified here**
+- App tests 294 passed (new `Settings.test.tsx`: the groups and what each row shows, opening a section and going back, a section opened from a link, an unknown section, French).
+- Browser: accessibility audit clean in English and French on the menu and each of the 7 sections (card headings moved up one level to follow the page title); two-browser sync e2e passes. Lint and types clean.
+
+**Owner checks**
+- [ ] Open More: every section fits on one screen and each row says what is set.
+- [ ] Open a section, then the back arrow (or the phone's back gesture): you are back on the menu.
+
+## Price Check online prices — built 2026-12-18 on branch `m10-next` (owner request of 2026-12-18; waiting for the owner's OK to merge)
+
+**Built**
+- Price Check opens with **Where the prices come from**: choose your city (16 cities, Montréal and Québec among them) to see the prices GroceryPulse reads on the Maxi, Metro, Super C and IGA websites for about 95 common foods, with the size, price per kg or L, sale flag and the date read ("Chain price read on Dec 17 (GroceryPulse)"). No city: prices are typed by hand, as before.
+- List lines are matched to GroceryPulse's foods in English or French (whole words, longest name first). Other foods, or your own store's price: tap the store and type it; a typed price wins.
+- Only the city and product numbers go to GroceryPulse, once a day per food, from the phone. Prices stay on the phone. The privacy notice has a new part "What goes to GroceryPulse".
+- Research of every lead the owner sent (GroceryPulse, Apify, Savvi, OpenPriceEngine, HuntPrice, Instacart, DoorDash, Statistics Canada, Open Prices) in `docs/PRICES.md`.
+
+**Verified here**
+- App tests 303 passed (new `GroceryPulse.test.ts`: matching, one request a day, missing chain or food, failure, typed price wins, city kept; Price Check page test with a city).
+- Real API answer checked by hand (Montréal, chicken and milk: Maxi lowest, observed 2026-12-17).
+- Browser: accessibility audit clean in English and French, with a new "price check with online prices" screen (GroceryPulse's answer stubbed). Lint and types clean.
+
+**Owner checks**
+- [ ] Price Check → choose your city: chicken, milk or eggs on the list show prices at Maxi, Metro, Super C and IGA with a date.
+- [ ] Type a price at one store for one of them: yours replaces the online one.
+- [ ] A food GroceryPulse doesn't follow (saffron) still asks you to type the price.
+
+## Smaller ideas — built 2026-12-18 on branch `m10-next` (owner decision of 2026-12-18; waiting for the owner's OK to merge)
+
+**Built**
+- **Servings** on every recipe card (− and +, back to the recipe's number); amounts, Add missing, I made it and cooking mode use them.
+- **Cooking mode**: full screen, big text, ingredients then one step at a time, screen kept on; I made it at the end (for those who may change the inventory).
+- **Running low**: "Add to the shopping list" on an item. **Remove from inventory** asks why (used it all, threw it out, added by mistake) and can add the food to the list.
+- **This month** on Home: foods used up and thrown out (database migration `20261219020000_food_outcomes_and_regulars.sql`: a count per household and month kept by a trigger, Undo takes it back).
+- **Regulars** on the shopping list, shared by the household; one tap adds the missing ones.
+- **After a groceries photo**, the list lines for what was bought are ticked off; the inventory says which.
+- Export data includes the regulars and this month's counts; the privacy notice mentions them.
+
+**Verified here**
+- App tests 317 passed (new `Scale.test.ts`, `CookingMode.test.tsx`, `Bought.test.ts`, `Regulars.test.tsx`; groceries, inventory, cooked and export tests extended).
+- Database tests 164 passed, 11 skipped (new `outcomes.test.ts`: counting, Undo, a reason can't be changed afterwards, members read and nobody writes, regulars for every level, outsiders nothing; the app's own code against the local database).
+- Browser: accessibility audit clean in English and French with new screens (cooking mode: ingredients and a step; why an item leaves; regulars). Lint and types clean.
+
+**Owner checks**
+- [ ] A recipe card: + and − change the servings and the amounts.
+- [ ] Cooking mode: the screen stays on while you read a step; I made it at the end opens the review.
+- [ ] An item: Running low adds it to the list; Remove → Threw it out, then Home shows "This month".
+- [ ] Shopping list → Regulars: add milk and bread, then "Add 2 regulars to the list".
+- [ ] With "Milk" on the list, scan a groceries photo with milk: the line is ticked and the inventory says so.
+
+
+## Recipe ingredients in the household's language — built 2026-12-18 on branch `m10-next` (owner answer of 2026-12-18; waiting for the owner's OK to merge)
+
+**Built**
+- A person who uses the app in English in a French household (or the reverse) gets recipe ingredient names in the household's language, so Add missing puts lines on the shared list in the same language as the inventory. Titles and steps stay in the person's language. Recipes from a link follow the same rule.
+- Changing the household's language (More → Food and recipes) offers to translate the names already saved: the inventory, the list lines not ticked and the regulars. The AI proposes the new names (one typed change of the day), you uncheck any you want to keep, then Rename. New Edge Function `translate-names` (deployed with the others on merge).
+
+**Verified here**
+- AI eval run 50366649015: both new cases pass (2/2) on gemini-3.1-flash-lite. Function tests 154 passed (new: the prompt asks for the household's language only when it differs; kept answers are kept apart by food language; translate-names reads the language on the server, drops answers for names not sent or unchanged, refuses bad requests, gives the request back when the AI fails, and refuses a "recipes and list" member). App tests 319 passed (offer, review, rename in the inventory, list and regulars; Not now). Database tests 165 passed, 12 skipped (the new translate-names test runs in CI, where the functions run). Accessibility audit clean in English and French with two new screens (the offer and the review). Lint and types clean.
+
+**Owner checks**
+- [ ] With the household in French and your phone in English: Recipes → a suggestion lists ingredients in French; Add missing adds French lines to the list.
+- [ ] More → Food and recipes → change the language of food names: the app offers to translate the saved names; Translate names, uncheck one, Rename: the inventory and the list show the new names, the unchecked one stays.

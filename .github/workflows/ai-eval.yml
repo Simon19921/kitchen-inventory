@@ -45,6 +45,9 @@ on:
         description: Read photos at medium resolution (the app uses high)
         type: boolean
         default: false
+      photo_variants:
+        description: 'Photo settings to compare, ";"-separated, e.g. base;ultra-high;thinking=medium;second-look'
+        required: false
   push:
     paths:
       - ai/**
@@ -67,7 +70,7 @@ concurrency:
 jobs:
   eval:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     env:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
     steps:
@@ -96,6 +99,7 @@ jobs:
           NO_SEARCH: ${{ inputs.no_search && '--no-search' || '' }}
           RECIPE_CASES: ${{ inputs.recipe_cases }}
           SEARCH_MODELS: ${{ inputs.search_models }}
+          PHOTO_VARIANTS: ${{ inputs.photo_variants }}
         run: |
           if [ -n "$ONLY_INPUT" ]; then
             ONLY="$ONLY_INPUT"
@@ -111,7 +115,7 @@ jobs:
           fi
           echo "Running: $ONLY"
           # shellcheck disable=SC2086 # the flags are one word or empty
-          node ai/eval.ts --only "$ONLY" --text-models "$TEXT_MODELS" --vision-models "$VISION_MODELS" --recipe-models "$RECIPE_MODELS" --search-models "$SEARCH_MODELS" --cases "$RECIPE_CASES" $NO_SEARCH $TOGETHER $MEDIUM --out ai-eval-report.md
+          node ai/eval.ts --only "$ONLY" --text-models "$TEXT_MODELS" --vision-models "$VISION_MODELS" --recipe-models "$RECIPE_MODELS" --search-models "$SEARCH_MODELS" --cases "$RECIPE_CASES" --photo-variants "$PHOTO_VARIANTS" $NO_SEARCH $TOGETHER $MEDIUM --out ai-eval-report.md
           cat ai-eval-report.md >> "$GITHUB_STEP_SUMMARY"
       - if: always() && env.GEMINI_API_KEY != ''
         uses: actions/upload-artifact@v7

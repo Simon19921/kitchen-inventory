@@ -119,7 +119,7 @@ function recipeDb(authorization: string): RecipeDb {
       if (members.length > 1) return 'choose_household'
       const householdId = members[0].household_id as string
       const [household, items, hidden, sites, favorites] = await Promise.all([
-        sb.from('households').select('dietary_preference').eq('id', householdId).single(),
+        sb.from('households').select('dietary_preference, language').eq('id', householdId).single(),
         sb.from('inventory_items')
           .select('id, name, canonical_name, quantity, unit, location, expires_on')
           .eq('household_id', householdId).is('deleted_at', null).neq('status', 'used_up')
@@ -132,6 +132,7 @@ function recipeDb(authorization: string): RecipeDb {
       return {
         householdId,
         dietaryPreference: (check(household) as { dietary_preference: string | null }).dietary_preference,
+        foodLanguage: (check(household) as { language: string }).language === 'en' ? 'en' : 'fr-CA',
         inventory: (check(items) ?? []).map((r) => ({
           id: r.id,
           name: r.name,

@@ -33,7 +33,7 @@ The installed app updates itself: after a new version is published, it switches 
 - **Offline**: the app opens with the last saved household and inventory, read-only, and catches up when the connection returns.
 - **More** is the Settings screen: household name, members (the owner can remove one), invite, **Leave household**, **Your households** (see below), language, **color** (8 colors or any color you pick; saved on this phone), units (metric or imperial), dietary preference, **language of food names** (shared by the household: food the AI finds in photos and sentences is named in it, whatever language each person uses the app in), share the app, sign out.
 
-**App icon:** a chef's hat in the color chosen in More → Color, on a dark background (a custom color uses the closest of the 8 presets). On Android the home screen icon changes after closing and reopening the app; Chrome may ask to confirm it. iPhone Home Screen icons never change after they are added: remove and add the app again.
+**App icon:** a chef's hat in the color chosen in More → Language, color and units, on a dark background (a custom color uses the closest of the 8 presets). On Android the home screen icon changes after closing and reopening the app; Chrome may ask to confirm it. iPhone Home Screen icons never change after they are added: remove and add the app again.
 
 ### Add food by photo or by typing (from M3)
 
@@ -52,7 +52,7 @@ The installed app updates itself: after a new version is published, it switches 
 - **Choose ingredients:** tick a few items, then **Search the web** (a Google search in the browser, free) or **Suggest with the AI**, optionally from one site.
 - Each card shows time, difficulty, servings, what you have, what is **missing**, and the steps. **Add N missing items to the list** puts them on the shopping list; **Don't suggest again** hides the recipe for the household (Undo right away, or More → Hidden recipes).
 - **List** tab: the household's shopping list, live on both phones: add an item with an optional amount, tick it, remove it, or **Remove checked items**. Read-only without a connection.
-- **More → Recipe sites:** Ricardo, Trois fois par jour, Coup de Pouce and Allrecipes to start; add a site (name and address) or remove one. Shared by the household.
+- **More → Food and recipes → Recipe sites:** Ricardo, Trois fois par jour, Coup de Pouce and Allrecipes to start; add a site (name and address) or remove one. Shared by the household.
 - Each household can make 40 recipe requests a day.
 
 ### Groceries and "I made it" (from M6)
@@ -68,17 +68,28 @@ The installed app updates itself: after a new version is published, it switches 
 - **A recipe from a web page:** on Android, open the recipe in Chrome → **Share → Kitchen Inventory**. On iPhone or a computer: Recipes → **Add a recipe from a link**, paste the link. The app turns the page into a card (what you have, what is missing, the link to the page), ready to save or star. Works with Ricardo and Trois fois par jour; **Allrecipes doesn't allow it** (the app offers to open the page instead). Counts as a recipe request.
 - **List** is grouped by store aisle (fruits and vegetables, dairy and eggs, meat and fish, bakery, pantry, frozen, drinks, other), what is left to buy first.
 
+### Everyday helpers (owner ideas, 2026-12-18)
+
+- **Servings**: on a recipe card, **−** and **+** change the number of servings; the amounts, **Add missing to the list**, **I made it** and cooking mode follow.
+- **Cooking mode**: the recipe full screen in big text, the ingredients first, then one step at a time; the screen stays on while it is open. The last step offers **I made it**.
+- **Running low**: on an item, **Running low? Add to the shopping list**. **Remove from inventory** asks why: **Used it all**, **Threw it out** or **Added by mistake**, and can put the food on the list too.
+- **This month** on Home: how many foods were used up and thrown out (from the removals that said why, and from I made it).
+- **Regulars** on the shopping list: the weekly basics (milk, bread, eggs), shared by the household; one tap adds those not already on the list.
+- **After a groceries photo**, the list lines for the food just bought are ticked off, and the inventory says which.
+- **Food names in the household's language everywhere**: recipe ingredients (and so the lines Add missing puts on the list) use the household's language even when your phone is in the other one. Changing that language in More → Food and recipes offers to translate the names already saved; you check each one before it changes.
+
 ### Price Check (from M8)
 
 - **Home → Price Check**, or **List → Compare prices**: every item still to buy, with its price at each store. Tap a store to type the price you see in the flyer or at the store (and the size, like "4 L", to get the price per litre or per kg; tick **On sale** if it is).
 - The top shows the **cheapest single store** (once a store has a price for every item), the total if you buy **each item where it's cheapest**, and what splitting the list saves.
 - **Prices stay on the phone** where they were typed (never in the shared database); they come back the next time the same item is on the list, and are marked "maybe out of date" after 14 days.
-- Why typed by hand: Metro, Super C, Maxi and IGA don't allow apps to read their prices (details in [`docs/PRICES.md`](docs/PRICES.md)). Each store's website opens from the screen.
+- **Online prices (optional)**: choose your city in the "Where the prices come from" card to see the chain prices GroceryPulse reads on the Maxi, Metro, Super C and IGA websites for about 95 common foods (chicken, milk, eggs…), with the date they were read. Only the city and product numbers are sent; a price you type for a store wins.
+- Other foods are typed by hand: the stores themselves don't allow apps to read their prices (details in [`docs/PRICES.md`](docs/PRICES.md)). Each store's website opens from the screen.
 - **More → Stores**: the household's stores (Metro, Super C, Maxi, IGA to start), with their address; add, edit or remove.
 
 ### Privacy and your data (from M9)
 
-- **More → Privacy and your data** says what the app keeps (on its server in Canada), what goes to Google's AI (food photos, typed changes, food names; photos are never saved) and what stays on the phone (typed prices).
+- **More → Privacy and your data** says what the app keeps (on its server in Canada), what goes to Google's AI (food photos, typed changes, food names; photos are never saved), what stays on the phone (typed prices), and what goes to GroceryPulse when a city is chosen in Price Check (the city and product numbers).
 - **Export data** saves a file (JSON) with everything of the household: inventory, list, saved and hidden recipes, recipe sites, stores, and the prices on that phone. Keep it as a backup.
 - **Delete the household's data** (owner only): type the household's name, then confirm. Everything goes, for every member; accounts stay.
 - If a screen ever crashes, the app shows **Something went wrong** with **Reload** and **Home** instead of a blank page.
@@ -131,7 +142,11 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | M8 | Price Check: prices typed by hand (no store allows reading its prices), best price per item, cheapest store, saving from splitting; More → Stores | Live since 2026-12-18; owner phone check pending |
 | M9 | Hardening: privacy notice, Export data, delete household data, crash screen, cost check (GitHub Actions minutes), all browser tests | Live since 2026-12-18. Done only after the owner's phone check of the MVP criteria and a French read-through |
 | M10 | iPhone and later options. Started: seasonal and holiday recipes; one person in several households; photo zoom; icon in the chosen color | Seasonal recipes live since 2026-12-18. Found one? box, Valentine's Day, Saint-Jean and Halloween, several households, the photo zoom on questions, the app icon in the chosen color, the household's language for food names and 20 photos per scan live since 2026-12-18 (owner phone check pending). Other M10 items: owner's choice (`docs/PLANS-M10.md`) |
-| Review | Whole-app review (tests for every part, fixes, daily clean-up of removed items after 7 days, architecture guide) | On branch `m10-review`, waiting for the owner's OK to merge. Open questions at the end of `docs/PLANS-M10.md` |
+| Review | Whole-app review (tests for every part, fixes, daily clean-up of removed items after 7 days, architecture guide) | Merged and deployed 2026-12-18 |
+| Owner request | Member levels (Owner, Manager, Member, Recipes and list) and a name per household, in More → Household | On branch `m10-next`, waiting for the owner's OK to merge |
+| Owner request | Settings (More) in sections: a short menu of 7 sections, each showing what is set, opening its own page | On branch `m10-next`, waiting for the owner's OK to merge |
+| Owner request | Price Check online prices: chain prices from GroceryPulse (free) for about 95 common foods, by city; typed prices still win | On branch `m10-next`, waiting for the owner's OK to merge |
+| Owner ideas | Servings, cooking mode, running low, used up or thrown out with a monthly count on Home, regulars, list ticked off after a groceries photo | On branch `m10-next`, waiting for the owner's OK to merge |
 
 ### Expiry dates and morning alerts (from M4)
 
@@ -144,7 +159,7 @@ Details and test results: [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
 ### Phone checks for the owner
 
-All the checks that need a real phone, in one place. Tick them in [`docs/PROGRESS.md`](docs/PROGRESS.md) (or tell Claude).
+All the checks that need a real phone, in one place. Tick them in [`docs/PROGRESS.md`](docs/PROGRESS.md) (or tell Claude). **Step-by-step instructions, with what you should see and what to try when you don't: [`docs/PHONE-TESTS.md`](docs/PHONE-TESTS.md).**
 
 **Now, alone (live app)**
 - [ ] More → Color: pick a color; buttons, tabs and icons change, and the color stays after closing and reopening the app.
@@ -200,7 +215,7 @@ Who holds which secret (never in this repo or in the chat):
 ## How deployment works
 
 - **App:** push to `main` → Cloudflare builds (`npm run build`) and publishes `apps/web/dist` (config: `wrangler.jsonc`). Other branches get preview versions.
-- **Database, sign-in settings and server functions:** push to `main` that changes `supabase/` → GitHub Actions workflow **Deploy Supabase** (`.github/workflows/deploy-supabase.yml`) applies new migrations, the Auth settings and email templates from `supabase/config.jsonc`, and deploys the Edge Functions (`analyze-photo`, `parse-text-update`, `suggest-recipes`, `read-recipe-link`, `send-expiry-push`). Three Supabase Cron jobs are created by migrations: `expiry-alerts` (hourly, calls `send-expiry-push` once someone has turned alerts on), `delete-stale-guests` (daily, guest accounts that never joined a household) and `purge-old-rows` (daily: removed items and list lines after 7 days, old suggestions, AI counts and invitation codes). It can also be run by hand from the Actions tab. The Supabase access token needs Edge Functions read and write.
+- **Database, sign-in settings and server functions:** push to `main` that changes `supabase/` → GitHub Actions workflow **Deploy Supabase** (`.github/workflows/deploy-supabase.yml`) applies new migrations, the Auth settings and email templates from `supabase/config.jsonc`, and deploys the Edge Functions (`analyze-photo`, `parse-text-update`, `translate-names`, `suggest-recipes`, `read-recipe-link`, `send-expiry-push`). Three Supabase Cron jobs are created by migrations: `expiry-alerts` (hourly, calls `send-expiry-push` once someone has turned alerts on), `delete-stale-guests` (daily, guest accounts that never joined a household) and `purge-old-rows` (daily: removed items and list lines after 7 days, old suggestions, AI counts and invitation codes). It can also be run by hand from the Actions tab. The Supabase access token needs Edge Functions read and write.
 - **CI:** every push runs lint, types, tests, the database tests and the browser tests (`.github/workflows/ci.yml`), except docs-only pushes; a newer push to a branch cancels the older run. The repo is private: Actions minutes are limited (2,000 a month, see `docs/SERVICES.md`).
 - **AI eval:** GitHub Actions workflow **AI eval** (`.github/workflows/ai-eval.yml`) scores the AI on the typed sentences and golden photos in `ai/` and lists the Gemini model IDs the key can use. Run it from the Actions tab; it also runs when `ai/` or a prompt changes. See [`ai/README.md`](ai/README.md).
 - **Checks:** every push runs lint, type checks, unit tests, build, the database security tests against a local Supabase, and a phone-size browser test of scanning and typed changes on the built app with its security headers on, and an accessibility check of every screen in English and French (`.github/workflows/ci.yml`).
@@ -245,7 +260,7 @@ apps/web               React + TypeScript + Vite + Tailwind PWA
   src/pages/           Screens
   src/i18n/locales/    English (en) and French (fr-CA) text
 supabase/
-  functions/           Edge Functions: analyze-photo, parse-text-update, suggest-recipes, read-recipe-link, send-expiry-push
+  functions/           Edge Functions: analyze-photo, parse-text-update, translate-names, suggest-recipes, read-recipe-link, send-expiry-push
     _shared/ai/        AIProvider interface, Gemini and fake providers, prompts, output schemas (recipes/ for recipes)
     _shared/recipes/   Recipe suggestions and shared-link handling
     _shared/push/      Expiry alerts: request handling, notification texts, Web Push sender
@@ -268,10 +283,11 @@ wrangler.jsonc         Cloudflare deploy config
 | --- | --- |
 | [`docs/SPEC.md`](docs/SPEC.md) | Product spec and development plan (milestones M0–M10) |
 | [`docs/PROGRESS.md`](docs/PROGRESS.md) | What each milestone built and how it was tested |
+| [`docs/PHONE-TESTS.md`](docs/PHONE-TESTS.md) | Step-by-step phone checks for the owner, with what you should see |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Technical choices and why |
 | [`docs/BACKLOG.md`](docs/BACKLOG.md) | Ideas on hold until the owner asks for them |
 | [`docs/SERVICES.md`](docs/SERVICES.md) | Free-tier limits of every service, with dates checked |
-| [`docs/PRICES.md`](docs/PRICES.md) | Where store prices could come from, each store's rules, and why prices are typed by hand |
+| [`docs/PRICES.md`](docs/PRICES.md) | Where store prices come from (GroceryPulse online prices, prices typed by hand), each source's rules |
 | [`docs/PLANS-M10.md`](docs/PLANS-M10.md) | Plans for the bigger features after the MVP (iPhone, several households, AI on the PC, opening to everyone, backups, barcodes), with the suggested order |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | How the pieces fit, the data model, and how to add a feature end to end |
 | [`docs/ui/mockup.png`](docs/ui/mockup.png) | Visual reference |

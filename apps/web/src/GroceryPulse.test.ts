@@ -1,0 +1,90 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { matchProduct, onlinePrice, onlinePrices, savedCity, saveCity } from './lib/grocerypulse'
+import { onlineSource, setManualPrice } from './lib/prices'
+
+/** GroceryPulse's answer for one product in a city (its /api/shopper/compare shape). */
+function answer(id: number, rows: { key: string; price: number; sale?: boolean }[]) {
+  return {
+    stores: rows.map((r) => ({
+      key: r.key,
+      totalCad: r.price,
+      pricedItemIds: [id],
+      onSaleItemIds: r.sale ? [id] : [],
+      itemObservationDates: [{ itemId: id, observedAt: '2026-12-17' }],
+      storeLinks: [{ itemId: id, url: `https://www.${r.key}.ca/p/${id}` }],
+    })),
+  }
+}
+function fakeFetch(body: unknown, ok = true) {
+  return vi.fn(async () => ({ ok, json: async () => body }) as Response) as unknown as typeof fetch & ReturnType<typeof vi.fn>
+}
+
+beforeEach(() => localStorage.clear())
+
+describe('matching a list line to a GroceryPulse product', () => {
+  it('reads English and French, plural or not, with or without accents', () => {
+    expect(matchProduct('chicken')?.id).toBe(7)
+    expect(matchProduct('Poulet')?.id).toBe(7)
+    expect(matchProduct('Poitrines de poulet')?.id).toBe(7)
+    expect(matchProduct('Œufs')?.id).toBe(3)
+    expect(matchProduct('Lait 2%')?.id).toBe(1)
+    expect(matchProduct('Bleuets')?.id).toBe(22)
+  })
+
+  it('the longest name wins', () => {
+    expect(matchProduct('chicken thighs')?.id).toBe(50)
+    expect(matchProduct('Lait d’avoine')?.id).toBe(114)
+    expect(matchProduct('Beurre d’arachide')?.id).toBe(32)
+    expect(matchProduct('Patates douces')?.id).toBe(107)
+    expect(matchProduct('Jus de pomme')?.id).toBe(139)
+  })
+
+  it('food it doesn’t track has no product (whole words only)', () => {
+    expect(matchProduct('Black pepper')).toBeNull()
+    expect(matchProduct('Saffron')).toBeNull()
+    expect(matchProduct('Thermos')).toBeNull()
+  })
+})
+
+describe('online prices', () => {
+  it('asks once a day per product and city, even for several stores at once', async () => {
+    const f = fakeFetch(answer(7, [{ key: 'maxi', price: 11.0, sale: true }, { key: 'metro', price: 15.4 }]))
+    const [maxi, metro] = await Promise.all([onlinePrice('montreal', 'maxi', 'Poulet', f), onlinePrice('montreal', 'metro', 'chicken breast', f)])
+    expect(maxi).toEqual({ price: 11, onSale: true, at: '2026-12-17', url: 'https://www.maxi.ca/p/7', size: '1 kg' })
+    expect(metro?.price).toBe(15.4)
+    await onlinePrice('montreal', 'iga', 'Poulet', f)
+    expect(f).toHaveBeenCalledOnce()
+    expect(f.mock.calls[0][0]).toBe('https://grocerypulse.ca/api/shopper/compare?city=montreal&items=7')
+  })
+
+  it('a chain without the price, an "other" store or an unknown food has none', async () => {
+    const f = fakeFetch(answer(7, [{ key: 'maxi', price: 11 }]))
+    expect(await onlinePrice('montreal', 'superc', 'Poulet', f)).toBeNull()
+    expect(await onlinePrice('montreal', 'other', 'Poulet', f)).toBeNull()
+    expect(await onlinePrice('montreal', 'maxi', 'Saffron', f)).toBeNull()
+  })
+
+  it('a refused or failed request gives no prices and is asked again later', async () => {
+    expect(await onlinePrices('montreal', 7, fakeFetch({}, false))).toBeNull()
+    const broken = vi.fn(async () => Promise.reject(new Error('offline'))) as unknown as typeof fetch
+    expect(await onlinePrices('montreal', 7, broken)).toBeNull()
+    const f = fakeFetch(answer(7, [{ key: 'maxi', price: 11 }]))
+    expect((await onlinePrices('montreal', 7, f))?.byStore.maxi.price).toBe(11)
+  })
+
+  it('a price typed on this phone wins over the online price', async () => {
+    const f = fakeFetch(answer(1, [{ key: 'metro', price: 6.79 }]))
+    const source = onlineSource('h1', 's-metro', 'metro', 'montreal', f)
+    expect((await source.findProducts('Lait'))[0]).toMatchObject({ price: 6.79, size: '4 L', source: 'https://www.metro.ca/p/1' })
+    setManualPrice('h1', 's-metro', 'Lait', { price: 5.49, size: '4 L', onSale: true })
+    expect((await source.findProducts('Lait'))[0]).toMatchObject({ price: 5.49, source: 'manual' })
+  })
+
+  it('the city is kept on this phone', () => {
+    expect(savedCity()).toBeNull()
+    saveCity('quebec-city')
+    expect(savedCity()).toBe('quebec-city')
+    saveCity(null)
+    expect(savedCity()).toBeNull()
+  })
+})

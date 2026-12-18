@@ -17,6 +17,8 @@ beforeAll(async () => {
   b = (await createHousehold(bea, 'Chalet B')).data.id
   const invite = await bea.client.rpc('create_invite')
   await cal.client.rpc('join_household', { p_code: invite.data.code })
+  // A manager: changes the household's settings (member rights, 2026-12-18).
+  await bea.client.rpc('set_member_role', { p_household_id: b, p_user_id: cal.id, p_role: 'manager' })
   await ann.client.from('inventory_items').insert({ household_id: a, name: 'Milk A', category: 'dairy', location: 'fridge' })
   await bea.client.from('inventory_items').insert({ household_id: b, name: 'Bread B', category: 'bakery', location: 'pantry' })
 })
@@ -121,8 +123,9 @@ describe('one person in several households', () => {
     expect((await ann.client.from('households').select('id')).data).toEqual([{ id: a }])
   })
 
-  it('a member of B can’t remove people from B through A', async () => {
-    expect((await cal.client.rpc('remove_member', { p_user_id: bea.id, p_household_id: b })).error?.message).toBe('not_owner')
+  it('nobody removes B’s owner, and nobody removes people from B through A', async () => {
+    // Cal manages B but can never remove its owner.
+    expect((await cal.client.rpc('remove_member', { p_user_id: bea.id, p_household_id: b })).error?.message).toBe('not_allowed')
     expect((await ann.client.rpc('remove_member', { p_user_id: cal.id, p_household_id: b })).error?.message).toBe('not_owner')
     expect((await ann.client.rpc('remove_member', { p_user_id: cal.id, p_household_id: a })).error?.message).toBe('not_a_member')
   })

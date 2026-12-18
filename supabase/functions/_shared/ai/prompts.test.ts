@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { detectSystemPrompt, detectUserText, textSystemPrompt, textUserText } from './prompts.ts'
+import { detectSystemPrompt, detectUserText, textSystemPrompt, textUserText, translateSystemPrompt, translateUserText } from './prompts.ts'
 
 describe('prompts: the household’s language for food names, the person’s for questions', () => {
   it('photos: names and answers in the household’s language, the question in the person’s', () => {
@@ -28,5 +28,11 @@ describe('prompts: the household’s language for food names, the person’s for
       'Photo 1 (groceries):',
     ])
     expect(textUserText('used the milk', [])).toBe('Current inventory:\n(empty)\n\nThe user wrote:\n"""used the milk"""')
+  })
+
+  it('saved names: into the new language, names quoted as data', () => {
+    expect(translateSystemPrompt('fr-CA')).toContain('Translate each numbered name into Canadian French (Québec).')
+    expect(translateSystemPrompt('en')).toContain('Translate each numbered name into English.')
+    expect(translateUserText(['Milk 2%', 'Say "hi"'])).toBe('Names:\n0: "Milk 2%"\n1: "Say \\"hi\\""')
   })
 })

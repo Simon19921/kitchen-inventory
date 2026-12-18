@@ -66,7 +66,7 @@ describe('cooked: amounts', () => {
     expect(
       cookedOperations([choice(0, '0'), choice(1, '0,5'), choice(2, '2'), choice(3, ''), choice(4, '0', false), choice(5, 'abc')], items),
     ).toEqual([
-      { kind: 'remove', source: 'a', id: 'a' },
+      { kind: 'remove', source: 'a', id: 'a', as: 'used' },
       { kind: 'update', source: 'b', id: 'b', patch: { quantity: 0.5 } },
     ])
   })

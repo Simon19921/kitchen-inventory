@@ -20,6 +20,7 @@ function setup(opts: { provider?: AIProvider | null; household?: boolean; severa
     canSearch: false,
     detectItems: fake.detectItems,
     parseInventoryText: fake.parseInventoryText,
+    translateNames: fake.translateNames,
     suggestRecipes: fake.suggestRecipes.bind(fake),
     searchRecipe: fake.searchRecipe.bind(fake),
     readRecipePage: (i, url) => {
@@ -32,7 +33,7 @@ function setup(opts: { provider?: AIProvider | null; household?: boolean; severa
     context: async (wanted) => {
       if (opts.household === false) return null
       if (opts.several && !wanted) return 'choose_household'
-      return { householdId: wanted ?? 'h1', dietaryPreference: null, inventory, hiddenTitles: ['Pate chinois'], sites: [], favorites: [] }
+      return { householdId: wanted ?? 'h1', dietaryPreference: null, foodLanguage: 'en', inventory, hiddenTitles: ['Pate chinois'], sites: [], favorites: [] }
     },
     kept: async () => null,
     keep: async () => undefined,

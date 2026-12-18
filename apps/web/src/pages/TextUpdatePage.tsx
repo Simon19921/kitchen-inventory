@@ -21,7 +21,7 @@ export function TextUpdatePage() {
   const navigate = useNavigate()
   const routerLocation = useLocation()
   const { ai } = useServices()
-  const { items: inventory, canEdit } = useInventory()
+  const { items: inventory, canEdit, allowed } = useInventory()
   const apply = useApplyOperations()
   const [text, setText] = useState((routerLocation.state as { text?: string } | null)?.text ?? '')
   const [changes, setChanges] = useState<ReviewChange[] | null>(null)
@@ -75,7 +75,7 @@ export function TextUpdatePage() {
 
       {!canEdit && (
         <p role="status" className="rounded-card border border-warn px-4 py-3 text-sm">
-          {t('scan.offline')}
+          {t(allowed ? 'scan.offline' : 'roles.recipesOnly')}
         </p>
       )}
 

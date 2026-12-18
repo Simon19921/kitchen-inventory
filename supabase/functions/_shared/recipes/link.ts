@@ -56,6 +56,7 @@ export async function handleReadRecipeLink(req: Request, deps: RecipeDeps): Prom
     const input: RecipeInput = {
       ask: {
         language: parsed.data.language,
+        foodLanguage: ctx.foodLanguage,
         count: 1,
         mealType: 'supper',
         mealFixed: false,

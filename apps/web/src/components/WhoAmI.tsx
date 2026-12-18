@@ -10,7 +10,7 @@ export function WhoAmI() {
   const name = useMyDisplayName()
   return (
     <Link
-      to="/more"
+      to="/more/household"
       className="flex min-h-touch items-center gap-3 rounded-card bg-card px-4 py-3 active:bg-card-raised"
     >
       <UserIcon className="shrink-0 text-accent" />

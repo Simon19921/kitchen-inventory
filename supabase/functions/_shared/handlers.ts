@@ -1,8 +1,8 @@
 // HTTP handling for the AI functions, written against small interfaces so it runs (and is
 // tested) the same in Deno and Node. Never logs photos, sentences or inventory.
 import { AIError, type AIProvider, type InventoryContextItem } from './ai/provider.ts'
-import { normalizeChanges, normalizeDetected } from './ai/normalize.ts'
-import { analyzePhotoRequest, parseTextRequest, type Language } from './ai/schemas.ts'
+import { normalizeChanges, normalizeDetected, normalizeTranslations } from './ai/normalize.ts'
+import { analyzePhotoRequest, parseTextRequest, translateNamesRequest, type Language } from './ai/schemas.ts'
 import { DAILY_LIMITS, type QuotaKind } from './limits.ts'
 import { CORS_HEADERS } from './cors.ts'
 
@@ -35,6 +35,7 @@ export type ErrorCode =
   | 'not_authenticated'
   | 'not_in_household'
   | 'choose_household'
+  | 'not_allowed'
   | 'bad_request'
   | 'household_limit'
   | 'ai_busy'
@@ -87,6 +88,8 @@ async function prepare<T>(
     const message = (e as Error).message
     if (message === 'not_in_household') return fail(403, 'not_in_household')
     if (message === 'choose_household') return fail(400, 'choose_household')
+    // A "recipes and list" member can't change the inventory (member rights).
+    if (message === 'not_allowed') return fail(403, 'not_allowed')
     throw e
   }
   const limit = DAILY_LIMITS[kind]
@@ -148,5 +151,27 @@ export async function handleParseText(req: Request, deps: Deps): Promise<Respons
     }
   } catch (e) {
     return aiFailure(e, deps, 'parse-text-update')
+  }
+}
+
+/**
+ * translate-names: after the household's language changed, the saved names (sent by the app:
+ * inventory, list, regulars) into the new language, read here from the database. One typed
+ * request of the day. The app shows the answers for review before renaming anything.
+ */
+export async function handleTranslateNames(req: Request, deps: Deps): Promise<Response> {
+  try {
+    const p = await prepare(req, deps, 'text', (raw) => translateNamesRequest.safeParse(raw), () => 1)
+    if (p instanceof Response) return p
+    try {
+      const language = await p.db.foodLanguage(p.householdId)
+      const r = await deps.provider!.translateNames(p.body.names, language)
+      const names = normalizeTranslations(r.value, p.body.names)
+      return json(200, { language, names, model: r.model, used: p.used, limit: p.limit })
+    } catch (e) {
+      return await refundThenFail(e, p, 'text', deps, 'translate-names')
+    }
+  } catch (e) {
+    return aiFailure(e, deps, 'translate-names')
   }
 }

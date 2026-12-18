@@ -7,7 +7,7 @@
 import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
-import { appInviteCode } from './invite.mjs'
+import { addMember, appInviteCode } from './invite.mjs'
 const require = createRequire(import.meta.url)
 const { chromium, devices } = require('playwright')
 const AXE = require.resolve('axe-core/axe.min.js')
@@ -176,12 +176,21 @@ async function run(lang) {
   await page.getByRole('heading', { name: t('home.welcome', { name: 'Sam' }) }).waitFor()
   await audit(page, lang, 'home')
 
-  for (const path of ['/inventory', '/inventory/new', '/recipes', '/list', '/prices', '/more']) {
+  const settings = ['household', 'food', 'stores', 'look', 'alerts', 'privacy', 'account'].map((s) => `/more/${s}`)
+  for (const path of ['/inventory', '/inventory/new', '/recipes', '/list', '/prices', '/more', ...settings]) {
     await page.goto(APP + path)
     await page.getByRole('main').waitFor()
     await page.waitForLoadState('networkidle')
     await audit(page, lang, path)
   }
+
+  // Member rights: a second person in the household, their panel and the levels explained.
+  await addMember(email, 'Jordan')
+  await page.goto(APP + '/more/household')
+  await page.getByRole('button', { name: t('roles.manage', { name: 'Jordan' }) }).click()
+  await page.getByLabel(t('roles.nameLabel')).waitFor()
+  await page.getByText(t('roles.whatCan')).click()
+  await audit(page, lang, 'more: member panel and levels')
 
   await page.goto(APP + '/scan')
   await page.getByTestId('camera-input').setInputFiles(PHOTO)
@@ -208,6 +217,10 @@ async function run(lang) {
   await page.getByRole('list', { name: t('inventory.listLabel'), exact: true }).getByRole('link').first().click()
   await page.getByRole('button', { name: t('item.save') }).waitFor()
   await audit(page, lang, 'item form')
+  await page.getByRole('button', { name: t('item.remove') }).click()
+  await page.getByRole('button', { name: t('item.thrownOut') }).waitFor()
+  await audit(page, lang, 'item: why it leaves (used, thrown out, mistake)')
+  await page.getByRole('button', { name: t('common.cancel') }).click()
 
   // Groceries: the place choice, the review with a top-up and the fridge-or-freezer question.
   await page.goto(APP + '/scan?in=groceries')
@@ -231,6 +244,16 @@ async function run(lang) {
   await page.goto(APP + '/recipes')
   await page.getByRole('article').first().waitFor()
   await audit(page, lang, 'recipes: suggestions')
+  // Servings and cooking mode (owner ideas, 2026-12-18).
+  await page.getByRole('article').first().getByRole('button', { name: t('recipe.more') }).click()
+  await page.getByRole('article').first().getByRole('button', { name: t('cooking.open') }).click()
+  await page.getByRole('dialog').waitFor()
+  await audit(page, lang, 'cooking mode: ingredients')
+  await page.getByRole('button', { name: t('cooking.start') }).click()
+  await page.getByRole('dialog').getByRole('heading', { name: new RegExp('^' + t('cooking.step', { n: 1, total: 99 }).replace('99', '\\d+')) }).waitFor()
+  await audit(page, lang, 'cooking mode: a step')
+  await page.getByRole('button', { name: t('cooking.close') }).click()
+  await page.getByRole('dialog').waitFor({ state: 'detached' })
   await page.getByRole('button', { name: t('recipe.hide') }).nth(2).click()
   await page.getByRole('button', { name: t('recipe.undo') }).waitFor()
   await audit(page, lang, 'recipes: hidden, with undo')
@@ -285,6 +308,32 @@ async function run(lang) {
   await page.getByRole('checkbox').first().check()
   await page.getByRole('button', { name: t('shopping.clearChecked_one', { count: 1 }) }).waitFor()
   await audit(page, lang, 'shopping list with a checked item')
+  await page.locator('summary', { hasText: t('regulars.title') }).click()
+  await page.getByLabel(t('regulars.addLabel')).fill('Bread')
+  await page.getByRole('button', { name: t('regulars.add') }).click()
+  await page.getByRole('button', { name: t('regulars.addAll_one', { count: 1 }) }).waitFor()
+  await audit(page, lang, 'shopping list: regulars')
+
+  // The household's food language changed: the offer to translate saved names, then the review
+  // (the AI's answer stubbed), then the language set back.
+  const other = lang === 'en' ? 'fr-CA' : 'en'
+  await page.route('**/functions/v1/translate-names', (route) => {
+    const { names } = route.request().postDataJSON()
+    return route.fulfill({ json: { language: other, names: names.slice(0, 2).map((n, i) => ({ i, name: `${n} (2)` })), used: 2, limit: 60 } })
+  })
+  await page.goto(APP + '/more/food')
+  const foodLanguage = page.getByRole('radiogroup', { name: t('settings.foodLanguage') })
+  await foodLanguage.getByRole('radio', { name: t(other === 'en' ? 'language.en' : 'language.fr') }).click()
+  await page.getByRole('button', { name: t('translate.ask') }).waitFor()
+  await audit(page, lang, 'more: translate saved names, offer')
+  await page.getByRole('button', { name: t('translate.ask') }).click()
+  await page.getByRole('heading', { name: t('translate.check') }).waitFor()
+  await audit(page, lang, 'more: translate saved names, review')
+  await page.getByRole('button', { name: t('common.cancel') }).click()
+  await foodLanguage.getByRole('radio', { name: t(lang === 'en' ? 'language.en' : 'language.fr') }).click()
+  await page.getByRole('button', { name: t('translate.notNow') }).click()
+  await page.goto(APP + '/list')
+  await page.getByLabel(t('shopping.addLabel')).waitFor()
 
   // Price Check (M8): a price typed for one item, then the form open for another store.
   await page.getByLabel(t('shopping.addLabel')).fill('Cheddar')
@@ -300,6 +349,20 @@ async function run(lang) {
   await page.getByRole('button', { name: new RegExp(`^${t('prices.addPrice')} Maxi`) }).first().click()
   await page.getByLabel(t('prices.priceLabel')).waitFor()
   await audit(page, lang, 'price check: typing a price')
+  // Online prices for a chosen city, with GroceryPulse's answer stubbed (no request leaves the test).
+  await page.route('https://grocerypulse.ca/api/shopper/compare**', (route) => {
+    const id = Number(new URL(route.request().url()).searchParams.get('items'))
+    const row = (key, price) => ({
+      key, totalCad: price, pricedItemIds: [id], onSaleItemIds: [], storeLinks: [{ itemId: id, url: `https://www.${key}.ca/p/${id}` }],
+      itemObservationDates: [{ itemId: id, observedAt: new Date().toISOString().slice(0, 10) }],
+    })
+    return route.fulfill({ json: { stores: [row('maxi', 6.49), row('superc', 6.99)] } })
+  })
+  await page.getByRole('button', { name: t('common.cancel') }).click()
+  await page.getByLabel(t('prices.cityLabel')).selectOption('montreal')
+  await page.getByText(new RegExp(`GroceryPulse\\)$`)).first().waitFor()
+  await audit(page, lang, 'price check with online prices')
+  await page.getByLabel(t('prices.cityLabel')).selectOption('')
 
   await page.goto(APP + '/inventory?in=fridge')
   await page.getByRole('button', { name: t('clear.button', { place: t('clear.place.fridge') }) }).click()
@@ -329,9 +392,10 @@ async function run(lang) {
     const fake = { endpoint: 'https://push.example.test/a11y', options: {}, toJSON: () => ({ keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) } }), unsubscribe: async () => true }
     PushManager.prototype.getSubscription = async () => fake
   })
-  await page.goto(APP + '/more')
+  await page.goto(APP + '/more/alerts')
   await page.getByLabel(t('alerts.time')).waitFor()
   await audit(page, lang, 'settings: alerts on')
+  await page.goto(APP + '/more/household')
 
   // M10: start a second household from More, then the switcher on Home and an alert for food
   // in the other household.
@@ -380,7 +444,7 @@ async function runGuest(lang) {
   await page.getByRole('button', { name: t('setup.create') }).click()
   await page.getByRole('heading', { name: t('home.welcome', { name: 'Alex' }) }).waitFor()
 
-  await page.goto(APP + '/more')
+  await page.goto(APP + '/more/account')
   await page.getByText(t('account.guest')).waitFor()
   await audit(page, lang, 'more: guest account')
   await page.getByRole('button', { name: t('account.signOut') }).click()

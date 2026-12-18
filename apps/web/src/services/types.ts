@@ -9,7 +9,16 @@ export type Session = { userId: string; email: string; anonymous: boolean }
 /** language: the household's, for the food names the AI writes (owner request 2026-12-18). */
 export type Household = { id: string; name: string; dietaryPreference: string | null; language: Language }
 
-export type Member = { userId: string; displayName: string; role: 'owner' | 'member' }
+/**
+ * A level in a household (owner request 2026-12-18): 'manager' has every right but deleting the
+ * household and handing it over; 'member' uses everything but the settings and the people;
+ * 'recipes' sees the food, asks for recipes and uses the list, without changing the inventory.
+ */
+export type Role = 'owner' | 'manager' | 'member' | 'recipes'
+
+/** displayName: the name shown (the household's name for them, else their own); nickname: the
+ *  household's name for them, set by the owner or a manager. */
+export type Member = { userId: string; displayName: string; ownName?: string; nickname?: string | null; role: Role }
 
 export type Units = 'metric' | 'imperial'
 
@@ -29,7 +38,7 @@ export type Profile = {
 export type ProfilePatch = Partial<Pick<Profile, 'preferredLanguage' | 'units' | 'timeZone' | 'notifyTime' | 'notifyDaysBefore'>>
 
 /** One of the households the person belongs to (M10: up to 5). */
-export type HouseholdSummary = { id: string; name: string; role: 'owner' | 'member' }
+export type HouseholdSummary = { id: string; name: string; role: Role }
 
 /** The household open on this phone, its members, and every household the person is in. */
 export type MyHousehold = { household: Household; members: Member[]; all: HouseholdSummary[] }
@@ -111,6 +120,7 @@ export type ServiceErrorCode =
   | 'too_many_households'
   | 'already_member'
   | 'not_owner'
+  | 'not_allowed'
   | 'household_limit'
   | 'ai_busy'
   | 'ai_unavailable'
@@ -126,6 +136,8 @@ export type ServiceErrorCode =
   | 'too_many_stores'
   | 'store_exists'
   | 'wrong_name'
+  | 'regulars_full'
+  | 'regular_exists'
   | 'unknown'
 
 export class ServiceError extends Error {
@@ -174,8 +186,12 @@ export interface HouseholdService {
   update(id: string, patch: HouseholdPatch): Promise<Household>
   /** Leaves the household. The oldest remaining member becomes owner; the last one out deletes it. */
   leave(householdId: string): Promise<void>
-  /** Owner only. */
+  /** Owner or manager; nobody removes the owner ('not_allowed'). */
   removeMember(householdId: string, userId: string): Promise<void>
+  /** Owner or manager. 'owner' hands the household over (owner only; they become manager). */
+  setMemberRole(householdId: string, userId: string, role: Role): Promise<void>
+  /** Owner or manager: the name shown for a member in this household; null goes back to their own. */
+  setMemberName(householdId: string, userId: string, name: string | null): Promise<void>
   /** Owner only: deletes the household and everything in it. The household's name must be typed
    *  again (ServiceError 'wrong_name'); 'not_owner' for a member. */
   deleteAll(householdId: string, confirmName: string): Promise<void>
@@ -187,12 +203,19 @@ export interface ProfileService {
   update(patch: ProfilePatch): Promise<void>
 }
 
+/** Why an item left the inventory (counted per month for "what we threw away"). */
+export type RemovedAs = 'used' | 'thrown'
+export type FoodOutcomes = { used: number; thrown: number }
+
 export interface InventoryService {
   /** Current (not removed) items of the household. */
   list(householdId: string): Promise<InventoryItem[]>
   add(householdId: string, item: NewItem): Promise<InventoryItem>
   update(id: string, patch: ItemPatch): Promise<InventoryItem>
-  remove(id: string): Promise<void>
+  /** `as`: used up or thrown out, counted for the month (nothing said: not counted). */
+  remove(id: string, as?: RemovedAs): Promise<void>
+  /** How many items the household used up and threw out this month. */
+  outcomes(householdId: string): Promise<FoodOutcomes>
   /** Removes every current item in one place of the household (a big cleanup). Returns the ids removed, for undo. */
   clearLocation(householdId: string, location: ItemLocation): Promise<string[]>
   /** Puts removed items back (undo of clearLocation). Returns the items restored. */
@@ -252,7 +275,13 @@ export interface AIService {
   /** Up to 4 photos per call. */
   analyzePhotos(householdId: string, photos: PreparedPhoto[], language: Language): Promise<{ items: ProposedItem[]; usage: AIUsage }>
   parseText(householdId: string, text: string, language: Language): Promise<{ changes: ProposedChange[]; usage: AIUsage }>
+  /** Saved names into the household's language (after it changed), at most MAX_TRANSLATE_NAMES.
+   *  Only the names to change come back, by their place in `names`. One typed request. */
+  translateNames(householdId: string, names: string[]): Promise<{ language: Language; names: TranslatedName[]; usage: AIUsage }>
 }
+
+export type TranslatedName = { i: number; name: string }
+export const MAX_TRANSLATE_NAMES = 300
 
 export const MAX_PHOTOS_PER_REQUEST = 4
 
@@ -391,6 +420,9 @@ export type ShoppingItem = {
 export type NewShoppingItem = { name: string; quantity?: string | null; recipeTitle?: string | null }
 export type ShoppingChange = { type: 'upsert'; item: ShoppingItem } | { type: 'remove'; id: string }
 
+/** The household's weekly basics, added to the list in one tap. */
+export type RegularItem = { id: string; name: string; quantity: string | null }
+
 export interface ShoppingService {
   list(householdId: string): Promise<ShoppingItem[]>
   /** ServiceError 'list_full' past 300 items. */
@@ -398,6 +430,10 @@ export interface ShoppingService {
   /** null when the item is gone (removed on another phone meanwhile). */
   update(id: string, patch: Partial<Pick<ShoppingItem, 'name' | 'quantity' | 'checked'>>): Promise<ShoppingItem | null>
   remove(ids: string[]): Promise<void>
+  regulars(householdId: string): Promise<RegularItem[]>
+  /** ServiceError 'regular_exists' (same name) or 'regulars_full' (100). */
+  addRegular(householdId: string, item: { name: string; quantity?: string | null }): Promise<RegularItem>
+  removeRegular(id: string): Promise<void>
   /** Live changes, as for the inventory. */
   subscribe(householdId: string, onChange: (c: ShoppingChange) => void, onStatus: (s: FeedStatus) => void): () => void
 }

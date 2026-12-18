@@ -13,7 +13,7 @@ import { PrivacyCards } from '../components/PrivacySettings'
 import { Button, Card, Segmented, TextField } from '../components/ui'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type Units } from '../services/types'
-import { useHousehold, useMyHousehold, useMyProfile } from '../state/household'
+import { useCan, useHousehold, useMyHousehold, useMyProfile } from '../state/household'
 import { useOnline } from '../lib/online'
 import { SUPPORTED_LANGUAGES, type Language } from '../i18n'
 
@@ -35,6 +35,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export function MorePage() {
   const { t } = useTranslation()
   const online = useOnline()
+  const { manage } = useCan()
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t('pages.settings')} />
@@ -69,7 +70,7 @@ export function MorePage() {
 
       <AlertSettings />
 
-      <ShareAppCard />
+      {manage && <ShareAppCard />}
 
       <Section title={t('privacy.title')}>
         <PrivacyCards />
@@ -150,6 +151,7 @@ function UnitsCard() {
 
 /** The household's language for the food names the AI writes (shared, saved at once). */
 function FoodLanguageCard() {
+  const { manage } = useCan()
   const { t } = useTranslation()
   const { households } = useServices()
   const { household } = useMyHousehold()
@@ -172,10 +174,11 @@ function FoodLanguageCard() {
         label={t('settings.foodLanguage')}
         value={household.language}
         onChange={(l) => void choose(l)}
-        disabled={!online}
+        disabled={!online || !manage}
         options={SUPPORTED_LANGUAGES.map((l) => ({ value: l, label: t(LABEL[l]), lang: l }))}
       />
       <p className="text-sm text-muted">{t('settings.foodLanguageHint')}</p>
+      {!manage && <p className="text-sm text-muted">{t('roles.managersOnly')}</p>}
       {error && (
         <p role="alert" className="text-sm text-warn">
           {error}
@@ -186,6 +189,7 @@ function FoodLanguageCard() {
 }
 
 function DietaryCard() {
+  const { manage } = useCan()
   const { t } = useTranslation()
   const { households } = useServices()
   const { household } = useMyHousehold()
@@ -223,11 +227,14 @@ function DietaryCard() {
           maxLength={200}
           onChange={(e) => setValue(e.target.value)}
           placeholder={t('settings.dietaryPlaceholder')}
-          hint={t('settings.dietaryHint')}
+          hint={t(manage ? 'settings.dietaryHint' : 'roles.managersOnly')}
+          disabled={!manage}
         />
-        <Button type="submit" variant="secondary" busy={busy} disabled={!changed || !online}>
-          {t('settings.saveDietary')}
-        </Button>
+        {manage && (
+          <Button type="submit" variant="secondary" busy={busy} disabled={!changed || !online}>
+            {t('settings.saveDietary')}
+          </Button>
+        )}
         {message && (
           <p role={message.ok ? 'status' : 'alert'} className={`text-sm ${message.ok ? 'text-ok' : 'text-warn'}`}>
             {message.text}

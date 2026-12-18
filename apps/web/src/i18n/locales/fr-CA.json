@@ -219,7 +219,8 @@
     "wrong_name": "Ce n’est pas le nom du foyer. Tapez-le exactement comme indiqué.",
     "choose_household": "Choisissez le foyer visé, puis réessayez.",
     "too_many_households": "Vous faites déjà partie de 5 foyers, le maximum. Quittez-en un d’abord.",
-    "already_member": "Vous faites déjà partie de ce foyer."
+    "already_member": "Vous faites déjà partie de ce foyer.",
+    "not_allowed": "Votre niveau dans ce foyer ne permet pas ceci. Demandez au propriétaire ou à un gestionnaire."
   },
   "shareApp": {
     "title": "Partager l’application",
@@ -794,5 +795,31 @@
     "body": "Cet écran a rencontré un problème. Vos données sont en sécurité. Rechargez l’application ou revenez à l’accueil.",
     "reload": "Recharger",
     "home": "Accueil"
+  },
+  "roles": {
+    "owner": "Propriétaire",
+    "manager": "Gestionnaire",
+    "member": "Membre",
+    "recipes": "Recettes et liste",
+    "ownerHelp": "Tous les droits, y compris supprimer le foyer.",
+    "managerHelp": "Tous les droits, sauf supprimer le foyer et changer le propriétaire.",
+    "memberHelp": "Utilise tout : les aliments, les photos, la liste et les recettes. Ne change pas les réglages du foyer ni ses membres.",
+    "recipesHelp": "Voit les aliments, demande des recettes et utilise la liste d’épicerie. Ne modifie pas les aliments.",
+    "whatCan": "Que peut faire chaque niveau ?",
+    "manage": "Gérer {{name}}",
+    "manageShort": "Gérer",
+    "nameLabel": "Nom dans ce foyer",
+    "nameHint": "Laissez vide pour utiliser son propre nom ({{name}}).",
+    "saveName": "Enregistrer le nom",
+    "nameSaved": "Nom enregistré.",
+    "levelLabel": "Niveau",
+    "levelSaved": "Niveau modifié.",
+    "makeOwner": "Faire de {{name}} le propriétaire",
+    "makeOwnerQuestion": "Faire de {{name}} le propriétaire ? Vous devenez gestionnaire : vous gardez tous les droits sauf supprimer le foyer.",
+    "makeOwnerConfirm": "Faire propriétaire",
+    "close": "Fermer",
+    "inviteManagersOnly": "Demandez au propriétaire ou à un gestionnaire d’inviter quelqu’un.",
+    "managersOnly": "Seuls le propriétaire ou un gestionnaire peuvent modifier ceci.",
+    "recipesOnly": "Votre niveau vous permet de voir les aliments, de demander des recettes et d’utiliser la liste d’épicerie. Demandez au propriétaire ou à un gestionnaire de le changer."
   }
 }

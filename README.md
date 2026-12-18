@@ -131,7 +131,8 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | M8 | Price Check: prices typed by hand (no store allows reading its prices), best price per item, cheapest store, saving from splitting; More → Stores | Live since 2026-12-18; owner phone check pending |
 | M9 | Hardening: privacy notice, Export data, delete household data, crash screen, cost check (GitHub Actions minutes), all browser tests | Live since 2026-12-18. Done only after the owner's phone check of the MVP criteria and a French read-through |
 | M10 | iPhone and later options. Started: seasonal and holiday recipes; one person in several households; photo zoom; icon in the chosen color | Seasonal recipes live since 2026-12-18. Found one? box, Valentine's Day, Saint-Jean and Halloween, several households, the photo zoom on questions, the app icon in the chosen color, the household's language for food names and 20 photos per scan live since 2026-12-18 (owner phone check pending). Other M10 items: owner's choice (`docs/PLANS-M10.md`) |
-| Review | Whole-app review (tests for every part, fixes, daily clean-up of removed items after 7 days, architecture guide) | On branch `m10-review`, waiting for the owner's OK to merge. Open questions at the end of `docs/PLANS-M10.md` |
+| Review | Whole-app review (tests for every part, fixes, daily clean-up of removed items after 7 days, architecture guide) | Merged and deployed 2026-12-18 |
+| Owner request | Member levels (Owner, Manager, Member, Recipes and list) and a name per household, in More → Household | On branch `m10-next`, waiting for the owner's OK to merge |
 
 ### Expiry dates and morning alerts (from M4)
 

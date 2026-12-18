@@ -4,7 +4,7 @@ import { Button, Card, TextField } from './ui'
 import { TrashIcon } from './icons'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type HiddenRecipe, type RecipeSite } from '../services/types'
-import { useMyHousehold } from '../state/household'
+import { useMyHousehold, useCan } from '../state/household'
 import { useOnline } from '../lib/online'
 import { cleanDomain } from '../lib/recipes'
 
@@ -15,6 +15,7 @@ function useErrorText() {
 
 /** More → Recipe sites: the household's sites for Choose ingredients and "a recipe from…" (owner request). */
 export function RecipeSitesCard() {
+  const { manage } = useCan()
   const { t } = useTranslation()
   const { recipes } = useServices()
   const { household } = useMyHousehold()
@@ -82,7 +83,7 @@ export function RecipeSitesCard() {
               </span>
               <button
                 type="button"
-                disabled={!online}
+                disabled={!online || !manage}
                 onClick={() => void removeSite(s)}
                 aria-label={t('recipeSites.remove', { name: s.name })}
                 className="flex size-touch shrink-0 items-center justify-center rounded-pill text-muted disabled:opacity-50"
@@ -93,25 +94,28 @@ export function RecipeSitesCard() {
           ))}
         </ul>
       )}
+      {!manage && <p className="text-sm text-muted">{t('roles.managersOnly')}</p>}
+      {manage && (
       <form onSubmit={(e) => void add(e)} className="flex flex-col gap-3">
-        <TextField id="site-name" label={t('recipeSites.nameLabel')} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
-        <TextField
-          id="site-domain"
-          label={t('recipeSites.domainLabel')}
-          value={domain}
-          maxLength={200}
-          inputMode="url"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          onChange={(e) => setDomain(e.target.value)}
-          hint={t('recipeSites.domainHint')}
-          error={domainError}
-        />
-        <Button type="submit" variant="secondary" busy={busy} disabled={!online || !name.trim() || !domain.trim()}>
-          {t('recipeSites.add')}
-        </Button>
-      </form>
+          <TextField id="site-name" label={t('recipeSites.nameLabel')} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
+          <TextField
+            id="site-domain"
+            label={t('recipeSites.domainLabel')}
+            value={domain}
+            maxLength={200}
+            inputMode="url"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            onChange={(e) => setDomain(e.target.value)}
+            hint={t('recipeSites.domainHint')}
+            error={domainError}
+          />
+          <Button type="submit" variant="secondary" busy={busy} disabled={!online || !name.trim() || !domain.trim()}>
+            {t('recipeSites.add')}
+          </Button>
+        </form>
+      )}
       {error && (
         <p role="alert" className="text-sm text-warn">
           {error}

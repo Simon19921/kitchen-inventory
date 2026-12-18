@@ -19,7 +19,7 @@ const FILTERS: Filter[] = ['all', ...LOCATIONS]
 export function InventoryPage() {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? 'en'
-  const { items, canEdit } = useInventory()
+  const { items, canEdit, allowed } = useInventory()
   // Filter and search live in the URL so Back from an item returns to the same view.
   const [params, setParams] = useSearchParams()
   const filter: Filter = (FILTERS as string[]).includes(params.get('in') ?? '') ? (params.get('in') as Filter) : 'all'
@@ -55,7 +55,7 @@ export function InventoryPage() {
 
       {!canEdit && (
         <p role="status" className="rounded-card border border-warn px-4 py-3 text-sm">
-          {t('inventory.readOnly')}
+          {t(allowed ? 'inventory.readOnly' : 'roles.recipesOnly')}
         </p>
       )}
 

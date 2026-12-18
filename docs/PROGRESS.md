@@ -467,7 +467,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] More → Language of food names → English, then scan or type "j'ai acheté du lait": the new item is "Milk"; the question (if any) is in French.
 - [ ] Scan 19 photos at once: a short pause message, then the review.
 
-## Whole-app review, tests and docs — 2026-12-18 on branch `m10-review` (owner request of 2026-12-18; waiting for the owner's OK to merge)
+## Whole-app review, tests and docs — 2026-12-18 on branch `m10-review` (owner request of 2026-12-18; merged and deployed 2026-12-18)
 
 **Built**
 - **Tests for what had none:** the app's Supabase services run against the local stack (households, invitations, inventory, shopping, recipes, stores, leaving); the server functions' runtime (keys, AI provider choice, daily limits and refunds, push database and sender); the phone code (notifications, install prompt, photo resizing); the 20-photo limit, a refused star or list tick being undone, the Gemini error paths. `npm run coverage` shows the coverage.
@@ -487,3 +487,26 @@ Asked after the second member joined: "Receive the invitation with the code / do
 
 **Owner checks**
 - [ ] Nothing new to check on the phone: after the merge, More → Privacy mentions the 7 days.
+
+## Member levels and names — built 2026-12-18 on branch `m10-next` (owner request of 2026-12-18; waiting for the owner's OK to merge)
+
+**Built**
+- **Four levels** (More → Household → **Manage** next to a person):
+  - **Owner**: every right, including deleting the household. One per household.
+  - **Manager**: every right except deleting the household and handing it over (for the person you live with).
+  - **Member**: uses everything (food, photos, list, recipes) but doesn't change the household's settings or its people.
+  - **Recipes and list**: sees the food, asks for recipes and uses the shopping list; doesn't change the food.
+  - "What can each level do?" explains them in plain words.
+- **A name in this household**: the owner or a manager can give someone another name (empty = their own name).
+- **Make owner**: the owner hands the household over after confirming and becomes a manager.
+- Everyone already in a household became a **Manager** (nobody loses a right); people who join from now on start as **Member**.
+- The database enforces every rule (Row-Level Security and checks in each function), so hiding a button is never the only protection. Migration `20261219010000_member_rights.sql`.
+
+**Verified here**
+- Database tests 161 passed, 11 skipped (new `rights.test.ts`: each level can and can't do what the table says; only the owner hands over; nobody removes the owner; names are checked). Function tests: "not allowed" answers 403. App tests 289 passed (new `Rights.test.tsx`: what each level sees, the panel renames, changes the level and hands over).
+- Browser: accessibility audit clean in English and French, including the new member panel; AI flow and two-browser sync e2e pass. Lint and types clean.
+
+**Owner checks**
+- [ ] More → Household → **Manage** next to the other member's name: they are a **Manager** (everything except deleting the household).
+- [ ] Set someone to **Recipes and list**: on their phone, Inventory shows the food without **Add item** or **Scan**; Recipes has no **I made it**; More shows no invite.
+- [ ] Give someone a name in this household: everyone in the household sees the new name.

@@ -386,7 +386,8 @@ describe('settings', () => {
   it('the owner removes a member after confirming', async () => {
     const { services, state } = createFakeServices({ signedIn: true, household: true, otherMembers: [alex] })
     renderApp(services, '/more')
-    fireEvent.click(await screen.findByRole('button', { name: 'Remove Alex' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Manage Alex' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Alex' }))
     const dialog = screen.getByRole('alertdialog')
     expect(dialog).toHaveTextContent('Remove Alex from the household?')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }))

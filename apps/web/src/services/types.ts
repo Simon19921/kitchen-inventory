@@ -9,7 +9,16 @@ export type Session = { userId: string; email: string; anonymous: boolean }
 /** language: the household's, for the food names the AI writes (owner request 2026-12-18). */
 export type Household = { id: string; name: string; dietaryPreference: string | null; language: Language }
 
-export type Member = { userId: string; displayName: string; role: 'owner' | 'member' }
+/**
+ * A level in a household (owner request 2026-12-18): 'manager' has every right but deleting the
+ * household and handing it over; 'member' uses everything but the settings and the people;
+ * 'recipes' sees the food, asks for recipes and uses the list, without changing the inventory.
+ */
+export type Role = 'owner' | 'manager' | 'member' | 'recipes'
+
+/** displayName: the name shown (the household's name for them, else their own); nickname: the
+ *  household's name for them, set by the owner or a manager. */
+export type Member = { userId: string; displayName: string; ownName?: string; nickname?: string | null; role: Role }
 
 export type Units = 'metric' | 'imperial'
 
@@ -29,7 +38,7 @@ export type Profile = {
 export type ProfilePatch = Partial<Pick<Profile, 'preferredLanguage' | 'units' | 'timeZone' | 'notifyTime' | 'notifyDaysBefore'>>
 
 /** One of the households the person belongs to (M10: up to 5). */
-export type HouseholdSummary = { id: string; name: string; role: 'owner' | 'member' }
+export type HouseholdSummary = { id: string; name: string; role: Role }
 
 /** The household open on this phone, its members, and every household the person is in. */
 export type MyHousehold = { household: Household; members: Member[]; all: HouseholdSummary[] }
@@ -111,6 +120,7 @@ export type ServiceErrorCode =
   | 'too_many_households'
   | 'already_member'
   | 'not_owner'
+  | 'not_allowed'
   | 'household_limit'
   | 'ai_busy'
   | 'ai_unavailable'
@@ -174,8 +184,12 @@ export interface HouseholdService {
   update(id: string, patch: HouseholdPatch): Promise<Household>
   /** Leaves the household. The oldest remaining member becomes owner; the last one out deletes it. */
   leave(householdId: string): Promise<void>
-  /** Owner only. */
+  /** Owner or manager; nobody removes the owner ('not_allowed'). */
   removeMember(householdId: string, userId: string): Promise<void>
+  /** Owner or manager. 'owner' hands the household over (owner only; they become manager). */
+  setMemberRole(householdId: string, userId: string, role: Role): Promise<void>
+  /** Owner or manager: the name shown for a member in this household; null goes back to their own. */
+  setMemberName(householdId: string, userId: string, name: string | null): Promise<void>
   /** Owner only: deletes the household and everything in it. The household's name must be typed
    *  again (ServiceError 'wrong_name'); 'not_owner' for a member. */
   deleteAll(householdId: string, confirmName: string): Promise<void>

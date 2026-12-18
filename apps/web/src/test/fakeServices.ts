@@ -38,6 +38,8 @@ type FakeOptions = {
   failHouseholdLoad?: boolean
   /** Extra members after "me" (u1). */
   otherMembers?: Member[]
+  /** My level in the household (member rights); default owner. */
+  myRole?: Member['role']
   items?: Partial<InventoryItem>[]
 }
 
@@ -176,7 +178,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
   if (opts.household) {
     state.mine = {
       household: { id: 'h1', name: 'Chez nous', dietaryPreference: null, language: 'fr-CA' },
-      members: [me(), ...(opts.otherMembers ?? [])],
+      members: [me(opts.myRole), ...(opts.otherMembers ?? [])],
     }
   }
 
@@ -562,8 +564,40 @@ export function createFakeServices(opts: FakeOptions = {}) {
       removeMember: async (id, userId) => {
         online()
         const h = membership(id)
-        if (h.members.find((m) => m.userId === 'u1')?.role !== 'owner') throw new ServiceError('not_owner')
+        const mine = h.members.find((m) => m.userId === 'u1')?.role
+        if (mine !== 'owner' && mine !== 'manager') throw new ServiceError('not_owner')
+        if (h.members.find((m) => m.userId === userId)?.role === 'owner') throw new ServiceError('not_allowed')
         replaceMembership(id, { ...h, members: h.members.filter((m) => m.userId !== userId) })
+      },
+      // Same rules as set_member_role / set_member_name in the database.
+      setMemberRole: async (id, userId, role) => {
+        online()
+        const h = membership(id)
+        const mine = h.members.find((m) => m.userId === 'u1')?.role
+        const target = h.members.find((m) => m.userId === userId)
+        if (!target) throw new ServiceError('unknown')
+        if ((mine !== 'owner' && mine !== 'manager') || target.role === 'owner' || (role === 'owner' && mine !== 'owner')) throw new ServiceError('not_allowed')
+        replaceMembership(id, {
+          ...h,
+          members: h.members.map((m) =>
+            m.userId === userId ? { ...m, role } : role === 'owner' && m.userId === 'u1' ? { ...m, role: 'manager' as const } : m,
+          ),
+        })
+      },
+      setMemberName: async (id, userId, name) => {
+        online()
+        const h = membership(id)
+        const mine = h.members.find((m) => m.userId === 'u1')?.role
+        if (mine !== 'owner' && mine !== 'manager') throw new ServiceError('not_allowed')
+        const nickname = name?.trim() || null
+        replaceMembership(id, {
+          ...h,
+          members: h.members.map((m) => {
+            if (m.userId !== userId) return m
+            const ownName = m.ownName ?? m.displayName
+            return { ...m, ownName, nickname, displayName: nickname ?? ownName }
+          }),
+        })
       },
     },
     profiles: {

@@ -7,7 +7,7 @@
 import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
-import { appInviteCode } from './invite.mjs'
+import { addMember, appInviteCode } from './invite.mjs'
 const require = createRequire(import.meta.url)
 const { chromium, devices } = require('playwright')
 const AXE = require.resolve('axe-core/axe.min.js')
@@ -182,6 +182,14 @@ async function run(lang) {
     await page.waitForLoadState('networkidle')
     await audit(page, lang, path)
   }
+
+  // Member rights: a second person in the household, their panel and the levels explained.
+  await addMember(email, 'Jordan')
+  await page.goto(APP + '/more')
+  await page.getByRole('button', { name: t('roles.manage', { name: 'Jordan' }) }).click()
+  await page.getByLabel(t('roles.nameLabel')).waitFor()
+  await page.getByText(t('roles.whatCan')).click()
+  await audit(page, lang, 'more: member panel and levels')
 
   await page.goto(APP + '/scan')
   await page.getByTestId('camera-input').setInputFiles(PHOTO)

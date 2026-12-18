@@ -6,6 +6,7 @@ import { CookedReview } from './CookedReview'
 import { StarIcon } from './icons'
 import { isSearchResult } from '../lib/recipes'
 import { useSavedRecipes } from '../state/saved'
+import { useCan } from '../state/household'
 
 /**
  * One recipe: time, difficulty, servings, its source, what the household has and what is
@@ -55,6 +56,9 @@ export function RecipeCard({
       setAdding(false)
     }
   }
+
+  // "I made it" changes the inventory: not for the "Recipes and list" level.
+  const canCook = useCan().editInventory
 
   async function keep(star: boolean) {
     setSaving(true)
@@ -179,9 +183,11 @@ export function RecipeCard({
 
       {cooked === 'no' && (
         <div className="flex flex-col gap-1">
-          <Button variant="secondary" disabled={disabled} onClick={() => setCooked('review')}>
-            {t('cooked.button')}
-          </Button>
+          {canCook && (
+            <Button variant="secondary" disabled={disabled} onClick={() => setCooked('review')}>
+              {t('cooked.button')}
+            </Button>
+          )}
           {missing.length > 0 &&
             (added ? (
               <p role="status" className="min-h-touch content-center text-sm">

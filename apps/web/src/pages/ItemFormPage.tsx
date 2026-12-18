@@ -35,7 +35,7 @@ function ItemForm({ item }: { item?: InventoryItem }) {
   const navigate = useNavigate()
   const routerLocation = useLocation()
   const [params] = useSearchParams()
-  const { canEdit, add, update, remove } = useInventory()
+  const { canEdit, allowed, add, update, remove } = useInventory()
   const units = useMyProfile()?.units ?? 'metric'
 
   const startLocation = (LOCATIONS as readonly string[]).includes(params.get('in') ?? '') ? (params.get('in') as ItemLocation) : 'fridge'
@@ -114,7 +114,7 @@ function ItemForm({ item }: { item?: InventoryItem }) {
 
       {!canEdit && (
         <p role="status" className="rounded-card border border-warn px-4 py-3 text-sm">
-          {t('inventory.readOnly')}
+          {t(allowed ? 'inventory.readOnly' : 'roles.recipesOnly')}
         </p>
       )}
 

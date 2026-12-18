@@ -377,3 +377,12 @@ For each recipe site (Ricardo, Trois fois par jour, Coup de Pouce, Allrecipes) a
   - `npm audit` reports 4 moderate issues in build tools only (workbox-build's `glob`/`minimatch`, used while building the service worker; nothing runs on the phone or the server). The fix is a breaking major upgrade of vite-plugin-pwa; wait for its next release.
   - `use_web_search` takes the household and project limits from its caller. The suggest-recipes function always passes `WEB_SEARCHES`, but a signed-in person calling the SQL function directly could spend the project's daily searches (bounded at 1,000, never more searches for themselves through the function). Web search is off (no free search model), so it matters only if it is turned back on: then the limits should move into the SQL function (a small migration).
   - The JavaScript is about 255 kB compressed, cached by the service worker after the first visit. Splitting rarely used screens (Price Check, Privacy) would save little for an installed app.
+
+## Member levels (2026-12-18, owner request: "different levels... the owner should be able to rename other members")
+
+- Four fixed levels instead of a list of switches: easy to explain on one screen and to enforce in the database. Owner, Manager, Member, "Recipes and list" (plan in `docs/PLANS-M10.md` section 6b).
+- Existing members became **Manager** so nobody lost a right with this change; new joins start as **Member**, which the owner or a manager can raise or lower.
+- "Recipes and list" can still ask for recipes (it uses the household's recipe limit) and use the shopping list, but can't scan or type changes, so it uses no photo or sentence AI requests.
+- The name in this household is kept on the membership, not the person's profile: the person's own name stays theirs, and each household can call them something else.
+- Every rule is checked by the database (policies and functions); the app only hides what a level can't use.
+

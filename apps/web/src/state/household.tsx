@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { useServices } from '../services/ServicesContext'
-import { ServiceError, type MyHousehold, type Profile } from '../services/types'
+import { ServiceError, type MyHousehold, type Profile, type Role } from '../services/types'
 import { readCache, writeCache, clearCache } from '../lib/cache'
 import { useSignedInSession } from './session'
 
@@ -141,7 +141,26 @@ export function useMyDisplayName(): string {
 }
 
 export function useAmIOwner(): boolean {
+  return useMyRole() === 'owner'
+}
+
+/** My level in the open household ('recipes' when unknown: the server decides anyway). */
+export function useMyRole(): Role {
   const session = useSignedInSession()
   const { members } = useMyHousehold()
-  return members.find((m) => m.userId === session.userId)?.role === 'owner'
+  return members.find((m) => m.userId === session.userId)?.role ?? 'recipes'
+}
+
+/** What my level lets me do here (the server checks it again). */
+export function useCan(): { editInventory: boolean; manage: boolean } {
+  const role = useMyRole()
+  return { editInventory: role !== 'recipes', manage: role === 'owner' || role === 'manager' }
+}
+
+/** For screens outside the household gate: true while unknown. */
+export function useCanEditInventoryIfLoaded(): boolean {
+  const { state } = useHousehold()
+  const session = useSignedInSession()
+  if (state.status !== 'ready') return true
+  return state.data.members.find((m) => m.userId === session.userId)?.role !== 'recipes'
 }

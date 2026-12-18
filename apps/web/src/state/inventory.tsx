@@ -11,6 +11,7 @@ import {
 import { readCache, writeCache } from '../lib/cache'
 import { expiryForChange, expiryForNew } from '../lib/shelfLife'
 import { useOnline } from '../lib/online'
+import { useCan } from './household'
 
 export type SyncState = 'syncing' | 'synced' | 'offline' | 'error'
 
@@ -19,8 +20,10 @@ type InventoryContextValue = {
   items: InventoryItem[] | null
   sync: SyncState
   lastSyncedAt: Date | null
-  /** Changes need the connection: the app is read-only offline. */
+  /** Changes need the connection and a level that allows them (not "Recipes and list"). */
   canEdit: boolean
+  /** The person's level lets them change the inventory (online or not). */
+  allowed: boolean
   refresh: () => Promise<void>
   add: (item: NewItem) => Promise<InventoryItem>
   update: (id: string, patch: ItemPatch) => Promise<InventoryItem>
@@ -112,7 +115,8 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
   }, [online, refresh])
 
   const shownSync: SyncState = online ? sync : 'offline'
-  const canEdit = shownSync !== 'offline'
+  const allowed = useCan().editInventory
+  const canEdit = shownSync !== 'offline' && allowed
 
   const guard = useCallback(() => {
     if (!navigator.onLine) throw new ServiceError('network')
@@ -169,8 +173,8 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
   )
 
   const value = useMemo(
-    () => ({ items, sync: shownSync, lastSyncedAt, canEdit, refresh, add, update, remove, clearLocation, restore }),
-    [items, shownSync, lastSyncedAt, canEdit, refresh, add, update, remove, clearLocation, restore],
+    () => ({ items, sync: shownSync, lastSyncedAt, canEdit, allowed, refresh, add, update, remove, clearLocation, restore }),
+    [items, shownSync, lastSyncedAt, canEdit, allowed, refresh, add, update, remove, clearLocation, restore],
   )
   return <InventoryContext.Provider value={value}>{children}</InventoryContext.Provider>
 }

@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { useCan } from '../state/household'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyState } from '../components/EmptyState'
@@ -15,6 +16,7 @@ import { AISLES, aisleOf } from '../lib/shelfLife'
  */
 export function ShoppingListPage() {
   const { t } = useTranslation()
+  const canScan = useCan().editInventory
   const { items, canEdit, add, setChecked, remove } = useShopping()
   const [name, setName] = useState('')
   const [quantity, setQuantity] = useState('')
@@ -148,10 +150,12 @@ export function ShoppingListPage() {
       )}
 
       {/* Back from the store: grocery mode (M6) puts what was bought away in the inventory. */}
-      <Link to="/scan?in=groceries" className="flex min-h-touch items-center justify-center gap-2 self-center px-3 font-semibold text-accent">
-        <CameraIcon width={20} height={20} />
-        {t('shopping.scanGroceries')}
-      </Link>
+      {canScan && (
+        <Link to="/scan?in=groceries" className="flex min-h-touch items-center justify-center gap-2 self-center px-3 font-semibold text-accent">
+          <CameraIcon width={20} height={20} />
+          {t('shopping.scanGroceries')}
+        </Link>
+      )}
     </div>
   )
 }

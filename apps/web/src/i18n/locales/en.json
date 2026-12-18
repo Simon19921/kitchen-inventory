@@ -218,7 +218,8 @@
     "wrong_name": "That isn’t the household’s name. Type it exactly as shown.",
     "choose_household": "Choose which household this is for, then try again.",
     "too_many_households": "You are already in 5 households, the most allowed. Leave one first.",
-    "already_member": "You are already in this household."
+    "already_member": "You are already in this household.",
+    "not_allowed": "Your level in this household doesn’t allow this. Ask the owner or a manager."
   },
   "shareApp": {
     "title": "Share the app",
@@ -780,5 +781,31 @@
     "body": "This screen ran into a problem. Your data is safe. Reload the app, or go back to Home.",
     "reload": "Reload",
     "home": "Home"
+  },
+  "roles": {
+    "owner": "Owner",
+    "manager": "Manager",
+    "member": "Member",
+    "recipes": "Recipes and list",
+    "ownerHelp": "Every right, including deleting the household.",
+    "managerHelp": "Every right except deleting the household and changing the owner.",
+    "memberHelp": "Uses everything: the food, photos, the list and recipes. Doesn’t change the household’s settings or its people.",
+    "recipesHelp": "Sees the food, asks for recipes and uses the shopping list. Doesn’t change the food.",
+    "whatCan": "What can each level do?",
+    "manage": "Manage {{name}}",
+    "manageShort": "Manage",
+    "nameLabel": "Name in this household",
+    "nameHint": "Leave empty to use their own name ({{name}}).",
+    "saveName": "Save the name",
+    "nameSaved": "Name saved.",
+    "levelLabel": "Level",
+    "levelSaved": "Level changed.",
+    "makeOwner": "Make {{name}} the owner",
+    "makeOwnerQuestion": "Make {{name}} the owner? You become a manager: you keep every right except deleting the household.",
+    "makeOwnerConfirm": "Make owner",
+    "close": "Close",
+    "inviteManagersOnly": "Ask the owner or a manager to invite someone.",
+    "managersOnly": "Only the owner or a manager can change this.",
+    "recipesOnly": "Your level lets you see the food, ask for recipes and use the shopping list. Ask the owner or a manager to change it."
   }
 }

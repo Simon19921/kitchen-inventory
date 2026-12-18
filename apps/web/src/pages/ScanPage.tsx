@@ -29,7 +29,7 @@ export function ScanPage() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const { ai } = useServices()
-  const { canEdit } = useInventory()
+  const { canEdit, allowed } = useInventory()
   const startPlace = (PHOTO_SOURCES as readonly string[]).includes(params.get('in') ?? '') ? (params.get('in') as PhotoSource) : 'fridge'
   const [location, setLocation] = useState<PhotoSource>(startPlace)
   const sourceLabel = (s: PhotoSource) => (s === 'groceries' ? t('scan.groceries') : t(`location.${s}`))
@@ -138,7 +138,7 @@ export function ScanPage() {
 
       {!canEdit && (
         <p role="status" className="rounded-card border border-warn px-4 py-3 text-sm">
-          {t('scan.offline')}
+          {t(allowed ? 'scan.offline' : 'roles.recipesOnly')}
         </p>
       )}
 

@@ -1,0 +1,117 @@
+import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Button, SelectField } from './ui'
+import { ExpiryLabel } from './ExpiryLabel'
+import { browserSearchLink } from '../lib/recipes'
+import { sortBySoonestExpiry } from '../lib/inventory'
+import { aiLanguage } from '../lib/aiLanguage'
+import type { InventoryItem, MealType, RecipeSite } from '../services/types'
+
+const FIRST = 8
+/** The function takes at most 10 chosen items. */
+const MAX_PICKED = 10
+
+/**
+ * Choose ingredients (Spec 5): tick a few items, then search the web in the browser (free, no
+ * AI) or ask the AI for recipes that use them, optionally from one of the household's sites.
+ */
+export function ChooseIngredients({
+  items,
+  sites,
+  meal,
+  onSuggest,
+  disabled = false,
+}: {
+  items: InventoryItem[]
+  sites: RecipeSite[]
+  meal: MealType
+  onSuggest: (itemIds: string[], site: string | null) => void
+  disabled?: boolean
+}) {
+  const { t, i18n } = useTranslation()
+  const locale = i18n.resolvedLanguage ?? 'en'
+  const sorted = useMemo(() => sortBySoonestExpiry(items, locale), [items, locale])
+  const [picked, setPicked] = useState<string[]>([])
+  const [showAll, setShowAll] = useState(false)
+  const [site, setSite] = useState('')
+  const [nudge, setNudge] = useState(false)
+  const shown = showAll ? sorted : sorted.slice(0, FIRST)
+  const names = sorted.filter((i) => picked.includes(i.id)).map((i) => i.name)
+
+  function toggle(id: string) {
+    setNudge(false)
+    setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length >= MAX_PICKED ? p : [...p, id]))
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-sm text-muted">{t('choose.intro')}</p>
+      <fieldset className="flex flex-col gap-1">
+        <legend className="mb-1 font-medium">{t('choose.itemsLabel')}</legend>
+        {shown.map((item) => {
+          const on = picked.includes(item.id)
+          return (
+            <label key={item.id} className="flex min-h-touch items-center gap-3 rounded-card px-2 active:bg-card-raised">
+              <input
+                type="checkbox"
+                checked={on}
+                disabled={!on && picked.length >= MAX_PICKED}
+                onChange={() => toggle(item.id)}
+                className="size-5 shrink-0 accent-[var(--color-accent)]"
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{item.name}</span>
+                <span className="block text-sm">
+                  <ExpiryLabel expiresOn={item.expiresOn} />
+                </span>
+              </span>
+            </label>
+          )
+        })}
+      </fieldset>
+      {!showAll && sorted.length > FIRST && (
+        <Button variant="ghost" onClick={() => setShowAll(true)}>
+          {t('choose.showAll', { count: sorted.length })}
+        </Button>
+      )}
+      <p role="status" className="text-sm text-muted">
+        {picked.length > 0 ? t('choose.picked', { count: picked.length }) : ''}
+      </p>
+
+      <SelectField
+        label={t('choose.siteLabel')}
+        value={site}
+        onChange={(e) => setSite(e.target.value)}
+        options={[{ value: '', label: t('choose.anySite') }, ...sites.map((s) => ({ value: s.domain, label: s.name }))]}
+      />
+
+      <div className="grid grid-cols-2 gap-2">
+        {picked.length > 0 ? (
+          <a
+            href={browserSearchLink(names, aiLanguage(i18n.resolvedLanguage), meal, site || null)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex min-h-touch items-center justify-center rounded-pill border border-accent px-4 text-center font-semibold text-accent"
+          >
+            {t('choose.searchWeb')}
+          </a>
+        ) : (
+          <Button variant="secondary" onClick={() => setNudge(true)}>
+            {t('choose.searchWeb')}
+          </Button>
+        )}
+        <Button
+          disabled={disabled}
+          onClick={() => (picked.length ? onSuggest(picked, site || null) : setNudge(true))}
+        >
+          {t('choose.suggest')}
+        </Button>
+      </div>
+      {nudge && (
+        <p role="alert" className="text-sm text-warn">
+          {t('choose.pickFirst')}
+        </p>
+      )}
+    </div>
+  )
+}

@@ -408,6 +408,6 @@ describe('settings', () => {
     fake.state.mine!.members[0].role = 'member'
     renderApp(fake.services, '/more')
     await screen.findByRole('button', { name: 'Leave household' })
-    expect(screen.queryByRole('button', { name: /^Remove / })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remove Alex' })).not.toBeInTheDocument()
   })
 })

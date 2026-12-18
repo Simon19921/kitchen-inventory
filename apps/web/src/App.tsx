@@ -9,7 +9,9 @@ import { InventoryPage } from './pages/InventoryPage'
 import { ItemFormPage } from './pages/ItemFormPage'
 import { ScanPage } from './pages/ScanPage'
 import { TextUpdatePage } from './pages/TextUpdatePage'
-import { CartIcon, PotIcon, TagIcon } from './components/icons'
+import { RecipesPage } from './pages/RecipesPage'
+import { ShoppingListPage } from './pages/ShoppingListPage'
+import { TagIcon } from './components/icons'
 
 const big = { width: 32, height: 32 }
 
@@ -19,8 +21,8 @@ export function App() {
     <Routes>
       <Route element={<AppShell />}>
         <Route index element={<HomePage />} />
-        <Route path="recipes" element={<PlaceholderPage page="recipes" icon={<PotIcon {...big} />} />} />
-        <Route path="list" element={<PlaceholderPage page="list" icon={<CartIcon {...big} />} />} />
+        <Route path="recipes" element={<RecipesPage />} />
+        <Route path="list" element={<ShoppingListPage />} />
         <Route path="more" element={<MorePage />} />
         <Route path="inventory" element={<InventoryPage />} />
         <Route path="inventory/update" element={<TextUpdatePage />} />

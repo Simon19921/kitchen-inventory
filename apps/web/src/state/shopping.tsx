@@ -1,0 +1,124 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useServices } from '../services/ServicesContext'
+import { ServiceError, type NewShoppingItem, type ShoppingChange, type ShoppingItem } from '../services/types'
+import { readCache, writeCache } from '../lib/cache'
+import { useOnline } from '../lib/online'
+
+type ShoppingContextValue = {
+  /** null until the first load (from the server or the offline cache). Oldest first. */
+  items: ShoppingItem[] | null
+  /** Changes need the connection: the list is read-only offline (as the inventory). */
+  canEdit: boolean
+  add: (items: NewShoppingItem[]) => Promise<ShoppingItem[]>
+  setChecked: (id: string, checked: boolean) => Promise<void>
+  remove: (ids: string[]) => Promise<void>
+}
+
+const ShoppingContext = createContext<ShoppingContextValue | null>(null)
+
+function apply(items: ShoppingItem[], change: ShoppingChange): ShoppingItem[] {
+  if (change.type === 'remove') return items.filter((i) => i.id !== change.id)
+  const at = items.findIndex((i) => i.id === change.item.id)
+  if (at < 0) return [...items, change.item].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  const next = items.slice()
+  next[at] = change.item
+  return next
+}
+
+/** The household's shopping list, live on every phone (M5 basic list; M7 adds the rest). */
+export function ShoppingProvider({ householdId, children }: { householdId: string; children: ReactNode }) {
+  const { shopping } = useServices()
+  const online = useOnline()
+  const cacheKey = `shopping:${householdId}`
+  const [items, setItems] = useState<ShoppingItem[] | null>(() => readCache<ShoppingItem[]>(cacheKey))
+  // Live changes that arrive during a full reload are replayed on top of it.
+  const loading = useRef(0)
+  const buffered = useRef<ShoppingChange[]>([])
+  const latest = useRef(0)
+
+  const refresh = useCallback(async () => {
+    const ticket = ++latest.current
+    loading.current++
+    try {
+      const list = await shopping.list(householdId)
+      if (ticket === latest.current) setItems(buffered.current.reduce(apply, list))
+    } catch {
+      // Offline or a passing error: keep what is shown; the next connection reloads.
+    } finally {
+      if (--loading.current === 0) buffered.current = []
+    }
+  }, [shopping, householdId])
+
+  useEffect(() => {
+    if (items) writeCache(cacheKey, items)
+  }, [cacheKey, items])
+
+  useEffect(
+    () =>
+      shopping.subscribe(
+        householdId,
+        (change) => {
+          if (loading.current > 0) buffered.current.push(change)
+          setItems((prev) => apply(prev ?? [], change))
+        },
+        (status) => {
+          if (status === 'live') void refresh()
+        },
+      ),
+    [shopping, householdId, refresh],
+  )
+
+  useEffect(() => {
+    if (online) void refresh()
+  }, [online, refresh])
+
+  const guard = useCallback(() => {
+    if (!navigator.onLine) throw new ServiceError('network')
+  }, [])
+
+  const add = useCallback(
+    async (list: NewShoppingItem[]) => {
+      guard()
+      const created = await shopping.add(householdId, list)
+      setItems((prev) => created.reduce((all, item) => apply(all, { type: 'upsert', item }), prev ?? []))
+      return created
+    },
+    [guard, shopping, householdId],
+  )
+
+  const setChecked = useCallback(
+    async (id: string, checked: boolean) => {
+      guard()
+      // Shown at once; put back if the server refuses.
+      const before = items?.find((i) => i.id === id)
+      if (before) setItems((prev) => apply(prev ?? [], { type: 'upsert', item: { ...before, checked } }))
+      try {
+        const updated = await shopping.update(id, { checked })
+        setItems((prev) => apply(prev ?? [], { type: 'upsert', item: updated }))
+      } catch (e) {
+        if (before) setItems((prev) => apply(prev ?? [], { type: 'upsert', item: before }))
+        throw e
+      }
+    },
+    [guard, shopping, items],
+  )
+
+  const remove = useCallback(
+    async (ids: string[]) => {
+      guard()
+      await shopping.remove(ids)
+      const gone = new Set(ids)
+      setItems((prev) => (prev ?? []).filter((i) => !gone.has(i.id)))
+    },
+    [guard, shopping],
+  )
+
+  const value = useMemo(() => ({ items, canEdit: online, add, setChecked, remove }), [items, online, add, setChecked, remove])
+  return <ShoppingContext.Provider value={value}>{children}</ShoppingContext.Provider>
+}
+
+export function useShopping(): ShoppingContextValue {
+  const v = useContext(ShoppingContext)
+  if (!v) throw new Error('useShopping must be used inside <ShoppingProvider>')
+  return v
+}

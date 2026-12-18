@@ -14,7 +14,15 @@ import {
   type ProposedItem,
   type Services,
   type Session,
+  type HiddenRecipe,
+  type Recipe,
+  type RecipeAnswer,
+  type RecipeRequest,
+  type RecipeSite,
+  type ShoppingChange,
+  type ShoppingItem,
 } from '../services/types'
+import { titleKey } from '../lib/recipes'
 
 /** A made-up public push key (65 bytes, base64url), as the server would give. */
 export const FAKE_PUSH_KEY = 'B' + 'A'.repeat(86)
@@ -28,6 +36,21 @@ type FakeOptions = {
   /** Extra members after "me" (u1). */
   otherMembers?: Member[]
   items?: Partial<InventoryItem>[]
+}
+
+/** A recipe for tests. */
+export function fakeRecipe(p: Partial<Recipe> = {}): Recipe {
+  return {
+    title: 'Chicken soup', mealType: 'supper', minutes: 30, difficulty: 'easy', servings: 4,
+    ingredients: [
+      { name: 'Chicken', quantity: '500 g', status: 'have', itemId: 'chicken' },
+      { name: 'Leek', quantity: '1', status: 'missing', itemId: null },
+      { name: 'Salt', quantity: null, status: 'staple', itemId: null },
+    ],
+    steps: ['Cook.', 'Serve.'],
+    source: null,
+    ...p,
+  }
 }
 
 let nextId = 1
@@ -102,6 +125,21 @@ export function createFakeServices(opts: FakeOptions = {}) {
     /** Most photo requests that were waiting for an answer at the same time. */
     aiPhotoMostAtOnce: 0,
     aiTextCalls: [] as string[],
+    /** Every recipe request that reached the "server" (kept answers included). */
+    recipeCalls: [] as RecipeRequest[],
+    /** Recipe requests that used the AI (not kept ones). */
+    recipeAiCalls: 0,
+    /** What the fake AI answers next for recipes (else made from the inventory). */
+    recipeAnswers: [] as (Recipe[] | ServiceError)[],
+    /** Answers kept for the day, by request key (as the function does). */
+    keptRecipes: new Map<string, Recipe[]>(),
+    webSearchesLeft: 5,
+    hiddenRecipes: [] as HiddenRecipe[],
+    sites: [
+      { id: 's1', name: 'Ricardo', domain: 'ricardocuisine.com' },
+      { id: 's2', name: 'Allrecipes', domain: 'allrecipes.com' },
+    ] as RecipeSite[],
+    shoppingItems: [] as ShoppingItem[],
   }
   const emit = () => listeners.forEach((l) => l(state.session))
   const me = (role: Member['role'] = 'owner'): Member => ({ userId: 'u1', displayName: state.displayName, role })
@@ -154,7 +192,141 @@ export function createFakeServices(opts: FakeOptions = {}) {
       return { changes: state.aiChanges, usage: { used: state.aiTextCalls.length, limit: 60 } }
     },
   }
+  const shoppingFeeds = new Set<{ onChange: (c: ShoppingChange) => void; onStatus: (s: FeedStatus) => void }>()
+  /** A change to the shopping list made on another phone. */
+  function remoteShoppingChange(change: ShoppingChange) {
+    if (change.type === 'upsert') state.shoppingItems = [...state.shoppingItems.filter((i) => i.id !== change.item.id), change.item]
+    else state.shoppingItems = state.shoppingItems.filter((i) => i.id !== change.id)
+    shoppingFeeds.forEach((f) => f.onChange(change))
+  }
+
+  /** Recipes made from the inventory, closest to expiry first, following the request. */
+  function madeRecipes(r: RecipeRequest, count: number): Recipe[] {
+    const pool = r.itemIds?.length ? state.items.filter((i) => r.itemIds!.includes(i.id)) : [...state.items]
+    pool.sort((a, b) => (a.expiresOn ?? '9999').localeCompare(b.expiresOn ?? '9999'))
+    const kinds = ['Skillet', 'Soup', 'Salad', 'Bake']
+    return Array.from({ length: count }, (_, n) => {
+      const main = pool[n % Math.max(pool.length, 1)]
+      const used = r.itemIds?.length ? pool : main ? [main] : []
+      return fakeRecipe({
+        title: `${kinds[n % 4]} with ${main?.name ?? 'vegetables'}${state.recipeAiCalls > 1 ? ` #${state.recipeAiCalls}` : ''}`,
+        mealType: r.mealType,
+        minutes: Math.min(r.maxMinutes ?? 40, r.promptKey === 'quick' ? 25 : [15, 30, 40, 60][n % 4]),
+        difficulty: r.difficulties?.[0] ?? (['easy', 'medium', 'easy', 'hard'] as const)[n % 4],
+        ingredients: [
+          ...used.map((i) => ({ name: i.name, quantity: '1', status: 'have' as const, itemId: i.id })),
+          ...(/fish|poisson/i.test(r.text ?? '') ? [{ name: 'Cod fillet', quantity: '400 g', status: 'missing' as const, itemId: null }] : []),
+          { name: 'Onion', quantity: '1', status: 'missing' as const, itemId: null },
+          { name: 'Salt', quantity: null, status: 'staple' as const, itemId: null },
+        ],
+      })
+    })
+  }
+
+  const recipes: Services['recipes'] = {
+    suggest: async (r, language): Promise<RecipeAnswer> => {
+      online()
+      state.recipeCalls.push(r)
+      const none = { usage: null, searchSuggestionsHtml: null, fallback: null }
+      const hidden = new Set(state.hiddenRecipes.map((h) => titleKey(h.title)))
+      const site = r.mode === 'chat' ? state.sites.find((s) => new RegExp(`\\b${s.name}\\b`, 'i').test(r.text ?? ''))
+        : r.mode === 'ingredients' && r.site ? state.sites.find((s) => s.domain === r.site) : undefined
+      if (site) {
+        const url = `https://www.google.com/search?q=${encodeURIComponent(`site:${site.domain} search`)}`
+        if (state.webSearchesLeft <= 0) return { recipes: [], cached: false, ...none, fallback: { reason: 'search_limit', site: site.name, url } }
+        state.webSearchesLeft--
+        const [found] = madeRecipes(r, 1)
+        return {
+          recipes: [{ ...found, title: `${found.title} (${site.name})`, source: { site: site.domain, url: 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/x' } }],
+          cached: false, usage: null, fallback: null,
+          searchSuggestionsHtml: '<div class="chip"><a href="https://www.google.com/search?q=x">x</a></div>',
+        }
+      }
+      const key = [r.mode, r.promptKey ?? '', r.mealType, r.maxMinutes ?? '', [...(r.difficulties ?? [])].sort().join('+'), language].join(':')
+      const keepable = r.mode === 'suggest' || r.mode === 'prompt'
+      const kept = keepable && !r.refresh ? state.keptRecipes.get(key) : undefined
+      if (kept) return { recipes: kept.filter((x) => !hidden.has(titleKey(x.title))), cached: true, ...none }
+      state.recipeAiCalls++
+      await new Promise((res) => setTimeout(res, 0))
+      const next = state.recipeAnswers.shift()
+      if (next instanceof ServiceError) throw next
+      const count = r.mode === 'chat' || r.mode === 'ingredients' ? 3 : 4
+      const made = (next ?? madeRecipes(r, count)).filter((x) => !hidden.has(titleKey(x.title)))
+      if (keepable) state.keptRecipes.set(key, made)
+      return { recipes: made, cached: false, usage: { used: state.recipeAiCalls, limit: 40 }, searchSuggestionsHtml: null, fallback: null }
+    },
+    hidden: async () => {
+      online()
+      return [...state.hiddenRecipes]
+    },
+    hide: async (_h, title) => {
+      online()
+      const existing = state.hiddenRecipes.find((h) => titleKey(h.title) === titleKey(title))
+      if (existing) return existing
+      const h = { id: `hidden-${nextId++}`, title, createdAt: new Date().toISOString() }
+      state.hiddenRecipes = [h, ...state.hiddenRecipes]
+      return h
+    },
+    unhide: async (id) => {
+      online()
+      state.hiddenRecipes = state.hiddenRecipes.filter((h) => h.id !== id)
+    },
+    sites: async () => {
+      online()
+      return [...state.sites].sort((a, b) => a.name.localeCompare(b.name))
+    },
+    addSite: async (_h, name, domain) => {
+      online()
+      if (state.sites.some((s) => s.domain === domain)) throw new ServiceError('site_exists')
+      if (state.sites.length >= 20) throw new ServiceError('too_many_sites')
+      const site = { id: `site-${nextId++}`, name, domain }
+      state.sites = [...state.sites, site]
+      return site
+    },
+    removeSite: async (id) => {
+      online()
+      state.sites = state.sites.filter((s) => s.id !== id)
+    },
+  }
+
+  const shopping: Services['shopping'] = {
+    list: async () => {
+      online()
+      return [...state.shoppingItems]
+    },
+    add: async (_h, items) => {
+      write()
+      if (state.shoppingItems.length + items.length > 300) throw new ServiceError('list_full')
+      const added = items.map((i): ShoppingItem => ({
+        id: `shop-${nextId++}`, name: i.name, quantity: i.quantity ?? null, recipeTitle: i.recipeTitle ?? null, checked: false,
+        createdAt: new Date(Date.now() + nextId).toISOString(),
+      }))
+      state.shoppingItems = [...state.shoppingItems, ...added]
+      return added
+    },
+    update: async (id, patch) => {
+      write()
+      const item = state.shoppingItems.find((i) => i.id === id)
+      if (!item) throw new ServiceError('unknown')
+      const next = { ...item, ...patch }
+      state.shoppingItems = state.shoppingItems.map((i) => (i.id === id ? next : i))
+      return next
+    },
+    remove: async (ids) => {
+      write()
+      state.shoppingItems = state.shoppingItems.filter((i) => !ids.includes(i.id))
+    },
+    subscribe: (_h, onChange, onStatus) => {
+      const feed = { onChange, onStatus }
+      shoppingFeeds.add(feed)
+      queueMicrotask(() => onStatus('live'))
+      return () => shoppingFeeds.delete(feed)
+    },
+  }
+
   const services: Services = {
+    recipes,
+    shopping,
     auth: {
       getSession: async () => state.session,
       onSessionChange: (cb) => {
@@ -336,7 +508,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
       },
     },
   }
-  return { services, state, VALID_CODE, remoteChange }
+  return { services, state, VALID_CODE, remoteChange, remoteShoppingChange }
 }
 
 export function proposedItem(p: Partial<ProposedItem> = {}): ProposedItem {

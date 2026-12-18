@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { contentSecurityPolicy, headersFile } from './lib/securityHeaders'
+import { contentSecurityPolicy, headersFile, SEARCH_SUGGESTIONS_POLICY } from './lib/securityHeaders'
 
 describe('security headers', () => {
   it('allows only the app itself and its Supabase project (HTTPS and live sync)', () => {
@@ -20,5 +20,18 @@ describe('security headers', () => {
     expect(file.startsWith('/*\n')).toBe(true)
     expect(file).toContain('X-Frame-Options: DENY')
     expect(file).toContain('X-Content-Type-Options: nosniff')
+  })
+
+  it('gives only the Search Suggestions frame its own policy, after the general one', () => {
+    const file = headersFile('https://abcd.supabase.co')
+    const rule = file.slice(file.indexOf('/search-suggestions/*'))
+    expect(file.indexOf('/*\n')).toBeLessThan(file.indexOf('/search-suggestions/*'))
+    expect(rule).toContain('! Content-Security-Policy')
+    expect(rule).toContain('! X-Frame-Options')
+    expect(rule).toContain('X-Frame-Options: SAMEORIGIN')
+    expect(SEARCH_SUGGESTIONS_POLICY).toContain("script-src 'self'")
+    expect(SEARCH_SUGGESTIONS_POLICY).toContain("frame-ancestors 'self'")
+    expect(SEARCH_SUGGESTIONS_POLICY).toContain("default-src 'none'")
+    expect(SEARCH_SUGGESTIONS_POLICY).not.toContain('unsafe-eval')
   })
 })

@@ -58,7 +58,7 @@
   },
   "empty": {
     "inventory": "Votre inventaire est vide. Prenez en photo votre frigo, congélateur ou garde-manger, ou écrivez ce que vous avez.",
-    "recipes": "Demandez une recette ici dès que votre inventaire contient des aliments.",
+    "recipes": "Ajoutez d’abord des aliments à votre inventaire, puis revenez ici pour des idées de recettes.",
     "list": "Votre liste d’épicerie est vide.",
     "prices": "La comparaison des prix chez Métro, Super C, Maxi et IGA arrive dans une prochaine mise à jour."
   },
@@ -185,7 +185,10 @@
     "ai_bad_output": "La réponse de l’IA est illisible. Réessayez.",
     "too_many_invites": "Vous avez déjà 10 invitations en attente. Attendez qu’elles soient utilisées ou expirées (7 jours).",
     "no_subscription": "Aucun téléphone n’a encore les alertes activées. Activez-les d’abord.",
-    "email_taken": "Ce courriel a déjà un compte. Utilisez un autre courriel, ou déconnectez-vous et connectez-vous avec celui-ci (il vous faudrait alors une nouvelle invitation pour rejoindre ce foyer)."
+    "email_taken": "Ce courriel a déjà un compte. Utilisez un autre courriel, ou déconnectez-vous et connectez-vous avec celui-ci (il vous faudrait alors une nouvelle invitation pour rejoindre ce foyer).",
+    "too_many_sites": "Votre foyer a déjà 20 sites de recettes. Retirez-en un d’abord.",
+    "site_exists": "Ce site est déjà dans la liste.",
+    "list_full": "La liste d’épicerie est pleine (300 articles). Retirez d’abord les articles cochés."
   },
   "shareApp": {
     "title": "Partager l’application",
@@ -451,5 +454,123 @@
     "viewAll": "Tout voir",
     "dismiss": "Fermer",
     "nothingLeft": "Ces aliments ne sont plus dans l’inventaire. Rien à faire !"
+  },
+  "recipes": {
+    "mealLabel": "Repas",
+    "meal": {
+      "breakfast": "Déjeuner",
+      "lunch": "Dîner",
+      "supper": "Souper",
+      "dessert": "Dessert",
+      "snack": "Collation"
+    },
+    "forMeal": {
+      "breakfast": "Idées de déjeuner avec ce que vous avez",
+      "lunch": "Idées de dîner avec ce que vous avez",
+      "supper": "Idées de souper avec ce que vous avez",
+      "dessert": "Idées de dessert avec ce que vous avez",
+      "snack": "Idées de collation avec ce que vous avez"
+    },
+    "timeLabel": "Temps",
+    "time": {
+      "any": "Peu importe",
+      "20": "Moins de 20 min",
+      "45": "Moins de 45 min"
+    },
+    "difficultyLabel": "Difficulté",
+    "difficulty": {
+      "easy": "Facile",
+      "medium": "Moyen",
+      "hard": "Difficile"
+    },
+    "askLabel": "Demander une recette",
+    "askHint": "Ex. : « Je veux une recette avec le reste de poulet. » Nommez un site, comme Ricardo, pour obtenir une vraie recette de ce site.",
+    "ask": "Demander",
+    "promptsLabel": "Idées rapides",
+    "prompt": {
+      "expiring": "Utiliser ce qui expire bientôt",
+      "quick": "Repas rapide en moins de 30 min",
+      "freezer": "Quelque chose du congélateur",
+      "leftovers": "Un repas avec les restes"
+    },
+    "forChat": "Pour « {{text}} »",
+    "forIngredients": "Avec les ingrédients choisis",
+    "refresh": "Nouvelles idées",
+    "pullHint": "Tirez vers le bas pour de nouvelles idées",
+    "kept": "Gardées de plus tôt aujourd’hui : aucune nouvelle demande à l’IA.",
+    "loading": "Recherche de recettes…",
+    "noneMatch": "Aucune recette ne correspond à ces filtres. Changez un filtre, ou touchez Nouvelles idées.",
+    "usage": "{{used}} des {{limit}} demandes de recettes utilisées aujourd’hui par votre foyer.",
+    "limit": "Votre foyer a utilisé ses demandes de recettes d’aujourd’hui. Réessayez demain, ou utilisez Choisir des ingrédients → Chercher sur le Web."
+  },
+  "recipe": {
+    "minutes": "{{count}} min",
+    "servings_one": "{{count}} portion",
+    "servings_other": "{{count}} portions",
+    "suggestedByAI": "Suggérée par l’IA",
+    "from": "Source : {{site}}",
+    "openSource": "Ouvrir la recette sur {{site}}",
+    "foundWithGoogle": "Trouvée avec la recherche Google. Visible seulement par vous, et non gardée.",
+    "searchSuggestions": "Suggestions de recherche Google",
+    "have": "Vous avez",
+    "missing": "Il manque",
+    "staples": "Base : {{list}}",
+    "noneMissing": "Rien ne manque.",
+    "steps": "Étapes",
+    "addMissing_one": "Ajouter {{count}} ingrédient manquant à la liste",
+    "addMissing_other": "Ajouter {{count}} ingrédients manquants à la liste",
+    "added": "Ajouté à la liste d’épicerie.",
+    "hide": "Ne plus suggérer",
+    "hidden": "« {{title}} » ne sera plus suggérée.",
+    "undo": "Annuler"
+  },
+  "fallback": {
+    "search_limit": "Les recherches Web de l’application sont épuisées pour aujourd’hui. Cherchez plutôt sur {{site}} dans votre navigateur.",
+    "search_empty": "L’application n’a trouvé aucune recette de {{site}} pour cette demande. Essayez la recherche dans votre navigateur.",
+    "search_failed": "La recherche sur {{site}} n’a pas fonctionné pour le moment. Essayez-la dans votre navigateur.",
+    "open": "Chercher sur {{site}} dans le navigateur"
+  },
+  "choose": {
+    "title": "Choisir des ingrédients",
+    "intro": "Cochez quelques aliments, puis cherchez sur le Web ou demandez à l’IA des recettes qui les utilisent tous.",
+    "itemsLabel": "Aliments, ceux qui expirent bientôt en premier",
+    "picked_one": "{{count}} aliment choisi",
+    "picked_other": "{{count}} aliments choisis",
+    "showAll": "Afficher les {{count}}",
+    "siteLabel": "Site (facultatif)",
+    "anySite": "N’importe quel site",
+    "searchWeb": "Chercher sur le Web",
+    "suggest": "Suggérer avec l’IA",
+    "pickFirst": "Cochez au moins un aliment."
+  },
+  "recipeSites": {
+    "title": "Sites de recettes",
+    "intro": "Utilisés par Choisir des ingrédients, et quand vous demandez une recette d’un site (« une recette de Ricardo »). Partagés par votre foyer.",
+    "nameLabel": "Nom",
+    "domainLabel": "Adresse",
+    "domainHint": "Ex. : ricardocuisine.com",
+    "add": "Ajouter le site",
+    "remove": "Retirer {{name}}",
+    "badDomain": "Entrez l’adresse d’un site, comme ricardocuisine.com."
+  },
+  "hiddenRecipes": {
+    "title": "Recettes masquées",
+    "intro": "Les recettes que votre foyer ne veut plus se faire suggérer.",
+    "none": "Aucune recette masquée.",
+    "showAgain": "Suggérer de nouveau",
+    "showAgainLabel": "Suggérer « {{title}} » de nouveau"
+  },
+  "shopping": {
+    "addLabel": "Ajouter un article",
+    "quantityLabel": "Quantité (facultatif)",
+    "add": "Ajouter",
+    "forRecipe": "Pour {{title}}",
+    "remove": "Retirer {{name}}",
+    "listLabel": "Articles de la liste d’épicerie",
+    "toBuy_one": "{{count}} article à acheter",
+    "toBuy_other": "{{count}} articles à acheter",
+    "clearChecked_one": "Retirer {{count}} article coché",
+    "clearChecked_other": "Retirer {{count}} articles cochés",
+    "offline": "Pas de connexion : la liste ne peut pas être modifiée pour le moment."
   }
 }

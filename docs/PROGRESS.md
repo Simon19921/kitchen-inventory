@@ -111,7 +111,8 @@
   - First runs (4 photos per request, medium resolution): the models were right on 86–93% of what they named but found only 32–49% of the food; the full Flash models often timed out.
   - Scorer fixed (fair pairing) and Right / Found added. One photo per request raised Found to 66% (3.1 Flash-Lite), high resolution to 55%, both together about 62–74%.
   - Changes made (owner approved): one photo per request (4 at a time), high resolution, 3.1 Flash-Lite first, limit of 100 photos a day counted per photo (new migration `20261218010000_ai_quota_per_photo.sql`).
-  - RESULT_PLACEHOLDER
+  - **Result with the new settings (run 50194700775): 3.1 Flash-Lite, the app's first model, 85% right ✅ (target 80%) and 74% found**, no timeouts; 3.5 Flash-Lite (used only if 3.1 fails) 78% right, 53% found. Typed updates 14/14 on both. CI green (checks, database tests, browser e2e).
+  - Weakest spot: the chest freezer (62% right), where reused yogurt and ice-cream tubs hold sauces and the AI names the label instead of asking.
 
 **Owner check (the "Done when" test)**
 - [x] Gemini key added (Supabase function secret and GitHub secret). Supabase token checked: it can read and write Edge Functions.

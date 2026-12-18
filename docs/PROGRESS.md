@@ -400,7 +400,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 
 **Verified here**
 - 240 app tests (new: the box after both kinds of browser search, pasting a link reads it, Close; the new holidays' dates and order), 128 function tests. Lint and types clean.
-- AI eval: one new case (Valentine's Day dessert); results below once run.
+- AI eval: one new case (Valentine's Day dessert). Run 50300948526: 3/4 (Valentine's Day gave banana desserts with nothing of the day); after naming its typical ingredients (chocolate, red fruit, heart shapes) in the prompt, run 50301420974: 1/1 ("Banana Oat 'Heart' Pancakes" and three other sweet dishes from what the test kitchen has).
 
 **Owner checks**
 - [ ] Recipes → "a lunch recipe from Ricardo" → open the search, pick a recipe, copy its link, come back: paste it in **Found one?** and get the card.

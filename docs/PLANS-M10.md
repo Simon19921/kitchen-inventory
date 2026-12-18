@@ -214,7 +214,7 @@ For pantry items with a barcode (cans, boxes, sauces, cereal), point the camera 
 
 | # | Feature | Feasible now? | Effort | Cost | Value for this household | Waiting on |
 |---|---|---|---|---|---|---|
-| 1 | **One person in several households** | Yes | Medium | Free | Medium (family, cottage) | Nothing: being built |
+| 1 | **One person in several households** | Yes | Medium | Free | Medium (family, cottage) | Built (branch `m10-households`); the owner's merge OK |
 | 2 | **Automatic backups** | Yes | Small | Free | High: protects everything | One GitHub secret |
 | 3 | **iPhone check and fixes** | Yes | Small | Free | High: the second user is on iPhone | The iPhone, 20 minutes |
 | 4 | **Smaller ideas** (running low, tick off after groceries, cooking mode, scaling, waste count) | Yes | Small each | Free | High, used every day | The owner's picks |
@@ -224,7 +224,7 @@ For pantry items with a barcode (cans, boxes, sauces, cereal), point the camera 
 | — | App stores | When opening up | Medium | 25 USD once + 99 USD a year | Low while the web app works | A product decision |
 
 **Suggested order:**
-1. **Several households:** being built now.
+1. **Several households:** built on `m10-households`, waiting for the owner's merge OK.
 2. **Backups:** as soon as the secret is added. It protects everything else.
 3. **iPhone check:** whenever the iPhone is at hand.
 4. **Smaller ideas:** two or three of the owner's choice.

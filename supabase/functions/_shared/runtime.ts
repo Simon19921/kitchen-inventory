@@ -3,6 +3,8 @@ import { createClient } from '@supabase/supabase-js'
 import { FakeProvider } from './ai/fake.ts'
 import { DEFAULT_SEARCH_MODELS, DEFAULT_TEXT_MODELS, DEFAULT_VISION_MODELS, GeminiProvider, modelList } from './ai/gemini.ts'
 import type { AIProvider, InventoryContextItem } from './ai/provider.ts'
+import { FallbackProvider } from './ai/fallback.ts'
+import { DEFAULT_WORKERS_TEXT_MODELS, DEFAULT_WORKERS_VISION_MODELS, WorkersAIProvider } from './ai/workers.ts'
 import type { Recipe } from './ai/recipes/normalize.ts'
 import type { Deps, UserDb } from './handlers.ts'
 import type { RecipeDb, RecipeDeps } from './recipes/handler.ts'
@@ -14,7 +16,7 @@ function providerFromEnv(): AIProvider | null {
   if (env('AI_PROVIDER') === 'fake') return new FakeProvider()
   const apiKey = env('GEMINI_API_KEY')
   if (!apiKey) return null
-  return new GeminiProvider({
+  const gemini = new GeminiProvider({
     apiKey,
     visionModels: modelList(env('GEMINI_VISION_MODELS'), DEFAULT_VISION_MODELS),
     textModels: modelList(env('GEMINI_TEXT_MODELS'), DEFAULT_TEXT_MODELS),
@@ -22,6 +24,18 @@ function providerFromEnv(): AIProvider | null {
     searchModels: modelList(env('GEMINI_SEARCH_MODELS'), DEFAULT_SEARCH_MODELS),
     log: (l) => console.log(l),
   })
+  // The second AI (Cloudflare Workers AI), when its two secrets are set: used only when Gemini is busy or down.
+  const accountId = env('CLOUDFLARE_ACCOUNT_ID')
+  const apiToken = env('CLOUDFLARE_API_TOKEN')
+  if (!accountId || !apiToken) return gemini
+  const workers = new WorkersAIProvider({
+    accountId,
+    apiToken,
+    visionModels: modelList(env('WORKERS_AI_VISION_MODELS'), DEFAULT_WORKERS_VISION_MODELS),
+    textModels: modelList(env('WORKERS_AI_TEXT_MODELS'), DEFAULT_WORKERS_TEXT_MODELS),
+    log: (l) => console.log(l),
+  })
+  return new FallbackProvider(gemini, workers, { log: (l) => console.log(l) })
 }
 
 function userDb(authorization: string): UserDb {

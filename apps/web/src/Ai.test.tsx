@@ -67,7 +67,7 @@ describe('proposal logic', () => {
     expect(ops).toEqual([
       { kind: 'update', source: 'a', id: 'm1', patch: { quantity: 1, unit: 'L', location: 'fridge' } },
       { kind: 'update', source: 'b', id: 'e1', patch: { location: 'fridge' } },
-      { kind: 'add', source: 'c', item: { name: 'Butter', canonicalName: 'butter', category: 'dairy', quantity: 1, unit: 'pcs', location: 'fridge', expiresOn: null } },
+      { kind: 'add', source: 'c', item: { name: 'Butter', canonicalName: 'butter', category: 'dairy', quantity: 1, unit: 'pcs', location: 'fridge' } },
     ])
   })
 
@@ -105,7 +105,7 @@ describe('proposal logic', () => {
       { kind: 'update', source: '4', id: 'peas', patch: { location: 'freezer' } },
       { kind: 'update', source: '5', id: 'milk', patch: { quantity: 0.5 } },
       { kind: 'remove', source: '6', id: 'jam' },
-      { kind: 'add', source: '7', item: { name: 'Bread', canonicalName: 'bread', category: 'bakery', quantity: null, unit: null, location: 'pantry', expiresOn: null } },
+      { kind: 'add', source: '7', item: { name: 'Bread', canonicalName: 'bread', category: 'bakery', quantity: null, unit: null, location: 'pantry' } },
     ])
   })
 

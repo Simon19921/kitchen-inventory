@@ -73,6 +73,9 @@ async function run(lang) {
   const t = translator(strings(lang))
   const ctx = await browser.newContext({ ...devices['Pixel 7'], locale: lang })
   await ctx.addInitScript((l) => localStorage.setItem('lang', l), lang)
+  // Headless Chromium answers "denied" to notifications: look like a phone not asked yet, so the
+  // Inventory shows its alerts question.
+  await ctx.addInitScript(() => Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'default' }))
   const page = await ctx.newPage()
   page.on('pageerror', (e) => console.log('PAGE ERROR', e.message))
   await page.route('**/functions/v1/analyze-photo', (route) => route.fulfill({ json: photoAnswer }))
@@ -120,7 +123,8 @@ async function run(lang) {
   await page.getByRole('button', { name: t('review.confirm_other', { count: 2 }) }).click()
   await page.waitForURL('**/inventory')
   await page.getByRole('list', { name: t('inventory.listLabel'), exact: true }).getByText('Chili').waitFor()
-  await audit(page, lang, 'inventory with items')
+  await page.getByRole('heading', { name: t('alerts.promptTitle') }).waitFor()
+  await audit(page, lang, 'inventory with items (and the alerts question)')
   await page.getByRole('list', { name: t('inventory.listLabel'), exact: true }).getByRole('link').first().click()
   await page.getByRole('button', { name: t('item.save') }).waitFor()
   await audit(page, lang, 'item form')
@@ -138,6 +142,30 @@ async function run(lang) {
   await page.getByRole('button', { name: t('clear.confirm_other', { count: 2 }) }).click()
   await page.getByRole('button', { name: t('clear.undo') }).waitFor()
   await audit(page, lang, 'clear a place: done, with undo')
+
+  // The alert screen a notification opens, with one item and with several.
+  await page.getByRole('button', { name: t('clear.undo') }).click()
+  await page.getByRole('list', { name: t('inventory.listLabel'), exact: true }).waitFor()
+  const ids = await page
+    .getByRole('list', { name: t('inventory.listLabel'), exact: true })
+    .getByRole('link')
+    .evaluateAll((links) => links.map((a) => a.getAttribute('href').split('/').pop()))
+  await page.goto(`${APP}/alert?items=${ids[0]}`)
+  await page.getByRole('link', { name: t('alerts.viewItem') }).waitFor()
+  await audit(page, lang, 'alert: one item')
+  await page.goto(`${APP}/alert?items=${ids.join(',')}`)
+  await page.getByRole('link', { name: t('alerts.viewAll') }).waitFor()
+  await audit(page, lang, 'alert: several items')
+
+  // Settings with alerts on (a stand-in subscription: no push service in this browser).
+  await page.addInitScript(() => {
+    Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'granted' })
+    const fake = { endpoint: 'https://push.example.test/a11y', options: {}, toJSON: () => ({ keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) } }), unsubscribe: async () => true }
+    PushManager.prototype.getSubscription = async () => fake
+  })
+  await page.goto(APP + '/more')
+  await page.getByLabel(t('alerts.time')).waitFor()
+  await audit(page, lang, 'settings: alerts on')
   await ctx.close()
 }
 

@@ -1,0 +1,277 @@
+// M4: push subscriptions, alert settings, the morning check and the server-only functions.
+// Run: npm run test:rls (local Supabase stack).
+import { execSync } from 'node:child_process'
+import { webcrypto } from 'node:crypto'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { adminClient, createHousehold, createTestUser, deleteTestUsers, type TestUser } from './helpers'
+
+/** SQL as a database role, inside the local database container. */
+function psql(query: string, role = 'postgres'): { out: string; error: string | null } {
+  const container = execSync("docker ps --filter name=supabase_db_ --format '{{.Names}}'", { encoding: 'utf8' }).trim().split('\n')[0]
+  try {
+    const out = execSync(`docker exec -i ${container} psql -q -v ON_ERROR_STOP=1 -U postgres -d postgres -At`, {
+      input: `set role ${role};\n${query}`,
+      encoding: 'utf8',
+      stdio: ['pipe', 'pipe', 'pipe'],
+    })
+    return { out: out.trim(), error: null }
+  } catch (e) {
+    return { out: '', error: String((e as { stderr?: string }).stderr ?? e) }
+  }
+}
+
+const sub = (n: number | string) => ({
+  p_endpoint: `https://push.example.test/send/${n}-${crypto.randomUUID()}`,
+  p_p256dh: 'B'.repeat(87),
+  p_auth: 'a'.repeat(22),
+})
+
+let ann: TestUser // owner, alerts on
+let ben: TestUser // same household
+let olga: TestUser // other household
+let householdId: string
+
+beforeAll(async () => {
+  ;[ann, ben, olga] = await Promise.all([createTestUser('Ann'), createTestUser('Ben'), createTestUser('Olga')])
+  householdId = (await createHousehold(ann, 'Maison A')).data.id
+  const invite = await ann.client.rpc('create_invite')
+  await ben.client.rpc('join_household', { p_code: invite.data.code })
+  await createHousehold(olga, 'Maison O')
+})
+
+afterAll(async () => {
+  await deleteTestUsers([ann, ben, olga].filter(Boolean))
+})
+
+describe('push subscriptions', () => {
+  it('a person saves this phone and sees it, but never the keys', async () => {
+    const s = sub('ann')
+    expect((await ann.client.rpc('save_push_subscription', s)).error).toBeNull()
+    const mine = await ann.client.from('push_subscriptions').select('endpoint')
+    expect(mine.data).toEqual([{ endpoint: s.p_endpoint }])
+    const keys = await ann.client.from('push_subscriptions').select('p256dh, auth')
+    expect(keys.error?.code).toBe('42501')
+  })
+
+  it('nobody sees or removes another person\'s phones, or adds rows directly', async () => {
+    const s = sub('ann2')
+    await ann.client.rpc('save_push_subscription', s)
+    expect((await ben.client.from('push_subscriptions').select('endpoint')).data).toEqual([])
+    await ben.client.from('push_subscriptions').delete().eq('endpoint', s.p_endpoint)
+    const still = await adminClient().from('push_subscriptions').select('user_id').eq('endpoint', s.p_endpoint).single()
+    expect(still.data!.user_id).toBe(ann.id)
+    const direct = await ben.client.from('push_subscriptions').insert({ user_id: ben.id, endpoint: 'https://x.test/1', p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) })
+    expect(direct.error?.code).toBe('42501')
+  })
+
+  it('a phone used by someone else next moves to them; a person removes their own', async () => {
+    const s = sub('shared')
+    await ann.client.rpc('save_push_subscription', s)
+    await ben.client.rpc('save_push_subscription', s)
+    const row = await adminClient().from('push_subscriptions').select('user_id').eq('endpoint', s.p_endpoint).single()
+    expect(row.data!.user_id).toBe(ben.id)
+    await ben.client.from('push_subscriptions').delete().eq('endpoint', s.p_endpoint)
+    expect((await adminClient().from('push_subscriptions').select('id').eq('endpoint', s.p_endpoint)).data).toEqual([])
+  })
+
+  it('keeps at most 10 phones per person, and refuses bad values', async () => {
+    for (let n = 0; n < 12; n++) await olga.client.rpc('save_push_subscription', sub(`olga${n}`))
+    expect((await olga.client.from('push_subscriptions').select('id')).data).toHaveLength(10)
+    expect((await olga.client.rpc('save_push_subscription', { ...sub('bad'), p_endpoint: 'http://insecure.test/x' })).error?.code).toBe('23514')
+    expect((await olga.client.rpc('save_push_subscription', { ...sub('bad'), p_auth: '' })).error?.code).toBe('23514')
+    await olga.client.from('push_subscriptions').delete().neq('id', '00000000-0000-0000-0000-000000000000')
+  })
+})
+
+describe('alert settings', () => {
+  it('a person sets their time zone, morning time and days before', async () => {
+    const ok = await ann.client.from('profiles').update({ time_zone: 'America/Vancouver', notify_time: '07:30', notify_days_before: 3 }).eq('id', ann.id)
+    expect(ok.error).toBeNull()
+    expect((await ann.client.from('profiles').update({ time_zone: 'Mars/Olympus' }).eq('id', ann.id)).error?.message).toBe('invalid_time_zone')
+    expect((await ann.client.from('profiles').update({ notify_time: '23:00' }).eq('id', ann.id)).error?.code).toBe('23514')
+    expect((await ann.client.from('profiles').update({ last_expiry_check: '2026-01-01' }).eq('id', ann.id)).error?.code).toBe('42501')
+  })
+})
+
+describe('server-only functions', () => {
+  it('signed-in users cannot read keys, the Cron secret or who is due', async () => {
+    for (const [fn, args] of [
+      ['push_keys', {}],
+      ['save_push_keys', { p_public: 'B'.repeat(87), p_private: 'p'.repeat(43) }],
+      ['check_expiry_cron_secret', { p_secret: 'x' }],
+      ['save_expiry_function_url', { p_url: 'https://evil.test/functions/v1/send-expiry-push' }],
+      ['due_expiry_alerts', {}],
+      ['vault_read', { p_name: 'expiry_cron_secret' }],
+      ['vault_write', { p_name: 'expiry_cron_secret', p_value: 'x' }],
+    ] as const) {
+      const { error } = await ann.client.rpc(fn, args)
+      expect(error?.code, fn).toBe('42501')
+    }
+  })
+
+  it('signed-in users cannot reach Vault, Cron or the queue of outgoing requests', async () => {
+    // Through the API (the only way in for app users), these schemas are not served at all.
+    for (const [schema, table] of [['net', 'http_request_queue'], ['vault', 'decrypted_secrets'], ['cron', 'job'], ['private', 'x']]) {
+      const { error } = await ann.client.schema(schema).from(table).select('*')
+      expect(error?.code, schema).toBe('PGRST106')
+    }
+    // And with a database role, Vault, Cron and the job's function stay closed.
+    for (const q of ['select count(*) from vault.decrypted_secrets', 'select count(*) from cron.job', 'select private.run_expiry_alerts()']) {
+      for (const role of ['authenticated', 'anon']) expect(psql(q, role).error, `${role}: ${q}`).toMatch(/permission denied/)
+    }
+  })
+
+  it('the first push keys saved stay; a wrong Cron secret is refused', async () => {
+    const admin = adminClient()
+    const first = await admin.rpc('save_push_keys', { p_public: 'B'.repeat(87), p_private: 'p'.repeat(43) })
+    const second = await admin.rpc('save_push_keys', { p_public: 'C'.repeat(87), p_private: 'q'.repeat(43) })
+    expect(second.data).toEqual(first.data)
+    expect((await admin.rpc('check_expiry_cron_secret', { p_secret: 'wrong' })).data).toBe(false)
+    const real = psql("select decrypted_secret from vault.decrypted_secrets where name = 'expiry_cron_secret'").out
+    expect(real).toMatch(/^[0-9a-f]{64}$/)
+    expect((await admin.rpc('check_expiry_cron_secret', { p_secret: real })).data).toBe(true)
+  })
+
+  it('the hourly job exists and does nothing before the function gave its address', () => {
+    expect(psql("select schedule || ' ' || command from cron.job where jobname = 'expiry-alerts'").out).toBe(
+      '7 * * * * select private.run_expiry_alerts()',
+    )
+    psql("delete from vault.secrets where name = 'expiry_function_url'")
+    const before = psql('select count(*) from net.http_request_queue').out
+    expect(psql('select private.run_expiry_alerts()').error).toBeNull()
+    expect(psql('select count(*) from net.http_request_queue').out).toBe(before)
+    expect(psql("select public.save_expiry_function_url('https://evil.test/steal')").error).toMatch(/invalid_url/)
+  })
+})
+
+describe('the morning check', () => {
+  const at = (iso: string) => adminClient().rpc('due_expiry_alerts', { p_now: iso })
+  const mine = (rows: { user_id: string }[] | null) => (rows ?? []).filter((r) => r.user_id === ann.id)
+
+  beforeAll(async () => {
+    await ann.client.from('profiles').update({ time_zone: 'America/Toronto', notify_time: '08:00', notify_days_before: 2, preferred_language: 'en' }).eq('id', ann.id)
+    await adminClient().from('profiles').update({ last_expiry_check: null }).eq('id', ann.id)
+    await ann.client.rpc('save_push_subscription', sub('morning'))
+    const items = [
+      { name: 'Milk', expires_on: '2026-12-19' },
+      { name: 'Spinach', expires_on: '2026-12-18' },
+      { name: 'Yogurt', expires_on: '2026-12-20' },
+      { name: 'Cheese', expires_on: '2026-12-21' },
+      { name: 'Old jam', expires_on: '2026-12-10' },
+      { name: 'Rice', expires_on: null },
+    ]
+    const added = await ann.client
+      .from('inventory_items')
+      .insert(items.map((i) => ({ household_id: householdId, location: 'fridge', ...i })))
+      .select('id, name')
+    const used = added.data!.find((i) => i.name === 'Yogurt')!
+    await ann.client.from('inventory_items').update({ status: 'used_up' }).eq('id', used.id)
+    const gone = await ann.client.from('inventory_items').insert({ household_id: householdId, name: 'Gone peas', location: 'freezer', expires_on: '2026-12-19' }).select('id').single()
+    await ann.client.from('inventory_items').update({ deleted_at: new Date().toISOString() }).eq('id', gone.data!.id)
+  })
+
+  it('nothing before the morning time in the person\'s own time zone', async () => {
+    // 12:30 UTC is 7:30 in Toronto.
+    expect(mine((await at('2026-12-18T12:30:00Z')).data)).toEqual([])
+  })
+
+  it('at the morning time: the food expiring today to 2 days ahead, soonest first, once a day', async () => {
+    const first = mine((await at('2026-12-18T13:07:00Z')).data)
+    expect(first).toHaveLength(1)
+    expect(first[0]).toMatchObject({ language: 'en', days_before: 2 })
+    expect(first[0].items.map((i: { name: string; daysLeft: number }) => [i.name, i.daysLeft])).toEqual([
+      ['Spinach', 0],
+      ['Milk', 1],
+    ])
+    // The next hour, the same day: already checked.
+    expect(mine((await at('2026-12-18T14:07:00Z')).data)).toEqual([])
+    // A test tap still answers, without changing anything.
+    const test = await adminClient().rpc('due_expiry_alerts', { p_now: '2026-12-18T14:07:00Z', p_user: ann.id })
+    expect(test.data).toHaveLength(1)
+  })
+
+  it('not late at night, and again the next morning', async () => {
+    expect(mine((await at('2026-12-19T03:00:00Z')).data)).toEqual([]) // 22:00 local, same day
+    const next = mine((await at('2026-12-19T13:07:00Z')).data)
+    expect(next[0].items.map((i: { name: string }) => i.name)).toEqual(['Milk', 'Cheese'])
+  })
+
+  it('only people with alerts on, and only their own household\'s food', async () => {
+    const rows = (await adminClient().rpc('due_expiry_alerts', { p_now: '2026-12-20T13:07:00Z', p_user: ben.id })).data
+    expect(rows).toEqual([]) // Ben has no phone with alerts on
+    await olga.client.rpc('save_push_subscription', sub('olga-morning'))
+    const olgaRows = (await adminClient().rpc('due_expiry_alerts', { p_now: '2026-12-18T13:07:00Z', p_user: olga.id })).data
+    expect(olgaRows![0].items).toEqual([])
+  })
+})
+
+// The send-expiry-push function in the edge runtime. Locally it is skipped when the runtime is
+// not running; in CI (CI=true) it must run. The "phone" is a made-up Google push address, so
+// Google answers "gone" (or the send fails without network): the encryption still runs.
+const FN = `${process.env.SUPABASE_URL}/functions/v1/send-expiry-push`
+const probe = await fetch(FN, { method: 'OPTIONS' }).catch((e: Error) => e)
+const fnUp = probe instanceof Response && probe.status === 204
+if (!fnUp && process.env.CI) {
+  const detail = probe instanceof Response ? `${probe.status} ${await probe.text()}` : String(probe)
+  throw new Error(`send-expiry-push is not running in CI: ${detail.slice(0, 500)}`)
+}
+
+describe.skipIf(!fnUp)('send-expiry-push (edge runtime)', () => {
+  let pia: TestUser
+  const call = async (body: unknown, headers: Record<string, string> = {}) => {
+    const res = await fetch(FN, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) })
+    return { status: res.status, body: await res.json().catch(() => null) }
+  }
+  const signedIn = async () => {
+    const { data } = await pia.client.auth.getSession()
+    return { authorization: `Bearer ${data.session!.access_token}` }
+  }
+
+  beforeAll(async () => {
+    pia = await createTestUser('Pia')
+    await createHousehold(pia, 'Maison P')
+  })
+  afterAll(async () => {
+    await deleteTestUsers([pia].filter(Boolean))
+  })
+
+  it('gives signed-in people the public push key, the same each time, and records its address', async () => {
+    expect((await call({ action: 'key' })).status).toBe(401)
+    const first = await call({ action: 'key' }, await signedIn())
+    expect(first.status).toBe(200)
+    expect(first.body.publicKey).toMatch(/^[A-Za-z0-9_-]{87}$/)
+    expect((await call({ action: 'key' }, await signedIn())).body).toEqual(first.body)
+    expect(psql("select public.vault_read('push_vapid_public')").out).toBe(first.body.publicKey)
+    expect(psql("select public.vault_read('expiry_function_url')").out).toMatch(/\/functions\/v1\/send-expiry-push$/)
+  })
+
+  it('a test needs a phone with alerts on, then sends to it and forgets a phone that is gone', async () => {
+    expect((await call({ action: 'test' }, await signedIn())).status).toBe(409)
+    const phone = webcrypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'])
+    const raw = Buffer.from(await webcrypto.subtle.exportKey('raw', (await phone).publicKey)).toString('base64url')
+    const endpoint = `https://fcm.googleapis.com/fcm/send/kitchen-test-${crypto.randomUUID()}`
+    await pia.client.rpc('save_push_subscription', { p_endpoint: endpoint, p_p256dh: raw, p_auth: Buffer.from(webcrypto.getRandomValues(new Uint8Array(16))).toString('base64url') })
+    const res = await call({ action: 'test' }, await signedIn())
+    expect(res.status).toBe(200)
+    expect(res.body.sent + res.body.gone + res.body.failed).toBe(1)
+    const left = (await adminClient().from('push_subscriptions').select('id').eq('endpoint', endpoint)).data
+    expect(left).toHaveLength(res.body.gone ? 0 : 1)
+  }, 30_000)
+
+  it('the hourly run needs the Cron secret, and the Cron job reaches the function', async () => {
+    expect((await call({ action: 'run' }, { 'x-cron-secret': 'wrong' })).status).toBe(401)
+    expect((await call({ action: 'run' }, await signedIn())).status).toBe(401)
+    const secret = psql("select public.vault_read('expiry_cron_secret')").out
+    const run = await call({ action: 'run' }, { 'x-cron-secret': secret })
+    expect(run.status).toBe(200)
+    expect(run.body).toMatchObject({ people: expect.any(Number), sent: expect.any(Number) })
+    // What the Cron job does every hour: the database calls the function through pg_net.
+    const id = psql('select private.run_expiry_alerts()').out
+    let status = ''
+    for (let i = 0; i < 40 && !status; i++) {
+      await new Promise((r) => setTimeout(r, 500))
+      status = psql(`select status_code from net._http_response where id = ${Number(id)}`).out
+    }
+    expect(status).toBe('200')
+  }, 60_000)
+})

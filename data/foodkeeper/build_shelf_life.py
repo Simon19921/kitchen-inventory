@@ -1,0 +1,492 @@
+#!/usr/bin/env python3
+"""Builds the app's shelf-life table (apps/web/src/lib/shelfLife.data.json).
+
+Sources (see docs/DECISIONS.md, "M4"):
+- USDA FoodKeeper (foodkeeper-en.json in this folder, public domain): the times for each food.
+- Health Canada, "Safe food storage" and "Storing leftovers": wins for raw meat, poultry, fish,
+  shellfish and leftovers (HC below). canada.ca does not answer from the build environment, so
+  the values were taken from search-result summaries of those pages on 2026-12-18.
+
+For each food and place the shortest time of the range is used (a warning a little early is
+better than a late one). FoodKeeper's "from date of purchase" times come first, then plain
+times, then "after opening" (jars and bottles kept in the fridge are usually open).
+Times that are a rule rather than a number ("package use-by date", "when ripe") or "not
+recommended" are left out: the app then uses the category default for that place.
+
+Run: python3 data/foodkeeper/build_shelf_life.py   (no dependencies)
+"""
+import hashlib
+import json
+import pathlib
+import re
+import unicodedata
+
+HERE = pathlib.Path(__file__).parent
+SRC = HERE / 'foodkeeper-en.json'
+OUT = HERE.parent.parent / 'apps/web/src/lib/shelfLife.data.json'
+
+UNIT_DAYS = {'Days': 1, 'Weeks': 7, 'Months': 30, 'Years': 365, 'Year': 365, 'Hours': 0}
+FIELDS = {
+    'fridge': ['DOP_Refrigerate', 'Refrigerate', 'Refrigerate_After_Opening'],
+    'freezer': ['DOP_Freeze', 'Freeze'],
+    'pantry': ['DOP_Pantry', 'Pantry', 'Pantry_After_Opening'],
+}
+NEVER = 'never'
+
+# App categories (supabase migration inventory_items.category) → days per place when the food
+# is not in the table. Set for this app from typical FoodKeeper and Health Canada values.
+CATEGORY_DEFAULTS = {
+    'produce': {'fridge': 7, 'freezer': 240, 'pantry': 5},
+    'fruit': {'fridge': 7, 'freezer': 240, 'pantry': 5},
+    'dairy': {'fridge': 7, 'freezer': 60, 'pantry': 1},
+    'eggs': {'fridge': 21, 'freezer': 365, 'pantry': 1},
+    'meat': {'fridge': 2, 'freezer': 120, 'pantry': 1},
+    'seafood': {'fridge': 2, 'freezer': 90, 'pantry': 1},
+    'bakery': {'fridge': 7, 'freezer': 90, 'pantry': 5},
+    'grains': {'fridge': 180, 'freezer': 365, 'pantry': 365},
+    'canned': {'fridge': 4, 'freezer': 60, 'pantry': 730},
+    'condiments': {'fridge': 90, 'freezer': 180, 'pantry': 365},
+    'snacks': {'fridge': 60, 'freezer': 180, 'pantry': 90},
+    'beverages': {'fridge': 10, 'freezer': 180, 'pantry': 365},
+    'frozen': {'fridge': 3, 'freezer': 180, 'pantry': 1},
+    'leftovers': {'fridge': 3, 'freezer': 60, 'pantry': 1},
+    'other': {'fridge': 7, 'freezer': 90, 'pantry': 180},
+}
+
+# Health Canada values (fridge 4 °C, freezer -18 °C), shortest of each range.
+HC = {
+    'ground': {'fridge': 1, 'freezer': 60},
+    'poultry_whole': {'fridge': 2, 'freezer': 365},
+    'poultry_pieces': {'fridge': 2, 'freezer': 180},
+    'fish_lean': {'fridge': 3, 'freezer': 180},
+    'fish_fatty': {'fridge': 3, 'freezer': 60},
+    'shellfish': {'fridge': 1, 'freezer': 60},
+    'leftover_meat': {'fridge': 3, 'freezer': 60},
+    'leftover_poultry_fish': {'fridge': 3, 'freezer': 120},
+    'soup': {'fridge': 2, 'freezer': 120},
+}
+
+# Each entry: names (English first, then French) → a FoodKeeper ID, an HC key, or explicit days
+# (dict). Names are matched in the app without accents, capitals or a final plural "s".
+# The AI gives a short singular English name ("cheddar cheese"); people may type French.
+FOODS = [
+    # Dairy and eggs
+    (['butter', 'beurre'], 1),
+    (['buttermilk', 'babeurre'], 2),
+    (['cheese', 'hard cheese', 'cheddar', 'cheddar cheese', 'swiss cheese', 'gouda', 'parmesan block',
+      'fromage', 'fromage cheddar', 'cheddar fort', 'fromage suisse'], 3),
+    (['parmesan', 'grated parmesan', 'parmesan rape'], 4),
+    (['shredded cheese', 'grated cheese', 'mozzarella', 'fromage rape', 'fromage mozzarella'], 5),
+    (['sliced cheese', 'cheese slice', 'processed cheese', 'fromage en tranche', 'tranche de fromage'], 6),
+    (['brie', 'camembert', 'goat cheese', 'soft cheese', 'feta', 'fromage de chevre', 'fromage a pate molle'], 7),
+    (['coffee cream', 'coffee creamer', 'creamer', 'cream', 'creme', 'creme a cafe', 'creme 10', 'creme 15'], 8),
+    (['cottage cheese', 'fromage cottage'], 9),
+    (['cream cheese', 'fromage a la creme'], 10),
+    (['whipping cream', 'heavy cream', 'creme a fouetter', 'creme 35'], 14),
+    (['half and half'], 13),
+    (['sour cream', 'creme sure'], {'fridge': 14, 'freezer': None, 'pantry': None}),
+    (['dip', 'trempette'], 16),
+    (['egg', 'eggs', 'oeuf', 'oeufs', 'egg carton'], 21),
+    (['hard boiled egg', 'boiled egg', 'oeuf cuit dur', 'oeuf dur'], 23),
+    (['kefir', 'kéfir'], 25),
+    (['margarine'], 26),
+    # Milk: FoodKeeper says "package use-by date"; about a week once bought, 3 months frozen.
+    (['milk', 'lait', 'chocolate milk', 'lait au chocolat', 'skim milk', 'lait ecreme', 'lait 2'],
+     {'fridge': 7, 'freezer': 90, 'pantry': None}),
+    (['lactose free milk', 'lait sans lactose'], 543),
+    (['pudding', 'pouding'], {'fridge': 5, 'freezer': None, 'pantry': None}),
+    (['whipped cream', 'creme fouettee'], 30),
+    (['whipped topping', 'cool whip', 'garniture fouettee'], 32),
+    (['yogurt', 'yoghurt', 'greek yogurt', 'yogourt', 'yogourt grec'], 33),
+    (['ricotta'], 490),
+    (['string cheese', 'fromage ficelle'], 544),
+    (['cheese curd', 'fromage en grain', 'fromage en grains', 'crottes de fromage'], 628),
+    (['ghee'], 649),
+    (['soy milk', 'boisson de soya', 'lait de soya'], {'fridge': 7, 'freezer': None, 'pantry': 180}),
+    (['almond milk', 'boisson d amande', 'lait d amande'], {'fridge': 7, 'freezer': None, 'pantry': 180}),
+    (['oat milk', 'boisson d avoine'], {'fridge': 7, 'freezer': None, 'pantry': 180}),
+    (['powdered milk', 'lait en poudre'], 465),
+    (['evaporated milk', 'condensed milk', 'lait evapore', 'lait condense'], 383),
+    # Meat (raw): Health Canada wins for ground meat
+    (['ground beef', 'ground pork', 'ground veal', 'ground lamb', 'ground meat', 'minced meat',
+      'boeuf hache', 'porc hache', 'veau hache', 'agneau hache', 'viande hachee'], 'ground'),
+    (['ground chicken', 'ground turkey', 'poulet hache', 'dinde hachee'], 'ground'),
+    (['beef', 'steak', 'roast beef', 'beef roast', 'stewing beef', 'boeuf', 'bifteck', 'roti de boeuf',
+      'cubes de boeuf', 'boeuf a ragout'], 40),
+    (['pork', 'pork chop', 'pork loin', 'pork roast', 'pork tenderloin', 'porc', 'cotelette de porc',
+      'longe de porc', 'roti de porc', 'filet de porc'], 64),
+    (['ribs', 'pork ribs', 'cotes levees'], 72),
+    (['lamb', 'lamb chop', 'agneau', 'cotelette d agneau'], 51),
+    (['veal', 'veau'], 56),
+    (['bacon', 'lard', 'lardon'], 79),
+    (['ham', 'jambon'], 85),
+    (['hot dog', 'wiener', 'saucisse a hot dog', 'hot-dog'], 98),
+    (['sausage', 'raw sausage', 'saucisse', 'saucisses'], 102),
+    (['smoked sausage', 'kielbasa', 'saucisse fumee'], 103),
+    (['pepperoni', 'salami', 'saucisson'], 104),
+    (['deli meat', 'cold cut', 'sliced turkey', 'sliced ham', 'charcuterie', 'viande froide',
+      'jambon tranche', 'dinde tranchee'], 192),
+    (['corned beef', 'smoked meat', 'boeuf fume', 'viande fumee'], 81),
+    (['pastrami'], 665),
+    (['prosciutto'], 675),
+    (['pate de foie', 'creton', 'cretons', 'liver pate'], 188),
+    (['liver', 'foie'], 77),
+    (['chorizo'], 630),
+    (['bratwurst'], 638),
+    (['bison'], 621),
+    (['rabbit', 'lapin'], 595),
+    (['jerky', 'beef jerky', 'boeuf seche'], 109),
+    (['canadian bacon', 'peameal bacon', 'bacon de dos'], 518),
+    # Poultry: Health Canada
+    (['chicken', 'whole chicken', 'poulet', 'poulet entier', 'turkey', 'dinde', 'dinde entiere',
+      'cornish hen', 'duck', 'canard'], 'poultry_whole'),
+    (['chicken breast', 'chicken thigh', 'chicken leg', 'chicken wing', 'chicken drumstick',
+      'turkey breast', 'poitrine de poulet', 'cuisse de poulet', 'aile de poulet', 'pilon de poulet',
+      'poitrine de dinde', 'haut de cuisse'], 'poultry_pieces'),
+    (['chicken nugget', 'chicken strip', 'pepite de poulet', 'croquette de poulet', 'lanieres de poulet'], 134),
+    (['rotisserie chicken', 'cooked chicken', 'poulet roti', 'poulet cuit'], 'leftover_poultry_fish'),
+    (['turkey bacon', 'bacon de dinde'], 431),
+    # Fish and seafood: Health Canada
+    (['fish', 'cod', 'haddock', 'sole', 'tilapia', 'halibut', 'pollock', 'white fish', 'poisson',
+      'morue', 'aiglefin', 'goberge', 'fletan', 'doré', 'dore'], 'fish_lean'),
+    (['salmon', 'trout', 'mackerel', 'sardine', 'tuna steak', 'saumon', 'truite', 'maquereau'], 'fish_fatty'),
+    (['shrimp', 'scallop', 'crab', 'lobster', 'mussel', 'clam', 'oyster', 'squid', 'crevette', 'petoncle',
+      'crabe', 'homard', 'moule', 'palourde', 'huitre', 'calmar', 'seafood', 'fruits de mer'], 'shellfish'),
+    (['smoked salmon', 'smoked fish', 'saumon fume', 'poisson fume'], 167),
+    (['cooked fish', 'poisson cuit'], 'leftover_poultry_fish'),
+    (['surimi', 'imitation crab', 'goberge a saveur de crabe'], {'fridge': 7, 'freezer': 270, 'pantry': None}),
+    (['canned tuna', 'tuna', 'thon', 'thon en conserve'], 618),
+    (['canned salmon', 'canned fish', 'canned sardine', 'saumon en conserve', 'sardines en conserve'], 619),
+    (['anchovy', 'anchois'], 673),
+    (['caviar'], 147),
+    # Vegetarian proteins
+    (['tofu'], 168),
+    (['miso'], 169),
+    (['tempeh'], 328),
+    (['veggie burger', 'plant based burger', 'burger vegetarien', 'galette vegetarienne'], 327),
+    (['hummus', 'houmous'], 181),
+    # Leftovers and prepared food: Health Canada
+    (['leftover', 'leftovers', 'reste', 'restes', 'casserole', 'chili', 'stew', 'ragout', 'pate chinois',
+      'lasagna', 'lasagne', 'spaghetti sauce leftover', 'meal', 'repas', 'plat cuisine', 'cooked meat',
+      'viande cuite', 'pizza leftover', 'reste de pizza'], 'leftover_meat'),
+    (['soup', 'broth', 'homemade soup', 'soupe', 'potage', 'bouillon maison'], 'soup'),
+    (['cooked pasta', 'pates cuites'], 177),
+    (['cooked rice', 'riz cuit'], 178),
+    (['cut fruit', 'fruits coupes', 'fruit salad', 'salade de fruits'], {'fridge': 3, 'freezer': 240, 'pantry': None}),
+    (['guacamole'], 180),
+    (['potato salad', 'salade de patates', 'salade de pommes de terre'], 191),
+    (['pasta salad', 'salade de pates'], 420),
+    (['egg salad', 'salade aux oeufs'], 190),
+    (['chicken salad', 'salade de poulet'], 418),
+    (['coleslaw', 'salade de chou'], 603),
+    (['fresh salsa', 'salsa fraiche', 'pico de gallo'], 572),
+    (['quiche'], 211),
+    (['frozen meal', 'frozen dinner', 'repas surgele', 'mets surgele'], 330),
+    (['frozen pizza', 'pizza', 'pizza surgelee'], 571),
+    (['spaghetti sauce', 'pasta sauce', 'tomato sauce', 'marinara', 'sauce a spaghetti', 'sauce tomate',
+      'sauce pour pates'], 359),
+    (['poutine sauce', 'gravy', 'sauce poutine', 'sauce brune'], 344),
+    # Bakery
+    (['bread', 'sliced bread', 'roll', 'bun', 'pita', 'naan', 'flatbread', 'english muffin', 'pain',
+      'pain tranche', 'petit pain', 'pain pita', 'pain naan', 'muffin anglais', 'hamburger bun',
+      'hot dog bun', 'pain a hamburger', 'pain a hot dog'], 195),
+    (['baguette', 'french bread', 'pain francais'], {'fridge': 3, 'freezer': 90, 'pantry': 2}),
+    (['bagel'], 449),
+    (['tortilla', 'wrap', 'tortillas'], 196),
+    (['corn tortilla', 'tortilla de mais'], 553),
+    (['cake', 'muffin', 'gateau'], 197),
+    (['cheesecake', 'gateau au fromage'], 198),
+    (['cookie', 'biscuit', 'biscuits'], 199),
+    (['donut', 'doughnut', 'beigne'], 202),
+    (['croissant', 'chocolatine', 'pain au chocolat', 'danish', 'pastry', 'viennoiserie', 'patisserie'], 204),
+    (['pie', 'fruit pie', 'apple pie', 'tarte', 'tarte aux pommes'], 207),
+    (['pie crust', 'pastry dough', 'croute a tarte', 'pate a tarte'], 554),
+    (['puff pastry', 'pate feuilletee'], 551),
+    (['cookie dough', 'pate a biscuits'], 247),
+    (['waffle', 'pancake', 'gaufre', 'crepe'], 321),
+    # Fruit
+    (['apple', 'pomme'], 248),
+    (['apricot', 'abricot'], 249),
+    (['avocado', 'avocat'], 250),
+    (['banana', 'banane'], 251),
+    (['blueberry', 'bleuet', 'bleuets', 'myrtille'], 254),
+    (['blackberry', 'mure', 'currant', 'gadelle'], 253),
+    (['cherry', 'cerise'], 483),
+    (['lemon', 'lime', 'orange', 'grapefruit', 'clementine', 'mandarin', 'tangerine', 'citrus', 'citron',
+      'pamplemousse', 'mandarine', 'agrume'], 256),
+    (['coconut', 'noix de coco'], 258),
+    (['cranberry', 'canneberge', 'atoca'], 259),
+    (['date', 'datte'], 260),
+    (['grape', 'raisin'], 261),
+    (['kiwi'], 263),
+    (['melon', 'cantaloupe', 'honeydew', 'melon miel'], 496),
+    (['watermelon', 'melon d eau', 'pasteque'], 495),
+    (['mango', 'papaya', 'mangue', 'papaye'], 265),
+    (['peach', 'nectarine', 'plum', 'pear', 'peche', 'prune', 'poire'], 266),
+    (['pineapple', 'ananas'], 267),
+    (['plantain', 'banane plantain'], 268),
+    (['pomegranate', 'grenade'], 269),
+    (['strawberry', 'fraise'], 481),
+    (['raspberry', 'framboise'], 482),
+    (['berry', 'berries', 'petits fruits', 'fruits des champs'], 253),
+    (['frozen fruit', 'frozen berry', 'fruits surgeles', 'petits fruits surgeles'], 315),
+    (['dried fruit', 'dried cranberry', 'fruits seches', 'raisins secs', 'canneberges sechees'], 379),
+    (['applesauce', 'compote de pommes', 'compote'], 370),
+    (['fruit cup', 'canned fruit', 'coupe de fruits', 'fruits en conserve'], 373),
+    # Vegetables
+    (['asparagus', 'asperge'], 271),
+    (['green bean', 'snow pea', 'pea', 'haricot', 'haricot vert', 'pois', 'pois mange-tout'], 273),
+    (['beet', 'betterave'], 274),
+    (['bok choy', 'pak choi'], 275),
+    (['broccoli', 'brocoli', 'rapini'], 276),
+    (['brussels sprout', 'chou de bruxelles'], 277),
+    (['cabbage', 'chou', 'red cabbage', 'chou rouge'], 278),
+    (['carrot', 'parsnip', 'carotte', 'panais'], 279),
+    (['baby carrot', 'mini carotte', 'carottes nantaises'], 491),
+    (['cauliflower', 'chou-fleur', 'chou fleur'], 280),
+    (['celery', 'celeri'], 281),
+    (['celery root', 'celeriac', 'celeri-rave'], 661),
+    (['corn', 'corn on the cob', 'mais', 'ble d inde', 'epi de mais'], 282),
+    (['cucumber', 'concombre'], 283),
+    (['eggplant', 'aubergine'], 284),
+    (['garlic', 'ail'], 285),
+    (['ginger', 'gingembre'], 286),
+    (['greens', 'collard', 'legumes verts'], 287),
+    (['kale', 'chou frise', 'chou kale'], 423),
+    (['leek', 'poireau'], 289),
+    (['lettuce', 'romaine', 'iceberg', 'laitue'], 290),
+    (['spinach', 'leaf lettuce', 'epinard', 'epinards'], 291),
+    (['salad mix', 'bagged salad', 'mesclun', 'spring mix', 'salade', 'salade en sac', 'melange printanier'], 415),
+    (['arugula', 'roquette'], 678),
+    (['mushroom', 'champignon'], 292),
+    (['onion', 'red onion', 'shallot', 'oignon', 'oignon rouge', 'echalote', 'echalote francaise'], 294),
+    (['green onion', 'scallion', 'oignon vert', 'echalote verte'], 295),
+    (['pepper', 'bell pepper', 'green pepper', 'red pepper', 'poivron', 'poivron rouge', 'poivron vert'], 296),
+    (['hot pepper', 'jalapeno', 'chili pepper', 'piment', 'piment fort'], 548),
+    (['potato', 'patate', 'pomme de terre'], 297),
+    (['sweet potato', 'yam', 'patate douce'], 422),
+    (['pumpkin', 'citrouille'], 298),
+    (['radish', 'radis'], 299),
+    (['zucchini', 'summer squash', 'courgette', 'courgette italienne'], 302),
+    (['squash', 'butternut squash', 'winter squash', 'courge', 'courge musquee', 'courge butternut'], 303),
+    (['tomato', 'tomate'], {'fridge': 5, 'freezer': 60, 'pantry': 5}),
+    (['cherry tomato', 'tomate cerise'], 600),
+    (['turnip', 'rutabaga', 'navet'], 307),
+    (['herbs', 'fresh herbs', 'fines herbes'], 288),
+    (['parsley', 'persil'], 611),
+    (['cilantro', 'coriander', 'coriandre'], 506),
+    (['basil', 'basilic'], 509),
+    (['mint', 'menthe'], 507),
+    (['bean sprout', 'fève germee', 'feves germees'], 549),
+    (['frozen vegetable', 'frozen vegetables', 'mixed vegetables', 'legumes surgeles', 'macedoine'], 331),
+    (['frozen fries', 'french fries', 'hash brown', 'frites', 'frites surgelees'], 313),
+    (['kimchi'], 493),
+    # Pantry staples
+    (['flour', 'all purpose flour', 'farine', 'farine tout usage'], 222),
+    (['whole wheat flour', 'farine de ble entier'], 223),
+    (['baking powder', 'poudre a pate'], 212),
+    (['baking soda', 'bicarbonate de soude'], 213),
+    (['cake mix', 'brownie mix', 'melange a gateau'], 215),
+    (['pancake mix', 'melange a crepes'], 214),
+    (['chocolate', 'chocolate chips', 'chocolat', 'pepites de chocolat', 'brisures de chocolat'], 216),
+    (['cocoa', 'cacao', 'hot chocolate mix', 'chocolat chaud'], 217),
+    (['cornstarch', 'fecule de mais'], 220),
+    (['oil', 'olive oil', 'vegetable oil', 'canola oil', 'huile', 'huile d olive', 'huile vegetale',
+      'huile de canola'], 227),
+    (['cooking spray', 'enduit a cuisson'], 229),
+    (['shortening', 'graisse vegetale', 'crisco'], 230),
+    (['spice', 'spices', 'epice', 'epices', 'cinnamon', 'cannelle', 'cumin', 'paprika', 'chili powder',
+      'garlic powder', 'onion powder', 'poudre d ail', 'poudre de chili', 'oregano', 'thyme'], 238),
+    (['dried herbs', 'herbes sechees'], 236),
+    (['sugar', 'brown sugar', 'icing sugar', 'sucre', 'cassonade', 'sucre a glacer'], 240),
+    (['salt', 'sel'], 468),
+    (['black pepper', 'poivre'], 469),
+    (['vanilla', 'vanilla extract', 'vanille', 'extrait de vanille'], 530),
+    (['yeast', 'levure'], 561),
+    (['pasta', 'spaghetti', 'macaroni', 'penne', 'noodles', 'pates', 'nouilles', 'vermicelle',
+      'vermicelli', 'rice noodles', 'nouilles de riz'], 335),
+    (['egg noodles', 'nouilles aux oeufs'], 336),
+    (['fresh pasta', 'pates fraiches', 'ravioli', 'tortellini'], 332),
+    (['rice', 'white rice', 'basmati rice', 'jasmine rice', 'riz', 'riz basmati', 'riz blanc',
+      'minute rice', 'instant rice'], 338),
+    (['brown rice', 'riz brun'], 339),
+    (['quinoa'], 425),
+    (['couscous', 'bulgur', 'boulgour'], 637),
+    (['oats', 'oatmeal', 'rolled oats', 'gruau', 'flocons d avoine'], 375),
+    (['cereal', 'cereals', 'cereale', 'cereales'], 374),
+    (['granola'], 555),
+    (['granola bar', 'cereal bar', 'barre tendre', 'barre granola'], 658),
+    (['lentil', 'lentille', 'lentilles', 'red lentil'], 334),
+    (['dried beans', 'chickpeas dried', 'feves seches', 'haricots secs'], 333),
+    (['split peas', 'pois casses'], 337),
+    (['canned beans', 'chickpea', 'chickpeas', 'kidney beans', 'black beans', 'baked beans', 'pois chiches',
+      'haricots rouges', 'feves au lard', 'canned corn', 'canned vegetable', 'canned soup', 'soupe en conserve',
+      'canned tomato', 'diced tomato', 'tomates en des', 'conserve', 'canned goods'], 372),
+    (['tomato paste', 'pate de tomate'], 501),
+    (['breadcrumbs', 'panko', 'chapelure'], 643),
+    (['crackers', 'craquelins', 'biscuits soda'], 377),
+    (['chips', 'potato chips', 'croustilles'], 392),
+    (['pretzels', 'bretzels'], 394),
+    (['popcorn', 'mais souffle'], 391),
+    (['nuts', 'mixed nuts', 'noix', 'trail mix', 'melange montagnard', 'melange du randonneur'], 386),
+    (['almond', 'amande', 'amandes'], 438),
+    (['peanut', 'arachide', 'arachides', 'cacahuete'], 442),
+    (['walnut', 'noix de grenoble'], 446),
+    (['cashew', 'noix de cajou'], 439),
+    (['pecan', 'pacane'], 444),
+    (['pistachio', 'pistache'], 445),
+    (['peanut butter', 'beurre d arachide'], 387),
+    (['almond butter', 'beurre d amande'], 466),
+    (['nutella', 'chocolate hazelnut spread', 'tartinade choco-noisette', 'tartinade aux noisettes'],
+     {'fridge': None, 'freezer': None, 'pantry': 365}),
+    (['marshmallow', 'guimauve'], 381),
+    (['dry soup mix', 'bouillon cube', 'soup mix', 'melange a soupe', 'cube de bouillon'], 396),
+    (['broth carton', 'stock', 'chicken broth', 'beef broth', 'vegetable broth', 'bouillon',
+      'bouillon de poulet', 'bouillon de boeuf', 'bouillon de legumes'], 486),
+    (['coconut milk', 'lait de coco'], 602),
+    (['instant potato', 'puree instantanee'], 393),
+    (['stuffing mix', 'farce'], 464),
+    (['seeds', 'chia', 'chia seeds', 'graines de chia', 'flax', 'lin', 'graines de lin', 'sunflower seeds',
+      'graines de tournesol'], 573),
+    (['sesame seeds', 'graines de sesame'], 613),
+    # Condiments and sauces
+    (['barbecue sauce', 'bbq sauce', 'sauce barbecue', 'sauce bbq'], 340),
+    (['honey', 'miel'], 345),
+    (['horseradish', 'raifort'], 346),
+    (['jam', 'jelly', 'fruit spread', 'confiture', 'gelee', 'tartinade de fruits', 'marmelade', 'pepper jelly'], 347),
+    (['ketchup', 'chili sauce', 'cocktail sauce', 'sauce chili'], 348),
+    (['marinade'], 349),
+    (['mayonnaise', 'mayo'], 350),
+    (['mustard', 'dijon mustard', 'yellow mustard', 'moutarde', 'moutarde de dijon', 'moutarde a l ancienne'], 351),
+    (['olive', 'olives'], 352),
+    (['pickle', 'pickles', 'cornichon', 'cornichons', 'marinade a l aneth'], 353),
+    (['relish'], 500),
+    (['pesto'], 354),
+    (['salad dressing', 'dressing', 'vinaigrette', 'caesar dressing', 'ranch', 'vinaigrette cesar'], 625),
+    (['creamy dressing', 'vinaigrette cremeuse'], 623),
+    (['salsa', 'taco sauce', 'sauce a tacos'], 357),
+    (['soy sauce', 'teriyaki sauce', 'sauce soya', 'sauce soja', 'sauce teriyaki'], 360),
+    (['vinegar', 'white vinegar', 'vinaigre', 'vinaigre blanc'], 361),
+    (['apple cider vinegar', 'vinaigre de cidre'], 557),
+    (['balsamic vinegar', 'vinaigre balsamique'], 669),
+    (['worcestershire sauce', 'sauce worcestershire'], 362),
+    (['hot sauce', 'sriracha', 'sauce piquante', 'tabasco'], 559),
+    (['hoisin sauce', 'oyster sauce', 'sauce hoisin', 'sauce aux huitres'], 434),
+    (['curry paste', 'pate de cari'], 560),
+    (['tahini', 'tahin'], 416),
+    (['maple syrup', 'sirop d erable'], 534),
+    (['syrup', 'pancake syrup', 'sirop', 'sirop de table'], 398),
+    (['molasses', 'melasse'], 384),
+    (['corn syrup', 'sirop de mais'], 650),
+    (['chocolate syrup', 'sirop de chocolat'], 376),
+    (['lemon juice', 'jus de citron'], 448),
+    (['lime juice', 'jus de lime'], 447),
+    (['beef extract', 'bovril'], {'fridge': 180, 'freezer': None, 'pantry': 365}),
+    (['capers', 'caprons', 'capres'], {'fridge': 180, 'freezer': None, 'pantry': 365}),
+    (['bacon bits', 'miettes de bacon'], 371),
+    # Beverages
+    (['coffee', 'ground coffee', 'cafe', 'cafe moulu'], 541),
+    (['coffee beans', 'cafe en grains'], 400),
+    (['instant coffee', 'cafe instantane'], 402),
+    (['tea', 'tea bags', 'the', 'sachets de the', 'tisane', 'herbal tea'], 410),
+    (['juice', 'fruit juice', 'apple juice', 'jus', 'jus de fruits', 'jus de pomme', 'punch'], 404),
+    (['juice box', 'boite a jus'], 405),
+    (['orange juice', 'jus d orange'], 455),
+    (['frozen juice', 'juice concentrate', 'jus concentre', 'jus congele'], 319),
+    (['vegetable juice', 'tomato juice', 'v8', 'jus de legumes', 'jus de tomate'],
+     {'fridge': 7, 'freezer': None, 'pantry': 540}),
+    (['soda', 'pop', 'soft drink', 'cola', 'tonic water', 'ginger ale', 'sparkling water', 'boisson gazeuse',
+      'liqueur', 'eau petillante', 'soda tonique', 'canned soda'], {'fridge': 270, 'freezer': None, 'pantry': 270}),
+    (['water', 'bottled water', 'eau', 'eau en bouteille'], 413),
+    (['coconut water', 'eau de coco'], 660),
+    (['sports drink', 'gatorade', 'boisson pour sportifs'], {'fridge': 270, 'freezer': None, 'pantry': 270}),
+    (['beer', 'biere', 'cider', 'cidre'], {'fridge': 180, 'freezer': None, 'pantry': 180}),
+    (['wine', 'red wine', 'vin', 'vin rouge'], 462),
+    (['white wine', 'sparkling wine', 'vin blanc', 'vin mousseux'], 463),
+    (['liquor', 'spirits', 'alcool', 'spiritueux'], 539),
+    # Frozen desserts
+    (['ice cream', 'creme glacee'], 317),
+    (['popsicle', 'ice pop', 'sucette glacee'], 318),
+    (['sorbet', 'sherbet'], 324),
+    # Baby food
+    (['baby food', 'baby food jar', 'baby food pouch', 'puree pour bebe', 'nourriture pour bebe'], 363),
+    (['baby cereal', 'cereales pour bebe'], {'fridge': None, 'freezer': None, 'pantry': 365}),
+    (['infant formula', 'formula', 'lait maternise', 'preparation pour nourrissons'], 369),
+]
+
+
+def norm(name):
+    """Same as normalizeFoodName in apps/web/src/lib/shelfLife.ts."""
+    s = unicodedata.normalize('NFD', name)
+    s = ''.join(c for c in s if not unicodedata.category(c).startswith('M')).lower()
+    words = re.sub(r'[^a-z0-9]+', ' ', s).split()
+    return ' '.join(w[:-1] if len(w) > 3 and w[-1] in 'sx' and not w.endswith('ss') else w for w in words)
+
+
+def rows(sheet):
+    out = []
+    for r in sheet:
+        o = {}
+        for c in r:
+            o.update(c)
+        out.append(o)
+    return out
+
+
+def days_for(p, place):
+    for f in FIELDS[place]:
+        metric = p.get(f + '_Metric')
+        if not metric:
+            continue
+        if metric == 'Indefinitely':
+            return NEVER
+        if metric not in UNIT_DAYS:  # "Package use-by date", "When Ripe", "Not Recommended"
+            return None
+        n = p.get(f + '_Min') or p.get(f + '_Max')
+        if n is None:
+            continue
+        return int(round(float(n) * UNIT_DAYS[metric]))
+    return None
+
+
+def main():
+    raw = SRC.read_bytes()
+    data = json.loads(raw)
+    sheets = {s['name']: s['data'] for s in data['sheets']}
+    products = {int(p['ID']): p for p in rows(sheets['Product'])}
+    foods = []
+    seen = {}
+    for names, source in FOODS:
+        if isinstance(source, int):
+            p = products[source]
+            entry = {place: days_for(p, place) for place in FIELDS}
+            src = f'FK{source}'
+        elif isinstance(source, str):
+            entry = {'fridge': HC[source]['fridge'], 'freezer': HC[source]['freezer'], 'pantry': None}
+            src = f'HC:{source}'
+        else:
+            entry = dict(source)
+            src = 'app'
+        kept = []
+        for n in names:
+            key = norm(n)
+            if key in seen:
+                if seen[key] == src:
+                    continue  # the same name twice in one entry ("egg", "eggs")
+                raise SystemExit(f'duplicate name {n!r} ({seen[key]} and {src})')
+            seen[key] = src
+            kept.append(n)
+        foods.append({'names': kept, **{k: v for k, v in entry.items() if v is not None}, 'src': src})
+    out = {
+        'about': 'Generated by data/foodkeeper/build_shelf_life.py. Days per place; "never" = does not expire; '
+                 'a missing place uses the category default.',
+        'sourceSha256': hashlib.sha256(raw).hexdigest(),
+        'categories': CATEGORY_DEFAULTS,
+        'foods': foods,
+    }
+    OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    print(f'{len(foods)} foods, {len(seen)} names → {OUT}')
+
+
+if __name__ == '__main__':
+    main()

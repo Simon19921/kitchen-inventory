@@ -14,3 +14,4 @@ supabase/.temp/
 supabase/.branches/
 supabase/functions/.env
 !apps/web/.env.production
+__pycache__/

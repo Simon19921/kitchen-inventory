@@ -466,7 +466,9 @@
   // the project's new API keys; the gateway's legacy JWT check is turned off for them.
   "functions": {
     "analyze-photo": { "verify_jwt": false },
-    "parse-text-update": { "verify_jwt": false }
+    "parse-text-update": { "verify_jwt": false },
+    // Signed-in calls (key, test) check the token; the hourly Cron call checks its Vault secret.
+    "send-expiry-push": { "verify_jwt": false }
   },
 
   "edge_runtime": {

@@ -39,6 +39,10 @@ jobs:
       # No mail catcher: tests create users through the admin API (and its port can clash on runners).
       - run: npx supabase start -x studio,imgproxy,storage-api,logflare,vector,supavisor,postgres-meta,mailpit
       - run: npm run test:rls
+      # When something fails, the Edge Functions' own log says why (a function that does not start, for example).
+      - name: Edge Functions log
+        if: failure()
+        run: docker logs --tail 200 $(docker ps -aq --filter name=supabase_edge_runtime_) 2>&1 || true
 
   # Scan and typed-change flows in a real phone-size browser (e2e/ai.mjs): photo preparation,
   # the AI functions with the fake AI, the database and live sync. Sign-in codes come from Mailpit.

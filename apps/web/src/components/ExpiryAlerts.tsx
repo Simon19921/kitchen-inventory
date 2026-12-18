@@ -1,0 +1,244 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useOnline } from '../lib/online'
+import { deviceTimeZone } from '../lib/push'
+import { useServices } from '../services/ServicesContext'
+import { ServiceError, type ProfilePatch } from '../services/types'
+import { useHousehold, useMyProfile } from '../state/household'
+import { usePushAlerts, type AlertsStatus } from '../state/pushAlerts'
+import { useInventory } from '../state/inventory'
+import { BellIcon } from './icons'
+import { Button, Card, SelectField, Spinner } from './ui'
+
+const PROMPT_DISMISSED = 'alertPromptDismissed'
+const DAYS_BEFORE = [0, 1, 2, 3, 5, 7]
+
+/** Every half hour from 05:00 to 21:00 (the database allows 05:00–21:00). */
+const TIMES = Array.from({ length: 33 }, (_, i) => {
+  const minutes = 5 * 60 + i * 30
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
+})
+
+function formatTime(hhmm: string, locale: string): string {
+  const [h, m] = hhmm.split(':').map(Number)
+  return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(new Date(2000, 0, 1, h, m))
+}
+
+type Message = { ok: boolean; text: string } | null
+
+function Note({ message }: { message: Message }) {
+  if (!message) return null
+  return (
+    <p role={message.ok ? 'status' : 'alert'} className={`text-sm ${message.ok ? 'text-ok' : 'text-warn'}`}>
+      {message.text}
+    </p>
+  )
+}
+
+/** Settings → Expiry alerts: on/off for this phone, the morning time, days before, and a test. */
+export function AlertSettings() {
+  const { t } = useTranslation()
+  const alerts = usePushAlerts()
+  const online = useOnline()
+  const [busy, setBusy] = useState<'on' | 'off' | 'test' | null>(null)
+  const [message, setMessage] = useState<Message>(null)
+
+  async function run(kind: 'on' | 'off' | 'test') {
+    setBusy(kind)
+    setMessage(null)
+    try {
+      if (kind === 'on') {
+        const result = await alerts.turnOn()
+        if (result === 'unanswered') setMessage({ ok: false, text: t('alerts.unanswered') })
+      } else if (kind === 'off') {
+        await alerts.turnOff()
+      } else {
+        const r = await alerts.sendTest()
+        setMessage(r.sent > 0 ? { ok: true, text: t('alerts.testSent') } : { ok: false, text: t(r.gone > 0 ? 'alerts.testGone' : 'alerts.testFailed') })
+      }
+    } catch (e) {
+      const code = e instanceof ServiceError ? e.code : null
+      const text =
+        code === 'no_subscription' ? t('alerts.testGone') : code === 'network' ? t('errors.network') : kind === 'test' ? t('alerts.testFailed') : t('alerts.failed')
+      setMessage({ ok: false, text })
+      if (code === 'no_subscription') void alerts.refresh()
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="alerts-title">
+      <h2 id="alerts-title" className="text-lg font-bold">
+        {t('alerts.title')}
+      </h2>
+      <Card className="flex flex-col gap-3">
+        <h3 className="flex items-center gap-2 font-semibold">
+          <BellIcon className="text-accent" />
+          {t('alerts.onThisPhone')}
+        </h3>
+        <StatusText status={alerts.status} />
+        {alerts.status === 'off' && (
+          <Button busy={busy === 'on'} disabled={!online || busy !== null} onClick={() => void run('on')}>
+            {t('alerts.turnOn')}
+          </Button>
+        )}
+        {alerts.status === 'on' && (
+          <>
+            <Button variant="secondary" busy={busy === 'test'} disabled={!online || busy !== null} onClick={() => void run('test')}>
+              {t('alerts.test')}
+            </Button>
+            <Button variant="ghost" busy={busy === 'off'} disabled={busy !== null} onClick={() => void run('off')}>
+              {t('alerts.turnOff')}
+            </Button>
+          </>
+        )}
+        <Note message={message} />
+      </Card>
+      {alerts.status === 'on' && <AlertTiming />}
+    </section>
+  )
+}
+
+function StatusText({ status }: { status: AlertsStatus }) {
+  const { t } = useTranslation()
+  switch (status) {
+    case 'loading':
+      return <Spinner className="size-5 text-accent" />
+    case 'on':
+      return <p className="text-muted">{t('alerts.statusOn')}</p>
+    case 'off':
+      return <p className="text-muted">{t('alerts.statusOff')}</p>
+    case 'blocked':
+      return (
+        <>
+          <p className="font-medium text-warn">{t('alerts.blocked')}</p>
+          <p className="text-muted">{t('alerts.blockedHowTo')}</p>
+        </>
+      )
+    case 'ios_needs_install':
+      return <p className="text-muted">{t('alerts.iosInstall')}</p>
+    case 'unsupported':
+      return <p className="text-muted">{t('alerts.unsupported')}</p>
+  }
+}
+
+/** The morning time and how many days ahead (saved on the profile, for all the person's phones). */
+function AlertTiming() {
+  const { t, i18n } = useTranslation()
+  const locale = i18n.resolvedLanguage ?? 'en'
+  const { profiles } = useServices()
+  const { patch } = useHousehold()
+  const profile = useMyProfile()
+  const online = useOnline()
+  const [message, setMessage] = useState<Message>(null)
+  if (!profile) return null
+
+  async function save(change: ProfilePatch) {
+    setMessage(null)
+    try {
+      await profiles.update(change)
+      patch({ profile: change })
+      setMessage({ ok: true, text: t('settings.saved') })
+    } catch {
+      setMessage({ ok: false, text: t('alerts.saveFailed') })
+    }
+  }
+  const days = DAYS_BEFORE.includes(profile.notifyDaysBefore) ? DAYS_BEFORE : [...DAYS_BEFORE, profile.notifyDaysBefore].sort((a, b) => a - b)
+  const times = TIMES.includes(profile.notifyTime) ? TIMES : [...TIMES, profile.notifyTime].sort()
+
+  return (
+    <Card className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <SelectField
+          label={t('alerts.time')}
+          value={profile.notifyTime}
+          disabled={!online}
+          aria-describedby="alerts-time-hint"
+          onChange={(e) => void save({ notifyTime: e.target.value })}
+          options={times.map((v) => ({ value: v, label: formatTime(v, locale) }))}
+        />
+        <p id="alerts-time-hint" className="text-sm text-muted">
+          {t('alerts.timeHint', { zone: (deviceTimeZone() ?? profile.timeZone).replace(/_/g, ' ') })}
+        </p>
+      </div>
+      <div className="flex flex-col gap-1">
+        <SelectField
+          label={t('alerts.daysBefore')}
+          value={String(profile.notifyDaysBefore)}
+          disabled={!online}
+          aria-describedby="alerts-days-hint"
+          onChange={(e) => void save({ notifyDaysBefore: Number(e.target.value) })}
+          options={days.map((d) => ({ value: String(d), label: d === 0 ? t('alerts.sameDay') : t('alerts.daysBefore', { count: d }) }))}
+        />
+        <p id="alerts-days-hint" className="text-sm text-muted">
+          {t('alerts.daysBeforeHint')}
+        </p>
+      </div>
+      <Note message={message} />
+    </Card>
+  )
+}
+
+/**
+ * The permission question at a sensible moment (Spec M4): on the Inventory once there is food
+ * with a date, until the person answers or says "Not now" on this phone.
+ */
+export function AlertPrompt() {
+  const { t } = useTranslation()
+  const alerts = usePushAlerts()
+  const { items } = useInventory()
+  const online = useOnline()
+  const [dismissed, setDismissed] = useState(() => localStorage.getItem(PROMPT_DISMISSED) === '1')
+  const [justTurnedOn, setJustTurnedOn] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<Message>(null)
+
+  if (justTurnedOn) {
+    return (
+      <p role="status" className="rounded-card border border-ok px-4 py-3 text-sm">
+        {t('alerts.promptOn')}
+      </p>
+    )
+  }
+  const hasDates = (items ?? []).some((i) => i.expiresOn)
+  if (dismissed || alerts.status !== 'off' || !hasDates) return null
+
+  function notNow() {
+    localStorage.setItem(PROMPT_DISMISSED, '1')
+    setDismissed(true)
+  }
+  async function turnOn() {
+    setBusy(true)
+    setMessage(null)
+    try {
+      const result = await alerts.turnOn()
+      if (result === 'on') setJustTurnedOn(true)
+      else if (result === 'blocked') notNow()
+      else setMessage({ ok: false, text: t('alerts.unanswered') })
+    } catch (e) {
+      setMessage({ ok: false, text: e instanceof ServiceError && e.code === 'network' ? t('errors.network') : t('alerts.failed') })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="flex flex-col gap-3 rounded-card border border-accent/40 bg-card p-4" aria-labelledby="alert-prompt-title">
+      <h2 id="alert-prompt-title" className="flex items-center gap-2 font-bold">
+        <BellIcon className="shrink-0 text-accent" />
+        {t('alerts.promptTitle')}
+      </h2>
+      <p className="text-muted">{t('alerts.promptBody')}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button busy={busy} disabled={!online} onClick={() => void turnOn()}>
+          {t('alerts.turnOn')}
+        </Button>
+        <Button variant="ghost" disabled={busy} onClick={notNow}>
+          {t('alerts.notNow')}
+        </Button>
+      </div>
+      <Note message={message} />
+    </section>
+  )
+}

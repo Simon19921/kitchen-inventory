@@ -171,7 +171,8 @@
     "ai_busy": "The free AI is busy or has reached its limit for now. Try again in a minute, or add items by hand.",
     "ai_unavailable": "The AI is not available right now. Add items by hand, or try again later.",
     "ai_bad_output": "The AI’s answer could not be read. Try again.",
-    "too_many_invites": "You already have 10 invitations waiting. Wait until some are used or expire (7 days)."
+    "too_many_invites": "You already have 10 invitations waiting. Wait until some are used or expire (7 days).",
+    "no_subscription": "No phone has alerts turned on yet. Turn them on first."
   },
   "shareApp": {
     "title": "Share the app",
@@ -288,7 +289,20 @@
     "quantityInvalid": "Enter a number, like 2 or 0.5.",
     "unit": "Unit",
     "expiresOn": "Expiry date",
-    "expiresHint": "Optional. Automatic estimates come in a later update.",
+    "leaveEmpty": "Leave it empty and the app estimates it.",
+    "estimated": "Estimated by the app: it changes if you move or rename the item.",
+    "keepsAbout": "Keeps about {{duration}} in {{place}}.",
+    "keepsLong": "Keeps a long time in {{place}}: no date needed.",
+    "duration": {
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "weeks_one": "{{count}} week",
+      "weeks_other": "{{count}} weeks",
+      "months_one": "{{count}} month",
+      "months_other": "{{count}} months",
+      "years_one": "{{count}} year",
+      "years_other": "{{count}} years"
+    },
     "clearDate": "Remove the date",
     "save": "Save",
     "addButton": "Add to inventory",
@@ -375,5 +389,41 @@
       "noPlace": "No place was given, so it can't be moved. It is left out.",
       "gone": "This item is no longer in the inventory. It is left out."
     }
+  },
+  "alerts": {
+    "title": "Expiry alerts",
+    "onThisPhone": "Alerts on this phone",
+    "statusOn": "On. You get one alert in the morning when food is about to expire.",
+    "statusOff": "Off. Turn them on to get one alert in the morning when food is about to expire.",
+    "turnOn": "Turn on alerts",
+    "turnOff": "Turn off on this phone",
+    "unanswered": "The phone did not get an answer. Tap “Turn on alerts” again and choose “Allow”.",
+    "blocked": "Notifications are blocked for this app on this phone.",
+    "blockedHowTo": "To allow them: open the phone’s Settings, then Apps, then Kitchen (or Chrome), then Notifications, and turn them on. Then come back here.",
+    "unsupported": "This browser can’t show alerts. On Android, use Chrome with the app installed.",
+    "iosInstall": "On iPhone, alerts work only in the installed app: in Safari, tap Share, then “Add to Home Screen”, and open the app from its icon.",
+    "failed": "Alerts could not be turned on. Check the connection and try again.",
+    "time": "Morning alert time",
+    "timeHint": "In this phone’s time zone ({{zone}}).",
+    "daysBefore": "Alert me",
+    "daysBeforeHint": "Applies to all your phones.",
+    "sameDay": "On the day it expires",
+    "daysBefore_one": "{{count}} day before",
+    "daysBefore_other": "{{count}} days before",
+    "test": "Send a test now",
+    "testSent": "Sent. The alert should show up in a few seconds.",
+    "testGone": "This phone’s alert address no longer works. Turn alerts off, then on again.",
+    "testFailed": "The alert could not be sent. Try again in a few minutes.",
+    "saveFailed": "Not saved. Check the connection and try again.",
+    "promptTitle": "Get a heads-up before food goes bad?",
+    "promptBody": "One alert in the morning when something is about to expire. You choose the time in More.",
+    "promptOn": "Alerts are on. You can change the time in More.",
+    "notNow": "Not now",
+    "alertOne": "{{name}} is expiring soon!",
+    "alertMany": "{{count}} items expire soon",
+    "viewItem": "View item",
+    "viewAll": "View all",
+    "dismiss": "Dismiss",
+    "nothingLeft": "These items are no longer in the inventory. Nothing to do!"
   }
 }

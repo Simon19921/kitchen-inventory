@@ -1,0 +1,47 @@
+// Notification texts, English and Québec French (the app's i18n files are not available to the
+// functions). Push notifications are drawn by the phone: a title, a short body and the screen to
+// open when tapped (Spec section 11, deviation 12).
+export type Language = 'en' | 'fr-CA'
+
+export type AlertItem = { id: string; name: string; daysLeft: number }
+
+export type Notice = { title: string; body: string; url: string; tag: string }
+
+const MAX_IN_BODY = 4
+const MAX_IDS = 20
+
+function when(lang: Language, days: number): string {
+  if (lang === 'fr-CA') return days <= 0 ? 'aujourd’hui' : days === 1 ? 'demain' : `dans ${days} jours`
+  return days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`
+}
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
+/** One notification for a person's morning digest (null when nothing expires). */
+export function expiryNotice(lang: Language, items: AlertItem[]): Notice | null {
+  if (items.length === 0) return null
+  const url = `/alert?items=${items.slice(0, MAX_IDS).map((i) => i.id).join(',')}`
+  if (items.length === 1) {
+    const [i] = items
+    return lang === 'fr-CA'
+      ? { title: `${i.name} expire bientôt !`, body: `Expire ${when(lang, i.daysLeft)}.`, url, tag: 'expiry' }
+      : { title: `${i.name} is expiring soon!`, body: `Expires ${when(lang, i.daysLeft)}.`, url, tag: 'expiry' }
+  }
+  const listed = items.slice(0, MAX_IN_BODY).map((i) => `${i.name} (${when(lang, i.daysLeft)})`)
+  const more = items.length - listed.length
+  const tail = more > 0 ? (lang === 'fr-CA' ? ` et ${more} autre${more > 1 ? 's' : ''}` : ` and ${more} more`) : ''
+  return lang === 'fr-CA'
+    ? { title: `${items.length} aliments expirent bientôt`, body: `${listed.join(', ')}${tail}.`, url, tag: 'expiry' }
+    : { title: `${items.length} items expire soon`, body: `${listed.join(', ')}${tail}.`, url, tag: 'expiry' }
+}
+
+/** The answer to "Send a test now" when nothing is about to expire. */
+export function testNotice(lang: Language, daysBefore: number): Notice {
+  const span =
+    lang === 'fr-CA'
+      ? daysBefore <= 0 ? 'aujourd’hui' : daysBefore === 1 ? 'aujourd’hui ni demain' : `d’ici ${daysBefore} jours`
+      : daysBefore <= 0 ? 'today' : daysBefore === 1 ? 'today or tomorrow' : `in the next ${daysBefore} days`
+  return lang === 'fr-CA'
+    ? { title: 'Les alertes fonctionnent', body: cap(`rien n’expire ${span}.`), url: '/inventory', tag: 'expiry-test' }
+    : { title: 'Expiry alerts work', body: cap(`nothing expires ${span}.`), url: '/inventory', tag: 'expiry-test' }
+}

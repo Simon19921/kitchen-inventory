@@ -4,6 +4,9 @@ import { PageHeader } from '../components/PageHeader'
 import { HouseholdCard } from '../components/HouseholdCard'
 import { ShareAppCard } from '../components/ShareAppCard'
 import { ColorCard } from '../components/ColorCard'
+import { AlertSettings } from '../components/ExpiryAlerts'
+import { usePushDevice } from '../lib/push'
+import { forgetThisPhone } from '../state/pushAlerts'
 import { Button, Card, Segmented, TextField } from '../components/ui'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type Units } from '../services/types'
@@ -26,9 +29,17 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 /** The More tab: settings, household, sharing and account (Spec section 11). */
 export function MorePage() {
   const { t } = useTranslation()
-  const { auth } = useServices()
+  const { auth, push } = useServices()
+  const device = usePushDevice()
   const session = useSignedInSession()
   const online = useOnline()
+  const [signingOut, setSigningOut] = useState(false)
+  async function signOut() {
+    setSigningOut(true)
+    // This phone stops getting this person's alerts (the next person to sign in decides for themselves).
+    await forgetThisPhone(device, push)
+    await auth.signOut()
+  }
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t('pages.settings')} />
@@ -50,12 +61,14 @@ export function MorePage() {
         <DietaryCard />
       </Section>
 
+      <AlertSettings />
+
       <ShareAppCard />
 
       <Section title={t('account.title')}>
         <Card className="flex flex-col gap-3">
           <p className="break-all text-muted">{t('account.signedInAs', { email: session.email })}</p>
-          <Button variant="secondary" onClick={() => void auth.signOut()}>
+          <Button variant="secondary" busy={signingOut} onClick={() => void signOut()}>
             {t('account.signOut')}
           </Button>
         </Card>

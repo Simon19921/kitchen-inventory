@@ -1,0 +1,115 @@
+// Estimated expiry dates (M4). The table is generated from USDA FoodKeeper and Health Canada by
+// data/foodkeeper/build_shelf_life.py; see docs/DECISIONS.md. No AI call: a food that is not in
+// the table gets its category's default for the place.
+import table from './shelfLife.data.json'
+import type { Category, InventoryItem, ItemLocation, ItemPatch, NewItem } from '../services/types'
+import { todayIso } from './inventory'
+
+type Days = number | 'never'
+type Times = Partial<Record<ItemLocation, Days>>
+type Food = Times & { names: string[]; src: string }
+
+const NEVER = 'never'
+
+/** Lowercase, no accents or punctuation, and no plural "s" or "x" on each word. */
+export function normalizeFoodName(s: string): string {
+  return s
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .split(' ')
+    .filter(Boolean)
+    .map((w) => (w.length > 3 && /[sx]$/.test(w) && !/ss$/.test(w) ? w.slice(0, -1) : w))
+    .join(' ')
+}
+
+let index: Map<string, Food> | null = null
+function foods(): Map<string, Food> {
+  if (!index) {
+    index = new Map()
+    for (const f of table.foods as Food[]) for (const n of f.names) index.set(normalizeFoodName(n), f)
+  }
+  return index
+}
+
+/**
+ * The table entry for a name: the whole name first, then the longest known name inside it
+ * ("frozen ground beef" → ground beef). On a tie the last one wins, the main word in English
+ * ("milk chocolate" → chocolate).
+ */
+export function findFood(name: string | null | undefined): Food | null {
+  if (!name) return null
+  const key = normalizeFoodName(name)
+  if (!key) return null
+  const all = foods()
+  const exact = all.get(key)
+  if (exact) return exact
+  const words = key.split(' ')
+  let best: { food: Food; len: number; end: number } | null = null
+  for (let start = 0; start < words.length; start++) {
+    for (let end = start + 1; end <= words.length; end++) {
+      const food = all.get(words.slice(start, end).join(' '))
+      const len = end - start
+      if (food && (!best || len > best.len || (len === best.len && end >= best.end))) best = { food, len, end }
+    }
+  }
+  return best?.food ?? null
+}
+
+type FoodLike = { name: string; canonicalName?: string | null; category: Category }
+
+/** Days the food keeps in that place, 'never', from the table or the category default. */
+export function shelfLifeDays(food: FoodLike, location: ItemLocation): Days {
+  const found = findFood(food.canonicalName) ?? findFood(food.name)
+  const days = found?.[location]
+  if (days !== undefined) return days
+  return (table.categories as Record<Category, Record<ItemLocation, number>>)[food.category][location]
+}
+
+function addDays(fromIso: string, days: number): string {
+  const [y, m, d] = fromIso.split('-').map(Number)
+  const date = new Date(y, m - 1, d + days)
+  return todayIso(date)
+}
+
+/** The estimated expiry date (YYYY-MM-DD) counted from `fromIso`, or null for food that keeps. */
+export function estimateExpiry(food: FoodLike, location: ItemLocation, fromIso: string): string | null {
+  const days = shelfLifeDays(food, location)
+  return days === NEVER ? null : addDays(fromIso, days)
+}
+
+type Expiry = { expiresOn: string | null; expiryEstimated: boolean }
+
+/** The expiry fields to save with a new item: the date given, or an estimate when none was given. */
+export function expiryForNew(item: NewItem, today: Date = new Date()): Expiry {
+  if (item.expiresOn !== undefined) return { expiresOn: item.expiresOn, expiryEstimated: false }
+  return { expiresOn: estimateExpiry(item, item.location, todayIso(today)), expiryEstimated: true }
+}
+
+/**
+ * The expiry fields to add to a change, or nothing. A date the user gives always wins (and stops
+ * estimates for that item). An estimated date follows the item: moved to another place, it is
+ * counted again from today (freezing pauses the clock, thawing restarts it); renamed or
+ * recategorized, it is counted again from the day the item was added.
+ */
+export function expiryForChange(current: InventoryItem, patch: ItemPatch, today: Date = new Date()): Partial<Expiry> {
+  if (patch.expiresOn !== undefined) return { expiresOn: patch.expiresOn, expiryEstimated: false }
+  if (!current.expiryEstimated) return {}
+  const next = { ...current, ...patch }
+  const moved = next.location !== current.location
+  const renamed =
+    next.name !== current.name || (next.canonicalName ?? null) !== current.canonicalName || next.category !== current.category
+  if (!moved && !renamed) return {}
+  const from = moved ? todayIso(today) : todayIso(new Date(current.addedAt))
+  return { expiresOn: estimateExpiry(next, next.location, from), expiryEstimated: true }
+}
+
+/** "about 3 days", "about 2 weeks"…: the unit and count to show for a number of days. */
+export function roughDuration(days: number): { unit: 'days' | 'weeks' | 'months' | 'years'; count: number } {
+  if (days < 14) return { unit: 'days', count: Math.max(days, 0) }
+  if (days < 60) return { unit: 'weeks', count: Math.round(days / 7) }
+  if (days < 730) return { unit: 'months', count: Math.round(days / 30) }
+  return { unit: 'years', count: Math.round(days / 365) }
+}

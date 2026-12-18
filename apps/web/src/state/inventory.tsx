@@ -9,6 +9,7 @@ import {
   type NewItem,
 } from '../services/types'
 import { readCache, writeCache } from '../lib/cache'
+import { expiryForChange, expiryForNew } from '../lib/shelfLife'
 import { useOnline } from '../lib/online'
 
 export type SyncState = 'syncing' | 'synced' | 'offline' | 'error'
@@ -47,6 +48,11 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
   const [items, setItems] = useState<InventoryItem[] | null>(cached?.items ?? null)
   const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(cached ? new Date(cached.syncedAt) : null)
   const [sync, setSync] = useState<SyncState>('syncing')
+  // The latest list, for changes that depend on the item as it is (estimated expiry dates).
+  const itemsRef = useRef(items)
+  useEffect(() => {
+    itemsRef.current = items
+  }, [items])
 
   // Live changes that arrive while a full reload is in flight are replayed on top of it,
   // so a slightly older snapshot never hides them.
@@ -115,7 +121,7 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
   const add = useCallback(
     async (item: NewItem) => {
       guard()
-      const created = await inventory.add(householdId, item)
+      const created = await inventory.add(householdId, { ...item, ...expiryForNew(item) })
       setItems((prev) => apply(prev ?? [], { type: 'upsert', item: created }))
       return created
     },
@@ -125,7 +131,8 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
   const update = useCallback(
     async (id: string, patch: ItemPatch) => {
       guard()
-      const updated = await inventory.update(id, patch)
+      const current = itemsRef.current?.find((i) => i.id === id)
+      const updated = await inventory.update(id, current ? { ...patch, ...expiryForChange(current, patch) } : patch)
       setItems((prev) => apply(prev ?? [], { type: 'upsert', item: updated }))
       return updated
     },

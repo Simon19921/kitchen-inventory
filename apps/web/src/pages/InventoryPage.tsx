@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyState } from '../components/EmptyState'
 import { ClearPlace } from '../components/ClearPlace'
+import { AlertPrompt } from '../components/ExpiryAlerts'
 import { ExpiryLabel } from '../components/ExpiryLabel'
 import { FoodIcon } from '../components/FoodIcon'
 import { CameraIcon, ChatIcon, ChevronRightIcon, FridgeIcon, PlusIcon, SearchIcon } from '../components/icons'
@@ -67,6 +68,8 @@ export function InventoryPage() {
           <span>{t('inventory.typeChange')}</span>
         </Link>
       )}
+
+      <AlertPrompt />
 
       <div className="relative">
         <SearchIcon className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" width={20} height={20} />

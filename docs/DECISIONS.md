@@ -646,3 +646,9 @@ On the four cases where the second look ran, it found much more with right still
 - **Ask:** "The filters in the recipes should be set to what it was last time it was accessed."
 - **Choice:** the meal, time and difficulty filters are saved on the phone (`localStorage`, key `recipeFilters`) at each change and restored when Recipes opens. Supper stays the starting meal the first time and after **Clear filters**: the earlier "always supper, not based on time" (same day) now means "supper until you pick another meal". Per phone, not per household: each person keeps their own habit, and nothing goes to the server. Values that make no sense (an old version, a hand edit) are ignored one by one.
 
+## Favorites from time to time (owner request 2026-12-19)
+
+- **Ask:** "Is there a way to add a recipe we like doing in general so it suggests it from time to time?" Adding already existed (Add a recipe: link, text or photo, then the star); the gap was that the same 3 favorites were always pinned.
+- **Choice:** `saved_recipes.last_cooked_at`, set by **I made it** on a saved recipe; the trigger stamps the server's time on any change and keeps it null on insert, so a phone can't choose or clear the date. The pinned order: what you can make now (0, 1–2, more missing), then not made in 14 days before made lately, then a hash of the recipe id and the day. No AI request: the AI already never repeats a favorite and suggests ones like them.
+- **Not done:** a push alert ("It's been a while since the pâté chinois"); the pinned row is enough for now and alerts are kept for food that expires.
+

@@ -941,7 +941,20 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 - [ ] After installing the signed APK: open a recipe in **Cooking mode**, start a short step timer and leave the phone: the screen stays on, and the timer beeps and vibrates.
 - [ ] After installing the signed APK: with the phone in airplane mode before the very first opening, the app shows **No connection** and **Try again** works once the connection is back.
 
-## Recipe filters come back as they were left (owner request 2026-12-19, branch `recipe-filters`)
+## Favorites from time to time (owner request 2026-12-19, branch `favorites-nudge`)
+
+**Built**
+- **I made it** on a saved recipe records when it was made (the server's time; it can't be set to another date or cleared). Saved rows say "Last made 3 days ago".
+- The 3 favorites pinned on Recipes: the ones you can make now first (then 1 or 2 missing, then more); among those, the ones not made in the last two weeks first; then a different order each day. With more than 3 favorites, each one comes back from time to time instead of the same 3 always.
+- How to add a recipe you like in general (owner question): Recipes → **Add a recipe: link, text or photo**, then the star.
+
+**Verified here**
+- Database test (local stack): the date is the server's, can't be cleared, another household can't mark it, a new save starts without one. App tests: order by what you have, made lately, a new order each day; "Last made today" after I made it; words for today, days, weeks and months in English and French. Lint, types, app, function and database tests pass.
+
+**Owner checks**
+- [ ] Open a saved recipe, **I made it**, **Update the inventory**: its row says "Last made today", and it leaves the pinned favorites if others are ready.
+
+## Recipe filters come back as they were left (owner request 2026-12-19, merged and live)
 
 **Built**
 - The meal, time and difficulty filters on Recipes are saved on the phone and come back the next time the tab opens. Supper the first time and after **Clear filters**.

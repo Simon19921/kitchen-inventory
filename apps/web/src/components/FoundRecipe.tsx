@@ -2,6 +2,7 @@ import { useId, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Button, Card } from './ui'
+import { PasteLinkButton } from './PasteLinkButton'
 
 /**
  * Shown after a recipe search opened in the browser (M10): the recipe found there comes back as a
@@ -25,6 +26,7 @@ export function FoundRecipe({ onClose }: { onClose: () => void }) {
         <h2 id={`${id}-title`} className="font-semibold">
           {t('found.title')}
         </h2>
+        <PasteLinkButton onLink={(url) => navigate(`/recipes/link?url=${encodeURIComponent(url)}`)} />
         <form onSubmit={submit} className="flex flex-col gap-2">
           <label htmlFor={`${id}-link`}>{t('found.label')}</label>
           <input

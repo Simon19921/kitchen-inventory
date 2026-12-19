@@ -309,13 +309,51 @@ describe('Recipes tab', () => {
     fireEvent.change(screen.getByLabelText('Ask for a recipe'), { target: { value: 'A lunch recipe from Ricardo' } })
     fireEvent.click(screen.getByRole('button', { name: 'Ask' }))
     fireEvent.click(await screen.findByRole('link', { name: 'Search Ricardo in the browser' }))
-    const found = screen.getByRole('region', { name: 'Found one? Share it to the app or paste its link here.' })
+    const found = screen.getByRole('region', { name: /^Found one\? In the browser, tap ⋮ → Share → Kitchen/ })
     const read = within(found).getByRole('button', { name: 'Read the recipe' })
     expect(read).toBeDisabled()
     fireEvent.change(within(found).getByLabelText('Link to the recipe page'), { target: { value: 'https://www.ricardocuisine.com/recettes/1234-pate-chinois' } })
     fireEvent.click(read)
     await screen.findByRole('heading', { name: 'Recipe from a link' })
     await waitFor(() => expect(fake.state.linkCalls).toEqual(['https://www.ricardocuisine.com/recettes/1234-pate-chinois']))
+  })
+
+  it('Paste the copied link reads the link copied in the browser in one tap', async () => {
+    let copied = 'Pâté chinois https://www.ricardocuisine.com/recettes/1234-pate-chinois'
+    const readText = vi.fn(async () => copied)
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { readText } })
+    try {
+      const fake = openRecipes()
+      await waitFor(() => expect(cards()).toHaveLength(4))
+      fireEvent.click(screen.getByRole('button', { name: 'Choose ingredients' }))
+      fireEvent.click(screen.getByRole('checkbox', { name: /Chicken/ }))
+      fireEvent.click(screen.getByRole('link', { name: 'Search the web' }))
+      const found = screen.getByRole('region', { name: /Found one\?/ })
+      copied = 'nothing useful'
+      fireEvent.click(within(found).getByRole('button', { name: 'Paste the copied link' }))
+      expect(await within(found).findByRole('alert')).toHaveTextContent('No link was copied.')
+      copied = 'Pâté chinois https://www.ricardocuisine.com/recettes/1234-pate-chinois'
+      fireEvent.click(within(found).getByRole('button', { name: 'Paste the copied link' }))
+      await screen.findByRole('heading', { name: 'Recipe from a link' })
+      await waitFor(() => expect(fake.state.linkCalls).toEqual(['https://www.ricardocuisine.com/recettes/1234-pate-chinois']))
+    } finally {
+      Reflect.deleteProperty(navigator, 'clipboard')
+    }
+  })
+
+  it('Paste the copied link says so when the phone refuses, and is hidden where it can’t work', async () => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { readText: async () => Promise.reject(new Error('denied')) } })
+    try {
+      renderApp(createFakeServices({ signedIn: true, household: true }).services, '/recipes/link')
+      fireEvent.click(await screen.findByRole('button', { name: 'Paste the copied link' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('wasn’t allowed')
+    } finally {
+      Reflect.deleteProperty(navigator, 'clipboard')
+    }
+    cleanup()
+    renderApp(createFakeServices({ signedIn: true, household: true }).services, '/recipes/link')
+    await screen.findByRole('heading', { name: 'Recipe from a link' })
+    expect(screen.queryByRole('button', { name: 'Paste the copied link' })).not.toBeInTheDocument()
   })
 
   it('the offer to bring a recipe back also follows Search the web, and closes', async () => {

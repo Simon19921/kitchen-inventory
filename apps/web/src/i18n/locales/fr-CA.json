@@ -697,7 +697,7 @@
   "link": {
     "title": "Recette à partir d’un lien",
     "label": "Lien vers une page de recette",
-    "hint": "Collez le lien, ou partagez une page de recette vers Inventaire cuisine depuis votre navigateur. L’application lit la recette et vérifie ce que vous avez.",
+    "hint": "Collez le lien, ou partagez une page de recette depuis votre navigateur : ⋮ → Partager → Kitchen (l’icône de l’app). L’app lit la recette et vérifie ce que vous avez.",
     "read": "Lire la recette",
     "result": "Recette du lien",
     "loading": "Lecture de la page de recette…",
@@ -707,9 +707,12 @@
     "open": "Ouvrir la page sur {{site}}"
   },
   "found": {
-    "title": "Vous en avez trouvé une ? Partagez-la à l’application ou collez son lien ici.",
+    "title": "Vous en avez trouvé une ? Dans le navigateur, touchez ⋮ → Partager → Kitchen (l’icône de l’app), ou copiez le lien et collez-le ici.",
     "label": "Lien vers la page de la recette",
-    "close": "Fermer"
+    "close": "Fermer",
+    "paste": "Coller le lien copié",
+    "noLink": "Aucun lien n’a été copié. Dans le navigateur, touchez ⋮ → Partager → Copier (ou maintenez la barre d’adresse et copiez), puis réessayez.",
+    "pasteDenied": "L’app n’a pas eu la permission de lire ce que vous avez copié. Collez plutôt le lien dans la case."
   },
   "fallback": {
     "search_off": "Les recettes de {{site}} s’ouvrent dans votre navigateur : la recherche est prête ci-dessous.",

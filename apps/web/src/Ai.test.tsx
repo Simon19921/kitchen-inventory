@@ -321,6 +321,10 @@ describe('scan: photo, analysis, review', () => {
 
     const jar = screen.getByRole('group', { name: 'What is in the jar?' })
     fireEvent.click(within(jar).getByRole('button', { name: 'Something else' }))
+    // The name is ready to be typed over: focused, all of it selected.
+    const name = screen.getByLabelText('Name') as HTMLInputElement
+    expect(name).toHaveFocus()
+    expect([name.selectionStart, name.selectionEnd]).toEqual([0, 'Jar'.length])
     // The photo stays in view (once) while the name is erased and typed, until Done.
     const photos = () => screen.queryAllByRole('button', { name: /^Enlarge the photo of/ })
     expect(photos()).toHaveLength(1)
@@ -351,6 +355,8 @@ describe('scan: photo, analysis, review', () => {
     // Left out: struck through in a readable color (not faded below the contrast minimum).
     expect(screen.getByText('Plate')).toHaveClass('line-through', 'text-muted')
     fireEvent.click(screen.getByRole('button', { name: 'Edit Yogourt' }))
+    expect(screen.getByLabelText('Name')).toHaveFocus()
+    expect((screen.getByLabelText('Name') as HTMLInputElement).selectionEnd).toBe('Yogourt'.length)
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Greek yogurt' } })
     fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '0,75' } })
     fireEvent.change(screen.getByLabelText('Unit'), { target: { value: 'kg' } })

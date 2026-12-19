@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from './PageHeader'
 import { FoodIcon } from './FoodIcon'
@@ -192,6 +192,13 @@ function ReviewRow({ item, photoUrl, onChange }: { item: ReviewItem; photoUrl?: 
   const chooseCold = item.include && item.bought && item.couldFreeze && item.location !== 'pantry' && !editing
   const asking = needsAnswer(item)
   const nameId = `name-${item.key}`
+  // Opening the edit panel puts the cursor in the name with all of it selected: typing replaces it.
+  useEffect(() => {
+    if (!editing) return
+    const input = document.getElementById(`edit-name-${item.key}`) as HTMLInputElement | null
+    input?.focus()
+    input?.select()
+  }, [editing, item.key])
 
   return (
     <li className={`flex flex-col gap-3 rounded-card bg-card p-3 ${asking ? 'border border-warn' : ''}`}>

@@ -680,7 +680,10 @@ Asked after the second member joined: "Receive the invitation with the code / do
 
 **Fixed:** on the review screen, when the AI asks what something is and you tap Something else (or Edit), the photo of that item now stays in view while the name is erased and typed, until Done. It was hidden as soon as the first letter changed. Confirm waits while a name is empty.
 
-**Verified here:** app 346 tests (a new check in the "Something else" test failed before the fix); lint and types clean.
+**Also (owner request, same day):** Edit and Something else put the cursor in the name with the whole name selected, so typing replaces it at once.
+
+**Verified here:** app 346 tests (new checks in the "Something else" and edit tests failed before the change); functions 166; lint and types clean.
 
 **Owner checks**
 - [ ] Scan a photo with an item the AI isn't sure about, tap **Something else**, erase the name and type a new one: the photo stays until **Done**.
+- [ ] Tap **Edit** on any item: the keyboard opens with the name selected; typing replaces it.

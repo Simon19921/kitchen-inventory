@@ -300,7 +300,7 @@ describe('scan: photo, analysis, review', () => {
 
     const confirm = screen.getByRole('button', { name: 'Confirm 3 items' })
     expect(confirm).toBeDisabled()
-    expect(screen.getByText('Answer 1 question first.')).toBeInTheDocument()
+    expect(screen.getByText('Check 1 item first.')).toBeInTheDocument()
 
     const question = screen.getByRole('group', { name: 'What is in the blue container?' })
     // The photo it is about, which opens full screen.
@@ -333,6 +333,39 @@ describe('scan: photo, analysis, review', () => {
     expect(fake.state.aiPhotoCalls).toEqual([[{ jpegBase64: 'AAAA', location: 'freezer' }]])
   })
 
+  it('shows how sure the AI is; under 80% must be checked: It’s right, Fix it or It’s not there', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.aiItems = [
+      [
+        proposedItem({ name: 'Milk', canonicalName: 'milk', confidence: 0.95 }),
+        proposedItem({ name: 'Sausages', canonicalName: 'sausage', quantity: 6, unit: 'pcs', confidence: 0.7 }),
+        proposedItem({ name: 'Butter', canonicalName: 'butter', confidence: 0.75 }),
+      ],
+    ]
+    renderApp(fake.services, '/scan')
+    fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
+    expect(await screen.findByText('AI 95% sure')).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Check Milk' })).not.toBeInTheDocument()
+    expect(screen.getByText('Check 2 items first.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Confirm/ })).toBeDisabled()
+
+    const sausages = screen.getByRole('group', { name: 'Check Sausages' })
+    expect(within(sausages).getByText(/only 70% sure/)).toBeInTheDocument()
+    fireEvent.click(within(sausages).getByRole('button', { name: 'It’s not there' }))
+    expect(screen.getByRole('checkbox', { name: 'Sausages' })).not.toBeChecked()
+    fireEvent.click(within(screen.getByRole('group', { name: 'Check Butter' })).getByRole('button', { name: 'It’s right' }))
+    expect(screen.queryByRole('group', { name: 'Check Butter' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 2 items' }))
+    await waitFor(() => expect(fake.state.items.map((i) => i.name).sort()).toEqual(['Butter', 'Milk']))
+  })
+
+  it('the same jar in two photos counts as sure as its surer sighting', () => {
+    const one = proposedItem({ name: 'Mayo', canonicalName: 'mayonnaise', confidence: 0.7, photo: 0 })
+    const two = proposedItem({ name: 'Mayo', canonicalName: 'mayonnaise', confidence: 0.9, photo: 1 })
+    expect(mergeDetected([[one], [two]])).toEqual([expect.objectContaining({ confidence: 0.9 })])
+  })
+
   it('"Not food" leaves the item out and unblocks Confirm; "Something else" takes a typed name', async () => {
     const fake = createFakeServices({ signedIn: true, household: true })
     const ask = (name: string, question: string) =>
@@ -341,14 +374,14 @@ describe('scan: photo, analysis, review', () => {
     renderApp(fake.services, '/scan')
     fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
     fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
-    expect(await screen.findByText('Answer 2 questions first.')).toBeInTheDocument()
+    expect(await screen.findByText('Check 2 items first.')).toBeInTheDocument()
 
     // Next question goes to the first one still open, ready to answer.
-    fireEvent.click(screen.getByRole('button', { name: 'Next question (2 left)' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next to check (2 left)' }))
     const box = screen.getByRole('group', { name: 'What is in the box?' })
     expect(within(box).getByRole('button', { name: 'Soup' })).toHaveFocus()
     fireEvent.click(within(box).getByRole('button', { name: 'Not food, skip it' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Next question (1 left)' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next to check (1 left)' }))
     expect(within(screen.getByRole('group', { name: 'What is in the jar?' })).getByRole('button', { name: 'Soup' })).toHaveFocus()
     expect(screen.getByRole('checkbox', { name: 'Box' })).not.toBeChecked()
 

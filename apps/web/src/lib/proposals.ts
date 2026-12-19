@@ -62,7 +62,9 @@ function sameObject(a: ProposedItem, b: ProposedItem): boolean {
 function keepBetter(a: ProposedItem, b: ProposedItem): ProposedItem {
   const better = a.question && !b.question ? b : !a.question && b.question ? a : words(b.name).size > words(a.name).size ? b : a
   const other = better === a ? b : a
-  return better.quantity === null && other.quantity !== null ? { ...better, quantity: other.quantity, unit: other.unit } : better
+  // Seen in two photos: as sure as the surer sighting.
+  const kept = { ...better, confidence: Math.max(a.confidence, b.confidence) }
+  return kept.quantity === null && other.quantity !== null ? { ...kept, quantity: other.quantity, unit: other.unit } : kept
 }
 
 const sameLine = (a: ProposedItem, b: ProposedItem) => a.quantity === b.quantity && a.unit === b.unit && a.price?.amount === b.price?.amount
@@ -75,7 +77,17 @@ export type ReviewItem = ProposedItem & {
   answered: boolean
 }
 
-export const needsAnswer = (i: ReviewItem) => i.include && i.question !== null && !i.answered
+/**
+ * Below this, a food the AI listed without a question is still checked by hand ("Check this":
+ * It's right, Fix it or Skip) before saving (owner request 2026-12-19: the AI once listed 6
+ * sausages that weren't there). The AI asks a question itself below 0.6.
+ */
+export const CHECK_BELOW = 0.8
+
+/** Listed without a question, but not sure enough: checked by hand. */
+export const toCheck = (i: ProposedItem) => i.question === null && i.confidence < CHECK_BELOW
+
+export const needsAnswer = (i: ReviewItem) => i.include && (i.question !== null || toCheck(i)) && !i.answered
 
 /** A typed change as the user reviews it. */
 export type ReviewChange = ProposedChange & { key: string; include: boolean }

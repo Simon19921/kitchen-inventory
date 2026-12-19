@@ -4,7 +4,7 @@ import { PageHeader } from './PageHeader'
 import { FoodIcon } from './FoodIcon'
 import { Button, Segmented, SelectField, TextField } from './ui'
 import { formatQuantity, parseQuantity } from '../lib/inventory'
-import { matchedUpdate, needsAnswer, photoOperations, rematch, rematchBought, type ReviewItem } from '../lib/proposals'
+import { matchedUpdate, needsAnswer, photoOperations, rematch, rematchBought, toCheck, type ReviewItem } from '../lib/proposals'
 import { CATEGORIES, LOCATIONS, ServiceError, type Category } from '../services/types'
 import { useInventory } from '../state/inventory'
 import { ApplyError, useApplyOperations } from '../state/applyOperations'
@@ -210,6 +210,8 @@ function ReviewRow({ item, photoUrl, onChange }: { item: ReviewItem; photoUrl?: 
   // Bought food that keeps in the freezer: say where it goes (Spec section 6, freezer prompt).
   const chooseCold = item.include && item.bought && item.couldFreeze && item.location !== 'pantry' && !editing
   const asking = needsAnswer(item)
+  const checking = asking && toCheck(item)
+  const sure = Math.round(item.confidence * 100)
   const nameId = `name-${item.key}`
   // Opening the edit panel puts the cursor in the name with all of it selected: typing replaces it.
   useEffect(() => {
@@ -239,6 +241,8 @@ function ReviewRow({ item, photoUrl, onChange }: { item: ReviewItem; photoUrl?: 
           <p className="text-sm text-muted">
             {[formatQuantity(item, locale), t(`location.${item.location}`), item.price && paidText(item.price, locale, t)].filter(Boolean).join(' · ')}
           </p>
+          {/* How sure the AI is (owner request 2026-12-19): low ones are checked below. */}
+          <p className={`text-sm ${toCheck(item) && !item.answered ? 'text-warn' : 'text-muted'}`}>{t('review.sure', { percent: sure })}</p>
           {match && !item.bought && (
             <p className="text-sm text-ok">
               {t('review.updates', { name: match.name, qty: formatQuantity(match, locale) || '—' })}
@@ -258,7 +262,25 @@ function ReviewRow({ item, photoUrl, onChange }: { item: ReviewItem; photoUrl?: 
         </Button>
       </div>
 
-      {asking && (
+      {checking && (
+        <div id={`ask-${item.key}`} className="flex flex-col gap-2" role="group" aria-label={t('review.checkLabel', { name: item.name })}>
+          <p className="font-medium">{t('review.check', { percent: sure })}</p>
+          {photoUrl && !editing && <PhotoZoom src={photoUrl} box={item.box} name={item.name} caption={t('review.checkLabel', { name: item.name })} />}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" data-choice onClick={() => onChange({ answered: true })} className="min-h-touch rounded-pill bg-card-raised px-4">
+              {t('review.itsRight')}
+            </button>
+            <button type="button" onClick={() => setEditing(true)} className="min-h-touch rounded-pill bg-card-raised px-4">
+              {t('review.fixIt')}
+            </button>
+            <button type="button" onClick={() => onChange({ include: false })} className="min-h-touch rounded-pill px-4 text-muted">
+              {t('review.notThere')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {asking && !checking && (
         <div id={`ask-${item.key}`} className="flex flex-col gap-2" role="group" aria-label={item.question ?? ''}>
           <p className="font-medium">{item.question}</p>
           {photoUrl && !editing && <PhotoZoom src={photoUrl} box={item.box} name={item.name} caption={item.question} />}
@@ -307,7 +329,9 @@ function ReviewRow({ item, photoUrl, onChange }: { item: ReviewItem; photoUrl?: 
       {editing && (
         <div className="flex flex-col gap-3 border-t border-border pt-3">
           {/* The photo the AI wasn't sure about stays in view while the name is typed, until Done. */}
-          {item.question && photoUrl && <PhotoZoom src={photoUrl} box={item.box} name={item.name} caption={item.question} />}
+          {(item.question || toCheck(item)) && photoUrl && (
+            <PhotoZoom src={photoUrl} box={item.box} name={item.name} caption={item.question ?? t('review.checkLabel', { name: item.name })} />
+          )}
           <TextField
             label={t('item.name')}
             id={`edit-name-${item.key}`}

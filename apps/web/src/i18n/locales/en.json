@@ -443,8 +443,8 @@
     "freezeIt": "Put it in the freezer instead",
     "whereKeep": "Fridge or freezer?",
     "whereKeepLabel": "Where to keep {{name}}",
-    "answerFirst_one": "Answer {{count}} question first.",
-    "answerFirst_other": "Answer {{count}} questions first.",
+    "answerFirst_one": "Check {{count}} item first.",
+    "answerFirst_other": "Check {{count}} items first.",
     "confirm_one": "Confirm {{count}} item",
     "confirm_other": "Confirm {{count}} items",
     "retake": "Retake photos",
@@ -460,8 +460,14 @@
     "pricesStore": "Keep them in Price Check for",
     "pricesNone": "Don’t keep the prices",
     "pricesHint": "They are kept on this phone only, like the prices you type, and replace the ones there for that store.",
-    "nextQuestion_one": "Next question ({{count}} left)",
-    "nextQuestion_other": "Next question ({{count}} left)"
+    "nextQuestion_one": "Next to check ({{count}} left)",
+    "nextQuestion_other": "Next to check ({{count}} left)",
+    "sure": "AI {{percent}}% sure",
+    "check": "Check this one: the AI is only {{percent}}% sure. Is it really there?",
+    "checkLabel": "Check {{name}}",
+    "itsRight": "It’s right",
+    "fixIt": "Fix it",
+    "notThere": "It’s not there"
   },
   "textUpdate": {
     "title": "Update by text",

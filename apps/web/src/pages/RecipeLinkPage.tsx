@@ -1,3 +1,4 @@
+import { PasteLinkButton } from '../components/PasteLinkButton'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -109,6 +110,12 @@ export function RecipeLinkPage() {
           {t('link.read')}
         </Button>
       </form>
+      <PasteLinkButton
+        onLink={(url) => {
+          setText(url)
+          void read(url)
+        }}
+      />
 
       <section aria-labelledby="link-result" aria-busy={loading} className="flex flex-col gap-3">
         <h2 id="link-result" className="sr-only">

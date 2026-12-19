@@ -685,7 +685,7 @@
   "link": {
     "title": "Recipe from a link",
     "label": "Link to a recipe page",
-    "hint": "Paste the link, or share a recipe page to Kitchen Inventory from your browser. The app reads the recipe and checks what you have.",
+    "hint": "Paste the link, or share a recipe page from your browser: ⋮ → Share → Kitchen (the app’s icon). The app reads the recipe and checks what you have.",
     "read": "Read the recipe",
     "result": "Recipe from the link",
     "loading": "Reading the recipe page…",
@@ -695,9 +695,12 @@
     "open": "Open the page on {{site}}"
   },
   "found": {
-    "title": "Found one? Share it to the app or paste its link here.",
+    "title": "Found one? In the browser, tap ⋮ → Share → Kitchen (the app’s icon), or copy the link and paste it here.",
     "label": "Link to the recipe page",
-    "close": "Close"
+    "close": "Close",
+    "paste": "Paste the copied link",
+    "noLink": "No link was copied. In the browser, tap ⋮ → Share → Copy (or hold the address bar and copy), then try again.",
+    "pasteDenied": "The app wasn’t allowed to read what you copied. Paste the link in the box instead."
   },
   "fallback": {
     "search_off": "Recipes from {{site}} open in your browser: the search is ready below.",
@@ -903,10 +906,21 @@
     "step": "Step {{n}} of {{total}}",
     "missing": "Not in your inventory",
     "awake": "The screen stays on while you cook.",
-    "previous": "Previous",
-    "next": "Next step",
-    "start": "Start",
-    "done": "Done"
+    "done": "Done",
+    "parts": "Parts of the recipe",
+    "ingredientsJump": "Ingredients {{done}}/{{total}}",
+    "stepsJump": "Steps {{done}}/{{total}}",
+    "steps": "Steps",
+    "now": "now",
+    "timerStart": "Start a {{label}} timer",
+    "timers": "Timers",
+    "timerOf": "{{label}}, step {{n}}",
+    "timerOver": "Time’s up",
+    "timerDone": "The {{label}} timer for step {{n}} is done.",
+    "timerRemove": "Remove the {{label}} timer, step {{n}}",
+    "pause": "Pause",
+    "resume": "Resume",
+    "timersNote": "Timers ring while the app is open, and stop if you close cooking mode."
   },
   "regulars": {
     "title": "Regulars",

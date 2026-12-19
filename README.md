@@ -44,7 +44,7 @@ The installed app updates itself: after a new version is published, it switches 
 
 ### Recipes and the shopping list (from M5)
 
-- **Recipes** opens on a few ideas for the next meal by the phone's clock (breakfast until 10:30, lunch until 14:00, supper until 20:00, then a snack), made from what you have, closest to expiry first. Pick another **meal**, or narrow by **time** (under 20 or 45 min) and **difficulty**.
+- **Recipes** opens on a few ideas for supper (whatever the time), made from what you have, closest to expiry first. Pick another **meal**, or narrow by **time** (under 20 or 45 min) and **difficulty**.
 - The ideas are kept for the day and shared with your household: reopening the tab costs no AI request. **New ideas** (or pulling down at the top) makes new ones; they are also redone when the inventory changes a lot.
 - **Seasons and holidays** (M10): a row of buttons under Quick ideas. The current season comes first (Winter dishes in December), then the holidays happening now (outlined in the accent color), then the next ones by date: Christmas & Réveillon, New Year's, Valentine's Day, sugar shack season, Easter, Saint-Jean, barbecue, Thanksgiving, Halloween. Each gives four ideas for the chosen meal, still made from what you have, kept for the day like the other ideas. The usual ideas also follow the time of year.
 - **Quick ideas** buttons: use what expires soon, a quick meal, something from the freezer, the leftovers. Or **ask** in a sentence, in English or French ("I want a recipe with the leftover chicken").
@@ -73,7 +73,7 @@ The installed app updates itself: after a new version is published, it switches 
 ### Everyday helpers (owner ideas, 2026-12-18)
 
 - **Servings**: on a recipe card, **−** and **+** change the number of servings; the amounts, **Add missing to the list**, **I made it** and cooking mode follow.
-- **Cooking mode**: the recipe full screen in big text, the ingredients first, then one step at a time; the screen stays on while it is open. The last step offers **I made it**.
+- **Cooking mode**: the recipe full screen in big text, on one page: tick off ingredients and steps (the next step is marked **now**), see the ingredients each step uses, and tap a time in a step to start a timer. The screen stays on while it is open. The end offers **I made it**.
 - **Running low**: on an item, **Running low? Add to the shopping list**. **Remove from inventory** asks why: **Used it all**, **Threw it out** or **Added by mistake**, and can put the food on the list too.
 - **This month** on Home: how many foods were used up and thrown out (from the removals that said why, and from I made it).
 - **Regulars** on the shopping list: the weekly basics (milk, bread, eggs), shared by the household; one tap adds those not already on the list.
@@ -152,6 +152,7 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | Owner requests | Scan a grocery receipt (items and prices), scan a barcode (Open Food Facts), weekly encrypted backup, error log (codes only), Cloudflare Workers AI when Gemini is busy | Live since 2026-12-18 (branch `m10-more`). First backup and error log runs green. Owner phone checks: `docs/PROGRESS.md` |
 | Full review (2026-12-19) | Week plan (plan saved recipes for 7 days, missing items to the list at once), share the list as text, roomier Scan, List and Price Check screens, fixes for two phones editing at once and long sleeps | Live since 2026-12-19 (branch `ui-polish`). Owner phone checks: `docs/PROGRESS.md` |
 | Phone feedback (2026-12-19) | Photo review: AI certainty and a check under 80%, photo kept while typing, name selected on Edit, change a photo's place, one jar in two photos counted once, Next to check. Inventory grouped by type, French units. Recipes: folded filters and ideas, Just suggestions, More suggestions, Clear filters. Usual portions per household | Live since 2026-12-19 (branch `review-photo`). Owner phone checks: `docs/PROGRESS.md` |
+| Night work (2026-12-19) | Recipes open on supper; Paste the copied link; cooking mode on one page with ticks and step timers | Branch `night-work`, merge approved when all green |
 
 ### Expiry dates and morning alerts (from M4)
 

@@ -95,7 +95,7 @@ describe('household usual portions', () => {
 })
 
 describe('cooking mode', () => {
-  it('shows the ingredients, then one step at a time, keeps the screen on, and ends with I made it', async () => {
+  it('shows everything on one page, ticks off ingredients and steps, keeps the screen on, and ends with I made it', async () => {
     const release = vi.fn(async () => {})
     const request = vi.fn(async () => ({ release }))
     Object.defineProperty(navigator, 'wakeLock', { value: { request }, configurable: true })
@@ -112,15 +112,25 @@ describe('cooking mode', () => {
     expect(within(dialog).getByText('Not in your inventory')).toBeInTheDocument()
     expect(await within(dialog).findByText('The screen stays on while you cook.')).toBeInTheDocument()
     expect(request).toHaveBeenCalledWith('screen')
-    expect(within(dialog).getByRole('button', { name: 'Previous' })).toBeDisabled()
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Start' }))
-    expect(within(dialog).getByRole('heading', { name: 'Step 1 of 3' })).toBeInTheDocument()
-    expect(within(dialog).getByText('Brown the chicken.')).toBeInTheDocument()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Next step' }))
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Next step' }))
-    expect(within(dialog).getByText('Simmer 20 minutes.')).toBeInTheDocument()
-    expect(within(dialog).queryByRole('button', { name: 'Next step' })).not.toBeInTheDocument()
+    // Every step on the same page; the first is "now".
+    const steps = within(dialog).getAllByRole('listitem').filter((li) => li.id.startsWith('cook-step-'))
+    expect(steps.map((li) => li.textContent)).toEqual([
+      expect.stringContaining('Brown the chicken.'),
+      expect.stringContaining('Add the leek and water.'),
+      expect.stringContaining('Simmer 20 minutes.'),
+    ])
+    expect(steps[0]).toHaveAttribute('aria-current', 'step')
+    // A step shows the ingredients it uses.
+    expect(within(steps[0]).getByText('Chicken · 750 g')).toBeInTheDocument()
+    expect(within(steps[1]).getByText('Leek · 1 ½')).toBeInTheDocument()
+
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: /Chicken/ }))
+    expect(within(dialog).getByRole('button', { name: 'Ingredients 1/3' })).toBeInTheDocument()
+    fireEvent.click(within(steps[0]).getByRole('checkbox'))
+    expect(steps[0]).not.toHaveAttribute('aria-current')
+    expect(steps[1]).toHaveAttribute('aria-current', 'step')
+    expect(within(dialog).getByRole('button', { name: 'Steps 1/3' })).toBeInTheDocument()
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'I made it' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -128,6 +138,41 @@ describe('cooking mode', () => {
     await waitFor(() => expect(release).toHaveBeenCalled())
     const panel = within(card).getByRole('region', { name: 'What’s left after cooking?' })
     expect(within(panel).getByText('Had 1 kg · the recipe uses 750 g')).toBeInTheDocument()
+
+    // Ticks are still there when cooking mode opens again.
+    fireEvent.click(within(panel).getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(within(card).getByRole('button', { name: 'Cooking mode' }))
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Steps 1/3' })).toBeInTheDocument()
+  })
+
+  it('a time in a step starts a timer that counts down, pauses, and rings', async () => {
+    vi.useFakeTimers()
+    const vibrate = vi.fn()
+    Object.defineProperty(navigator, 'vibrate', { value: vibrate, configurable: true })
+    try {
+      open()
+      const card = await vi.waitFor(() => screen.getByRole('article', { name: 'Chicken soup' }))
+      fireEvent.click(within(card).getByRole('button', { name: 'Cooking mode' }))
+      const dialog = screen.getByRole('dialog')
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Start a 20 min timer' }))
+      const bar = within(dialog).getByRole('region', { name: 'Timers' })
+      expect(within(bar).getByText('20:00')).toBeInTheDocument()
+      act(() => vi.advanceTimersByTime(60_000))
+      expect(within(bar).getByText('19:00')).toBeInTheDocument()
+      fireEvent.click(within(bar).getByRole('button', { name: 'Pause' }))
+      act(() => vi.advanceTimersByTime(60_000))
+      expect(within(bar).getByText('19:00')).toBeInTheDocument()
+      fireEvent.click(within(bar).getByRole('button', { name: 'Resume' }))
+      act(() => vi.advanceTimersByTime(19 * 60_000 + 500))
+      expect(within(bar).getByText('Time’s up')).toBeInTheDocument()
+      expect(within(dialog).getByRole('alert')).toHaveTextContent('The 20 min timer for step 3 is done.')
+      expect(vibrate).toHaveBeenCalled()
+      fireEvent.click(within(bar).getByRole('button', { name: 'Remove the 20 min timer, step 3' }))
+      expect(within(dialog).queryByRole('region', { name: 'Timers' })).not.toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+      Reflect.deleteProperty(navigator, 'vibrate')
+    }
   })
 
   it('Escape or Done closes it; without the right to change the inventory there is no I made it; French', async () => {
@@ -143,14 +188,11 @@ describe('cooking mode', () => {
     fireEvent.click(button)
     const dialog = screen.getByRole('dialog', { name: /^Mode cuisine\s:\sChicken soup$/ })
     expect(within(dialog).getByRole('heading', { name: 'Ingrédients pour 2 portions' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('heading', { name: 'Étapes' })).toBeInTheDocument()
     expect(within(dialog).queryByText(/écran reste allumé/)).not.toBeInTheDocument() // no Wake Lock here
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Commencer' }))
-    expect(within(dialog).getByRole('heading', { name: 'Étape 1 sur 3' })).toBeInTheDocument()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Étape suivante' }))
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Étape suivante' }))
+    expect(within(dialog).getByRole('button', { name: 'Minuterie de 20 min' })).toBeInTheDocument()
     expect(within(dialog).queryByRole('button', { name: 'J’ai fait cette recette' })).not.toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Terminé' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
-
 })

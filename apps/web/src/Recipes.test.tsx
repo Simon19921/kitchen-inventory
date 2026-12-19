@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import { todayIso } from './lib/inventory'
-import { browserSearchLink, cleanDomain, filterRecipes, mealForTime, missingForList, titleKey } from './lib/recipes'
+import { browserSearchLink, cleanDomain, filterRecipes, missingForList, titleKey } from './lib/recipes'
 import { ServiceError } from './services/types'
 import { createFakeServices, fakeRecipe } from './test/fakeServices'
 import { renderApp } from './test/render'
@@ -54,16 +54,6 @@ describe('recipe helpers', () => {
     expect(missingForList(fakeRecipe({ title: 'Soup' }))).toEqual([{ name: 'Leek', quantity: '1', recipeTitle: 'Soup' }])
   })
 
-  it('picks the next meal by the phone’s clock', () => {
-    expect(mealForTime(at(7))).toBe('breakfast')
-    expect(mealForTime(at(10, 29))).toBe('breakfast')
-    expect(mealForTime(at(10, 30))).toBe('lunch')
-    expect(mealForTime(at(13, 59))).toBe('lunch')
-    expect(mealForTime(at(17))).toBe('supper')
-    expect(mealForTime(at(20))).toBe('snack')
-    expect(mealForTime(at(0, 30))).toBe('breakfast')
-  })
-
   it('makes a browser search in the user’s language, with the site when chosen', () => {
     const q = (url: string) => new URL(url).searchParams.get('q')
     expect(q(browserSearchLink(['Poulet', 'Riz'], 'fr-CA', 'supper'))).toBe('poulet riz recette souper')
@@ -93,13 +83,13 @@ describe('recipe helpers', () => {
 })
 
 describe('Recipes tab', () => {
-  it('shows suggestions for the next meal without typing', async () => {
+  it('shows supper suggestions without typing, whatever the time (owner request)', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(at(12))
+    vi.setSystemTime(at(8))
     const fake = openRecipes()
-    expect(await screen.findByRole('heading', { name: 'Lunch ideas from what you have' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Supper ideas from what you have' })).toBeInTheDocument()
     await waitFor(() => expect(cards()).toHaveLength(4))
-    expect(fake.state.recipeCalls[0]).toMatchObject({ mode: 'suggest', mealType: 'lunch' })
+    expect(fake.state.recipeCalls[0]).toMatchObject({ mode: 'suggest', mealType: 'supper' })
     // Closest to expiry first; each card shows time, difficulty, servings and its source.
     expect(titles()[0]).toBe('Skillet with Chicken')
     const first = cards()[0]
@@ -110,22 +100,17 @@ describe('Recipes tab', () => {
     expect(within(first).getByText('Onion (1)')).toBeInTheDocument()
     // The folded filters say what is chosen.
     expect(screen.getByRole('button', { name: /^Filters/ })).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.getByRole('button', { name: /^Filters/ })).toHaveTextContent(/Lunch · .* · any difficulty/)
+    expect(screen.getByRole('button', { name: /^Filters/ })).toHaveTextContent(/Supper · .* · any difficulty/)
     fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
-    expect(screen.getByRole('radio', { name: 'Lunch' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: 'Supper' })).toHaveAttribute('aria-checked', 'true')
   })
 
-  it('opens on supper in the evening and a snack late at night', async () => {
+  it('opens on supper late at night too', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(at(18))
-    const fake = openRecipes()
-    await screen.findByRole('heading', { name: 'Supper ideas from what you have' })
-    await waitFor(() => expect(fake.state.recipeCalls[0]?.mealType).toBe('supper'))
-    cleanup()
-    vi.setSystemTime(at(21))
+    vi.setSystemTime(at(23))
     const late = openRecipes()
-    await screen.findByRole('heading', { name: 'Snack ideas from what you have' })
-    await waitFor(() => expect(late.state.recipeCalls[0]?.mealType).toBe('snack'))
+    await screen.findByRole('heading', { name: 'Supper ideas from what you have' })
+    await waitFor(() => expect(late.state.recipeCalls[0]?.mealType).toBe('supper'))
   })
 
   it('reopening the tab for the same meal uses no new AI request; New ideas does', async () => {
@@ -324,13 +309,51 @@ describe('Recipes tab', () => {
     fireEvent.change(screen.getByLabelText('Ask for a recipe'), { target: { value: 'A lunch recipe from Ricardo' } })
     fireEvent.click(screen.getByRole('button', { name: 'Ask' }))
     fireEvent.click(await screen.findByRole('link', { name: 'Search Ricardo in the browser' }))
-    const found = screen.getByRole('region', { name: 'Found one? Share it to the app or paste its link here.' })
+    const found = screen.getByRole('region', { name: /^Found one\? In the browser, tap ⋮ → Share → Kitchen/ })
     const read = within(found).getByRole('button', { name: 'Read the recipe' })
     expect(read).toBeDisabled()
     fireEvent.change(within(found).getByLabelText('Link to the recipe page'), { target: { value: 'https://www.ricardocuisine.com/recettes/1234-pate-chinois' } })
     fireEvent.click(read)
     await screen.findByRole('heading', { name: 'Recipe from a link' })
     await waitFor(() => expect(fake.state.linkCalls).toEqual(['https://www.ricardocuisine.com/recettes/1234-pate-chinois']))
+  })
+
+  it('Paste the copied link reads the link copied in the browser in one tap', async () => {
+    let copied = 'Pâté chinois https://www.ricardocuisine.com/recettes/1234-pate-chinois'
+    const readText = vi.fn(async () => copied)
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { readText } })
+    try {
+      const fake = openRecipes()
+      await waitFor(() => expect(cards()).toHaveLength(4))
+      fireEvent.click(screen.getByRole('button', { name: 'Choose ingredients' }))
+      fireEvent.click(screen.getByRole('checkbox', { name: /Chicken/ }))
+      fireEvent.click(screen.getByRole('link', { name: 'Search the web' }))
+      const found = screen.getByRole('region', { name: /Found one\?/ })
+      copied = 'nothing useful'
+      fireEvent.click(within(found).getByRole('button', { name: 'Paste the copied link' }))
+      expect(await within(found).findByRole('alert')).toHaveTextContent('No link was copied.')
+      copied = 'Pâté chinois https://www.ricardocuisine.com/recettes/1234-pate-chinois'
+      fireEvent.click(within(found).getByRole('button', { name: 'Paste the copied link' }))
+      await screen.findByRole('heading', { name: 'Recipe from a link' })
+      await waitFor(() => expect(fake.state.linkCalls).toEqual(['https://www.ricardocuisine.com/recettes/1234-pate-chinois']))
+    } finally {
+      Reflect.deleteProperty(navigator, 'clipboard')
+    }
+  })
+
+  it('Paste the copied link says so when the phone refuses, and is hidden where it can’t work', async () => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { readText: async () => Promise.reject(new Error('denied')) } })
+    try {
+      renderApp(createFakeServices({ signedIn: true, household: true }).services, '/recipes/link')
+      fireEvent.click(await screen.findByRole('button', { name: 'Paste the copied link' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('wasn’t allowed')
+    } finally {
+      Reflect.deleteProperty(navigator, 'clipboard')
+    }
+    cleanup()
+    renderApp(createFakeServices({ signedIn: true, household: true }).services, '/recipes/link')
+    await screen.findByRole('heading', { name: 'Recipe from a link' })
+    expect(screen.queryByRole('button', { name: 'Paste the copied link' })).not.toBeInTheDocument()
   })
 
   it('the offer to bring a recipe back also follows Search the web, and closes', async () => {
@@ -425,12 +448,12 @@ describe('Recipes tab', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(at(12))
     const fake = openRecipes()
-    expect(await screen.findByRole('heading', { name: 'Idées de dîner avec ce que vous avez' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Idées de souper avec ce que vous avez' })).toBeInTheDocument()
     await waitFor(() => expect(cards()).toHaveLength(4))
     fireEvent.click(screen.getByRole('button', { name: /^Filtres/ }))
     expect(screen.getByRole('radio', { name: 'Souper' })).toBeInTheDocument()
     expect(within(cards()[0]).getByRole('button', { name: 'Ajouter 1 ingrédient manquant à la liste' })).toBeInTheDocument()
-    expect(fake.state.recipeCalls[0]).toMatchObject({ mode: 'suggest', mealType: 'lunch' })
+    expect(fake.state.recipeCalls[0]).toMatchObject({ mode: 'suggest', mealType: 'supper' })
   })
 })
 

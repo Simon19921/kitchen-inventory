@@ -659,7 +659,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 
 **Verified here:** app 336, functions 166, database 170 passed (12 skipped); lint and types clean.
 
-## Full review and Week plan — built 2026-12-19 on branch `ui-polish` (owner request of 2026-12-19: "do a full review again… new features… too cramped or not intuitive… improve how things are implemented")
+## Full review and Week plan — built 2026-12-19 on branch `ui-polish`, live since 2026-12-19 (owner request of 2026-12-19: "do a full review again… new features… too cramped or not intuitive… improve how things are implemented")
 
 **Built**
 - **Week plan** (from the owner's list of smaller ideas, "implement them all"): "Plan it" on any recipe card picks one of the next 7 days (the recipe is saved for the household first). Recipes → **Plan the week** shows the 7 days, plans any saved recipe from two lists, takes a meal off (×), and **Add N missing items for the week** puts everything the planned meals lack on the shopping list, each food once. Shared by the household's members; a recipe taken off the saved list leaves the plan; days older than a week are deleted daily. Export data includes it.

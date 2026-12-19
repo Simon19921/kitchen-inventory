@@ -150,7 +150,7 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | Owner request | Price Check online prices: chain prices from GroceryPulse (free) for about 95 common foods, by city; typed prices still win | Live since 2026-12-18 |
 | Owner ideas | Servings, cooking mode, running low, used up or thrown out with a monthly count on Home, regulars, list ticked off after a groceries photo | Live since 2026-12-18 |
 | Owner requests | Scan a grocery receipt (items and prices), scan a barcode (Open Food Facts), weekly encrypted backup, error log (codes only), Cloudflare Workers AI when Gemini is busy | Live since 2026-12-18 (branch `m10-more`). First backup and error log runs green. Owner phone checks: `docs/PROGRESS.md` |
-| Full review (2026-12-19) | Week plan (plan saved recipes for 7 days, missing items to the list at once), share the list as text, roomier Scan, List and Price Check screens, fixes for two phones editing at once and long sleeps | Built on branch `ui-polish`, waiting for the owner’s OK to merge |
+| Full review (2026-12-19) | Week plan (plan saved recipes for 7 days, missing items to the list at once), share the list as text, roomier Scan, List and Price Check screens, fixes for two phones editing at once and long sleeps | Live since 2026-12-19 (branch `ui-polish`). Owner phone checks: `docs/PROGRESS.md` |
 
 ### Expiry dates and morning alerts (from M4)
 

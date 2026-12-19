@@ -158,7 +158,7 @@ Store pages and flyers are primarily in French, so matching must handle French p
 - A fridge photo produces an item list that the user can correct and save in under about a minute.
 - Items get an estimated expiry, show a “maybe gone bad” flag when appropriate, and trigger a notification before they expire.
 - A recipe prompt returns suggestions with time, complexity, and missing ingredients.
-- Opening the Recipes tab shows suggestions from the inventory for the next meal by time of day, without typing, and the meal type, time and difficulty filters narrow them (owner addition).
+- Opening the Recipes tab shows suggestions from the inventory for supper, whatever the time (owner addition 2026-12-19, replacing "the next meal by time of day"), without typing, and the meal type, time and difficulty filters narrow them (owner addition).
 - A typed update such as “we finished the chicken” produces the correct proposed change in English and in French.
 - A household dietary preference (for example vegetarian) is respected in recipe suggestions.
 - The screens in section 11 exist and follow its style, navigation, and deviations.

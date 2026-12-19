@@ -27,7 +27,7 @@ import {
   type RecipeRequest,
   type RecipeSite,
 } from '../services/types'
-import { filterRecipes, mealForTime, missingForList, TIME_FILTERS, titleKey, type TimeFilter } from '../lib/recipes'
+import { filterRecipes, missingForList, TIME_FILTERS, titleKey, type TimeFilter } from '../lib/recipes'
 import { occasionsFor } from '../lib/occasions'
 import { aiLanguage } from '../lib/aiLanguage'
 import { useInventory } from '../state/inventory'
@@ -36,6 +36,7 @@ import { useShopping } from '../state/shopping'
 
 /** Fewer recipes than this left by the filters: ask the AI again, with the filters. */
 const TOO_FEW = 2
+const DEFAULT_MEAL: MealType = 'supper'
 // Idea chips: filled when chosen (like the filters), outlined otherwise.
 const CHIP = 'min-h-touch rounded-pill border px-4 text-left font-medium disabled:opacity-50'
 const CHIP_ON = 'border-accent bg-accent text-on-accent'
@@ -58,7 +59,8 @@ export function RecipesPage() {
   const { items } = useInventory()
   const shopping = useShopping()
 
-  const [meal, setMeal] = useState<MealType>(() => mealForTime())
+  // Supper first, whatever the time (owner request 2026-12-19); the filter picks another meal.
+  const [meal, setMeal] = useState<MealType>(DEFAULT_MEAL)
   const [time, setTime] = useState<TimeFilter>('any')
   const [difficulties, setDifficulties] = useState<Difficulty[]>([])
   const [text, setText] = useState('')
@@ -169,11 +171,11 @@ export function RecipesPage() {
     }
   }
 
-  const filtersSet = time !== 'any' || difficulties.length > 0 || meal !== mealForTime()
+  const filtersSet = time !== 'any' || difficulties.length > 0 || meal !== DEFAULT_MEAL
   function resetFilters() {
     setTime('any')
     setDifficulties([])
-    setMeal(mealForTime())
+    setMeal(DEFAULT_MEAL)
   }
 
   /** The ready-made prompt or occasion shown now, if any ("Just suggestions" otherwise). */

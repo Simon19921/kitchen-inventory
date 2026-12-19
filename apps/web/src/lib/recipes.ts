@@ -14,18 +14,6 @@ export function titleKey(title: string): string {
     .slice(0, 200)
 }
 
-/**
- * The next meal by the phone's clock (Spec 5): breakfast until 10:30, lunch until 14:00,
- * supper until 20:00, then a snack (dessert is one tap away).
- */
-export function mealForTime(now: Date = new Date()): MealType {
-  const minutes = now.getHours() * 60 + now.getMinutes()
-  if (minutes < 10 * 60 + 30) return 'breakfast'
-  if (minutes < 14 * 60) return 'lunch'
-  if (minutes < 20 * 60) return 'supper'
-  return 'snack'
-}
-
 /** Words for a meal in a web search, in Québec French or English. */
 const MEAL_WORD: Record<Language, Record<MealType, string>> = {
   en: { breakfast: 'breakfast', lunch: 'lunch', supper: 'dinner', dessert: 'dessert', snack: 'snack' },

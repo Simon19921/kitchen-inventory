@@ -544,7 +544,8 @@
     "dismiss": "Dismiss",
     "nothingLeft": "These items are no longer in the inventory. Nothing to do!",
     "otherHousehold": "Some of this food may be in another of your households. Open it to see:",
-    "otherHouseholdTitle": "This food may be in another of your households."
+    "otherHouseholdTitle": "This food may be in another of your households.",
+    "androidApp": "The Android app can’t show alerts. To get them, open the app installed from Chrome once and turn them on there."
   },
   "recipes": {
     "mealLabel": "Meal",

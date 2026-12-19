@@ -152,6 +152,17 @@ describe('Settings: expiry alerts', () => {
     const b = setup({ support: 'ios_needs_install' })
     renderApp(b.services, '/more/alerts', b.device)
     expect(await screen.findByText(/On iPhone, alerts work only in the installed app/)).toBeInTheDocument()
+  })
+
+  it('in the Android app (no alerts in its WebView), points to the app installed from Chrome', async () => {
+    ;(window as { KitchenAndroid?: object }).KitchenAndroid = {}
+    try {
+      const a = setup({ support: 'unsupported' })
+      renderApp(a.services, '/more/alerts', a.device)
+      expect(await screen.findByText(/The Android app can’t show alerts/)).toBeInTheDocument()
+    } finally {
+      delete (window as { KitchenAndroid?: object }).KitchenAndroid
+    }
     expect(screen.queryByRole('button', { name: 'Turn on alerts' })).not.toBeInTheDocument()
   })
 

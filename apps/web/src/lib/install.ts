@@ -48,8 +48,14 @@ export function detectPlatform(ua = navigator.userAgent): Platform {
   return 'other'
 }
 
-/** True when running as the installed app (Home Screen icon), not in a browser tab. */
+/** True inside the Android app (the WebView shell in android/), which adds this object. */
+export function inAndroidApp(): boolean {
+  return typeof window !== 'undefined' && 'KitchenAndroid' in window
+}
+
+/** True when running as the installed app (Home Screen icon or the Android app), not in a browser tab. */
 export function isStandalone(): boolean {
+  if (inAndroidApp()) return true
   const iosStandalone = (navigator as Navigator & { standalone?: boolean }).standalone === true
   return iosStandalone || window.matchMedia?.('(display-mode: standalone)').matches === true
 }

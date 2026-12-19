@@ -37,6 +37,20 @@ describe('share the shopping list', () => {
     expect(shared[0].text).toBe('Shopping List\n\nFruits and vegetables\n• Bananas\n\nDairy and eggs\n• Milk (4 L)')
   })
 
+  it('in the Android app, its own share sheet opens (its WebView has none)', async () => {
+    const share = vi.fn()
+    ;(window as { KitchenAndroid?: object }).KitchenAndroid = { share }
+    try {
+      const fake = createFakeServices({ signedIn: true, household: true })
+      fake.state.shoppingItems = [line('1', 'Milk')]
+      renderApp(fake.services, '/list')
+      fireEvent.click(await screen.findByRole('button', { name: 'Share the list' }))
+      await waitFor(() => expect(share).toHaveBeenCalledWith('Shopping List', expect.stringContaining('• Milk')))
+    } finally {
+      delete (window as { KitchenAndroid?: object }).KitchenAndroid
+    }
+  })
+
   it('without a share sheet, copies it and says so; nothing to buy, no button', async () => {
     const writeText = vi.fn(async () => {})
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })

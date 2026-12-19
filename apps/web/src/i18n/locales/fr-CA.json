@@ -553,7 +553,8 @@
     "dismiss": "Fermer",
     "nothingLeft": "Ces aliments ne sont plus dans l’inventaire. Rien à faire !",
     "otherHousehold": "Une partie de ces aliments est peut-être dans un autre de vos foyers. Ouvrez-le pour la voir :",
-    "otherHouseholdTitle": "Ces aliments sont peut-être dans un autre de vos foyers."
+    "otherHouseholdTitle": "Ces aliments sont peut-être dans un autre de vos foyers.",
+    "androidApp": "L’application Android ne peut pas afficher d’alertes. Pour les recevoir, ouvrez une fois l’application installée depuis Chrome et activez-les là."
   },
   "recipes": {
     "mealLabel": "Repas",

@@ -3,7 +3,7 @@
 import type { InventoryContextItem } from './provider.ts'
 import type { ItemToCheck, Language, PhotoSource } from './schemas.ts'
 
-export const PROMPT_VERSION = 'v5'
+export const PROMPT_VERSION = 'v6'
 
 const LANGUAGE_NAME: Record<Language, string> = { en: 'English', 'fr-CA': 'Canadian French (Québec)' }
 
@@ -35,6 +35,8 @@ List every distinct food or drink item you can see.
 - name: what a person would call it, in ${LANGUAGE_NAME[foodLanguage]}. Include an obvious variety or fat level ("Milk 2%", "Lait 2 %"), not the brand unless it is the only way to tell.
 - canonical_name: a short lowercase English key, singular, no brand ("milk", "cheddar cheese", "green pepper").
 - quantity and unit: your best estimate (approximate is fine). Metric units. Count separate pieces with "pcs".
+- amount_read: true when the quantity is the size printed on the package and you read it there; false when you estimated it.
+- brand: the brand printed on the package when you can read it; leave it out otherwise.
 - location: the place of the photo the item is in.
 - confidence: 0 to 1, how sure you are of WHAT the item is (not the quantity).
 - If confidence is below 0.6, or an item could be several things (for example an unlabelled container), ask a short question in ${LANGUAGE_NAME[language]} and give up to 4 likely answers in "choices", as item names in ${LANGUAGE_NAME[foodLanguage]}. Never guess silently.

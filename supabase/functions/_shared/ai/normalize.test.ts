@@ -127,6 +127,20 @@ describe('photo results', () => {
     expect(det({ price: 50_000 }).price).toBeUndefined()
     expect(det({ price: 3, price_per: 'lb' }).price_per).toBeUndefined()
   })
+  it('passes the brand and whether the amount was read on the package; nonsense is dropped', () => {
+    const [flour, guess, plain] = normalizeDetected(
+      [
+        det({ name: 'Farine', canonical_name: 'flour', quantity: 5, unit: 'kg', amount_read: false, brand: ' Five Roses ' }),
+        det({ name: 'Sucre', canonical_name: 'sugar', amount_read: 'maybe', brand: 42 }),
+        det({ name: 'Sel', canonical_name: 'salt' }),
+      ],
+      [], 'fr-CA', ['pantry'],
+    )
+    expect(flour).toMatchObject({ brand: 'Five Roses', amountRead: false })
+    expect(guess.brand).toBeUndefined()
+    expect(guess.amountRead).toBeUndefined()
+    expect('brand' in plain || 'amountRead' in plain).toBe(false)
+  })
 })
 
 describe('where an asked-about item is in its photo', () => {

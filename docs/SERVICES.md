@@ -181,6 +181,14 @@ Other: Gemini Embedding 1/2: 100 RPM, 30K TPM, 1K RPD (possibly useful for produ
 - **How the app keeps to it**: only when the person picks a city; one request per product per day per phone (kept on the phone); the date is shown on each price; no price is stored on the server.
 - **Dashboard**: none. If it stops answering, Price Check falls back to typed prices without an error.
 
+## Open Food Facts (free, open data): barcodes and package sizes (2026-12-18, sizes 2026-12-19)
+
+- **What**: `GET https://world.openfoodfacts.org/api/v2/product/<barcode>.json` (barcode scan) and the full-text search `GET /cgi/search.pl?search_terms=<brand and food>&json=1&fields=quantity,countries_tags` (package sizes on the review screen). Called from the phone, never from the server.
+- **Account, key, cost**: none; free. Data under the ODbL licence (named on the screen: "Open Food Facts").
+- **Limits (API docs re-read 2026-12-19 from their GitHub repository)**: 15 product reads and 10 searches a minute per IP address (per phone here); no search-as-you-type; a custom User-Agent is asked for (browsers can't set one). v2 is marked deprecated but still supported; the full-text search is the "legacy" `/cgi/search.pl`, and Search-a-licious (search.openfoodfacts.org) is the planned replacement.
+- **How the app keeps to it**: a barcode is read once per scan; sizes are looked up only for a branded package whose amount the AI estimated, at most 6 foods per review, searches at least 6.5 s apart, each search once per app session; typing never searches.
+- **If it stops answering**: no size hint and barcodes say to type the name; nothing else changes.
+
 ## Cloudflare Workers AI (Free plan): the second AI (2026-12-18)
 
 - **What**: `POST https://api.cloudflare.com/client/v4/accounts/{account}/ai/run/@cf/<model>` with an API token (Workers AI, Read and Edit). OpenAI-style messages, photos as a `data:` URL, `response_format: {type: "json_schema"}`. Secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in Supabase (Edge Functions) and GitHub (AI eval). Without them the app uses Gemini alone, as before.

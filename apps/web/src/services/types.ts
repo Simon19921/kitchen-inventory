@@ -258,6 +258,10 @@ export type ProposedItem = {
   bought?: boolean
   /** From a receipt: the price paid, for one package or per kg (kept on the phone only, for Price Check). */
   price?: { amount: number; per: 'item' | 'kg' }
+  /** The brand read on the package, if any. */
+  brand?: string
+  /** True when the amount was read on the package, false when the AI estimated it. */
+  amountRead?: boolean
 }
 
 /** One change the AI read in a typed sentence. */

@@ -641,3 +641,12 @@ On the four cases where the second look ran, it found much more with right still
 - **Checked here:** unit tests of the rules, and a browser test with two builds served locally: the
   open app stayed on the old version on `/scan` and switched to the new one on reaching `/list`.
 
+## Package sizes checked on Open Food Facts (owner request 2026-12-19)
+
+- **Ask:** "search for what the analyze of the food have, like 5 kg of flour, so it can validate that it's actually that… only for things it's not sure about and only if it's free."
+- **Choice:** the photo AI now also says the **brand** it reads and whether the amount was **read on the package** (`amount_read`) or estimated (prompt v6). Only for a branded food in g, kg, mL or L whose amount was estimated, the phone searches Open Food Facts for "brand + name" (then "brand + English name") and gets the sizes Canadian products are sold in. The review row confirms the amount when it is one of them, or offers them as buttons ("Tap one if the package is full").
+- **Why Open Food Facts:** free, no key, open data, already used for barcodes, called from the phone (the server sends nothing). Google Search through Gemini would read the web but has no free quota for this project (M5 finding). The AI's own confidence is about *what* the food is, so a separate "amount read or estimated" signal was needed for "only when unsure".
+- **Limits kept:** 10 searches a minute per user and no search-as-you-type: at most 6 foods per review, 6.5 s apart, once each per session, never while typing.
+- **Limits of the check:** it knows the sizes a product is sold in, not how much is left in an opened package; the wording says so. Open Food Facts' data is volunteer-made and can be wrong or missing; then no hint is shown.
+- **AI eval:** the prompt changed (two optional fields). The golden-photo eval runs in the private repository, whose Actions minutes are used up until January 1, so the branch waits for that run before merging unless the owner says otherwise.
+

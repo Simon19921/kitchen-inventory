@@ -941,6 +941,20 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 - [ ] After installing the signed APK: open a recipe in **Cooking mode**, start a short step timer and leave the phone: the screen stays on, and the timer beeps and vibrates.
 - [ ] After installing the signed APK: with the phone in airplane mode before the very first opening, the app shows **No connection** and **Try again** works once the connection is back.
 
+## Package sizes checked on Open Food Facts (owner request 2026-12-19, branch `package-sizes`)
+
+**Built**
+- The photo AI also returns the brand it reads and whether the amount was read on the package or estimated (prompt v6).
+- On the review screen, for a branded food whose weight or volume was estimated, the phone asks Open Food Facts (free) which sizes it is sold in: "Open Food Facts lists Five Roses in this size", or the sizes sold as buttons that set the amount. Nothing is shown when offline or unknown.
+- Privacy notice: the brand and food name go to Open Food Facts for this (never a photo).
+
+**Verified here**
+- Function tests (the two fields kept, nonsense dropped); app tests for when to check, size counting (Canadian products first, 2500 g = 2.5 kg), the search address, spacing of searches, the review hint, tapping a size, the English-name fallback and offline. Open Food Facts searched by hand: "Five Roses flour" lists 2.5 kg, 5 kg and 10 kg; "Robin Hood farine" lists 2.5 kg.
+- Not yet: the golden-photo AI eval for prompt v6 (private repository, Actions minutes back on January 1).
+
+**Owner checks**
+- [ ] Scan a pantry shelf with a bag of flour or sugar whose size label is hidden: the row shows the sizes sold, or confirms the AI's amount.
+
 ## Price Check: where to buy each item, prices by store, best per litre (owner request 2026-12-19, merged and live)
 
 **Built**

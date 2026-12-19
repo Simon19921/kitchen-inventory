@@ -48,6 +48,10 @@ export type SearchResult = { recipes: RecipeOut[]; grounding: GroundingMetadata 
 export type UrlRetrieval = { url: string; status: string }
 export type PageResult = { recipes: RecipeOut[]; retrieved: UrlRetrieval[] }
 
+/** A recipe the user copied from a page or a message (text), or photographed in a cookbook
+ *  (a JPEG, base64). Neither is kept. */
+export type CopiedRecipe = { text: string } | { photo: string }
+
 export interface AIProvider {
   detectItems(photos: PhotoInput[], context: DetectContext): Promise<AIResult<DetectedItemOut[]>>
   parseInventoryText(text: string, context: TextContext): Promise<AIResult<ChangeOut[]>>
@@ -60,6 +64,9 @@ export interface AIProvider {
   /** The recipe on a page the user shared (M7), read by Google with the URL context tool.
    *  `retrieved` says whether Google could fetch it: only then is the link shown as the source. */
   readRecipePage(input: RecipeInput, url: string): Promise<AIResult<PageResult>>
+  /** The recipe in text the user pasted or shared, or in a photo of a cookbook page; [] when
+   *  there is none. */
+  readCopiedRecipe(input: RecipeInput, from: CopiedRecipe): Promise<AIResult<RecipeOut[]>>
   /** Saved food names into `to` (the household's new language); names already in it are left out. */
   translateNames(names: string[], to: Language): Promise<AIResult<TranslatedName[]>>
 }

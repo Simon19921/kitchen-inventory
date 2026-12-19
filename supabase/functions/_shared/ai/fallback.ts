@@ -1,7 +1,7 @@
 // The first AI, then the second one when the first is busy or down (owner answer 2026-12-18:
 // Cloudflare Workers AI after Gemini). Photos, typed changes, translations and recipes the AI
 // writes can fall back; Google Search and shared links need Gemini's tools and never do.
-import { AIError, type AIProvider, type AIResult, type DetectContext, type PageResult, type PhotoInput, type RecipeInput, type SearchResult, type TextContext } from './provider.ts'
+import { AIError, type AIProvider, type AIResult, type CopiedRecipe, type DetectContext, type PageResult, type PhotoInput, type RecipeInput, type SearchResult, type TextContext } from './provider.ts'
 import type { ChangeOut, DetectedItemOut, Language, TranslatedName } from './schemas.ts'
 import type { RecipeOut } from './recipes/schemas.ts'
 import type { RecipeSite } from './recipes/sites.ts'
@@ -82,5 +82,9 @@ export class FallbackProvider implements AIProvider {
 
   readRecipePage(input: RecipeInput, url: string): Promise<AIResult<PageResult>> {
     return this.first.readRecipePage(input, url)
+  }
+
+  readCopiedRecipe(input: RecipeInput, from: CopiedRecipe): Promise<AIResult<RecipeOut[]>> {
+    return this.first.readCopiedRecipe(input, from)
   }
 }

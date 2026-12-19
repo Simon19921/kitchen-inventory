@@ -67,7 +67,8 @@ The installed app updates itself: after a new version is published, it switches 
 - **Star** a recipe to make it a favorite, or **Save recipe** to keep it. Up to 3 favorites show at the top of **Recipes** (the ones you have everything for first); **All saved** opens the household's saved recipes, each checked against what you have now.
 - Once there is a favorite, the day's ideas come in three parts: from what you have, **You might like these** and **Something new to explore**.
 - A missing ingredient may show a substitute ("Instead: shallot"), marked **(you have it)** when it is in the inventory.
-- **A recipe from a web page:** on Android, open the recipe in Chrome → **Share → Kitchen Inventory**. On iPhone or a computer: Recipes → **Add a recipe from a link**, paste the link. The app turns the page into a card (what you have, what is missing, the link to the page), ready to save or star. Works with Ricardo and Trois fois par jour; **Allrecipes doesn't allow it** (the app offers to open the page instead). Counts as a recipe request.
+- **A recipe from a web page:** on Android, open the recipe in Chrome → **⋮ → Share → Kitchen**. Or copy the link and, in Recipes → **Add a recipe: link, text or photo**, tap **Paste the copied link**. The app turns the page into a card (what you have, what is missing, the link to the page), ready to save or star. Works with Ricardo and Trois fois par jour; **Allrecipes doesn't allow it**. A link saved already opens the saved card without asking the AI. Counts as a recipe request.
+- **A recipe without a link, or from a site that refuses** (2026-12-19): on the same screen, **paste the recipe's text** (copied from a page, an email or a message), or **select the recipe in Chrome and Share → Kitchen**, or **take a photo of a recipe** (a cookbook or magazine page, a recipe card; the photo is never kept). Text counts as a recipe request, a photo as a photo.
 - **List** is grouped by store aisle (fruits and vegetables, dairy and eggs, meat and fish, bakery, pantry, frozen, drinks, other), what is left to buy first.
 
 ### Everyday helpers (owner ideas, 2026-12-18)
@@ -152,7 +153,8 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | Owner requests | Scan a grocery receipt (items and prices), scan a barcode (Open Food Facts), weekly encrypted backup, error log (codes only), Cloudflare Workers AI when Gemini is busy | Live since 2026-12-18 (branch `m10-more`). First backup and error log runs green. Owner phone checks: `docs/PROGRESS.md` |
 | Full review (2026-12-19) | Week plan (plan saved recipes for 7 days, missing items to the list at once), share the list as text, roomier Scan, List and Price Check screens, fixes for two phones editing at once and long sleeps | Live since 2026-12-19 (branch `ui-polish`). Owner phone checks: `docs/PROGRESS.md` |
 | Phone feedback (2026-12-19) | Photo review: AI certainty and a check under 80%, photo kept while typing, name selected on Edit, change a photo's place, one jar in two photos counted once, Next to check. Inventory grouped by type, French units. Recipes: folded filters and ideas, Just suggestions, More suggestions, Clear filters. Usual portions per household | Live since 2026-12-19 (branch `review-photo`). Owner phone checks: `docs/PROGRESS.md` |
-| Night work (2026-12-19) | Recipes open on supper; Paste the copied link; cooking mode on one page with ticks and step timers | Branch `night-work`, merge approved when all green |
+| Night work (2026-12-19) | Recipes open on supper; Paste the copied link; cooking mode on one page with ticks and step timers | Live since 2026-12-19 |
+| Add a recipe (2026-12-19) | A recipe's pasted or shared text, or a photo of one, becomes a card; a link saved already opens without AI | Branch `recipe-copy`, merge approved when all green |
 
 ### Expiry dates and morning alerts (from M4)
 

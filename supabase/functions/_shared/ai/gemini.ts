@@ -5,7 +5,7 @@
 // next one. Output must match the JSON schema; a bad answer is retried once on the same model.
 // Photos and text are never logged: only model, status and timing.
 import {
-  AIError, type AIProvider, type AIResult, type DetectContext, type PageResult, type PhotoInput, type RecipeInput, type SearchResult, type TextContext,
+  AIError, type AIProvider, type AIResult, type CopiedRecipe, type DetectContext, type PageResult, type PhotoInput, type RecipeInput, type SearchResult, type TextContext,
   type UrlRetrieval,
 } from './provider.ts'
 import { detectSystemPrompt, detectUserText, textSystemPrompt, textUserText, translateSystemPrompt, translateUserText } from './prompts.ts'
@@ -14,7 +14,7 @@ import {
   type ChangeOut, type DetectedItemOut, type Language, type TranslatedName,
 } from './schemas.ts'
 import type { GroundingMetadata } from './recipes/grounding.ts'
-import { linkSystemPrompt, linkUserText, recipeSystemPrompt, recipeUserText, searchSystemPrompt } from './recipes/prompts.ts'
+import { copiedSystemPrompt, copiedUserText, linkSystemPrompt, linkUserText, recipeSystemPrompt, recipeUserText, searchSystemPrompt } from './recipes/prompts.ts'
 import { recipesJsonSchema, recipesOut, type RecipeOut } from './recipes/schemas.ts'
 import type { RecipeSite } from './recipes/sites.ts'
 import type { z } from 'zod'
@@ -283,6 +283,17 @@ export class GeminiProvider implements AIProvider {
     if (attempts.some((a) => a.status === 429)) throw new AIError('ai_busy', summary(attempts))
     if (attempts.length > 0 && attempts.every((a) => a.status === 'bad_output')) throw new AIError('ai_bad_output', summary(attempts))
     throw new AIError('ai_unavailable', summary(attempts))
+  }
+
+  /** A recipe the user pasted (the recipe models) or photographed (the photo models). */
+  async readCopiedRecipe(input: RecipeInput, from: CopiedRecipe): Promise<AIResult<RecipeOut[]>> {
+    const photo = 'photo' in from
+    const parts: Part[] = photo
+      ? [{ inlineData: { mimeType: 'image/jpeg', data: from.photo } }, { text: copiedUserText(null, input.inventory, input.today) }]
+      : [{ text: copiedUserText(from.text, input.inventory, input.today) }]
+    const system = copiedSystemPrompt(input.ask, photo ? 'photo' : 'text')
+    const r = await this.run(photo ? this.cfg.visionModels : this.cfg.recipeModels, system, parts, recipesJsonSchema, recipesOut, photo)
+    return { value: r.value.recipes, model: r.model }
   }
 
   private async run<T>(

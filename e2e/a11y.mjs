@@ -105,6 +105,9 @@ function recipeAnswer(body) {
 // A shared recipe page (M7): the recipe with the shared link as its source, or why there is none.
 const LINK = 'https://www.ricardocuisine.com/recettes/5541-pate-chinois'
 function linkAnswer(body) {
+  // A recipe's pasted text or a photo of one (owner request, 2026-12-19).
+  if (body?.text) return { recipe: recipe('Chicken and rice', 40, 'easy'), site: null, kind: 'recipe', used: 3, limit: 40 }
+  if (body?.photo) return { recipe: recipe('Recipe from the photo', 40, 'easy'), site: null, kind: 'photo', used: 1, limit: 100 }
   const url = body?.url?.match(/https:\/\/\S+/)?.[0]
   const site = new URL(url).hostname.replace(/^www\./, '')
   if (/paywall/.test(url)) return { recipe: null, reason: 'paywall', site, used: 2, limit: 40 }
@@ -344,6 +347,10 @@ async function run(lang) {
   await page.getByRole('button', { name: t('link.read') }).click()
   await page.getByRole('alert').waitFor()
   await audit(page, lang, 'recipe from a link: not a link')
+  await page.getByLabel(t('link.textLabel')).fill('Chicken and rice\nIngredients: 500 g chicken, 1 cup rice.\nBrown the chicken, add the rice, simmer 20 min.')
+  await page.getByRole('button', { name: t('link.readText') }).click()
+  await page.getByRole('article').waitFor()
+  await audit(page, lang, 'add a recipe: pasted text')
   await page.goto(APP + '/list')
   await page.getByRole('checkbox').first().waitFor()
   await page.getByRole('checkbox').first().check()

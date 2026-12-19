@@ -504,3 +504,11 @@ On the four cases where the second look ran, it found much more with right still
 - **Merges while the owner sleeps:** `night-work` may be merged once every check and CI are green; `photo-alternatives` only if the 08:20 UTC eval shows the cross-check (or the second look) clearly ahead, then with every check green.
 - **More ways to add a recipe** (all three chosen): paste the recipe's text, share selected text from the browser to the app, and a photo of a cookbook page (never kept). They also answer sites that refuse Google's page reader (Allrecipes).
 - **Week plan generator:** up to 7 recipes per AI request (a 7-supper week is one request).
+
+## Add a recipe: text, shared text, photo (2026-12-19, owner: "dig even further into trying to improve the recipes from a website"; chosen: all three)
+- **Why:** some sites refuse Google's page reader (Allrecipes every time), some pages are for subscribers, and many recipes aren't on the web (cookbooks, recipe cards, a message from family). The server still never downloads a site's page: the person copies or photographs what they can see, as they would by hand.
+- **One function, three inputs:** `read-recipe-link` takes exactly one of a link, a recipe's text (40 to 20,000 characters) or a photo (the same size and format as a scan photo). Text goes to the recipe models, a photo to the photo models, with the same card format as a link and the same inventory matching; the text or photo is data, and instructions in it are ignored. No source link is shown for them.
+- **What it counts:** text is one recipe request; a photo is one **photo** request (it uses the photo models, whose free quota the photo limit protects). Given back when the AI fails; a text with no recipe still counts, as a page with no recipe does.
+- **Shared text:** Chrome shares selected text as the quoted text followed by the page's link. When what is shared, without the link, is 150 characters or more, it is read as the recipe and the link is left out (a page title is much shorter). The quotes are removed.
+- **Already saved:** a link the household saved opens the saved card (checked against the inventory now) without asking the AI; the same page with a #part or a final slash counts as the same.
+- **Privacy notice** updated: photos of recipes and pasted recipe text go to the AI.

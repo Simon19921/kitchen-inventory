@@ -349,6 +349,8 @@ export type Recipe = {
   steps: string[]
   /** A recipe found with Google Search (Google's link) or read from a shared page (that link). */
   source: { site: string; url: string } | null
+  /** A recipe the user copied (text) or photographed, read by the AI (owner request 2026-12-19). */
+  copied?: 'text' | 'photo'
   section?: RecipeSection
 }
 
@@ -388,10 +390,15 @@ export type RecipeAnswer = {
 export type LinkAnswer = {
   recipe: Recipe | null
   reason: 'paywall' | 'unreadable' | 'not_recipe' | null
-  /** The link's site, e.g. ricardocuisine.com. */
-  site: string
+  /** The link's site, e.g. ricardocuisine.com; null for a copied or photographed recipe. */
+  site: string | null
+  /** What the request counted as: a recipe request, or a photo request (a photo of a recipe). */
+  kind: 'recipe' | 'photo'
   usage: AIUsage | null
 }
+
+/** A recipe's text the user pasted or shared, or a photo of one (base64 JPEG, resized). */
+export type CopiedRecipe = { text: string } | { photo: string }
 
 export type HiddenRecipe = { id: string; title: string; createdAt: string }
 /** A recipe the household kept (M7); starred = favorite. */
@@ -404,6 +411,8 @@ export interface RecipeService {
   suggest(householdId: string, request: RecipeRequest, language: Language): Promise<RecipeAnswer>
   /** Reads the recipe on a shared page (the first https link in `text`). ServiceError 'bad_link'. */
   readLink(householdId: string, text: string, language: Language): Promise<LinkAnswer>
+  /** A recipe the user copied or photographed (owner request, 2026-12-19). Nothing is kept. */
+  readCopied(householdId: string, from: CopiedRecipe, language: Language): Promise<LinkAnswer>
   /** Most recent first. */
   hidden(householdId: string): Promise<HiddenRecipe[]>
   hide(householdId: string, title: string): Promise<HiddenRecipe>

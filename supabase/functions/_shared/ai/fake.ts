@@ -1,6 +1,6 @@
 // Deterministic stand-in for the AI, for local development, CI and browser tests.
 // Selected only with the AI_PROVIDER=fake secret; never the default.
-import type { AIProvider, AIResult, DetectContext, PageResult, PhotoInput, RecipeInput, SearchResult, TextContext } from './provider.ts'
+import type { AIProvider, AIResult, CopiedRecipe, DetectContext, PageResult, PhotoInput, RecipeInput, SearchResult, TextContext } from './provider.ts'
 import { detectOut, textOut, translateOut, type ChangeOut, type DetectedItemOut, type Language, type Location, type TranslatedName } from './schemas.ts'
 import { byExpiry } from './recipes/prompts.ts'
 import { recipesOut, type RecipeOut } from './recipes/schemas.ts'
@@ -171,6 +171,16 @@ export class FakeProvider implements AIProvider {
     const [recipe] = (await this.suggestRecipes({ ...input, ask: { ...input.ask, count: 1 } })).value
     const title = slug ? slug[0].toUpperCase() + slug.slice(1) : recipe.title
     return { value: { recipes: [{ ...recipe, title }], retrieved }, model: 'fake' }
+  }
+
+  /** Text: its first line is the title; "not a recipe" in it gives none. A photo: a recipe whose
+   *  title says so. */
+  async readCopiedRecipe(input: RecipeInput, from: CopiedRecipe): Promise<AIResult<RecipeOut[]>> {
+    if ('text' in from && /not a recipe/i.test(from.text)) return { value: [], model: 'fake' }
+    const [recipe] = (await this.suggestRecipes({ ...input, ask: { ...input.ask, count: 1 } })).value
+    const first = 'text' in from ? from.text.split('\n').map((l) => l.trim()).find(Boolean) : undefined
+    const title = first ? first.slice(0, 80) : input.ask.language === 'fr-CA' ? 'Recette de la photo' : 'Recipe from the photo'
+    return { value: [{ ...recipe, title }], model: 'fake' }
   }
 }
 

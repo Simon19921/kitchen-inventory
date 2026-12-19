@@ -1,21 +1,37 @@
 import { PasteLinkButton } from '../components/PasteLinkButton'
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { RecipeCard } from '../components/RecipeCard'
 import { Button, Spinner } from '../components/ui'
 import { aiLanguage } from '../lib/aiLanguage'
-import { findLink, missingForList } from '../lib/recipes'
+import { preparePhoto } from '../lib/photos'
+import { findLink, missingForList, withInventory } from '../lib/recipes'
 import { useServices } from '../services/ServicesContext'
-import { ServiceError, type LinkAnswer, type Recipe } from '../services/types'
+import { ServiceError, type CopiedRecipe, type LinkAnswer, type Recipe } from '../services/types'
 import { useMyHousehold } from '../state/household'
+import { useInventory } from '../state/inventory'
+import { useSavedRecipes } from '../state/saved'
 import { useShopping } from '../state/shopping'
 
+/** Shared text this long (the link left out) is a recipe's text, not a page title. */
+const SHARED_RECIPE_TEXT = 150
+/** The function's own minimum for a recipe's text. */
+const MIN_TEXT = 40
+/** The same page: no #part, no slash at the end, letter case of the address ignored. */
+const samePage = (a: string, b: string) => {
+  const key = (u: string) => u.replace(/#.*$/, '').replace(/\/+$/, '').toLowerCase()
+  return key(a) === key(b)
+}
+
 /**
- * A recipe from a link (M7, Spec 5 feature 6): a page shared to the installed app (Android share
+ * Add a recipe (M7, Spec 5 feature 6): a page shared to the installed app (Android share
  * target: /recipes/link?title=…&text=…&url=…) is read at once; on iPhone and computers the link
  * is pasted. Google reads the page; the card can be saved or starred.
+ * Owner request 2026-12-19: or the recipe's text, pasted or shared (text selected in the
+ * browser), or a photo of a cookbook page, for sites that refuse the reader and recipes that
+ * aren't on the web. The photo stays in memory only.
  */
 export function RecipeLinkPage() {
   const { t, i18n } = useTranslation()
@@ -24,11 +40,23 @@ export function RecipeLinkPage() {
   const { household } = useMyHousehold()
   const householdId = household.id
   const shopping = useShopping()
+  const kept = useSavedRecipes()
+  const { items } = useInventory()
   const [params] = useSearchParams()
   // Browsers put the link in "url" or in "text" (often after the page title).
   const shared = [params.get('url'), params.get('text'), params.get('title')].filter(Boolean).join(' ')
-  const [text, setText] = useState(() => findLink(shared) ?? shared)
-  const [loading, setLoading] = useState(false)
+  // Text selected in the browser and shared comes with a link to the page: the text is the recipe.
+  const sharedLink = findLink(shared)
+  // Chrome puts the selection in quotes, then the page's link.
+  const sharedText = (params.get('text') ?? '').replace(sharedLink ?? '\u0000', '').trim().replace(/^["“«\s]+|["”»\s]+$/gu, '')
+  const sharedIsRecipe = sharedText.length >= SHARED_RECIPE_TEXT
+  const [text, setText] = useState(() => (sharedIsRecipe ? '' : (sharedLink ?? shared)))
+  const [copied, setCopied] = useState(() => (sharedIsRecipe ? sharedText : ''))
+  const [copiedShort, setCopiedShort] = useState(false)
+  const [loading, setLoading] = useState<'link' | 'copied' | null>(null)
+  const photoInput = useRef<HTMLInputElement>(null)
+  const lastCopied = useRef<CopiedRecipe | null>(null)
+  const result = useRef<HTMLElement>(null)
   const [answer, setAnswer] = useState<LinkAnswer | null>(null)
   const [error, setError] = useState<ServiceError | null>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -46,27 +74,84 @@ export function RecipeLinkPage() {
         return
       }
       setError(null)
-      setLoading(true)
+      lastCopied.current = null
+      // A page the household saved already opens from there: no AI request.
+      const already = kept.saved?.find((r) => r.recipe.source && samePage(r.recipe.source.url, link))
+      if (already?.recipe.source) {
+        setAnswer({ recipe: withInventory(already.recipe, items ?? []), reason: null, site: already.recipe.source.site, kind: 'recipe', usage: null })
+        setMessage(t('link.alreadySaved'))
+        return
+      }
+      setLoading('link')
       try {
         const a = await recipes.readLink(householdId, link, language)
         if (mine === ticket.current) setAnswer(a)
       } catch (e) {
         if (mine === ticket.current) setError(e instanceof ServiceError ? e : new ServiceError('unknown'))
       } finally {
-        if (mine === ticket.current) setLoading(false)
+        if (mine === ticket.current) setLoading(null)
+      }
+    },
+    [recipes, language, householdId, kept.saved, items, t],
+  )
+
+  const readCopied = useCallback(
+    async (from: CopiedRecipe) => {
+      const mine = ++ticket.current
+      setAnswer(null)
+      setMessage(null)
+      setError(null)
+      lastCopied.current = from
+      setLoading('copied')
+      // The form is under the result: bring the answer into view.
+      result.current?.scrollIntoView?.({ block: 'start' })
+      try {
+        const a = await recipes.readCopied(householdId, from, language)
+        if (mine === ticket.current) setAnswer(a)
+      } catch (e) {
+        if (mine === ticket.current) setError(e instanceof ServiceError ? e : new ServiceError('unknown'))
+      } finally {
+        if (mine === ticket.current) setLoading(null)
       }
     },
     [recipes, language, householdId],
   )
 
-  // A shared page is read once, as soon as the screen opens.
+  // A shared page (or shared recipe text) is read once, as soon as the screen opens.
   const sharedRead = useRef(false)
   useEffect(() => {
-    if (sharedRead.current || !findLink(shared)) return
-    sharedRead.current = true
-    // Reading the page on the server (an external system); the card is set when the answer comes.
-    void read(shared)
-  }, [shared, read])
+    if (sharedRead.current) return
+    if (sharedIsRecipe) {
+      sharedRead.current = true
+      // Reading the text on the server (an external system); the card is set when the answer comes.
+      void Promise.resolve().then(() => readCopied({ text: sharedText }))
+    } else if (sharedLink) {
+      sharedRead.current = true
+      void Promise.resolve().then(() => read(shared))
+    }
+  }, [shared, sharedLink, sharedIsRecipe, sharedText, read, readCopied])
+
+  function submitCopied(e: FormEvent) {
+    e.preventDefault()
+    const value = copied.trim()
+    setCopiedShort(value.length < MIN_TEXT)
+    if (value.length >= MIN_TEXT) void readCopied({ text: value })
+  }
+  async function photoChosen(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    try {
+      const prepared = await preparePhoto(file, 'pantry')
+      void readCopied({ photo: prepared.jpegBase64 })
+    } catch {
+      setError(new ServiceError('unknown'))
+    }
+  }
+  function retry() {
+    if (lastCopied.current) void readCopied(lastCopied.current)
+    else void read(text)
+  }
 
   function submit(e: FormEvent) {
     e.preventDefault()
@@ -106,7 +191,7 @@ export function RecipeLinkPage() {
         <p id="recipe-link-hint" className="text-sm text-muted">
           {t('link.hint')}
         </p>
-        <Button type="submit" disabled={!text.trim() || loading}>
+        <Button type="submit" disabled={!text.trim() || loading !== null}>
           {t('link.read')}
         </Button>
       </form>
@@ -117,7 +202,7 @@ export function RecipeLinkPage() {
         }}
       />
 
-      <section aria-labelledby="link-result" aria-busy={loading} className="flex flex-col gap-3">
+      <section ref={result} aria-labelledby="link-result" aria-busy={loading !== null} className="flex flex-col gap-3">
         <h2 id="link-result" className="sr-only">
           {t('link.result')}
         </h2>
@@ -129,21 +214,22 @@ export function RecipeLinkPage() {
         {loading ? (
           <div role="status" className="flex items-center justify-center gap-3 py-10 text-muted">
             <Spinner className="size-8 text-accent" />
-            {t('link.loading')}
+            {t(loading === 'link' ? 'link.loading' : 'link.loadingCopied')}
           </div>
         ) : error ? (
           <div role="alert" className="flex flex-col gap-2 rounded-card border border-warn p-4">
             <p>{error.code === 'household_limit' ? t('recipes.limit') : t(`errors.${error.code}`)}</p>
             {error.code !== 'bad_link' && error.code !== 'household_limit' && (
-              <Button variant="ghost" onClick={() => void read(text)}>
+              <Button variant="ghost" onClick={retry}>
                 {t('common.retry')}
               </Button>
             )}
           </div>
         ) : answer && !answer.recipe ? (
           <div role="status" className="flex flex-col gap-3 rounded-card border border-border p-4">
-            <p>{t(`link.${answer.reason ?? 'unreadable'}`, { site: answer.site })}</p>
-            {link && (
+            <p>{answer.site === null ? t('link.notRecipeCopied') : t(`link.${answer.reason ?? 'unreadable'}`, { site: answer.site })}</p>
+            {answer.site !== null && <p className="text-sm text-muted">{t('link.tryCopy')}</p>}
+            {link && answer.site !== null && (
               <a
                 href={link}
                 target="_blank"
@@ -157,9 +243,47 @@ export function RecipeLinkPage() {
         ) : answer?.recipe ? (
           <>
             <RecipeCard recipe={answer.recipe} onAddMissing={addMissing} onHide={(r) => void hide(r)} disabled={!shopping.canEdit} />
-            {answer.usage && <p className="text-sm text-muted">{t('recipes.usage', answer.usage)}</p>}
+            {answer.usage && <p className="text-sm text-muted">{t(answer.kind === 'photo' ? 'link.photoUsage' : 'recipes.usage', answer.usage)}</p>}
           </>
         ) : null}
+      </section>
+
+      <section aria-labelledby="copy-title" className="flex flex-col gap-3 border-t border-border pt-4">
+        <h2 id="copy-title" className="text-lg font-semibold">
+          {t('link.copyTitle')}
+        </h2>
+        <form onSubmit={submitCopied} className="flex flex-col gap-2">
+          <label htmlFor="recipe-text" className="font-medium">
+            {t('link.textLabel')}
+          </label>
+          <textarea
+            id="recipe-text"
+            rows={5}
+            value={copied}
+            maxLength={20_000}
+            onChange={(e) => {
+              setCopied(e.target.value)
+              setCopiedShort(false)
+            }}
+            aria-describedby="recipe-text-hint"
+            aria-invalid={copiedShort || undefined}
+            className="min-w-0 rounded-card border border-border bg-card px-4 py-3 text-base text-text placeholder:text-muted focus:border-accent focus:outline-none"
+          />
+          <p id="recipe-text-hint" className="text-sm text-muted">
+            {copiedShort ? <span role="alert" className="text-warn">{t('link.textShort')} </span> : null}
+            {t('link.textHint')}
+          </p>
+          <Button type="submit" variant="secondary" disabled={!copied.trim() || loading !== null}>
+            {t('link.readText')}
+          </Button>
+        </form>
+        <input ref={photoInput} type="file" accept="image/*" className="hidden" onChange={(e) => void photoChosen(e)} data-testid="recipe-photo-input" />
+        <Button variant="secondary" disabled={loading !== null} onClick={() => photoInput.current?.click()} aria-describedby="recipe-photo-hint">
+          {t('link.photo')}
+        </Button>
+        <p id="recipe-photo-hint" className="text-sm text-muted">
+          {t('link.photoHint')}
+        </p>
       </section>
     </div>
   )

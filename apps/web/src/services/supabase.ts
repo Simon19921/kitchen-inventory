@@ -679,6 +679,19 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
         recipe: a.recipe,
         reason: a.reason ?? null,
         site: a.site,
+        kind: 'recipe',
+        usage: a.used !== undefined && a.limit !== undefined ? { used: a.used, limit: a.limit } : null,
+      }
+    },
+    async readCopied(householdId, from, language) {
+      const a = await callFunction<{ recipe: Recipe | null; reason?: LinkAnswer['reason']; kind?: LinkAnswer['kind']; used?: number; limit?: number }>(
+        'read-recipe-link', { ...from, language, household_id: householdId },
+      )
+      return {
+        recipe: a.recipe,
+        reason: a.reason ?? null,
+        site: null,
+        kind: a.kind ?? ('photo' in from ? 'photo' : 'recipe'),
         usage: a.used !== undefined && a.limit !== undefined ? { used: a.used, limit: a.limit } : null,
       }
     },

@@ -3,7 +3,7 @@
 // kept answers, no limits), so the prompts, clean-up, filters and source checks are the app's own.
 import { handleSuggestRecipes, type RecipeDb } from '../supabase/functions/_shared/recipes/handler.ts'
 import { handleReadRecipeLink } from '../supabase/functions/_shared/recipes/link.ts'
-import type { AIProvider, RecipeInput } from '../supabase/functions/_shared/ai/provider.ts'
+import type { AIProvider, CopiedRecipe, RecipeInput } from '../supabase/functions/_shared/ai/provider.ts'
 import type { Recipe } from '../supabase/functions/_shared/ai/recipes/normalize.ts'
 import type { RecipeInventoryItem } from '../supabase/functions/_shared/ai/recipes/prompts.ts'
 import type { RecipeSite } from '../supabase/functions/_shared/ai/recipes/sites.ts'
@@ -155,6 +155,7 @@ export function recording(provider: AIProvider) {
     parseInventoryText: (...a) => provider.parseInventoryText(...a),
     suggestRecipes: (input: RecipeInput) => provider.suggestRecipes(input),
     readRecipePage: (input: RecipeInput, url: string) => provider.readRecipePage(input, url),
+    readCopiedRecipe: (input: RecipeInput, from: CopiedRecipe) => provider.readCopiedRecipe(input, from),
     translateNames: (...a) => provider.translateNames(...a),
     searchRecipe: async (input: RecipeInput, site: RecipeSite) => {
       const r = await provider.searchRecipe(input, site)

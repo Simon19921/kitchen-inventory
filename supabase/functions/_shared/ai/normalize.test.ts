@@ -181,6 +181,9 @@ describe('rename check', () => {
     expect(normalizeCheck({ category: 'fruit', quantity_ok: false, quantity: 2, unit: 'KG' }, item)).toBeNull()
     expect(normalizeCheck({ category: 'fruit', quantity_ok: false }, item)).toBeNull()
   })
+  it('the reason gets curly apostrophes', () => {
+    expect(normalizeCheck({ category: 'eggs', quantity_ok: true, why: "Ça n'a pas de sens pour l'œuf ('x')." }, item)?.why).toBe("Ça n’a pas de sens pour l’œuf ('x').")
+  })
   it('"other" never replaces a category', () => {
     expect(normalizeCheck({ category: 'other', quantity_ok: true, why: 'x' }, item)).toBeNull()
   })

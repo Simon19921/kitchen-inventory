@@ -368,6 +368,9 @@ async function run(lang) {
   await audit(page, lang, 'add a recipe: pasted text')
   await page.goto(APP + '/list')
   await page.getByRole('checkbox').first().waitFor()
+  // The list loads, then refreshes from the database: tick once it has settled (a tick during the
+  // refresh could be undone by it, which made this step flaky).
+  await page.waitForLoadState('networkidle')
   await page.getByRole('checkbox').first().check()
   await page.getByRole('button', { name: t('shopping.clearChecked_one', { count: 1 }) }).waitFor()
   await audit(page, lang, 'shopping list with a checked item')

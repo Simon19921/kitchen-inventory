@@ -182,6 +182,9 @@ export function normalizeTranslations(raw: TranslatedName[], names: string[]): T
 /** What the rename check suggests: only what differs from the item, null when nothing does. */
 export type CheckSuggestion = { category?: Category; quantity?: number; unit?: string; why?: string }
 
+/** The app's typography: the curly apostrophe between letters ("n'a" → "n’a"). */
+export const curlyApostrophes = (s: string) => s.replace(/(\p{L})'(?=\p{L})/gu, '$1’')
+
 export function normalizeCheck(raw: ItemCheck, item: ItemToCheck): CheckSuggestion | null {
   const out: CheckSuggestion = {}
   // "other" is no better than what the person has.
@@ -194,6 +197,6 @@ export function normalizeCheck(raw: ItemCheck, item: ItemToCheck): CheckSuggesti
     }
   }
   if (out.category === undefined && out.quantity === undefined) return null
-  if (raw.why) out.why = raw.why
+  if (raw.why) out.why = curlyApostrophes(raw.why)
   return out
 }

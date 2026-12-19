@@ -2,6 +2,7 @@
 // this inside the app), and the plan of alerts handed to the app (lib/androidAlerts.ts).
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useServices } from '../services/ServicesContext'
 import type { PushTestResult } from '../services/types'
 import {
   alertsOnHere,
@@ -12,10 +13,11 @@ import {
   planAlerts,
   setAlertsOnHere,
   testNotice,
+  type AlertFood,
   type AndroidAlerts,
   type AndroidPermission,
 } from '../lib/androidAlerts'
-import { useMyProfile } from './household'
+import { useHousehold, useMyProfile } from './household'
 import { useInventory } from './inventory'
 import type { AlertsStatus, TurnOnResult } from './pushAlerts'
 
@@ -109,13 +111,48 @@ export function useAndroidAlertPlan() {
   const { t, i18n } = useTranslation()
   const alerts = useMemo(() => androidAlerts(), [])
   const { items } = useInventory()
+  const { inventory } = useServices()
+  const { state } = useHousehold()
   const profile = useMyProfile()
   const { permission, on, ready } = useAlertsState(alerts)
   const notifyTime = profile?.notifyTime
   const daysBefore = profile?.notifyDaysBefore
+  const active = Boolean(alerts && ready && on && permission === 'granted')
+
+  // The person's other households (like the web push alert): their food is read once when the
+  // app opens, or when the household list changes; offline, the alerts cover the open one only.
+  const current = state.status === 'ready' ? state.data.household : null
+  const others = useMemo(
+    () => (state.status === 'ready' ? state.data.all.filter((h) => h.id !== state.data.household.id) : []),
+    [state],
+  )
+  const othersKey = others.map((h) => `${h.id}:${h.name}`).join(',')
+  const [othersFood, setOthersFood] = useState<{ key: string; food: AlertFood[] } | null>(null)
+  useEffect(() => {
+    if (!active || others.length === 0) return
+    let stopped = false
+    void Promise.all(
+      others.map(async (h) => (await inventory.list(h.id)).map((i): AlertFood => ({ ...i, household: h.name }))),
+    )
+      .then((lists) => {
+        if (!stopped) setOthersFood({ key: othersKey, food: lists.flat() })
+      })
+      .catch(() => undefined) // offline or refused: the open household only
+    return () => {
+      stopped = true
+    }
+    // othersKey stands for the list of other households.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, othersKey, inventory])
 
   useEffect(() => {
     if (!alerts || !ready || !items || notifyTime === undefined || daysBefore === undefined) return
-    alerts.set(on && permission === 'granted' ? planAlerts(t, items, notifyTime, daysBefore) : [])
-  }, [alerts, ready, items, notifyTime, daysBefore, on, permission, t, i18n.resolvedLanguage])
+    if (!active) {
+      alerts.set([])
+      return
+    }
+    const extra = othersFood && othersFood.key === othersKey ? othersFood.food : []
+    const mine: AlertFood[] = extra.length > 0 && current ? items.map((i) => ({ ...i, household: current.name })) : items
+    alerts.set(planAlerts(t, [...mine, ...extra], notifyTime, daysBefore))
+  }, [alerts, ready, active, items, othersFood, othersKey, current, notifyTime, daysBefore, t, i18n.resolvedLanguage])
 }

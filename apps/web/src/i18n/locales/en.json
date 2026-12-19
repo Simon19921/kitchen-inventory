@@ -565,7 +565,8 @@
     "testNothingTomorrow": "Nothing expires today or tomorrow.",
     "testNothingDays_one": "Nothing expires in the next {{count}} day.",
     "testNothingDays_other": "Nothing expires in the next {{count}} days.",
-    "androidNote": "The Android app plans the alerts from the food it saw when it was last open. Changes made on another phone count once you open the app again."
+    "androidNote": "The Android app plans the alerts from the food it saw when it was last open. Changes made on another phone count once you open the app again.",
+    "itemWhereWhen": "{{name}} ({{household}}, {{when}})"
   },
   "recipes": {
     "mealLabel": "Meal",

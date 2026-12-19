@@ -91,7 +91,9 @@ function when(t: TFunction, days: number): string {
   return t('alerts.whenDays', { count: days })
 }
 
-type Expiring = { id: string; name: string; daysLeft: number }
+/** household: its name, when the person is in several households (the alert says where the food is). */
+export type AlertFood = InventoryItem & { household?: string }
+type Expiring = { id: string; name: string; daysLeft: number; household?: string }
 
 /** One notification for the morning (the same words as the web push alert). */
 export function expiryNotice(t: TFunction, items: Expiring[]): Notice | null {
@@ -101,9 +103,15 @@ export function expiryNotice(t: TFunction, items: Expiring[]): Notice | null {
     const [i] = items
     return { title: t('alerts.alertOne', { name: i.name }), body: t('alerts.expiresWhen', { when: when(t, i.daysLeft) }), url }
   }
+  // Food from more than one household: each names its household.
+  const several = new Set(items.map((i) => i.household ?? '')).size > 1
   const list = items
     .slice(0, MAX_IN_BODY)
-    .map((i) => t('alerts.itemWhen', { name: i.name, when: when(t, i.daysLeft) }))
+    .map((i) =>
+      several && i.household
+        ? t('alerts.itemWhereWhen', { name: i.name, household: i.household, when: when(t, i.daysLeft) })
+        : t('alerts.itemWhen', { name: i.name, when: when(t, i.daysLeft) }),
+    )
     .join(', ')
   const more = items.length - MAX_IN_BODY
   return {
@@ -114,10 +122,10 @@ export function expiryNotice(t: TFunction, items: Expiring[]): Notice | null {
 }
 
 /** Food expiring from `day` to `day + daysBefore`, soonest first. */
-function expiringOn(items: readonly InventoryItem[], day: number, daysBefore: number): Expiring[] {
+function expiringOn(items: readonly AlertFood[], day: number, daysBefore: number): Expiring[] {
   return items
     .filter((i) => i.status !== 'used_up' && i.expiresOn)
-    .map((i) => ({ id: i.id, name: i.name, daysLeft: dayOf(i.expiresOn as string) - day }))
+    .map((i) => ({ id: i.id, name: i.name, daysLeft: dayOf(i.expiresOn as string) - day, household: i.household }))
     .filter((i) => i.daysLeft >= 0 && i.daysLeft <= daysBefore)
     .sort((a, b) => a.daysLeft - b.daysLeft || a.name.localeCompare(b.name))
 }
@@ -125,7 +133,7 @@ function expiringOn(items: readonly InventoryItem[], day: number, daysBefore: nu
 /** The morning alerts of the next two weeks, at the chosen time in the phone's time zone. */
 export function planAlerts(
   t: TFunction,
-  items: readonly InventoryItem[],
+  items: readonly AlertFood[],
   notifyTime: string,
   daysBefore: number,
   now = new Date(),
@@ -143,7 +151,7 @@ export function planAlerts(
 }
 
 /** "Send a test now": today's alert if food expires soon, otherwise a note that alerts work. */
-export function testNotice(t: TFunction, items: readonly InventoryItem[], daysBefore: number, now = new Date()): Notice {
+export function testNotice(t: TFunction, items: readonly AlertFood[], daysBefore: number, now = new Date()): Notice {
   const notice = expiryNotice(t, expiringOn(items, localDay(now), daysBefore))
   if (notice) return notice
   const body =

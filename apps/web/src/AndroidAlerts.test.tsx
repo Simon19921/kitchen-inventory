@@ -117,6 +117,20 @@ describe('Android app alerts: settings', () => {
     expect(lastPlan(app)).toEqual([])
   })
 
+  it('covers every household the person is in, naming where the food is', async () => {
+    localStorage.setItem('androidAlertsOn', '1')
+    const app = fakeApp({ permission: 'granted' })
+    const fake = setup()
+    fake.state.others = [{ household: { id: 'h3', name: 'Le chalet', dietaryPreference: null, language: 'fr-CA' }, members: [{ userId: 'u1', displayName: 'Me', role: 'member' }] }]
+    fake.state.items = [...fake.state.items, fakeItem({ id: 's', name: 'Maple syrup', householdId: 'h3', expiresOn: isoIn(1) })]
+    renderApp(fake.services, '/more/alerts')
+    await waitFor(() => expect(lastPlan(app)?.some((a) => a.body.includes('Maple syrup (Le chalet,'))).toBe(true))
+    const both = lastPlan(app).find((a) => a.body.includes('Maple syrup'))!
+    expect(both.title).toBe('2 items expire soon')
+    expect(both.body).toMatch(/^Milk \(.+, (today|tomorrow)\), Maple syrup \(Le chalet, (today|tomorrow)\)\.$|^Maple syrup \(Le chalet, (today|tomorrow)\), Milk \(.+, (today|tomorrow)\)\.$/)
+    expect(both.url).toMatch(/items=(m,s|s,m)$/)
+  })
+
   it('a no from the phone shows how to allow notifications', async () => {
     fakeApp({ answer: 'denied' })
     renderApp(setup().services, '/more/alerts')

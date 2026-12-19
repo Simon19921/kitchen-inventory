@@ -68,7 +68,7 @@ type OffProduct = {
   categories_tags?: string[]
 }
 
-/** Open Food Facts' read API (no key; about 100 product reads a minute per user, far above one household's use). */
+/** Open Food Facts' read API (no key; 15 product reads a minute per user, above one household's use). */
 export function openFoodFacts(fetcher: typeof fetch = (...a) => fetch(...a)): ProductLookup {
   return {
     async find(code, language) {

@@ -473,7 +473,7 @@ On the four cases where the second look ran, it found much more with right still
 ## Barcodes (2026-12-18, owner answer: "Sure" / "Alright")
 
 - **Reading**: the browser's own BarcodeDetector on the live camera (Chrome on Android), EAN-13, EAN-8, UPC-A and UPC-E. No library, no photo: frames stay in memory, the camera stops as soon as a code is read or on Cancel. The button only shows where the browser can read barcodes (not iPhone Safari yet: M10 iPhone plan).
-- **Product data**: Open Food Facts' read API, called from the phone (no key, CORS open, about 100 reads a minute per user; ODbL data). Only the number is sent; the app's server isn't involved. The name follows the household's food language (`product_name_fr` / `_en`), the size becomes the amount ("1,89 L", "400 g ℮", "33 cl" → 330 mL), the categories become the app's kind of food. Unknown products and errors say to type the name. Behind `ProductLookup` in `lib/barcode.ts`, so another database could replace it.
+- **Product data**: Open Food Facts' read API, called from the phone (no key, CORS open, 15 product reads and 10 searches a minute per user, per its API docs re-read 2026-12-19; ODbL data). Only the number is sent; the app's server isn't involved. The name follows the household's food language (`product_name_fr` / `_en`), the size becomes the amount ("1,89 L", "400 g ℮", "33 cl" → 330 mL), the categories become the app's kind of food. Unknown products and errors say to type the name. Behind `ProductLookup` in `lib/barcode.ts`, so another database could replace it.
 - `connect-src` allows `https://world.openfoodfacts.org`; the privacy notice has a "What goes to Open Food Facts" part.
 
 ## Second AI: Cloudflare Workers AI (2026-12-18, owner answer: the Cloudflare secrets were added)

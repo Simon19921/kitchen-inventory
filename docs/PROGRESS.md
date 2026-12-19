@@ -929,7 +929,7 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 **Owner checks**
 - [ ] Only for a person in two households, after installing the signed APK: an alert names the other household's food.
 
-## Small fixes (2026-12-19, branch `improvements-3`)
+## Small fixes (2026-12-19, merged and live)
 
 - **Gemini model retirements** recorded in `docs/SERVICES.md`: `gemini-3.1-flash-lite` (first for photos and typed changes) can be retired from May 7, 2027; the app already falls back to `gemini-3.5-flash-lite`. Before then: run the AI eval with 3.5 Flash-Lite first (also in `docs/BACKLOG.md`).
 - **Patch updates:** i18next 27.2.15 and its language detector 8.3.2. `npm audit`: nothing in the app; 4 moderate advisories in build-time tools only (the offline plugin's file matcher), not reachable, fixed only by a breaking upgrade: left.
@@ -941,7 +941,7 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 - [ ] After installing the signed APK: open a recipe in **Cooking mode**, start a short step timer and leave the phone: the screen stays on, and the timer beeps and vibrates.
 - [ ] After installing the signed APK: with the phone in airplane mode before the very first opening, the app shows **No connection** and **Try again** works once the connection is back.
 
-## Price Check: where to buy each item, prices by store, best per litre (owner request 2026-12-19, branch `improvements-3`)
+## Price Check: where to buy each item, prices by store, best per litre (owner request 2026-12-19, merged and live)
 
 **Built**
 - **Where to buy each item**: when buying each item where it is cheapest means two stores or more, the list store by store with each stop's total, the items with no price yet, and **Share the plan** (text). A tie goes to the store that is already cheapest for more items, so there are fewer stops.
@@ -958,7 +958,7 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 - [ ] With two items cheapest at two different stores, Price Check shows **Where to buy each item**; **Share the plan** opens the share sheet.
 - [ ] Tap a store's name under **Prices by item**, type a few prices, **Save the prices**: they show on each item.
 
-## The open app updates itself (owner request 2026-12-19, branch `improvements-3`)
+## The open app updates itself (owner request 2026-12-19, merged and live)
 
 **Built**
 - The installed app (web app, iPhone, Android app) no longer needs closing to get a new version: it looks every 30 minutes while open and each time it comes back on screen, and switches (a quick reload) right after opening, after coming back from a while away, or when you move to a main tab. Never during a scan, a form, the price screen or cooking mode, and not on coming back while something is typed or a confirmation is open.

@@ -226,7 +226,10 @@
     "already_member": "You are already in this household.",
     "not_allowed": "Your level in this household doesn’t allow this. Ask the owner or a manager.",
     "regulars_full": "The household has 100 regulars, the most it can have. Remove one first.",
-    "regular_exists": "It’s already in your regulars."
+    "regular_exists": "It’s already in your regulars.",
+    "item_gone": "This item was removed, maybe on another phone. The list is up to date now.",
+    "plan_full": "The week plan is full (40 recipes). Remove a few first.",
+    "plan_day": "Pick a day in the next two weeks."
   },
   "shareApp": {
     "title": "Share the app",
@@ -547,7 +550,8 @@
       "hard": "Hard"
     },
     "askLabel": "Ask for a recipe",
-    "askHint": "For example: “I want a recipe with the leftover chicken.” Name a site, like Ricardo, to search that site.",
+    "askPlaceholder": "e.g. something with the leftover chicken",
+    "askHint": "Name a site, like Ricardo, to search it.",
     "ask": "Ask",
     "promptsLabel": "Quick ideas",
     "prompt": {
@@ -713,7 +717,8 @@
   },
   "shopping": {
     "addLabel": "Add an item",
-    "quantityLabel": "Amount (optional)",
+    "quantityLabel": "Amount",
+    "quantityPlaceholder": "2 L",
     "add": "Add",
     "forRecipe": "For {{title}}",
     "remove": "Remove {{name}}",
@@ -722,7 +727,10 @@
     "clearChecked_one": "Remove {{count}} checked item",
     "clearChecked_other": "Remove {{count}} checked items",
     "offline": "No connection: the list can’t be changed right now.",
-    "scanGroceries": "Back from the store? Scan your groceries"
+    "scanGroceries": "Back from the store? Scan your groceries",
+    "share": "Share the list",
+    "shareCopied": "Copied: paste it in a message.",
+    "shareFailed": "Couldn’t share the list."
   },
   "aisle": {
     "produce": "Fruits and vegetables",
@@ -794,7 +802,7 @@
   "privacy": {
     "title": "Privacy and your data",
     "savedTitle": "What the app keeps",
-    "saved": "Your household’s data is kept on the app’s server (Supabase, in Canada): the household’s name, diet and language, the inventory, the shopping list and its regulars, how many foods were used up or thrown out each month, saved and hidden recipes, recipe sites and stores, each member’s name and email if one was added, each day’s AI request count, and, if alerts are on, the address your phone gives for notifications. Only members of your household can see it. Removed food and list items are deleted for good after 7 days.",
+    "saved": "Your household’s data is kept on the app’s server (Supabase, in Canada): the household’s name, diet and language, the inventory, the shopping list and its regulars, how many foods were used up or thrown out each month, saved and hidden recipes, the week plan, recipe sites and stores, each member’s name and email if one was added, each day’s AI request count, and, if alerts are on, the address your phone gives for notifications. Only members of your household can see it. Removed food and list items are deleted for good after 7 days.",
     "aiTitle": "What goes to Google’s AI",
     "ai": "Food photos, receipt photos (only the list of items: fold away the card number and anything personal), typed changes, the names of the food in your inventory and on your list (to match items, suggest recipes, and translate names when you change the household’s language), the household’s diet, and recipe links you share are sent to Google’s Gemini AI to get an answer (when Gemini is busy, to Cloudflare’s AI instead, which doesn’t use them for training). Photos are never saved. On the free service, Google may use what is sent to improve its products, so photograph only food. Names and emails are never sent.",
     "phoneTitle": "What stays on this phone",
@@ -923,5 +931,28 @@
     "notFound": "Open Food Facts doesn’t know this product. Type its name below.",
     "noCamera": "The camera isn’t available. Allow it for this app in the phone’s settings, or type the name.",
     "failed": "Couldn’t look up the product (no connection?). Type its name below."
+  },
+  "plan": {
+    "title": "Week plan",
+    "intro": "Pick saved recipes for the coming days, then add what is missing to the shopping list in one tap.",
+    "link_one": "Week plan: {{count}} meal planned",
+    "link_other": "Week plan: {{count}} meals planned",
+    "linkEmpty": "Plan the week",
+    "button": "Plan it",
+    "pickDay": "Which day?",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "done": "Planned: {{day}}.",
+    "nothing": "Nothing planned.",
+    "remove": "Take {{title}} off the plan ({{day}})",
+    "removed": "{{title}} is off the plan.",
+    "recipe": "Recipe",
+    "day": "Day",
+    "add": "Plan",
+    "noSaved": "Save or star a recipe first (on its card), then plan it here.",
+    "addMissing_one": "Add {{count}} missing item for the week",
+    "addMissing_other": "Add {{count}} missing items for the week",
+    "allThere": "You have everything for the planned meals.",
+    "added": "Added to the shopping list."
   }
 }

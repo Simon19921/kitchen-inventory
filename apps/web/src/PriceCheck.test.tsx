@@ -90,8 +90,12 @@ describe('Price Check', () => {
     const fake = withList(line('c', 'Chicken breasts'), line('s', 'Saffron'))
     renderApp(fake.services, '/prices')
 
-    const source = await screen.findByRole('region', { name: 'Where the prices come from' })
+    const source = await screen.findByRole('group', { name: 'Where the prices come from' })
+    expect(source).toHaveAttribute('open')
     fireEvent.change(within(source).getByLabelText('City for online prices'), { target: { value: 'montreal' } })
+    // Once a city is chosen, the explanation folds to one line so the prices come first.
+    expect(source).not.toHaveAttribute('open')
+    expect(source.querySelector('summary')).toHaveTextContent('Montréal')
     expect(within(source).getByRole('link', { name: /GroceryPulse/ })).toHaveAttribute('href', 'https://grocerypulse.ca')
 
     const chicken = await screen.findByRole('region', { name: 'Chicken breasts' })

@@ -4,6 +4,7 @@ import { ServiceError, type Recipe } from '../services/types'
 import { Button } from './ui'
 import { CookedReview } from './CookedReview'
 import { CookingMode } from './CookingMode'
+import { PlanButton } from './PlanButton'
 import { MinusIcon, PlusIcon, PotIcon, StarIcon } from './icons'
 import { isSearchResult } from '../lib/recipes'
 import { MAX_SERVINGS, MIN_SERVINGS, scaleRecipe } from '../lib/scale'
@@ -258,6 +259,7 @@ export function RecipeCard({
                 {t('recipe.addMissing', { count: missing.length })}
               </Button>
             ))}
+          {keepable && <PlanButton recipe={original} />}
           {keepable &&
             (savedCopy ? (
               onRemove ? (

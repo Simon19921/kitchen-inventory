@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyState } from '../components/EmptyState'
-import { TagIcon } from '../components/icons'
+import { ChevronRightIcon, TagIcon } from '../components/icons'
 import { Button, Spinner, TextField } from '../components/ui'
 import type { ShoppingItem, Store } from '../services/types'
 import { compare, GROCERYPULSE, isStale, parsePrice, quotesFor, setManualPrice, type PriceQuote, type Quotes, type UnitPrice } from '../lib/prices'
@@ -62,41 +62,48 @@ export function PricesPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title={t('pages.prices')} back />
-      <section aria-labelledby="prices-source" className="flex flex-col gap-2 rounded-card border border-accent/40 bg-card p-4">
-        <h2 id="prices-source" className="font-semibold">
-          {t('prices.sourceTitle')}
-        </h2>
-        <p className="text-sm text-muted">{t('prices.onlineNote')}</p>
-        <label className="flex flex-col gap-1">
-          <span className="text-sm font-medium">{t('prices.cityLabel')}</span>
-          <select
-            value={city ?? ''}
-            onChange={(e) => {
-              const next = (e.target.value || null) as City | null
-              saveCity(next)
-              setCity(next)
-              setVersion((v) => v + 1)
-            }}
-            className="min-h-touch rounded-pill border border-border bg-card-raised px-4 text-base text-text"
-          >
-            <option value="">{t('prices.noCity')}</option>
-            {CITIES.map(([slug, name]) => (
-              <option key={slug} value={slug}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <p className="text-sm text-muted">{t('prices.manualNote')}</p>
-        {city && (
-          <p className="text-xs text-muted">
-            {t('prices.privacyNote')}{' '}
-            <a href={GROCERYPULSE} target="_blank" rel="noopener noreferrer" className="text-accent underline">
-              GroceryPulse.ca
-            </a>
-          </p>
-        )}
-      </section>
+      {/* Open until a city is chosen; then one line, so the prices come first. */}
+      <details open={!city} aria-labelledby="prices-source" className="group flex flex-col gap-2 rounded-card border border-accent/40 bg-card p-4">
+        <summary className="flex min-h-touch cursor-pointer items-center justify-between gap-2 font-semibold">
+          <span>
+            <span id="prices-source">{t('prices.sourceTitle')}</span>
+            {city && <span className="block text-sm font-normal text-muted">{CITIES.find(([slug]) => slug === city)?.[1]}</span>}
+          </span>
+          <ChevronRightIcon width={20} height={20} className="shrink-0 text-muted transition-transform group-open:rotate-90" />
+        </summary>
+        <div className="mt-2 flex flex-col gap-2">
+          <p className="text-sm text-muted">{t('prices.onlineNote')}</p>
+          <label className="flex flex-col gap-1">
+            <span className="text-sm font-medium">{t('prices.cityLabel')}</span>
+            <select
+              value={city ?? ''}
+              onChange={(e) => {
+                const next = (e.target.value || null) as City | null
+                saveCity(next)
+                setCity(next)
+                setVersion((v) => v + 1)
+              }}
+              className="min-h-touch rounded-pill border border-border bg-card-raised px-4 text-base text-text"
+            >
+              <option value="">{t('prices.noCity')}</option>
+              {CITIES.map(([slug, name]) => (
+                <option key={slug} value={slug}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="text-sm text-muted">{t('prices.manualNote')}</p>
+          {city && (
+            <p className="text-xs text-muted">
+              {t('prices.privacyNote')}{' '}
+              <a href={GROCERYPULSE} target="_blank" rel="noopener noreferrer" className="text-accent underline">
+                GroceryPulse.ca
+              </a>
+            </p>
+          )}
+        </div>
+      </details>
 
       {!stores || !result ? (
         <Spinner className="self-center text-accent" />

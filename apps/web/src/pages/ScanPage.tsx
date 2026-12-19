@@ -162,7 +162,7 @@ export function ScanPage() {
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="flex flex-col gap-2">
         <Button onClick={() => cameraInput.current?.click()} disabled={analyzing || shots.length >= MAX_PHOTOS_PER_SCAN}>
           <CameraIcon width={20} height={20} />
           {t('scan.takePhoto')}

@@ -44,6 +44,7 @@ import {
   type RecipeSite,
   type Store,
   type StoreService,
+  type PlannedMeal,
   type SavedRecipe,
   type ShoppingItem,
   type ShoppingService,
@@ -51,6 +52,11 @@ import {
 import { titleKey } from '../lib/recipes'
 import { reportRequestError } from '../lib/errorLog'
 import { openFoodFacts } from '../lib/barcode'
+
+/** Recipe titles as the database takes them: trimmed, at most 200 characters. */
+const cleanTitle = (title: string) => title.trim().slice(0, 200) || '?'
+/** The key that makes a title unique in a household; a title of only signs or emoji keeps its own. */
+const keyOf = (title: string) => titleKey(title) || title.toLowerCase().slice(0, 200)
 
 type HouseholdRow = { id: string; name: string; dietary_preference: string | null; language: string }
 type InviteRow = { code: string; expires_at: string }
@@ -76,7 +82,7 @@ const ITEM_COLUMNS =
   'id, household_id, name, canonical_name, category, quantity, unit, location, added_at, expires_on, expiry_estimated, status, confirmed, updated_at, deleted_at'
 
 const KNOWN_DB_ERRORS = [
-  'already_in_household', 'already_member', 'too_many_households', 'choose_household', 'invalid_invite', 'not_in_household', 'not_owner', 'not_allowed', 'too_many_invites', 'too_many_sites', 'list_full', 'saved_full', 'too_many_stores', 'wrong_name', 'regulars_full',
+  'already_in_household', 'already_member', 'too_many_households', 'choose_household', 'invalid_invite', 'not_in_household', 'not_owner', 'not_allowed', 'too_many_invites', 'too_many_sites', 'list_full', 'saved_full', 'too_many_stores', 'wrong_name', 'regulars_full', 'plan_full', 'plan_day',
 ] as const
 
 /** The first day of this month in Québec time, as the database counts months (food_outcomes). */
@@ -208,6 +214,8 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       // Offline with an expired access token: the library keeps the stored session and
       // refreshes it once back online. Stay signed in meanwhile (cached data, read-only).
       if (error && isAuthRetryableFetchError(error)) return lastSession()
+      // The server says there is no session: forget the identity kept for offline starts too.
+      rememberSession(null)
       return null
     },
     onSessionChange(cb) {
@@ -428,8 +436,16 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       return toItem(data as ItemRow)
     },
     async update(id, patch) {
-      const { data, error } = await sb.from('inventory_items').update(toItemColumns(patch)).eq('id', id).select(ITEM_COLUMNS).single()
+      const { data, error } = await sb
+        .from('inventory_items')
+        .update(toItemColumns(patch))
+        .eq('id', id)
+        .is('deleted_at', null)
+        .select(ITEM_COLUMNS)
+        .maybeSingle()
       if (error) throw toServiceError(error)
+      // Removed meanwhile (on another phone): saving must not bring it back.
+      if (!data) throw new ServiceError('item_gone')
       return toItem(data as ItemRow)
     },
     async remove(id, as) {
@@ -439,6 +455,8 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
         .from('inventory_items')
         .update({ deleted_at: new Date().toISOString(), ...(as ? { removed_as: as } : {}) })
         .eq('id', id)
+        // Already removed (a double tap, or the other phone): keep its first date and month.
+        .is('deleted_at', null)
       if (error) throw toServiceError(error)
     },
     async outcomes(householdId) {
@@ -499,6 +517,7 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     let channel: RealtimeChannel | null = null
     let retry: ReturnType<typeof setTimeout> | undefined
     let stopped = false
+    let failures = 0
 
     const start = () => {
       if (stopped) return
@@ -515,7 +534,10 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       })
         // Fires once the database subscription is in place, including after a reconnect.
         .on('system', {}, (msg: { extension?: string; status?: string }) => {
-          if (channel === ch && msg.extension === 'postgres_changes' && msg.status === 'ok') on.status('live')
+          if (channel === ch && msg.extension === 'postgres_changes' && msg.status === 'ok') {
+            failures = 0
+            on.status('live')
+          }
         })
         .subscribe((status) => {
           if (channel !== ch || stopped) return
@@ -526,7 +548,10 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
             channel = null
             void sb.removeChannel(ch)
             clearTimeout(retry)
-            retry = setTimeout(start, 3000)
+            // A fresh sign-in token for the new channel (it may have expired while the phone
+            // slept), and a longer wait after each failure: 3 s, 6 s, 12 s… up to a minute.
+            const wait = Math.min(60_000, 3000 * 2 ** failures++)
+            retry = setTimeout(() => void sb.realtime.setAuth().catch(() => undefined).finally(start), wait)
           }
         })
     }
@@ -541,9 +566,14 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
   }
 
   /** Calls an Edge Function; its error codes become ServiceErrors the screens can explain. */
-  async function callFunction<T>(name: string, body: Record<string, unknown>): Promise<T> {
+  async function callFunction<T>(name: string, body: Record<string, unknown>, retried = false): Promise<T> {
     const { data, error } = await sb.functions.invoke<T>(name, { body })
     if (!error) return data as T
+    // The sign-in token expired (a phone that slept): refresh it and try once more.
+    if (!retried && error instanceof FunctionsHttpError && (error.context as Response).status === 401) {
+      const refreshed = await sb.auth.refreshSession()
+      if (!refreshed.error && refreshed.data.session) return callFunction<T>(name, body, true)
+    }
     if (error instanceof FunctionsFetchError) throw new ServiceError('network', error.message)
     if (error instanceof FunctionsHttpError) {
       const payload = (await (error.context as Response).json().catch(() => ({}))) as { error?: string }
@@ -650,17 +680,20 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       if (error) throw toServiceError(error)
       return (data ?? []).map((r): HiddenRecipe => ({ id: r.id, title: r.title, createdAt: r.created_at }))
     },
-    async hide(householdId, title) {
+    async hide(householdId, rawTitle) {
+      const title = cleanTitle(rawTitle)
       const { data, error } = await sb.from('hidden_recipes')
-        .upsert({ household_id: householdId, title, title_key: titleKey(title) }, { onConflict: 'household_id,title_key', ignoreDuplicates: true })
+        .upsert({ household_id: householdId, title, title_key: keyOf(title) }, { onConflict: 'household_id,title_key', ignoreDuplicates: true })
         .select('id, title, created_at')
       if (error) throw toServiceError(error)
       const row = data?.[0]
       if (row) return { id: row.id, title: row.title, createdAt: row.created_at }
       // Already hidden (by the other member): return that one.
       const existing = await sb.from('hidden_recipes').select('id, title, created_at')
-        .eq('household_id', householdId).eq('title_key', titleKey(title)).single()
+        .eq('household_id', householdId).eq('title_key', keyOf(title)).maybeSingle()
       if (existing.error) throw toServiceError(existing.error)
+      // Un-hidden on the other phone in between: hide it again.
+      if (!existing.data) return recipes.hide(householdId, title)
       return { id: existing.data.id, title: existing.data.title, createdAt: existing.data.created_at }
     },
     async unhide(id) {
@@ -689,21 +722,24 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       return ((data ?? []) as SavedRow[]).map(toSaved)
     },
     async save(householdId, recipe, starred) {
-      const { title, source, ...card } = recipe
+      const { title: rawTitle, source, ...card } = recipe
+      const title = cleanTitle(rawTitle)
       const ins = await sb.from('saved_recipes')
         .upsert(
-          { household_id: householdId, title, title_key: titleKey(title), recipe: card, source_site: source?.site ?? null, source_url: source?.url ?? null, starred },
+          { household_id: householdId, title, title_key: keyOf(title), recipe: card, source_site: source?.site ?? null, source_url: source?.url ?? null, starred },
           { onConflict: 'household_id,title_key', ignoreDuplicates: true },
         )
         .select(SAVED_COLUMNS)
       if (ins.error) throw toServiceError(ins.error)
       if (ins.data?.[0]) return toSaved(ins.data[0] as SavedRow)
       // Already saved (by the other member): keep that one, adding the star if asked.
-      const q = sb.from('saved_recipes').select(SAVED_COLUMNS).eq('household_id', householdId).eq('title_key', titleKey(title))
+      const q = sb.from('saved_recipes').select(SAVED_COLUMNS).eq('household_id', householdId).eq('title_key', keyOf(title))
       const existing = starred
-        ? await sb.from('saved_recipes').update({ starred: true }).eq('household_id', householdId).eq('title_key', titleKey(title)).select(SAVED_COLUMNS).single()
-        : await q.single()
+        ? await sb.from('saved_recipes').update({ starred: true }).eq('household_id', householdId).eq('title_key', keyOf(title)).select(SAVED_COLUMNS).maybeSingle()
+        : await q.maybeSingle()
       if (existing.error) throw toServiceError(existing.error)
+      // Unsaved on the other phone in between: save it again.
+      if (!existing.data) return recipes.save(householdId, recipe, starred)
       return toSaved(existing.data as SavedRow)
     },
     async setStarred(id, starred) {
@@ -715,6 +751,30 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     async unsave(id) {
       // Already removed elsewhere counts as done.
       const { error } = await sb.from('saved_recipes').delete().eq('id', id)
+      if (error) throw toServiceError(error)
+    },
+    async plan(householdId) {
+      const yesterday = new Date(Date.now() - 86_400_000).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' })
+      const { data, error } = await sb.from('meal_plan').select('id, day, saved_recipe_id')
+        .eq('household_id', householdId).gte('day', yesterday).order('day').order('created_at')
+      if (error) throw toServiceError(error)
+      return (data ?? []).map((r): PlannedMeal => ({ id: r.id, day: r.day, savedId: r.saved_recipe_id }))
+    },
+    async planMeal(householdId, savedId, day) {
+      const { data, error } = await sb.from('meal_plan')
+        .upsert({ household_id: householdId, saved_recipe_id: savedId, day }, { onConflict: 'household_id,day,saved_recipe_id', ignoreDuplicates: true })
+        .select('id, day, saved_recipe_id')
+      // The recipe was unsaved meanwhile (on the other phone): the key to it fails.
+      if (error?.code === '23503') throw new ServiceError('saved_gone')
+      if (error) throw toServiceError(error)
+      // Already planned that day (maybe by the other member): return that line.
+      const row = data?.[0] ?? (await sb.from('meal_plan').select('id, day, saved_recipe_id')
+        .eq('household_id', householdId).eq('day', day).eq('saved_recipe_id', savedId).maybeSingle()).data
+      if (!row) throw new ServiceError('saved_gone')
+      return { id: row.id, day: row.day, savedId: row.saved_recipe_id }
+    },
+    async unplanMeal(id) {
+      const { error } = await sb.from('meal_plan').delete().eq('id', id)
       if (error) throw toServiceError(error)
     },
   }

@@ -48,6 +48,8 @@ const WRITABLE = [
   'inventory_items:INSERT',
   'inventory_items:UPDATE',
   'invite_codes:DELETE',
+  'meal_plan:DELETE',
+  'meal_plan:INSERT',
   'profiles:UPDATE',
   'push_subscriptions:DELETE',
   'recipe_sites:DELETE',

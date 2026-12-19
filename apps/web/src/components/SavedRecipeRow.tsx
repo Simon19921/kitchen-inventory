@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RecipeCard } from './RecipeCard'
 import { ChevronRightIcon, StarIcon } from './icons'
@@ -16,12 +16,15 @@ export function SavedRecipeRow({
   onHide,
   onRemove,
   disabled,
+  trailing,
 }: {
   saved: SavedRecipe
   onAddMissing: (recipe: Recipe) => Promise<void>
   onHide: (recipe: Recipe) => void
   onRemove?: (recipe: Recipe) => void
   disabled?: boolean
+  /** A small button beside the row (the week plan's remove). */
+  trailing?: ReactNode
 }) {
   const { t } = useTranslation()
   const { items } = useInventory()
@@ -30,11 +33,12 @@ export function SavedRecipeRow({
   const missing = missingCount(recipe)
   return (
     <li className="flex flex-col gap-2">
+      <div className="flex items-center gap-1">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex min-h-touch items-center gap-3 rounded-card bg-card px-4 py-2 text-left active:bg-card-raised"
+        className="flex min-h-touch min-w-0 flex-1 items-center gap-3 rounded-card bg-card px-4 py-2 text-left active:bg-card-raised"
       >
         {saved.starred && <StarIcon filled width={20} height={20} className="shrink-0 text-accent" />}
         <span className="min-w-0 flex-1">
@@ -45,6 +49,8 @@ export function SavedRecipeRow({
         </span>
         <ChevronRightIcon className={`shrink-0 text-muted transition-transform ${open ? 'rotate-90' : ''}`} />
       </button>
+      {trailing}
+      </div>
       {open && <RecipeCard recipe={recipe} onAddMissing={onAddMissing} onHide={onHide} onRemove={onRemove} disabled={disabled} />}
     </li>
   )

@@ -313,6 +313,16 @@ async function run(lang) {
   await page.getByRole('button', { name: t('recipe.unsave') }).waitFor()
   await audit(page, lang, 'saved recipes: one open')
 
+  // Week plan: plan a saved recipe from its card, then the page.
+  await page.getByRole('button', { name: t('plan.button') }).first().click()
+  await page.getByRole('group', { name: t('plan.pickDay') }).waitFor()
+  await audit(page, lang, 'week plan: which day')
+  await page.getByRole('group', { name: t('plan.pickDay') }).getByRole('button', { name: t('plan.tomorrow') }).click()
+  await page.getByText(t('plan.done', { day: t('plan.tomorrow') })).waitFor()
+  await page.goto(APP + '/recipes/week')
+  await page.getByRole('region', { name: t('plan.tomorrow') }).getByRole('button', { expanded: false }).waitFor()
+  await audit(page, lang, 'week plan')
+
   // A recipe page shared from the browser (Android share target), then pasted links.
   await page.goto(`${APP}/recipes/link?title=${encodeURIComponent('Pâté chinois | RICARDO')}&text=${encodeURIComponent(`Pâté chinois ${LINK}`)}`)
   await page.getByRole('article').waitFor()
@@ -384,6 +394,8 @@ async function run(lang) {
   await page.getByLabel(t('prices.cityLabel')).selectOption('montreal')
   await page.getByText(new RegExp(`GroceryPulse\\)$`)).first().waitFor()
   await audit(page, lang, 'price check with online prices')
+  // With a city chosen the explanation is folded: open it to change the city.
+  await page.getByText(t('prices.sourceTitle'), { exact: true }).click()
   await page.getByLabel(t('prices.cityLabel')).selectOption('')
 
   await page.goto(APP + '/inventory?in=fridge')

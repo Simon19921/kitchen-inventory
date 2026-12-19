@@ -658,3 +658,20 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - Receipt in several photos: a line that shows in two photos (where the parts overlap) counts once instead of doubling the amount. The tip says so.
 
 **Verified here:** app 336, functions 166, database 170 passed (12 skipped); lint and types clean.
+
+## Full review and Week plan — built 2026-12-19 on branch `ui-polish` (owner request of 2026-12-19: "do a full review again… new features… too cramped or not intuitive… improve how things are implemented")
+
+**Built**
+- **Week plan** (from the owner's list of smaller ideas, "implement them all"): "Plan it" on any recipe card picks one of the next 7 days (the recipe is saved for the household first). Recipes → **Plan the week** shows the 7 days, plans any saved recipe from two lists, takes a meal off (×), and **Add N missing items for the week** puts everything the planned meals lack on the shopping list, each food once. Shared by the household's members; a recipe taken off the saved list leaves the plan; days older than a week are deleted daily. Export data includes it.
+- **Share the list**: List → Share sends what is left to buy as text, by aisle (to a text message, an email or a note); on phones without sharing, it is copied.
+- **Less cramped screens**: the two photo buttons on Scan are stacked full width (French no longer wraps); adding to the list is one row (name, amount, Add); Price Check's "Where the prices come from" folds away once a city is chosen and shows the city; the recipe question has an example in the box and a one-line tip.
+- **Review fixes in the app's database code** (each with a test): saving an item that the other phone just removed says so instead of bringing it back; removing an item twice keeps the first removal date; an Undo that fails reloads the inventory; the live connection waits longer between retries (up to a minute) and renews its sign-in first; a request refused because the sign-in expired during a long sleep renews it and tries once more; recipe titles longer than 200 characters or made only of emoji save and hide correctly.
+
+**Verified here:** app 346, functions 166, database 176 passed (12 skipped); lint and types clean; accessibility audit clean in English and French with the new screens (week plan, which day); phone-size screenshots checked in both languages.
+
+**Owner checks**
+- [ ] On a recipe card, tap **Plan it**, pick a day; Recipes shows "Week plan: 1 meal planned".
+- [ ] Open the week plan on the other phone: the same meal shows on the same day.
+- [ ] Tap **Add N missing items for the week**: the list gets each missing food once.
+- [ ] List → **Share**: the text opens in the share sheet, grouped by aisle.
+- [ ] Price Check: after choosing a city, "Where the prices come from" folds to one line with the city.

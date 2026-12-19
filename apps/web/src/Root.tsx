@@ -9,6 +9,7 @@ import { HouseholdProvider, useHousehold } from './state/household'
 import { InventoryProvider } from './state/inventory'
 import { ShoppingProvider } from './state/shopping'
 import { SavedRecipesProvider } from './state/saved'
+import { PlanProvider } from './state/plan'
 import { SessionProvider, useSession } from './state/session'
 
 /** Signed out → sign in. Signed in without household → setup. Otherwise the app. */
@@ -73,7 +74,9 @@ function HouseholdGate() {
     <InventoryProvider key={householdId} householdId={householdId}>
       <ShoppingProvider householdId={householdId}>
         <SavedRecipesProvider householdId={householdId}>
-          <App />
+          <PlanProvider householdId={householdId}>
+            <App />
+          </PlanProvider>
         </SavedRecipesProvider>
       </ShoppingProvider>
     </InventoryProvider>

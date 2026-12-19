@@ -227,7 +227,10 @@
     "already_member": "Vous faites déjà partie de ce foyer.",
     "not_allowed": "Votre niveau dans ce foyer ne permet pas ceci. Demandez au propriétaire ou à un gestionnaire.",
     "regulars_full": "Le foyer a 100 habituels, le maximum. Retirez-en un d’abord.",
-    "regular_exists": "C’est déjà dans vos habituels."
+    "regular_exists": "C’est déjà dans vos habituels.",
+    "item_gone": "Cet aliment a été retiré, peut-être sur un autre téléphone. La liste est maintenant à jour.",
+    "plan_full": "Le plan de la semaine est plein (40 recettes). Retirez-en quelques-unes d’abord.",
+    "plan_day": "Choisissez un jour dans les deux prochaines semaines."
   },
   "shareApp": {
     "title": "Partager l’application",
@@ -556,7 +559,8 @@
       "hard": "Difficile"
     },
     "askLabel": "Demander une recette",
-    "askHint": "Ex. : « Je veux une recette avec le reste de poulet. » Nommez un site, comme Ricardo, pour chercher sur ce site.",
+    "askPlaceholder": "ex. avec le reste de poulet",
+    "askHint": "Nommez un site, comme Ricardo, pour y chercher.",
     "ask": "Demander",
     "promptsLabel": "Idées rapides",
     "prompt": {
@@ -725,7 +729,8 @@
   },
   "shopping": {
     "addLabel": "Ajouter un article",
-    "quantityLabel": "Quantité (facultatif)",
+    "quantityLabel": "Quantité",
+    "quantityPlaceholder": "2 L",
     "add": "Ajouter",
     "forRecipe": "Pour {{title}}",
     "remove": "Retirer {{name}}",
@@ -734,7 +739,10 @@
     "clearChecked_one": "Retirer {{count}} article coché",
     "clearChecked_other": "Retirer {{count}} articles cochés",
     "offline": "Pas de connexion : la liste ne peut pas être modifiée pour le moment.",
-    "scanGroceries": "De retour de l’épicerie ? Photographiez vos achats"
+    "scanGroceries": "De retour de l’épicerie ? Photographiez vos achats",
+    "share": "Partager la liste",
+    "shareCopied": "Copiée : collez-la dans un message.",
+    "shareFailed": "Impossible de partager la liste."
   },
   "aisle": {
     "produce": "Fruits et légumes",
@@ -808,7 +816,7 @@
   "privacy": {
     "title": "Confidentialité et vos données",
     "savedTitle": "Ce que l’application conserve",
-    "saved": "Les données de votre foyer sont conservées sur le serveur de l’application (Supabase, au Canada) : le nom, le régime et la langue du foyer, l’inventaire, la liste d’épicerie et ses habituels, le nombre d’aliments utilisés ou jetés chaque mois, les recettes enregistrées et masquées, les sites de recettes et les magasins, le nom de chaque membre et son courriel s’il en a ajouté un, le nombre de demandes à l’IA de la journée et, si les alertes sont activées, l’adresse que votre téléphone fournit pour les notifications. Seuls les membres de votre foyer peuvent les voir. Les aliments et les articles de liste retirés sont supprimés pour de bon après 7 jours.",
+    "saved": "Les données de votre foyer sont conservées sur le serveur de l’application (Supabase, au Canada) : le nom, le régime et la langue du foyer, l’inventaire, la liste d’épicerie et ses habituels, le nombre d’aliments utilisés ou jetés chaque mois, les recettes enregistrées et masquées, le plan de la semaine, les sites de recettes et les magasins, le nom de chaque membre et son courriel s’il en a ajouté un, le nombre de demandes à l’IA de la journée et, si les alertes sont activées, l’adresse que votre téléphone fournit pour les notifications. Seuls les membres de votre foyer peuvent les voir. Les aliments et les articles de liste retirés sont supprimés pour de bon après 7 jours.",
     "aiTitle": "Ce qui est envoyé à l’IA de Google",
     "ai": "Les photos d’aliments, les photos de reçus (seulement la liste des articles : pliez le numéro de carte et ce qui est personnel), les changements tapés, le nom des aliments de votre inventaire et de votre liste (pour reconnaître les articles, suggérer des recettes et traduire les noms quand vous changez la langue du foyer), le régime du foyer et les liens de recettes que vous partagez sont envoyés à l’IA Gemini de Google pour obtenir une réponse (quand Gemini est occupée, à l’IA de Cloudflare, qui ne s’en sert pas pour s’entraîner). Les photos ne sont jamais conservées. Avec le service gratuit, Google peut utiliser ce qui est envoyé pour améliorer ses produits : photographiez seulement des aliments. Les noms et les courriels ne sont jamais envoyés.",
     "phoneTitle": "Ce qui reste sur ce téléphone",
@@ -937,5 +945,28 @@
     "notFound": "Open Food Facts ne connaît pas ce produit. Entrez son nom ci-dessous.",
     "noCamera": "L’appareil photo n’est pas disponible. Autorisez-le pour cette app dans les réglages du téléphone, ou entrez le nom.",
     "failed": "Impossible de chercher le produit (pas de connexion?). Entrez son nom ci-dessous."
+  },
+  "plan": {
+    "title": "Plan de la semaine",
+    "intro": "Choisissez des recettes enregistrées pour les prochains jours, puis ajoutez ce qui manque à la liste d’épicerie d’un seul geste.",
+    "link_one": "Plan de la semaine : {{count}} repas prévu",
+    "link_other": "Plan de la semaine : {{count}} repas prévus",
+    "linkEmpty": "Planifier la semaine",
+    "button": "Planifier",
+    "pickDay": "Quel jour ?",
+    "today": "Aujourd’hui",
+    "tomorrow": "Demain",
+    "done": "Prévue : {{day}}.",
+    "nothing": "Rien de prévu.",
+    "remove": "Retirer {{title}} du plan ({{day}})",
+    "removed": "La recette {{title}} est retirée du plan.",
+    "recipe": "Recette",
+    "day": "Jour",
+    "add": "Planifier",
+    "noSaved": "Enregistrez une recette ou ajoutez-la aux favoris d’abord (sur sa fiche), puis planifiez-la ici.",
+    "addMissing_one": "Ajouter {{count}} aliment manquant pour la semaine",
+    "addMissing_other": "Ajouter {{count}} aliments manquants pour la semaine",
+    "allThere": "Vous avez tout pour les repas prévus.",
+    "added": "Ajouté à la liste d’épicerie."
   }
 }

@@ -8,7 +8,7 @@ export const EXPORT_VERSION = 1
 /** Everything of the household, read from the server, plus the prices typed on this phone. */
 export async function buildExport(services: Services, mine: Pick<MyHousehold, 'household' | 'members'>, now = new Date()) {
   const id = mine.household.id
-  const [inventory, shoppingList, regulars, thisMonth, savedRecipes, hiddenRecipes, recipeSites, stores] = await Promise.all([
+  const [inventory, shoppingList, regulars, thisMonth, savedRecipes, hiddenRecipes, recipeSites, stores, plan] = await Promise.all([
     services.inventory.list(id),
     services.shopping.list(id),
     services.shopping.regulars(id),
@@ -17,7 +17,9 @@ export async function buildExport(services: Services, mine: Pick<MyHousehold, 'h
     services.recipes.hidden(id),
     services.recipes.sites(id),
     services.stores.list(id),
+    services.recipes.plan(id),
   ])
+  const titles = new Map(savedRecipes.map((s) => [s.id, s.recipe.title]))
   return {
     app: 'Kitchen Inventory',
     version: EXPORT_VERSION,
@@ -35,6 +37,7 @@ export async function buildExport(services: Services, mine: Pick<MyHousehold, 'h
     thisMonth,
     savedRecipes,
     hiddenRecipes,
+    weekPlan: plan.map((p) => ({ day: p.day, recipe: titles.get(p.savedId) ?? null })),
     recipeSites,
     stores,
     pricesOnThisPhone: readCache(`prices:${id}`) ?? {},

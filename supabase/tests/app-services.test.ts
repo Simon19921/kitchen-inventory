@@ -97,6 +97,14 @@ describe('the app’s database code, against the real database', () => {
 
     await app.inventory.remove(milk.id)
     expect((await app.inventory.list(h)).map((i) => i.id)).toEqual([peas.id])
+    // Removed on another phone: saving an edit doesn't bring it back, and a second removal keeps
+    // the first date (and so the month it was counted in).
+    expect(await code(app.inventory.update(milk.id, { quantity: 1 }))).toBe('item_gone')
+    const admin = adminClient()
+    const first = (await admin.from('inventory_items').select('deleted_at').eq('id', milk.id).single()).data!.deleted_at
+    await new Promise((r) => setTimeout(r, 20))
+    await app.inventory.remove(milk.id)
+    expect((await admin.from('inventory_items').select('deleted_at').eq('id', milk.id).single()).data!.deleted_at).toBe(first)
     // Another household's items stay out of reach.
     const theirs = await other.client.from('inventory_items').insert({ household_id: otherHousehold, name: 'Bread', category: 'bakery', location: 'pantry' }).select('id').single()
     expect(await code(app.inventory.update(theirs.data!.id, { quantity: 1 }))).not.toBe('ok')
@@ -163,6 +171,31 @@ describe('the app’s database code, against the real database', () => {
     expect((await app.recipes.saved(h)).map((s) => [s.recipe.title, s.starred])).toEqual([['Crêpes', true]])
     await app.recipes.unsave(saved.id)
     expect(await app.recipes.saved(h)).toEqual([])
+
+    // Titles the database would refuse: too long, or only emoji (no letters for the key).
+    const long = await app.recipes.save(h, { ...recipe, title: `${'Tarte '.repeat(50)}` }, false)
+    expect(long.recipe.title.length).toBeLessThanOrEqual(200)
+    const emoji = await app.recipes.save(h, { ...recipe, title: '🍝🍝' }, true)
+    expect(emoji).toMatchObject({ starred: true })
+    expect((await app.recipes.hide(h, '🍝🍝')).title).toBe('🍝🍝')
+    for (const s of await app.recipes.saved(h)) await app.recipes.unsave(s.id)
+  })
+
+  it('week plan: plan a saved recipe twice on a day (one line), list, take off; unsaved meanwhile', async () => {
+    const recipe = {
+      title: 'Soupe aux pois', mealType: 'supper' as const, minutes: 60, difficulty: 'easy' as const, servings: 4,
+      ingredients: [], steps: ['Cook.'], source: null,
+    }
+    const saved = await app.recipes.save(h, recipe, false)
+    const day = new Date(Date.now() + 86_400_000).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' })
+    const line = await app.recipes.planMeal(h, saved.id, day)
+    expect(line).toMatchObject({ day, savedId: saved.id })
+    expect(await app.recipes.planMeal(h, saved.id, day)).toEqual(line)
+    expect(await app.recipes.plan(h)).toEqual([line])
+    await app.recipes.unplanMeal(line.id)
+    expect(await app.recipes.plan(h)).toEqual([])
+    await app.recipes.unsave(saved.id)
+    await expect(app.recipes.planMeal(h, saved.id, day)).rejects.toMatchObject({ code: 'saved_gone' })
   })
 
   it('stores: defaults, add, the same name twice, update, remove', async () => {

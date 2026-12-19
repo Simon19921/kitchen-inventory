@@ -136,6 +136,9 @@ export type ServiceErrorCode =
   | 'saved_full'
   | 'bad_link'
   | 'saved_gone'
+  | 'item_gone'
+  | 'plan_full'
+  | 'plan_day'
   | 'too_many_stores'
   | 'store_exists'
   | 'wrong_name'
@@ -389,6 +392,8 @@ export type LinkAnswer = {
 export type HiddenRecipe = { id: string; title: string; createdAt: string }
 /** A recipe the household kept (M7); starred = favorite. */
 export type SavedRecipe = { id: string; recipe: Recipe; starred: boolean; createdAt: string }
+/** Week plan: a saved recipe planned for a day (yyyy-mm-dd, Québec time). */
+export type PlannedMeal = { id: string; day: string; savedId: string }
 export type RecipeSite = { id: string; name: string; domain: string }
 
 export interface RecipeService {
@@ -409,6 +414,11 @@ export interface RecipeService {
   save(householdId: string, recipe: Recipe, starred: boolean): Promise<SavedRecipe>
   setStarred(id: string, starred: boolean): Promise<void>
   unsave(id: string): Promise<void>
+  /** The week plan: what is planned from yesterday on, by day. */
+  plan(householdId: string): Promise<PlannedMeal[]>
+  /** Plans a saved recipe for a day (once per day). ServiceError 'plan_full' past 40, 'plan_day' outside two weeks. */
+  planMeal(householdId: string, savedId: string, day: string): Promise<PlannedMeal>
+  unplanMeal(id: string): Promise<void>
 }
 
 // ---- Shopping list (M5 basic; M7 adds the rest) ------------------------------------

@@ -280,7 +280,7 @@ Built on 2026-12-19: paste a recipe's text, share selected text from Chrome, a p
 | **Cooking mode** | Big text, screen kept awake while cooking (Wake Lock, supported by both phones); since 2026-12-19 every step on one page, ticks and step timers | Built 2026-12-18 (m10-next), redone 2026-12-19 (night-work) |
 | **Scale a recipe** | 2, 4, 6 servings: amounts adjust, and so does "what is missing" | Built 2026-12-18 (m10-next) |
 | **What we threw away** | A "thrown out" button next to "used up"; a monthly line on Home ("3 items thrown out this month, 21 used") to see progress on the app's goal, waste less | Built 2026-12-18 (m10-next) |
-| **Week plan** | Pick suppers for the week from ideas and favorites; their missing items go on the list at once. **Plan with the AI** fills chosen days and meals from the inventory, with leftovers for workday lunches | Built 2026-12-19 (ui-polish; generator on `week-generator`) |
+| **Week plan** | Pick suppers for the week from ideas and favorites; their missing items go on the list at once. **Plan with the AI** fills chosen days and meals from the inventory, with leftovers for workday lunches | Built 2026-12-19 (ui-polish; generator live since 2026-12-19) |
 | **Morning email digest** | The expiry alert by email, for anyone without notifications (also the iPhone fallback) | Not built: owner, 2026-12-19, "just notifications is enough" |
 | **Receipt photos** | On hold (owner, 2026-12-17): see `docs/BACKLOG.md` | Medium |
 

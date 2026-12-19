@@ -740,7 +740,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] **Take a photo of a recipe** from a cookbook: the card has the right ingredients.
 - [ ] Share a Ricardo link you saved already: the saved card opens at once.
 
-## Week plan generator — 2026-12-19 on branch `week-generator` (owner request of 2026-12-19; merges approved for the night when all green)
+## Week plan generator — 2026-12-19 on branch `week-generator`, live since 2026-12-19 (owner request of 2026-12-19; merges approved for the night when all green)
 
 **Built:** Recipes → **Plan the week** → **Plan with the AI**.
 - Choose the days (next 7) and the meals (breakfast, lunch, supper); the choice is remembered on this phone. **Make the plan** fills only the empty ones.

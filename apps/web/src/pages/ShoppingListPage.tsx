@@ -10,6 +10,7 @@ import { ServiceError } from '../services/types'
 import { useShopping } from '../state/shopping'
 import { AISLES, aisleOf } from '../lib/shelfLife'
 import { Regulars } from '../components/Regulars'
+import { shareText } from '../lib/share'
 
 /**
  * The household's shopping list: add, tick, remove, live on both phones (M5), grouped by store
@@ -23,6 +24,7 @@ export function ShoppingListPage() {
   const [quantity, setQuantity] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [shared, setShared] = useState<'copied' | 'failed' | null>(null)
   const toBuy = items?.filter((i) => !i.checked).length ?? 0
   const checked = items?.filter((i) => i.checked) ?? []
   // By store aisle (M7), in the order of a Québec grocery store; what is left to buy first.
@@ -42,6 +44,17 @@ export function ShoppingListPage() {
     } catch (e) {
       setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
     }
+  }
+
+  /** What is left to buy, by aisle, as plain text for someone who isn't in the app. */
+  async function share() {
+    const text = groups
+      .map(({ aisle, list }) => ({ aisle, left: list.filter((i) => !i.checked) }))
+      .filter((g) => g.left.length > 0)
+      .map(({ aisle, left }) => [t(`aisle.${aisle}`), ...left.map((i) => `• ${i.name}${i.quantity ? ` (${i.quantity})` : ''}`)].join('\n'))
+      .join('\n\n')
+    const result = await shareText(t('pages.list'), `${t('pages.list')}\n\n${text}`)
+    setShared(result === 'copied' || result === 'failed' ? result : null)
   }
 
   async function submit(e: FormEvent) {
@@ -104,7 +117,19 @@ export function ShoppingListPage() {
         <EmptyState icon={<CartIcon width={32} height={32} />}>{t('empty.list')}</EmptyState>
       ) : (
         <>
-          <p className="text-sm text-muted">{t('shopping.toBuy', { count: toBuy })}</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm text-muted">{t('shopping.toBuy', { count: toBuy })}</p>
+            {toBuy > 0 && (
+              <Button variant="ghost" onClick={() => void share()} className="px-2 text-sm">
+                {t('shopping.share')}
+              </Button>
+            )}
+          </div>
+          {shared && (
+            <p role="status" className="text-sm text-muted">
+              {t(shared === 'copied' ? 'shopping.shareCopied' : 'shopping.shareFailed')}
+            </p>
+          )}
           {groups.map(({ aisle, list }) => (
             <section key={aisle} aria-labelledby={`aisle-${aisle}`} className="flex flex-col gap-2">
               <h2 id={`aisle-${aisle}`} className="font-semibold text-muted">

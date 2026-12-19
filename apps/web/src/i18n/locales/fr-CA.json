@@ -736,7 +736,10 @@
     "clearChecked_one": "Retirer {{count}} article coché",
     "clearChecked_other": "Retirer {{count}} articles cochés",
     "offline": "Pas de connexion : la liste ne peut pas être modifiée pour le moment.",
-    "scanGroceries": "De retour de l’épicerie ? Photographiez vos achats"
+    "scanGroceries": "De retour de l’épicerie ? Photographiez vos achats",
+    "share": "Partager la liste",
+    "shareCopied": "Copiée : collez-la dans un message.",
+    "shareFailed": "Impossible de partager la liste."
   },
   "aisle": {
     "produce": "Fruits et légumes",

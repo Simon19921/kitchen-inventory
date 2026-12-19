@@ -724,7 +724,10 @@
     "clearChecked_one": "Remove {{count}} checked item",
     "clearChecked_other": "Remove {{count}} checked items",
     "offline": "No connection: the list can’t be changed right now.",
-    "scanGroceries": "Back from the store? Scan your groceries"
+    "scanGroceries": "Back from the store? Scan your groceries",
+    "share": "Share the list",
+    "shareCopied": "Copied: paste it in a message.",
+    "shareFailed": "Couldn’t share the list."
   },
   "aisle": {
     "produce": "Fruits and vegetables",

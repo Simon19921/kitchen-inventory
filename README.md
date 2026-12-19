@@ -171,8 +171,8 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | Rename check (2026-12-19) | After a food is renamed, the AI suggests the category and amount that fit the new name | Live since 2026-12-19 |
 | Home: on the menu today (2026-12-19) | Today's planned meals on Home, checked against the inventory | Live since 2026-12-19 |
 | Edit a saved recipe (2026-12-19) | Fix a saved recipe's name, time, servings, ingredients and steps; add a note | Live since 2026-12-19 |
-| Food from the freezer (2026-12-19) | Cards mark freezer items with a thawing tip; the AI starts such recipes by thawing; Home: what to take out tonight for tomorrow | Branch `freezer-thaw` |
-| Meals without a recipe, saved recipes page (2026-12-19) | A fondue or raclette as a name and its items; the Recipes tab links to saved recipes and favorites instead of listing them; search and filters there; a meal for each saved recipe | Branch `festive-meals` |
+| Food from the freezer (2026-12-19) | Cards mark freezer items with a thawing tip; the AI starts such recipes by thawing; Home: what to take out tonight for tomorrow | Live since 2026-12-19 (recipe eval for prompt r5 after January 1) |
+| Meals without a recipe, saved recipes page (2026-12-19) | A fondue or raclette as a name and its items; the Recipes tab links to saved recipes and favorites instead of listing them; search and filters there; a meal for each saved recipe; Starter among the meals | Live since 2026-12-19 |
 | Metric or as written (2026-12-19) | Cups, ounces and °F on recipe cards shown in mL, g and °C, with a switch back | Live since 2026-12-19 |
 | Improvements (2026-12-19) | The open app updates itself without closing it; Price Check: where to buy each item (shareable), type all prices at one store, best per litre, sale prices dated a week; Android app: offline page, screen kept on in cooking mode | Live since 2026-12-19. Owner phone checks: `docs/PROGRESS.md` |
 | A recipe on two pages (2026-12-19) | Up to 3 photos read together as one recipe | Live since 2026-12-19 |

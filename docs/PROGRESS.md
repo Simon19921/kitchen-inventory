@@ -941,7 +941,7 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 - [ ] After installing the signed APK: open a recipe in **Cooking mode**, start a short step timer and leave the phone: the screen stays on, and the timer beeps and vibrates.
 - [ ] After installing the signed APK: with the phone in airplane mode before the very first opening, the app shows **No connection** and **Try again** works once the connection is back.
 
-## Food from the freezer: said on the recipe, thawed in time (owner request 2026-12-19, branch `freezer-thaw`)
+## Food from the freezer: said on the recipe, thawed in time (owner request 2026-12-19, merged and live)
 
 **Built**
 - A recipe card marks what you have in the freezer ("Ground beef (500 g), in the freezer") and adds: "From the freezer: ground beef. Thaw in the fridge the day before, or the same day in cold water or the microwave." It follows the inventory as it is now, for suggestions and saved recipes alike.
@@ -955,7 +955,7 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 - [ ] Plan a recipe for tomorrow that uses something from your freezer: Home says to take it out tonight.
 - [ ] Ask for supper ideas with meat in the freezer: a recipe that uses it starts with thawing it.
 
-## Favorites from time to time (owner request 2026-12-19, merged)
+## Favorites from time to time (owner request 2026-12-19, merged and live)
 
 **Built**
 - **I made it** on a saved recipe records when it was made (the server's time; it can't be set to another date or cleared). Saved rows say "Last made 3 days ago".
@@ -968,7 +968,7 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 **Owner checks**
 - [ ] Open a saved recipe, **I made it**, **Update the inventory**: its row says "Last made today", and it moves down the favorites if others are ready.
 
-## Meals without a recipe, saved recipes behind one row, filters (owner requests 2026-12-19, branch `festive-meals`)
+## Meals without a recipe, saved recipes behind one row, filters (owner requests 2026-12-19, merged and live)
 
 **Built**
 - **New meal without a recipe** (Recipes → **Saved recipes and favorites**): for a fondue or a raclette, a name, the meal (breakfast, lunch, supper, dessert, snack; supper first), the servings (the household's usual portions first) and what it needs, with a note. No time, difficulty or steps. A favorite by default (untick to keep it only saved). It works like a saved recipe: checked against the inventory, **Add missing to the list**, **Plan it**, **I made it**, **Edit the meal**, ask a question. A new meal never replaces a saved recipe of the same name.
@@ -987,7 +987,7 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 - [ ] **Edit the recipe** on a saved recipe: change its meal to lunch; the **Lunch** filter now shows it.
 - [ ] On Recipes, filters → **Starter**: the ideas are starters.
 
-## Usual items: Add to the list without opening them (owner request 2026-12-19, merged)
+## Usual items: Add to the list without opening them (owner request 2026-12-19, merged and live)
 
 **Built**
 - On the shopping list, **Add 3 regulars to the list** shows under the folded **Regulars** card; opening it is only needed to change the regulars. The "added" message shows there too.

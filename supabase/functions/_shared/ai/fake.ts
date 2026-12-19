@@ -1,7 +1,7 @@
 // Deterministic stand-in for the AI, for local development, CI and browser tests.
 // Selected only with the AI_PROVIDER=fake secret; never the default.
 import type { AIProvider, AIResult, CopiedRecipe, DetectContext, PageResult, PhotoInput, RecipeInput, SearchResult, TextContext } from './provider.ts'
-import { detectOut, textOut, translateOut, type ChangeOut, type DetectedItemOut, type Language, type Location, type TranslatedName } from './schemas.ts'
+import { checkItemOut, detectOut, textOut, translateOut, type ChangeOut, type DetectedItemOut, type ItemCheck, type ItemToCheck, type Language, type Location, type TranslatedName } from './schemas.ts'
 import { byExpiry } from './recipes/prompts.ts'
 import { recipesOut, type RecipeOut } from './recipes/schemas.ts'
 import type { RecipeSite } from './recipes/sites.ts'
@@ -160,6 +160,25 @@ export class FakeProvider implements AIProvider {
       return pair ? [{ i, name: pair[1 - from] }] : []
     })
     return { value: translateOut.parse({ names: names2 }).names, model: 'fake' }
+  }
+
+  /** Eggs are eggs (12 pcs when the amount isn't a count); flour, rice and pasta are grains
+   *  (2 kg when the amount is pieces); milk and cheese are dairy; the rest keeps its category. */
+  async checkItem(item: ItemToCheck, language: Language): Promise<AIResult<ItemCheck>> {
+    const name = item.name.toLowerCase()
+    const fr = language === 'fr-CA'
+    let raw: z.input<typeof checkItemOut> = { category: item.category, quantity_ok: true }
+    if (/\b(eggs?|œufs?|oeufs?)\b/.test(name)) {
+      raw = { category: 'eggs', quantity_ok: item.quantity === null || ['pcs', 'doz'].includes(item.unit ?? 'pcs') }
+      if (!raw.quantity_ok) Object.assign(raw, { quantity: 12, unit: 'pcs', why: fr ? 'Les œufs se comptent à l’unité.' : 'Eggs are counted one by one.' })
+    } else if (/\b(flour|farine|rice|riz|pasta|pâtes)\b/.test(name)) {
+      raw = { category: 'grains', quantity_ok: item.unit !== 'pcs' }
+      if (!raw.quantity_ok) Object.assign(raw, { quantity: 2, unit: 'kg', why: fr ? 'La farine se vend au poids.' : 'Flour is sold by weight.' })
+    } else if (/\b(milk|lait|cheese|fromage)\b/.test(name)) {
+      raw = { category: 'dairy', quantity_ok: true }
+    }
+    if (raw.category !== item.category && !raw.why) raw.why = fr ? 'Cette catégorie convient mieux au nouveau nom.' : 'This category fits the new name better.'
+    return { value: checkItemOut.parse(raw), model: 'fake' }
   }
 
   async readRecipePage(input: RecipeInput, url: string): Promise<AIResult<PageResult>> {

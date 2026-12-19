@@ -288,7 +288,13 @@ export interface AIService {
   /** Saved names into the household's language (after it changed), at most MAX_TRANSLATE_NAMES.
    *  Only the names to change come back, by their place in `names`. One typed request. */
   translateNames(householdId: string, names: string[]): Promise<{ language: Language; names: TranslatedName[]; usage: AIUsage }>
+  /** After a rename (owner request 2026-12-19): what should change, or null. Nothing is saved. One typed request. */
+  checkItem(householdId: string, item: ItemToCheck, language: Language): Promise<{ suggestion: ItemSuggestion | null; usage: AIUsage }>
 }
+
+export type ItemToCheck = Pick<InventoryItem, 'name' | 'category' | 'quantity' | 'unit' | 'location'> & { previousName?: string }
+/** Only what differs from the item; `why` is one short sentence in the person's language. */
+export type ItemSuggestion = { category?: Category; quantity?: number; unit?: string; why?: string }
 
 export type TranslatedName = { i: number; name: string }
 export const MAX_TRANSLATE_NAMES = 300

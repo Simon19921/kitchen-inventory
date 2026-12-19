@@ -7,6 +7,8 @@ import {
   type Household,
   type InventoryChange,
   type InventoryItem,
+  type ItemSuggestion,
+  type ItemToCheck,
   type Invite,
   type Member,
   type MyHousehold,
@@ -169,6 +171,9 @@ export function createFakeServices(opts: FakeOptions = {}) {
     shoppingItems: [] as ShoppingItem[],
     regulars: [] as RegularItem[],
     aiTranslateCalls: [] as string[][],
+    aiCheckCalls: [] as ItemToCheck[],
+    /** What the rename check answers (null: everything fits). */
+    aiCheck: null as ItemSuggestion | null,
     errorLines: [] as ErrorLine[],
     /** Barcodes the fake product database knows; lookups asked. */
     products: {} as Record<string, FoundProduct>,
@@ -268,6 +273,13 @@ export function createFakeServices(opts: FakeOptions = {}) {
         return pair ? [{ i, name: pair[1 - from] }] : []
       })
       return { language, names: out, usage: { used: state.aiTextCalls.length + state.aiTranslateCalls.length, limit: 60 } }
+    },
+    checkItem: async (householdId, item) => {
+      online()
+      state.aiHouseholds.push(householdId)
+      state.aiCheckCalls.push(item)
+      if (state.aiError) throw state.aiError
+      return { suggestion: state.aiCheck, usage: { used: state.aiCheckCalls.length, limit: 60 } }
     },
   }
   const shoppingFeeds = new Set<{ onChange: (c: ShoppingChange) => void; onStatus: (s: FeedStatus) => void }>()

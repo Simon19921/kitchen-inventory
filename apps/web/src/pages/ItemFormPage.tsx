@@ -1,4 +1,4 @@
-import { useCallback, useState, type FormEvent } from 'react'
+import { useCallback, useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
@@ -6,12 +6,13 @@ import { FoodIcon } from '../components/FoodIcon'
 import { Button, Segmented, SelectField, TextField } from '../components/ui'
 import { parseQuantity, unitSuggestions } from '../lib/inventory'
 import { normalizeFoodName, roughDuration, shelfLifeDays } from '../lib/shelfLife'
-import { CATEGORIES, LOCATIONS, ServiceError, type Category, type InventoryItem, type ItemLocation, type NewItem, type RemovedAs } from '../services/types'
+import { CATEGORIES, LOCATIONS, ServiceError, type Category, type InventoryItem, type ItemLocation, type ItemSuggestion, type NewItem, type RemovedAs } from '../services/types'
 import { useMyProfile } from '../state/household'
 import { useInventory } from '../state/inventory'
 import { useShopping } from '../state/shopping'
 import { BarcodeScan } from '../components/BarcodeScan'
 import { canScanBarcodes, type FoundProduct } from '../lib/barcode'
+import { RenameSuggestion, useRenameCheck } from '../components/RenameCheck'
 
 /** Add (/inventory/new) or edit (/inventory/:id) one item. Moving = changing its location. */
 export function ItemFormPage() {
@@ -59,6 +60,22 @@ function ItemForm({ item }: { item?: InventoryItem }) {
   const [nameError, setNameError] = useState<string | null>(null)
   const [quantityError, setQuantityError] = useState<string | null>(null)
   const [fromBarcode, setFromBarcode] = useState(false)
+  const showQuantity = (n: number) => String(n).replace('.', i18n.resolvedLanguage === 'fr-CA' ? ',' : '.')
+  const rename = useRenameCheck(item?.name, canEdit)
+  const suggestionRef = useRef<HTMLParagraphElement>(null)
+  const checkName = () => {
+    const q = parseQuantity(quantity)
+    return rename.check({ name, category, quantity: Number.isNaN(q) ? null : q, unit: unit.trim() || null, location })
+  }
+  function applySuggestion(s: ItemSuggestion) {
+    if (s.category) setCategory(s.category)
+    if (s.quantity !== undefined) {
+      setQuantity(showQuantity(s.quantity))
+      setUnit(s.unit ?? '')
+      setQuantityError(null)
+    }
+    rename.answer(true)
+  }
   const fill = useCallback(
     (p: FoundProduct) => {
       setName(p.name)
@@ -95,6 +112,16 @@ function ItemForm({ item }: { item?: InventoryItem }) {
     }
     setBusy(true)
     setError(null)
+    // A new name not checked yet: the check first. A suggestion stops the save once, so the
+    // person sees it; Save again (or Keep as is) keeps what they typed.
+    if (item && rename.state.kind !== 'found') {
+      const s = await checkName()
+      if (s) {
+        setBusy(false)
+        requestAnimationFrame(() => suggestionRef.current?.focus())
+        return
+      }
+    }
     try {
       // A renamed item's old simple name (from a scan) may no longer fit: the AI then goes by the name.
       if (item) await update(item.id, values.name === item.name ? values : { ...values, canonicalName: null })
@@ -149,11 +176,13 @@ function ItemForm({ item }: { item?: InventoryItem }) {
               maxLength={120}
               autoComplete="off"
               onChange={(e) => setName(e.target.value)}
+              onBlur={() => void checkName()}
               error={nameError}
               placeholder={t('item.namePlaceholder')}
             />
           </div>
         </div>
+        <RenameSuggestion state={rename.state} onApply={applySuggestion} onKeep={() => rename.answer(false)} headingRef={suggestionRef} />
 
         <div className="flex flex-col gap-2">
           <span className="font-medium" aria-hidden="true">

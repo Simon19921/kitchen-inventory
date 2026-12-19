@@ -192,3 +192,38 @@ export const translateNamesRequest = z.object({
   names: z.array(z.string().trim().min(1).max(120)).min(1).max(MAX_TRANSLATE_NAMES),
   household_id: z.uuid().optional(),
 })
+
+/** Rename check (owner request 2026-12-19): after a name change, does the category still fit,
+ *  and does the amount still make sense for the new food? Suggestions only; the person decides. */
+export const checkItemJsonSchema = {
+  type: 'object',
+  properties: {
+    category: { type: 'string', enum: [...CATEGORIES], description: 'The category that fits the new name best.' },
+    quantity_ok: { type: 'boolean', description: 'true if the amount and unit make sense for this food (or there is no amount).' },
+    quantity: { type: 'number', description: 'Only when quantity_ok is false: a likely amount for this food.' },
+    unit: { type: 'string', description: 'Only when quantity_ok is false: the unit for that amount (g, kg, mL, L, pcs, pack, can, jar, bottle, box, bag, doz).' },
+    why: { type: 'string', description: 'Only when something should change: one short sentence saying why.' },
+  },
+  required: ['category', 'quantity_ok'],
+} as const
+
+export const checkItemOut = z.object({
+  category: z.enum(CATEGORIES).catch('other'),
+  quantity_ok: z.boolean(),
+  quantity: z.number().positive().max(100_000).nullish().transform((v) => v ?? undefined),
+  unit: optText(20),
+  why: optText(200),
+})
+export type ItemCheck = { category: Category; quantity_ok: boolean; quantity?: number; unit?: string; why?: string }
+
+export const checkItemRequest = z.object({
+  name: z.string().trim().min(1).max(120),
+  previous_name: z.string().trim().min(1).max(120).optional(),
+  category: z.enum(CATEGORIES),
+  quantity: z.number().nonnegative().max(100_000).nullable(),
+  unit: z.string().trim().max(20).nullable(),
+  location: z.enum(LOCATIONS),
+  language: z.enum(LANGUAGES),
+  household_id: z.uuid().optional(),
+})
+export type ItemToCheck = Omit<z.infer<typeof checkItemRequest>, 'household_id' | 'language'>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeChanges, normalizeDetected } from './normalize.ts'
+import { normalizeChanges, normalizeCheck, normalizeDetected } from './normalize.ts'
 import type { InventoryContextItem } from './provider.ts'
 import { changeOut, detectedItemOut } from './schemas.ts'
 
@@ -167,5 +167,21 @@ describe('typed changes', () => {
     expect(same.itemId).toBe('milk')
     expect(other.itemId).toBeNull()
     expect(other.unmatched).toBe(false)
+  })
+})
+
+describe('rename check', () => {
+  const item = { name: 'Eggs', category: 'fruit' as const, quantity: 2, unit: 'kg', location: 'fridge' as const }
+  it('keeps only what differs from the item', () => {
+    expect(normalizeCheck({ category: 'eggs', quantity_ok: false, quantity: 12, unit: 'pcs', why: 'Counted.' }, item))
+      .toEqual({ category: 'eggs', quantity: 12, unit: 'pcs', why: 'Counted.' })
+    // The amount is fine: only the category.
+    expect(normalizeCheck({ category: 'eggs', quantity_ok: true, quantity: 12, unit: 'pcs' }, item)).toEqual({ category: 'eggs' })
+    // The same amount again, or "not ok" without an amount, is no suggestion.
+    expect(normalizeCheck({ category: 'fruit', quantity_ok: false, quantity: 2, unit: 'KG' }, item)).toBeNull()
+    expect(normalizeCheck({ category: 'fruit', quantity_ok: false }, item)).toBeNull()
+  })
+  it('"other" never replaces a category', () => {
+    expect(normalizeCheck({ category: 'other', quantity_ok: true, why: 'x' }, item)).toBeNull()
   })
 })

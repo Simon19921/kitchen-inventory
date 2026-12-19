@@ -80,6 +80,7 @@ The installed app updates itself: after a new version is published, it switches 
 - **Week plan** (Recipes → **Plan the week**): put saved recipes on the next 7 days; **Add missing to the list** adds what every planned recipe lacks at once. **Plan with the AI** (2026-12-19): choose the days and the meals (breakfast, lunch, supper; remembered on this phone), tap **Make the plan**: the AI fills the empty ones from what you have, the food that expires soonest first (one recipe request per meal, up to 7 days). With **Cook extra at supper for the next workday’s lunch**, a weekday lunch shows **Leftovers from the day before**. The new recipes are in Saved under **For the week** and leave after their day; star one to keep it.
 - **Regulars** on the shopping list: the weekly basics (milk, bread, eggs), shared by the household; one tap adds those not already on the list.
 - **After a groceries photo**, the list lines for the food just bought are ticked off, and the inventory says which.
+- **Renaming a food** (2026-12-19): in an item, or with **Edit** on the photo review, type a new name and leave the field: the AI checks whether the category and the amount still fit the new food (Apples, 2 kg → Eggs: **Category: Eggs · Amount: 12 pcs**). **Use the suggestion** fills them in; **Keep as is** leaves yours. In an item, Save right after renaming checks first. One typed change of the day's 60; nothing happens offline.
 - **Food names in the household's language everywhere**: recipe ingredients (and so the lines Add missing puts on the list) use the household's language even when your phone is in the other one. Changing that language in More → Food and recipes offers to translate the names already saved; you check each one before it changes.
 
 ### Price Check (from M8)
@@ -157,6 +158,7 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | Night work (2026-12-19) | Recipes open on supper; Paste the copied link; cooking mode on one page with ticks and step timers | Live since 2026-12-19 |
 | Add a recipe (2026-12-19) | A recipe's pasted or shared text, or a photo of one, becomes a card; a link saved already opens without AI | Live since 2026-12-19 |
 | Week plan generator (2026-12-19) | Plan with the AI: choose days and meals, the AI fills them from the inventory; leftovers for workday lunches; the new recipes leave Saved after their day unless starred | Live since 2026-12-19 |
+| Rename check (2026-12-19) | After a food is renamed, the AI suggests the category and amount that fit the new name | Branch `rename-check`, merge approved when all green |
 
 ### Expiry dates and morning alerts (from M4)
 
@@ -227,7 +229,7 @@ Who holds which secret (never in this repo or in the chat):
 ## How deployment works
 
 - **App:** push to `main` → Cloudflare builds (`npm run build`) and publishes `apps/web/dist` (config: `wrangler.jsonc`). Other branches get preview versions.
-- **Database, sign-in settings and server functions:** push to `main` that changes `supabase/` → GitHub Actions workflow **Deploy Supabase** (`.github/workflows/deploy-supabase.yml`) applies new migrations, the Auth settings and email templates from `supabase/config.jsonc`, and deploys the Edge Functions (`analyze-photo`, `parse-text-update`, `translate-names`, `suggest-recipes`, `read-recipe-link`, `send-expiry-push`). Three Supabase Cron jobs are created by migrations: `expiry-alerts` (hourly, calls `send-expiry-push` once someone has turned alerts on), `delete-stale-guests` (daily, guest accounts that never joined a household) and `purge-old-rows` (daily: removed items and list lines after 7 days, old suggestions, AI counts and invitation codes). It can also be run by hand from the Actions tab. The Supabase access token needs Edge Functions read and write.
+- **Database, sign-in settings and server functions:** push to `main` that changes `supabase/` → GitHub Actions workflow **Deploy Supabase** (`.github/workflows/deploy-supabase.yml`) applies new migrations, the Auth settings and email templates from `supabase/config.jsonc`, and deploys the Edge Functions (`analyze-photo`, `parse-text-update`, `translate-names`, `check-item`, `suggest-recipes`, `read-recipe-link`, `send-expiry-push`). Three Supabase Cron jobs are created by migrations: `expiry-alerts` (hourly, calls `send-expiry-push` once someone has turned alerts on), `delete-stale-guests` (daily, guest accounts that never joined a household) and `purge-old-rows` (daily: removed items and list lines after 7 days, old suggestions, AI counts and invitation codes). It can also be run by hand from the Actions tab. The Supabase access token needs Edge Functions read and write.
 - **Backups:** GitHub Actions workflow **Backup** (`.github/workflows/backup.yml`) copies the whole hosted database every Sunday (roles, schema and every row, sign-in accounts included), encrypts it with `BACKUP_PASSPHRASE` (AES-256) and keeps it 90 days as the run's artifact (Actions → Backup → a run → Artifacts). It can also be run by hand. Supabase's free plan keeps no backups. **To restore** (a deleted household, a bad update, a lost project):
   1. Have an empty database with the app's tables: a new Supabase project, with `SUPABASE_PROJECT_REF` and `SUPABASE_DB_PASSWORD` updated in GitHub and the **Deploy Supabase** workflow run on it, and the Edge Function secrets added again (Gemini, Cloudflare).
   2. Download the backup artifact and unzip it: `backup-YYYY-MM-DD.tgz.gpg`.
@@ -279,7 +281,7 @@ apps/web               React + TypeScript + Vite + Tailwind PWA
   src/pages/           Screens
   src/i18n/locales/    English (en) and French (fr-CA) text
 supabase/
-  functions/           Edge Functions: analyze-photo, parse-text-update, translate-names, suggest-recipes, read-recipe-link, send-expiry-push
+  functions/           Edge Functions: analyze-photo, parse-text-update, translate-names, check-item, suggest-recipes, read-recipe-link, send-expiry-push
     _shared/ai/        AIProvider interface, Gemini, Workers AI (fallback) and fake providers, prompts, output schemas (recipes/ for recipes)
     _shared/recipes/   Recipe suggestions and shared-link handling
     _shared/push/      Expiry alerts: request handling, notification texts, Web Push sender

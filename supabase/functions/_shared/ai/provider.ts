@@ -1,6 +1,6 @@
 // The AI behind one interface (Development Plan section 5), so the provider can be swapped.
 // Only food photos, inventory text and the user's sentence are sent. Nothing is stored.
-import type { Category, ChangeOut, DetectedItemOut, Language, Location, PhotoSource, TranslatedName } from './schemas.ts'
+import type { Category, ChangeOut, DetectedItemOut, ItemCheck, ItemToCheck, Language, Location, PhotoSource, TranslatedName } from './schemas.ts'
 import type { GroundingMetadata } from './recipes/grounding.ts'
 import type { RecipeAsk, RecipeInventoryItem } from './recipes/prompts.ts'
 import type { Occasion, PromptKey, RecipeOut } from './recipes/schemas.ts'
@@ -69,6 +69,9 @@ export interface AIProvider {
   readCopiedRecipe(input: RecipeInput, from: CopiedRecipe): Promise<AIResult<RecipeOut[]>>
   /** Saved food names into `to` (the household's new language); names already in it are left out. */
   translateNames(names: string[], to: Language): Promise<AIResult<TranslatedName[]>>
+  /** After a rename: the category that fits the new name, and whether the amount still makes
+   *  sense (owner request 2026-12-19). `language` is for the short reason. */
+  checkItem(item: ItemToCheck, language: Language): Promise<AIResult<ItemCheck>>
 }
 
 export type AIErrorCode =

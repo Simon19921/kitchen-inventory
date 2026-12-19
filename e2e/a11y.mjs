@@ -157,6 +157,11 @@ async function run(lang) {
     route.fulfill({ json: (await { groceries: () => groceriesAnswer(route), receipt: () => receiptAnswer(route) }[route.request().postDataJSON().photos[0].location]?.()) ?? photoAnswer }),
   )
   await page.route('**/functions/v1/parse-text-update', (route) => route.fulfill({ json: textAnswer }))
+  await page.route('**/functions/v1/check-item', (route) => {
+    if (route.request().method() !== 'POST') return route.fallback()
+    const why = lang === 'en' ? 'Eggs are counted one by one.' : 'Les œufs se comptent à l’unité.'
+    return route.fulfill({ json: { suggestion: { category: 'eggs', quantity: 12, unit: 'pcs', why }, used: 1, limit: 60 } })
+  })
   await page.route('**/functions/v1/read-recipe-link', (route) => {
     if (route.request().method() !== 'POST') return route.fallback()
     return route.fulfill({ json: linkAnswer(route.request().postDataJSON()) })
@@ -232,6 +237,12 @@ async function run(lang) {
   await page.getByRole('group', { name: t('inventory.listLabel'), exact: true }).getByRole('link').first().click()
   await page.getByRole('button', { name: t('item.save') }).waitFor()
   await audit(page, lang, 'item form')
+  // Rename check: a new name, then the field left: the AI's suggestion for category and amount.
+  await page.getByLabel(t('item.name'), { exact: true }).fill(lang === 'en' ? 'Eggs' : 'Œufs')
+  await page.getByLabel(t('item.name'), { exact: true }).blur()
+  await page.getByRole('button', { name: t('item.check.apply') }).waitFor()
+  await audit(page, lang, 'item: rename check suggestion')
+  await page.getByRole('button', { name: t('item.check.keep') }).click()
   await page.getByRole('button', { name: t('item.remove') }).click()
   await page.getByRole('button', { name: t('item.thrownOut') }).waitFor()
   await audit(page, lang, 'item: why it leaves (used, thrown out, mistake)')

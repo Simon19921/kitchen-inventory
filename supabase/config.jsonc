@@ -482,6 +482,7 @@
     "translate-names": { "verify_jwt": false },
     "suggest-recipes": { "verify_jwt": false },
     "read-recipe-link": { "verify_jwt": false },
+    "check-item": { "verify_jwt": false },
     // Signed-in calls (key, test) check the token; the hourly Cron call checks its Vault secret.
     "send-expiry-push": { "verify_jwt": false }
   },

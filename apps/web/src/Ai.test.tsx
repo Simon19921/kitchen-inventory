@@ -432,6 +432,27 @@ describe('scan: photo, analysis, review', () => {
     expect(fake.state.items).toMatchObject([{ name: 'Greek yogurt', quantity: 0.75, unit: 'kg' }])
   })
 
+  it('a name typed over the AI’s gets the rename check: its category and amount suggestion can be used', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.aiItems = [[proposedItem({ name: 'Apples', canonicalName: 'apple', category: 'fruit', quantity: 1, unit: 'kg' })]]
+    fake.state.aiCheck = { category: 'eggs', quantity: 12, unit: 'pcs', why: 'Eggs are counted one by one.' }
+    renderApp(fake.services, '/scan')
+    fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
+    await screen.findByRole('heading', { name: 'Detected items' })
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Apples' }))
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Eggs' } })
+    fireEvent.blur(screen.getByLabelText('Name'))
+    expect(await screen.findByText('For “Eggs”, the AI suggests')).toBeInTheDocument()
+    expect(fake.state.aiCheckCalls).toEqual([{ name: 'Eggs', previousName: 'Apples', category: 'fruit', quantity: 1, unit: 'kg', location: 'fridge' }])
+    fireEvent.click(screen.getByRole('button', { name: 'Use the suggestion' }))
+    expect(screen.getByLabelText('Category')).toHaveValue('eggs')
+    expect(screen.getByLabelText('Quantity')).toHaveValue('12')
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
+    await screen.findByRole('group', { name: 'Items' })
+    expect(fake.state.items).toMatchObject([{ name: 'Eggs', category: 'eggs', quantity: 12, unit: 'pcs' }])
+  })
+
   it('"Put it in the freezer" never moves the fridge item the AI matched', async () => {
     const fake = createFakeServices({
       signedIn: true,

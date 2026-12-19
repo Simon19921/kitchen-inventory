@@ -55,6 +55,7 @@ describe('second AI after Gemini', () => {
     detectItems: async (_p, _c, ms) => (calls.push(`photo:${ms}`), { value: [], model: 'workers' }),
     parseInventoryText: async () => (calls.push('text'), { value: [], model: 'workers' }),
     translateNames: async () => (calls.push('translate'), { value: [], model: 'workers' }),
+    checkItem: async () => (calls.push('check'), { value: { category: 'other' as const, quantity_ok: true }, model: 'workers' }),
     suggestRecipes: async () => (calls.push('recipes'), { value: [], model: 'workers' }),
   })
   const first = (error: AIError | null): AIProvider =>
@@ -63,6 +64,7 @@ describe('second AI after Gemini', () => {
       detectItems: async () => { if (error) throw error; return { value: [], model: 'gemini' } },
       parseInventoryText: async () => { if (error) throw error; return { value: [], model: 'gemini' } },
       translateNames: async () => { if (error) throw error; return { value: [], model: 'gemini' } },
+      checkItem: async () => { if (error) throw error; return { value: { category: 'other' as const, quantity_ok: true }, model: 'gemini' } },
       suggestRecipes: async () => { if (error) throw error; return { value: [], model: 'gemini' } },
       searchRecipe: async () => { throw error ?? new Error('x') },
       readRecipePage: async () => { throw error ?? new Error('x') },

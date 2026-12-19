@@ -757,3 +757,14 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] Saved shows them under **For the week**; star one and it moves to favorites.
 - [ ] **Add missing to the list** adds every planned recipe's missing items.
 - [ ] Reopen the generator: your last days and meals are still chosen.
+
+## Rename check — 2026-12-19 on branch `rename-check` (owner request of 2026-12-19; merges approved for the night when all green)
+
+**Built:** rename a food (in its item form, or **Edit** on the photo review) and leave the name field: the AI checks whether the category and the amount still fit the new name. **For “Eggs”, the AI suggests: Category: Eggs · Amount: 12 pcs**, with a short reason; **Use the suggestion** or **Keep as is**. In the item form, Save right after a rename checks first and stops once on a suggestion. One typed change (of 60 a day), with the backup AI when Gemini is busy; nothing offline; saving never waits on a failed check.
+
+**Verified here:** app 383 tests (the check once per new name, Use the suggestion, Keep as is, Save checking first then saving on the second tap, no check for an unchanged name, the AI busy, French; the photo review's Edit), functions 183 (the new function: what it sends, only what differs, never "other", refunds, members who can't change the inventory); lint and types clean; accessibility audit with the suggestion in English and French.
+
+**Owner checks**
+- [ ] Open an item, rename it to something very different (Apples → Eggs), tap elsewhere: a suggestion comes with the category and amount.
+- [ ] **Use the suggestion**, then Save: the item has the new category and amount.
+- [ ] Rename a food slightly (Lait 2 % → Lait 1 %): no suggestion.

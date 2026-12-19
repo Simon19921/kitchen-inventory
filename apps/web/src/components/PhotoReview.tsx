@@ -1,16 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from './PageHeader'
 import { FoodIcon } from './FoodIcon'
 import { Button, Segmented, SelectField, TextField } from './ui'
 import { formatQuantity, parseQuantity } from '../lib/inventory'
 import { matchedUpdate, needsAnswer, photoOperations, rematch, rematchBought, toCheck, type ReviewItem } from '../lib/proposals'
-import { CATEGORIES, LOCATIONS, ServiceError, type Category } from '../services/types'
+import { CATEGORIES, LOCATIONS, ServiceError, type Category, type ItemSuggestion } from '../services/types'
 import { useInventory } from '../state/inventory'
 import { ApplyError, useApplyOperations } from '../state/applyOperations'
 import { useShopping } from '../state/shopping'
 import { boughtLines } from '../lib/bought'
 import { PhotoZoom } from './PhotoZoom'
+import { RenameSuggestion, useRenameCheck } from './RenameCheck'
 import { useMyHousehold } from '../state/household'
 import { useStores } from '../state/stores'
 import { setManualPrice } from '../lib/prices'
@@ -204,6 +205,21 @@ function ReviewRow({ item, photoUrl, onChange }: { item: ReviewItem; photoUrl?: 
   const { items: inventory } = useInventory()
   const [editing, setEditing] = useState(false)
   const [qtyText, setQtyText] = useState(item.quantity === null ? '' : String(item.quantity))
+  // A name typed over the AI's: the rename check suggests a category and amount (owner request 2026-12-19).
+  const [aiName] = useState(item.name)
+  const rename = useRenameCheck(aiName, true)
+  const suggestionRef = useRef<HTMLParagraphElement>(null)
+  function applySuggestion(s: ItemSuggestion) {
+    const patch: Partial<ReviewItem> = {}
+    if (s.category) patch.category = s.category
+    if (s.quantity !== undefined) {
+      patch.quantity = s.quantity
+      patch.unit = s.unit ?? null
+      setQtyText(String(s.quantity))
+    }
+    onChange(patch)
+    rename.answer(true)
+  }
   const locale = i18n.resolvedLanguage ?? 'en'
   const match = item.matchId ? inventory?.find((i) => i.id === item.matchId) : undefined
   const update = matchedUpdate(item, inventory ?? [])
@@ -338,7 +354,9 @@ function ReviewRow({ item, photoUrl, onChange }: { item: ReviewItem; photoUrl?: 
             value={item.name}
             maxLength={120}
             onChange={(e) => onChange({ name: e.target.value, canonicalName: e.target.value.trim().toLowerCase(), answered: e.target.value.trim() !== '' })}
+            onBlur={() => void rename.check({ name: item.name, category: item.category, quantity: item.quantity, unit: item.unit, location: item.location })}
           />
+          <RenameSuggestion state={rename.state} onApply={applySuggestion} onKeep={() => rename.answer(false)} headingRef={suggestionRef} />
           <Segmented
             label={t('item.location')}
             value={item.location}

@@ -851,3 +851,17 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 - [ ] Add item: type "Riz" → Grains and pasta; "Bananes" → Fruit.
 - [ ] Recipes: a suggestion using rice shows it under "Vous avez".
 - [ ] Choose ingredients: type "riz" in the search box.
+
+## Fewer GitHub Actions minutes (2026-12-19, branch `actions-minutes`)
+
+**Built**
+- CI: a branch push runs lint, types and tests only; the database and browser tests run on `main` or by hand (Actions → CI → Run workflow).
+- AI eval: by hand only. Android app: builds on `main` only, or by hand for a branch.
+- README, SERVICES, DECISIONS and the `milestone-done` skill say so.
+
+**Verified here**
+- The three workflow files parse; no code changed in the app.
+- GitHub can't run them until the minutes return on January 1 (jobs refused for billing).
+
+**Owner checks**
+- [ ] Choose for the Actions minutes: wait for January 1, make the repo public, or raise the spending limit.

@@ -57,8 +57,13 @@ or code. End commit messages with the attribution lines the session gives.
 
 ```bash
 git push -u origin <branch>
-gh run list --branch <branch> --limit 3      # CI must be green; AI eval too if prompts changed
+gh run list --branch <branch> --limit 3      # CI (lint, types, tests) must be green
 ```
+
+A branch push runs only lint, types and tests on GitHub (to save Actions minutes); the database
+and browser tests run there only on `main` or by hand, so step 1 runs them locally. After a
+prompt or AI change, run the **AI eval** by hand (Actions → AI eval → Run workflow; `ai-eval` skill).
+If GitHub can't start jobs (Actions minutes used up), say so and rely on the local checks.
 
 ## 5. Report and ask
 

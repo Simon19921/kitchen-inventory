@@ -592,3 +592,10 @@ On the four cases where the second look ran, it found much more with right still
 - **Category from the name:** a new food typed by hand gets the category of the shelf-life table's food it names (about 300 foods, English and French), with "frozen", "canned", "juice" and "leftover" words deciding first, as the name is typed. No AI request. It stops as soon as a category is picked by hand (or filled from a barcode); a renamed food keeps the AI rename check.
 - **"Riz" listed as missing with 10 kg of Riz (owner report):** the AI had left the rice's item id out and offered "Riz blanc (à acheter)" as the substitute, with the rice's id. Two fixes: the server now treats an ingredient named exactly like an inventory item (case and accents aside) as that item, and drops "(à acheter)" / "(to buy)" from substitute names; and the app checks suggestions against the inventory as it is now, like saved recipes already were, so food added after a suggestion was kept for the day counts too.
 - **Search in Choose ingredients:** with more than 8 foods, a search box (accents ignored) shows every match; picked foods stay picked while searching.
+
+## Fewer GitHub Actions minutes (2026-12-19)
+- **Why:** the private repo's 2,000 free minutes ran out on 2026-12-19; GitHub refuses to start any job until January 1 (no charge).
+- **CI:** a branch push runs lint, types and tests only (about 2 billed minutes). The database tests and the browser tests (about 7 more) run on `main` and from **Run workflow**; before asking to merge a branch they are run on the local stack (`milestone-done` skill), as they already were.
+- **AI eval:** by hand only (pushes ran it on unfinished branches, spending minutes and Gemini quota).
+- **Android app:** builds on `main` pushes that change `android/`, or by hand for a branch.
+- **Not chosen:** making the repo public (unlimited minutes) needs the golden fridge photos and personal details checked first, and raising the spending limit costs money; both are the owner's call.

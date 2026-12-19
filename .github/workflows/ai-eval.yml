@@ -6,8 +6,8 @@
 # Free tier: one full run uses about 14 requests per text model and one per golden photo (19)
 # per vision model (docs/SERVICES.md). Full Flash models (20 a day) are used only when named.
 # Recipes: one request per case (19) plus 2 Google Search requests on gemini-2.5-flash-lite,
-# whose ~20 a day are shared with the app's "from <site>" searches. A push runs only the parts
-# whose files changed.
+# whose ~20 a day are shared with the app's "from <site>" searches. Run by hand only (2026-12-19:
+# automatic runs on push spent Actions minutes and Gemini quota on unfinished branches).
 name: AI eval
 
 on:
@@ -48,17 +48,6 @@ on:
       photo_variants:
         description: 'Photo settings to compare, ";"-separated, e.g. base;ultra-high;thinking=medium;second-look'
         required: false
-  push:
-    paths:
-      - ai/**
-      - '!ai/README.md'
-      - '!ai/prepare_golden.py'
-      - supabase/functions/_shared/ai/prompts.ts
-      - supabase/functions/_shared/ai/gemini.ts
-      - supabase/functions/_shared/ai/normalize.ts
-      - supabase/functions/_shared/ai/recipes/**
-      - supabase/functions/_shared/recipes/handler.ts
-      - .github/workflows/ai-eval.yml
 
 permissions:
   contents: read
@@ -81,8 +70,6 @@ jobs:
         run: echo "No GEMINI_API_KEY secret yet, so the eval was skipped." >> "$GITHUB_STEP_SUMMARY"
       - if: env.GEMINI_API_KEY != ''
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
       - if: env.GEMINI_API_KEY != ''
         uses: actions/setup-node@v7
         with:
@@ -93,7 +80,6 @@ jobs:
       - if: env.GEMINI_API_KEY != ''
         env:
           ONLY_INPUT: ${{ inputs.only }}
-          BEFORE: ${{ github.event.before }}
           TEXT_MODELS: ${{ inputs.text_models }}
           VISION_MODELS: ${{ inputs.vision_models }}
           TOGETHER: ${{ inputs.together && '--together' || '' }}
@@ -104,20 +90,8 @@ jobs:
           SEARCH_MODELS: ${{ inputs.search_models }}
           PHOTO_VARIANTS: ${{ inputs.photo_variants }}
         run: |
-          if [ -n "$ONLY_INPUT" ]; then
-            ONLY="$ONLY_INPUT"
-            [ "$ONLY" = all ] && ONLY=text,photos,recipes,check,ask
-          else
-            # A push: run the parts whose files changed (shared AI code runs everything).
-            changed=$(git diff --name-only "$BEFORE" HEAD 2>/dev/null || git diff --name-only HEAD~1 HEAD)
-            parts=()
-            grep -qE '^(ai/(eval|score)\.ts|ai/text-cases\.json|supabase/functions/_shared/ai/(gemini|prompts|normalize)\.ts|\.github/)' <<<"$changed" && parts+=(text)
-            grep -qE '^(ai/(eval|score)\.ts|ai/golden/|supabase/functions/_shared/ai/(gemini|prompts|normalize)\.ts|\.github/)' <<<"$changed" && parts+=(photos)
-            grep -qE '^(ai/(eval|recipes)\.ts|ai/recipe-cases\.json|supabase/functions/_shared/ai/gemini\.ts|supabase/functions/_shared/(ai/)?recipes/|\.github/)' <<<"$changed" && parts+=(recipes)
-            grep -qE '^(ai/eval\.ts|ai/check-cases\.json|supabase/functions/_shared/ai/(gemini|prompts|normalize)\.ts|\.github/)' <<<"$changed" && parts+=(check)
-            grep -qE '^(ai/(eval|score)\.ts|ai/ask-cases\.json|supabase/functions/_shared/ai/(gemini|recipes/ask)\.ts|\.github/)' <<<"$changed" && parts+=(ask)
-            ONLY=$(IFS=,; echo "${parts[*]:-text,photos}")
-          fi
+          ONLY="$ONLY_INPUT"
+          [ "$ONLY" = all ] && ONLY=text,photos,recipes,check,ask
           echo "Running: $ONLY"
           # shellcheck disable=SC2086 # the flags are one word or empty
           node ai/eval.ts --only "$ONLY" --text-models "$TEXT_MODELS" --vision-models "$VISION_MODELS" --recipe-models "$RECIPE_MODELS" --search-models "$SEARCH_MODELS" --cases "$RECIPE_CASES" --photo-variants "$PHOTO_VARIANTS" $NO_SEARCH $TOGETHER $MEDIUM --out ai-eval-report.md

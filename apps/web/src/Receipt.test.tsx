@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import i18n from './i18n'
 import { manualPrice } from './lib/prices'
 import { createFakeServices, proposedItem } from './test/fakeServices'
@@ -58,7 +58,10 @@ describe('a grocery receipt', () => {
     expect(screen.getByRole('heading', { name: 'The prices of 2 items on this receipt' })).toBeInTheDocument()
     const store = await screen.findByRole('combobox', { name: 'Keep them in Price Check for' })
     expect(store).toHaveValue('')
+    // The household's stores load after the box shows: pick one once it is listed.
+    await within(store).findByRole('option', { name: 'Super C' })
     fireEvent.change(store, { target: { value: 'st-superc' } })
+    expect(store).toHaveValue('st-superc')
 
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 3 items' }))
     await screen.findByRole('group', { name: 'Items' })

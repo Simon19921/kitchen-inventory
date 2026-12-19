@@ -339,11 +339,14 @@ async function run(lang) {
   await page.getByRole('link', { name: t('recipe.edit') }).click()
   await page.getByRole('heading', { name: t('editRecipe.title') }).waitFor()
   await page.getByLabel(t('editRecipe.note'), { exact: true }).fill(lang === 'en' ? 'Less salt.' : 'Moins de sel.')
+  // An amount in cups: the card then offers Metric or As written (2026-12-19).
+  await page.getByLabel(t('editRecipe.amountN', { n: 1 }), { exact: true }).fill('1 1/2 cups')
   await audit(page, lang, 'saved recipe: edit')
   await page.getByRole('button', { name: t('editRecipe.save') }).click()
   await page.getByRole('heading', { name: t('favorites.others') }).waitFor()
   await page.getByRole('region', { name: t('favorites.title') }).getByRole('button', { expanded: false }).first().click()
   await page.getByText(t('recipe.note')).waitFor()
+  await page.getByRole('radiogroup', { name: t('recipe.unitsLabel') }).waitFor()
   await audit(page, lang, 'saved recipes: a note on the card')
 
   // Week plan: plan a saved recipe from its card, then the page.

@@ -658,7 +658,10 @@
     "fromText": "Read by the AI from the recipe you pasted",
     "fromPhoto": "Read by the AI from your photo",
     "edit": "Edit the recipe",
-    "note": "Your note:"
+    "note": "Your note:",
+    "unitsLabel": "Measures",
+    "metric": "Metric",
+    "asWritten": "As written"
   },
   "cooked": {
     "button": "I made it",

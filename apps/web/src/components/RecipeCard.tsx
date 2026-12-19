@@ -1,16 +1,17 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ServiceError, type Recipe } from '../services/types'
-import { Button } from './ui'
+import { Button, Segmented } from './ui'
 import { CookedReview } from './CookedReview'
 import { CookingMode } from './CookingMode'
 import { PlanButton } from './PlanButton'
 import { MinusIcon, PlusIcon, PotIcon, StarIcon } from './icons'
 import { isSearchResult } from '../lib/recipes'
 import { MAX_SERVINGS, MIN_SERVINGS, scaleRecipe } from '../lib/scale'
+import { hasImperial, toMetric } from '../lib/metric'
 import { useSavedRecipes } from '../state/saved'
-import { useCan, useMyHousehold } from '../state/household'
+import { useCan, useMyHousehold, useMyProfile } from '../state/household'
 
 /**
  * One recipe: time, difficulty, servings, its source, what the household has and what is
@@ -33,11 +34,21 @@ export function RecipeCard({
   onRemove?: (recipe: Recipe) => void
   disabled?: boolean
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   // Opens at the household's usual portions (More → Food and recipes), if it has one.
   const usual = useMyHousehold().household.defaultServings
   const [servings, setServings] = useState(() => (original.servings > 0 && usual ? usual : original.servings))
-  const recipe = scaleRecipe(original, servings)
+  // Cups, ounces and °F shown in metric for a person whose units are metric (2026-12-19); the
+  // switch shows the recipe as written. Cooking mode, I made it and the list follow what is shown.
+  const metricUser = (useMyProfile()?.units ?? 'metric') === 'metric'
+  const convertible = useMemo(() => metricUser && hasImperial(original), [metricUser, original])
+  const [asWritten, setAsWritten] = useState(false)
+  // Converted first, then scaled: millilitres and grams scale without rounding to a cup measure.
+  const shown = useMemo(
+    () => (convertible && !asWritten ? toMetric(original, i18n.resolvedLanguage?.startsWith('fr') ? 'fr' : 'en') : original),
+    [convertible, asWritten, original, i18n.resolvedLanguage],
+  )
+  const recipe = scaleRecipe(shown, servings)
   const [cooking, setCooking] = useState(false)
   const cookButton = useRef<HTMLButtonElement>(null)
   const kept = useSavedRecipes()
@@ -136,6 +147,17 @@ export function RecipeCard({
             </button>
           )}
         </div>
+      )}
+      {convertible && (
+        <Segmented
+          label={t('recipe.unitsLabel')}
+          value={asWritten ? 'written' : 'metric'}
+          options={[
+            { value: 'metric', label: t('recipe.metric') },
+            { value: 'written', label: t('recipe.asWritten') },
+          ]}
+          onChange={(v) => setAsWritten(v === 'written')}
+        />
       )}
       {recipe.note && (
         <p className="rounded-card bg-card-raised p-3 text-sm whitespace-pre-line wrap-anywhere">

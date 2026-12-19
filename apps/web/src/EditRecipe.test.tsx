@@ -53,8 +53,8 @@ describe('edit a saved recipe', () => {
     fireEvent.click(await screen.findByRole('button', { name: /^Leek and chicken soup/ }))
     const card = screen.getByRole('article', { name: 'Leek and chicken soup' })
     expect(within(card).getByText('Your note:').parentElement).toHaveTextContent('Your note: Less salt.')
-    // Rice is in the inventory: the new line counts as had; Tofu is not.
-    expect(within(card).getByText('Rice (1 cup)')).toBeInTheDocument()
+    // Rice is in the inventory: the new line counts as had (its cup shown in metric); Tofu is not.
+    expect(within(card).getByText('Rice (250 mL)')).toBeInTheDocument()
     expect(within(card).getByText('Tofu (500 g)')).toBeInTheDocument()
     expect(within(card).getByRole('link', { name: /ricardocuisine\.com/ })).toBeInTheDocument()
 

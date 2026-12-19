@@ -92,7 +92,7 @@ describe('edit a saved recipe', () => {
     fireEvent.change(screen.getByLabelText('Step 1'), { target: { value: '' } })
     fireEvent.change(screen.getByLabelText('Your note'), { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save the changes' }))
-    await screen.findByRole('heading', { name: 'Saved recipes' })
+    await screen.findByRole('heading', { name: 'Saved recipes and favorites' })
     const soup = fake.state.savedRecipes.find((s) => s.id === 's-Old soup')!.recipe
     expect(soup.title).toBe('Soup')
     expect(soup.ingredients.map((g) => g.name)).toEqual(['Chicken', 'Salt'])
@@ -121,7 +121,7 @@ describe('edit a saved recipe', () => {
     expect(screen.getByRole('heading', { name: 'Modifier la recette' })).toBeInTheDocument()
     expect(screen.getByLabelText('Quantité de l’ingrédient 1')).toHaveValue('500 g')
     fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))
-    expect(await screen.findByRole('heading', { name: 'Recettes enregistrées' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Recettes enregistrées et favoris' })).toBeInTheDocument()
     expect(fake.state.savedRecipes[0].recipe.title).toBe('Old soup')
   })
 })

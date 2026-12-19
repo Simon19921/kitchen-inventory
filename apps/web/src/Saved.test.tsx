@@ -290,7 +290,7 @@ describe('saved recipes: the list', () => {
     renderApp(createFakeServices({ signedIn: true, household: true, items: food }).services, '/recipes/saved')
     expect(await screen.findByText(/No saved recipes yet/)).toBeInTheDocument()
     await act(() => i18n.changeLanguage('fr-CA'))
-    expect(screen.getByRole('heading', { name: 'Recettes enregistrées' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Recettes enregistrées et favoris' })).toBeInTheDocument()
     expect(screen.getByText(/Aucune recette enregistrée/)).toBeInTheDocument()
   })
 })

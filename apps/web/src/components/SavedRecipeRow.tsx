@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RecipeCard } from './RecipeCard'
 import { ChevronRightIcon, StarIcon } from './icons'
-import { madeAgo, missingCount, withInventory } from '../lib/recipes'
+import { frozenIngredients, madeAgo, missingCount, withInventory } from '../lib/recipes'
 import type { Recipe, SavedRecipe } from '../services/types'
 import { useInventory } from '../state/inventory'
 
@@ -18,6 +18,7 @@ export function SavedRecipeRow({
   disabled,
   trailing,
   label,
+  freezer = false,
 }: {
   saved: SavedRecipe
   onAddMissing: (recipe: Recipe) => Promise<void>
@@ -28,12 +29,15 @@ export function SavedRecipeRow({
   trailing?: ReactNode
   /** A word above the title (the week plan's meal). */
   label?: string
+  /** Say what comes from the freezer (the week plan: to take it out in time). */
+  freezer?: boolean
 }) {
   const { t, i18n } = useTranslation()
   const { items } = useInventory()
   const recipe = useMemo(() => withInventory(saved.recipe, items ?? []), [saved.recipe, items])
   const [open, setOpen] = useState(false)
   const missing = missingCount(recipe)
+  const frozen = freezer ? frozenIngredients(recipe, items ?? []) : []
   return (
     <li className="flex flex-col gap-2">
       <div className="flex items-center gap-1">
@@ -51,6 +55,7 @@ export function SavedRecipeRow({
           <span className={`block text-sm ${missing === 0 ? 'text-ok' : 'text-muted'}`}>
             {recipe.kind === 'meal' ? t('meal.kind') : t('recipe.minutes', { count: recipe.minutes })} · {missing === 0 ? t('favorites.haveAll') : t('favorites.missing', { count: missing })}
           </span>
+          {frozen.length > 0 && <span className="block text-sm text-warn">{t('recipe.thawTitle', { list: frozen.join(', ') })}</span>}
           {saved.lastCookedAt && <span className="block text-sm text-muted">{t('favorites.lastMade', { when: madeAgo(saved.lastCookedAt, i18n.resolvedLanguage ?? 'en') })}</span>}
         </span>
         <ChevronRightIcon className={`shrink-0 text-muted transition-transform ${open ? 'rotate-90' : ''}`} />

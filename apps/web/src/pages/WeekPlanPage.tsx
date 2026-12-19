@@ -222,6 +222,7 @@ export function WeekPlanPage() {
                       const s = byId.get(p.savedId)!
                       return (
                         <SavedRecipeRow
+                          freezer={!p.leftovers}
                           key={p.id}
                           label={t(`recipes.meal.${p.meal}`) + (p.leftovers ? ` · ${t('plan.leftovers')}` : '')}
                           saved={s}

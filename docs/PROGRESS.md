@@ -941,6 +941,17 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 - [ ] After installing the signed APK: open a recipe in **Cooking mode**, start a short step timer and leave the phone: the screen stays on, and the timer beeps and vibrates.
 - [ ] After installing the signed APK: with the phone in airplane mode before the very first opening, the app shows **No connection** and **Try again** works once the connection is back.
 
+## Recipe filters come back as they were left (owner request 2026-12-19, branch `recipe-filters`)
+
+**Built**
+- The meal, time and difficulty filters on Recipes are saved on the phone and come back the next time the tab opens. Supper the first time and after **Clear filters**.
+
+**Verified here**
+- App tests: dessert and Hard come back after closing Recipes, the first request asks for dessert, Clear filters goes back to supper, values that make no sense are ignored. Lint, types and all app tests pass.
+
+**Owner checks**
+- [ ] On Recipes, pick another meal and a difficulty, leave, come back (or reopen the app): the same filters are set.
+
 ## Price Check: where to buy each item, prices by store, best per litre (owner request 2026-12-19, merged and live)
 
 **Built**

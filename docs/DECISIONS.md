@@ -641,3 +641,8 @@ On the four cases where the second look ran, it found much more with right still
 - **Checked here:** unit tests of the rules, and a browser test with two builds served locally: the
   open app stayed on the old version on `/scan` and switched to the new one on reaching `/list`.
 
+## Recipe filters come back as they were left (owner request 2026-12-19)
+
+- **Ask:** "The filters in the recipes should be set to what it was last time it was accessed."
+- **Choice:** the meal, time and difficulty filters are saved on the phone (`localStorage`, key `recipeFilters`) at each change and restored when Recipes opens. Supper stays the starting meal the first time and after **Clear filters**: the earlier "always supper, not based on time" (same day) now means "supper until you pick another meal". Per phone, not per household: each person keeps their own habit, and nothing goes to the server. Values that make no sense (an old version, a hand edit) are ignored one by one.
+

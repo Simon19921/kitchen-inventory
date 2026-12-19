@@ -45,7 +45,7 @@ The installed app updates itself, without closing it: while it is open (and onli
 
 ### Recipes and the shopping list (from M5)
 
-- **Recipes** opens on a few ideas for supper (whatever the time), made from what you have, closest to expiry first. Pick another **meal**, or narrow by **time** (under 20 or 45 min) and **difficulty**.
+- **Recipes** opens on a few ideas made from what you have, closest to expiry first, with the **meal**, **time** (under 20 or 45 min) and **difficulty** filters as you left them last time (saved on the phone; supper the first time and after **Clear filters**).
 - The ideas are kept for the day and shared with your household: reopening the tab costs no AI request. **New ideas** (or pulling down at the top) makes new ones; they are also redone when the inventory changes a lot.
 - **Seasons and holidays** (M10): a row of buttons under Quick ideas. The current season comes first (Winter dishes in December), then the holidays happening now (outlined in the accent color), then the next ones by date: Christmas & Réveillon, New Year's, Valentine's Day, sugar shack season, Easter, Saint-Jean, barbecue, Thanksgiving, Halloween. Each gives four ideas for the chosen meal, still made from what you have, kept for the day like the other ideas. The usual ideas also follow the time of year.
 - **Quick ideas** buttons: use what expires soon, a quick meal, something from the freezer, the leftovers. Or **ask** in a sentence, in English or French ("I want a recipe with the leftover chicken").

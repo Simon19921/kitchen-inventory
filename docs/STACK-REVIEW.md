@@ -18,7 +18,7 @@ the free services**:
 | 2 | One AI vendor: when Gemini's free tier is busy or changes, photos and recipes stop | A second free AI behind the same interface: **Cloudflare Workers AI** (the same company as the hosting) | $0 | Medium |
 | 3 | No way to know when something breaks for a user (only the crash screen they see) | A tiny error log in the app's own database, read by you in Supabase, with no personal data | $0 | Small |
 | 4 | Changes can't be made offline (the app becomes read-only) | Keep as is for now; if it matters in the basement freezer, a small "send when back online" queue for the common edits | $0 | Medium–large |
-| 5 | GitHub Actions minutes (2,000 a month on a private repo) are the one limit that came close | Already reduced (docs-only pushes skip CI, outdated runs are cancelled); making the repo public would remove the limit, your choice | $0 | — |
+| 5 | GitHub Actions minutes (2,000 a month on a private repo) are the one limit that came close | Already reduced (docs-only pushes skip CI, outdated runs are cancelled); making the repo public would remove the limit, your choice (**done 2026-12-19**: the repo is public) | $0 | — |
 
 Details for every part follow, then the combinations.
 

@@ -72,3 +72,19 @@ describe('food from the freezer', () => {
     expect(screen.getByText('Pour demain, à sortir du congélateur ce soir : Ground beef')).toBeInTheDocument()
   })
 })
+
+describe('food from the freezer: the week plan', () => {
+  it('each planned meal says what it takes from the freezer, except leftovers', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    const [, , later] = nextDays(3)
+    fake.state.savedRecipes = [saved('Beef tacos', [beef]), saved('Chicken bowl', [chicken])]
+    fake.state.mealPlan = [
+      { id: 'p1', day: later, savedId: 's-Beef tacos', meal: 'supper', leftovers: false },
+      { id: 'p2', day: later, savedId: 's-Chicken bowl', meal: 'lunch', leftovers: false },
+    ]
+    renderApp(fake.services, '/recipes/week')
+    const tacos = await screen.findByRole('button', { name: /^Supper Beef tacos/ })
+    expect(tacos).toHaveTextContent('From the freezer: Ground beef')
+    expect(screen.getByRole('button', { name: /^Lunch Chicken bowl/ })).not.toHaveTextContent('From the freezer')
+  })
+})

@@ -946,6 +946,7 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 **Built**
 - A recipe card marks what you have in the freezer ("Ground beef (500 g), in the freezer") and adds: "From the freezer: ground beef. Thaw in the fridge the day before, or the same day in cold water or the microwave." It follows the inventory as it is now, for suggestions and saved recipes alike.
 - Home, under **On the menu today**: each of today's meals says what it takes from the freezer, and "For tomorrow, take out of the freezer tonight: …" lists what tomorrow's planned meals need (not for leftovers, cooked the day before). With nothing planned today, the reminder shows alone under **For tomorrow**.
+- The week plan: each planned meal (not leftovers) says what it takes from the freezer, to take it out in time (2026-12-19, branch `saved-polish`). The saved page's title now matches its row on Recipes: **Saved recipes and favorites**.
 - The AI (recipe prompt r5): a recipe using a freezer item starts with a thawing step, unless it is cooked from frozen (frozen vegetables), and a night in the fridge is not counted in its time.
 
 **Verified here**

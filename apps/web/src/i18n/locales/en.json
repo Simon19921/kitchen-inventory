@@ -718,7 +718,7 @@
   },
   "favorites": {
     "title": "Your favorites",
-    "pageTitle": "Saved recipes",
+    "pageTitle": "Saved recipes and favorites",
     "others": "Other saved recipes",
     "none": "No saved recipes yet. Tap Save recipe or the star on a recipe to keep it here.",
     "haveAll": "You have everything",

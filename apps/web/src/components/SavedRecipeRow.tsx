@@ -49,7 +49,7 @@ export function SavedRecipeRow({
           {label && ' '}
           <span className="block font-semibold wrap-anywhere">{recipe.title}</span>
           <span className={`block text-sm ${missing === 0 ? 'text-ok' : 'text-muted'}`}>
-            {t('recipe.minutes', { count: recipe.minutes })} · {missing === 0 ? t('favorites.haveAll') : t('favorites.missing', { count: missing })}
+            {recipe.kind === 'meal' ? t('meal.kind') : t('recipe.minutes', { count: recipe.minutes })} · {missing === 0 ? t('favorites.haveAll') : t('favorites.missing', { count: missing })}
           </span>
           {saved.lastCookedAt && <span className="block text-sm text-muted">{t('favorites.lastMade', { when: madeAgo(saved.lastCookedAt, i18n.resolvedLanguage ?? 'en') })}</span>}
         </span>

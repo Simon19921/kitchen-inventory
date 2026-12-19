@@ -941,7 +941,7 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 - [ ] After installing the signed APK: open a recipe in **Cooking mode**, start a short step timer and leave the phone: the screen stays on, and the timer beeps and vibrates.
 - [ ] After installing the signed APK: with the phone in airplane mode before the very first opening, the app shows **No connection** and **Try again** works once the connection is back.
 
-## Favorites from time to time (owner request 2026-12-19, branch `favorites-nudge`)
+## Favorites from time to time (owner request 2026-12-19, merged)
 
 **Built**
 - **I made it** on a saved recipe records when it was made (the server's time; it can't be set to another date or cleared). Saved rows say "Last made 3 days ago".
@@ -952,7 +952,26 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 - Database test (local stack): the date is the server's, can't be cleared, another household can't mark it, a new save starts without one. App tests: order by what you have, made lately, a new order each day; "Last made today" after I made it; words for today, days, weeks and months in English and French. Lint, types, app, function and database tests pass.
 
 **Owner checks**
-- [ ] Open a saved recipe, **I made it**, **Update the inventory**: its row says "Last made today", and it leaves the pinned favorites if others are ready.
+- [ ] Open a saved recipe, **I made it**, **Update the inventory**: its row says "Last made today", and it moves down the favorites if others are ready.
+
+## Meals without a recipe, saved recipes behind one row, filters (owner requests 2026-12-19, branch `festive-meals`)
+
+**Built**
+- **New meal without a recipe** (Recipes → **Saved recipes and favorites**): for a fondue or a raclette, a name, the meal (breakfast, lunch, supper, dessert, snack; supper first), the servings (the household's usual portions first) and what it needs, with a note. No time, difficulty or steps. A favorite by default (untick to keep it only saved). It works like a saved recipe: checked against the inventory, **Add missing to the list**, **Plan it**, **I made it**, **Edit the meal**, ask a question. A new meal never replaces a saved recipe of the same name.
+- The Recipes tab no longer shows the favorites: one row, **Saved recipes and favorites (12)**, opens them. On that page, the sections stay (your favorites, for the week, the others), and the favorites are in the "from time to time" order: what you can make now, not made lately, a new order each day.
+- Filters on the saved page: a search by name or ingredient (every word, accents ignored), **All / Favorites / You have everything / Without a recipe**, and the meal. The choices come back next time (on this phone); the search starts empty.
+- Every saved recipe's meal can be changed in **Edit the recipe**.
+- A new meal, **Starter** (Entrée), everywhere meals are chosen: the Recipes filters (the AI suggests starters; recipe prompt r4), the saved page filter and the editor. The week plan keeps breakfast, lunch and supper.
+- A recipe card hides **Steps** when it has none, and the **You have** heading when nothing is had yet.
+
+**Verified here**
+- App tests: a meal made from a name and items, saved as a favorite, the potatoes had and the cheese to buy, no cooking mode; the same name as a saved recipe refused; not a favorite when unticked; editing a meal (no time or steps, the meal changed to lunch); French and the usual portions; the tab's row and its count; all favorites on the saved page in order; the search and every filter, remembered after leaving. Function test: a starter request names it with its Québec French word. AI eval case `suggest-starter-fr` added; the eval can't run before January 1 (the private repo's Actions minutes), so prompt r4 is not measured yet. Accessibility audit (English and French): the new meal form and its card, the saved page with its filters. Lint, types, app and function tests pass.
+
+**Owner checks**
+- [ ] Recipes → **Saved recipes and favorites** → **New meal without a recipe**: make a raclette with its cheese and potatoes. It shows under your favorites, with what is missing; **Add 1 missing item to the list** and **Plan it** work.
+- [ ] On the same page, search a word from an ingredient, then try **Favorites**, **You have everything**, **Without a recipe** and a meal. Leave and come back: the same filters are set.
+- [ ] **Edit the recipe** on a saved recipe: change its meal to lunch; the **Lunch** filter now shows it.
+- [ ] On Recipes, filters → **Starter**: the ideas are starters.
 
 ## Usual items: Add to the list without opening them (owner request 2026-12-19, merged)
 

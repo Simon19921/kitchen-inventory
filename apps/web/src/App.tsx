@@ -26,6 +26,7 @@ export function App() {
         <Route index element={<HomePage />} />
         <Route path="recipes" element={<RecipesPage />} />
         <Route path="recipes/saved" element={<SavedRecipesPage />} />
+        <Route path="recipes/saved/new" element={<SavedRecipeEditPage />} />
         <Route path="recipes/saved/:id/edit" element={<SavedRecipeEditPage />} />
         <Route path="recipes/week" element={<WeekPlanPage />} />
         <Route path="recipes/link" element={<RecipeLinkPage />} />

@@ -574,6 +574,7 @@
       "breakfast": "Breakfast",
       "lunch": "Lunch",
       "supper": "Supper",
+      "starter": "Starter",
       "dessert": "Dessert",
       "snack": "Snack"
     },
@@ -581,6 +582,7 @@
       "breakfast": "Breakfast ideas from what you have",
       "lunch": "Lunch ideas from what you have",
       "supper": "Supper ideas from what you have",
+      "starter": "Starter ideas from what you have",
       "dessert": "Dessert ideas from what you have",
       "snack": "Snack ideas from what you have"
     },
@@ -711,9 +713,6 @@
   },
   "favorites": {
     "title": "Your favorites",
-    "savedTitle": "Saved recipes",
-    "all_one": "All saved ({{count}})",
-    "all_other": "All saved ({{count}})",
     "pageTitle": "Saved recipes",
     "others": "Other saved recipes",
     "none": "No saved recipes yet. Tap Save recipe or the star on a recipe to keep it here.",
@@ -723,7 +722,10 @@
     "removed": "“{{title}}” was removed from your saved recipes.",
     "fromLink": "Add a recipe: link, text or photo",
     "gone": "“{{title}}” was removed from the saved recipes, maybe on another phone. The list is up to date now.",
-    "lastMade": "Last made {{when}}"
+    "lastMade": "Last made {{when}}",
+    "link_one": "Saved recipes and favorites ({{count}})",
+    "link_other": "Saved recipes and favorites ({{count}})",
+    "linkEmpty": "Saved recipes and favorites"
   },
   "link": {
     "title": "Add a recipe",
@@ -1126,5 +1128,37 @@
     "youAsked": "You asked: “{{question}}”",
     "send": "Ask",
     "close": "Close"
+  },
+  "meal": {
+    "newLink": "New meal without a recipe: fondue, raclette…",
+    "newTitle": "New meal",
+    "editTitle": "Edit the meal",
+    "intro": "For a meal you put together rather than cook from a recipe, like a fondue or a raclette. List what you need: the app checks what you have, and the rest can go on the shopping list.",
+    "namePlaceholder": "e.g. Raclette",
+    "titleRequired": "Give the meal a name.",
+    "items": "What you need",
+    "item": "Item",
+    "itemN": "Item {{n}}",
+    "amountN": "Amount for item {{n}}",
+    "addItem": "Add an item",
+    "itemsRequired": "Add at least one item.",
+    "favorite": "Favorite: suggest it from time to time",
+    "save": "Save the meal",
+    "kind": "Meal without a recipe",
+    "edit": "Edit the meal"
+  },
+  "savedFilters": {
+    "search": "Search by name or ingredient",
+    "showLabel": "Show",
+    "show": {
+      "all": "All",
+      "favorites": "Favorites",
+      "haveAll": "You have everything",
+      "meals": "Without a recipe"
+    },
+    "anyMeal": "Any meal",
+    "none": "No saved recipe matches these filters.",
+    "count_one": "{{count}} of {{total}} shown",
+    "count_other": "{{count}} of {{total}} shown"
   }
 }

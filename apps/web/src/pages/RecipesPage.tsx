@@ -289,7 +289,7 @@ export function RecipesPage() {
       <PageHeader title={t('pages.recipes')} />
 
       <SavedGoneNotice />
-      <FavoritesSection onAddMissing={addMissing} onHide={(x) => void hide(x)} disabled={!shopping.canEdit} />
+      <FavoritesSection />
       <WeekPlanLink />
 
       {/* Filters fold into one row that says what is chosen: the recipes start sooner on the screen. */}

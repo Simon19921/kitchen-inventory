@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
-import { isSearchResult, madeAgo, missingCount, pinnedFavorites, withInventory } from './lib/recipes'
+import { isSearchResult, madeAgo, missingCount, pinnedFavorites, savedMatches, withInventory } from './lib/recipes'
 import { createFakeServices, fakeItem, fakeRecipe } from './test/fakeServices'
 import { renderApp } from './test/render'
 import { ServiceError, type SavedRecipe } from './services/types'
@@ -69,7 +69,7 @@ describe('saved recipes: helpers', () => {
 })
 
 describe('saved recipes: on the Recipes tab', () => {
-  it('Save keeps a suggestion; the star makes it a favorite pinned at the top', async () => {
+  it('Save keeps a suggestion; the star makes it a favorite; the tab only links to them', async () => {
     const fake = createFakeServices({ signedIn: true, household: true, items: food })
     renderApp(fake.services, '/recipes')
     await waitFor(() => expect(screen.getAllByRole('article').length).toBeGreaterThan(1))
@@ -78,16 +78,16 @@ describe('saved recipes: on the Recipes tab', () => {
     fireEvent.click(within(first).getByRole('button', { name: 'Save recipe' }))
     expect(await within(first).findByText('Saved in your recipes.')).toBeInTheDocument()
     expect(fake.state.savedRecipes.map((s) => [s.recipe.title, s.starred])).toEqual([[firstTitle, false]])
-    // A saved recipe that is not a favorite: only the link to the list shows.
-    expect(screen.getByRole('link', { name: 'All saved (1)' })).toBeInTheDocument()
+    // Saved recipes are not shown on the tab (it would grow crowded): one row links to them.
+    expect(await screen.findByRole('link', { name: 'Saved recipes and favorites (1)' })).toBeInTheDocument()
 
     const secondTitle = second.getAttribute('aria-label')!
     const star = within(second).getByRole('button', { name: 'Favorite' })
     expect(star).toHaveAttribute('aria-pressed', 'false')
     fireEvent.click(star)
     await waitFor(() => expect(star).toHaveAttribute('aria-pressed', 'true'))
-    const favorites = screen.getByRole('region', { name: 'Your favorites' })
-    expect(within(favorites).getByRole('button', { name: new RegExp(secondTitle) })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('region', { name: 'Your favorites' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Saved recipes and favorites (2)' })).toBeInTheDocument()
     expect(fake.state.savedRecipes.find((s) => s.recipe.title === secondTitle)?.starred).toBe(true)
 
     // Unstarring keeps it saved.
@@ -113,7 +113,7 @@ describe('saved recipes: on the Recipes tab', () => {
     expect(fake.state.savedRecipes[0].starred).toBe(false)
   })
 
-  it('pins at most 3 favorites, the ones you have everything for first, and opens one into its card', async () => {
+  it('the saved page lists the favorites you have everything for first, and opens one into its card', async () => {
     const have = [{ name: 'Chicken', quantity: '1', status: 'have' as const, itemId: 'chicken' }]
     const twoMissing = [...have, { name: 'Leek', quantity: '1', status: 'missing' as const, itemId: null }, { name: 'Lime', quantity: '1', status: 'missing' as const, itemId: null }]
     const fake = createFakeServices({ signedIn: true, household: true, items: food })
@@ -125,17 +125,19 @@ describe('saved recipes: on the Recipes tab', () => {
       saved('Plain toast', false, have),
     ]
     renderApp(fake.services, '/recipes')
+    fireEvent.click(await screen.findByRole('link', { name: 'Saved recipes and favorites (5)' }))
     const favorites = await screen.findByRole('region', { name: 'Your favorites' })
     const rows = within(favorites).getAllByRole('button', { expanded: false })
-    // The two you have everything for first (their order changes by the day), then the one missing 2.
+    // The two you have everything for first (their order changes by the day), then the one missing 2, then 3.
     const texts = rows.map((r) => r.textContent ?? '')
+    expect(texts).toHaveLength(4)
     expect(texts.slice(0, 2).sort()).toEqual([expect.stringMatching(/^Chicken bowl.*You have everything/), expect.stringMatching(/^Rice salad.*You have everything/)])
     expect(texts[2]).toMatch(/^Leek pie.*2 to buy/)
-    expect(screen.getByRole('link', { name: 'All saved (5)' })).toBeInTheDocument()
+    expect(texts[3]).toMatch(/^Fish tacos.*3 to buy/)
     fireEvent.click(rows.find((r) => r.textContent?.startsWith('Chicken bowl'))!)
     const card = within(favorites).getByRole('article', { name: 'Chicken bowl' })
     expect(within(card).getByRole('button', { name: 'Favorite' })).toHaveAttribute('aria-pressed', 'true')
-    expect(within(card).getByText('In your favorites.')).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Remove from saved' })).toBeInTheDocument()
   })
 
   it('favorites made in the last two weeks step aside; equal ones change order each day', () => {
@@ -290,5 +292,60 @@ describe('saved recipes: the list', () => {
     await act(() => i18n.changeLanguage('fr-CA'))
     expect(screen.getByRole('heading', { name: 'Recettes enregistrées' })).toBeInTheDocument()
     expect(screen.getByText(/Aucune recette enregistrée/)).toBeInTheDocument()
+  })
+})
+
+describe('saved recipes: filters', () => {
+  const have = [{ name: 'Chicken', quantity: '1', status: 'have' as const, itemId: 'chicken' }]
+  const leek = [...have, { name: 'Poireau', quantity: '1', status: 'missing' as const, itemId: null }]
+  const items = [fakeItem({ id: 'chicken', name: 'Chicken' })]
+
+  it('finds every word typed in the name or an ingredient, without minding accents', () => {
+    const s = saved('Pâté chinois', false, leek)
+    const f = { show: 'all' as const, meal: 'any' as const }
+    expect(savedMatches(s, items, { ...f, query: 'pate' })).toBe(true)
+    expect(savedMatches(s, items, { ...f, query: 'CHIN poireau' })).toBe(true)
+    expect(savedMatches(s, items, { ...f, query: 'chicken' })).toBe(true)
+    expect(savedMatches(s, items, { ...f, query: 'hinois' })).toBe(false)
+    expect(savedMatches(s, items, { ...f, query: 'pate tofu' })).toBe(false)
+    expect(savedMatches(s, items, { ...f, show: 'haveAll', query: '' })).toBe(false)
+    expect(savedMatches(saved('Bowl', false, have), items, { ...f, show: 'haveAll', query: '' })).toBe(true)
+  })
+
+  it('shows favorites, what you have everything for, meals without a recipe or one meal, remembered for next time', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    fake.state.savedRecipes = [
+      saved('Chicken bowl', true, have),
+      saved('Leek pie', false, leek),
+      { ...saved('Raclette', true, leek), recipe: fakeRecipe({ title: 'Raclette', kind: 'meal', ingredients: leek, steps: [] }) },
+      { ...saved('Pancakes', false, have), recipe: fakeRecipe({ title: 'Pancakes', mealType: 'breakfast', ingredients: have }) },
+    ]
+    const titles = () => screen.getAllByRole('button', { expanded: false }).map((b) => b.textContent?.split(/(?=\d+ min|Meal without)/)[0])
+    const { unmount } = renderApp(fake.services, '/recipes/saved')
+    await screen.findByRole('region', { name: 'Your favorites' })
+    const show = screen.getByRole('radiogroup', { name: 'Show' })
+
+    fireEvent.click(within(show).getByRole('radio', { name: 'Favorites' }))
+    expect(titles().sort()).toEqual(['Chicken bowl', 'Raclette'])
+    expect(screen.getByRole('status')).toHaveTextContent('2 of 4 shown')
+    fireEvent.click(within(show).getByRole('radio', { name: 'You have everything' }))
+    expect(titles().sort()).toEqual(['Chicken bowl', 'Pancakes'])
+    fireEvent.click(within(show).getByRole('radio', { name: 'Without a recipe' }))
+    expect(titles()).toEqual(['Raclette'])
+    fireEvent.click(within(show).getByRole('radio', { name: 'All' }))
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Meal' })).getByRole('radio', { name: 'Breakfast' }))
+    expect(titles()).toEqual(['Pancakes'])
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search by name or ingredient' }), { target: { value: 'poireau' } })
+    expect(screen.getByText('No saved recipe matches these filters.')).toBeInTheDocument()
+
+    // The choices come back next time; the search starts empty.
+    unmount()
+    renderApp(fake.services, '/recipes/saved')
+    const meal = await screen.findByRole('radiogroup', { name: 'Meal' })
+    expect(within(meal).getByRole('radio', { name: 'Breakfast' })).toBeChecked()
+    expect(screen.getByRole('searchbox', { name: 'Search by name or ingredient' })).toHaveValue('')
+    expect(titles()).toEqual(['Pancakes'])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Clear filters' })[0])
+    expect(titles()).toHaveLength(4)
   })
 })

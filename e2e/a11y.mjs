@@ -334,8 +334,8 @@ async function run(lang) {
   await page.getByRole('article').first().waitFor()
   await page.getByRole('article').nth(0).getByRole('button', { name: t('recipe.favorite') }).click()
   await page.getByRole('article').nth(1).getByRole('button', { name: t('recipe.save') }).click()
-  await page.getByRole('link', { name: t('favorites.all_other', { count: 2 }) }).waitFor()
-  await audit(page, lang, 'recipes: a favorite pinned at the top')
+  await page.getByRole('link', { name: t('favorites.link_other', { count: 2 }) }).waitFor()
+  await audit(page, lang, 'recipes: the link to saved recipes and favorites')
   await page.goto(APP + '/recipes/saved')
   await page.getByRole('heading', { name: t('favorites.others') }).waitFor()
   await audit(page, lang, 'saved recipes')
@@ -380,6 +380,19 @@ async function run(lang) {
   await page.goto(APP + '/')
   await page.getByRole('region', { name: t('home.today') }).waitFor()
   await audit(page, lang, 'home: on the menu today')
+
+  // A meal without a recipe (2026-12-19): the form, then its card.
+  await page.goto(APP + '/recipes/saved')
+  await page.getByRole('link', { name: t('meal.newLink') }).click()
+  await page.getByRole('heading', { name: t('meal.newTitle') }).waitFor()
+  await page.getByLabel(t('editRecipe.name'), { exact: true }).fill('Raclette')
+  await page.getByLabel(t('meal.itemN', { n: 1 }), { exact: true }).fill(lang === 'en' ? 'Raclette cheese' : 'Fromage à raclette')
+  await page.getByLabel(t('meal.amountN', { n: 1 }), { exact: true }).fill('800 g')
+  await audit(page, lang, 'new meal without a recipe')
+  await page.getByRole('button', { name: t('meal.save') }).click()
+  await page.getByRole('button', { name: /^Raclette/ }).click()
+  await page.getByRole('article', { name: 'Raclette' }).waitFor()
+  await audit(page, lang, 'a meal without a recipe: its card')
 
   // A recipe page shared from the browser (Android share target), then pasted links.
   await page.goto(`${APP}/recipes/link?title=${encodeURIComponent('Pâté chinois | RICARDO')}&text=${encodeURIComponent(`Pâté chinois ${LINK}`)}`)

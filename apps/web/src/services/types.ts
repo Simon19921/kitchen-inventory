@@ -322,7 +322,7 @@ export interface PushService {
 
 // ---- Recipes (M5) ------------------------------------------------------------
 
-export const MEAL_TYPES = ['breakfast', 'lunch', 'supper', 'dessert', 'snack'] as const
+export const MEAL_TYPES = ['breakfast', 'lunch', 'supper', 'starter', 'dessert', 'snack'] as const
 export type MealType = (typeof MEAL_TYPES)[number]
 export const DIFFICULTIES = ['easy', 'medium', 'hard'] as const
 export type Difficulty = (typeof DIFFICULTIES)[number]
@@ -362,6 +362,9 @@ export type Recipe = {
   section?: RecipeSection
   /** The household's own note on a saved recipe ("less salt"), added when editing it. */
   note?: string
+  /** meal: a meal put together rather than cooked from a recipe (a fondue, a raclette), made by
+   *  the household: a name and what it needs, no steps, time or difficulty (owner request 2026-12-19). */
+  kind?: 'meal'
 }
 
 export type RecipeRequest = {

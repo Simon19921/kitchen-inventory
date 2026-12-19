@@ -29,7 +29,7 @@ function setup(opts: { provider?: AIProvider | null; household?: boolean; severa
       return fake.readRecipePage(i, url)
     },
     readCopiedRecipe: (i, from) => {
-      calls.copied.push('photo' in from ? 'photo' : 'text')
+      calls.copied.push('photos' in from ? `photos ${from.photos.length}` : 'text')
       return fake.readCopiedRecipe(i, from)
     },
   }
@@ -42,14 +42,14 @@ function setup(opts: { provider?: AIProvider | null; household?: boolean; severa
     },
     kept: async () => null,
     keep: async () => undefined,
-    useRecipeQuota: async (h, kind = 'recipe') => {
+    useRecipeQuota: async (h, kind = 'recipe', amount = 1) => {
       calls.households.push(h)
-      calls.kinds.push(kind)
+      calls.kinds.push(amount === 1 ? kind : `${kind} ×${amount}`)
       return opts.used ?? ++calls.quota
     },
-    refundRecipeQuota: async (_h, kind = 'recipe') => {
+    refundRecipeQuota: async (_h, kind = 'recipe', amount = 1) => {
       calls.refunds++
-      calls.kinds.push(`refund ${kind}`)
+      calls.kinds.push(`refund ${kind}${amount === 1 ? '' : ` ×${amount}`}`)
     },
     useWebSearch: async () => false,
     refundWebSearch: async () => undefined,
@@ -191,6 +191,19 @@ describe('a copied or photographed recipe (owner request, 2026-12-19)', () => {
     expect(r.body.recipe).toMatchObject({ title: 'Recipe from the photo', copied: 'photo' })
     expect(r.body).toMatchObject({ kind: 'photo', limit: 100 })
     expect(s.calls.kinds).toEqual(['photo'])
+    expect(s.calls.copied).toEqual(['photos 1'])
+  })
+
+  it('reads a recipe on two or three photos in one request; each photo counts (2026-12-19)', async () => {
+    const s = setup()
+    const r = await send(s, { photos: ['A'.repeat(200), 'B'.repeat(200)] })
+    expect(r.status).toBe(200)
+    expect(r.body.recipe).toMatchObject({ copied: 'photo' })
+    expect(s.calls.kinds).toEqual(['photo ×2'])
+    expect(s.calls.copied).toEqual(['photos 2'])
+    expect((await send(s, { photos: ['A'.repeat(200), 'B'.repeat(200), 'C'.repeat(200), 'D'.repeat(200)] })).status).toBe(400)
+    expect((await send(s, { photos: [] })).status).toBe(400)
+    expect((await send(s, { photos: ['A'.repeat(200)], photo: 'A'.repeat(200) })).status).toBe(400)
   })
 
   it('says when there is no recipe in the text; the request counts', async () => {
@@ -217,6 +230,8 @@ describe('a copied or photographed recipe (owner request, 2026-12-19)', () => {
     const r = await send(s, { photo: 'A'.repeat(200) })
     expect(r).toEqual({ status: 429, body: { error: 'ai_busy' } })
     expect(s.calls.kinds).toEqual(['photo', 'refund photo'])
+    await send(s, { photos: ['A'.repeat(200), 'B'.repeat(200), 'C'.repeat(200)] })
+    expect(s.calls.kinds.slice(2)).toEqual(['photo ×3', 'refund photo ×3'])
   })
 
   it('a household over its photo limit gets household_limit with the photo limit', async () => {

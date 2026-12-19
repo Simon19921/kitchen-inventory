@@ -9,7 +9,7 @@ import { aiLanguage } from '../lib/aiLanguage'
 import { preparePhoto } from '../lib/photos'
 import { findLink, missingForList, withInventory } from '../lib/recipes'
 import { useServices } from '../services/ServicesContext'
-import { ServiceError, type CopiedRecipe, type LinkAnswer, type Recipe } from '../services/types'
+import { MAX_RECIPE_PHOTOS, ServiceError, type CopiedRecipe, type LinkAnswer, type Recipe } from '../services/types'
 import { useMyHousehold } from '../state/household'
 import { useInventory } from '../state/inventory'
 import { useSavedRecipes } from '../state/saved'
@@ -55,6 +55,7 @@ export function RecipeLinkPage() {
   const [copiedShort, setCopiedShort] = useState(false)
   const [loading, setLoading] = useState<'link' | 'copied' | null>(null)
   const photoInput = useRef<HTMLInputElement>(null)
+  const [tooManyPhotos, setTooManyPhotos] = useState(false)
   const lastCopied = useRef<CopiedRecipe | null>(null)
   const result = useRef<HTMLElement>(null)
   const [answer, setAnswer] = useState<LinkAnswer | null>(null)
@@ -138,12 +139,14 @@ export function RecipeLinkPage() {
     if (value.length >= MIN_TEXT) void readCopied({ text: value })
   }
   async function photoChosen(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
+    // A recipe on two pages (or a card's two sides): up to 3 photos, read together in their order.
+    const files = Array.from(e.target.files ?? [])
     e.target.value = ''
-    if (!file) return
+    if (!files.length) return
+    setTooManyPhotos(files.length > MAX_RECIPE_PHOTOS)
     try {
-      const prepared = await preparePhoto(file, 'pantry')
-      void readCopied({ photo: prepared.jpegBase64 })
+      const prepared = await Promise.all(files.slice(0, MAX_RECIPE_PHOTOS).map((f) => preparePhoto(f, 'pantry')))
+      void readCopied({ photos: prepared.map((p) => p.jpegBase64) })
     } catch {
       setError(new ServiceError('unknown'))
     }
@@ -277,12 +280,13 @@ export function RecipeLinkPage() {
             {t('link.readText')}
           </Button>
         </form>
-        <input ref={photoInput} type="file" accept="image/*" className="hidden" onChange={(e) => void photoChosen(e)} data-testid="recipe-photo-input" />
+        <input ref={photoInput} type="file" accept="image/*" multiple className="hidden" onChange={(e) => void photoChosen(e)} data-testid="recipe-photo-input" />
         <Button variant="secondary" disabled={loading !== null} onClick={() => photoInput.current?.click()} aria-describedby="recipe-photo-hint">
           {t('link.photo')}
         </Button>
         <p id="recipe-photo-hint" className="text-sm text-muted">
-          {t('link.photoHint')}
+          {tooManyPhotos ? <span role="status" className="text-warn">{t('link.photosFirst', { count: MAX_RECIPE_PHOTOS })} </span> : null}
+          {t('link.photoHint', { count: MAX_RECIPE_PHOTOS })}
         </p>
       </section>
     </div>

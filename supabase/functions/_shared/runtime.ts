@@ -171,11 +171,11 @@ function recipeDb(authorization: string): RecipeDb {
         household_id: householdId, cache_key: key, day: a.day, language: a.language, recipes: a.recipes, inventory_ids: a.inventoryIds,
       }))
     },
-    async useRecipeQuota(householdId, kind = 'recipe') {
-      return check(await sb.rpc('use_ai_quota', { p_kind: kind, p_amount: 1, p_household_id: householdId })) as number
+    async useRecipeQuota(householdId, kind = 'recipe', amount = 1) {
+      return check(await sb.rpc('use_ai_quota', { p_kind: kind, p_amount: amount, p_household_id: householdId })) as number
     },
-    async refundRecipeQuota(householdId, kind = 'recipe') {
-      check(await admin().rpc('refund_ai_quota', { p_user_id: user, p_kind: kind, p_amount: 1, p_household_id: householdId }))
+    async refundRecipeQuota(householdId, kind = 'recipe', amount = 1) {
+      check(await admin().rpc('refund_ai_quota', { p_user_id: user, p_kind: kind, p_amount: amount, p_household_id: householdId }))
     },
     async useWebSearch(householdId, perHousehold, project) {
       return check(await sb.rpc('use_web_search', { p_household_limit: perHousehold, p_project_limit: project, p_household_id: householdId })) === true

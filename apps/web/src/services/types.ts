@@ -410,8 +410,10 @@ export type LinkAnswer = {
   usage: AIUsage | null
 }
 
-/** A recipe's text the user pasted or shared, or a photo of one (base64 JPEG, resized). */
-export type CopiedRecipe = { text: string } | { photo: string }
+/** A recipe's text the user pasted or shared, or photos of one (base64 JPEG, resized): one to
+ *  MAX_RECIPE_PHOTOS, pages of the same recipe in order (2026-12-19). */
+export type CopiedRecipe = { text: string } | { photos: string[] }
+export const MAX_RECIPE_PHOTOS = 3
 
 export type HiddenRecipe = { id: string; title: string; createdAt: string }
 /** A recipe the household kept (M7); starred = favorite. */

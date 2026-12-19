@@ -731,12 +731,13 @@
     "readText": "Lire cette recette",
     "textShort": "Collez toute la recette : ses ingrédients et ses étapes.",
     "photo": "Photographier une recette",
-    "photoHint": "Une page de livre ou de magazine, ou une fiche de recette. La photo est lue une fois et jamais gardée ; elle compte pour une photo.",
+    "photoHint": "Une page de livre ou de magazine, ou une fiche de recette. Une recette sur deux pages : choisissez jusqu’à {{count}} photos à la fois, dans l’ordre. Les photos sont lues une fois et jamais gardées ; chacune compte pour une photo.",
     "loadingCopied": "Lecture de la recette…",
     "notRecipeCopied": "Aucune recette trouvée. Vérifiez que les ingrédients et les étapes y sont, ou que la photo est nette.",
     "tryCopy": "Vous pouvez quand même copier la recette de la page et la coller plus bas, ou la photographier.",
     "photoUsage": "{{used}} des {{limit}} photos utilisées aujourd’hui par votre foyer.",
-    "alreadySaved": "Vous avez déjà enregistré cette recette : la voici, comparée à ce que vous avez maintenant. Aucune demande à l’IA n’a été utilisée."
+    "alreadySaved": "Vous avez déjà enregistré cette recette : la voici, comparée à ce que vous avez maintenant. Aucune demande à l’IA n’a été utilisée.",
+    "photosFirst": "Seules les {{count}} premières photos sont lues."
   },
   "found": {
     "title": "Vous en avez trouvé une ? Dans le navigateur, touchez ⋮ → Partager → Kitchen (l’icône de l’app), ou copiez le lien et collez-le ici.",

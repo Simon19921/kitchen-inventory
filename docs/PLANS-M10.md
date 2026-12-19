@@ -265,7 +265,7 @@ Built on 2026-12-19: paste a recipe's text, share selected text from Chrome, a p
 |---|---|---|---|---|
 | **Edit a saved recipe** | Fix an amount or a step the AI read wrong (more likely from a photo), add a note ("less salt") | Medium | Free | Built 2026-12-19, live |
 | **Metric or as written** | A switch on a card: cups and ounces (Allrecipes, Budget Bytes) shown in mL and g | Small–medium | Free | Built 2026-12-19, live: volumes to mL, weights to g, °F to °C; volume is never turned into weight |
-| **Two or three photos for one recipe** | A recipe on two pages, or the front and back of a card, in one request | Small | Free (one photo request each) | Same function, a list of photos |
+| **Two or three photos for one recipe** | A recipe on two pages, or the front and back of a card, in one request | Small | Free (one photo request each) | Built 2026-12-19 (branch `recipe-photos`) |
 | **A recipe from a video** | Paste a YouTube cooking video's link: Gemini can watch public YouTube videos | Medium | Free tier, to verify | Check the free limits and that the models in use accept video links first |
 | **"Send to Kitchen" for computers** | A bookmark that reads the recipe data the page publishes for search engines (schema.org) in your own browser and opens the app with it: exact amounts, no AI needed to read | Medium | Free | Works well on a computer; on Android, bookmarks run only by typing their name in the address bar. Owner's call: it reads the page in the person's browser, not from our server |
 | **Android app wrapper** | "Use this recipe" on any page opened inside the app | Medium–large | Free by APK, or 25 USD on Google Play | See "Android wrapper" under Order and feasibility |

@@ -43,9 +43,10 @@ export interface RecipeDb {
   kept(householdId: string, key: string): Promise<KeptAnswer | null>
   keep(householdId: string, key: string, answer: KeptAnswer): Promise<void>
   /** A recipe request, or a photo request for a photo of a recipe. */
-  useRecipeQuota(householdId: string, kind?: 'recipe' | 'photo'): Promise<number>
+  /** amount: how many requests this counts as (a recipe in 3 photos counts 3 photo requests). */
+  useRecipeQuota(householdId: string, kind?: 'recipe' | 'photo', amount?: number): Promise<number>
   /** Server-side: gives the request back after the AI failed. */
-  refundRecipeQuota(householdId: string, kind?: 'recipe' | 'photo'): Promise<void>
+  refundRecipeQuota(householdId: string, kind?: 'recipe' | 'photo', amount?: number): Promise<void>
   /** false when the household's share or the project's daily searches are used up. */
   useWebSearch(householdId: string, perHousehold: number, project: number): Promise<boolean>
   refundWebSearch(householdId: string): Promise<void>

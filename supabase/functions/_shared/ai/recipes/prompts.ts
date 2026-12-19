@@ -232,7 +232,12 @@ Rules:
 {"recipes":[{"title":"...","meal_type":"breakfast|lunch|supper|dessert|snack","total_minutes":30,"difficulty":"easy|medium|hard","servings":4,"ingredients":[{"name":"...","quantity":"...","item_id":"...","staple":false}],"steps":["..."]}]}`
 }
 
-export function copiedUserText(text: string | null, inventory: RecipeInventoryItem[], today: string): string {
-  const recipe = text === null ? 'The recipe is in the photo.' : `The copied text, between the markers:\n<<<\n${text}\n>>>`
+export function copiedUserText(text: string | null, inventory: RecipeInventoryItem[], today: string, photos = 1): string {
+  const recipe =
+    text !== null
+      ? `The copied text, between the markers:\n<<<\n${text}\n>>>`
+      : photos > 1
+        ? `The recipe is in these ${photos} photos: pages of the same recipe in order (or the two sides of a recipe card). Read them together as one recipe.`
+        : 'The recipe is in the photo.'
   return `${recipe}\n\nToday is ${today}.\n\nCurrent inventory:\n${inventoryLines(inventory, today)}`
 }

@@ -292,9 +292,9 @@ export class GeminiProvider implements AIProvider {
 
   /** A recipe the user pasted (the recipe models) or photographed (the photo models). */
   async readCopiedRecipe(input: RecipeInput, from: CopiedRecipe): Promise<AIResult<RecipeOut[]>> {
-    const photo = 'photo' in from
+    const photo = 'photos' in from
     const parts: Part[] = photo
-      ? [{ inlineData: { mimeType: 'image/jpeg', data: from.photo } }, { text: copiedUserText(null, input.inventory, input.today) }]
+      ? [...from.photos.map((data): Part => ({ inlineData: { mimeType: 'image/jpeg', data } })), { text: copiedUserText(null, input.inventory, input.today, from.photos.length) }]
       : [{ text: copiedUserText(from.text, input.inventory, input.today) }]
     const system = copiedSystemPrompt(input.ask, photo ? 'photo' : 'text')
     const r = await this.run(photo ? this.cfg.visionModels : this.cfg.recipeModels, system, parts, recipesJsonSchema, recipesOut, photo)

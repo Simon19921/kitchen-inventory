@@ -722,8 +722,10 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
         recipe: {
           title: recipe.title.slice(0, 200),
           servings: Math.min(Math.max(Math.round(recipe.servings), 0), 50),
-          ingredients: recipe.ingredients.slice(0, 40).map((g) => ({ name: g.name.slice(0, 120), quantity: g.quantity?.slice(0, 40) ?? null })),
-          steps: recipe.steps.slice(0, 25).map((s) => s.slice(0, 600)),
+          // Blank lines (possible in an edited recipe) would make the request invalid.
+          ingredients: recipe.ingredients.filter((g) => g.name.trim()).slice(0, 40)
+            .map((g) => ({ name: g.name.trim().slice(0, 120), quantity: g.quantity?.trim().slice(0, 40) || null })),
+          steps: recipe.steps.filter((s) => s.trim()).slice(0, 25).map((s) => s.trim().slice(0, 600)),
           note: recipe.note?.slice(0, 500) ?? null,
         },
       })

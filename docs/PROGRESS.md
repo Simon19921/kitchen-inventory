@@ -768,3 +768,12 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] Open an item, rename it to something very different (Apples → Eggs), tap elsewhere: a suggestion comes with the category and amount.
 - [ ] **Use the suggestion**, then Save: the item has the new category and amount.
 - [ ] Rename a food slightly (Lait 2 % → Lait 1 %): no suggestion.
+
+## Home: on the menu today — 2026-12-19 on branch `home-today` (night work; merges approved for the night when all green)
+
+**Built:** Home shows **On the menu today**: today's planned meals in meal order (leftovers marked), each with "You have everything" or what is left to buy, opening the week plan. Hidden when nothing is planned today.
+
+**Verified here:** app 385 tests (meal order, the inventory check, the link, hidden when nothing is planned); lint and types clean; accessibility audit of Home with today's meals in English and French.
+
+**Owner checks**
+- [ ] After **Make the plan**, Home shows today's supper (and lunch leftovers on a workday).

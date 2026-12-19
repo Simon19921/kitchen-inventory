@@ -193,3 +193,32 @@ describe('week plan: made by the AI (owner request, 2026-12-19)', () => {
     expect(screen.getByRole('region', { name: 'Pour la semaine' })).toBeInTheDocument()
   })
 })
+
+describe('home: on the menu today', () => {
+  it('shows today’s planned meals in meal order, checked against the inventory; nothing when none', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    const [today, tomorrow] = nextDays(2)
+    fake.state.savedRecipes = [saved('Leek pie', [have, leek]), saved('Plain chicken', [have]), saved('Lime chicken', [have, lime])]
+    fake.state.mealPlan = [
+      { id: 'p1', day: today, savedId: 's-Leek pie', meal: 'supper', leftovers: false },
+      { id: 'p2', day: today, savedId: 's-Plain chicken', meal: 'lunch', leftovers: true },
+      { id: 'p3', day: tomorrow, savedId: 's-Lime chicken', meal: 'supper', leftovers: false },
+    ]
+    renderApp(fake.services, '/')
+    const section = await screen.findByRole('region', { name: 'On the menu today' })
+    const links = within(section).getAllByRole('link').filter((l) => l.textContent !== 'Week plan')
+    expect(links.map((l) => l.textContent)).toEqual([
+      'Lunch · Leftovers from the day before Plain chicken You have everything',
+      'Supper Leek pie 1 to buy',
+    ])
+    fireEvent.click(links[1])
+    expect(await screen.findByRole('heading', { name: 'Week plan' })).toBeInTheDocument()
+  })
+
+  it('no section when nothing is planned today', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    renderApp(fake.services, '/')
+    await screen.findByRole('heading', { name: /Welcome/ })
+    expect(screen.queryByRole('region', { name: 'On the menu today' })).not.toBeInTheDocument()
+  })
+})

@@ -13,6 +13,7 @@ import { EXPIRING_SOON_DAYS, expiringSoon } from '../lib/inventory'
 import { ExpiryLabel } from '../components/ExpiryLabel'
 import { FoodIcon } from '../components/FoodIcon'
 import { ThisMonth } from '../components/ThisMonth'
+import { TodayMeals } from '../components/TodayMeals'
 
 type Tile = { to: string; key: 'inventory' | 'recipes' | 'list' | 'prices'; Icon: ComponentType<SVGProps<SVGSVGElement>> }
 
@@ -58,6 +59,8 @@ export function HomePage() {
           </li>
         ))}
       </ul>
+
+      <TodayMeals />
 
       <InstallGuide dismissible />
 

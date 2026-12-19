@@ -38,7 +38,9 @@
     "used_one": "{{count}} item used up",
     "used_other": "{{count}} items used up",
     "thrown_one": "{{count}} thrown out",
-    "thrown_other": "{{count}} thrown out"
+    "thrown_other": "{{count}} thrown out",
+    "today": "On the menu today",
+    "weekPlan": "Week plan"
   },
   "sync": {
     "label": "Sync status",

@@ -38,7 +38,9 @@
     "used_one": "{{count}} aliment utilisé au complet",
     "used_other": "{{count}} aliments utilisés au complet",
     "thrown_one": "{{count}} jeté",
-    "thrown_other": "{{count}} jetés"
+    "thrown_other": "{{count}} jetés",
+    "today": "Au menu aujourd’hui",
+    "weekPlan": "Plan de la semaine"
   },
   "sync": {
     "label": "État de la synchronisation",

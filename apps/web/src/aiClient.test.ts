@@ -65,3 +65,35 @@ describe('AI functions client', () => {
     expect(await failure(services.ai.parseText(H, 'add milk', 'en'))).toBe('network')
   })
 })
+
+describe('ask about the recipe client', () => {
+  it('sends the recipe as shown without blank lines, cut to what the function takes', async () => {
+    const { services, calls } = withNetwork(async () => json(200, { answer: 'Use the milk.', used: 2, limit: 40 }))
+    const recipe = {
+      title: 'Soup',
+      mealType: 'supper' as const,
+      minutes: 30,
+      difficulty: 'easy' as const,
+      servings: 6,
+      ingredients: [
+        { name: ' Milk ', quantity: ' 250 mL ', status: 'have' as const, itemId: 'm' },
+        { name: '  ', quantity: null, status: 'missing' as const, itemId: null },
+        { name: 'Salt', quantity: '', status: 'staple' as const, itemId: null },
+      ],
+      steps: ['Heat.', ' ', 'x'.repeat(700)],
+      source: null,
+    }
+    const r = await services.recipes.ask(H, recipe, '  Can I use cream?  ', 'en')
+    expect(r).toEqual({ answer: 'Use the milk.', usage: { used: 2, limit: 40 } })
+    const body = calls.find((c) => c.url.endsWith('/functions/v1/ask-recipe'))?.body as { question: string; recipe: { ingredients: unknown[]; steps: string[] } }
+    expect(body.question).toBe('Can I use cream?')
+    expect(body.recipe.ingredients).toEqual([{ name: 'Milk', quantity: '250 mL' }, { name: 'Salt', quantity: null }])
+    expect(body.recipe.steps.map((s) => s.length)).toEqual([5, 600])
+  })
+
+  it('a used-up day comes back as the household limit', async () => {
+    const { services } = withNetwork(async () => json(429, { error: 'household_limit', limit: 40 }))
+    const recipe = { title: 'Soup', mealType: 'supper' as const, minutes: 30, difficulty: 'easy' as const, servings: 4, ingredients: [{ name: 'Milk', quantity: null, status: 'have' as const, itemId: 'm' }], steps: [], source: null }
+    expect(await failure(services.recipes.ask(H, recipe, 'Can I?', 'en'))).toBe('household_limit')
+  })
+})

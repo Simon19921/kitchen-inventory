@@ -64,15 +64,20 @@ An app can only be updated by an APK signed with the same key. The key is in two
 (the same password for the store and the key). It is not in the repository. Without the secrets,
 the workflow makes a test build with a throwaway key, and nothing is published.
 
-To make the key (once), on a computer with Java:
+To make the key (once), on a computer with Java (free: https://adoptium.net, Temurin 21 LTS).
+Windows PowerShell:
 
-```bash
-keytool -genkeypair -keystore kitchen.jks -storetype PKCS12 -alias kitchen -keyalg RSA \
-  -keysize 4096 -validity 10000 -dname "CN=Kitchen Inventory"
-base64 -w0 kitchen.jks | gh secret set ANDROID_KEYSTORE_BASE64
-gh secret set ANDROID_KEYSTORE_PASSWORD   # paste the password
-rm kitchen.jks
+```powershell
+cd $HOME\Desktop
+keytool -genkeypair -keystore kitchen.jks -storetype PKCS12 -alias kitchen -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Kitchen Inventory"
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\Desktop\kitchen.jks")) | Set-Clipboard
 ```
+
+(Mac: the same `keytool` line in Terminal, then `base64 -i kitchen.jks | pbcopy`.) Then GitHub →
+Settings → Secrets and variables → Actions → **New repository secret**: `ANDROID_KEYSTORE_BASE64`
+(paste) and `ANDROID_KEYSTORE_PASSWORD` (the password typed for keytool). Keep `kitchen.jks` and
+its password in a password manager, then delete the file from the computer: GitHub never shows a
+secret again, and only this key can sign updates.
 
 If the key is lost: make a new one, then uninstall the app once and install the new APK.
 

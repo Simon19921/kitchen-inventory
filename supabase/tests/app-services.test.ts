@@ -97,6 +97,14 @@ describe('the app’s database code, against the real database', () => {
 
     await app.inventory.remove(milk.id)
     expect((await app.inventory.list(h)).map((i) => i.id)).toEqual([peas.id])
+    // Removed on another phone: saving an edit doesn't bring it back, and a second removal keeps
+    // the first date (and so the month it was counted in).
+    expect(await code(app.inventory.update(milk.id, { quantity: 1 }))).toBe('item_gone')
+    const admin = adminClient()
+    const first = (await admin.from('inventory_items').select('deleted_at').eq('id', milk.id).single()).data!.deleted_at
+    await new Promise((r) => setTimeout(r, 20))
+    await app.inventory.remove(milk.id)
+    expect((await admin.from('inventory_items').select('deleted_at').eq('id', milk.id).single()).data!.deleted_at).toBe(first)
     // Another household's items stay out of reach.
     const theirs = await other.client.from('inventory_items').insert({ household_id: otherHousehold, name: 'Bread', category: 'bakery', location: 'pantry' }).select('id').single()
     expect(await code(app.inventory.update(theirs.data!.id, { quantity: 1 }))).not.toBe('ok')
@@ -163,6 +171,14 @@ describe('the app’s database code, against the real database', () => {
     expect((await app.recipes.saved(h)).map((s) => [s.recipe.title, s.starred])).toEqual([['Crêpes', true]])
     await app.recipes.unsave(saved.id)
     expect(await app.recipes.saved(h)).toEqual([])
+
+    // Titles the database would refuse: too long, or only emoji (no letters for the key).
+    const long = await app.recipes.save(h, { ...recipe, title: `${'Tarte '.repeat(50)}` }, false)
+    expect(long.recipe.title.length).toBeLessThanOrEqual(200)
+    const emoji = await app.recipes.save(h, { ...recipe, title: '🍝🍝' }, true)
+    expect(emoji).toMatchObject({ starred: true })
+    expect((await app.recipes.hide(h, '🍝🍝')).title).toBe('🍝🍝')
+    for (const s of await app.recipes.saved(h)) await app.recipes.unsave(s.id)
   })
 
   it('stores: defaults, add, the same name twice, update, remove', async () => {

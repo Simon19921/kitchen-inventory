@@ -226,7 +226,8 @@
     "already_member": "You are already in this household.",
     "not_allowed": "Your level in this household doesn’t allow this. Ask the owner or a manager.",
     "regulars_full": "The household has 100 regulars, the most it can have. Remove one first.",
-    "regular_exists": "It’s already in your regulars."
+    "regular_exists": "It’s already in your regulars.",
+    "item_gone": "This item was removed, maybe on another phone. The list is up to date now."
   },
   "shareApp": {
     "title": "Share the app",

@@ -686,7 +686,8 @@ export function createFakeServices(opts: FakeOptions = {}) {
       update: async (id, patch) => {
         write()
         const current = state.items.find((i) => i.id === id)
-        if (!current) throw new ServiceError('unknown')
+        // Like the database: an item removed meanwhile can't be saved back.
+        if (!current) throw new ServiceError('item_gone')
         const updated = { ...current, ...patch, updatedAt: new Date().toISOString() }
         state.items = state.items.map((i) => (i.id === id ? updated : i))
         return updated

@@ -146,6 +146,18 @@ describe('inventory screen', () => {
     expect(state.shoppingItems.map((i) => i.name)).toEqual(['Peas'])
   })
 
+  it('saving an item removed on another phone says so and takes it off the list', async () => {
+    const { services, state } = createFakeServices({ signedIn: true, household: true, items: [{ id: 'peas', name: 'Peas' }] })
+    renderApp(services, '/inventory')
+    fireEvent.click(await screen.findByRole('link', { name: /Peas/ }))
+    fireEvent.click(await screen.findByRole('radio', { name: 'Freezer' }))
+    state.items = []
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    // Not saved back: the screen says it is gone, and the list no longer has it.
+    expect(await screen.findByText('This item is no longer in the inventory.')).toBeInTheDocument()
+    expect(state.items).toEqual([])
+  })
+
   it('running low adds the food to the list once; used up is counted, added by mistake is not', async () => {
     const { services, state } = createFakeServices({ signedIn: true, household: true, items: [{ id: 'milk', name: 'Milk' }, { id: 'kale', name: 'Kale' }] })
     renderApp(services, '/inventory/milk')

@@ -136,6 +136,7 @@ export type ServiceErrorCode =
   | 'saved_full'
   | 'bad_link'
   | 'saved_gone'
+  | 'item_gone'
   | 'too_many_stores'
   | 'store_exists'
   | 'wrong_name'

@@ -138,7 +138,11 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
     async (id: string, patch: ItemPatch) => {
       guard()
       const current = itemsRef.current?.find((i) => i.id === id)
-      const updated = await inventory.update(id, current ? { ...patch, ...expiryForChange(current, patch) } : patch)
+      const updated = await inventory.update(id, current ? { ...patch, ...expiryForChange(current, patch) } : patch).catch((e: unknown) => {
+        // Removed on another phone meanwhile: drop it here too, then say so.
+        if (e instanceof ServiceError && e.code === 'item_gone') setItems((prev) => apply(prev ?? [], { type: 'remove', id }))
+        throw e
+      })
       setItems((prev) => apply(prev ?? [], { type: 'upsert', item: updated }))
       return updated
     },
@@ -168,10 +172,16 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
   const restore = useCallback(
     async (ids: string[]) => {
       guard()
-      const back = await inventory.restore(ids)
-      setItems((prev) => back.reduce((list, item) => apply(list, { type: 'upsert', item }), prev ?? []))
+      try {
+        const back = await inventory.restore(ids)
+        setItems((prev) => back.reduce((list, item) => apply(list, { type: 'upsert', item }), prev ?? []))
+      } catch (e) {
+        // Part of a big Undo may be back already: reload the list so it matches the database.
+        await inventory.list(householdId).then(setItems, () => undefined)
+        throw e
+      }
     },
-    [guard, inventory],
+    [guard, inventory, householdId],
   )
 
   const value = useMemo(

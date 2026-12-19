@@ -227,7 +227,8 @@
     "already_member": "Vous faites déjà partie de ce foyer.",
     "not_allowed": "Votre niveau dans ce foyer ne permet pas ceci. Demandez au propriétaire ou à un gestionnaire.",
     "regulars_full": "Le foyer a 100 habituels, le maximum. Retirez-en un d’abord.",
-    "regular_exists": "C’est déjà dans vos habituels."
+    "regular_exists": "C’est déjà dans vos habituels.",
+    "item_gone": "Cet aliment a été retiré, peut-être sur un autre téléphone. La liste est maintenant à jour."
   },
   "shareApp": {
     "title": "Partager l’application",

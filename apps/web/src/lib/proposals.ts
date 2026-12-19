@@ -5,7 +5,8 @@ export const fold = (s: string | null | undefined) => (s ?? '').trim().toLowerCa
 
 /**
  * Merges results of several photo requests: the same product in the same place once. Compared
- * by name, not by the simple name, so "Milk 2%" and "Skim milk" both stay. An inventory item is
+ * by name, not by the simple name, so "Milk 2%" and "Skim milk" both stay; across photos, a name
+ * that only adds words to the other ("Mayonnaise", "Hellmann's mayonnaise") is the same object. An inventory item is
  * updated by one detected item at most: the others are added as new.
  *
  * `receiptPhotos` are the photos of one receipt taken in parts: the same line (name, amount and
@@ -24,8 +25,14 @@ export function mergeDetected(batches: ProposedItem[][], receiptPhotos: Readonly
       seen.set(sum ? key : `${key}|${seen.size}`, sum ? { ...prev, ...sum } : item)
       continue
     }
-    // Keep the surer one.
-    if (!prev || (prev.question && !item.question)) seen.set(key, item)
+    // The same object seen again in another photo of that place, named a bit differently
+    // ("Mayonnaise", then "Hellmann's mayonnaise"): one item, never two.
+    const twin = prev ? key : item.bought ? undefined : [...seen.keys()].find((k) => sameObject(seen.get(k)!, item))
+    if (!twin) {
+      seen.set(key, item)
+      continue
+    }
+    seen.set(twin, keepBetter(seen.get(twin)!, item))
   }
   const matched = new Set<string>()
   return [...seen.values()].map((item) => {
@@ -34,6 +41,30 @@ export function mergeDetected(batches: ProposedItem[][], receiptPhotos: Readonly
     matched.add(item.matchId)
     return item
   })
+}
+
+const words = (name: string) => new Set(fold(name).replace(/[^\p{L}\p{N}%]+/gu, ' ').split(' ').filter(Boolean))
+const within = (a: Set<string>, b: Set<string>) => [...a].every((w) => b.has(w))
+
+/**
+ * Two photos showing the same thing in the same place: the same simple name, and one name is
+ * the other with words added ("Milk" and "Milk 2%"). "Skim milk" and "Milk 2%" stay two. Only
+ * across photos: in one photo, two entries are two objects.
+ */
+function sameObject(a: ProposedItem, b: ProposedItem): boolean {
+  if (a.bought || b.bought || a.photo === b.photo || a.location !== b.location) return false
+  if (!a.canonicalName || fold(a.canonicalName) !== fold(b.canonicalName)) return false
+  const [wa, wb] = [words(a.name), words(b.name)]
+  return wa.size > 0 && wb.size > 0 && (within(wa, wb) || within(wb, wa))
+}
+
+/** Of two sightings of one object: the surer, then the more precise name; an amount read in only one is kept. */
+function keepBetter(a: ProposedItem, b: ProposedItem): ProposedItem {
+  const better = a.question && !b.question ? b : !a.question && b.question ? a : words(b.name).size > words(a.name).size ? b : a
+  const other = better === a ? b : a
+  // Seen in two photos: as sure as the surer sighting.
+  const kept = { ...better, confidence: Math.max(a.confidence, b.confidence) }
+  return kept.quantity === null && other.quantity !== null ? { ...kept, quantity: other.quantity, unit: other.unit } : kept
 }
 
 const sameLine = (a: ProposedItem, b: ProposedItem) => a.quantity === b.quantity && a.unit === b.unit && a.price?.amount === b.price?.amount
@@ -46,7 +77,17 @@ export type ReviewItem = ProposedItem & {
   answered: boolean
 }
 
-export const needsAnswer = (i: ReviewItem) => i.include && i.question !== null && !i.answered
+/**
+ * Below this, a food the AI listed without a question is still checked by hand ("Check this":
+ * It's right, Fix it or Skip) before saving (owner request 2026-12-19: the AI once listed 6
+ * sausages that weren't there). The AI asks a question itself below 0.6.
+ */
+export const CHECK_BELOW = 0.8
+
+/** Listed without a question, but not sure enough: checked by hand. */
+export const toCheck = (i: ProposedItem) => i.question === null && i.confidence < CHECK_BELOW
+
+export const needsAnswer = (i: ReviewItem) => i.include && (i.question !== null || toCheck(i)) && !i.answered
 
 /** A typed change as the user reviews it. */
 export type ReviewChange = ProposedChange & { key: string; include: boolean }

@@ -61,7 +61,7 @@ describe('a grocery receipt', () => {
     fireEvent.change(store, { target: { value: 'st-superc' } })
 
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 3 items' }))
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
     expect(fake.state.items.map((i) => [i.name, i.quantity, i.unit])).toEqual([
       ['Milk 2%', 5, 'L'],
       ['Bananas', 1200, 'g'],
@@ -86,7 +86,7 @@ describe('a grocery receipt', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
     await screen.findByRole('heading', { name: 'Detected items' })
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 3 items' }))
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
     for (const store of ['st-metro', 'st-superc', 'st-maxi', 'st-iga']) expect(manualPrice('h1', store, 'Milk')).toBeNull()
   })
 

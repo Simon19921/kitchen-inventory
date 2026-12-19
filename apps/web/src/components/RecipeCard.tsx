@@ -9,7 +9,7 @@ import { MinusIcon, PlusIcon, PotIcon, StarIcon } from './icons'
 import { isSearchResult } from '../lib/recipes'
 import { MAX_SERVINGS, MIN_SERVINGS, scaleRecipe } from '../lib/scale'
 import { useSavedRecipes } from '../state/saved'
-import { useCan } from '../state/household'
+import { useCan, useMyHousehold } from '../state/household'
 
 /**
  * One recipe: time, difficulty, servings, its source, what the household has and what is
@@ -33,7 +33,9 @@ export function RecipeCard({
   disabled?: boolean
 }) {
   const { t } = useTranslation()
-  const [servings, setServings] = useState(original.servings)
+  // Opens at the household's usual portions (More → Food and recipes), if it has one.
+  const usual = useMyHousehold().household.defaultServings
+  const [servings, setServings] = useState(() => (original.servings > 0 && usual ? usual : original.servings))
   const recipe = scaleRecipe(original, servings)
   const [cooking, setCooking] = useState(false)
   const cookButton = useRef<HTMLButtonElement>(null)

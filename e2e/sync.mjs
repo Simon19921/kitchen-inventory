@@ -79,13 +79,13 @@ await a.getByLabel('Unit').fill('L')
 const d = new Date(Date.now() + 3 * 864e5)
 await a.getByLabel('Expiry date').fill(d.toISOString().slice(0, 10))
 await timed('add (Alice → Bob)', () => a.getByRole('button', { name: 'Add to inventory' }).click(), () =>
-  b.getByRole('list', { name: 'Items' }).getByText('Milk 2%').waitFor({ timeout: 5000 }))
+  b.getByRole('group', { name: 'Items' }).getByText('Milk 2%').waitFor({ timeout: 5000 }))
 
 // 2. Bob moves it to the freezer; Alice sees it.
 await b.getByRole('link', { name: /Milk 2%/ }).click()
 await b.getByRole('radio', { name: 'Freezer' }).click()
 await timed('move to freezer (Bob → Alice)', () => b.getByRole('button', { name: 'Save' }).click(), () =>
-  a.getByRole('list', { name: 'Items' }).getByText(/Freezer/).waitFor({ timeout: 5000 }))
+  a.getByRole('group', { name: 'Items' }).getByText(/Freezer/).waitFor({ timeout: 5000 }))
 if (shots) await a.screenshot({ path: `${shots}/inventory-a.png` })
 
 // 3. Bob goes offline; Alice adds bread; Bob catches up when back online.
@@ -97,15 +97,15 @@ await a.getByLabel('Name').fill('Bread')
 await a.getByLabel('Category').selectOption('bakery')
 await a.getByRole('radio', { name: 'Pantry' }).click()
 await a.getByRole('button', { name: 'Add to inventory' }).click()
-await a.getByRole('list', { name: 'Items' }).getByText('Bread').waitFor()
+await a.getByRole('group', { name: 'Items' }).getByText('Bread').waitFor()
 await timed('catch-up after reconnect (Bob)', () => ctxB.setOffline(false), () =>
-  b.getByRole('list', { name: 'Items' }).getByText('Bread').waitFor({ timeout: 15000 }))
+  b.getByRole('group', { name: 'Items' }).getByText('Bread').waitFor({ timeout: 15000 }))
 
 // 4. Alice removes the milk; Bob sees it disappear.
 await a.getByRole('link', { name: /Milk 2%/ }).click()
 await a.getByRole('button', { name: 'Remove from inventory' }).click()
 await timed('remove (Alice → Bob)', () => a.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click(), () =>
-  b.getByRole('list', { name: 'Items' }).getByText('Milk 2%').waitFor({ state: 'detached', timeout: 5000 }))
+  b.getByRole('group', { name: 'Items' }).getByText('Milk 2%').waitFor({ state: 'detached', timeout: 5000 }))
 
 if (shots) {
   await b.goto(APP)

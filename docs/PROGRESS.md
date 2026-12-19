@@ -675,3 +675,34 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] Tap **Add N missing items for the week**: the list gets each missing food once.
 - [ ] List → **Share**: the text opens in the share sheet, grouped by aisle.
 - [ ] Price Check: after choosing a city, "Where the prices come from" folds to one line with the city.
+
+## Photo review, Inventory and Recipes fixes — 2026-12-19 on branch `review-photo` (owner reports of 2026-12-19)
+
+**Fixed:** on the review screen, when the AI asks what something is and you tap Something else (or Edit), the photo of that item now stays in view while the name is erased and typed, until Done. It was hidden as soon as the first letter changed. Confirm waits while a name is empty.
+
+**Also (owner request, same day):** Edit and Something else put the cursor in the name with the whole name selected, so typing replaces it at once.
+
+**Also (owner request, same day):** each photo on Scan has its own place list under it (Fridge, Freezer, Pantry, Groceries, Receipt), so a photo taken while the wrong place was picked can be moved before Analyze.
+
+**Also (owner requests, same day):**
+- The same jar seen in two photos of one place counts once, even when the AI names it a bit differently ("Mayonnaise" in one photo, "Hellmann's mayonnaise" in the other): the surer sighting with the more precise name is kept. Two entries in one photo, another place, a different product ("Skim milk" and "Milk 2%") or food just bought stay apart. A regular and a light jar seen in different photos, if the AI can't read "light" on one, would show once; add the other on the review screen.
+- **Next question** on the review screen stays above the bottom bar while there are questions and jumps to the next item the AI asks about, ready to answer.
+
+**Also (owner requests, 2026-12-19 evening):**
+- **How sure the AI is:** each food on the review screen shows "AI 85% sure". One listed without a question but under 80% gets **Check this one** (It's right, Fix it, It's not there) with its photo, and Confirm waits for it, like a question. **Next to check** goes through both. This is instead of keeping a picture of each food (owner: "Don't keep them"), so no photo is stored.
+- **Inventory:** the place filters wrap on two lines instead of being squeezed, and the list is grouped by type (Dairy, Produce, …) with a count. Units read in French on a French phone ("1 bouteille", "6 morceaux").
+- **Recipes:** Filters and Quick ideas fold into one line each that says what is chosen. The idea shown is filled like a chosen filter; the holidays in season get a small dot instead of an outline that looked selected. **Just suggestions** goes back to the plain ones, **Clear filters** shows once a filter is set, and **More suggestions** under the list adds different ones (the day's kept ones stay).
+- **Usual portions** (More → Food and recipes): recipe cards open at the household's number of portions with their amounts, the shopping list and I made it following; Back to N shows the recipe's own. The week plan's missing items use it too.
+
+**Verified here:** app 357 tests (new checks for each change: the photo kept while typing, the name selected, a photo moved from Fridge to Freezer, one jar in two photos, Next question, AI certainty and Check this, grouping and French units, folds, Just suggestions, More suggestions, Clear filters, usual portions); functions 167; database 177 (usual portions: set, cleared, out of range refused); lint and types clean.
+
+**Owner checks**
+- [ ] Scan a photo with an item the AI isn't sure about, tap **Something else**, erase the name and type a new one: the photo stays until **Done**.
+- [ ] Tap **Edit** on any item: the keyboard opens with the name selected; typing replaces it.
+- [ ] On Scan, take a photo with Fridge picked, then change the list under the photo to Freezer: the found food goes to the freezer.
+- [ ] Take two overlapping photos of one shelf: a jar seen in both shows once.
+- [ ] With several questions, tap **Next to check**: the screen scrolls to the next one.
+- [ ] Each found food shows "AI …% sure"; one under 80% asks **Check this one** and must be answered before Confirm.
+- [ ] Inventory: the place filters aren't squeezed and the list is grouped by type.
+- [ ] Recipes: pick a holiday under Quick ideas: it shows as chosen; **Just suggestions** goes back. **More suggestions** at the bottom adds new ones.
+- [ ] More → Food and recipes → **Usual portions** = 2: a new recipe card opens at 2 portions.

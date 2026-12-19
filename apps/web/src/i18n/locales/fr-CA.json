@@ -394,7 +394,10 @@
     "saved": "Enregistré.",
     "saveDietary": "Enregistrer la préférence",
     "foodLanguage": "Langue des noms d’aliments",
-    "foodLanguageHint": "Partagée avec votre foyer. Les aliments trouvés dans les photos et les phrases, et les ingrédients des recettes, sont nommés dans cette langue, pour que la liste soit la même sur tous les téléphones. L’application reste dans votre langue."
+    "foodLanguageHint": "Partagée avec votre foyer. Les aliments trouvés dans les photos et les phrases, et les ingrédients des recettes, sont nommés dans cette langue, pour que la liste soit la même sur tous les téléphones. L’application reste dans votre langue.",
+    "servings": "Portions habituelles",
+    "servingsAsWritten": "Selon chaque recette",
+    "servingsHint": "Les recettes s’ouvrent avec ce nombre de portions et leurs quantités suivent. Vous pouvez toujours le changer sur chaque recette."
   },
   "scan": {
     "title": "Photo de l’inventaire",
@@ -423,7 +426,8 @@
     "offline": "Vous êtes hors ligne. L’IA a besoin d’une connexion.",
     "analyze_many": "Analyser {{count}} photos",
     "receipt": "Reçu",
-    "receiptWarning": "Photographiez seulement la liste des articles. Pliez ou cachez le reste du reçu : numéro de carte, nom, numéro de membre ou de fidélité. L’IA lit seulement les lignes d’aliments, et la photo n’est jamais enregistrée."
+    "receiptWarning": "Photographiez seulement la liste des articles. Pliez ou cachez le reste du reçu : numéro de carte, nom, numéro de membre ou de fidélité. L’IA lit seulement les lignes d’aliments, et la photo n’est jamais enregistrée.",
+    "photoPlace": "Provenance de la photo {{n}}"
   },
   "review": {
     "title": "Aliments détectés",
@@ -443,12 +447,12 @@
     "freezeIt": "Le mettre plutôt au congélateur",
     "whereKeep": "Frigo ou congélateur ?",
     "whereKeepLabel": "Où ranger {{name}}",
-    "answerFirst_one": "Répondez d’abord à {{count}} question.",
-    "answerFirst_other": "Répondez d’abord à {{count}} questions.",
+    "answerFirst_one": "Vérifiez d’abord {{count}} aliment.",
+    "answerFirst_other": "Vérifiez d’abord {{count}} aliments.",
     "confirm_one": "Confirmer {{count}} aliment",
     "confirm_other": "Confirmer {{count}} aliments",
     "retake": "Reprendre les photos",
-    "answerFirst_many": "Répondez d’abord à {{count}} questions.",
+    "answerFirst_many": "Vérifiez d’abord {{count}} aliments.",
     "confirm_many": "Confirmer {{count}} aliments",
     "unread_one": "{{count}} photo n’a pas pu être lue. Vérifiez ce qui a été trouvé, puis reprenez cette photo ou ajoutez les aliments à la main.",
     "unread_many": "{{count}} photos n’ont pas pu être lues. Vérifiez ce qui a été trouvé, puis reprenez ces photos ou ajoutez les aliments à la main.",
@@ -462,7 +466,15 @@
     "pricesTitle_other": "Les prix de {{count}} articles sur ce reçu",
     "pricesStore": "Les garder dans Comparer les prix pour",
     "pricesNone": "Ne pas garder les prix",
-    "pricesHint": "Ils sont gardés sur ce téléphone seulement, comme les prix que vous entrez, et remplacent ceux de ce magasin."
+    "pricesHint": "Ils sont gardés sur ce téléphone seulement, comme les prix que vous entrez, et remplacent ceux de ce magasin.",
+    "nextQuestion_one": "Suivant à vérifier ({{count}} à faire)",
+    "nextQuestion_other": "Suivant à vérifier ({{count}} à faire)",
+    "sure": "IA sûre à {{percent}} %",
+    "check": "À vérifier : l’IA n’est sûre qu’à {{percent}} %. Est-ce vraiment là ?",
+    "checkLabel": "Vérifier {{name}}",
+    "itsRight": "C’est bien ça",
+    "fixIt": "Corriger",
+    "notThere": "Ce n’est pas là"
   },
   "textUpdate": {
     "title": "Mise à jour par écrit",
@@ -597,7 +609,16 @@
     "section": {
       "like": "Vous pourriez aimer",
       "new": "À découvrir"
-    }
+    },
+    "filtersTitle": "Filtres",
+    "anyDifficulty": "toutes les difficultés",
+    "ideasTitle": "Idées rapides, saisons et fêtes",
+    "resetFilters": "Effacer les filtres",
+    "justSuggestions": "Suggestions seulement",
+    "inSeasonShort": "(de saison)",
+    "inSeasonNow": "De saison en ce moment",
+    "more": "Plus de suggestions",
+    "noMore": "Aucune autre idée pour l’instant. Essayez un autre repas, un filtre ou une idée plus haut."
   },
   "recipe": {
     "minutes": "{{count}} min",

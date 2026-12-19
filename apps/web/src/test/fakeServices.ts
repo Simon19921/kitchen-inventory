@@ -322,7 +322,8 @@ export function createFakeServices(opts: FakeOptions = {}) {
       const sections = r.mode === 'suggest' && state.savedRecipes.some((x) => x.starred)
       const key = [r.mode, r.promptKey ?? r.occasion ?? '', r.mealType, r.maxMinutes ?? '', [...(r.difficulties ?? [])].sort().join('+'), language].join(':') + (sections ? ':sections' : '')
       const keepable = r.mode === 'suggest' || r.mode === 'prompt' || r.mode === 'occasion'
-      const kept = keepable && !r.refresh ? state.keptRecipes.get(key) : undefined
+      const more = (r.shownTitles?.length ?? 0) > 0
+      const kept = keepable && !r.refresh && !more ? state.keptRecipes.get(key) : undefined
       if (kept) return { recipes: kept.filter((x) => !hidden.has(titleKey(x.title))), cached: true, ...none }
       state.recipeAiCalls++
       await new Promise((res) => setTimeout(res, 0))
@@ -333,7 +334,8 @@ export function createFakeServices(opts: FakeOptions = {}) {
       const made = (next ?? madeRecipes(r, count))
         .map((x, n) => (sections && !next ? { ...x, title: n < 3 ? x.title : `${n < 5 ? 'Like your favorites' : 'Something new'} ${n + 1}`, section: n < 3 ? 'have' : n < 5 ? 'like' : 'new' } as Recipe : x))
         .filter((x) => !hidden.has(titleKey(x.title)) && !(sections && favorites.has(titleKey(x.title))))
-      if (keepable) state.keptRecipes.set(key, made)
+        .filter((x) => !r.shownTitles?.some((s) => titleKey(s) === titleKey(x.title)))
+      if (keepable && !more) state.keptRecipes.set(key, made)
       return { recipes: made, cached: false, usage: { used: state.recipeAiCalls, limit: 40 }, searchSuggestionsHtml: null, fallback: null }
     },
     readLink: async (householdId, text): Promise<LinkAnswer> => {
@@ -622,6 +624,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
         const household = { ...h.household }
         if (patch.name !== undefined) household.name = patch.name.trim()
         if (patch.dietaryPreference !== undefined) household.dietaryPreference = patch.dietaryPreference?.trim() || null
+        if (patch.defaultServings !== undefined) household.defaultServings = patch.defaultServings
         if (patch.language !== undefined) household.language = patch.language
         replaceMembership(id, { ...h, household })
         return household

@@ -11,7 +11,7 @@ import { FavoritesSection } from '../components/FavoritesSection'
 import { FoundRecipe } from '../components/FoundRecipe'
 import { SavedGoneNotice } from '../components/SavedGoneNotice'
 import { ChevronRightIcon, PotIcon } from '../components/icons'
-import { Button, Card, Segmented, Spinner } from '../components/ui'
+import { Button, Card, Fold, Segmented, Spinner } from '../components/ui'
 import { useServices } from '../services/ServicesContext'
 import {
   DIFFICULTIES,
@@ -36,6 +36,10 @@ import { useShopping } from '../state/shopping'
 
 /** Fewer recipes than this left by the filters: ask the AI again, with the filters. */
 const TOO_FEW = 2
+// Idea chips: filled when chosen (like the filters), outlined otherwise.
+const CHIP = 'min-h-touch rounded-pill border px-4 text-left font-medium disabled:opacity-50'
+const CHIP_ON = 'border-accent bg-accent text-on-accent'
+const CHIP_OFF = 'border-border bg-card-raised text-text'
 /** How far to pull down (px) at the top of the page for new ideas. */
 const PULL = 80
 
@@ -59,6 +63,8 @@ export function RecipesPage() {
   const [difficulties, setDifficulties] = useState<Difficulty[]>([])
   const [text, setText] = useState('')
   const [choosing, setChoosing] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const [ideasOpen, setIdeasOpen] = useState(false)
   // A recipe search opened in the browser: offer to bring the recipe back (M10).
   const [searched, setSearched] = useState(false)
   const [sites, setSites] = useState<RecipeSite[]>([])
@@ -71,6 +77,8 @@ export function RecipesPage() {
   const [hidden, setHidden] = useState<Set<string>>(new Set())
   const [lastHidden, setLastHidden] = useState<HiddenRecipe | null>(null)
   const [lastAsked, setLastAsked] = useState<{ request: RecipeRequest; filtered: boolean } | null>(null)
+  /** More suggestions: asking, or what went wrong, or nothing new came back. */
+  const [more, setMore] = useState<'idle' | 'loading' | 'none' | ServiceError>('idle')
   const ticket = useRef(0)
   const hasFood = (items?.length ?? 0) > 0
 
@@ -79,6 +87,7 @@ export function RecipesPage() {
       const mine = ++ticket.current
       setLoading(true)
       setError(null)
+      setMore('idle')
       setLastAsked({ request, filtered })
       try {
         const answer = await recipes.suggest(householdId, request, language)
@@ -132,6 +141,44 @@ export function RecipesPage() {
     if (!shown || loading) return
     void ask({ ...shown.request, refresh: true }, shown.filtered)
   }, [shown, loading, ask])
+
+  // More suggestions (owner request 2026-12-19): different ones, added under those shown.
+  async function loadMore() {
+    if (!shown || loading || more === 'loading') return
+    const mine = ticket.current
+    const base = shown
+    setMore('loading')
+    try {
+      const request: RecipeRequest = {
+        ...base.request,
+        refresh: undefined,
+        maxMinutes: time === 'any' ? undefined : time,
+        difficulties: difficulties.length ? difficulties : undefined,
+        shownTitles: base.answer.recipes.map((r) => r.title),
+      }
+      const answer = await recipes.suggest(householdId, request, language)
+      if (mine !== ticket.current) return
+      const seen = new Set(base.answer.recipes.map((r) => titleKey(r.title)))
+      const added = answer.recipes.filter((r) => !seen.has(titleKey(r.title)) && !hidden.has(titleKey(r.title)))
+      setShown((s) =>
+        s === base ? { ...s, answer: { ...s.answer, recipes: [...s.answer.recipes, ...added], cached: false, usage: answer.usage ?? s.answer.usage } } : s,
+      )
+      setMore(added.length ? 'idle' : 'none')
+    } catch (e) {
+      if (mine === ticket.current) setMore(e instanceof ServiceError ? e : new ServiceError('unknown'))
+    }
+  }
+
+  const filtersSet = time !== 'any' || difficulties.length > 0 || meal !== mealForTime()
+  function resetFilters() {
+    setTime('any')
+    setDifficulties([])
+    setMeal(mealForTime())
+  }
+
+  /** The ready-made prompt or occasion shown now, if any ("Just suggestions" otherwise). */
+  const idea = shown?.request.mode === 'prompt' ? `prompt:${shown.request.promptKey}` : shown?.request.mode === 'occasion' ? `occasion:${shown.request.occasion}` : null
+  const plain = !shown || shown.request.mode === 'suggest'
 
   // Pull down at the top of the page for new ideas.
   const pullStart = useRef<number | null>(null)
@@ -212,39 +259,62 @@ export function RecipesPage() {
       <FavoritesSection onAddMissing={addMissing} onHide={(x) => void hide(x)} disabled={!shopping.canEdit} />
       <WeekPlanLink />
 
-      {/* Three sideways-scrolling rows: the recipes start on the first screen. Each row is named for screen readers. */}
-      <div className="flex flex-col gap-2">
-        <Segmented
-          scroll
-          label={t('recipes.mealLabel')}
-          value={meal}
-          onChange={setMeal}
-          options={MEAL_TYPES.map((m) => ({ value: m, label: t(`recipes.meal.${m}`) }))}
-        />
-        <Segmented
-          scroll
-          label={t('recipes.timeLabel')}
-          value={String(time)}
-          onChange={(v) => changeFilter(() => setTime(v === 'any' ? 'any' : (Number(v) as TimeFilter)))}
-          options={TIME_FILTERS.map((f) => ({ value: String(f), label: t(`recipes.time.${f}`) }))}
-        />
-        <div role="group" aria-label={t('recipes.difficultyLabel')} className="-mx-page flex gap-2 overflow-x-auto px-page">
-          {DIFFICULTIES.map((d) => {
-            const on = difficulties.includes(d)
-            return (
-              <button
-                key={d}
-                type="button"
-                aria-pressed={on}
-                onClick={() => changeFilter(() => setDifficulties((ds) => (on ? ds.filter((x) => x !== d) : [...ds, d])))}
-                className={`min-h-touch shrink-0 rounded-pill border px-5 font-medium ${on ? 'border-accent bg-accent text-on-accent' : 'border-border text-text'}`}
-              >
-                {t(`recipes.difficulty.${d}`)}
-              </button>
-            )
-          })}
+      {/* Filters fold into one row that says what is chosen: the recipes start sooner on the screen. */}
+      <Fold
+        id="recipe-filters"
+        title={t('recipes.filtersTitle')}
+        summary={[
+          t(`recipes.meal.${meal}`),
+          t(`recipes.time.${time}`),
+          difficulties.length ? difficulties.map((d) => t(`recipes.difficulty.${d}`)).join(', ') : t('recipes.anyDifficulty'),
+        ].join(' · ')}
+        open={filtersOpen}
+        onToggle={() => setFiltersOpen((o) => !o)}
+      >
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-medium text-muted" aria-hidden="true">
+            {t('recipes.mealLabel')}
+          </span>
+          <Segmented label={t('recipes.mealLabel')} value={meal} onChange={setMeal} options={MEAL_TYPES.map((m) => ({ value: m, label: t(`recipes.meal.${m}`) }))} />
         </div>
-      </div>
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-medium text-muted" aria-hidden="true">
+            {t('recipes.timeLabel')}
+          </span>
+          <Segmented
+            label={t('recipes.timeLabel')}
+            value={String(time)}
+            onChange={(v) => changeFilter(() => setTime(v === 'any' ? 'any' : (Number(v) as TimeFilter)))}
+            options={TIME_FILTERS.map((f) => ({ value: String(f), label: t(`recipes.time.${f}`) }))}
+          />
+        </div>
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-medium text-muted" aria-hidden="true">
+            {t('recipes.difficultyLabel')}
+          </span>
+          <div role="group" aria-label={t('recipes.difficultyLabel')} className="flex flex-wrap gap-2">
+            {DIFFICULTIES.map((d) => {
+              const on = difficulties.includes(d)
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => changeFilter(() => setDifficulties((ds) => (on ? ds.filter((x) => x !== d) : [...ds, d])))}
+                  className={`min-h-touch shrink-0 rounded-pill border px-5 font-medium ${on ? 'border-accent bg-accent text-on-accent' : 'border-border text-text'}`}
+                >
+                  {t(`recipes.difficulty.${d}`)}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+        {filtersSet && (
+          <Button variant="ghost" onClick={resetFilters} className="self-start">
+            {t('recipes.resetFilters')}
+          </Button>
+        )}
+      </Fold>
 
       <form onSubmit={submitChat} className="flex flex-col gap-2">
         <label htmlFor="recipe-ask" className="font-medium">
@@ -273,33 +343,88 @@ export function RecipesPage() {
         </Link>
       </form>
 
-      <section aria-label={t('recipes.promptsLabel')} className="-mx-page flex gap-2 overflow-x-auto px-page">
-        {PROMPT_KEYS.map((key) => (
-          <button
-            key={key}
-            type="button"
-            disabled={loading}
-            onClick={() => void ask({ mode: 'prompt', mealType: meal, promptKey: key })}
-            className="min-h-touch shrink-0 rounded-pill border border-border bg-card px-4 font-medium disabled:opacity-50"
-          >
-            {t(`recipes.prompt.${key}`)}
-          </button>
-        ))}
-      </section>
-
-      <section aria-label={t('recipes.occasionsLabel')} className="-mx-page flex gap-2 overflow-x-auto px-page">
-        {occasions.map(({ key, now }) => (
-          <button
-            key={key}
-            type="button"
-            disabled={loading}
-            onClick={() => void ask({ mode: 'occasion', mealType: meal, occasion: key })}
-            className={`min-h-touch shrink-0 rounded-pill border bg-card px-4 font-medium disabled:opacity-50 ${now ? 'border-accent text-accent' : 'border-border'}`}
-          >
-            {t(`recipes.occasion.${key}`)}
-          </button>
-        ))}
-      </section>
+      {/* Ready-made prompts and the season's occasions, folded; the summary names the one shown. */}
+      <Fold
+        id="recipe-ideas"
+        title={t('recipes.ideasTitle')}
+        summary={
+          shown?.request.mode === 'prompt' && shown.request.promptKey
+            ? t(`recipes.prompt.${shown.request.promptKey}`)
+            : shown?.request.mode === 'occasion' && shown.request.occasion
+              ? t(`recipes.occasion.${shown.request.occasion}`)
+              : t('recipes.justSuggestions')
+        }
+        open={ideasOpen}
+        onToggle={() => setIdeasOpen((o) => !o)}
+      >
+        <button
+          type="button"
+          aria-pressed={plain}
+          disabled={loading}
+          onClick={() => void ask({ mode: 'suggest', mealType: meal })}
+          className={`${CHIP} self-start ${plain ? CHIP_ON : CHIP_OFF}`}
+        >
+          {t('recipes.justSuggestions')}
+        </button>
+        <section aria-label={t('recipes.promptsLabel')} className="flex flex-col gap-2">
+          <span className="text-sm font-medium text-muted" aria-hidden="true">
+            {t('recipes.promptsLabel')}
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {PROMPT_KEYS.map((key) => {
+              const on = idea === `prompt:${key}`
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={on}
+                  disabled={loading}
+                  onClick={() => void ask({ mode: 'prompt', mealType: meal, promptKey: key })}
+                  className={`${CHIP} ${on ? CHIP_ON : CHIP_OFF}`}
+                >
+                  {t(`recipes.prompt.${key}`)}
+                </button>
+              )
+            })}
+          </div>
+        </section>
+        <section aria-label={t('recipes.occasionsLabel')} className="flex flex-col gap-2">
+          <span className="text-sm font-medium text-muted" aria-hidden="true">
+            {t('recipes.occasionsLabel')}
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {occasions.map(({ key, now }) => {
+              const on = idea === `occasion:${key}`
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={on}
+                  disabled={loading}
+                  onClick={() => void ask({ mode: 'occasion', mealType: meal, occasion: key })}
+                  className={`${CHIP} inline-flex items-center gap-2 ${on ? CHIP_ON : CHIP_OFF}`}
+                >
+                  {/* In season now: a dot, not a highlight (a highlight means "chosen"). */}
+                  {now && <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${on ? 'bg-on-accent' : 'bg-accent'}`} />}
+                  {t(`recipes.occasion.${key}`)}
+                  {now && (
+                    <>
+                      {' '}
+                      <span className="sr-only">{t('recipes.inSeasonShort')}</span>
+                    </>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+          {occasions.some((o) => o.now) && (
+            <p className="flex items-center gap-2 text-sm text-muted">
+              <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />
+              {t('recipes.inSeasonNow')}
+            </p>
+          )}
+        </section>
+      </Fold>
 
       <Card className="flex flex-col gap-3 py-1">
         <button
@@ -391,6 +516,23 @@ export function RecipesPage() {
                 </div>
               )
             })}
+            {shown && !fromSearch && visible.length > 0 && (
+              <div className="flex flex-col gap-2">
+                <Button variant="secondary" busy={more === 'loading'} disabled={more === 'loading'} onClick={() => void loadMore()}>
+                  {t('recipes.more')}
+                </Button>
+                {more === 'none' && (
+                  <p role="status" className="text-sm text-muted">
+                    {t('recipes.noMore')}
+                  </p>
+                )}
+                {more instanceof ServiceError && (
+                  <p role="alert" className="text-sm text-warn">
+                    {more.code === 'household_limit' ? t('recipes.limit') : t(`errors.${more.code}`)}
+                  </p>
+                )}
+              </div>
+            )}
             {answer?.searchSuggestionsHtml && (
               <div className="flex flex-col gap-2">
                 <p className="text-sm text-muted">{t('recipe.foundWithGoogle')}</p>

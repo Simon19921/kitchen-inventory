@@ -3,7 +3,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import { addAmounts, mergeDetected, photoOperations, planText, rematch, rematchBought, textOperations, type ReviewChange, type ReviewItem } from './lib/proposals'
 import { runLimited } from './lib/photos'
-import { ServiceError } from './services/types'
+import { ServiceError, type ProposedItem } from './services/types'
 import { createFakeServices, fakeItem, proposedChange, proposedItem } from './test/fakeServices'
 import { renderApp } from './test/render'
 
@@ -80,6 +80,20 @@ describe('proposal logic', () => {
       ['Skim milk', 'fridge', null],
       ['Milk 2%', 'freezer', null],
     ])
+  })
+
+  it('the same jar in two photos of a place is one item, even named a bit differently', () => {
+    const mayo = (photo: number, over: Partial<ProposedItem> = {}) => proposedItem({ name: 'Mayonnaise', canonicalName: 'mayonnaise', photo, ...over })
+    // Photo 2 reads the brand and the size: that sighting is kept, once.
+    const merged = mergeDetected([[mayo(0)], [mayo(1, { name: "Hellmann's Mayonnaise", quantity: 890, unit: 'ml' })]])
+    expect(merged.map((m) => [m.name, m.quantity, m.photo])).toEqual([["Hellmann's Mayonnaise", 890, 1]])
+    // An amount read in only one photo is kept whichever name wins.
+    expect(mergeDetected([[mayo(0, { quantity: 1, unit: 'pcs' })], [mayo(1, { question: 'Mayo?' , name: 'Light mayonnaise' })]]).map((m) => [m.name, m.quantity])).toEqual([['Mayonnaise', 1]])
+    // Not merged: two jars in one photo, another place, a different product, or food just bought.
+    expect(mergeDetected([[mayo(0), mayo(0, { name: 'Mayonnaise light' })]])).toHaveLength(2)
+    expect(mergeDetected([[mayo(0)], [mayo(1, { name: 'Mayonnaise light', location: 'pantry' })]])).toHaveLength(2)
+    expect(mergeDetected([[proposedItem({ name: 'Skim milk', canonicalName: 'milk', photo: 0 })], [proposedItem({ name: 'Milk 2%', canonicalName: 'milk', photo: 1 })]])).toHaveLength(2)
+    expect(mergeDetected([[mayo(0, { bought: true })], [mayo(1, { name: 'Mayonnaise light', bought: true })]])).toHaveLength(2)
   })
 
   it('photo items: a match updates the existing item without erasing an amount the AI did not read', () => {
@@ -286,7 +300,7 @@ describe('scan: photo, analysis, review', () => {
 
     const confirm = screen.getByRole('button', { name: 'Confirm 3 items' })
     expect(confirm).toBeDisabled()
-    expect(screen.getByText('Answer 1 question first.')).toBeInTheDocument()
+    expect(screen.getByText('Check 1 item first.')).toBeInTheDocument()
 
     const question = screen.getByRole('group', { name: 'What is in the blue container?' })
     // The photo it is about, which opens full screen.
@@ -296,13 +310,60 @@ describe('scan: photo, analysis, review', () => {
     expect(confirm).toBeEnabled()
     fireEvent.click(confirm)
 
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
     expect(fake.state.items.map((i) => [i.name, i.canonicalName, i.location, i.quantity])).toEqual([
       ['Milk 2%', null, 'fridge', 2],
       // The answer replaces the AI's simple name, so later changes match "chili".
       ['Chili', 'chili', 'freezer', null],
       ['Peas', 'pea', 'freezer', null],
     ])
+  })
+
+  it('a photo taken with the wrong place picked can be moved to the right one before Analyze', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.aiItems = [[proposedItem({ name: 'Peas', canonicalName: 'pea', location: 'freezer', category: 'frozen' })]]
+    renderApp(fake.services, '/scan')
+    fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
+    const place = screen.getByRole('combobox', { name: 'Where photo 1 is from' })
+    expect(place).toHaveValue('fridge')
+    fireEvent.change(place, { target: { value: 'freezer' } })
+    expect(screen.getByRole('img', { name: 'Photo 1, Freezer' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
+    await screen.findByRole('heading', { name: 'Detected items' })
+    expect(fake.state.aiPhotoCalls).toEqual([[{ jpegBase64: 'AAAA', location: 'freezer' }]])
+  })
+
+  it('shows how sure the AI is; under 80% must be checked: It’s right, Fix it or It’s not there', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.aiItems = [
+      [
+        proposedItem({ name: 'Milk', canonicalName: 'milk', confidence: 0.95 }),
+        proposedItem({ name: 'Sausages', canonicalName: 'sausage', quantity: 6, unit: 'pcs', confidence: 0.7 }),
+        proposedItem({ name: 'Butter', canonicalName: 'butter', confidence: 0.75 }),
+      ],
+    ]
+    renderApp(fake.services, '/scan')
+    fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
+    expect(await screen.findByText('AI 95% sure')).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Check Milk' })).not.toBeInTheDocument()
+    expect(screen.getByText('Check 2 items first.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Confirm/ })).toBeDisabled()
+
+    const sausages = screen.getByRole('group', { name: 'Check Sausages' })
+    expect(within(sausages).getByText(/only 70% sure/)).toBeInTheDocument()
+    fireEvent.click(within(sausages).getByRole('button', { name: 'It’s not there' }))
+    expect(screen.getByRole('checkbox', { name: 'Sausages' })).not.toBeChecked()
+    fireEvent.click(within(screen.getByRole('group', { name: 'Check Butter' })).getByRole('button', { name: 'It’s right' }))
+    expect(screen.queryByRole('group', { name: 'Check Butter' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 2 items' }))
+    await waitFor(() => expect(fake.state.items.map((i) => i.name).sort()).toEqual(['Butter', 'Milk']))
+  })
+
+  it('the same jar in two photos counts as sure as its surer sighting', () => {
+    const one = proposedItem({ name: 'Mayo', canonicalName: 'mayonnaise', confidence: 0.7, photo: 0 })
+    const two = proposedItem({ name: 'Mayo', canonicalName: 'mayonnaise', confidence: 0.9, photo: 1 })
+    expect(mergeDetected([[one], [two]])).toEqual([expect.objectContaining({ confidence: 0.9 })])
   })
 
   it('"Not food" leaves the item out and unblocks Confirm; "Something else" takes a typed name', async () => {
@@ -313,16 +374,34 @@ describe('scan: photo, analysis, review', () => {
     renderApp(fake.services, '/scan')
     fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
     fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
-    expect(await screen.findByText('Answer 2 questions first.')).toBeInTheDocument()
+    expect(await screen.findByText('Check 2 items first.')).toBeInTheDocument()
 
+    // Next question goes to the first one still open, ready to answer.
+    fireEvent.click(screen.getByRole('button', { name: 'Next to check (2 left)' }))
     const box = screen.getByRole('group', { name: 'What is in the box?' })
+    expect(within(box).getByRole('button', { name: 'Soup' })).toHaveFocus()
     fireEvent.click(within(box).getByRole('button', { name: 'Not food, skip it' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next to check (1 left)' }))
+    expect(within(screen.getByRole('group', { name: 'What is in the jar?' })).getByRole('button', { name: 'Soup' })).toHaveFocus()
     expect(screen.getByRole('checkbox', { name: 'Box' })).not.toBeChecked()
 
     const jar = screen.getByRole('group', { name: 'What is in the jar?' })
     fireEvent.click(within(jar).getByRole('button', { name: 'Something else' }))
+    // The name is ready to be typed over: focused, all of it selected.
+    const name = screen.getByLabelText('Name') as HTMLInputElement
+    expect(name).toHaveFocus()
+    expect([name.selectionStart, name.selectionEnd]).toEqual([0, 'Jar'.length])
+    // The photo stays in view (once) while the name is erased and typed, until Done.
+    const photos = () => screen.queryAllByRole('button', { name: /^Enlarge the photo of/ })
+    expect(photos()).toHaveLength(1)
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: '' } })
+    expect(photos()).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Confirm 1 item' })).toBeDisabled()
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Pes' } })
+    expect(photos()).toHaveLength(1)
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Pesto' } })
     fireEvent.click(screen.getByRole('button', { name: 'Done editing Pesto', expanded: true }))
+    expect(photos()).toHaveLength(0)
     expect(screen.queryByText(/Answer \d questions? first/)).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
@@ -342,12 +421,14 @@ describe('scan: photo, analysis, review', () => {
     // Left out: struck through in a readable color (not faded below the contrast minimum).
     expect(screen.getByText('Plate')).toHaveClass('line-through', 'text-muted')
     fireEvent.click(screen.getByRole('button', { name: 'Edit Yogourt' }))
+    expect(screen.getByLabelText('Name')).toHaveFocus()
+    expect((screen.getByLabelText('Name') as HTMLInputElement).selectionEnd).toBe('Yogourt'.length)
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Greek yogurt' } })
     fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '0,75' } })
     fireEvent.change(screen.getByLabelText('Unit'), { target: { value: 'kg' } })
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
 
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
     expect(fake.state.items).toMatchObject([{ name: 'Greek yogurt', quantity: 0.75, unit: 'kg' }])
   })
 
@@ -373,7 +454,7 @@ describe('scan: photo, analysis, review', () => {
     await screen.findByRole('heading', { name: 'Detected items' })
     for (const b of screen.getAllByRole('button', { name: 'Put it in the freezer instead' })) fireEvent.click(b)
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 2 items' }))
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
     // The bread in the freezer is updated; the soup is new in the freezer; the fridge keeps both.
     expect(fake.state.items.map((i) => [i.name, i.location, i.quantity]).sort()).toEqual([
       ['Bread', 'freezer', 3],
@@ -394,7 +475,7 @@ describe('scan: photo, analysis, review', () => {
     fireEvent.click(within(await screen.findByRole('group', { name: 'Is this milk?' })).getByRole('button', { name: 'Cream' }))
     expect(screen.queryByText(/Already in inventory/)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
     expect(fake.state.items.map((i) => [i.name, i.quantity])).toEqual([
       ['Milk', 2],
       ['Cream', 1],
@@ -424,7 +505,7 @@ describe('scan: photo, analysis, review', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     expect(screen.queryByRole('checkbox', { name: 'Eggs' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
     expect(fake.state.items.map((i) => i.name)).toEqual(['Eggs', 'Butter'])
   })
 
@@ -546,7 +627,7 @@ describe('groceries (M6)', () => {
     expect(fake.state.items).toHaveLength(2)
 
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 5 items' }))
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
     expect(fake.state.items.map((i) => [i.name, i.location, i.quantity, i.unit])).toEqual([
       ['Milk 2%', 'fridge', 3, 'L'],
       ['Eggs', 'fridge', 12, 'pcs'],
@@ -586,7 +667,7 @@ describe('groceries (M6)', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Freezer' }))
     expect(screen.getByText('Adds to Milk 2% (4 L): 6 L after saving.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
     expect(fake.state.items.map((i) => [i.location, i.quantity])).toEqual([
       ['fridge', 1],
       ['freezer', 6],
@@ -603,7 +684,7 @@ describe('groceries (M6)', () => {
     fireEvent.click(within(screen.getByRole('group', { name: 'What is in the bag?' })).getByRole('button', { name: 'Rice' }))
     expect(screen.getByText('Adds to Rice (1 kg): 3 kg after saving.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
     expect(fake.state.items.map((i) => [i.name, i.location, i.quantity])).toEqual([['Rice', 'pantry', 3]])
   })
 
@@ -645,7 +726,7 @@ describe('typed updates', () => {
     expect(screen.getByText('Remove Chicken thighs (finished)')).toBeInTheDocument()
     fireEvent.click(confirm)
 
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
     expect(fake.state.items.map((i) => i.id)).toEqual(['c1'])
   })
 
@@ -662,7 +743,7 @@ describe('typed updates', () => {
     expect(screen.getByRole('checkbox', { name: 'Remove caviar (finished)' })).toBeDisabled()
     expect(screen.getByText('Add Milk 2 L → Fridge')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 change' }))
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
     expect(fake.state.items).toMatchObject([{ name: 'Milk', quantity: 2, unit: 'L', location: 'fridge' }])
   })
 
@@ -680,7 +761,7 @@ describe('typed updates', () => {
     expect(blocked).toBeDisabled()
     expect(blocked).not.toBeChecked()
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 change' }))
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
     expect(fake.state.items.map((i) => [i.name, i.quantity, i.unit])).toEqual([
       ['Chips', 1, 'bag'],
       ['Milk', 2, 'L'],
@@ -700,7 +781,7 @@ describe('typed updates', () => {
     fake.state.writesBeforeFailure = 1
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 2 changes' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Confirm 1 change' }))
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
     expect(fake.state.items.map((i) => [i.name, i.quantity])).toEqual([
       ['Milk', 3],
       ['Bread', null],

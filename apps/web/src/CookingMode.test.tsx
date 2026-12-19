@@ -64,6 +64,36 @@ describe('servings', () => {
   })
 })
 
+describe('household usual portions', () => {
+  it('is set in More → Food and recipes, by managers only', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    renderApp(fake.services, '/more/food')
+    const select = await screen.findByRole('combobox', { name: 'Usual portions' })
+    expect(select).toHaveValue('')
+    fireEvent.change(select, { target: { value: '6' } })
+    expect(await screen.findByRole('status')).toHaveTextContent('Saved')
+    expect(fake.state.mine?.household.defaultServings).toBe(6)
+    expect(select).toHaveValue('6')
+  })
+
+  it('a member sees it but can’t change it', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, myRole: 'member' })
+    renderApp(fake.services, '/more/food')
+    expect(await screen.findByRole('combobox', { name: 'Usual portions' })).toBeDisabled()
+  })
+
+  it('recipe cards open at the household’s portions; Back to shows the recipe’s own', async () => {
+    const fake = open()
+    await fake.services.households.update('h1', { defaultServings: 6 })
+    const card = await screen.findByRole('article', { name: 'Chicken soup' })
+    const servings = within(card).getByRole('group', { name: 'Servings' })
+    expect(within(servings).getByText('6 servings')).toBeInTheDocument()
+    expect(within(card).getByText('Chicken (1500 g)')).toBeInTheDocument()
+    fireEvent.click(within(servings).getByRole('button', { name: 'Back to 2' }))
+    expect(within(card).getByText('Chicken (500 g)')).toBeInTheDocument()
+  })
+})
+
 describe('cooking mode', () => {
   it('shows the ingredients, then one step at a time, keeps the screen on, and ends with I made it', async () => {
     const release = vi.fn(async () => {})

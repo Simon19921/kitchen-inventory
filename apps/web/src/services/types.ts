@@ -8,8 +8,10 @@ export type Language = 'en' | 'fr-CA'
 /** `anonymous`: a guest account, signed in with an invitation code and no email yet. */
 export type Session = { userId: string; email: string; anonymous: boolean }
 
-/** language: the household's, for the food names the AI writes (owner request 2026-12-18). */
-export type Household = { id: string; name: string; dietaryPreference: string | null; language: Language }
+/** language: the household's, for the food names the AI writes (owner request 2026-12-18).
+ *  defaultServings: the household's usual portions; recipe cards open scaled to it (owner request
+ *  2026-12-19). Null or missing: as each recipe says. */
+export type Household = { id: string; name: string; dietaryPreference: string | null; language: Language; defaultServings?: number | null }
 
 /**
  * A level in a household (owner request 2026-12-18): 'manager' has every right but deleting the
@@ -45,7 +47,7 @@ export type HouseholdSummary = { id: string; name: string; role: Role }
 /** The household open on this phone, its members, and every household the person is in. */
 export type MyHousehold = { household: Household; members: Member[]; all: HouseholdSummary[] }
 
-export type HouseholdPatch = Partial<Pick<Household, 'name' | 'dietaryPreference' | 'language'>>
+export type HouseholdPatch = Partial<Pick<Household, 'name' | 'dietaryPreference' | 'language' | 'defaultServings'>>
 
 export type Invite = { code: string; expiresAt: Date }
 
@@ -365,6 +367,8 @@ export type RecipeRequest = {
   difficulties?: Difficulty[]
   /** Make new ones even if some are kept for today. */
   refresh?: boolean
+  /** More suggestions: the titles already shown, to get different ones (not kept for the day). */
+  shownTitles?: string[]
 }
 
 export type RecipeAnswer = {

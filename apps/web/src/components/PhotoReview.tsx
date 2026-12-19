@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from './PageHeader'
 import { FoodIcon } from './FoodIcon'
 import { Button, Segmented, SelectField, TextField } from './ui'
 import { formatQuantity, parseQuantity } from '../lib/inventory'
-import { matchedUpdate, needsAnswer, photoOperations, rematch, rematchBought, type ReviewItem } from '../lib/proposals'
+import { matchedUpdate, needsAnswer, photoOperations, rematch, rematchBought, toCheck, type ReviewItem } from '../lib/proposals'
 import { CATEGORIES, LOCATIONS, ServiceError, type Category } from '../services/types'
 import { useInventory } from '../state/inventory'
 import { ApplyError, useApplyOperations } from '../state/applyOperations'
@@ -70,6 +70,19 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
     )
   const included = items.filter((i) => i.include)
   const open = items.filter(needsAnswer).length
+  // A name erased while editing: nothing to save under until one is typed.
+  const unnamed = items.filter((i) => i.include && !i.name.trim()).length
+
+  /** Scrolls to the first item still waiting for an answer and puts focus on its first choice. */
+  function goToNextQuestion() {
+    const next = items.find(needsAnswer)
+    const group = next && document.getElementById(`ask-${next.key}`)
+    if (!group) return
+    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+    // The whole row: its name, then the question and the photo.
+    ;(group.closest('li') ?? group).scrollIntoView?.({ behavior: calm ? 'auto' : 'smooth', block: 'start' })
+    group.querySelector<HTMLButtonElement>('button[data-choice]')?.focus({ preventScroll: true })
+  }
 
   /** Groceries photo: the list lines for food just bought are ticked off (a failure only skips one). */
   async function tickBought(): Promise<string[]> {
@@ -137,6 +150,14 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
               <ReviewRow key={item.key} item={item} photoUrl={photoUrls[item.photo]} onChange={(p) => set(item.key, p)} />
             ))}
           </ul>
+          {open > 0 && (
+            // Stays above the bottom bar while scrolling: jumps to the next item the AI asks about.
+            <div className="sticky bottom-[calc(var(--spacing-nav)+env(safe-area-inset-bottom)+8px)] z-[5] flex justify-center">
+              <Button variant="secondary" onClick={goToNextQuestion} className="bg-bg shadow-lg">
+                {t('review.nextQuestion', { count: open })}
+              </Button>
+            </div>
+          )}
         </>
       )}
 
@@ -167,7 +188,7 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
       )}
 
       {items.length > 0 && (
-        <Button busy={busy} disabled={!canEdit || open > 0 || included.length === 0} onClick={() => void confirm()}>
+        <Button busy={busy} disabled={!canEdit || open > 0 || unnamed > 0 || included.length === 0} onClick={() => void confirm()}>
           {t('review.confirm', { count: included.length })}
         </Button>
       )}
@@ -189,10 +210,19 @@ function ReviewRow({ item, photoUrl, onChange }: { item: ReviewItem; photoUrl?: 
   // Bought food that keeps in the freezer: say where it goes (Spec section 6, freezer prompt).
   const chooseCold = item.include && item.bought && item.couldFreeze && item.location !== 'pantry' && !editing
   const asking = needsAnswer(item)
+  const checking = asking && toCheck(item)
+  const sure = Math.round(item.confidence * 100)
   const nameId = `name-${item.key}`
+  // Opening the edit panel puts the cursor in the name with all of it selected: typing replaces it.
+  useEffect(() => {
+    if (!editing) return
+    const input = document.getElementById(`edit-name-${item.key}`) as HTMLInputElement | null
+    input?.focus()
+    input?.select()
+  }, [editing, item.key])
 
   return (
-    <li className={`flex flex-col gap-3 rounded-card bg-card p-3 ${asking ? 'border border-warn' : ''}`}>
+    <li className={`flex scroll-mt-4 flex-col gap-3 rounded-card bg-card p-3 ${asking ? 'border border-warn' : ''}`}>
       <div className="flex items-center gap-3">
         <input
           type="checkbox"
@@ -211,6 +241,8 @@ function ReviewRow({ item, photoUrl, onChange }: { item: ReviewItem; photoUrl?: 
           <p className="text-sm text-muted">
             {[formatQuantity(item, locale), t(`location.${item.location}`), item.price && paidText(item.price, locale, t)].filter(Boolean).join(' · ')}
           </p>
+          {/* How sure the AI is (owner request 2026-12-19): low ones are checked below. */}
+          <p className={`text-sm ${toCheck(item) && !item.answered ? 'text-warn' : 'text-muted'}`}>{t('review.sure', { percent: sure })}</p>
           {match && !item.bought && (
             <p className="text-sm text-ok">
               {t('review.updates', { name: match.name, qty: formatQuantity(match, locale) || '—' })}
@@ -230,22 +262,41 @@ function ReviewRow({ item, photoUrl, onChange }: { item: ReviewItem; photoUrl?: 
         </Button>
       </div>
 
-      {asking && (
-        <div className="flex flex-col gap-2" role="group" aria-label={item.question ?? ''}>
+      {checking && (
+        <div id={`ask-${item.key}`} className="flex flex-col gap-2" role="group" aria-label={t('review.checkLabel', { name: item.name })}>
+          <p className="font-medium">{t('review.check', { percent: sure })}</p>
+          {photoUrl && !editing && <PhotoZoom src={photoUrl} box={item.box} name={item.name} caption={t('review.checkLabel', { name: item.name })} />}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" data-choice onClick={() => onChange({ answered: true })} className="min-h-touch rounded-pill bg-card-raised px-4">
+              {t('review.itsRight')}
+            </button>
+            <button type="button" onClick={() => setEditing(true)} className="min-h-touch rounded-pill bg-card-raised px-4">
+              {t('review.fixIt')}
+            </button>
+            <button type="button" onClick={() => onChange({ include: false })} className="min-h-touch rounded-pill px-4 text-muted">
+              {t('review.notThere')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {asking && !checking && (
+        <div id={`ask-${item.key}`} className="flex flex-col gap-2" role="group" aria-label={item.question ?? ''}>
           <p className="font-medium">{item.question}</p>
-          {photoUrl && <PhotoZoom src={photoUrl} box={item.box} name={item.name} caption={item.question} />}
+          {photoUrl && !editing && <PhotoZoom src={photoUrl} box={item.box} name={item.name} caption={item.question} />}
           <div className="flex flex-wrap gap-2">
             {item.choices.map((c) => (
               <button
                 key={c}
                 type="button"
+                data-choice
                 onClick={() => onChange({ name: c, canonicalName: c.toLowerCase(), answered: true })}
                 className="min-h-touch rounded-pill bg-card-raised px-4"
               >
                 {c}
               </button>
             ))}
-            <button type="button" onClick={() => setEditing(true)} className="min-h-touch rounded-pill bg-card-raised px-4">
+            <button type="button" data-choice onClick={() => setEditing(true)} className="min-h-touch rounded-pill bg-card-raised px-4">
               {t('review.somethingElse')}
             </button>
             <button type="button" onClick={() => onChange({ include: false })} className="min-h-touch rounded-pill px-4 text-muted">
@@ -277,12 +328,16 @@ function ReviewRow({ item, photoUrl, onChange }: { item: ReviewItem; photoUrl?: 
 
       {editing && (
         <div className="flex flex-col gap-3 border-t border-border pt-3">
+          {/* The photo the AI wasn't sure about stays in view while the name is typed, until Done. */}
+          {(item.question || toCheck(item)) && photoUrl && (
+            <PhotoZoom src={photoUrl} box={item.box} name={item.name} caption={item.question ?? t('review.checkLabel', { name: item.name })} />
+          )}
           <TextField
             label={t('item.name')}
             id={`edit-name-${item.key}`}
             value={item.name}
             maxLength={120}
-            onChange={(e) => onChange({ name: e.target.value, canonicalName: e.target.value.trim().toLowerCase(), answered: true })}
+            onChange={(e) => onChange({ name: e.target.value, canonicalName: e.target.value.trim().toLowerCase(), answered: e.target.value.trim() !== '' })}
           />
           <Segmented
             label={t('item.location')}

@@ -189,6 +189,22 @@ describe('suggest-recipes: suggestions kept for the day', () => {
     expect(keptKey(ask({ difficulties: ['hard', 'easy'] }) as never)).toBe('suggest::supper::easy+hard:en')
   })
 
+  it('more suggestions leave out what is on screen, and the day’s kept answer stays', async () => {
+    const s = setup()
+    const first = await call(s)
+    const titles: string[] = first.body.recipes.map((r: { title: string }) => r.title)
+    const sent: string[][] = []
+    const provider = s.deps.provider as AIProvider
+    s.deps.provider = { ...provider, suggestRecipes: (i) => (sent.push(i.ask.hiddenTitles), provider.suggestRecipes(i)) }
+    const more = await call(s, { shown_titles: [titles[0]] })
+    expect(more.body.cached).toBe(false)
+    expect(sent[0][0]).toBe(titles[0])
+    expect(more.body.recipes.map((r: { title: string }) => r.title)).not.toContain(titles[0])
+    const again = await call(s)
+    expect(again.body).toEqual({ recipes: first.body.recipes, cached: true })
+    expect((await call(s, { shown_titles: [] })).status).toBe(400)
+  })
+
   it('never returns a hidden recipe, even one kept from earlier', async () => {
     const s = setup()
     const first = await call(s)

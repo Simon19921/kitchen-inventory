@@ -1,4 +1,5 @@
 import { useState, type ButtonHTMLAttributes, type Ref, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react'
+import { ChevronRightIcon } from './icons'
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'ghost'; busy?: boolean; ref?: Ref<HTMLButtonElement> }
 
@@ -115,7 +116,7 @@ export function Segmented<T extends string>({
   scroll?: boolean
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className={scroll ? '-mx-page flex gap-2 overflow-x-auto px-page' : 'flex flex-wrap gap-2'}>
+    <div role="radiogroup" aria-label={label} className={scroll ? '-mx-page no-scrollbar flex gap-2 overflow-x-auto px-page' : 'flex flex-wrap gap-2'}>
       {options.map((o) => {
         const active = o.value === value
         return (
@@ -188,5 +189,34 @@ export function ConfirmAction({
         </Button>
       </div>
     </div>
+  )
+}
+
+/**
+ * A card that folds away: a full-width row (title, what is chosen now, chevron) that opens
+ * the controls below it. Keeps screens with many controls short.
+ */
+export function Fold({ id, title, summary, open, onToggle, children }: { id: string; title: string; summary?: string; open: boolean; onToggle: () => void; children: ReactNode }) {
+  return (
+    <section className="rounded-card bg-card px-4">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={onToggle}
+        className="flex min-h-touch w-full items-center justify-between gap-2 py-2 text-left"
+      >
+        <span className="min-w-0">
+          <span className="block font-semibold text-accent">{title}</span>
+          {summary && <span className="block truncate text-sm text-muted">{summary}</span>}
+        </span>
+        <ChevronRightIcon width={20} height={20} className={`shrink-0 text-accent transition-transform ${open ? 'rotate-90' : ''}`} />
+      </button>
+      {open && (
+        <div id={id} className="flex flex-col gap-4 pb-4 pt-1">
+          {children}
+        </div>
+      )}
+    </section>
   )
 }

@@ -57,7 +57,47 @@ export function parseQuantity(text: string): number | null {
   return /^\d+(\.\d+)?$/.test(t) ? Number(t) : Number.NaN
 }
 
+/**
+ * Count units the AI writes in English ("bottle", "pcs"), shown in the phone's language and in
+ * the plural when there are several: [English one, English several, French one, French several].
+ * Metric units (g, kg, ml, L) and anything typed by hand are shown as they are.
+ */
+const COUNT_UNITS: Record<string, [string, string, string, string]> = {
+  pcs: ['pc', 'pcs', 'unité', 'unités'],
+  pc: ['pc', 'pcs', 'unité', 'unités'],
+  piece: ['piece', 'pieces', 'unité', 'unités'],
+  bottle: ['bottle', 'bottles', 'bouteille', 'bouteilles'],
+  jar: ['jar', 'jars', 'pot', 'pots'],
+  tub: ['tub', 'tubs', 'pot', 'pots'],
+  can: ['can', 'cans', 'conserve', 'conserves'],
+  carton: ['carton', 'cartons', 'carton', 'cartons'],
+  box: ['box', 'boxes', 'boîte', 'boîtes'],
+  bag: ['bag', 'bags', 'sac', 'sacs'],
+  pack: ['pack', 'packs', 'paquet', 'paquets'],
+  package: ['package', 'packages', 'paquet', 'paquets'],
+  packet: ['packet', 'packets', 'sachet', 'sachets'],
+  container: ['container', 'containers', 'contenant', 'contenants'],
+  tube: ['tube', 'tubes', 'tube', 'tubes'],
+  bunch: ['bunch', 'bunches', 'botte', 'bottes'],
+  head: ['head', 'heads', 'tête', 'têtes'],
+  loaf: ['loaf', 'loaves', 'pain', 'pains'],
+  slice: ['slice', 'slices', 'tranche', 'tranches'],
+  dozen: ['dozen', 'dozen', 'douzaine', 'douzaines'],
+  block: ['block', 'blocks', 'bloc', 'blocs'],
+  tray: ['tray', 'trays', 'barquette', 'barquettes'],
+}
+
+/** A unit as the phone shows it: "bottle" is "bouteilles" for 2 in French; others unchanged. */
+export function unitLabel(unit: string | null, quantity: number | null, locale: string): string {
+  if (!unit) return ''
+  const key = unit.trim().toLowerCase()
+  const forms = COUNT_UNITS[key] ?? COUNT_UNITS[key.replace(/(es|s)$/, '')] ?? COUNT_UNITS[key.replace(/s$/, '')]
+  if (!forms) return unit
+  const several = quantity !== null && Math.abs(quantity) >= 2
+  return locale.startsWith('fr') ? forms[several ? 3 : 2] : forms[several ? 1 : 0]
+}
+
 export function formatQuantity(item: Pick<InventoryItem, 'quantity' | 'unit'>, locale: string): string {
   const q = item.quantity === null ? '' : new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(item.quantity)
-  return [q, item.unit ?? ''].filter(Boolean).join(' ')
+  return [q, unitLabel(item.unit, item.quantity, locale)].filter(Boolean).join(' ')
 }

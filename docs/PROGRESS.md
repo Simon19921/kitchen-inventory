@@ -878,7 +878,7 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 
 **Owner checks**
 - [ ] This repo → Settings → General → Danger Zone → **Change visibility** → **Make public**.
-- [ ] Right after: Actions → **Delete old runs** → **Run workflow** (removes the runs from before; then `.github/workflows/delete-old-runs.yml` can go).
+- [x] Right after: Actions → **Delete old runs** → **Run workflow** (done 2026-12-19: all old runs deleted; the one-off workflow was then removed).
 - [ ] Branches → delete `public-repo` (a leftover copy of `main`).
 - [ ] Optional: ask GitHub Support (support.github.com → "Remove sensitive data") to clear the old, replaced commits from their storage.
 - [ ] Private repo → Settings → Secrets and variables → Actions: add `GEMINI_API_KEY`, `BACKUP_PASSPHRASE`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` (secrets), optional `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, and the variable `SUPABASE_PROJECT_REF` = `ihwebxsskudvqfnteylm` (its README lists them).

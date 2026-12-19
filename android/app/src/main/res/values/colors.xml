@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The web app's colours (apps/web/src/index.css): background, card, text, accent. -->
+<resources>
+    <color name="bg">#0f0f0f</color>
+    <color name="card">#1a1a1a</color>
+    <color name="text">#f5f5f5</color>
+    <color name="muted">#a3a3a3</color>
+    <color name="accent">#ff7a00</color>
+    <color name="on_accent">#0f0f0f</color>
+</resources>

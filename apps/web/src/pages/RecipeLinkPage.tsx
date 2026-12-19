@@ -1,13 +1,13 @@
 import { PasteLinkButton } from '../components/PasteLinkButton'
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { RecipeCard } from '../components/RecipeCard'
 import { Button, Spinner } from '../components/ui'
 import { aiLanguage } from '../lib/aiLanguage'
 import { preparePhoto } from '../lib/photos'
-import { findLink, missingForList, withInventory } from '../lib/recipes'
+import { cleanDomain, findLink, missingForList, withInventory } from '../lib/recipes'
 import { useServices } from '../services/ServicesContext'
 import { MAX_RECIPE_PHOTOS, ServiceError, type CopiedRecipe, type LinkAnswer, type Recipe } from '../services/types'
 import { useMyHousehold } from '../state/household'
@@ -33,6 +33,15 @@ const samePage = (a: string, b: string) => {
  * browser), or a photo of a cookbook page, for sites that refuse the reader and recipes that
  * aren't on the web. The photo stays in memory only.
  */
+function hashText(hash: string): string {
+  if (!hash.startsWith('#text=')) return ''
+  try {
+    return decodeURIComponent(hash.slice(6))
+  } catch {
+    return ''
+  }
+}
+
 export function RecipeLinkPage() {
   const { t, i18n } = useTranslation()
   const language = aiLanguage(i18n.resolvedLanguage)
@@ -43,12 +52,15 @@ export function RecipeLinkPage() {
   const kept = useSavedRecipes()
   const { items } = useInventory()
   const [params] = useSearchParams()
+  const { hash } = useLocation()
+  // The Android app puts a page's text after #text= (never sent to the server, and no length limit).
+  const textParam = params.get('text') ?? hashText(hash)
   // Browsers put the link in "url" or in "text" (often after the page title).
-  const shared = [params.get('url'), params.get('text'), params.get('title')].filter(Boolean).join(' ')
+  const shared = [params.get('url'), textParam, params.get('title')].filter(Boolean).join(' ')
   // Text selected in the browser and shared comes with a link to the page: the text is the recipe.
   const sharedLink = findLink(shared)
   // Chrome puts the selection in quotes, then the page's link.
-  const sharedText = (params.get('text') ?? '').replace(sharedLink ?? '\u0000', '').trim().replace(/^["“«\s]+|["”»\s]+$/gu, '')
+  const sharedText = textParam.replace(sharedLink ?? '\u0000', '').trim().replace(/^["“«\s]+|["”»\s]+$/gu, '')
   const sharedIsRecipe = sharedText.length >= SHARED_RECIPE_TEXT
   const [text, setText] = useState(() => (sharedIsRecipe ? '' : (sharedLink ?? shared)))
   const [copied, setCopied] = useState(() => (sharedIsRecipe ? sharedText : ''))
@@ -96,41 +108,60 @@ export function RecipeLinkPage() {
     [recipes, language, householdId, kept.saved, items, t],
   )
 
+  /** page: the page the text was copied from (shared with it from Chrome, or Use this recipe in the
+   *  Android app's browser): it becomes the card's source, and a page saved already opens from there. */
   const readCopied = useCallback(
-    async (from: CopiedRecipe) => {
+    async (from: CopiedRecipe, page?: string | null) => {
       const mine = ++ticket.current
       setAnswer(null)
       setMessage(null)
       setError(null)
       lastCopied.current = from
+      // Without its #fragment (Chrome adds the selected words to it).
+      page = page?.replace(/#.*$/, '') || null
+      const site = page ? cleanDomain(page) : null
+      const already = page && site ? kept.saved?.find((r) => r.recipe.source && samePage(r.recipe.source.url, page)) : undefined
+      if (already?.recipe.source) {
+        setAnswer({ recipe: withInventory(already.recipe, items ?? []), reason: null, site: already.recipe.source.site, kind: 'recipe', usage: null })
+        setMessage(t('link.alreadySaved'))
+        return
+      }
       setLoading('copied')
       // The form is under the result: bring the answer into view.
       result.current?.scrollIntoView?.({ block: 'start' })
       try {
         const a = await recipes.readCopied(householdId, from, language)
-        if (mine === ticket.current) setAnswer(a)
+        if (mine === ticket.current)
+          setAnswer(page && site && a.recipe ? { ...a, site, recipe: { ...a.recipe, source: { site, url: page }, copied: undefined } } : a)
       } catch (e) {
         if (mine === ticket.current) setError(e instanceof ServiceError ? e : new ServiceError('unknown'))
       } finally {
         if (mine === ticket.current) setLoading(null)
       }
     },
-    [recipes, language, householdId],
+    [recipes, language, householdId, kept.saved, items, t],
   )
 
   // A shared page (or shared recipe text) is read once, as soon as the screen opens.
   const sharedRead = useRef(false)
+  // Wait for the saved list (a page saved already opens without the AI), at most 2 seconds.
+  const [savedWait, setSavedWait] = useState(true)
   useEffect(() => {
-    if (sharedRead.current) return
+    const timer = setTimeout(() => setSavedWait(false), 2000)
+    return () => clearTimeout(timer)
+  }, [])
+  const waitForSaved = savedWait && kept.saved === null && !!sharedLink
+  useEffect(() => {
+    if (sharedRead.current || waitForSaved) return
     if (sharedIsRecipe) {
       sharedRead.current = true
       // Reading the text on the server (an external system); the card is set when the answer comes.
-      void Promise.resolve().then(() => readCopied({ text: sharedText }))
+      void Promise.resolve().then(() => readCopied({ text: sharedText }, sharedLink))
     } else if (sharedLink) {
       sharedRead.current = true
       void Promise.resolve().then(() => read(shared))
     }
-  }, [shared, sharedLink, sharedIsRecipe, sharedText, read, readCopied])
+  }, [shared, sharedLink, sharedIsRecipe, sharedText, read, readCopied, waitForSaved])
 
   function submitCopied(e: FormEvent) {
     e.preventDefault()

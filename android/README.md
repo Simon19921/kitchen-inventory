@@ -1,0 +1,86 @@
+# Kitchen Inventory for Android
+
+A small Android app around the live web app (https://kitchen-inventory.simon-charbonneau.workers.dev/).
+It shows the same app, so every web update reaches it without reinstalling. It adds one thing
+the web app can't do: **Use this recipe** on any page opened from the app.
+
+Free: it is installed from a download (no Google Play listing, which costs 25 USD once).
+
+## What it does
+
+- Opens the web app full screen. Sign in with your email code as usual (the app keeps its own
+  sign-in, separate from Chrome's).
+- Any other site (a recipe link, Recipes → search in the browser, a Google result) opens in the
+  app's own browser, with **Close**, **Browser** (open the page in your browser) and
+  **Use this recipe** at the bottom.
+- **Use this recipe** reads the page on the phone and opens Recipes → Add a recipe with it. It
+  takes, in order: the text you selected (at least 150 characters), the recipe the page
+  describes for search engines (most recipe sites: title, servings, times, ingredients and steps),
+  or the page's text. The AI reads that text (one recipe request), and the card's source is the
+  page. A page you saved already opens without the AI. The page itself is not sent to the app's
+  server: only that text and the page's address.
+- Share → Kitchen Inventory from Chrome or any app sends a link or a recipe's text, like the
+  installed web app.
+- Photo buttons: Take a photo opens the camera; the others open the phone's photo picker.
+  Photos taken in the app stay in its private cache and are deleted when the app is closed or
+  starts again. The barcode scanner works (camera asked the first time).
+- Share the shopping list opens the phone's share sheet.
+
+## What it doesn't do
+
+- **Expiry alerts**: Android's WebView can't receive web push alerts. Keep the app installed from
+  Chrome too and turn alerts on there (More → Expiry alerts); the app says so.
+- **Export data** (More → Privacy): saving a file doesn't work in the WebView. Use Chrome for it.
+- **Paste the copied link** may not be able to read the clipboard; Use this recipe replaces it.
+
+## Install on the phone (owner)
+
+1. On the phone, open GitHub signed in (the repository is private), then
+   Releases → **Android app** → `kitchen-inventory.apk`.
+2. Open the downloaded file. Android asks to allow installing apps from Chrome (or Files): allow
+   it for that app, then Install. Play Protect may say it doesn't know the app: choose
+   "Install anyway" (it is unknown because it isn't on Google Play).
+3. Open **Kitchen Inventory** and sign in.
+
+To update: download the new APK from the same release and install it over the old one (the data
+stays: it is in your household's account).
+
+## How it is built
+
+- `app/src/main/java/…`: `MainActivity` (the web app), `BrowserActivity` (other pages and Use this
+  recipe), `PhotoProvider` (camera photos, cache only), `Links` (the app's address and screens),
+  `Screens` (status bar and keyboard space, other apps).
+- `app/src/main/assets/recipe-reader.js`: what Use this recipe reads in the page. Its tests run
+  with the web app's (`apps/web/src/androidReader.test.ts`).
+- No libraries: the Android platform only. Java 17, Android Gradle Plugin 8.7, Android 8.0 and
+  newer (minSdk 26), target Android 15.
+- GitHub Actions builds it (`.github/workflows/android.yml`) when `android/` changes: an artifact
+  on every branch, and on main the **Android app** release with the APK.
+
+### Signing key
+
+An app can only be updated by an APK signed with the same key. The key is in two GitHub secrets,
+`ANDROID_KEYSTORE_BASE64` (the PKCS12 key store, alias `kitchen`) and `ANDROID_KEYSTORE_PASSWORD`
+(the same password for the store and the key). It is not in the repository. Without the secrets,
+the workflow makes a test build with a throwaway key, and nothing is published.
+
+To make the key (once), on a computer with Java:
+
+```bash
+keytool -genkeypair -keystore kitchen.jks -storetype PKCS12 -alias kitchen -keyalg RSA \
+  -keysize 4096 -validity 10000 -dname "CN=Kitchen Inventory"
+base64 -w0 kitchen.jks | gh secret set ANDROID_KEYSTORE_BASE64
+gh secret set ANDROID_KEYSTORE_PASSWORD   # paste the password
+rm kitchen.jks
+```
+
+If the key is lost: make a new one, then uninstall the app once and install the new APK.
+
+### Build on a computer
+
+Needs the Android SDK (Android Studio) and Gradle 8.11:
+
+```bash
+cd android
+gradle assembleRelease    # debug-signed unless ANDROID_KEYSTORE is set
+```

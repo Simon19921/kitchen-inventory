@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Inventaire cuisine</string>
+    <string name="share_label">Recette pour Inventaire cuisine</string>
+    <string name="use_recipe">Utiliser cette recette</string>
+    <string name="close">Fermer</string>
+    <string name="close_hint">Fermer la page et revenir à l’application</string>
+    <string name="open_browser">Navigateur</string>
+    <string name="open_browser_hint">Ouvrir cette page dans votre navigateur</string>
+    <string name="tip">Beaucoup de pubs ? Sélectionnez d’abord le texte de la recette, puis touchez Utiliser cette recette.</string>
+    <string name="no_app">Aucune application de ce téléphone ne peut ouvrir ce lien.</string>
+    <string name="no_camera">Aucune application d’appareil photo sur ce téléphone.</string>
+    <string name="share_with">Partager avec</string>
+</resources>

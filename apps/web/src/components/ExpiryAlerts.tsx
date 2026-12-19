@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useOnline } from '../lib/online'
+import { inAndroidApp } from '../lib/install'
 import { deviceTimeZone } from '../lib/push'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type ProfilePatch } from '../services/types'
@@ -144,7 +145,7 @@ function StatusText({ status }: { status: AlertsStatus }) {
     case 'ios_needs_install':
       return <p className="text-muted">{t('alerts.iosInstall')}</p>
     case 'unsupported':
-      return <p className="text-muted">{t('alerts.unsupported')}</p>
+      return <p className="text-muted">{t(inAndroidApp() ? 'alerts.androidApp' : 'alerts.unsupported')}</p>
   }
 }
 

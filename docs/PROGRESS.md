@@ -826,3 +826,16 @@ Asked after the second member joined: "Receive the invitation with the code / do
 Follow-up (live, main CI 50474587652): a recipe with a blank line (possible in an older saved recipe) is sent without it, so the question isn't refused; 2 new client tests (what is sent, the daily limit).
 
 Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** panel sits after the steps, for a question while cooking (“the batter is too thick?”); 1 new app test (403).
+
+## Android app with "Use this recipe" — 2026-12-19 (branch `android-app`, waiting for the owner's OK to merge)
+
+**Built:** a free Android app (`android/`, installed from a GitHub release, no Google Play) that shows the live web app and opens every other site in its own browser, where **Use this recipe** reads the page on the phone (the selected text, the recipe the page publishes for search engines, or the page's text) and opens Add a recipe with it; the page is the card's source and a page saved already opens without the AI. Share → Kitchen Inventory from any app, camera and photo picker (photos in the app's cache only, deleted on close), the barcode camera and the share sheet work. Expiry alerts and Export data stay with the app installed from Chrome (the alerts page says so). Web side: a recipe's text can come after `#text=`, text shared with its page keeps the page as its source, the shared page waits for the saved list (at most 2 seconds) so a saved recipe costs no AI request.
+
+**Verified here:** app 411 tests (new: the page's text after #text= with its page as the source, a saved page shared with text opens without AI, the Android share sheet, the alerts wording; 4 for the page reader: the schema.org recipe as text with entities and tags cleaned, a selection first when long enough, broken JSON-LD skipped and the page text cut to 19,000 characters, steps in one string and a recipe under mainEntity); lint and types clean; the Java compiled here against Android 16's framework classes. GitHub Actions run 50487481948 built the APK in 1 min 38 s and verified its signature. Not tested on a phone or an emulator here (no Android SDK in this container).
+
+**Waiting for:** the signing key (two repository secrets, see `android/README.md`): until then each build is signed with a throwaway key and nothing is published on the release.
+
+**Owner checks** (after the merge, `docs/PHONE-TESTS.md` Part D)
+- [ ] Install the APK from Releases → Android app and sign in.
+- [ ] Use this recipe on a Ricardo page: a card with "Open the recipe on ricardocuisine.com"; again after saving: opens at once.
+- [ ] Take a photo and Choose photos in Scan; the barcode camera; Share the list.

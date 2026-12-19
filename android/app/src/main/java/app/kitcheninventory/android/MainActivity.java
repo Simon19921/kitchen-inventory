@@ -1,0 +1,273 @@
+package app.kitcheninventory.android;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Message;
+import android.provider.MediaStore;
+import android.view.ViewGroup;
+import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.Toast;
+
+/**
+ * The Kitchen web app, full screen. Its own pages stay here; any other site opens in
+ * BrowserActivity, which has "Use this recipe". Share → Kitchen from another app opens
+ * "Add a recipe" with what was shared.
+ */
+public class MainActivity extends Activity {
+    private static final int FILES = 1;
+    private static final int CAMERA = 2;
+
+    private WebView web;
+    private ValueCallback<Uri[]> pendingFiles;
+    private WebChromeClient.FileChooserParams pendingParams;
+    private Uri pendingShot;
+    private PermissionRequest pendingCamera;
+
+    @Override
+    protected void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        // Photos left by an earlier run (the app was closed by the phone).
+        PhotoProvider.clear(this);
+
+        FrameLayout root = new FrameLayout(this);
+        web = new WebView(this);
+        root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(root);
+        Screens.fitBars(this, root);
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false); // the barcode scanner's camera preview
+        s.setAllowFileAccess(false);
+        s.setSupportMultipleWindows(true); // links that open a new tab come to onCreateWindow
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
+
+        // The web app's own pages only (other sites never load here): Share for the shopping list.
+        web.addJavascriptInterface(new Bridge(), "KitchenAndroid");
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                if (!request.isForMainFrame()) return false;
+                return leaveApp(request.getUrl());
+            }
+        });
+        web.setWebChromeClient(new Chrome());
+        web.loadUrl(Links.screenFor(getIntent()));
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String screen = Links.screenFor(intent);
+        // Opening the app from its icon again keeps the screen it was on.
+        if (!screen.equals(Links.APP) || intent.getData() != null) web.loadUrl(screen);
+    }
+
+    /** True when the link is not one of the app's pages: it opens elsewhere. */
+    private boolean leaveApp(Uri uri) {
+        if (Links.isApp(uri)) return false;
+        if (Links.isWeb(uri)) startActivity(new Intent(this, BrowserActivity.class).setData(uri));
+        else if (!"about".equals(uri.getScheme()) && !"intent".equals(uri.getScheme())) Screens.openOutside(this, uri);
+        return true;
+    }
+
+    private final class Chrome extends WebChromeClient {
+        /** A link with target="_blank" or window.open, after a tap: catch where it goes. */
+        @Override
+        public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message resultMsg) {
+            if (!isUserGesture) return false;
+            WebView catcher = new WebView(MainActivity.this);
+            catcher.setWebViewClient(new WebViewClient() {
+                private boolean done;
+
+                private void go(WebView v, Uri uri) {
+                    if (done || uri == null || "about".equals(uri.getScheme())) return;
+                    done = true;
+                    if (Links.isApp(uri)) web.loadUrl(uri.toString());
+                    else leaveApp(uri);
+                    v.destroy();
+                }
+
+                @Override
+                public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest request) {
+                    go(v, request.getUrl());
+                    return true;
+                }
+
+                @Override
+                public void onPageStarted(WebView v, String url, android.graphics.Bitmap favicon) {
+                    go(v, Uri.parse(url));
+                }
+            });
+            WebView.WebViewTransport transport = (WebView.WebViewTransport) resultMsg.obj;
+            transport.setWebView(catcher);
+            resultMsg.sendToTarget();
+            return true;
+        }
+
+        /** The barcode scanner asks for the camera: only the app's own pages get it. */
+        @Override
+        public void onPermissionRequest(PermissionRequest request) {
+            boolean camera = false;
+            for (String r : request.getResources()) camera |= PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r);
+            if (!camera || !Links.isApp(request.getOrigin())) {
+                request.deny();
+                return;
+            }
+            if (hasCamera()) {
+                request.grant(new String[] {PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+            } else {
+                if (pendingCamera != null) pendingCamera.deny();
+                pendingCamera = request;
+                requestPermissions(new String[] {Manifest.permission.CAMERA}, CAMERA);
+            }
+        }
+
+        /** Photo buttons: "Take a photo" opens the camera, the others the phone's photo picker. */
+        @Override
+        public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+            if (pendingFiles != null) pendingFiles.onReceiveValue(null);
+            pendingFiles = callback;
+            pendingParams = params;
+            if (params.isCaptureEnabled()) {
+                if (hasCamera()) takePhoto();
+                else requestPermissions(new String[] {Manifest.permission.CAMERA}, CAMERA);
+            } else {
+                pickFiles(params);
+            }
+            return true;
+        }
+    }
+
+    private boolean hasCamera() {
+        return checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void takePhoto() {
+        Uri shot = PhotoProvider.newShot(this);
+        Intent capture = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+        capture.putExtra(MediaStore.EXTRA_OUTPUT, shot);
+        capture.setClipData(ClipData.newRawUri("", shot));
+        capture.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            pendingShot = shot;
+            startActivityForResult(capture, FILES);
+        } catch (ActivityNotFoundException e) {
+            pendingShot = null;
+            Toast.makeText(this, R.string.no_camera, Toast.LENGTH_SHORT).show();
+            pickFiles(pendingParams);
+        }
+    }
+
+    private void pickFiles(WebChromeClient.FileChooserParams params) {
+        Intent pick = params.createIntent();
+        if (params.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        try {
+            startActivityForResult(pick, FILES);
+        } catch (ActivityNotFoundException e) {
+            answerFiles(null);
+        }
+    }
+
+    private void answerFiles(Uri[] files) {
+        if (pendingFiles != null) pendingFiles.onReceiveValue(files);
+        pendingFiles = null;
+        pendingParams = null;
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode != FILES) {
+            super.onActivityResult(requestCode, resultCode, data);
+            return;
+        }
+        Uri[] files = null;
+        if (pendingShot != null) {
+            if (resultCode == RESULT_OK) files = new Uri[] {pendingShot};
+            pendingShot = null;
+        } else if (resultCode == RESULT_OK && data != null) {
+            ClipData clip = data.getClipData();
+            if (clip != null && clip.getItemCount() > 0) {
+                files = new Uri[clip.getItemCount()];
+                for (int i = 0; i < files.length; i++) files[i] = clip.getItemAt(i).getUri();
+            } else if (data.getData() != null) {
+                files = new Uri[] {data.getData()};
+            }
+        }
+        answerFiles(files);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        if (requestCode != CAMERA) return;
+        boolean granted = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
+        if (pendingCamera != null) {
+            if (granted) pendingCamera.grant(new String[] {PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+            else pendingCamera.deny();
+            pendingCamera = null;
+        }
+        if (pendingFiles != null && pendingParams != null && pendingParams.isCaptureEnabled()) {
+            if (granted) takePhoto();
+            else pickFiles(pendingParams); // no camera allowed: choose a photo instead
+        }
+    }
+
+    /** What the web app can ask of the phone (lib/share.ts, lib/install.ts). */
+    private final class Bridge {
+        @JavascriptInterface
+        public void share(String title, String text) {
+            runOnUiThread(() -> {
+                Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain");
+                send.putExtra(Intent.EXTRA_SUBJECT, title);
+                send.putExtra(Intent.EXTRA_TEXT, text);
+                try {
+                    startActivity(Intent.createChooser(send, getString(R.string.share_with)));
+                } catch (ActivityNotFoundException e) {
+                    Toast.makeText(MainActivity.this, R.string.no_app, Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web.canGoBack()) web.goBack();
+        else super.onBackPressed();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        web.onResume();
+    }
+
+    @Override
+    protected void onPause() {
+        web.onPause();
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (isFinishing()) PhotoProvider.clear(this);
+        web.destroy();
+        super.onDestroy();
+    }
+}

@@ -123,6 +123,27 @@ describe('a recipe without a link (owner request, 2026-12-19)', () => {
     expect(fake.state.copiedCalls).toHaveLength(1)
     expect(fake.state.copiedCalls[0]).not.toContain('https://')
     expect(screen.getByRole('textbox', { name: 'Link to a recipe page' })).toHaveValue('')
+    // The page it was copied from is the card's source (without Chrome's #:~:text= part).
+    expect(screen.getByRole('link', { name: 'Open the recipe on ricardocuisine.com' })).toHaveAttribute('href', PAGE)
+  })
+
+  it('Use this recipe in the Android app: the page’s text comes after #text=, its page is the source', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    const long = `${TEXT} Serve hot with a green salad on the side. ${'Rest the rice ten minutes. '.repeat(40)}`
+    renderApp(fake.services, `/recipes/link?url=${encodeURIComponent(PAGE)}#text=${encodeURIComponent(long)}`)
+    const card = await screen.findByRole('article', { name: 'Chicken and rice' })
+    expect(fake.state.linkCalls).toEqual([])
+    expect(fake.state.copiedCalls).toEqual([long.trim()])
+    expect(within(card).getByRole('link', { name: 'Open the recipe on ricardocuisine.com' })).toHaveAttribute('href', PAGE)
+  })
+
+  it('text shared with the link of a page saved already opens the saved recipe without an AI request', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    fake.state.savedRecipes.push({ id: 's1', starred: false, createdAt: '2026-12-18T12:00:00Z', recipe: fakeRecipe({ title: 'Pâté chinois', source: { site: 'ricardocuisine.com', url: PAGE } }) })
+    renderApp(fake.services, `/recipes/link?url=${encodeURIComponent(PAGE)}&text=${encodeURIComponent(`${TEXT} Serve hot with a green salad on the side.`)}`)
+    expect(await screen.findByRole('article', { name: 'Pâté chinois' })).toBeInTheDocument()
+    expect(screen.getByText(/You saved this recipe already/)).toBeInTheDocument()
+    expect(fake.state.copiedCalls).toEqual([])
   })
 
   it('a photo of a recipe is read and counts as a photo; a page that can’t be read suggests copying it', async () => {

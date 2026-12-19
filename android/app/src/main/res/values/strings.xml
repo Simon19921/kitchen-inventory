@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kitchen Inventory</string>
+    <string name="share_label">Recipe for Kitchen Inventory</string>
+    <string name="use_recipe">Use this recipe</string>
+    <string name="close">Close</string>
+    <string name="close_hint">Close the page and go back to the app</string>
+    <string name="open_browser">Browser</string>
+    <string name="open_browser_hint">Open this page in your browser</string>
+    <string name="tip">Lots of ads? Select the recipe’s text first, then tap Use this recipe.</string>
+    <string name="no_app">No app on this phone can open this link.</string>
+    <string name="no_camera">No camera app on this phone.</string>
+    <string name="share_with">Share with</string>
+</resources>

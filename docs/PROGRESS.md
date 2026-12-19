@@ -887,7 +887,7 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 - [ ] Private repo → Actions → **Backup** → Run workflow: a backup file appears on the run. (GitHub's free minutes are counted per account, so private-repo runs wait until January 1.)
 - [ ] In this repo, delete the secrets now unused here: `BACKUP_PASSPHRASE`, `GEMINI_API_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`.
 
-## Android app: Export data saves a file, Paste the copied link reads the clipboard (2026-12-19, branch `android-export`)
+## Android app: Export data saves a file, Paste the copied link reads the clipboard (2026-12-19, merged and live)
 
 **Built**
 - The Android app's WebView can't download, so Export data now opens the phone's **Save to** screen (the system's file picker, no permission needed) and writes the file where the user chooses; a short message says **Saved.** In Chrome nothing changes.

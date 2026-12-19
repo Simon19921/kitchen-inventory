@@ -45,7 +45,7 @@ describe('app shell (signed in, with a household)', () => {
     renderApp(signedIn())
     fireEvent.click(await screen.findByRole('link', { name: 'List' }))
     expect(screen.getByRole('heading', { name: 'Shopping List' })).toBeInTheDocument()
-    expect(screen.getByText(en.empty.list)).toBeInTheDocument()
+    expect(await screen.findByText(en.empty.list)).toBeInTheDocument()
   })
 
   it('switches the whole UI to French', async () => {

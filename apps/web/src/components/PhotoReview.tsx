@@ -70,6 +70,8 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
     )
   const included = items.filter((i) => i.include)
   const open = items.filter(needsAnswer).length
+  // A name erased while editing: nothing to save under until one is typed.
+  const unnamed = items.filter((i) => i.include && !i.name.trim()).length
 
   /** Groceries photo: the list lines for food just bought are ticked off (a failure only skips one). */
   async function tickBought(): Promise<string[]> {
@@ -167,7 +169,7 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
       )}
 
       {items.length > 0 && (
-        <Button busy={busy} disabled={!canEdit || open > 0 || included.length === 0} onClick={() => void confirm()}>
+        <Button busy={busy} disabled={!canEdit || open > 0 || unnamed > 0 || included.length === 0} onClick={() => void confirm()}>
           {t('review.confirm', { count: included.length })}
         </Button>
       )}
@@ -233,7 +235,7 @@ function ReviewRow({ item, photoUrl, onChange }: { item: ReviewItem; photoUrl?: 
       {asking && (
         <div className="flex flex-col gap-2" role="group" aria-label={item.question ?? ''}>
           <p className="font-medium">{item.question}</p>
-          {photoUrl && <PhotoZoom src={photoUrl} box={item.box} name={item.name} caption={item.question} />}
+          {photoUrl && !editing && <PhotoZoom src={photoUrl} box={item.box} name={item.name} caption={item.question} />}
           <div className="flex flex-wrap gap-2">
             {item.choices.map((c) => (
               <button
@@ -277,12 +279,14 @@ function ReviewRow({ item, photoUrl, onChange }: { item: ReviewItem; photoUrl?: 
 
       {editing && (
         <div className="flex flex-col gap-3 border-t border-border pt-3">
+          {/* The photo the AI wasn't sure about stays in view while the name is typed, until Done. */}
+          {item.question && photoUrl && <PhotoZoom src={photoUrl} box={item.box} name={item.name} caption={item.question} />}
           <TextField
             label={t('item.name')}
             id={`edit-name-${item.key}`}
             value={item.name}
             maxLength={120}
-            onChange={(e) => onChange({ name: e.target.value, canonicalName: e.target.value.trim().toLowerCase(), answered: true })}
+            onChange={(e) => onChange({ name: e.target.value, canonicalName: e.target.value.trim().toLowerCase(), answered: e.target.value.trim() !== '' })}
           />
           <Segmented
             label={t('item.location')}

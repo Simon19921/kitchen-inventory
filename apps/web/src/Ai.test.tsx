@@ -321,8 +321,17 @@ describe('scan: photo, analysis, review', () => {
 
     const jar = screen.getByRole('group', { name: 'What is in the jar?' })
     fireEvent.click(within(jar).getByRole('button', { name: 'Something else' }))
+    // The photo stays in view (once) while the name is erased and typed, until Done.
+    const photos = () => screen.queryAllByRole('button', { name: /^Enlarge the photo of/ })
+    expect(photos()).toHaveLength(1)
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: '' } })
+    expect(photos()).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Confirm 1 item' })).toBeDisabled()
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Pes' } })
+    expect(photos()).toHaveLength(1)
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Pesto' } })
     fireEvent.click(screen.getByRole('button', { name: 'Done editing Pesto', expanded: true }))
+    expect(photos()).toHaveLength(0)
     expect(screen.queryByText(/Answer \d questions? first/)).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))

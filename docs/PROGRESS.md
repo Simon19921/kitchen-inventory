@@ -675,3 +675,12 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] Tap **Add N missing items for the week**: the list gets each missing food once.
 - [ ] List → **Share**: the text opens in the share sheet, grouped by aisle.
 - [ ] Price Check: after choosing a city, "Where the prices come from" folds to one line with the city.
+
+## Photo stays while typing a name — 2026-12-19 on branch `review-photo` (owner report of 2026-12-19)
+
+**Fixed:** on the review screen, when the AI asks what something is and you tap Something else (or Edit), the photo of that item now stays in view while the name is erased and typed, until Done. It was hidden as soon as the first letter changed. Confirm waits while a name is empty.
+
+**Verified here:** app 346 tests (a new check in the "Something else" test failed before the fix); lint and types clean.
+
+**Owner checks**
+- [ ] Scan a photo with an item the AI isn't sure about, tap **Something else**, erase the name and type a new one: the photo stays until **Done**.

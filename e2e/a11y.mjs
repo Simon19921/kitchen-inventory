@@ -349,6 +349,9 @@ async function run(lang) {
   await page.getByRole('button', { name: t('plan.gen.make') }).click()
   await page.getByText(new RegExp(t('plan.gen.done_other', { count: 99 }).split('99')[1].split('.')[0])).waitFor()
   await audit(page, lang, 'week plan: made by the AI')
+  await page.goto(APP + '/')
+  await page.getByRole('region', { name: t('home.today') }).waitFor()
+  await audit(page, lang, 'home: on the menu today')
 
   // A recipe page shared from the browser (Android share target), then pasted links.
   await page.goto(`${APP}/recipes/link?title=${encodeURIComponent('Pâté chinois | RICARDO')}&text=${encodeURIComponent(`Pâté chinois ${LINK}`)}`)

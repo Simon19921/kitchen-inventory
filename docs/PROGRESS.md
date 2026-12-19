@@ -823,4 +823,4 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] On a recipe card, **Ask about this recipe** → “Can I replace the cream?”: the answer names something you have, and the line under it says how many of the 40 recipe requests are used today.
 - [ ] Ask in French: the answer comes in French.
 
-Follow-up (branch `ask-hardening`): a recipe with a blank line (possible in an older saved recipe) is sent without it, so the question isn't refused; 2 new client tests (what is sent, the daily limit).
+Follow-up (live, main CI 50474587652): a recipe with a blank line (possible in an older saved recipe) is sent without it, so the question isn't refused; 2 new client tests (what is sent, the daily limit).

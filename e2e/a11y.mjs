@@ -335,6 +335,16 @@ async function run(lang) {
   await page.getByRole('region', { name: t('favorites.title') }).getByRole('button', { expanded: false }).first().click()
   await page.getByRole('button', { name: t('recipe.unsave') }).waitFor()
   await audit(page, lang, 'saved recipes: one open')
+  // Edit a saved recipe (2026-12-19): the editor, then the card with its note.
+  await page.getByRole('link', { name: t('recipe.edit') }).click()
+  await page.getByRole('heading', { name: t('editRecipe.title') }).waitFor()
+  await page.getByLabel(t('editRecipe.note'), { exact: true }).fill(lang === 'en' ? 'Less salt.' : 'Moins de sel.')
+  await audit(page, lang, 'saved recipe: edit')
+  await page.getByRole('button', { name: t('editRecipe.save') }).click()
+  await page.getByRole('heading', { name: t('favorites.others') }).waitFor()
+  await page.getByRole('region', { name: t('favorites.title') }).getByRole('button', { expanded: false }).first().click()
+  await page.getByText(t('recipe.note')).waitFor()
+  await audit(page, lang, 'saved recipes: a note on the card')
 
   // Week plan: plan a saved recipe from its card, then the page.
   await page.getByRole('button', { name: t('plan.button') }).first().click()

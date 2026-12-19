@@ -138,6 +138,8 @@ export type ServiceErrorCode =
   | 'saved_full'
   | 'bad_link'
   | 'saved_gone'
+  /** Editing a saved recipe: another saved recipe already has that title. */
+  | 'saved_exists'
   | 'item_gone'
   | 'plan_full'
   | 'plan_day'
@@ -358,6 +360,8 @@ export type Recipe = {
   /** A recipe the user copied (text) or photographed, read by the AI (owner request 2026-12-19). */
   copied?: 'text' | 'photo'
   section?: RecipeSection
+  /** The household's own note on a saved recipe ("less salt"), added when editing it. */
+  note?: string
 }
 
 export type RecipeRequest = {
@@ -448,6 +452,9 @@ export interface RecipeService {
   setStarred(id: string, starred: boolean): Promise<void>
   /** Moves (or clears) the day after which a generated recipe leaves the saved list. */
   setPlannedUntil(id: string, day: string | null): Promise<void>
+  /** Edits a saved recipe (title, card, note); its source stays. ServiceError 'saved_exists' when
+   *  another saved recipe has that title, 'saved_gone' when it was removed meanwhile. */
+  updateSaved(id: string, recipe: Recipe): Promise<SavedRecipe>
   unsave(id: string): Promise<void>
   /** The week plan: what is planned from yesterday on, by day. */
   plan(householdId: string): Promise<PlannedMeal[]>

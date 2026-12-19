@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ServiceError, type Recipe } from '../services/types'
 import { Button } from './ui'
@@ -136,6 +137,11 @@ export function RecipeCard({
           )}
         </div>
       )}
+      {recipe.note && (
+        <p className="rounded-card bg-card-raised p-3 text-sm whitespace-pre-line wrap-anywhere">
+          <span className="font-semibold">{t('recipe.note')}</span> {recipe.note}
+        </p>
+      )}
       {recipe.source ? (
         <p className="text-sm">
           <a
@@ -267,9 +273,17 @@ export function RecipeCard({
           {keepable &&
             (savedCopy ? (
               onRemove ? (
-                <Button variant="ghost" disabled={!kept.canEdit} onClick={() => onRemove(original)}>
-                  {t('recipe.unsave')}
-                </Button>
+                <>
+                  <Link
+                    to={`/recipes/saved/${savedCopy.id}/edit`}
+                    className="flex min-h-touch items-center justify-center gap-2 rounded-pill border border-accent px-5 text-base font-semibold text-accent"
+                  >
+                    {t('recipe.edit')}
+                  </Link>
+                  <Button variant="ghost" disabled={!kept.canEdit} onClick={() => onRemove(original)}>
+                    {t('recipe.unsave')}
+                  </Button>
+                </>
               ) : (
                 <p className="min-h-touch content-center text-center text-sm text-muted">{t(starred ? 'recipe.inFavorites' : 'recipe.saved')}</p>
               )

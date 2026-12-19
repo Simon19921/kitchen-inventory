@@ -232,7 +232,8 @@
     "regular_exists": "C’est déjà dans vos habituels.",
     "item_gone": "Cet aliment a été retiré, peut-être sur un autre téléphone. La liste est maintenant à jour.",
     "plan_full": "Le plan de la semaine est plein (40 recettes). Retirez-en quelques-unes d’abord.",
-    "plan_day": "Choisissez un jour dans les deux prochaines semaines."
+    "plan_day": "Choisissez un jour dans les deux prochaines semaines.",
+    "saved_exists": "Une autre recette enregistrée porte déjà ce nom."
   },
   "shareApp": {
     "title": "Partager l’application",
@@ -664,7 +665,9 @@
     "servingsReset_one": "Revenir à {{count}}",
     "servingsReset_other": "Revenir à {{count}}",
     "fromText": "Lue par l’IA à partir de la recette collée",
-    "fromPhoto": "Lue par l’IA à partir de votre photo"
+    "fromPhoto": "Lue par l’IA à partir de votre photo",
+    "edit": "Modifier la recette",
+    "note": "Votre note :"
   },
   "cooked": {
     "button": "J’ai fait cette recette",
@@ -1052,5 +1055,30 @@
     "leftovers": "Restes de la veille",
     "forWeek": "Pour la semaine",
     "forWeekNote": "Créées pour le plan de la semaine : chacune part après son jour, sauf si vous l’ajoutez aux favoris."
+  },
+  "editRecipe": {
+    "title": "Modifier la recette",
+    "gone": "Cette recette n’est plus enregistrée. Elle a peut-être été retirée sur un autre téléphone.",
+    "offline": "Vous êtes hors ligne. Les changements pourront être enregistrés une fois la connexion rétablie.",
+    "name": "Nom",
+    "titleRequired": "Donnez un nom à la recette.",
+    "minutes": "Temps (minutes)",
+    "minutesRange": "De 1 à {{max}} minutes.",
+    "servings": "Portions",
+    "servingsRange": "De {{min}} à {{max}} portions.",
+    "ingredients": "Ingrédients",
+    "ingredient": "Ingrédient",
+    "amount": "Quantité",
+    "ingredientN": "Ingrédient {{n}}",
+    "amountN": "Quantité de l’ingrédient {{n}}",
+    "removeIngredient": "Retirer {{name}}",
+    "addIngredient": "Ajouter un ingrédient",
+    "steps": "Étapes",
+    "stepN": "Étape {{n}}",
+    "removeStep": "Retirer l’étape {{n}}",
+    "addStep": "Ajouter une étape",
+    "note": "Votre note",
+    "noteHint": "Affichée sur la recette pour tout le foyer, ex. « moins de sel ».",
+    "save": "Enregistrer les changements"
   }
 }

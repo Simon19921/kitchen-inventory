@@ -101,8 +101,19 @@ describe('saved and favorite recipes (M7)', () => {
     expect((await lone.client.from('saved_recipes').insert(row(other, 'Y', 'y'))).error).not.toBeNull()
     // One save per recipe.
     expect((await ben.client.from('saved_recipes').insert(row(home, 'Pate chinois'))).error).not.toBeNull()
-    // Only the star can change, never the card or the source.
-    expect((await ann.client.from('saved_recipes').update({ title: 'Other' }).eq('id', r.data.id)).error).not.toBeNull()
+    // Members edit the card and the title (2026-12-19); never the source or the household.
+    const edited = { ...card, minutes: 45, note: 'Less salt.' }
+    expect((await ben.client.from('saved_recipes').update({ title: 'Pâté chinois maison', title_key: 'pate chinois maison', recipe: edited }).eq('id', r.data.id).select('title, recipe, updated_by').single()).data)
+      .toEqual({ title: 'Pâté chinois maison', recipe: edited, updated_by: ben.id })
+    expect((await olga.client.from('saved_recipes').update({ recipe: card }).eq('id', r.data.id).select()).data).toEqual([])
+    expect((await ann.client.from('saved_recipes').update({ source_site: 'x.com', source_url: 'https://x.com/a' }).eq('id', r.data.id)).error).not.toBeNull()
+    expect((await ann.client.from('saved_recipes').update({ household_id: other }).eq('id', r.data.id)).error).not.toBeNull()
+    expect((await ann.client.from('saved_recipes').update({ recipe: ['x'] }).eq('id', r.data.id)).error).not.toBeNull()
+    expect((await ann.client.from('saved_recipes').update({ title: '' }).eq('id', r.data.id)).error).not.toBeNull()
+    // Renaming to a title already saved is refused (one save per recipe).
+    const twin = await ann.client.from('saved_recipes').insert(row(home, 'Soupe', 'soupe')).select('id').single()
+    expect((await ann.client.from('saved_recipes').update({ title: 'Soupe', title_key: 'soupe' }).eq('id', r.data.id)).error?.code).toBe('23505')
+    await ann.client.from('saved_recipes').delete().eq('id', twin.data!.id)
     expect((await ben.client.from('saved_recipes').delete().eq('id', r.data.id).select('id')).data).toHaveLength(1)
   })
 

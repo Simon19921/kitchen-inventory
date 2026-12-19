@@ -71,7 +71,7 @@ Sources: [GroceryPulse API docs](https://grocerypulse.ca/api/docs), [Apify actor
   phone has its own prices; a price typed on one phone isn't seen on the other.
 - **Prices are remembered per store and per item name**, so the next time "Milk 2% 4 L" is on the
   list its prices come back. A price shows the date it was typed; after 14 days it is marked as
-  possibly out of date. Prices older than 90 days are forgotten.
+  possibly out of date (a sale price after 7 days, the life of a weekly flyer). Prices older than 90 days are forgotten.
 - **The household's stores** (name and address, no prices) are shared: More → Stores. Each
   household starts with Métro, Super C, Maxi and IGA.
 - **Each store's website** opens from the price screen so the user can check the flyer by hand.

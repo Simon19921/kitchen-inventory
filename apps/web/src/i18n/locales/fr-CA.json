@@ -846,8 +846,8 @@
     "splitPartial_one": "Chaque article là où il est le moins cher : {{total}} ({{count}} article sans prix)",
     "splitPartial_many": "Chaque article là où il est le moins cher : {{total}} ({{count}} articles sans prix)",
     "splitPartial_other": "Chaque article là où il est le moins cher : {{total}} ({{count}} articles sans prix)",
-    "saving": "Partager la liste fait économiser {{amount}}.",
-    "noSaving": "Partager la liste n’économise rien : un seul magasin a tous les meilleurs prix.",
+    "saving": "Répartir les achats fait économiser {{amount}}.",
+    "noSaving": "Répartir les achats n’économise rien : un seul magasin a tous les meilleurs prix.",
     "storeTotal": "{{total}}",
     "missing_one": "{{count}} sans prix",
     "missing_many": "{{count}} sans prix",
@@ -879,7 +879,26 @@
     "cityLabel": "Ville pour les prix en ligne",
     "noCity": "Aucun prix en ligne",
     "privacyNote": "Seuls les numéros de produits et la ville vont à GroceryPulse, jamais votre liste. Prix de",
-    "online": "Prix de la chaîne lu le {{date}} (GroceryPulse)"
+    "online": "Prix de la chaîne lu le {{date}} (GroceryPulse)",
+    "bestPer": {
+      "kg": "Meilleur prix au kg",
+      "L": "Meilleur prix au litre",
+      "unit": "Meilleur prix à l’unité"
+    },
+    "saleOld": "Entré {{date}}, le solde est peut-être fini",
+    "plan": "Où acheter chaque article",
+    "planStop_one": "{{count}} article, {{total}}",
+    "planStop_other": "{{count}} articles, {{total}}",
+    "planUnpriced": "Pas encore de prix : {{items}}",
+    "planShare": "Partager le plan",
+    "planTitle": "Épicerie par magasin",
+    "byStore": "Entrer les prix d’un magasin",
+    "byStoreHint": "Pratique avec la circulaire ou le reçu en main : un prix par article, puis Enregistrer.",
+    "byStoreOpen": "Entrer les prix chez {{store}}",
+    "storeFormTitle": "Prix chez {{store}}",
+    "onlineNow": "En ligne : {{price}}",
+    "saveAll": "Enregistrer les prix",
+    "badPrices": "Corrigez les prix marqués, ex. 3,99. Laissez une case vide pour aucun prix."
   },
   "stores": {
     "title": "Magasins",

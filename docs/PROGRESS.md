@@ -941,6 +941,23 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 - [ ] After installing the signed APK: open a recipe in **Cooking mode**, start a short step timer and leave the phone: the screen stays on, and the timer beeps and vibrates.
 - [ ] After installing the signed APK: with the phone in airplane mode before the very first opening, the app shows **No connection** and **Try again** works once the connection is back.
 
+## Price Check: where to buy each item, prices by store, best per litre (owner request 2026-12-19, branch `improvements-3`)
+
+**Built**
+- **Where to buy each item**: when buying each item where it is cheapest means two stores or more, the list store by store with each stop's total, the items with no price yet, and **Share the plan** (text). A tie goes to the store that is already cheapest for more items, so there are fewer stops.
+- **Type the prices at one store**: one screen with every item's price box at that store (and On sale), one Save. Wrong prices are marked and nothing is saved until fixed; an emptied box removes the price; a size typed before stays.
+- **Best per litre / kg / each**: when every store's price for an item has a size of the same kind and the lowest price per litre is not at the store with the lowest price, that store gets its own tag.
+- A price marked **On sale** shows "the sale may be over" after 7 days (a weekly flyer) instead of 14.
+- French: "Répartir les achats" replaces "Partager la liste" in the saving lines (it read as "share the list").
+- Not built: direct links to each store's flyer page. Only metro.ca's could be checked from here (the other sites block automated visits); the store websites still open from the screen.
+
+**Verified here**
+- Unit tests for the plan, ties, best per unit and sale dates; screen tests for the plan and its sharing, one store, the per-unit tag, the sale date and typing by store (fixing a wrong price, emptying one, keeping the size). The accessibility audit covers the by-store screen in English and French (CI).
+
+**Owner checks**
+- [ ] With two items cheapest at two different stores, Price Check shows **Where to buy each item**; **Share the plan** opens the share sheet.
+- [ ] Tap a store's name under **Prices by item**, type a few prices, **Save the prices**: they show on each item.
+
 ## The open app updates itself (owner request 2026-12-19, branch `improvements-3`)
 
 **Built**

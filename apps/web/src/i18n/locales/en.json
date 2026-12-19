@@ -865,7 +865,26 @@
     "cityLabel": "City for online prices",
     "noCity": "No online prices",
     "privacyNote": "Only the product numbers and the city go to GroceryPulse, never your list. Prices from",
-    "online": "Chain price read on {{date}} (GroceryPulse)"
+    "online": "Chain price read on {{date}} (GroceryPulse)",
+    "bestPer": {
+      "kg": "Best per kg",
+      "L": "Best per litre",
+      "unit": "Best price each"
+    },
+    "saleOld": "Typed {{date}}, the sale may be over",
+    "plan": "Where to buy each item",
+    "planStop_one": "{{count}} item, {{total}}",
+    "planStop_other": "{{count}} items, {{total}}",
+    "planUnpriced": "No price yet: {{items}}",
+    "planShare": "Share the plan",
+    "planTitle": "Groceries by store",
+    "byStore": "Type the prices at one store",
+    "byStoreHint": "Handy with the flyer or the receipt in hand: one price per item, then Save.",
+    "byStoreOpen": "Type the prices at {{store}}",
+    "storeFormTitle": "Prices at {{store}}",
+    "onlineNow": "Online: {{price}}",
+    "saveAll": "Save the prices",
+    "badPrices": "Fix the marked prices, like 3.99. Leave a box empty for no price."
   },
   "stores": {
     "title": "Stores",

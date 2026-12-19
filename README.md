@@ -92,8 +92,10 @@ The installed app updates itself, without closing it: while it is open (and onli
 ### Price Check (from M8)
 
 - **Home → Price Check**, or **List → Compare prices**: every item still to buy, with its price at each store. Tap a store to type the price you see in the flyer or at the store (and the size, like "4 L", to get the price per litre or per kg; tick **On sale** if it is).
-- The top shows the **cheapest single store** (once a store has a price for every item), the total if you buy **each item where it's cheapest**, and what splitting the list saves.
-- **Prices stay on the phone** where they were typed (never in the shared database); they come back the next time the same item is on the list, and are marked "maybe out of date" after 14 days.
+- The top shows the **cheapest single store** (once a store has a price for every item), the total if you buy **each item where it's cheapest**, and what splitting the list saves. When that means two stores or more, **Where to buy each item** lists the items store by store, with each stop's total, and **Share the plan** sends it as text.
+- **Type the prices at one store**: tap a store's name above the items to type every item's price at that store on one screen (handy with the flyer or the receipt in hand), then **Save the prices**. An emptied box removes that price.
+- When the sizes differ, the store with the lowest price per kg, litre or unit gets a **Best per litre** (or kg, or each) tag next to the **Best price** one: a bigger format can cost more and still be the better buy.
+- **Prices stay on the phone** where they were typed (never in the shared database); they come back the next time the same item is on the list, and are marked "maybe out of date" after 14 days (a sale price after 7 days: "the sale may be over").
 - **Online prices (optional)**: choose your city in the "Where the prices come from" card to see the chain prices GroceryPulse reads on the Maxi and IGA websites for about 95 common foods (GroceryPulse has no Metro or Super C prices in Québec for now: checked 2026-12-18; type those by hand) (chicken, milk, eggs…), with the date they were read. Only the city and product numbers are sent; a price you type for a store wins.
 - Other foods are typed by hand: the stores themselves don't allow apps to read their prices (details in [`docs/PRICES.md`](docs/PRICES.md)). Each store's website opens from the screen.
 - **More → Stores**: the household's stores (Metro, Super C, Maxi, IGA to start), with their address; add, edit or remove.

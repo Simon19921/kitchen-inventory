@@ -918,7 +918,7 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 **Owner checks**
 - [ ] `docs/PHONE-TESTS.md` Part D3, step 8 (after installing the signed APK).
 
-## Android app alerts cover every household (2026-12-19, branch `improvements-2`)
+## Android app alerts cover every household (2026-12-19, merged and live)
 
 **Built**
 - For a person in several households, the Android app's alerts now include the other households' food (read when the app opens, online), and name each food's household when an alert lists foods from more than one, like the web push alert. Offline, the plan covers the household open in the app.

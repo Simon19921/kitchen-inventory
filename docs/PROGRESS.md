@@ -941,6 +941,17 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 - [ ] After installing the signed APK: open a recipe in **Cooking mode**, start a short step timer and leave the phone: the screen stays on, and the timer beeps and vibrates.
 - [ ] After installing the signed APK: with the phone in airplane mode before the very first opening, the app shows **No connection** and **Try again** works once the connection is back.
 
+## Usual items: Add to the list without opening them (owner request 2026-12-19, branch `regulars-button`)
+
+**Built**
+- On the shopping list, **Add 3 regulars to the list** shows under the folded **Regulars** card; opening it is only needed to change the regulars. The "added" message shows there too.
+
+**Verified here**
+- App test: the button is visible while the card is folded and adds only what isn't on the list. Lint, types and app tests pass.
+
+**Owner checks**
+- [ ] On **List**, with regulars not on the list, the add button shows without opening **Regulars**.
+
 ## Recipe filters come back as they were left (owner request 2026-12-19, branch `recipe-filters`)
 
 **Built**

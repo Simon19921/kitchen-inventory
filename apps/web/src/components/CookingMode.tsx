@@ -11,10 +11,27 @@ import { CloseIcon } from './icons'
 type WakeLock = { release(): Promise<void> }
 type WakeLockNavigator = Navigator & { wakeLock?: { request(type: 'screen'): Promise<WakeLock> } }
 
-/** Keeps the screen on while `active` (Screen Wake Lock API); true once the phone said yes. */
+type AndroidApp = { KitchenAndroid?: { keepScreenOn?: (key: string, on: boolean) => void }; KitchenAndroidKey?: string }
+
+/**
+ * Keeps the screen on while `active` (Screen Wake Lock API); true once the phone said yes.
+ * The Android app's WebView has no Wake Lock: the app keeps its own screen on instead.
+ */
 function useWakeLock(active: boolean): boolean {
   const [on, setOn] = useState(false)
   useEffect(() => {
+    const app = window as AndroidApp
+    const keep = app.KitchenAndroid?.keepScreenOn
+    if (active && typeof keep === 'function') {
+      const key = app.KitchenAndroidKey ?? ''
+      keep.call(app.KitchenAndroid, key, true)
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setOn(true)
+      return () => {
+        keep.call(app.KitchenAndroid, key, false)
+        setOn(false)
+      }
+    }
     const api = (navigator as WakeLockNavigator).wakeLock
     if (!active || !api) return
     let lock: WakeLock | null = null

@@ -231,7 +231,8 @@
     "regular_exists": "It’s already in your regulars.",
     "item_gone": "This item was removed, maybe on another phone. The list is up to date now.",
     "plan_full": "The week plan is full (40 recipes). Remove a few first.",
-    "plan_day": "Pick a day in the next two weeks."
+    "plan_day": "Pick a day in the next two weeks.",
+    "saved_exists": "Another saved recipe already has this name."
   },
   "shareApp": {
     "title": "Share the app",
@@ -655,7 +656,9 @@
     "servingsReset_one": "Back to {{count}}",
     "servingsReset_other": "Back to {{count}}",
     "fromText": "Read by the AI from the recipe you pasted",
-    "fromPhoto": "Read by the AI from your photo"
+    "fromPhoto": "Read by the AI from your photo",
+    "edit": "Edit the recipe",
+    "note": "Your note:"
   },
   "cooked": {
     "button": "I made it",
@@ -1038,5 +1041,30 @@
     "leftovers": "Leftovers from the day before",
     "forWeek": "For the week",
     "forWeekNote": "Made for the week plan: each leaves after its day unless you star it."
+  },
+  "editRecipe": {
+    "title": "Edit the recipe",
+    "gone": "This recipe is no longer saved. It may have been removed on another phone.",
+    "offline": "You are offline. Changes can be saved once you reconnect.",
+    "name": "Name",
+    "titleRequired": "Give the recipe a name.",
+    "minutes": "Time (minutes)",
+    "minutesRange": "From 1 to {{max}} minutes.",
+    "servings": "Servings",
+    "servingsRange": "From {{min}} to {{max}} servings.",
+    "ingredients": "Ingredients",
+    "ingredient": "Ingredient",
+    "amount": "Amount",
+    "ingredientN": "Ingredient {{n}}",
+    "amountN": "Amount for ingredient {{n}}",
+    "removeIngredient": "Remove {{name}}",
+    "addIngredient": "Add an ingredient",
+    "steps": "Steps",
+    "stepN": "Step {{n}}",
+    "removeStep": "Remove step {{n}}",
+    "addStep": "Add a step",
+    "note": "Your note",
+    "noteHint": "Shown on the recipe for everyone in the household, e.g. “less salt”.",
+    "save": "Save the changes"
   }
 }

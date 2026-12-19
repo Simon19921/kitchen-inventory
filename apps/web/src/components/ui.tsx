@@ -32,7 +32,7 @@ export function Spinner({ className = '' }: { className?: string }) {
   )
 }
 
-type FieldProps = InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: ReactNode; error?: ReactNode }
+type FieldProps = InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: ReactNode; error?: ReactNode; ref?: Ref<HTMLInputElement> }
 
 export function TextField({ label, hint, error, id, className = '', ...rest }: FieldProps) {
   const inputId = id ?? `f-${label.replace(/\W+/g, '-').toLowerCase()}`

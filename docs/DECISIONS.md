@@ -530,3 +530,12 @@ On the four cases where the second look ran, it found much more with right still
 
 ## Home: on the menu today (2026-12-19, built during the night's "keep exploring improvements")
 - With the week plan generator, a household plans whole weeks; Home now shows **today's** planned meals (in meal order, leftovers marked, each checked against the inventory as it is now) so tonight's supper is one glance away. Tapping one opens the week plan. The section is hidden when nothing is planned today, so Home looks as in the mockup for households that don't plan. No database change.
+
+## Edit a saved recipe (2026-12-19, plan 6d's first idea, built during the night's "keep exploring improvements")
+- **Why:** a recipe read from a photo or a page can come with a wrong amount or a missing step, and a household adjusts recipes ("less salt"). A saved recipe is the household's own copy, so members can change it; no AI request.
+- **What can change:** the name, time, servings, each ingredient's name and amount (add, remove), the steps (add, remove) and a note shown on the card. The link to the page it came from never changes (the database refuses it). A name another saved recipe already has is refused (one save per recipe).
+- **Ingredients:** an ingredient whose name is unchanged keeps what the app knew (in the inventory, a staple, its substitute); a renamed or new one is checked against the inventory as it is now when the card shows, like every saved recipe.
+- **Who:** any member, like starring (the "Recipes and list" level too: it changes no inventory). Online only.
+- **Limits** (in the app; the database keeps its 30 kB card limit): 40 ingredients, 25 steps of 600 characters, a 500-character note, 1 to 600 minutes, 1 to 24 servings.
+- **Database:** members may now update `title`, `title_key` and `recipe` of `saved_recipes` (column grants; the existing member-only policy and checks still apply). The note is stored in the card (`recipe.note`) and never sent to the AI.
+

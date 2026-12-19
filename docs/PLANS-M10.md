@@ -263,7 +263,7 @@ Built on 2026-12-19: paste a recipe's text, share selected text from Chrome, a p
 
 | Idea | What it gives | Effort | Cost | Notes |
 |---|---|---|---|---|
-| **Edit a saved recipe** | Fix an amount or a step the AI read wrong (more likely from a photo), add a note ("less salt") | Medium | Free | The saved recipe is the household's own copy; no AI |
+| **Edit a saved recipe** | Fix an amount or a step the AI read wrong (more likely from a photo), add a note ("less salt") | Medium | Free | Built 2026-12-19 (branch `edit-saved-recipe`) |
 | **Metric or as written** | A switch on a card: cups and ounces (Allrecipes, Budget Bytes) shown in mL and g | Small–medium | Free | Done in the app from a conversion table; flour, sugar and butter need per-food weights |
 | **Two or three photos for one recipe** | A recipe on two pages, or the front and back of a card, in one request | Small | Free (one photo request each) | Same function, a list of photos |
 | **A recipe from a video** | Paste a YouTube cooking video's link: Gemini can watch public YouTube videos | Medium | Free tier, to verify | Check the free limits and that the models in use accept video links first |

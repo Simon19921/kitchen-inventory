@@ -792,6 +792,17 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       if (error) throw toServiceError(error)
       if (!data?.length) throw new ServiceError('saved_gone')
     },
+    async updateSaved(id, recipe) {
+      // The source never changes (the database refuses it): only the title and the card.
+      const card: Partial<Recipe> = { ...recipe }
+      delete card.title
+      delete card.source
+      const title = cleanTitle(recipe.title)
+      const { data, error } = await sb.from('saved_recipes').update({ title, title_key: keyOf(title), recipe: card }).eq('id', id).select(SAVED_COLUMNS)
+      if (error) throw error.code === '23505' ? new ServiceError('saved_exists', error.message) : toServiceError(error)
+      if (!data?.length) throw new ServiceError('saved_gone')
+      return toSaved(data[0] as SavedRow)
+    },
     async unsave(id) {
       // Already removed elsewhere counts as done.
       const { error } = await sb.from('saved_recipes').delete().eq('id', id)

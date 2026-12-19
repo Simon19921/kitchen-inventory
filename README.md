@@ -81,6 +81,7 @@ The installed app updates itself: after a new version is published, it switches 
 - **Regulars** on the shopping list: the weekly basics (milk, bread, eggs), shared by the household; one tap adds those not already on the list.
 - **After a groceries photo**, the list lines for the food just bought are ticked off, and the inventory says which.
 - **On the menu today** (2026-12-19): Home lists today's planned meals (breakfast, lunch with leftovers, supper), each saying whether you have everything; tap one for the week plan. Hidden when nothing is planned today.
+- **Edit a saved recipe** (2026-12-19): in Saved recipes, open one → **Edit the recipe** to fix its name, time, servings, an amount, an ingredient or a step the AI read wrong, and add a note for the household ("less salt"). No AI request; the link to the page it came from stays.
 - **Renaming a food** (2026-12-19): in an item, or with **Edit** on the photo review, type a new name and leave the field: the AI checks whether the category and the amount still fit the new food (Apples, 2 kg → Eggs: **Category: Eggs · Amount: 12 pcs**). **Use the suggestion** fills them in; **Keep as is** leaves yours. In an item, Save right after renaming checks first. One typed change of the day's 60; nothing happens offline.
 - **Food names in the household's language everywhere**: recipe ingredients (and so the lines Add missing puts on the list) use the household's language even when your phone is in the other one. Changing that language in More → Food and recipes offers to translate the names already saved; you check each one before it changes.
 
@@ -161,6 +162,7 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | Week plan generator (2026-12-19) | Plan with the AI: choose days and meals, the AI fills them from the inventory; leftovers for workday lunches; the new recipes leave Saved after their day unless starred | Live since 2026-12-19 |
 | Rename check (2026-12-19) | After a food is renamed, the AI suggests the category and amount that fit the new name | Live since 2026-12-19 |
 | Home: on the menu today (2026-12-19) | Today's planned meals on Home, checked against the inventory | Live since 2026-12-19 |
+| Edit a saved recipe (2026-12-19) | Fix a saved recipe's name, time, servings, ingredients and steps; add a note | Branch `edit-saved-recipe`, merge approved when all green |
 
 ### Expiry dates and morning alerts (from M4)
 

@@ -17,6 +17,8 @@ type SavedContextValue = {
   /** A generated recipe planned again for a later day stays until then. */
   keepUntil: (id: string, day: string) => Promise<void>
   setStarred: (id: string, starred: boolean) => Promise<void>
+  /** Saves an edited copy (title, card, note). ServiceError 'saved_exists' or 'saved_gone'. */
+  update: (id: string, recipe: Recipe) => Promise<SavedRecipe>
   unsave: (id: string) => Promise<void>
   reload: () => Promise<void>
   /** Title of a recipe that turned out to be removed on another phone (shown once, then cleared). */
@@ -102,6 +104,24 @@ export function SavedRecipesProvider({ householdId, children }: { householdId: s
     [recipes],
   )
 
+  const update = useCallback(
+    async (id: string, recipe: Recipe) => {
+      try {
+        const s = await recipes.updateSaved(id, recipe)
+        setSaved((prev) => prev && prev.map((x) => (x.id === id ? s : x)))
+        return s
+      } catch (e) {
+        // Removed on another phone meanwhile: drop it here too, then catch up.
+        if (e instanceof ServiceError && e.code === 'saved_gone') {
+          setSaved((prev) => prev && prev.filter((x) => x.id !== id))
+          void reload()
+        }
+        throw e
+      }
+    },
+    [recipes, reload],
+  )
+
   const unsave = useCallback(
     async (id: string) => {
       await recipes.unsave(id)
@@ -111,8 +131,8 @@ export function SavedRecipesProvider({ householdId, children }: { householdId: s
   )
 
   const value = useMemo(
-    () => ({ saved, canEdit: online, find, save, keepUntil, setStarred, unsave, reload, gone, clearGone }),
-    [saved, online, find, save, keepUntil, setStarred, unsave, reload, gone, clearGone],
+    () => ({ saved, canEdit: online, find, save, keepUntil, setStarred, update, unsave, reload, gone, clearGone }),
+    [saved, online, find, save, keepUntil, setStarred, update, unsave, reload, gone, clearGone],
   )
   return <SavedContext.Provider value={value}>{children}</SavedContext.Provider>
 }

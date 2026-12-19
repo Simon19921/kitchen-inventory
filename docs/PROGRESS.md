@@ -929,3 +929,13 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 **Owner checks**
 - [ ] Only for a person in two households, after installing the signed APK: an alert names the other household's food.
 
+## Small fixes (2026-12-19, branch `improvements-3`)
+
+- **Gemini model retirements** recorded in `docs/SERVICES.md`: `gemini-3.1-flash-lite` (first for photos and typed changes) can be retired from May 7, 2027; the app already falls back to `gemini-3.5-flash-lite`. Before then: run the AI eval with 3.5 Flash-Lite first (also in `docs/BACKLOG.md`).
+- **Patch updates:** i18next 27.2.15 and its language detector 8.3.2. `npm audit`: nothing in the app; 4 moderate advisories in build-time tools only (the offline plugin's file matcher), not reachable, fixed only by a breaking upgrade: left.
+- **Live site check** (phone-size browser, sign-in, join and More screens): no console errors, no failed requests; security headers in place.
+- **Android app, first opening offline:** a short "No connection / Try again" page in English or French instead of Android's error page.
+
+**Owner checks**
+- [ ] After installing the signed APK: with the phone in airplane mode before the very first opening, the app shows **No connection** and **Try again** works once the connection is back.
+

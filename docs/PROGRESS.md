@@ -877,10 +877,12 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 - App tests, function tests, lint and types pass on the rewritten code; database tests on the local stack.
 
 **Owner checks**
-- [ ] This repo → Settings → General → Danger Zone → **Change visibility** → **Make public**.
+- [x] This repo → Settings → General → Danger Zone → **Change visibility** → **Make public** (done 2026-12-19; CI on `main` green again, Android test build green).
 - [x] Right after: Actions → **Delete old runs** → **Run workflow** (done 2026-12-19: all old runs deleted; the one-off workflow was then removed).
-- [ ] Branches → delete `public-repo` (a leftover copy of `main`).
+- [x] Branches → delete `public-repo` (a leftover copy of `main`).
+- [ ] Branches → delete `deploy-check` (a read-only token check).
+- [ ] This repo's `SUPABASE_ACCESS_TOKEN` no longer works (Supabase answers "Invalid access token", so Deploy Supabase fails with "IPv6 is not supported"): make a new token at supabase.com/dashboard/account/tokens and save it as this repo's `SUPABASE_ACCESS_TOKEN`, then run Actions → Deploy Supabase.
 - [ ] Optional: ask GitHub Support (support.github.com → "Remove sensitive data") to clear the old, replaced commits from their storage.
 - [ ] Private repo → Settings → Secrets and variables → Actions: add `GEMINI_API_KEY`, `BACKUP_PASSPHRASE`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` (secrets), optional `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, and the variable `SUPABASE_PROJECT_REF` = `ihwebxsskudvqfnteylm` (its README lists them).
-- [ ] Private repo → Actions → **Backup** → Run workflow: a backup file appears on the run.
+- [ ] Private repo → Actions → **Backup** → Run workflow: a backup file appears on the run. (GitHub's free minutes are counted per account, so private-repo runs wait until January 1.)
 - [ ] In this repo, delete the secrets now unused here: `BACKUP_PASSPHRASE`, `GEMINI_API_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`.

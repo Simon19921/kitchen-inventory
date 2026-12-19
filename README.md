@@ -170,7 +170,7 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | Metric or as written (2026-12-19) | Cups, ounces and °F on recipe cards shown in mL, g and °C, with a switch back | Live since 2026-12-19 |
 | A recipe on two pages (2026-12-19) | Up to 3 photos read together as one recipe | Live since 2026-12-19 |
 | Android app (2026-12-19) | A free APK around the web app: **Use this recipe** on any page opened inside it, Share → Kitchen, camera and photo picker | Merged 2026-12-19. The APK waits for GitHub Actions minutes and the signing key (`android/README.md`); then the install and phone check (`docs/PHONE-TESTS.md` Part D) |
-| Owner requests (2026-12-19, afternoon) | Inventory categories fold (kept on the phone, with what to use soon); a food typed by hand gets its category from its name; recipe suggestions checked against the inventory as it is now (the "Riz" report); a search box in Choose ingredients | Merged 2026-12-19: live in the app. The server half of the "Riz" fix waits for the Deploy Supabase workflow (GitHub Actions minutes) |
+| Owner requests (2026-12-19, afternoon) | Inventory categories fold (kept on the phone, with what to use soon); a food typed by hand gets its category from its name; recipe suggestions checked against the inventory as it is now (the "Riz" report); a search box in Choose ingredients | Live 2026-12-19, the server half of the "Riz" fix included (Deploy Supabase run 50498459465) |
 
 ### Expiry dates and morning alerts (from M4)
 

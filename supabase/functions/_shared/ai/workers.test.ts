@@ -57,6 +57,7 @@ describe('second AI after Gemini', () => {
     translateNames: async () => (calls.push('translate'), { value: [], model: 'workers' }),
     checkItem: async () => (calls.push('check'), { value: { category: 'other' as const, quantity_ok: true }, model: 'workers' }),
     suggestRecipes: async () => (calls.push('recipes'), { value: [], model: 'workers' }),
+    askRecipe: async () => (calls.push('ask'), { value: 'ok', model: 'workers' }),
   })
   const first = (error: AIError | null): AIProvider =>
     ({
@@ -66,6 +67,7 @@ describe('second AI after Gemini', () => {
       translateNames: async () => { if (error) throw error; return { value: [], model: 'gemini' } },
       checkItem: async () => { if (error) throw error; return { value: { category: 'other' as const, quantity_ok: true }, model: 'gemini' } },
       suggestRecipes: async () => { if (error) throw error; return { value: [], model: 'gemini' } },
+      askRecipe: async () => { if (error) throw error; return { value: 'ok', model: 'gemini' } },
       searchRecipe: async () => { throw error ?? new Error('x') },
       readRecipePage: async () => { throw error ?? new Error('x') },
       readCopiedRecipe: async () => { throw error ?? new Error('x') },

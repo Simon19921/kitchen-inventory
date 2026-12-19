@@ -414,6 +414,8 @@ export type LinkAnswer = {
  *  MAX_RECIPE_PHOTOS, pages of the same recipe in order (2026-12-19). */
 export type CopiedRecipe = { text: string } | { photos: string[] }
 export const MAX_RECIPE_PHOTOS = 3
+/** Ask about the recipe: the longest question (the function takes 300 characters). */
+export const ASK_QUESTION_MAX = 300
 
 export type HiddenRecipe = { id: string; title: string; createdAt: string }
 /** A recipe the household kept (M7); starred = favorite. */
@@ -438,6 +440,9 @@ export interface RecipeService {
   readLink(householdId: string, text: string, language: Language): Promise<LinkAnswer>
   /** A recipe the user copied or photographed (owner request, 2026-12-19). Nothing is kept. */
   readCopied(householdId: string, from: CopiedRecipe, language: Language): Promise<LinkAnswer>
+  /** Ask about the recipe (2026-12-19): one question about the recipe as shown, answered in a few
+   *  lines with the household's food. Counts as a recipe request; nothing is kept. */
+  ask(householdId: string, recipe: Recipe, question: string, language: Language): Promise<{ answer: string; usage: AIUsage | null }>
   /** Most recent first. */
   hidden(householdId: string): Promise<HiddenRecipe[]>
   hide(householdId: string, title: string): Promise<HiddenRecipe>

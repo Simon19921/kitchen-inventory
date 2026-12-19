@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ServiceError, type Recipe } from '../services/types'
 import { Button, Segmented } from './ui'
+import { AskRecipe } from './AskRecipe'
 import { CookedReview } from './CookedReview'
 import { CookingMode } from './CookingMode'
 import { PlanButton } from './PlanButton'
@@ -17,7 +18,7 @@ import { useCan, useMyHousehold, useMyProfile } from '../state/household'
  * One recipe: time, difficulty, servings, its source, what the household has and what is
  * missing, short steps, the star (favorite), and the actions (cooking mode, I made it, add the
  * missing items to the shopping list, save, don't suggest again; on the saved list, remove from
- * saved). The servings can be changed: amounts, cooking mode, I made it and the shopping list
+ * saved), and a question about it answered with what the household has. The servings can be changed: amounts, cooking mode, I made it and the shopping list
  * follow; the recipe is saved as it came.
  */
 export function RecipeCard({
@@ -220,6 +221,8 @@ export function RecipeCard({
           ))}
         </ol>
       </details>
+
+      <AskRecipe recipe={recipe} />
 
       {cooking && (
         <CookingMode

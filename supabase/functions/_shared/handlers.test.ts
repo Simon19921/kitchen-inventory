@@ -15,6 +15,7 @@ const unused = {
   readCopiedRecipe: () => Promise.reject(new Error('not used')),
   translateNames: (names: string[], to: 'en' | 'fr-CA') => new FakeProvider().translateNames(names, to),
   checkItem: (...a: Parameters<FakeProvider['checkItem']>) => new FakeProvider().checkItem(...a),
+  askRecipe: () => Promise.reject(new Error('not used')),
 }
 
 function deps(opts: { user?: string | null; used?: number; noHousehold?: boolean; notAllowed?: boolean; several?: boolean; provider?: AIProvider | null; inventoryFails?: boolean; foodLanguage?: 'en' | 'fr-CA' } = {}) {

@@ -10,6 +10,7 @@ import {
   type SupabaseClient,
 } from '@supabase/supabase-js'
 import {
+  ASK_QUESTION_MAX,
   ServiceError,
   type AuthService,
   type Household,
@@ -711,6 +712,22 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
         kind: a.kind ?? ('photos' in from ? 'photo' : 'recipe'),
         usage: a.used !== undefined && a.limit !== undefined ? { used: a.used, limit: a.limit } : null,
       }
+    },
+    async ask(householdId, recipe, question, language) {
+      // The recipe as the card shows it, cut to what the function takes.
+      const a = await callFunction<{ answer: string; used?: number; limit?: number }>('ask-recipe', {
+        language,
+        household_id: householdId,
+        question: question.trim().slice(0, ASK_QUESTION_MAX),
+        recipe: {
+          title: recipe.title.slice(0, 200),
+          servings: Math.min(Math.max(Math.round(recipe.servings), 0), 50),
+          ingredients: recipe.ingredients.slice(0, 40).map((g) => ({ name: g.name.slice(0, 120), quantity: g.quantity?.slice(0, 40) ?? null })),
+          steps: recipe.steps.slice(0, 25).map((s) => s.slice(0, 600)),
+          note: recipe.note?.slice(0, 500) ?? null,
+        },
+      })
+      return { answer: a.answer, usage: a.used !== undefined && a.limit !== undefined ? { used: a.used, limit: a.limit } : null }
     },
     async hidden(householdId) {
       const { data, error } = await sb.from('hidden_recipes').select('id, title, created_at')

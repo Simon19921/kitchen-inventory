@@ -16,7 +16,7 @@ on:
       only:
         description: What to test
         type: choice
-        options: [both, text, photos, recipes, all, workers, check]
+        options: [both, text, photos, recipes, all, workers, check, ask]
         default: both
       text_models:
         description: Text models, comma-separated (empty = the Flash-Lite defaults)
@@ -106,7 +106,7 @@ jobs:
         run: |
           if [ -n "$ONLY_INPUT" ]; then
             ONLY="$ONLY_INPUT"
-            [ "$ONLY" = all ] && ONLY=text,photos,recipes,check
+            [ "$ONLY" = all ] && ONLY=text,photos,recipes,check,ask
           else
             # A push: run the parts whose files changed (shared AI code runs everything).
             changed=$(git diff --name-only "$BEFORE" HEAD 2>/dev/null || git diff --name-only HEAD~1 HEAD)
@@ -115,6 +115,7 @@ jobs:
             grep -qE '^(ai/(eval|score)\.ts|ai/golden/|supabase/functions/_shared/ai/(gemini|prompts|normalize)\.ts|\.github/)' <<<"$changed" && parts+=(photos)
             grep -qE '^(ai/(eval|recipes)\.ts|ai/recipe-cases\.json|supabase/functions/_shared/ai/gemini\.ts|supabase/functions/_shared/(ai/)?recipes/|\.github/)' <<<"$changed" && parts+=(recipes)
             grep -qE '^(ai/eval\.ts|ai/check-cases\.json|supabase/functions/_shared/ai/(gemini|prompts|normalize)\.ts|\.github/)' <<<"$changed" && parts+=(check)
+            grep -qE '^(ai/(eval|score)\.ts|ai/ask-cases\.json|supabase/functions/_shared/ai/(gemini|recipes/ask)\.ts|\.github/)' <<<"$changed" && parts+=(ask)
             ONLY=$(IFS=,; echo "${parts[*]:-text,photos}")
           fi
           echo "Running: $ONLY"

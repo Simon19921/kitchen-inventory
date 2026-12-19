@@ -162,6 +162,9 @@ export function createFakeServices(opts: FakeOptions = {}) {
     /** Shared links read so far (the text sent), and scripted answers (else a recipe named after the link). */
     linkCalls: [] as string[],
     linkAnswers: [] as (Partial<LinkAnswer> | ServiceError)[],
+    /** Ask about the recipe: what was asked, and scripted answers (else a stock answer). */
+    askCalls: [] as { title: string; question: string; servings: number }[],
+    askAnswers: [] as (string | ServiceError)[],
     /** What readCopied got: the text, 'photo', or '2 photos' and '3 photos'. */
     copiedCalls: [] as string[],
     sites: [
@@ -382,6 +385,16 @@ export function createFakeServices(opts: FakeOptions = {}) {
       const title = photo ? 'Recipe from the photo' : (from.text.split('\n').map((l) => l.trim()).find(Boolean) ?? 'Recipe').slice(0, 80)
       const usage = photo ? { used: state.recipePhotoCalls, limit: 100 } : { used: state.recipeAiCalls, limit: 40 }
       return { recipe: fakeRecipe({ title, source: null, copied: photo ? 'photo' : 'text' }), reason: null, site: null, kind: photo ? 'photo' : 'recipe', usage, ...next }
+    },
+    ask: async (householdId, recipe, question) => {
+      online()
+      state.aiHouseholds.push(householdId)
+      state.askCalls.push({ title: recipe.title, question, servings: recipe.servings })
+      await new Promise((res) => setTimeout(res, 0))
+      const next = state.askAnswers.shift()
+      if (next instanceof ServiceError) throw next
+      state.recipeAiCalls++
+      return { answer: next ?? `About ${recipe.title}: yes, use what you have.`, usage: { used: state.recipeAiCalls, limit: 40 } }
     },
     hidden: async () => {
       online()

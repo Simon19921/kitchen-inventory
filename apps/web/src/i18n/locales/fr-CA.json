@@ -1084,5 +1084,16 @@
     "note": "Votre note",
     "noteHint": "Affichée sur la recette pour tout le foyer, ex. « moins de sel ».",
     "save": "Enregistrer les changements"
+  },
+  "ask": {
+    "open": "Poser une question sur la recette",
+    "title": "Une question sur la recette",
+    "label": "Votre question",
+    "another": "Une autre question",
+    "placeholder": "ex. Puis-je remplacer la crème ?",
+    "hint": "La réponse tient compte des aliments que vous avez. Chaque question compte comme une demande de recettes du jour.",
+    "youAsked": "Votre question : « {{question}} »",
+    "send": "Demander",
+    "close": "Fermer"
   }
 }

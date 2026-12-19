@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useServices } from '../services/ServicesContext'
-import type { PlannedMeal, Recipe } from '../services/types'
+import type { PlanMeal, PlannedMeal, Recipe } from '../services/types'
 import { readCache, writeCache } from '../lib/cache'
 import { useOnline } from '../lib/online'
 import { useSavedRecipes } from './saved'
@@ -9,8 +9,9 @@ type PlanContextValue = {
   /** null until the first load (from the server or the offline cache); by day. */
   plan: PlannedMeal[] | null
   canEdit: boolean
-  /** Plans a recipe for a day, saving it first if it isn't saved yet. */
-  add: (recipe: Recipe, day: string) => Promise<PlannedMeal>
+  /** Plans a recipe for a day's meal, saving it first if it isn't saved yet. `generated`: the
+   *  week plan generator made it, so it is saved only until its last planned day. */
+  add: (recipe: Recipe, day: string, opts?: { meal?: PlanMeal; leftovers?: boolean; generated?: boolean }) => Promise<PlannedMeal>
   remove: (id: string) => Promise<void>
   reload: () => Promise<void>
 }
@@ -52,15 +53,17 @@ export function PlanProvider({ householdId, children }: { householdId: string; c
   const savedIds = useMemo(() => (kept.saved ? new Set(kept.saved.map((s) => s.id)) : null), [kept.saved])
   const shown = useMemo(() => (plan && savedIds ? plan.filter((p) => savedIds.has(p.savedId)) : plan), [plan, savedIds])
 
-  const { find, save } = kept
+  const { find, save, keepUntil } = kept
   const add = useCallback(
-    async (recipe: Recipe, day: string) => {
-      const saved = find(recipe.title) ?? (await save(recipe, false))
-      const line = await recipes.planMeal(householdId, saved.id, day)
+    async (recipe: Recipe, day: string, opts: { meal?: PlanMeal; leftovers?: boolean; generated?: boolean } = {}) => {
+      const saved = find(recipe.title) ?? (await save(recipe, false, opts.generated ? day : undefined))
+      // A generated recipe planned for a later day (its leftovers, or again) stays until then.
+      if (saved.plannedUntil && saved.plannedUntil < day) await keepUntil(saved.id, day)
+      const line = await recipes.planMeal(householdId, saved.id, day, opts.meal ?? 'supper', opts.leftovers ?? false)
       setPlan((prev) => byDay([...(prev ?? []).filter((p) => p.id !== line.id), line]))
       return line
     },
-    [find, save, recipes, householdId],
+    [find, save, keepUntil, recipes, householdId],
   )
 
   const remove = useCallback(

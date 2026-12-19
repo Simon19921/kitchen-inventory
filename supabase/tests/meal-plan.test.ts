@@ -89,4 +89,33 @@ describe('week plan', () => {
     expect(psql(command).error).toBeNull()
     expect((await ann.client.from('meal_plan').select('id').eq('id', id)).data).toEqual([])
   })
+
+  it('generator: a line says its meal and leftovers; the same recipe on two meals of a day is two lines', async () => {
+    const supper = await ben.client.from('meal_plan').insert({ household_id: home, day: quebecDay(1), saved_recipe_id: pie, meal: 'supper' }).select('meal, leftovers').single()
+    expect(supper.data).toEqual({ meal: 'supper', leftovers: false })
+    const lunch = await ben.client.from('meal_plan').insert({ household_id: home, day: quebecDay(2), saved_recipe_id: pie, meal: 'lunch', leftovers: true }).select('meal, leftovers').single()
+    expect(lunch.data).toEqual({ meal: 'lunch', leftovers: true })
+    expect((await ben.client.from('meal_plan').insert({ household_id: home, day: quebecDay(2), saved_recipe_id: pie, meal: 'supper' })).error).toBeNull()
+    expect((await ben.client.from('meal_plan').insert({ household_id: home, day: quebecDay(2), saved_recipe_id: pie, meal: 'lunch' })).error?.code).toBe('23505')
+    expect((await ben.client.from('meal_plan').insert({ household_id: home, day: quebecDay(3), saved_recipe_id: pie, meal: 'dessert' })).error).not.toBeNull()
+    await ann.client.from('meal_plan').delete().eq('household_id', home)
+  })
+
+  it('generator: a recipe saved for the week leaves after its day unless starred; only members can mark it', async () => {
+    const mk = async (title: string, until: string, starred = false) =>
+      (await ben.client.from('saved_recipes').insert({ household_id: home, title, title_key: title.toLowerCase(), recipe: card, planned_until: until, starred }).select('id, planned_until').single()).data!
+    const past = await mk('Old plan', quebecDay())
+    const kept = await mk('Starred plan', quebecDay(), true)
+    const later = await mk('Later plan', quebecDay(3))
+    expect(past.planned_until).toBe(quebecDay())
+    // Planned again for a later day: a member moves the mark; an outsider can't.
+    expect((await ann.client.from('saved_recipes').update({ planned_until: quebecDay(1) }).eq('id', past.id).select('id')).data).toHaveLength(1)
+    expect((await olga.client.from('saved_recipes').update({ planned_until: null }).eq('id', later.id).select('id')).data).toEqual([])
+    psql(`update public.saved_recipes set planned_until = planned_until - 2 where id in ('${past.id}', '${kept.id}')`)
+    const command = psql(`select command from cron.job where jobname = 'purge-planned-recipes'`).out
+    expect(psql(command).error).toBeNull()
+    const left = (await ann.client.from('saved_recipes').select('title').in('id', [past.id, kept.id, later.id])).data!.map((r) => r.title).sort()
+    expect(left).toEqual(['Later plan', 'Starred plan'])
+    await ann.client.from('saved_recipes').delete().in('id', [kept.id, later.id])
+  })
 })

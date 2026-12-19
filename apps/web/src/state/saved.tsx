@@ -12,7 +12,10 @@ type SavedContextValue = {
   canEdit: boolean
   /** The saved copy of a recipe, by title. */
   find: (title: string) => SavedRecipe | undefined
-  save: (recipe: Recipe, starred: boolean) => Promise<SavedRecipe>
+  /** plannedUntil: made by the week plan generator, removed after that day unless starred. */
+  save: (recipe: Recipe, starred: boolean, plannedUntil?: string) => Promise<SavedRecipe>
+  /** A generated recipe planned again for a later day stays until then. */
+  keepUntil: (id: string, day: string) => Promise<void>
   setStarred: (id: string, starred: boolean) => Promise<void>
   unsave: (id: string) => Promise<void>
   reload: () => Promise<void>
@@ -60,8 +63,8 @@ export function SavedRecipesProvider({ householdId, children }: { householdId: s
   const find = useCallback((title: string) => saved?.find((s) => titleKey(s.recipe.title) === titleKey(title)), [saved])
 
   const save = useCallback(
-    async (recipe: Recipe, starred: boolean) => {
-      const s = await recipes.save(householdId, recipe, starred)
+    async (recipe: Recipe, starred: boolean, plannedUntil?: string) => {
+      const s = await recipes.save(householdId, recipe, starred, plannedUntil)
       setSaved((prev) => order([s, ...(prev ?? []).filter((x) => x.id !== s.id)]))
       return s
     },
@@ -70,7 +73,9 @@ export function SavedRecipesProvider({ householdId, children }: { householdId: s
 
   const setStarred = useCallback(
     async (id: string, starred: boolean) => {
-      const flip = (to: boolean) => setSaved((prev) => prev && order(prev.map((s) => (s.id === id ? { ...s, starred: to } : s))))
+      // Starring keeps a generated recipe for good (the server clears its day mark too).
+      const flip = (to: boolean) =>
+        setSaved((prev) => prev && order(prev.map((s) => (s.id === id ? { ...s, starred: to, ...(to ? { plannedUntil: null } : {}) } : s))))
       const title = saved?.find((s) => s.id === id)?.recipe.title ?? ''
       flip(starred)
       try {
@@ -89,6 +94,14 @@ export function SavedRecipesProvider({ householdId, children }: { householdId: s
     [recipes, reload, saved],
   )
 
+  const keepUntil = useCallback(
+    async (id: string, day: string) => {
+      await recipes.setPlannedUntil(id, day)
+      setSaved((prev) => prev && prev.map((s) => (s.id === id ? { ...s, plannedUntil: day } : s)))
+    },
+    [recipes],
+  )
+
   const unsave = useCallback(
     async (id: string) => {
       await recipes.unsave(id)
@@ -98,8 +111,8 @@ export function SavedRecipesProvider({ householdId, children }: { householdId: s
   )
 
   const value = useMemo(
-    () => ({ saved, canEdit: online, find, save, setStarred, unsave, reload, gone, clearGone }),
-    [saved, online, find, save, setStarred, unsave, reload, gone, clearGone],
+    () => ({ saved, canEdit: online, find, save, keepUntil, setStarred, unsave, reload, gone, clearGone }),
+    [saved, online, find, save, keepUntil, setStarred, unsave, reload, gone, clearGone],
   )
   return <SavedContext.Provider value={value}>{children}</SavedContext.Provider>
 }

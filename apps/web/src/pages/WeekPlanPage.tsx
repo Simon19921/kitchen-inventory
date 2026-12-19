@@ -5,7 +5,8 @@ import { SavedRecipeRow } from '../components/SavedRecipeRow'
 import { SavedGoneNotice } from '../components/SavedGoneNotice'
 import { Button, SelectField, Spinner } from '../components/ui'
 import { CloseIcon } from '../components/icons'
-import { ServiceError, type NewShoppingItem, type Recipe, type SavedRecipe } from '../services/types'
+import { PlanGenerator } from '../components/PlanGenerator'
+import { PLAN_MEALS, ServiceError, type NewShoppingItem, type Recipe, type SavedRecipe } from '../services/types'
 import { useServices } from '../services/ServicesContext'
 import { useMyHousehold } from '../state/household'
 import { useInventory } from '../state/inventory'
@@ -56,7 +57,13 @@ export function WeekPlanPage() {
 
   // Today and the 6 days after, plus any later day the plan already holds.
   const today = week[0]
-  const upcoming = useMemo(() => (plan.plan ?? []).filter((p) => p.day >= today && byId.has(p.savedId)), [plan.plan, today, byId])
+  const upcoming = useMemo(
+    () =>
+      (plan.plan ?? [])
+        .filter((p) => p.day >= today && byId.has(p.savedId))
+        .sort((a, b) => a.day.localeCompare(b.day) || PLAN_MEALS.indexOf(a.meal) - PLAN_MEALS.indexOf(b.meal)),
+    [plan.plan, today, byId],
+  )
   const days = [...new Set([...week, ...upcoming.map((p) => p.day)])].sort()
 
   // Everything the upcoming meals are missing, each food once (by name).
@@ -64,6 +71,8 @@ export function WeekPlanPage() {
     const seen = new Set<string>()
     const out: NewShoppingItem[] = []
     for (const p of upcoming) {
+      // Leftovers need nothing more: their supper counted already.
+      if (p.leftovers) continue
       const s = byId.get(p.savedId)
       if (!s) continue
       for (const line of missingForList(withInventory(forHousehold(s.recipe, household.defaultServings), items ?? []))) {
@@ -135,6 +144,13 @@ export function WeekPlanPage() {
         <Spinner className="self-center text-accent" />
       ) : (
         <>
+          <PlanGenerator
+            onMessage={(text) => {
+              setError(null)
+              setMessage(text)
+            }}
+            onError={fail}
+          />
           {choices.length === 0 ? (
             <p className="rounded-card bg-card p-4 text-muted">{t('plan.noSaved')}</p>
           ) : (
@@ -207,6 +223,7 @@ export function WeekPlanPage() {
                       return (
                         <SavedRecipeRow
                           key={p.id}
+                          label={t(`recipes.meal.${p.meal}`) + (p.leftovers ? ` · ${t('plan.leftovers')}` : '')}
                           saved={s}
                           onAddMissing={addOneMissing}
                           onHide={(r) => void hide(r)}

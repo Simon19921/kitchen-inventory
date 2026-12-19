@@ -722,7 +722,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] Open a recipe's **Cooking mode**: tick an ingredient and a step; the next step says **now**.
 - [ ] Tap **Start a 20 min timer** (or any time in a step), lock the phone a minute, unlock: the time is right; it vibrates and beeps at the end while the app is open.
 
-## Add a recipe: link, text or photo — 2026-12-19 on branch `recipe-copy` (owner request of 2026-12-19; merges approved for the night when all green)
+## Add a recipe: link, text or photo — 2026-12-19 on branch `recipe-copy`, live since 2026-12-19 (owner request of 2026-12-19; merges approved for the night when all green)
 
 **Built:** Recipes → **Add a recipe: link, text or photo**. Besides a link:
 - **Paste the recipe's text** (from a page, an email or a message): the AI makes it a card matched to what you have. One recipe request.
@@ -739,3 +739,21 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] Copy a recipe from an email, paste it under **Paste the recipe's text**, **Read this recipe**.
 - [ ] **Take a photo of a recipe** from a cookbook: the card has the right ingredients.
 - [ ] Share a Ricardo link you saved already: the saved card opens at once.
+
+## Week plan generator — 2026-12-19 on branch `week-generator` (owner request of 2026-12-19; merges approved for the night when all green)
+
+**Built:** Recipes → **Plan the week** → **Plan with the AI**.
+- Choose the days (next 7) and the meals (breakfast, lunch, supper); the choice is remembered on this phone. **Make the plan** fills only the empty ones.
+- One AI request per meal for all its days (up to 7), varied recipes, the food that expires soonest first.
+- **Cook extra at supper for the next workday’s lunch**: each weekday after a planned supper gets a lunch line **Leftovers from the day before** (no AI request).
+- The new recipes are saved under **For the week** in Saved and leave after their last day, unless starred. **Add missing to the list** takes everything at once, as before.
+- Database: plan lines know their meal and whether they are leftovers; saved recipes can be marked planned until a day; a daily job removes the expired ones.
+
+**Verified here:** app 375 tests (choosing days and meals, the remembered choice, leftovers lines, what is already planned skipped, saved under For the week), functions 176 (the plan mode's count and text, never kept), database 179 (meal and leftovers lines, a member can mark a recipe planned and an outsider can't, the purge job); lint and types clean; accessibility audit in English and French with the generator before and after making a plan.
+
+**Owner checks**
+- [ ] Recipes → Plan the week → Plan with the AI: keep suppers, every day, **Make the plan**: 7 suppers come, each different.
+- [ ] A weekday after a supper shows **Leftovers from the day before** at lunch.
+- [ ] Saved shows them under **For the week**; star one and it moves to favorites.
+- [ ] **Add missing to the list** adds every planned recipe's missing items.
+- [ ] Reopen the generator: your last days and meals are still chosen.

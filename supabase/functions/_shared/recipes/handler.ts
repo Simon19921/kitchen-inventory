@@ -59,7 +59,13 @@ export type RecipeDeps = {
   today?: () => string
 }
 
-const COUNT = { suggest: 4, prompt: 4, chat: 3, ingredients: 3, occasion: 4 } as const
+const COUNT = { suggest: 4, prompt: 4, chat: 3, ingredients: 3, occasion: 4, plan: 7 } as const
+
+/** The week plan's request, in the place of a typed one (the prompt itself is unchanged). */
+export function planRequest(count: number, meal: string, leftovers: boolean): string {
+  return `A plan for the week: ${count} different ${meal} recipes, one per day. Vary the main ingredient and the way of cooking from one day to the next, and use first the food that expires soonest.${
+    leftovers ? ' Each one makes 2 extra portions, kept as leftovers for lunch the next day.' : ''}`
+}
 const SECTIONED = SECTION_COUNTS.have + SECTION_COUNTS.like + SECTION_COUNTS.new
 
 export function json(status: number, body: unknown): Response {
@@ -131,7 +137,7 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
       ask: {
         language: b.language,
         foodLanguage: ctx.foodLanguage,
-        count: sections ? SECTIONED : COUNT[b.mode],
+        count: sections ? SECTIONED : (b.count ?? COUNT[b.mode]),
         mealType: b.meal_type,
         mealFixed: filters.mealFixed,
         maxMinutes,
@@ -142,7 +148,7 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
       },
       inventory: ctx.inventory,
       today,
-      text: b.text,
+      text: b.mode === 'plan' ? planRequest(b.count ?? COUNT.plan, b.meal_type, b.leftovers === true && b.meal_type === 'supper') : b.text,
       promptKey: b.prompt_key,
       occasion: b.occasion,
       mustUse,

@@ -1016,6 +1016,29 @@
     "addMissing_one": "Ajouter {{count}} aliment manquant pour la semaine",
     "addMissing_other": "Ajouter {{count}} aliments manquants pour la semaine",
     "allThere": "Vous avez tout pour les repas prévus.",
-    "added": "Ajouté à la liste d’épicerie."
+    "added": "Ajouté à la liste d’épicerie.",
+    "gen": {
+      "title": "Planifier avec l’IA",
+      "intro": "Choisissez les jours et les repas : l’IA remplit ceux qui sont vides avec ce que vous avez, en commençant par les aliments qui expirent le plus tôt.",
+      "days": "Jours",
+      "meals": "Repas",
+      "leftovers": "Cuisiner plus au souper pour le dîner du lendemain (jours de semaine)",
+      "recipes_one": "{{count}} nouvelle recette",
+      "recipes_other": "{{count}} nouvelles recettes",
+      "requests_one": "{{count}} demande à l’IA",
+      "requests_other": "{{count}} demandes à l’IA",
+      "lunches_one": "{{count}} dîner de restes",
+      "lunches_other": "{{count}} dîners de restes",
+      "make": "Créer le plan",
+      "making": "Création du plan… ({{done}} sur {{total}})",
+      "nothing": "Tous les repas choisis sont déjà prévus.",
+      "done_one": "{{count}} repas prévu. Les nouvelles recettes quittent la liste des recettes enregistrées après leur jour ; ajoutez-en une aux favoris pour la garder.",
+      "done_other": "{{count}} repas prévus. Les nouvelles recettes quittent la liste des recettes enregistrées après leur jour ; ajoutez-en une aux favoris pour la garder.",
+      "fewer_one": "L’IA a donné moins de recettes que demandé : {{count}} repas est encore vide.",
+      "fewer_other": "L’IA a donné moins de recettes que demandé : {{count}} repas sont encore vides."
+    },
+    "leftovers": "Restes de la veille",
+    "forWeek": "Pour la semaine",
+    "forWeekNote": "Créées pour le plan de la semaine : chacune part après son jour, sauf si vous l’ajoutez aux favoris."
   }
 }

@@ -357,8 +357,11 @@ export type Recipe = {
 export type RecipeRequest = {
   /** suggest: default suggestions; prompt: a ready-made prompt; chat: typed; ingredients: chosen
    *  items; occasion: a season or holiday. */
-  mode: 'suggest' | 'prompt' | 'chat' | 'ingredients' | 'occasion'
+  mode: 'suggest' | 'prompt' | 'chat' | 'ingredients' | 'occasion' | 'plan'
   mealType: MealType
+  /** plan: how many recipes (1 to 7), and whether suppers make leftovers for lunch. */
+  count?: number
+  leftovers?: boolean
   promptKey?: PromptKey
   occasion?: Occasion
   text?: string
@@ -402,9 +405,19 @@ export type CopiedRecipe = { text: string } | { photo: string }
 
 export type HiddenRecipe = { id: string; title: string; createdAt: string }
 /** A recipe the household kept (M7); starred = favorite. */
-export type SavedRecipe = { id: string; recipe: Recipe; starred: boolean; createdAt: string }
+export type SavedRecipe = {
+  id: string
+  recipe: Recipe
+  starred: boolean
+  createdAt: string
+  /** Made by the week plan generator: removed after this day (yyyy-mm-dd) unless starred. */
+  plannedUntil?: string | null
+}
 /** Week plan: a saved recipe planned for a day (yyyy-mm-dd, Québec time). */
-export type PlannedMeal = { id: string; day: string; savedId: string }
+export type PlanMeal = 'breakfast' | 'lunch' | 'supper'
+export const PLAN_MEALS: readonly PlanMeal[] = ['breakfast', 'lunch', 'supper']
+/** leftovers: the supper's extra portions, eaten at this (lunch) meal (2026-12-19). */
+export type PlannedMeal = { id: string; day: string; savedId: string; meal: PlanMeal; leftovers: boolean }
 export type RecipeSite = { id: string; name: string; domain: string }
 
 export interface RecipeService {
@@ -424,13 +437,16 @@ export interface RecipeService {
   /** Saved recipes (M7): favorites first, then the newest. */
   saved(householdId: string): Promise<SavedRecipe[]>
   /** Saves it (once per title; saving again can only add the star). ServiceError 'saved_full' past 200. */
-  save(householdId: string, recipe: Recipe, starred: boolean): Promise<SavedRecipe>
+  save(householdId: string, recipe: Recipe, starred: boolean, plannedUntil?: string): Promise<SavedRecipe>
+  /** Starring also keeps a recipe the week plan generator made (its day mark is cleared). */
   setStarred(id: string, starred: boolean): Promise<void>
+  /** Moves (or clears) the day after which a generated recipe leaves the saved list. */
+  setPlannedUntil(id: string, day: string | null): Promise<void>
   unsave(id: string): Promise<void>
   /** The week plan: what is planned from yesterday on, by day. */
   plan(householdId: string): Promise<PlannedMeal[]>
   /** Plans a saved recipe for a day (once per day). ServiceError 'plan_full' past 40, 'plan_day' outside two weeks. */
-  planMeal(householdId: string, savedId: string, day: string): Promise<PlannedMeal>
+  planMeal(householdId: string, savedId: string, day: string, meal?: PlanMeal, leftovers?: boolean): Promise<PlannedMeal>
   unplanMeal(id: string): Promise<void>
 }
 

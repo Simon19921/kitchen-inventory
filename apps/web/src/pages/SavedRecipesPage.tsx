@@ -13,7 +13,8 @@ import { useSavedRecipes } from '../state/saved'
 import { useShopping } from '../state/shopping'
 import { missingForList } from '../lib/recipes'
 
-/** Every recipe the household kept (M7): favorites first, then the others, newest first. */
+/** Every recipe the household kept (M7): favorites first, then the others, newest first; the
+ *  recipes the week plan generator made are apart, "For the week" (2026-12-19). */
 export function SavedRecipesPage() {
   const { t } = useTranslation()
   const { recipes } = useServices()
@@ -47,7 +48,8 @@ export function SavedRecipesPage() {
   }
 
   const favorites = (saved ?? []).filter((s) => s.starred)
-  const others = (saved ?? []).filter((s) => !s.starred)
+  const forWeek = (saved ?? []).filter((s) => !s.starred && s.plannedUntil).sort((a, b) => (a.plannedUntil ?? '').localeCompare(b.plannedUntil ?? ''))
+  const others = (saved ?? []).filter((s) => !s.starred && !s.plannedUntil)
   const list = (items: typeof favorites) => (
     <ul className="flex flex-col gap-2">
       {items.map((s) => (
@@ -86,6 +88,15 @@ export function SavedRecipesPage() {
                 {t('favorites.title')}
               </h2>
               {list(favorites)}
+            </section>
+          )}
+          {forWeek.length > 0 && (
+            <section aria-labelledby="week-h" className="flex flex-col gap-2">
+              <h2 id="week-h" className="text-lg font-semibold">
+                {t('plan.forWeek')}
+              </h2>
+              <p className="text-sm text-muted">{t('plan.forWeekNote')}</p>
+              {list(forWeek)}
             </section>
           )}
           {others.length > 0 && (

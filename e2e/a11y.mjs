@@ -334,6 +334,10 @@ async function run(lang) {
   await page.goto(APP + '/recipes/week')
   await page.getByRole('region', { name: t('plan.tomorrow') }).getByRole('button', { expanded: false }).waitFor()
   await audit(page, lang, 'week plan')
+  // The week plan generator (2026-12-19): suppers for the week, with leftovers.
+  await page.getByRole('button', { name: t('plan.gen.make') }).click()
+  await page.getByText(new RegExp(t('plan.gen.done_other', { count: 99 }).split('99')[1].split('.')[0])).waitFor()
+  await audit(page, lang, 'week plan: made by the AI')
 
   // A recipe page shared from the browser (Android share target), then pasted links.
   await page.goto(`${APP}/recipes/link?title=${encodeURIComponent('Pâté chinois | RICARDO')}&text=${encodeURIComponent(`Pâté chinois ${LINK}`)}`)

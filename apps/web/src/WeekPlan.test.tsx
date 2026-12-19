@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
-import { dayLabel, nextDays, quebecDay } from './lib/week'
+import { dayLabel, isWorkday, nextDays, quebecDay } from './lib/week'
 import { createFakeServices, fakeRecipe } from './test/fakeServices'
 import { renderApp } from './test/render'
 import type { SavedRecipe } from './services/types'
@@ -67,14 +67,14 @@ describe('week plan: the page', () => {
     const fake = createFakeServices({ signedIn: true, household: true, items: food })
     fake.state.savedRecipes = [saved('Leek pie', [have, leek, lime], true), saved('Lime chicken', [have, lime]), saved('Plain chicken', [have])]
     fake.state.mealPlan = [
-      { id: 'p1', day: today, savedId: 's-Leek pie' },
-      { id: 'p2', day: tomorrow, savedId: 's-Lime chicken' },
+      { id: 'p1', day: today, savedId: 's-Leek pie', meal: 'supper', leftovers: false },
+      { id: 'p2', day: tomorrow, savedId: 's-Lime chicken', meal: 'supper', leftovers: false },
     ]
     renderApp(fake.services, '/recipes/week')
 
     const todaySection = await screen.findByRole('region', { name: 'Today' })
-    expect(within(todaySection).getByRole('button', { name: /^Leek pie/ })).toBeInTheDocument()
-    expect(within(screen.getByRole('region', { name: 'Tomorrow' })).getByRole('button', { name: /^Lime chicken/ })).toBeInTheDocument()
+    expect(within(todaySection).getByRole('button', { name: /^Supper Leek pie/ })).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Tomorrow' })).getByRole('button', { name: /^Supper Lime chicken/ })).toBeInTheDocument()
     expect(screen.getAllByText('Nothing planned.')).toHaveLength(5)
 
     // Lime is in both recipes: it goes to the list once.
@@ -113,10 +113,83 @@ describe('week plan: the page', () => {
     await act(() => i18n.changeLanguage('fr-CA'))
     const fake = createFakeServices({ signedIn: true, household: true, items: food })
     fake.state.savedRecipes = [saved('Tarte aux poireaux', [have, leek])]
-    fake.state.mealPlan = [{ id: 'p1', day: nextDays(1)[0], savedId: 's-Tarte aux poireaux' }]
+    fake.state.mealPlan = [{ id: 'p1', day: nextDays(1)[0], savedId: 's-Tarte aux poireaux', meal: 'supper', leftovers: false }]
     renderApp(fake.services, '/recipes/week')
     expect(await screen.findByRole('heading', { name: 'Plan de la semaine' })).toBeInTheDocument()
     expect(await screen.findByRole('region', { name: 'Aujourd’hui' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Ajouter 1 aliment manquant pour la semaine' })).toBeInTheDocument()
+  })
+})
+
+describe('week plan: made by the AI (owner request, 2026-12-19)', () => {
+  it('starts with suppers for 7 days and workday leftovers: one request, saved for the week, then remembers the choice', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    renderApp(fake.services, '/recipes/week')
+    const gen = await screen.findByRole('region', { name: 'Plan with the AI' })
+    const days = within(gen).getByRole('group', { name: 'Days' })
+    expect(within(days).getAllByRole('button', { pressed: true })).toHaveLength(7)
+    const meals = within(gen).getByRole('group', { name: 'Meals' })
+    expect(within(meals).getByRole('button', { name: 'Supper' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(meals).getByRole('button', { name: 'Lunch' })).toHaveAttribute('aria-pressed', 'false')
+    const leftovers = within(gen).getByRole('checkbox', { name: 'Cook extra at supper for the next workday’s lunch' })
+    expect(leftovers).toBeChecked()
+
+    const week = nextDays()
+    const lunches = week.filter((_, i) => i < 6 && isWorkday(week[i + 1])).length + (isWorkday(nextDays(8)[7]) ? 1 : 0)
+    expect(within(gen).getByText(`7 new recipes · 1 AI request · ${lunches} ${lunches === 1 ? 'lunch' : 'lunches'} of leftovers`)).toBeInTheDocument()
+    fireEvent.click(within(gen).getByRole('button', { name: 'Make the plan' }))
+    expect(await screen.findByText(new RegExp(`^${7 + lunches} meals planned\\.`))).toBeInTheDocument()
+
+    expect(fake.state.recipeCalls).toEqual([expect.objectContaining({ mode: 'plan', mealType: 'supper', count: 7, leftovers: true })])
+    expect(fake.state.savedRecipes).toHaveLength(7)
+    // Each recipe is kept until its last planned day (its leftovers' day when it has some).
+    for (const s of fake.state.savedRecipes) {
+      const lastDay = fake.state.mealPlan.filter((p) => p.savedId === s.id).map((p) => p.day).sort().pop()
+      expect(s.plannedUntil).toBe(lastDay)
+    }
+    expect(fake.state.mealPlan.filter((p) => p.meal === 'supper')).toHaveLength(7)
+    expect(fake.state.mealPlan.filter((p) => p.meal === 'lunch' && p.leftovers)).toHaveLength(lunches)
+    // Everything chosen is planned now.
+    expect(within(gen).getByText('Every chosen meal is planned already.')).toBeInTheDocument()
+
+    // The day shows the meal; leftovers say so.
+    const tomorrow = screen.getByRole('region', { name: 'Tomorrow' })
+    expect(within(tomorrow).getAllByText(/^Supper/).length).toBe(1)
+
+    // The choice is remembered on this phone.
+    fireEvent.click(within(meals).getByRole('button', { name: 'Breakfast' }))
+    expect(JSON.parse(localStorage.getItem('plan:generator')!)).toMatchObject({ meals: ['supper', 'breakfast'], leftovers: true })
+  })
+
+  it('lunch and supper: workday lunches come from leftovers, the others in their own request', async () => {
+    localStorage.setItem('plan:generator', JSON.stringify({ weekdays: [0, 1, 2, 3, 4, 5, 6], meals: ['lunch', 'supper'], leftovers: true }))
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    renderApp(fake.services, '/recipes/week')
+    const gen = await screen.findByRole('region', { name: 'Plan with the AI' })
+    fireEvent.click(within(gen).getByRole('button', { name: 'Make the plan' }))
+    await screen.findByText(/meals planned\./)
+    const week = nextDays()
+    const fed = new Set(week.slice(0, 6).map((_, i) => week[i + 1]).filter(isWorkday))
+    const askedLunches = week.filter((d) => !fed.has(d)).length
+    expect(fake.state.recipeCalls.map((r) => [r.mealType, r.count])).toEqual([['lunch', askedLunches], ['supper', 7]])
+    // The supper request knows the lunches just planned, so the week doesn't repeat a recipe.
+    expect(fake.state.recipeCalls[0].shownTitles).toBeUndefined()
+    expect(fake.state.recipeCalls[1].shownTitles).toHaveLength(askedLunches)
+    // Each day has one lunch: from the AI, or leftovers.
+    for (const d of week) expect(fake.state.mealPlan.filter((p) => p.day === d && p.meal === 'lunch')).toHaveLength(1)
+  })
+
+  it('generated recipes are "For the week" in the saved list until starred; French', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    fake.state.savedRecipes = [
+      { ...saved('Leek pie', [leek]), plannedUntil: nextDays()[1] },
+      saved('Lime chicken', [have, lime]),
+    ]
+    renderApp(fake.services, '/recipes/saved')
+    const week = await screen.findByRole('region', { name: 'For the week' })
+    expect(within(week).getByText('Leek pie')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Other saved recipes' })).getByText('Lime chicken')).toBeInTheDocument()
+    await act(() => i18n.changeLanguage('fr-CA'))
+    expect(screen.getByRole('region', { name: 'Pour la semaine' })).toBeInTheDocument()
   })
 })

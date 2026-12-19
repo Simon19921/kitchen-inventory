@@ -287,7 +287,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
       const main = pool[n % Math.max(pool.length, 1)]
       const used = r.itemIds?.length ? pool : main ? [main] : []
       return fakeRecipe({
-        title: `${kinds[n % 4]} with ${main?.name ?? 'vegetables'}${state.recipeAiCalls > 1 ? ` #${state.recipeAiCalls}` : ''}`,
+        title: `${kinds[n % 4]} with ${main?.name ?? 'vegetables'}${n >= kinds.length ? ` ${n + 1}` : ''}${state.recipeAiCalls > 1 ? ` #${state.recipeAiCalls}` : ''}`,
         mealType: r.mealType,
         minutes: Math.min(r.maxMinutes ?? 40, r.promptKey === 'quick' ? 25 : [15, 30, 40, 60][n % 4]),
         difficulty: r.difficulties?.[0] ?? (['easy', 'medium', 'easy', 'hard'] as const)[n % 4],
@@ -333,7 +333,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
       await new Promise((res) => setTimeout(res, 0))
       const next = state.recipeAnswers.shift()
       if (next instanceof ServiceError) throw next
-      const count = sections ? 7 : r.mode === 'chat' || r.mode === 'ingredients' ? 3 : 4
+      const count = r.mode === 'plan' ? (r.count ?? 7) : sections ? 7 : r.mode === 'chat' || r.mode === 'ingredients' ? 3 : 4
       const favorites = new Set(state.savedRecipes.filter((x) => x.starred).map((x) => titleKey(x.recipe.title)))
       const made = (next ?? madeRecipes(r, count))
         .map((x, n) => (sections && !next ? { ...x, title: n < 3 ? x.title : `${n < 5 ? 'Like your favorites' : 'Something new'} ${n + 1}`, section: n < 3 ? 'have' : n < 5 ? 'like' : 'new' } as Recipe : x))
@@ -407,22 +407,27 @@ export function createFakeServices(opts: FakeOptions = {}) {
       online()
       return [...state.savedRecipes].sort((a, b) => Number(b.starred) - Number(a.starred) || b.createdAt.localeCompare(a.createdAt))
     },
-    save: async (_h, recipe, starred) => {
+    save: async (_h, recipe, starred, plannedUntil) => {
       online()
       const existing = state.savedRecipes.find((s) => titleKey(s.recipe.title) === titleKey(recipe.title))
       if (existing) {
-        if (starred) existing.starred = true
+        if (starred) Object.assign(existing, { starred: true, plannedUntil: null })
         return { ...existing }
       }
       if (state.savedRecipes.length >= 200) throw new ServiceError('saved_full')
-      const s = { id: `saved-${nextId++}`, recipe, starred, createdAt: new Date(Date.now() + nextId).toISOString() }
+      const s: SavedRecipe = { id: `saved-${nextId++}`, recipe, starred, createdAt: new Date(Date.now() + nextId).toISOString(), plannedUntil: plannedUntil && !starred ? plannedUntil : null }
       state.savedRecipes = [s, ...state.savedRecipes]
       return { ...s }
     },
     setStarred: async (id, starred) => {
       online()
       if (!state.savedRecipes.some((s) => s.id === id)) throw new ServiceError('saved_gone')
-      state.savedRecipes = state.savedRecipes.map((s) => (s.id === id ? { ...s, starred } : s))
+      state.savedRecipes = state.savedRecipes.map((s) => (s.id === id ? { ...s, starred, ...(starred ? { plannedUntil: null } : {}) } : s))
+    },
+    setPlannedUntil: async (id, day) => {
+      online()
+      if (!state.savedRecipes.some((s) => s.id === id)) throw new ServiceError('saved_gone')
+      state.savedRecipes = state.savedRecipes.map((s) => (s.id === id ? { ...s, plannedUntil: day } : s))
     },
     unsave: async (id) => {
       online()
@@ -434,13 +439,13 @@ export function createFakeServices(opts: FakeOptions = {}) {
       online()
       return [...state.mealPlan].sort((a, b) => a.day.localeCompare(b.day))
     },
-    planMeal: async (_householdId, savedId, day) => {
+    planMeal: async (_householdId, savedId, day, meal = 'supper', leftovers = false) => {
       online()
       if (!state.savedRecipes.some((s) => s.id === savedId)) throw new ServiceError('saved_gone')
-      const existing = state.mealPlan.find((p) => p.day === day && p.savedId === savedId)
+      const existing = state.mealPlan.find((p) => p.day === day && p.meal === meal && p.savedId === savedId)
       if (existing) return existing
       if (state.mealPlan.length >= 40) throw new ServiceError('plan_full')
-      const line = { id: `plan-${state.mealPlan.length + 1}-${day}`, day, savedId }
+      const line: PlannedMeal = { id: `plan-${state.mealPlan.length + 1}-${day}-${meal}`, day, savedId, meal, leftovers }
       state.mealPlan.push(line)
       return line
     },

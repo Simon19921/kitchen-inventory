@@ -36,7 +36,7 @@ describe('Export data', () => {
     fake.state.outcomes = { used: 4, thrown: 1 }
     setManualPrice('h1', 'st-metro', 'Eggs', { price: 3.99, size: null, onSale: false })
     fake.state.savedRecipes = [{ id: 'sr', recipe: fakeRecipe({ title: 'Leek pie' }), starred: true, createdAt: '2026-12-18T00:00:00Z' }]
-    fake.state.mealPlan = [{ id: 'p', day: '2026-12-19', savedId: 'sr' }]
+    fake.state.mealPlan = [{ id: 'p', day: '2026-12-19', savedId: 'sr', meal: 'supper', leftovers: false }]
     const data = await buildExport(fake.services, fake.state.mine!, new Date('2026-12-18T12:00:00Z'))
     expect(data).toMatchObject({
       app: 'Kitchen Inventory',

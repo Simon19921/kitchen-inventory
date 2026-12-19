@@ -92,8 +92,9 @@ export const suggestRecipesRequest = z
     /** The household asking; needed only when the person is in several. */
     household_id: z.uuid().optional(),
     /** suggest: the default suggestions; prompt: a ready-made prompt; chat: a typed request;
-     *  ingredients: "Choose ingredients" → Suggest with the AI; occasion: a season or holiday. */
-    mode: z.enum(['suggest', 'prompt', 'chat', 'ingredients', 'occasion']),
+     *  ingredients: "Choose ingredients" → Suggest with the AI; occasion: a season or holiday;
+     *  plan: the week plan generator (2026-12-19), `count` recipes for one meal. */
+    mode: z.enum(['suggest', 'prompt', 'chat', 'ingredients', 'occasion', 'plan']),
     meal_type: z.enum(MEAL_TYPES),
     prompt_key: z.enum(PROMPT_KEYS).optional(),
     occasion: z.enum(OCCASIONS).optional(),
@@ -108,7 +109,12 @@ export const suggestRecipesRequest = z
     /** More suggestions (owner request 2026-12-19): the titles already on screen, to make
      *  different ones. The answer is not kept for the day (the kept one stays). */
     shown_titles: z.array(z.string().trim().min(1).max(200)).min(1).max(30).optional(),
+    /** plan: how many recipes (one per day), at most 7 per request (owner choice 2026-12-19). */
+    count: z.number().int().min(1).max(7).optional(),
+    /** plan: each supper makes extra portions for the next workday's lunch. */
+    leftovers: z.boolean().optional(),
   })
+  .refine((r) => (r.mode === 'plan') === (r.count !== undefined), { path: ['count'] })
   .refine((r) => r.mode !== 'prompt' || r.prompt_key !== undefined, { path: ['prompt_key'] })
   .refine((r) => r.mode !== 'occasion' || r.occasion !== undefined, { path: ['occasion'] })
   .refine((r) => r.mode !== 'chat' || r.text !== undefined, { path: ['text'] })

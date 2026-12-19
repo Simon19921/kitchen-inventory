@@ -3,7 +3,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import { addAmounts, mergeDetected, photoOperations, planText, rematch, rematchBought, textOperations, type ReviewChange, type ReviewItem } from './lib/proposals'
 import { runLimited } from './lib/photos'
-import { ServiceError } from './services/types'
+import { ServiceError, type ProposedItem } from './services/types'
 import { createFakeServices, fakeItem, proposedChange, proposedItem } from './test/fakeServices'
 import { renderApp } from './test/render'
 
@@ -80,6 +80,20 @@ describe('proposal logic', () => {
       ['Skim milk', 'fridge', null],
       ['Milk 2%', 'freezer', null],
     ])
+  })
+
+  it('the same jar in two photos of a place is one item, even named a bit differently', () => {
+    const mayo = (photo: number, over: Partial<ProposedItem> = {}) => proposedItem({ name: 'Mayonnaise', canonicalName: 'mayonnaise', photo, ...over })
+    // Photo 2 reads the brand and the size: that sighting is kept, once.
+    const merged = mergeDetected([[mayo(0)], [mayo(1, { name: "Hellmann's Mayonnaise", quantity: 890, unit: 'ml' })]])
+    expect(merged.map((m) => [m.name, m.quantity, m.photo])).toEqual([["Hellmann's Mayonnaise", 890, 1]])
+    // An amount read in only one photo is kept whichever name wins.
+    expect(mergeDetected([[mayo(0, { quantity: 1, unit: 'pcs' })], [mayo(1, { question: 'Mayo?' , name: 'Light mayonnaise' })]]).map((m) => [m.name, m.quantity])).toEqual([['Mayonnaise', 1]])
+    // Not merged: two jars in one photo, another place, a different product, or food just bought.
+    expect(mergeDetected([[mayo(0), mayo(0, { name: 'Mayonnaise light' })]])).toHaveLength(2)
+    expect(mergeDetected([[mayo(0)], [mayo(1, { name: 'Mayonnaise light', location: 'pantry' })]])).toHaveLength(2)
+    expect(mergeDetected([[proposedItem({ name: 'Skim milk', canonicalName: 'milk', photo: 0 })], [proposedItem({ name: 'Milk 2%', canonicalName: 'milk', photo: 1 })]])).toHaveLength(2)
+    expect(mergeDetected([[mayo(0, { bought: true })], [mayo(1, { name: 'Mayonnaise light', bought: true })]])).toHaveLength(2)
   })
 
   it('photo items: a match updates the existing item without erasing an amount the AI did not read', () => {

@@ -37,6 +37,34 @@ import { useShopping } from '../state/shopping'
 /** Fewer recipes than this left by the filters: ask the AI again, with the filters. */
 const TOO_FEW = 2
 const DEFAULT_MEAL: MealType = 'supper'
+
+/**
+ * The meal, time and difficulty filters come back as they were left (owner request 2026-12-19),
+ * saved on this phone. The first time, or after Clear filters: supper, any time, any difficulty.
+ */
+const FILTERS_KEY = 'recipeFilters'
+type SavedFilters = { meal: MealType; time: TimeFilter; difficulties: Difficulty[] }
+function readRecipeFilters(): SavedFilters {
+  const plain: SavedFilters = { meal: DEFAULT_MEAL, time: 'any', difficulties: [] }
+  try {
+    const raw = JSON.parse(localStorage.getItem(FILTERS_KEY) ?? 'null') as Partial<SavedFilters> | null
+    if (!raw || typeof raw !== 'object') return plain
+    return {
+      meal: MEAL_TYPES.includes(raw.meal as MealType) ? (raw.meal as MealType) : plain.meal,
+      time: TIME_FILTERS.includes(raw.time as TimeFilter) ? (raw.time as TimeFilter) : plain.time,
+      difficulties: Array.isArray(raw.difficulties) ? DIFFICULTIES.filter((d) => raw.difficulties!.includes(d)) : plain.difficulties,
+    }
+  } catch {
+    return plain
+  }
+}
+function saveRecipeFilters(f: SavedFilters) {
+  try {
+    localStorage.setItem(FILTERS_KEY, JSON.stringify(f))
+  } catch {
+    // Private mode or full: the filters just won't come back.
+  }
+}
 // Idea chips: filled when chosen (like the filters), outlined otherwise.
 const CHIP = 'min-h-touch rounded-pill border px-4 text-left font-medium disabled:opacity-50'
 const CHIP_ON = 'border-accent bg-accent text-on-accent'
@@ -59,10 +87,12 @@ export function RecipesPage() {
   const { items } = useInventory()
   const shopping = useShopping()
 
-  // Supper first, whatever the time (owner request 2026-12-19); the filter picks another meal.
-  const [meal, setMeal] = useState<MealType>(DEFAULT_MEAL)
-  const [time, setTime] = useState<TimeFilter>('any')
-  const [difficulties, setDifficulties] = useState<Difficulty[]>([])
+  // As left last time (owner request 2026-12-19); supper the first time.
+  const [saved] = useState(readRecipeFilters)
+  const [meal, setMeal] = useState<MealType>(saved.meal)
+  const [time, setTime] = useState<TimeFilter>(saved.time)
+  const [difficulties, setDifficulties] = useState<Difficulty[]>(saved.difficulties)
+  useEffect(() => saveRecipeFilters({ meal, time, difficulties }), [meal, time, difficulties])
   const [text, setText] = useState('')
   const [choosing, setChoosing] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)

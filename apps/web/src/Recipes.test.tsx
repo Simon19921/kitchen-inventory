@@ -253,6 +253,35 @@ describe('Recipes tab', () => {
     expect(fake.state.recipeCalls.length).toBeGreaterThan(0)
   })
 
+  it('the filters come back as they were left; Clear filters goes back to supper', async () => {
+    openRecipes()
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Dessert' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Hard' }))
+    await screen.findByRole('heading', { name: 'Dessert ideas from what you have' })
+    cleanup()
+
+    const again = openRecipes()
+    await waitFor(() => expect(again.state.recipeCalls[0]).toMatchObject({ mode: 'suggest', mealType: 'dessert' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
+    expect(screen.getByRole('radio', { name: 'Dessert' })).toBeChecked()
+    expect(screen.getByRole('button', { name: 'Hard' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    cleanup()
+
+    const cleared = openRecipes()
+    await waitFor(() => expect(cleared.state.recipeCalls[0]).toMatchObject({ mode: 'suggest', mealType: 'supper' }))
+  })
+
+  it('saved filters that make no sense are ignored', async () => {
+    localStorage.setItem('recipeFilters', JSON.stringify({ meal: 'brunch', time: 7, difficulties: ['hard', 'nope'] }))
+    const fake = openRecipes()
+    await waitFor(() => expect(fake.state.recipeCalls[0]).toMatchObject({ mealType: 'supper' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
+    expect(screen.getByRole('button', { name: 'Hard' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('each ready-made prompt asks the AI with its key', async () => {
     const fake = openRecipes()
     await waitFor(() => expect(cards()).toHaveLength(4))

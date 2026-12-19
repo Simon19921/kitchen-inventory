@@ -43,9 +43,13 @@ jobs:
       - run: npm ci
       # The AI functions run with the fake AI here (no key, no quota used).
       - run: echo "AI_PROVIDER=fake" > supabase/functions/.env
-      # No mail catcher: tests create users through the admin API (and its port can clash on runners).
       # Mailpit catches the emails (the guest add-email test reads its code).
-      - run: npx supabase start -x studio,imgproxy,storage-api,logflare,vector,supavisor,postgres-meta
+      # A port of the stack (54324 most often) can be taken for a moment by an outgoing
+      # connection on the runner (Linux picks those from 32768-60999): try once more.
+      - name: Start the local stack
+        run: |
+          start() { npx supabase start -x studio,imgproxy,storage-api,logflare,vector,supavisor,postgres-meta; }
+          start || { npx supabase stop --no-backup; sleep 15; start; }
       - run: npm run test:rls
       # When something fails, the Edge Functions' own log says why (a function that does not start, for example).
       - name: Edge Functions log
@@ -65,7 +69,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: echo "AI_PROVIDER=fake" > supabase/functions/.env
-      - run: npx supabase start -x studio,imgproxy,storage-api,logflare,vector,supavisor,postgres-meta
+      # A port of the stack (54324 most often) can be taken for a moment by an outgoing
+      # connection on the runner (Linux picks those from 32768-60999): try once more.
+      - name: Start the local stack
+        run: |
+          start() { npx supabase start -x studio,imgproxy,storage-api,logflare,vector,supavisor,postgres-meta; }
+          start || { npx supabase stop --no-backup; sleep 15; start; }
       # Playwright only for this job (not a project dependency).
       - run: npm install --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
       - name: Start the app against the local stack

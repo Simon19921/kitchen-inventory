@@ -305,6 +305,20 @@ describe('scan: photo, analysis, review', () => {
     ])
   })
 
+  it('a photo taken with the wrong place picked can be moved to the right one before Analyze', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.aiItems = [[proposedItem({ name: 'Peas', canonicalName: 'pea', location: 'freezer', category: 'frozen' })]]
+    renderApp(fake.services, '/scan')
+    fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
+    const place = screen.getByRole('combobox', { name: 'Where photo 1 is from' })
+    expect(place).toHaveValue('fridge')
+    fireEvent.change(place, { target: { value: 'freezer' } })
+    expect(screen.getByRole('img', { name: 'Photo 1, Freezer' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
+    await screen.findByRole('heading', { name: 'Detected items' })
+    expect(fake.state.aiPhotoCalls).toEqual([[{ jpegBase64: 'AAAA', location: 'freezer' }]])
+  })
+
   it('"Not food" leaves the item out and unblocks Confirm; "Something else" takes a typed name', async () => {
     const fake = createFakeServices({ signedIn: true, household: true })
     const ask = (name: string, question: string) =>

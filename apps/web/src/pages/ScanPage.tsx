@@ -55,6 +55,11 @@ export function ScanPage() {
     ])
   }
 
+  /** A photo tagged with the wrong place (the choice above was still on another one). */
+  function placeShot(id: string, place: PhotoSource) {
+    setShots((prev) => prev.map((s) => (s.id === id ? { ...s, location: place } : s)))
+  }
+
   function removeShot(id: string) {
     setShots((prev) => {
       const gone = prev.find((s) => s.id === id)
@@ -178,9 +183,22 @@ export function ScanPage() {
       {shots.length > 0 && (
         <ul className="grid grid-cols-3 gap-2" aria-label={t('scan.photosLabel')}>
           {shots.map((s, i) => (
-            <li key={s.id} className="relative overflow-hidden rounded-card bg-card">
+            <li key={s.id} className="relative flex flex-col overflow-hidden rounded-card bg-card">
               <img src={s.url} alt={t('scan.photoAlt', { n: i + 1, place: sourceLabel(s.location) })} className="aspect-square w-full object-cover" />
-              <span className="absolute bottom-1 left-1 rounded-pill bg-bg/80 px-2 text-xs">{sourceLabel(s.location)}</span>
+              {/* Each photo's place can be changed until Analyze. */}
+              <select
+                value={s.location}
+                onChange={(e) => placeShot(s.id, e.target.value as PhotoSource)}
+                disabled={analyzing}
+                aria-label={t('scan.photoPlace', { n: i + 1 })}
+                className="min-h-touch w-full min-w-0 truncate border-t border-border bg-card-raised px-1 text-sm text-text focus:border-accent focus:outline-none disabled:opacity-70"
+              >
+                {PHOTO_SOURCES.map((p) => (
+                  <option key={p} value={p}>
+                    {sourceLabel(p)}
+                  </option>
+                ))}
+              </select>
               {!analyzing && (
                 <button
                   type="button"

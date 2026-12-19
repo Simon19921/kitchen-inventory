@@ -419,7 +419,8 @@
     "addByHand": "Add an item by hand instead",
     "offline": "You are offline. The AI needs a connection.",
     "receipt": "Receipt",
-    "receiptWarning": "Photograph only the list of items. Fold or cover the rest of the receipt: card number, name, membership or loyalty number. The AI reads only the food lines, and the photo is never saved."
+    "receiptWarning": "Photograph only the list of items. Fold or cover the rest of the receipt: card number, name, membership or loyalty number. The AI reads only the food lines, and the photo is never saved.",
+    "photoPlace": "Where photo {{n}} is from"
   },
   "review": {
     "title": "Detected items",

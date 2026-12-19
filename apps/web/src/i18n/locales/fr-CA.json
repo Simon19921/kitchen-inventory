@@ -423,7 +423,8 @@
     "offline": "Vous êtes hors ligne. L’IA a besoin d’une connexion.",
     "analyze_many": "Analyser {{count}} photos",
     "receipt": "Reçu",
-    "receiptWarning": "Photographiez seulement la liste des articles. Pliez ou cachez le reste du reçu : numéro de carte, nom, numéro de membre ou de fidélité. L’IA lit seulement les lignes d’aliments, et la photo n’est jamais enregistrée."
+    "receiptWarning": "Photographiez seulement la liste des articles. Pliez ou cachez le reste du reçu : numéro de carte, nom, numéro de membre ou de fidélité. L’IA lit seulement les lignes d’aliments, et la photo n’est jamais enregistrée.",
+    "photoPlace": "Provenance de la photo {{n}}"
   },
   "review": {
     "title": "Aliments détectés",

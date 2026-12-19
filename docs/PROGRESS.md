@@ -682,8 +682,11 @@ Asked after the second member joined: "Receive the invitation with the code / do
 
 **Also (owner request, same day):** Edit and Something else put the cursor in the name with the whole name selected, so typing replaces it at once.
 
-**Verified here:** app 346 tests (new checks in the "Something else" and edit tests failed before the change); functions 166; lint and types clean.
+**Also (owner request, same day):** each photo on Scan has its own place list under it (Fridge, Freezer, Pantry, Groceries, Receipt), so a photo taken while the wrong place was picked can be moved before Analyze.
+
+**Verified here:** app 347 tests (new checks in the "Something else" and edit tests failed before the change, and a new test moves a photo from Fridge to Freezer); functions 166; lint and types clean.
 
 **Owner checks**
 - [ ] Scan a photo with an item the AI isn't sure about, tap **Something else**, erase the name and type a new one: the photo stays until **Done**.
 - [ ] Tap **Edit** on any item: the keyboard opens with the name selected; typing replaces it.
+- [ ] On Scan, take a photo with Fridge picked, then change the list under the photo to Freezer: the found food goes to the freezer.

@@ -52,9 +52,21 @@ export async function buildExport(services: Services, mine: Pick<MyHousehold, 'h
 /** "kitchen-inventory-2026-12-18.json" */
 export const exportFileName = (now = new Date()) => `kitchen-inventory-${now.toISOString().slice(0, 10)}.json`
 
-/** Saves the file through the browser (the phone's Downloads, or the share sheet on some phones). */
-export function downloadJson(data: unknown, fileName: string) {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+type AndroidSave = { saveFile?: (name: string, mime: string, text: string) => void }
+
+/**
+ * Saves the file through the browser (the phone's Downloads, or the share sheet on some phones).
+ * In the Android app, whose WebView can't download, the phone's "Save to" screen opens instead
+ * ('chooser': the user picks the place, the app says when it is saved).
+ */
+export function downloadJson(data: unknown, fileName: string): 'downloaded' | 'chooser' {
+  const text = JSON.stringify(data, null, 2)
+  const android = (window as { KitchenAndroid?: AndroidSave }).KitchenAndroid
+  if (typeof android?.saveFile === 'function') {
+    android.saveFile(fileName, 'application/json', text)
+    return 'chooser'
+  }
+  const blob = new Blob([text], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
@@ -63,4 +75,5 @@ export function downloadJson(data: unknown, fileName: string) {
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  return 'downloaded'
 }

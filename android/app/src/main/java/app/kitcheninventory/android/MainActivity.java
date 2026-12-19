@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -23,6 +24,10 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+
 /**
  * The Kitchen web app, full screen. Its own pages stay here; any other site opens in
  * BrowserActivity, which has "Use this recipe". Share → Kitchen from another app opens
@@ -31,12 +36,15 @@ import android.widget.Toast;
 public class MainActivity extends Activity {
     private static final int FILES = 1;
     private static final int CAMERA = 2;
+    private static final int SAVE = 3;
 
     private WebView web;
     private ValueCallback<Uri[]> pendingFiles;
     private WebChromeClient.FileChooserParams pendingParams;
     private Uri pendingShot;
     private PermissionRequest pendingCamera;
+    private String pendingSave; // Export data's text, until the user picks where to save it
+    private final String clipKey = newKey(); // see onPageFinished
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -66,9 +74,24 @@ public class MainActivity extends Activity {
                 if (!request.isForMainFrame()) return false;
                 return leaveApp(request.getUrl());
             }
+
+            /** Hands the app's own page (never a frame inside it) the key that reads the clipboard. */
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                if (Links.isApp(Uri.parse(url))) view.evaluateJavascript("window.KitchenAndroidKey='" + clipKey + "'", null);
+            }
         });
         web.setWebChromeClient(new Chrome());
         web.loadUrl(Links.screenFor(getIntent()));
+    }
+
+    /** A random key per app start: only the main page gets it, so a frame inside can't read the clipboard. */
+    private static String newKey() {
+        byte[] bytes = new byte[16];
+        new SecureRandom().nextBytes(bytes);
+        StringBuilder hex = new StringBuilder();
+        for (byte b : bytes) hex.append(String.format("%02x", b));
+        return hex.toString();
     }
 
     @Override
@@ -194,6 +217,12 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == SAVE) {
+            String text = pendingSave;
+            pendingSave = null;
+            if (resultCode == RESULT_OK && data != null && data.getData() != null && text != null) writeFile(data.getData(), text);
+            return;
+        }
         if (requestCode != FILES) {
             super.onActivityResult(requestCode, resultCode, data);
             return;
@@ -214,6 +243,17 @@ public class MainActivity extends Activity {
         answerFiles(files);
     }
 
+    /** Writes Export data's file where the user chose (the system's "Save to" screen). */
+    private void writeFile(Uri uri, String text) {
+        try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+            if (out == null) throw new java.io.IOException("no stream");
+            out.write(text.getBytes(StandardCharsets.UTF_8));
+            Toast.makeText(this, R.string.saved, Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            Toast.makeText(this, R.string.save_failed, Toast.LENGTH_LONG).show();
+        }
+    }
+
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         if (requestCode != CAMERA) return;
@@ -229,7 +269,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** What the web app can ask of the phone (lib/share.ts, lib/install.ts). */
+    /** What the web app can ask of the phone (lib/share.ts, lib/install.ts, lib/exportData.ts). */
     private final class Bridge {
         @JavascriptInterface
         public void share(String title, String text) {
@@ -240,6 +280,35 @@ public class MainActivity extends Activity {
                 try {
                     startActivity(Intent.createChooser(send, getString(R.string.share_with)));
                 } catch (ActivityNotFoundException e) {
+                    Toast.makeText(MainActivity.this, R.string.no_app, Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
+        /** Paste the copied link: a WebView can't read the clipboard, so the app reads it when the app's page asks. */
+        @JavascriptInterface
+        public String readClipboard(String key) {
+            if (!clipKey.equals(key)) return "";
+            ClipboardManager board = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (board == null || !board.hasPrimaryClip()) return "";
+            ClipData clip = board.getPrimaryClip();
+            if (clip == null || clip.getItemCount() == 0) return "";
+            CharSequence text = clip.getItemAt(0).coerceToText(MainActivity.this);
+            return text == null ? "" : text.toString();
+        }
+
+        /** Export data: a WebView can't download, so the system's "Save to" screen saves the file. */
+        @JavascriptInterface
+        public void saveFile(String name, String mime, String text) {
+            runOnUiThread(() -> {
+                pendingSave = text;
+                Intent save = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE);
+                save.setType(mime);
+                save.putExtra(Intent.EXTRA_TITLE, name);
+                try {
+                    startActivityForResult(save, SAVE);
+                } catch (ActivityNotFoundException e) {
+                    pendingSave = null;
                     Toast.makeText(MainActivity.this, R.string.no_app, Toast.LENGTH_SHORT).show();
                 }
             });

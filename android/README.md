@@ -25,18 +25,20 @@ Free: it is installed from a download (no Google Play listing, which costs 25 US
   Photos taken in the app stay in its private cache and are deleted when the app is closed or
   starts again. The barcode scanner works (camera asked the first time).
 - Share the shopping list opens the phone's share sheet.
+- **Export data** (More → Privacy) opens the phone's **Save to** screen (Downloads, Drive…); the
+  app says when the file is saved.
+- **Paste the copied link** (Add a recipe) reads a link copied in Chrome or any app. Only the
+  app's own page can ask for it (not the Google frame inside it), and only when it is tapped.
 
 ## What it doesn't do
 
 - **Expiry alerts**: Android's WebView can't receive web push alerts. Keep the app installed from
   Chrome too and turn alerts on there (More → Expiry alerts); the app says so.
-- **Export data** (More → Privacy): saving a file doesn't work in the WebView. Use Chrome for it.
-- **Paste the copied link** may not be able to read the clipboard; Use this recipe replaces it.
 
 ## Install on the phone (owner)
 
-1. On the phone, open GitHub signed in (the repository is private), then
-   Releases → **Android app** → `kitchen-inventory.apk`.
+1. On the phone, open https://github.com/Simon19921/kitchen-inventory/releases/tag/android
+   (public, no sign-in needed) → `kitchen-inventory.apk`.
 2. Open the downloaded file. Android asks to allow installing apps from Chrome (or Files): allow
    it for that app, then Install. Play Protect may say it doesn't know the app: choose
    "Install anyway" (it is unknown because it isn't on Google Play).

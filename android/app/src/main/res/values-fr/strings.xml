@@ -11,4 +11,6 @@
     <string name="no_app">Aucune application de ce téléphone ne peut ouvrir ce lien.</string>
     <string name="no_camera">Aucune application d’appareil photo sur ce téléphone.</string>
     <string name="share_with">Partager avec</string>
+    <string name="saved">Enregistré.</string>
+    <string name="save_failed">Impossible d’enregistrer le fichier. Réessayez, ou utilisez Exporter les données dans Chrome.</string>
 </resources>

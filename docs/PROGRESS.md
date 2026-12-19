@@ -886,3 +886,20 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 - [ ] Private repo → Settings → Secrets and variables → Actions: add `GEMINI_API_KEY`, `BACKUP_PASSPHRASE`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` (secrets), optional `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, and the variable `SUPABASE_PROJECT_REF` = `ihwebxsskudvqfnteylm` (its README lists them).
 - [ ] Private repo → Actions → **Backup** → Run workflow: a backup file appears on the run. (GitHub's free minutes are counted per account, so private-repo runs wait until January 1.)
 - [ ] In this repo, delete the secrets now unused here: `BACKUP_PASSPHRASE`, `GEMINI_API_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`.
+
+## Android app: Export data saves a file, Paste the copied link reads the clipboard (2026-12-19, branch `android-export`)
+
+**Built**
+- The Android app's WebView can't download, so Export data now opens the phone's **Save to** screen (the system's file picker, no permission needed) and writes the file where the user chooses; a short message says **Saved.** In Chrome nothing changes.
+
+**Verified here**
+- App test: in the Android app, Export data hands the file to the app (name, type, the household's data) and says "Choose where to save …"; the download path is unchanged.
+- The Java compiles against the Android library; the APK is built by the Android app workflow on the branch.
+
+- **Paste the copied link** works in the Android app too: the WebView can't read the clipboard, so the page asks the app. The app hands a random key (new at each start) to its own page only, so the Google Search Suggestions frame inside a page can't read the clipboard; it is read only when the button is tapped.
+
+**Verified here** (Paste)
+- App test: in the Android app, the button asks the app with the key and opens the recipe from the link.
+
+**Owner checks**
+- [ ] `docs/PHONE-TESTS.md` Part D3, steps 7 and 8 (after installing the signed APK).

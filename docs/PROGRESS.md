@@ -852,7 +852,7 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 - [ ] Recipes: a suggestion using rice shows it under "Vous avez".
 - [ ] Choose ingredients: type "riz" in the search box.
 
-## Fewer GitHub Actions minutes (2026-12-19, branch `actions-minutes`)
+## Fewer GitHub Actions minutes (2026-12-19, merged to main)
 
 **Built**
 - CI: a branch push runs lint, types and tests only; the database and browser tests run on `main` or by hand (Actions → CI → Run workflow).
@@ -861,7 +861,7 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 
 **Verified here**
 - The three workflow files parse; no code changed in the app.
-- GitHub can't run them until the minutes return on January 1 (jobs refused for billing).
+- Merged 2026-12-19 (e6c2847). GitHub refused the first runs on main for billing, as expected; they work again once the minutes return on January 1.
 
 **Owner checks**
 - [ ] Choose for the Actions minutes: wait for January 1, make the repo public, or raise the spending limit.

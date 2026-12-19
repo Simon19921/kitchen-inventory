@@ -65,7 +65,7 @@ The installed app updates itself, without closing it: while it is open (and onli
 
 ### Favorites, recipes from a link, the list by aisle (from M7)
 
-- **Star** a recipe to make it a favorite, or **Save recipe** to keep it. Up to 3 favorites show at the top of **Recipes** (the ones you have everything for first); **All saved** opens the household's saved recipes, each checked against what you have now.
+- **Star** a recipe to make it a favorite, or **Save recipe** to keep it. Up to 3 favorites show at the top of **Recipes**: the ones you have everything for first, then the ones not made in the last two weeks, in a new order each day, so every favorite comes back from time to time (**I made it** on a saved recipe records the day, shown as "Last made 3 days ago"); **All saved** opens the household's saved recipes, each checked against what you have now.
 - Once there is a favorite, the day's ideas come in three parts: from what you have, **You might like these** and **Something new to explore**.
 - A missing ingredient may show a substitute ("Instead: shallot"), marked **(you have it)** when it is in the inventory.
 - **A recipe from a web page:** on Android, open the recipe in Chrome → **⋮ → Share → Kitchen**. Or copy the link and, in Recipes → **Add a recipe: link, text or photo**, tap **Paste the copied link**. The app turns the page into a card (what you have, what is missing, the link to the page), ready to save or star. Works with Ricardo and Trois fois par jour; **Allrecipes doesn't allow it**. A link saved already opens the saved card without asking the AI. Counts as a recipe request.

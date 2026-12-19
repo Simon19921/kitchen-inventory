@@ -426,6 +426,8 @@ export type SavedRecipe = {
   createdAt: string
   /** Made by the week plan generator: removed after this day (yyyy-mm-dd) unless starred. */
   plannedUntil?: string | null
+  /** When "I made it" was last confirmed for it (ISO), if ever. */
+  lastCookedAt?: string | null
 }
 /** Week plan: a saved recipe planned for a day (yyyy-mm-dd, Québec time). */
 export type PlanMeal = 'breakfast' | 'lunch' | 'supper'
@@ -459,6 +461,8 @@ export interface RecipeService {
   setStarred(id: string, starred: boolean): Promise<void>
   /** Moves (or clears) the day after which a generated recipe leaves the saved list. */
   setPlannedUntil(id: string, day: string | null): Promise<void>
+  /** "I made it": the server records now as when it was last made. ServiceError 'saved_gone'. */
+  markCooked(id: string): Promise<string>
   /** Edits a saved recipe (title, card, note); its source stays. ServiceError 'saved_exists' when
    *  another saved recipe has that title, 'saved_gone' when it was removed meanwhile. */
   updateSaved(id: string, recipe: Recipe): Promise<SavedRecipe>

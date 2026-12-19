@@ -734,7 +734,8 @@
     "missing_other": "{{count}} à acheter",
     "removed": "« {{title}} » a été retirée de vos recettes enregistrées.",
     "fromLink": "Ajouter une recette : lien, texte ou photo",
-    "gone": "« {{title}} » a été retirée des recettes enregistrées, peut-être sur un autre téléphone. La liste est maintenant à jour."
+    "gone": "« {{title}} » a été retirée des recettes enregistrées, peut-être sur un autre téléphone. La liste est maintenant à jour.",
+    "lastMade": "Fait {{when}}"
   },
   "link": {
     "title": "Ajouter une recette",

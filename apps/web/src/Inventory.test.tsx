@@ -486,7 +486,8 @@ describe('settings', () => {
     expect(within(group).getByRole('radio', { name: 'Français' })).toBeChecked()
     fireEvent.click(within(group).getByRole('radio', { name: 'English' }))
     await waitFor(() => expect(state.mine?.household.language).toBe('en'))
-    expect(within(group).getByRole('radio', { name: 'English' })).toBeChecked()
+    // The fake saves before the screen re-renders: wait for the choice to show.
+    await waitFor(() => expect(within(group).getByRole('radio', { name: 'English' })).toBeChecked())
     // The app's own language did not change.
     expect(screen.getByRole('heading', { name: 'Language of food names' })).toBeInTheDocument()
     expect(i18n.language).toBe('en')

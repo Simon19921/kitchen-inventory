@@ -27,7 +27,7 @@ import {
   type RecipeRequest,
   type RecipeSite,
 } from '../services/types'
-import { filterRecipes, missingForList, TIME_FILTERS, titleKey, type TimeFilter } from '../lib/recipes'
+import { filterRecipes, missingForList, TIME_FILTERS, titleKey, withInventory, type TimeFilter } from '../lib/recipes'
 import { occasionsFor } from '../lib/occasions'
 import { aiLanguage } from '../lib/aiLanguage'
 import { useInventory } from '../state/inventory'
@@ -120,8 +120,9 @@ export function RecipesPage() {
   }, [recipes, household.id])
 
   const visible = useMemo(
-    () => (shown ? filterRecipes(shown.answer.recipes, time, difficulties, hidden) : []),
-    [shown, time, difficulties, hidden],
+    // Checked against the inventory as it is now: food added since (or that the AI missed) counts.
+    () => (shown ? filterRecipes(items ? shown.answer.recipes.map((r) => withInventory(r, items)) : shown.answer.recipes, time, difficulties, hidden) : []),
+    [shown, time, difficulties, hidden, items],
   )
 
   // The filters narrow what is shown; with too few left, ask again with the filters (once).

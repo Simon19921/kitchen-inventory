@@ -281,7 +281,11 @@
     "typeChange": "Écrivez un changement, ex. « on a fini le lait »",
     "ticked_one": "Coché sur la liste d’épicerie : {{list}}.",
     "ticked_other": "Cochés sur la liste d’épicerie ({{count}}) : {{list}}.",
-    "openList": "Ouvrir la liste d’épicerie"
+    "openList": "Ouvrir la liste d’épicerie",
+    "foldAll": "Tout replier",
+    "unfoldAll": "Tout déplier",
+    "soonInFolded_one": "{{count}} à utiliser bientôt",
+    "soonInFolded_other": "{{count}} à utiliser bientôt"
   },
   "clear": {
     "place": {
@@ -392,7 +396,8 @@
       "apply": "Utiliser la suggestion",
       "keep": "Garder tel quel",
       "applied": "Mis à jour. Touchez Enregistrer pour le garder."
-    }
+    },
+    "categoryGuessed": "Choisie d’après le nom. Changez-la si elle ne convient pas."
   },
   "settings": {
     "household": "Foyer",
@@ -766,7 +771,9 @@
     "anySite": "N’importe quel site",
     "searchWeb": "Chercher sur le Web",
     "suggest": "Suggérer avec l’IA",
-    "pickFirst": "Cochez au moins un aliment."
+    "pickFirst": "Cochez au moins un aliment.",
+    "search": "Chercher un aliment",
+    "noMatch": "Aucun aliment ne correspond. Ceux choisis restent choisis."
   },
   "recipeSites": {
     "title": "Sites de recettes",

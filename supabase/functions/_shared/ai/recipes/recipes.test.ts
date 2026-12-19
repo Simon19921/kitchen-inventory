@@ -162,6 +162,28 @@ describe('checking the AI answer', () => {
     expect(r.source).toBeNull()
   })
 
+  it('an ingredient named like an inventory item is that item even without its id; "(to buy)" leaves a substitute', () => {
+    // Owner report 2026-12-19: "Riz" missing, "Sinon : Riz blanc (à acheter) (vous en avez)", with 10 kg of Riz.
+    const riz: RecipeInventoryItem[] = [...inv, { id: 'riz', name: 'Riz', canonicalName: 'rice', quantity: 10, unit: 'kg', location: 'pantry', expiresOn: null }]
+    const [r] = normalizeRecipes(
+      [raw({ ingredients: [
+        { name: 'Riz', quantity: '250 g', substitute: 'Riz blanc (à acheter)', substitute_item_id: 'riz' },
+        { name: 'Basmati Rice', quantity: '1 cup' },
+        { name: 'Green onion', quantity: '2', substitute: 'Shallot (to buy)' },
+        { name: 'Peas', substitute: 'Frozen peas' },
+      ] as unknown as RecipeOut['ingredients'] })],
+      riz,
+      filters(),
+    )
+    expect(r.ingredients).toEqual([
+      { name: 'Riz', quantity: '250 g', status: 'have', itemId: 'riz' },
+      { name: 'Basmati Rice', quantity: '1 cup', status: 'have', itemId: 'rice' },
+      { name: 'Green onion', quantity: '2', status: 'missing', itemId: null, substitute: { name: 'Shallot', itemId: null } },
+      // The substitute named like an item is that item.
+      { name: 'Peas', quantity: null, status: 'missing', itemId: null, substitute: { name: 'Frozen peas', itemId: 'peas' } },
+    ])
+  })
+
   it('enforces the filters, the meal, hidden recipes and chosen items, and drops duplicates', () => {
     const recipe = normalizeRecipes([raw()], inv, filters())[0]
     expect(keep(recipe, filters({ maxMinutes: 20 }))).toBe(false)

@@ -46,8 +46,15 @@ export type RecipeFilters = {
 
 const STAPLES = new Set(['water', 'eau', 'salt', 'sel', 'pepper', 'poivre', 'oil', 'huile', 'cooking oil', 'huile vegetale', 'huile d olive', 'olive oil', 'sel et poivre', 'salt and pepper'])
 
+/** "(à acheter)", "(to buy)" and the like that the AI sometimes adds to a substitute's name. */
+const TO_BUY = /\s*\([^()]*(?:acheter|to buy)[^()]*\)\s*/giu
+
 export function toRecipe(r: RecipeOut, inventory: RecipeInventoryItem[]): Recipe {
   const ids = new Set(inventory.map((i) => i.id))
+  // An ingredient named exactly like an inventory item is that item, even when the AI forgot its
+  // id (owner report 2026-12-19: "Riz" missing with 10 kg of Riz in the pantry).
+  const byName = new Map<string, string>()
+  for (const i of inventory) for (const n of [i.name, i.canonicalName]) if (n && !byName.has(titleKey(n))) byName.set(titleKey(n), i.id)
   return {
     title: r.title,
     mealType: r.meal_type,
@@ -55,11 +62,12 @@ export function toRecipe(r: RecipeOut, inventory: RecipeInventoryItem[]): Recipe
     difficulty: r.difficulty,
     servings: r.servings,
     ingredients: r.ingredients.map((g) => {
-      const itemId = g.item_id && ids.has(g.item_id) ? g.item_id : null
+      const itemId = (g.item_id && ids.has(g.item_id) ? g.item_id : null) ?? byName.get(titleKey(g.name)) ?? null
       const staple = !itemId && (g.staple || STAPLES.has(titleKey(g.name)))
       const status: IngredientStatus = itemId ? 'have' : staple ? 'staple' : 'missing'
-      const sub = status === 'missing' && g.substitute && titleKey(g.substitute) !== titleKey(g.name)
-        ? { name: g.substitute, itemId: g.substitute_item_id && ids.has(g.substitute_item_id) ? g.substitute_item_id : null }
+      const subName = g.substitute?.replace(TO_BUY, ' ').trim()
+      const sub = status === 'missing' && subName && titleKey(subName) !== titleKey(g.name)
+        ? { name: subName, itemId: (g.substitute_item_id && ids.has(g.substitute_item_id) ? g.substitute_item_id : null) ?? byName.get(titleKey(subName)) ?? null }
         : undefined
       return { name: g.name, quantity: g.quantity ?? null, status, itemId, ...(sub ? { substitute: sub } : {}) }
     }),

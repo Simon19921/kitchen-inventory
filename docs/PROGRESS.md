@@ -827,7 +827,7 @@ Follow-up (live, main CI 50474587652): a recipe with a blank line (possible in a
 
 Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** panel sits after the steps, for a question while cooking (“the batter is too thick?”); 1 new app test (403).
 
-## Android app with "Use this recipe" — 2026-12-19 (branch `android-app`, waiting for the owner's OK to merge)
+## Android app with "Use this recipe" — 2026-12-19 (merged; the APK waits for GitHub Actions minutes and the signing key)
 
 **Built:** a free Android app (`android/`, installed from a GitHub release, no Google Play) that shows the live web app and opens every other site in its own browser, where **Use this recipe** reads the page on the phone (the selected text, the recipe the page publishes for search engines, or the page's text) and opens Add a recipe with it; the page is the card's source and a page saved already opens without the AI. Share → Kitchen Inventory from any app, camera and photo picker (photos in the app's cache only, deleted on close), the barcode camera and the share sheet work. Expiry alerts and Export data stay with the app installed from Chrome (the alerts page says so). Web side: a recipe's text can come after `#text=`, text shared with its page keeps the page as its source, the shared page waits for the saved list (at most 2 seconds) so a saved recipe costs no AI request.
 
@@ -839,3 +839,15 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 - [ ] Install the APK from Releases → Android app and sign in.
 - [ ] Use this recipe on a Ricardo page: a card with "Open the recipe on ricardocuisine.com"; again after saving: opens at once.
 - [ ] Take a photo and Choose photos in Scan; the barcode camera; Share the list.
+
+## Inventory and recipe fixes — 2026-12-19 afternoon (merged, live in the app; the server half waits for Deploy Supabase)
+
+**Built:** inventory categories fold (Fold all, kept on the phone, "N to use soon" on a folded one, a search unfolds); a new food's category follows its name as it is typed ("Bananes" → Fruit, "Frozen peas" → Frozen food) until one is picked; recipe suggestions are checked against the inventory as it is now, and the server matches an ingredient named exactly like an inventory item (the "Riz" report); Choose ingredients has a search box.
+
+**Verified here:** app 434 tests (new: folding, kept, use soon, search, fold all; the category following the name and stopping when picked; the guess for 25 names in English and French and that every listed food is in the table; a suggestion with "Riz" missing shows it under what you have; the ingredient search); functions 197 (new: an ingredient named like an item without its id, "(à acheter)" taken out, a substitute named like an item); lint and types clean; accessibility audit of every screen in English and French, no problems; database tests 179 and the browser e2e (stand-in AI) pass on the local stack. GitHub CI could not run: GitHub refused to start the jobs ("recent account payments have failed or your spending limit needs to be increased"), the private repo's 2,000 free Actions minutes for the month being used up (this month: 367 runs, about 1,125 minutes of wall time, CI's three jobs each billed). Until the minutes reset, merges still reach the web app (Cloudflare builds it), but the Deploy Supabase workflow can't run, so the server half of the "Riz" fix waits; the app half works alone.
+
+**Owner checks**
+- [ ] Inventory: tap a category's name to fold it; close and reopen the app: still folded.
+- [ ] Add item: type "Riz" → Grains and pasta; "Bananes" → Fruit.
+- [ ] Recipes: a suggestion using rice shows it under "Vous avez".
+- [ ] Choose ingredients: type "riz" in the search box.

@@ -121,7 +121,7 @@ describe('inventory screen', () => {
     renderApp(createFakeServices({ signedIn: true, household: true, items }).services, '/inventory')
     await screen.findByRole('group', { name: 'Items' })
     // Vegetables, then grains, then the rest (other), each by soonest expiry.
-    expect(within(list()).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Vegetables1', 'Grains and pasta1', 'Other3'])
+    expect(within(list()).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Vegetables 1', 'Grains and pasta 1', 'Other 3'])
     expect(names()).toEqual(['Spinach', 'Rice', 'Old yogurt', 'Pâté', 'Peas'])
     expect(within(screen.getByRole('region', { name: /^Other/ })).getAllByRole('link')[0]).toHaveTextContent('Maybe gone bad (2 days past)')
 
@@ -133,6 +133,64 @@ describe('inventory screen', () => {
 
     fireEvent.click(screen.getByRole('radio', { name: 'Pantry 1' }))
     expect(screen.getByText('Nothing matches.')).toBeInTheDocument()
+  })
+
+  it('folds a category (kept on the phone), shows what to use soon in it, unfolds everything for a search', async () => {
+    const items = [
+      { name: 'Rice', location: 'pantry' as const, category: 'grains' as const },
+      { name: 'Pâté', location: 'fridge' as const, expiresOn: isoIn(6) },
+      { name: 'Old yogurt', location: 'fridge' as const, expiresOn: isoIn(-2) },
+    ]
+    const fake = createFakeServices({ signedIn: true, household: true, items })
+    const view = renderApp(fake.services, '/inventory')
+    await screen.findByRole('group', { name: 'Items' })
+    const other = screen.getByRole('button', { name: /^Other 2/ })
+    expect(other).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(other)
+    expect(other).toHaveAttribute('aria-expanded', 'false')
+    expect(names()).toEqual(['Rice'])
+    expect(other).toHaveTextContent('1 to use soon')
+
+    // Kept for the next visit.
+    view.unmount()
+    renderApp(fake.services, '/inventory')
+    await screen.findByRole('group', { name: 'Items' })
+    expect(names()).toEqual(['Rice'])
+
+    // A search shows every match, folded or not.
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search' }), { target: { value: 'yog' } })
+    expect(names()).toEqual(['Old yogurt'])
+    expect(screen.queryByRole('button', { name: /^Other/ })).not.toBeInTheDocument()
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search' }), { target: { value: '' } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fold all' }))
+    expect(within(list()).queryAllByRole('link')).toEqual([])
+    fireEvent.click(screen.getByRole('button', { name: 'Unfold all' }))
+    expect(names()).toEqual(['Rice', 'Old yogurt', 'Pâté'])
+  })
+
+  it('a new food’s category follows its name until one is picked', async () => {
+    const { services, state } = createFakeServices({ signedIn: true, household: true })
+    renderApp(services, '/inventory/new')
+    const name = await screen.findByLabelText('Name')
+    const category = screen.getByLabelText('Category')
+    fireEvent.change(name, { target: { value: 'Bananes' } })
+    expect(category).toHaveValue('fruit')
+    expect(screen.getByText('Picked from the name. Change it if it’s not right.')).toBeInTheDocument()
+    fireEvent.change(name, { target: { value: 'Frozen peas' } })
+    expect(category).toHaveValue('frozen')
+    fireEvent.change(name, { target: { value: 'Grandma’s thing' } })
+    expect(category).toHaveValue('other')
+    expect(screen.queryByText(/Picked from the name/)).not.toBeInTheDocument()
+
+    fireEvent.change(name, { target: { value: 'Salmon' } })
+    expect(category).toHaveValue('seafood')
+    // Picked by hand: the name no longer changes it.
+    fireEvent.change(category, { target: { value: 'leftovers' } })
+    fireEvent.change(name, { target: { value: 'Salmon and rice' } })
+    expect(category).toHaveValue('leftovers')
+    fireEvent.click(screen.getByRole('button', { name: 'Add to inventory' }))
+    await waitFor(() => expect(state.items).toMatchObject([{ name: 'Salmon and rice', category: 'leftovers' }]))
   })
 
   it('edits an item, moves it to the freezer, then removes it after confirming', async () => {

@@ -778,11 +778,11 @@ Asked after the second member joined: "Receive the invitation with the code / do
 **Owner checks**
 - [ ] After **Make the plan**, Home shows today's supper (and lunch leftovers on a workday).
 
-## Edit a saved recipe — 2026-12-19 on branch `edit-saved-recipe` (night work; merges approved for the night when all green)
+## Edit a saved recipe — 2026-12-19, live
 
 **Built:** Saved recipes → open one → **Edit the recipe**: name, time, servings, ingredients (name and amount, add or remove), steps (add or remove) and **Your note**, shown on the card for the whole household. The source link stays. A name already used by another saved recipe, an empty name and a time or servings out of range are refused with a message; a recipe removed on another phone meanwhile says so. Migration `20261219080000_edit_saved_recipe.sql` lets members change the title and the card (never the source or the household).
 
-**Verified here:** app 389 tests (4 new: edit and see the card, the refusals and dropped empty lines, removed on another phone, Cancel and French); functions 184; database test (members edit, an outsider can't, the source and household can't change, a taken name is refused); lint and types clean; accessibility audit of the editor and of a card with its note in English and French.
+**Verified here:** app 389 tests (4 new: edit and see the card, the refusals and dropped empty lines, removed on another phone, Cancel and French); functions 184; database test (members edit, an outsider can't, the source and household can't change, a taken name is refused); lint and types clean; accessibility audit of the editor and of a card with its note in English and French. Branch CI 50454266030, main CI 50454774747 and Deploy Supabase 50454774704 (migration applied) green; the live app serves it.
 
 **Owner checks**
 - [ ] Saved recipes → open a recipe → **Edit the recipe**: change an amount and add a note, **Save the changes**; the card shows the new amount and "Your note".

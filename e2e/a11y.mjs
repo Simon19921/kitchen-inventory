@@ -223,10 +223,10 @@ async function run(lang) {
   await page.getByRole('button', { name: 'Chili' }).click()
   await page.getByRole('button', { name: t('review.confirm_other', { count: 2 }) }).click()
   await page.waitForURL('**/inventory')
-  await page.getByRole('list', { name: t('inventory.listLabel'), exact: true }).getByText('Chili').waitFor()
+  await page.getByRole('group', { name: t('inventory.listLabel'), exact: true }).getByText('Chili').waitFor()
   await page.getByRole('heading', { name: t('alerts.promptTitle') }).waitFor()
   await audit(page, lang, 'inventory with items (and the alerts question)')
-  await page.getByRole('list', { name: t('inventory.listLabel'), exact: true }).getByRole('link').first().click()
+  await page.getByRole('group', { name: t('inventory.listLabel'), exact: true }).getByRole('link').first().click()
   await page.getByRole('button', { name: t('item.save') }).waitFor()
   await audit(page, lang, 'item form')
   await page.getByRole('button', { name: t('item.remove') }).click()
@@ -413,9 +413,9 @@ async function run(lang) {
 
   // The alert screen a notification opens, with one item and with several.
   await page.getByRole('button', { name: t('clear.undo') }).click()
-  await page.getByRole('list', { name: t('inventory.listLabel'), exact: true }).waitFor()
+  await page.getByRole('group', { name: t('inventory.listLabel'), exact: true }).waitFor()
   const ids = await page
-    .getByRole('list', { name: t('inventory.listLabel'), exact: true })
+    .getByRole('group', { name: t('inventory.listLabel'), exact: true })
     .getByRole('link')
     .evaluateAll((links) => links.map((a) => a.getAttribute('href').split('/').pop()))
   await page.goto(`${APP}/alert?items=${ids[0]}`)

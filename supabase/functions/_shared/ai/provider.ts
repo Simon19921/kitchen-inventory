@@ -50,7 +50,8 @@ export type PageResult = { recipes: RecipeOut[]; retrieved: UrlRetrieval[] }
 
 /** A recipe the user copied from a page or a message (text), or photographed in a cookbook
  *  (a JPEG, base64). Neither is kept. */
-export type CopiedRecipe = { text: string } | { photo: string }
+/** photos: one to three, pages of the same recipe in order (2026-12-19). */
+export type CopiedRecipe = { text: string } | { photos: string[] }
 
 export interface AIProvider {
   detectItems(photos: PhotoInput[], context: DetectContext): Promise<AIResult<DetectedItemOut[]>>

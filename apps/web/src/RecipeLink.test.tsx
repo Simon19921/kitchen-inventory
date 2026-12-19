@@ -138,6 +138,24 @@ describe('a recipe without a link (owner request, 2026-12-19)', () => {
     expect(screen.getByText('1 of 100 photos used today by your household.')).toBeInTheDocument()
   })
 
+  it('a recipe on two pages: several photos are read together, the first 3 at most, each counting (2026-12-19)', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    renderApp(fake.services, '/recipes/link')
+    const input = await screen.findByTestId('recipe-photo-input')
+    expect(input).toHaveAttribute('multiple')
+    expect(screen.getByText(/A recipe on two pages: choose up to 3 photos at once, in order/)).toBeInTheDocument()
+    const page = (n: number) => new File(['x'], `page${n}.jpg`, { type: 'image/jpeg' })
+    fireEvent.change(input, { target: { files: [page(1), page(2)] } })
+    await screen.findByRole('article', { name: 'Recipe from the photo' })
+    expect(fake.state.copiedCalls).toEqual(['2 photos'])
+    expect(screen.getByText('2 of 100 photos used today by your household.')).toBeInTheDocument()
+    expect(screen.queryByText('Only the first 3 photos are read.')).not.toBeInTheDocument()
+
+    fireEvent.change(input, { target: { files: [page(1), page(2), page(3), page(4)] } })
+    expect(await screen.findByText('Only the first 3 photos are read.')).toBeInTheDocument()
+    await waitFor(() => expect(fake.state.copiedCalls).toEqual(['2 photos', '3 photos']))
+  })
+
   it('no recipe in it says so; French', async () => {
     await act(() => i18n.changeLanguage('fr-CA'))
     const fake = createFakeServices({ signedIn: true, household: true, items: food })

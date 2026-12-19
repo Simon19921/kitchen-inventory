@@ -547,3 +547,9 @@ On the four cases where the second look ran, it found much more with right still
 - **Left alone:** a quantity that already has a metric amount ("1 cup (250 mL)", "500 g, about 1 lb"), amounts with no unit, and words that only start like one ("cupcakes").
 - **Only what is shown changes:** converted first, then scaled to the chosen servings (so 1 ½ cups for 5 instead of 4 is 470 mL, not a rounded cup measure). Cooking mode, I made it and Add missing to the list use what is shown; the saved recipe stays as written. Done in the app, no AI request.
 
+## A recipe on two pages: up to 3 photos (2026-12-19, plan 6d, built during the night's "keep exploring improvements")
+- **Why:** cookbook recipes often run over two pages, and recipe cards have two sides; one photo can't hold them.
+- **How:** **Take a photo of a recipe** lets the person choose up to 3 photos at once (the order they are chosen in is the page order). They go in **one** request to the photo models with one added line ("pages of the same recipe in order… read them together as one recipe"); a single photo gets exactly the same prompt as before. More than 3 chosen: the first 3 are read and the page says so.
+- **What it counts:** one photo request **per photo** (the household's 100 a day), given back if the AI fails. The scan already sends up to 4 photos in one request, so the request size stays within what the functions handle.
+- **Older app versions:** the function still accepts the single `photo` of the app before this change, so a phone that hasn't updated yet keeps working.
+

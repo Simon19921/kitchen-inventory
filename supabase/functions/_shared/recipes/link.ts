@@ -17,6 +17,9 @@ import { CORS_HEADERS } from '../cors.ts'
 import { DAILY_LIMITS } from '../limits.ts'
 import { AI_STATUS, fail, json, quebecToday, type RecipeDeps } from './handler.ts'
 
+/** Pages of one recipe read in one request; each counts as a photo request. */
+export const MAX_RECIPE_PHOTOS = 3
+
 export const readRecipeLinkRequest = z
   .object({
     language: z.enum(LANGUAGES),
@@ -24,11 +27,13 @@ export const readRecipeLinkRequest = z
     url: z.string().trim().min(10).max(2500).optional(),
     /** A recipe's text, copied or shared from a page or a message. */
     text: z.string().trim().min(40).max(20_000).optional(),
-    /** A photo of a recipe (base64 JPEG, resized by the app). */
+    /** A photo of a recipe (base64 JPEG, resized by the app): the app before 2026-12-19. */
     photo: photoIn.shape.data.optional(),
+    /** One to three photos of a recipe, pages in order (a recipe on two pages, a card's two sides). */
+    photos: z.array(photoIn.shape.data).min(1).max(MAX_RECIPE_PHOTOS).optional(),
     household_id: z.uuid().optional(),
   })
-  .refine((b) => [b.url, b.text, b.photo].filter((v) => v !== undefined).length === 1)
+  .refine((b) => [b.url, b.text, b.photo, b.photos].filter((v) => v !== undefined).length === 1)
 
 export async function handleReadRecipeLink(req: Request, deps: RecipeDeps): Promise<Response> {
   const log = deps.log ?? (() => undefined)
@@ -48,7 +53,8 @@ export async function handleReadRecipeLink(req: Request, deps: RecipeDeps): Prom
     }
     const parsed = readRecipeLinkRequest.safeParse(raw)
     if (!parsed.success) return fail(400, 'bad_request')
-    const { text, photo } = parsed.data
+    const { text } = parsed.data
+    const photos = parsed.data.photos ?? (parsed.data.photo === undefined ? undefined : [parsed.data.photo])
     const url = parsed.data.url === undefined ? null : findLink(parsed.data.url)
     if (parsed.data.url !== undefined && !url) return fail(400, 'bad_link')
 
@@ -58,8 +64,9 @@ export async function handleReadRecipeLink(req: Request, deps: RecipeDeps): Prom
     if (!deps.provider) return fail(503, 'ai_unavailable')
     const today = (deps.today ?? quebecToday)()
 
-    const kind = photo === undefined ? 'recipe' : 'photo'
-    const used = await db.useRecipeQuota(ctx.householdId, kind)
+    const kind = photos === undefined ? 'recipe' : 'photo'
+    const amount = photos?.length ?? 1
+    const used = await db.useRecipeQuota(ctx.householdId, kind, amount)
     const limit = DAILY_LIMITS[kind]
     if (used > limit) return fail(429, 'household_limit', { limit })
 
@@ -80,9 +87,9 @@ export async function handleReadRecipeLink(req: Request, deps: RecipeDeps): Prom
       // A copied or photographed recipe: no source, nothing to check against a page.
       let copied
       try {
-        copied = await deps.provider.readCopiedRecipe(input, photo !== undefined ? { photo } : { text: text ?? '' })
+        copied = await deps.provider.readCopiedRecipe(input, photos !== undefined ? { photos } : { text: text ?? '' })
       } catch (e) {
-        await db.refundRecipeQuota(ctx.householdId, kind).catch((err) => log(`read-recipe-link refund failed: ${(err as Error)?.message}`))
+        await db.refundRecipeQuota(ctx.householdId, kind, amount).catch((err) => log(`read-recipe-link refund failed: ${(err as Error)?.message}`))
         if (e instanceof AIError) {
           log(`read-recipe-link ${kind} ${e.code}: ${e.message}`)
           return fail(AI_STATUS[e.code], e.code)
@@ -91,7 +98,7 @@ export async function handleReadRecipeLink(req: Request, deps: RecipeDeps): Prom
       }
       const [recipe] = normalizeRecipes(copied.value, ctx.inventory, { mealType: 'supper', mealFixed: false, hiddenKeys: new Set() })
       const extra = { site: null, kind, used, limit, model: copied.model }
-      return json(200, recipe ? { recipe: { ...recipe, source: null, copied: photo === undefined ? 'text' : 'photo' }, ...extra } : { recipe: null, reason: 'not_recipe', ...extra })
+      return json(200, recipe ? { recipe: { ...recipe, source: null, copied: photos === undefined ? 'text' : 'photo' }, ...extra } : { recipe: null, reason: 'not_recipe', ...extra })
     }
     let page
     try {

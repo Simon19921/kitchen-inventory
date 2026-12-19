@@ -162,7 +162,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
     /** Shared links read so far (the text sent), and scripted answers (else a recipe named after the link). */
     linkCalls: [] as string[],
     linkAnswers: [] as (Partial<LinkAnswer> | ServiceError)[],
-    /** What readCopied got: the text, or 'photo'. */
+    /** What readCopied got: the text, 'photo', or '2 photos' and '3 photos'. */
     copiedCalls: [] as string[],
     sites: [
       { id: 's1', name: 'Ricardo', domain: 'ricardocuisine.com' },
@@ -372,12 +372,12 @@ export function createFakeServices(opts: FakeOptions = {}) {
     readCopied: async (householdId, from): Promise<LinkAnswer> => {
       online()
       state.aiHouseholds.push(householdId)
-      state.copiedCalls.push('photo' in from ? 'photo' : from.text)
+      state.copiedCalls.push('photos' in from ? (from.photos.length === 1 ? 'photo' : `${from.photos.length} photos`) : from.text)
       await new Promise((res) => setTimeout(res, 0))
       const next = state.linkAnswers.shift()
       if (next instanceof ServiceError) throw next
-      const photo = 'photo' in from
-      if (photo) state.recipePhotoCalls++
+      const photo = 'photos' in from
+      if (photo) state.recipePhotoCalls += from.photos.length
       else state.recipeAiCalls++
       const title = photo ? 'Recipe from the photo' : (from.text.split('\n').map((l) => l.trim()).find(Boolean) ?? 'Recipe').slice(0, 80)
       const usage = photo ? { used: state.recipePhotoCalls, limit: 100 } : { used: state.recipeAiCalls, limit: 40 }

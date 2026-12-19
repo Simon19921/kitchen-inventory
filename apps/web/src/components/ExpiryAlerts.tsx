@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useOnline } from '../lib/online'
 import { inAndroidApp } from '../lib/install'
+import { androidAlerts } from '../lib/androidAlerts'
 import { deviceTimeZone } from '../lib/push'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type ProfilePatch } from '../services/types'
@@ -104,6 +105,7 @@ export function AlertSettings() {
           {t('alerts.onThisPhone')}
         </h2>
         <StatusText status={alerts.status} />
+        {alerts.status === 'on' && androidAlerts() && <p className="text-sm text-muted">{t('alerts.androidNote')}</p>}
         {alerts.status === 'off' && (
           <Button busy={busy === 'on'} disabled={!online || busy !== null} onClick={() => void run('on')}>
             {t('alerts.turnOn')}

@@ -1,0 +1,152 @@
+// Expiry alerts in the Android app (android/). Its WebView can't receive web push, so the page
+// plans the morning alerts for the next two weeks from the inventory it has and hands them to
+// the app, which shows each one at its time (AlarmManager), even when the app is closed. The
+// plan is renewed each time the app is open and the inventory or the alert settings change.
+import type { TFunction } from 'i18next'
+import type { InventoryItem } from '../services/types'
+
+export type AndroidPermission = 'default' | 'granted' | 'denied'
+export type PlannedAlert = { at: number; title: string; body: string; url: string }
+type Notice = { title: string; body: string; url: string }
+
+/** The app's methods; each needs the key the app gives its own page (not a frame inside it). */
+type Bridge = {
+  alertsPermission?: (key: string) => string
+  askAlerts?: (key: string) => void
+  setAlerts?: (key: string, plan: string) => void
+  showAlert?: (key: string, title: string, body: string, url: string) => void
+}
+
+export type AndroidAlerts = {
+  /** False until the app has given the page its key (when the page has loaded). */
+  ready(): boolean
+  permission(): AndroidPermission
+  ask(): void
+  set(plan: PlannedAlert[]): void
+  show(notice: Notice): void
+}
+
+/** Sent by the app once it has given the page its key. */
+export const READY_EVENT = 'kitchen-android-ready'
+/** Sent by the app once the phone's question about notifications is answered. */
+export const PERMISSION_EVENT = 'kitchen-alerts-permission'
+/** Sent by the page when alerts are turned on or off on this phone. */
+export const CHANGED_EVENT = 'kitchen-alerts-changed'
+const ON = 'androidAlertsOn'
+const DAYS_AHEAD = 14
+const MAX_IN_BODY = 4
+const MAX_IDS = 20
+const DAY = 86_400_000
+
+/** The app's alert methods, or null outside the Android app (or in a version without alerts). */
+export function androidAlerts(): AndroidAlerts | null {
+  if (typeof window === 'undefined') return null
+  const app = window as { KitchenAndroid?: Bridge; KitchenAndroidKey?: string }
+  const bridge = app.KitchenAndroid
+  if (typeof bridge?.setAlerts !== 'function' || typeof bridge.alertsPermission !== 'function') return null
+  const key = () => app.KitchenAndroidKey ?? ''
+  return {
+    ready: () => key() !== '',
+    permission: () => {
+      if (!key()) return 'default'
+      const p = bridge.alertsPermission?.(key())
+      return p === 'granted' || p === 'denied' ? p : 'default'
+    },
+    ask: () => bridge.askAlerts?.(key()),
+    set: (plan) => bridge.setAlerts?.(key(), JSON.stringify(plan)),
+    show: (n) => bridge.showAlert?.(key(), n.title, n.body, n.url),
+  }
+}
+
+export function alertsOnHere(): boolean {
+  return localStorage.getItem(ON) === '1'
+}
+
+export function setAlertsOnHere(on: boolean) {
+  if (on) localStorage.setItem(ON, '1')
+  else localStorage.removeItem(ON)
+  window.dispatchEvent(new Event(CHANGED_EVENT))
+}
+
+/** Signing out: no more alerts about this household on this phone. */
+export function stopAndroidAlerts() {
+  const alerts = androidAlerts()
+  if (!alerts) return
+  alerts.set([])
+  setAlertsOnHere(false)
+}
+
+function dayOf(ymd: string): number {
+  const [y, m, d] = ymd.split('-').map(Number)
+  return Date.UTC(y, m - 1, d) / DAY
+}
+
+function localDay(date: Date): number {
+  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY
+}
+
+function when(t: TFunction, days: number): string {
+  if (days <= 0) return t('alerts.whenToday')
+  if (days === 1) return t('alerts.whenTomorrow')
+  return t('alerts.whenDays', { count: days })
+}
+
+type Expiring = { id: string; name: string; daysLeft: number }
+
+/** One notification for the morning (the same words as the web push alert). */
+export function expiryNotice(t: TFunction, items: Expiring[]): Notice | null {
+  if (items.length === 0) return null
+  const url = `/alert?items=${items.slice(0, MAX_IDS).map((i) => i.id).join(',')}`
+  if (items.length === 1) {
+    const [i] = items
+    return { title: t('alerts.alertOne', { name: i.name }), body: t('alerts.expiresWhen', { when: when(t, i.daysLeft) }), url }
+  }
+  const list = items
+    .slice(0, MAX_IN_BODY)
+    .map((i) => t('alerts.itemWhen', { name: i.name, when: when(t, i.daysLeft) }))
+    .join(', ')
+  const more = items.length - MAX_IN_BODY
+  return {
+    title: t('alerts.alertMany', { count: items.length }),
+    body: more > 0 ? t('alerts.listMore', { list, count: more }) : t('alerts.list', { list }),
+    url,
+  }
+}
+
+/** Food expiring from `day` to `day + daysBefore`, soonest first. */
+function expiringOn(items: readonly InventoryItem[], day: number, daysBefore: number): Expiring[] {
+  return items
+    .filter((i) => i.status !== 'used_up' && i.expiresOn)
+    .map((i) => ({ id: i.id, name: i.name, daysLeft: dayOf(i.expiresOn as string) - day }))
+    .filter((i) => i.daysLeft >= 0 && i.daysLeft <= daysBefore)
+    .sort((a, b) => a.daysLeft - b.daysLeft || a.name.localeCompare(b.name))
+}
+
+/** The morning alerts of the next two weeks, at the chosen time in the phone's time zone. */
+export function planAlerts(
+  t: TFunction,
+  items: readonly InventoryItem[],
+  notifyTime: string,
+  daysBefore: number,
+  now = new Date(),
+): PlannedAlert[] {
+  const [h, m] = notifyTime.split(':').map(Number)
+  const today = localDay(now)
+  const plan: PlannedAlert[] = []
+  for (let d = 0; d < DAYS_AHEAD; d++) {
+    const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, h, m).getTime()
+    if (at <= now.getTime()) continue
+    const notice = expiryNotice(t, expiringOn(items, today + d, daysBefore))
+    if (notice) plan.push({ at, ...notice })
+  }
+  return plan
+}
+
+/** "Send a test now": today's alert if food expires soon, otherwise a note that alerts work. */
+export function testNotice(t: TFunction, items: readonly InventoryItem[], daysBefore: number, now = new Date()): Notice {
+  const notice = expiryNotice(t, expiringOn(items, localDay(now), daysBefore))
+  if (notice) return notice
+  const body =
+    daysBefore <= 0 ? t('alerts.testNothingToday') : daysBefore === 1 ? t('alerts.testNothingTomorrow') : t('alerts.testNothingDays', { count: daysBefore })
+  return { title: t('alerts.testTitle'), body, url: '/inventory' }
+}

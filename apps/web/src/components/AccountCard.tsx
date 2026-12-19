@@ -5,6 +5,7 @@ import { useOnline } from '../lib/online'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type Language } from '../services/types'
 import { forgetThisPhone } from '../state/pushAlerts'
+import { stopAndroidAlerts } from '../lib/androidAlerts'
 import { useSignedInSession } from '../state/session'
 import { Button, Card, ConfirmAction, TextField } from './ui'
 
@@ -26,6 +27,7 @@ export function AccountCard() {
     setSigningOut(true)
     // This phone stops getting this person's alerts (the next person to sign in decides for themselves).
     await forgetThisPhone(device, push)
+    stopAndroidAlerts()
     await auth.signOut()
   }
 

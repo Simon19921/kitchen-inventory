@@ -550,7 +550,22 @@
     "nothingLeft": "These items are no longer in the inventory. Nothing to do!",
     "otherHousehold": "Some of this food may be in another of your households. Open it to see:",
     "otherHouseholdTitle": "This food may be in another of your households.",
-    "androidApp": "The Android app can’t show alerts. To get them, open the app installed from Chrome once and turn them on there."
+    "androidApp": "The Android app can’t show alerts. To get them, open the app installed from Chrome once and turn them on there.",
+    "whenToday": "today",
+    "whenTomorrow": "tomorrow",
+    "whenDays_one": "in {{count}} day",
+    "whenDays_other": "in {{count}} days",
+    "expiresWhen": "Expires {{when}}.",
+    "itemWhen": "{{name}} ({{when}})",
+    "list": "{{list}}.",
+    "listMore_one": "{{list}} and {{count}} more.",
+    "listMore_other": "{{list}} and {{count}} more.",
+    "testTitle": "Expiry alerts work",
+    "testNothingToday": "Nothing expires today.",
+    "testNothingTomorrow": "Nothing expires today or tomorrow.",
+    "testNothingDays_one": "Nothing expires in the next {{count}} day.",
+    "testNothingDays_other": "Nothing expires in the next {{count}} days.",
+    "androidNote": "The Android app plans the alerts from the food it saw when it was last open. Changes made on another phone count once you open the app again."
   },
   "recipes": {
     "mealLabel": "Meal",

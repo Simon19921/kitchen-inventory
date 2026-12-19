@@ -4,6 +4,7 @@ import { deviceTimeZone, usePushDevice, type PushDevice } from '../lib/push'
 import { useServices } from '../services/ServicesContext'
 import type { Profile, ProfileService, PushService } from '../services/types'
 import { useHousehold, useMyProfile } from './household'
+import { useAndroidAlertState } from './androidAlerts'
 
 /**
  * 'blocked': the person said no (only the phone's settings can undo it).
@@ -58,6 +59,8 @@ export function usePushAlerts() {
   const { patch } = useHousehold()
   const profile = useMyProfile()
   const [status, setStatus] = useState<AlertsStatus>('loading')
+  // The Android app shows the alerts itself (lib/androidAlerts.ts).
+  const android = useAndroidAlertState()
 
   const refresh = useCallback(async () => setStatus(await readStatus(device)), [device])
 
@@ -88,7 +91,7 @@ export function usePushAlerts() {
     setStatus('off')
   }, [device, push])
 
-  return { status, turnOn, turnOff, sendTest: push.sendTest, refresh }
+  return android ?? { status, turnOn, turnOff, sendTest: push.sendTest, refresh }
 }
 
 /**

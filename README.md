@@ -16,7 +16,7 @@ A shared fridge, freezer and pantry tracker for a household, with recipe ideas f
 | --- | --- |
 | **Android** (Chrome) | Open the live link, tap **⋮** → **Add to Home screen** (or **Install app**) → **Install**. |
 | **iPhone** (Safari, iOS 16.4+) | Open the live link, tap **Share** (square with an arrow) → **Add to Home Screen** → **Add**. |
-| **Android app** (optional, free) | The same app with **Use this recipe** on any recipe page opened inside it. On the phone, signed in to GitHub: Releases → **Android app** → `kitchen-inventory.apk`, open it, allow installing from Chrome, **Install**. Expiry alerts stay with the app installed from Chrome. Details: [`android/README.md`](android/README.md). |
+| **Android app** (optional, free) | The same app with **Use this recipe** on any recipe page opened inside it. On the phone: [Releases → **Android app**](https://github.com/Simon19921/kitchen-inventory/releases/tag/android) → `kitchen-inventory.apk`, open it, allow installing from Chrome, **Install**. It shows its own expiry alerts (planned from the food it saw when last opened). Details: [`android/README.md`](android/README.md). |
 
 The installed app updates itself: after a new version is published, it switches to it the next time it is opened online (close it fully and reopen if needed). It opens offline with the last loaded screens.
 

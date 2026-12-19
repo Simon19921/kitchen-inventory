@@ -621,3 +621,22 @@ On the four cases where the second look ran, it found much more with right still
 - The app's bridge methods for the clipboard and the alerts need a random key that the app gives
   only to its own page (`onPageFinished`, main frame), so the Google Search Suggestions frame inside
   a page can't use them.
+
+## The open app updates itself (owner request 2026-12-19)
+
+- **Before:** `registerType: 'autoUpdate'`. The browser looks for a new service worker only when the
+  app starts (or about once a day), and phones keep an installed app open in the background for
+  days, so a new version waited for the app to be closed and reopened.
+- **Now:** `registerType: 'prompt'` with our own rules (`lib/appUpdate.ts`): the app asks for a new
+  version every 30 minutes while open and when it comes back on screen (at most once a minute). A
+  waiting version is applied (skip waiting, then a reload) only at a safe moment: within 15 s of
+  opening or of coming back after 5 minutes away, on a main screen; or when the person moves to a
+  main screen (Home, Inventory, Recipes, List, More). Never on a scan, a form or the price screen,
+  and never while cooking mode is open (it holds updates: a reload would stop its timers). An
+  update found later on a sub-screen waits for the next main screen.
+- **Why not reload at once:** a scan under review, a typed form or a running step timer would be
+  lost. **Why not a "New version, tap to update" banner:** the owner asked for it to happen by
+  itself, and the safe moments come often (every tab change).
+- **Checked here:** unit tests of the rules, and a browser test with two builds served locally: the
+  open app stayed on the old version on `/scan` and switched to the new one on reaching `/list`.
+

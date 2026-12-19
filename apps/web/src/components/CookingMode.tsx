@@ -5,6 +5,7 @@ import type { Recipe } from '../services/types'
 import { clock, ingredientsIn, timersIn, type StepTimer } from '../lib/cookTimers'
 import { titleKey } from '../lib/recipes'
 import { AskRecipe } from './AskRecipe'
+import { holdUpdates } from '../lib/appUpdate'
 import { Button } from './ui'
 import { CloseIcon } from './icons'
 
@@ -128,6 +129,8 @@ function ring() {
 export function CookingMode({ recipe, onClose, onCooked }: { recipe: Recipe; onClose: () => void; onCooked?: () => void }) {
   const { t } = useTranslation()
   const awake = useWakeLock(true)
+  // No new version of the app while cooking: its reload would stop the timers.
+  useEffect(() => holdUpdates(), [])
   const box = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const scroller = useRef<HTMLDivElement>(null)

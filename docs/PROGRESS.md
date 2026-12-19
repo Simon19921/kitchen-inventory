@@ -941,3 +941,14 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 - [ ] After installing the signed APK: open a recipe in **Cooking mode**, start a short step timer and leave the phone: the screen stays on, and the timer beeps and vibrates.
 - [ ] After installing the signed APK: with the phone in airplane mode before the very first opening, the app shows **No connection** and **Try again** works once the connection is back.
 
+## The open app updates itself (owner request 2026-12-19, branch `improvements-3`)
+
+**Built**
+- The installed app (web app, iPhone, Android app) no longer needs closing to get a new version: it looks every 30 minutes while open and each time it comes back on screen, and switches (a quick reload) right after opening, after coming back from a while away, or when you move to a main tab. Never during a scan, a form, the price screen or cooking mode.
+
+**Verified here**
+- Unit tests of the rules (7). Browser test with two builds served locally: the open app stayed on the old version on the scan screen and switched to the new one on reaching the List tab. App tests, lint and types pass.
+
+**Owner checks**
+- [ ] Leave the app open in the background. After the next merge (a few minutes after the deploy), come back to it and tap another tab: the screen reloads once, on the new version (the version number at the bottom of More changes).
+

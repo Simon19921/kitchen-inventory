@@ -263,7 +263,7 @@ Today a household has one owner and members who can do everything except remove 
 |---|---|---|
 | **Running low → shopping list** | Marking milk, eggs or butter as used up (or "running low") offers to add it to the list; a "regulars" list re-adds weekly basics | Built 2026-12-18 (m10-next) |
 | **Tick off bought items after a groceries photo** | After a groceries scan, items on the list with the same name are ticked off (already in the backlog) | Built 2026-12-18 (m10-next) |
-| **Cooking mode** | Big text, one step at a time, screen kept awake while cooking (Wake Lock, supported by both phones) | Built 2026-12-18 (m10-next) |
+| **Cooking mode** | Big text, screen kept awake while cooking (Wake Lock, supported by both phones); since 2026-12-19 every step on one page, ticks and step timers | Built 2026-12-18 (m10-next), redone 2026-12-19 (night-work) |
 | **Scale a recipe** | 2, 4, 6 servings: amounts adjust, and so does "what is missing" | Built 2026-12-18 (m10-next) |
 | **What we threw away** | A "thrown out" button next to "used up"; a monthly line on Home ("3 items thrown out this month, 21 used") to see progress on the app's goal, waste less | Built 2026-12-18 (m10-next) |
 | **Week plan** | Pick suppers for the week from ideas and favorites; their missing items go on the list at once | Built 2026-12-19 (ui-polish) |
@@ -283,7 +283,10 @@ Today a household has one owner and members who can do everything except remove 
 | 5 | **Barcode scanning** | Yes | Small–medium | Free | Medium–high for pantry items | Network approval for Open Food Facts |
 | 6 | **AI on the PC** | Measure first | Medium | Free | Low today (Google's free plan is enough) | The PC's specs, an hour of setup |
 | 7 | **Opening to everyone** | Possible, not advised now | Large | Free to some cost | None for the household | A product decision |
+| — | Android app wrapper (its own browser inside the app) | Possible | Medium | Free by APK, 25 USD once on Google Play | Low–medium: the app could read the page open in its browser and offer "Use this recipe" | A product decision |
 | — | App stores | When opening up | Medium | 25 USD once + 99 USD a year | Low while the web app works | A product decision |
+
+**Android wrapper (owner question, 2026-12-19: "If it were a native Android app, it would work?").** A web app can't read the address of the page open in Chrome (each site is kept apart from the others), and neither can an Android app that opens Chrome inside it (a Custom Tab, or the Trusted Web Activity that wraps a web app): those pages still belong to Chrome. An app with its **own** browser view (a WebView, for example with Capacitor) can: it could show "Use this recipe" over any recipe page. The costs: a second build to maintain beside the web app, installing outside the Play Store (allow "unknown apps") or a 25 USD Play developer account, updates that no longer arrive by themselves, and some sites behave differently in a WebView. Today, Share → Kitchen and "Paste the copied link" do the same for free.
 
 **Suggested order:**
 1. **Several households:** live since 2026-12-18.

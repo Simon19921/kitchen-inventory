@@ -706,3 +706,18 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] Inventory: the place filters aren't squeezed and the list is grouped by type.
 - [ ] Recipes: pick a holiday under Quick ideas: it shows as chosen; **Just suggestions** goes back. **More suggestions** at the bottom adds new ones.
 - [ ] More → Food and recipes → **Usual portions** = 2: a new recipe card opens at 2 portions.
+
+## Night work — 2026-12-19 on branch `night-work` (owner requests of 2026-12-19; merge approved "Yes, if all green")
+
+**Built:**
+- **Recipes open on supper** at any hour (owner: "always be supper, not based on time"); the meal filter picks another.
+- **Paste the copied link:** on Recipe from a link and in the Found one? box, one tap pastes a link copied in the browser (the phone asks once to allow it). The hints say how to share from Chrome: ⋮ → Share → Kitchen.
+- **Cooking mode on one page** (owner: "one step per screen is a bit heavy"): ingredients and steps to tick off, the next step marked **now**, Ingredients 1/4 and Steps 1/3 jump buttons, the ingredients each step uses under it, and a timer button for each time written in a step (20 min, 1 h 30…). Timers count down in a bar at the bottom, pause, and ring with a vibration and a beep while cooking mode is open. Ticks are kept until the app is closed.
+
+**Verified here:** app 362 tests (new: supper at any hour, paste a link, ticks, now, step ingredients, timers pause and ring, French), functions 167; lint and types clean; accessibility audit clean in English and French, with the cooking mode's steps and a running timer.
+
+**Owner checks**
+- [ ] Recipes opens on supper in the morning too.
+- [ ] Copy a recipe page's link in Chrome, open Recipe from a link, tap **Paste the copied link**: the recipe is read.
+- [ ] Open a recipe's **Cooking mode**: tick an ingredient and a step; the next step says **now**.
+- [ ] Tap **Start a 20 min timer** (or any time in a step), lock the phone a minute, unlock: the time is right; it vibrates and beeps at the end while the app is open.

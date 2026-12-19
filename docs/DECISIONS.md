@@ -492,3 +492,15 @@ On the four cases where the second look ran, it found much more with right still
 
 ## Recipes open on supper (2026-12-19, owner: "The default choice in recipes should always be supper, not based on time")
 - The Recipes tab and Clear filters start on supper at any hour; the meal filter picks another. The clock-based choice (breakfast until 10:30, lunch until 14:00, supper until 20:00, then a snack) is removed. The Spec's line is marked as an owner change.
+
+## Cooking mode on one page (2026-12-19, owner: "one step per screen is a bit heavy"; extras chosen: tick off steps, tick off ingredients, step timers; cards: "You decide")
+- **What recipe sites do** (looked at one public page each, by hand, for design only; nothing copied): Ricardo puts ingredients and preparation on one page with checkboxes and sticky Ingredients / Preparation tabs; Budget Bytes (WP Recipe Maker) has checkboxes, a "cook mode" that keeps the screen on, a servings changer, the ingredients a step uses shown under it, and tappable times that start timers in a bar fixed at the bottom. Trois fois par jour shows a bot challenge to tools, so it was skipped (not bypassed).
+- **Built the same way:** one scrolling page; ingredients, then numbered steps, each with a checkbox; the first step not ticked is marked "now"; two jump buttons show what is done (Steps 1/3). Ticks are kept for the app session (`sessionStorage`, per recipe and servings), so leaving to check the inventory doesn't lose them.
+- **Ingredients under a step** are found in the app, without AI: the ingredient's name, or one of its words of 4 letters or more, among the step's words, plurals and accents ignored. A miss only means the line isn't shown.
+- **Timers** come from times written in the step (minutes, hours, seconds, in English and French; a range starts at the lower number). They count down from their end time (correct after the phone sleeps), ring with a vibration and a short beep, and are announced to screen readers. They run only while cooking mode is open; the note says so (a web app can't ring reliably when closed).
+- **Cards are unchanged:** their steps were already folded; the cooking mode is where the steps are used.
+
+## Owner answers, 2026-12-19 late evening
+- **Merges while the owner sleeps:** `night-work` may be merged once every check and CI are green; `photo-alternatives` only if the 08:20 UTC eval shows the cross-check (or the second look) clearly ahead, then with every check green.
+- **More ways to add a recipe** (all three chosen): paste the recipe's text, share selected text from the browser to the app, and a photo of a cookbook page (never kept). They also answer sites that refuse Google's page reader (Allrecipes).
+- **Week plan generator:** up to 7 recipes per AI request (a 7-supper week is one request).

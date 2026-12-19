@@ -960,6 +960,7 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 
 **Built**
 - **I made it** on a saved recipe records when it was made (the server's time; it can't be set to another date or cleared). Saved rows say "Last made 3 days ago".
+- Fix (2026-12-19, evening): "Last made" counts calendar days on the phone, so a recipe made last evening says "yesterday" the next morning (it said "today" until 24 hours had passed). The favorites' daily order also changes at the phone's midnight instead of 7 p.m. (midnight UTC).
 - The 3 favorites pinned on Recipes: the ones you can make now first (then 1 or 2 missing, then more); among those, the ones not made in the last two weeks first; then a different order each day. With more than 3 favorites, each one comes back from time to time instead of the same 3 always.
 - How to add a recipe you like in general (owner question): Recipes → **Add a recipe: link, text or photo**, then the star.
 

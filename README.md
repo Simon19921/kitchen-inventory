@@ -168,6 +168,7 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | Edit a saved recipe (2026-12-19) | Fix a saved recipe's name, time, servings, ingredients and steps; add a note | Live since 2026-12-19 |
 | Metric or as written (2026-12-19) | Cups, ounces and °F on recipe cards shown in mL, g and °C, with a switch back | Live since 2026-12-19 |
 | A recipe on two pages (2026-12-19) | Up to 3 photos read together as one recipe | Live since 2026-12-19 |
+| Owner requests (2026-12-19, afternoon) | Inventory categories fold (kept on the phone, with what to use soon); a food typed by hand gets its category from its name; recipe suggestions checked against the inventory as it is now (the "Riz" report); a search box in Choose ingredients | Built on branch `inventory-ux`; waiting for the owner's OK to merge |
 
 ### Expiry dates and morning alerts (from M4)
 

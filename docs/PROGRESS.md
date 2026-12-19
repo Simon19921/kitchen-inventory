@@ -826,3 +826,15 @@ Asked after the second member joined: "Receive the invitation with the code / do
 Follow-up (live, main CI 50474587652): a recipe with a blank line (possible in an older saved recipe) is sent without it, so the question isn't refused; 2 new client tests (what is sent, the daily limit).
 
 Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** panel sits after the steps, for a question while cooking (“the batter is too thick?”); 1 new app test (403).
+
+## Inventory and recipe fixes — 2026-12-19 afternoon (branch `inventory-ux`, waiting for the owner's OK to merge)
+
+**Built:** inventory categories fold (Fold all, kept on the phone, "N to use soon" on a folded one, a search unfolds); a new food's category follows its name as it is typed ("Bananes" → Fruit, "Frozen peas" → Frozen food) until one is picked; recipe suggestions are checked against the inventory as it is now, and the server matches an ingredient named exactly like an inventory item (the "Riz" report); Choose ingredients has a search box.
+
+**Verified here:** app 434 tests (new: folding, kept, use soon, search, fold all; the category following the name and stopping when picked; the guess for 25 names in English and French and that every listed food is in the table; a suggestion with "Riz" missing shows it under what you have; the ingredient search); functions 197 (new: an ingredient named like an item without its id, "(à acheter)" taken out, a substitute named like an item); lint and types clean; accessibility audit of every screen in English and French, no problems.
+
+**Owner checks**
+- [ ] Inventory: tap a category's name to fold it; close and reopen the app: still folded.
+- [ ] Add item: type "Riz" → Grains and pasta; "Bananes" → Fruit.
+- [ ] Recipes: a suggestion using rice shows it under "Vous avez".
+- [ ] Choose ingredients: type "riz" in the search box.

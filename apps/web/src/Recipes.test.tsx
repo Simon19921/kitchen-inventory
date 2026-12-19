@@ -105,6 +105,26 @@ describe('Recipes tab', () => {
     expect(screen.getByRole('radio', { name: 'Supper' })).toHaveAttribute('aria-checked', 'true')
   })
 
+  it('a suggestion is checked against the inventory as it is now: food the AI listed as missing but the household has counts', async () => {
+    // Owner report 2026-12-19: "Riz" missing although 10 kg of Riz were in the pantry.
+    const fake = createFakeServices({ signedIn: true, household: true, items: [...food, { id: 'riz', name: 'Riz', location: 'pantry' as const }] })
+    fake.state.recipeAnswers.push([
+      fakeRecipe({
+        title: 'Rice bowl',
+        ingredients: [
+          { name: 'Chicken', quantity: '500 g', status: 'have', itemId: 'chicken' },
+          { name: 'Riz', quantity: '250 g', status: 'missing', itemId: null, substitute: { name: 'Riz blanc', itemId: 'riz' } },
+          { name: 'Leek', quantity: '1', status: 'missing', itemId: null },
+        ],
+      }),
+    ])
+    renderApp(fake.services, '/recipes')
+    const card = await screen.findByRole('article', { name: 'Rice bowl' })
+    expect(within(card).getByText('Riz (250 g)')).toBeInTheDocument()
+    expect(within(card).queryByText(/Riz blanc/)).not.toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: /Add 1 missing item to the list/ })).toBeInTheDocument()
+  })
+
   it('opens on supper late at night too', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(at(23))
@@ -426,6 +446,24 @@ describe('Recipes tab', () => {
     await waitFor(() => expect(cards()).toHaveLength(3))
     expect(within(cards()[0]).getByText('Chicken (1)')).toBeInTheDocument()
     expect(within(cards()[0]).getByText('Broccoli (1)')).toBeInTheDocument()
+  })
+
+  it('Choose ingredients has a search box for a long inventory; picked food stays picked while searching', async () => {
+    const many = [...food, ...['Pâté chinois', 'Carrots', 'Pears', 'Potatoes', 'Pasta', 'Peas', 'Pickles', 'Pesto'].map((name, i) => ({ id: `x${i}`, name, location: 'pantry' as const }))]
+    openRecipes({ items: many })
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    fireEvent.click(screen.getByRole('button', { name: 'Choose ingredients' }))
+    const items = screen.getByRole('group', { name: 'Food, closest to expiry first' })
+    expect(within(items).getAllByRole('checkbox')).toHaveLength(8)
+    const search = screen.getByRole('searchbox', { name: 'Find a food' })
+    fireEvent.change(search, { target: { value: 'pate' } })
+    expect(within(items).getAllByRole('checkbox').map((c) => c.closest('label')?.textContent)).toEqual([expect.stringContaining('Pâté chinois')])
+    fireEvent.click(within(items).getByRole('checkbox', { name: /Pâté chinois/ }))
+    fireEvent.change(search, { target: { value: 'zzz' } })
+    expect(screen.getByText('No food matches. Picked ones stay picked.')).toBeInTheDocument()
+    expect(screen.getByText('1 item chosen')).toBeInTheDocument()
+    fireEvent.change(search, { target: { value: '' } })
+    expect(within(items).getAllByRole('checkbox')).toHaveLength(8)
   })
 
   it('says when the recipe limit is reached and offers to try again', async () => {

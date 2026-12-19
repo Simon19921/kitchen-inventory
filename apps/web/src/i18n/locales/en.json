@@ -280,7 +280,11 @@
     "typeChange": "Type a change, e.g. “we finished the milk”",
     "ticked_one": "Ticked off on the shopping list: {{list}}.",
     "ticked_other": "Ticked off on the shopping list ({{count}}): {{list}}.",
-    "openList": "Open the shopping list"
+    "openList": "Open the shopping list",
+    "foldAll": "Fold all",
+    "unfoldAll": "Unfold all",
+    "soonInFolded_one": "{{count}} to use soon",
+    "soonInFolded_other": "{{count}} to use soon"
   },
   "clear": {
     "place": {
@@ -389,7 +393,8 @@
       "apply": "Use the suggestion",
       "keep": "Keep as is",
       "applied": "Updated. Tap Save to keep it."
-    }
+    },
+    "categoryGuessed": "Picked from the name. Change it if it’s not right."
   },
   "settings": {
     "household": "Household",
@@ -753,7 +758,9 @@
     "anySite": "Any site",
     "searchWeb": "Search the web",
     "suggest": "Suggest with the AI",
-    "pickFirst": "Tick at least one item."
+    "pickFirst": "Tick at least one item.",
+    "search": "Find a food",
+    "noMatch": "No food matches. Picked ones stay picked."
   },
   "recipeSites": {
     "title": "Recipe sites",

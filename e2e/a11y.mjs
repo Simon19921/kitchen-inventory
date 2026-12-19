@@ -83,7 +83,7 @@ const recipe = (title, minutes, difficulty, source = null) => ({
   ingredients: [
     { name: 'Chili', quantity: '500 g', status: 'have', itemId: chiliId },
     { name: 'Milk 2%', quantity: '1 cup', status: 'have', itemId: milkId },
-    { name: 'Rice', quantity: '1 cup', status: 'missing', itemId: null },
+    { name: 'Leeks', quantity: '2', status: 'missing', itemId: null },
     { name: 'Salt', quantity: null, status: 'staple', itemId: null },
   ],
   steps: ['Warm the chili.', 'Cook the rice 20 minutes.', 'Serve.'],

@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { Button, SelectField } from './ui'
 import { ExpiryLabel } from './ExpiryLabel'
 import { browserSearchLink } from '../lib/recipes'
-import { sortBySoonestExpiry } from '../lib/inventory'
+import { matchesSearch, sortBySoonestExpiry } from '../lib/inventory'
+import { SearchIcon } from './icons'
 import { aiLanguage } from '../lib/aiLanguage'
 import type { InventoryItem, MealType, RecipeSite } from '../services/types'
 
@@ -38,7 +39,10 @@ export function ChooseIngredients({
   const [showAll, setShowAll] = useState(false)
   const [site, setSite] = useState('')
   const [nudge, setNudge] = useState(false)
-  const shown = showAll ? sorted : sorted.slice(0, FIRST)
+  // A search box, so a long inventory needs no scrolling (owner request 2026-12-19): every match shows.
+  const [query, setQuery] = useState('')
+  const searching = query.trim() !== ''
+  const shown = searching ? sorted.filter((i) => matchesSearch(i, query)) : showAll ? sorted : sorted.slice(0, FIRST)
   const names = sorted.filter((i) => picked.includes(i.id)).map((i) => i.name)
 
   function toggle(id: string) {
@@ -49,8 +53,22 @@ export function ChooseIngredients({
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-muted">{t('choose.intro')}</p>
+      {sorted.length > FIRST && (
+        <div className="relative">
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" width={20} height={20} />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('choose.search')}
+            aria-label={t('choose.search')}
+            className="min-h-touch w-full rounded-pill border border-border bg-card-raised pr-4 pl-11 text-base text-text placeholder:text-muted focus:border-accent focus:outline-none"
+          />
+        </div>
+      )}
       <fieldset className="flex flex-col gap-1">
         <legend className="mb-1 font-medium">{t('choose.itemsLabel')}</legend>
+        {searching && shown.length === 0 && <p className="px-2 text-sm text-muted">{t('choose.noMatch')}</p>}
         {shown.map((item) => {
           const on = picked.includes(item.id)
           return (
@@ -72,7 +90,7 @@ export function ChooseIngredients({
           )
         })}
       </fieldset>
-      {!showAll && sorted.length > FIRST && (
+      {!showAll && !searching && sorted.length > FIRST && (
         <Button variant="ghost" onClick={() => setShowAll(true)}>
           {t('choose.showAll', { count: sorted.length })}
         </Button>

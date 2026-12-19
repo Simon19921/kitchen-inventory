@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
@@ -9,7 +9,7 @@ import { ExpiryLabel } from '../components/ExpiryLabel'
 import { FoodIcon } from '../components/FoodIcon'
 import { CameraIcon, ChatIcon, ChevronRightIcon, FridgeIcon, PlusIcon, SearchIcon } from '../components/icons'
 import { Spinner } from '../components/ui'
-import { filterItems, formatQuantity, sortBySoonestExpiry } from '../lib/inventory'
+import { daysUntil, EXPIRING_SOON_DAYS, filterItems, formatQuantity, sortBySoonestExpiry } from '../lib/inventory'
 import { CATEGORIES, LOCATIONS, type Category, type InventoryItem, type ItemLocation } from '../services/types'
 import { useInventory } from '../state/inventory'
 
@@ -20,6 +20,30 @@ function byCategory(items: InventoryItem[]): [Category, InventoryItem[]][] {
   return CATEGORIES.map((c): [Category, InventoryItem[]] => [c, items.filter((i) => i.category === c)]).filter(([, list]) => list.length > 0)
 }
 const FILTERS: Filter[] = ['all', ...LOCATIONS]
+
+/** Categories folded on this phone (owner request 2026-12-19), kept between visits. */
+const FOLDED_KEY = 'inventory.folded'
+function useFolded() {
+  const [folded, setFolded] = useState<Set<Category>>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(FOLDED_KEY) ?? '[]') as unknown
+      return new Set(Array.isArray(saved) ? saved.filter((c): c is Category => (CATEGORIES as readonly string[]).includes(c)) : [])
+    } catch {
+      return new Set()
+    }
+  })
+  useEffect(() => {
+    try {
+      localStorage.setItem(FOLDED_KEY, JSON.stringify([...folded]))
+    } catch {
+      // Private mode or full storage: folding still works until the app closes.
+    }
+  }, [folded])
+  return [folded, setFolded] as const
+}
+
+/** Food in the list to use soon (or past its date): shown on a folded category. */
+const soonCount = (list: InventoryItem[]) => list.filter((i) => i.expiresOn !== null && daysUntil(i.expiresOn) <= EXPIRING_SOON_DAYS).length
 
 export function InventoryPage() {
   const { t, i18n } = useTranslation()
@@ -42,6 +66,19 @@ export function InventoryPage() {
   const sorted = useMemo(() => sortBySoonestExpiry(items ?? [], locale), [items, locale])
   const shown = useMemo(() => filterItems(sorted, filter, query), [sorted, filter, query])
   const groups = useMemo(() => byCategory(shown), [shown])
+  const [folded, setFolded] = useFolded()
+  // A search shows every match: folding waits until the search is cleared.
+  const searching = query.trim() !== ''
+  const isOpen = (c: Category) => searching || !folded.has(c)
+  const toggle = (c: Category) =>
+    setFolded((prev) => {
+      const next = new Set(prev)
+      if (next.has(c)) next.delete(c)
+      else next.add(c)
+      return next
+    })
+  const allFolded = groups.every(([c]) => folded.has(c))
+  const foldAll = () => setFolded(allFolded ? new Set() : new Set(groups.map(([c]) => c)))
   const count = (f: Filter) => (f === 'all' ? sorted.length : sorted.filter((i) => i.location === f).length)
   const newLink = `/inventory/new${filter !== 'all' ? `?in=${filter}` : ''}`
   const scanLink = `/scan${filter !== 'all' ? `?in=${filter}` : ''}`
@@ -147,14 +184,42 @@ export function InventoryPage() {
         <EmptyState icon={<SearchIcon width={32} height={32} />}>{t('inventory.noMatch')}</EmptyState>
       ) : (
         // Grouped by type, in the order of the categories; soonest to expire first in each.
-        <div role="group" aria-label={t('inventory.listLabel')} className="flex flex-col gap-4">
+        <div role="group" aria-label={t('inventory.listLabel')} className="flex flex-col gap-3">
+          {!searching && groups.length > 1 && (
+            <button type="button" onClick={foldAll} className="-mb-2 min-h-touch self-end px-1 text-sm font-medium text-accent">
+              {allFolded ? t('inventory.unfoldAll') : t('inventory.foldAll')}
+            </button>
+          )}
           {groups.map(([category, list]) => (
             <section key={category} aria-labelledby={`cat-${category}`} className="flex flex-col gap-2">
-              <h2 id={`cat-${category}`} className="flex items-baseline gap-2 text-base font-semibold">
-                {t(`category.${category}`)}
-                <span className="text-sm font-normal text-muted">{list.length}</span>
+              <h2 className="text-base font-semibold">
+                {searching ? (
+                  <span id={`cat-${category}`} className="flex items-baseline gap-2">
+                    {t(`category.${category}`)}
+                    <span className="text-sm font-normal text-muted">{list.length}</span>
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    id={`cat-${category}`}
+                    aria-expanded={isOpen(category)}
+                    aria-controls={`list-${category}`}
+                    onClick={() => toggle(category)}
+                    className="flex min-h-touch w-full items-center gap-2 text-left"
+                  >
+                    <ChevronRightIcon
+                      width={18}
+                      height={18}
+                      aria-hidden="true"
+                      className={`shrink-0 text-muted transition-transform motion-reduce:transition-none ${isOpen(category) ? 'rotate-90' : ''}`}
+                    />
+                    {t(`category.${category}`)}{' '}
+                    <span className="text-sm font-normal text-muted">{list.length}</span>
+                    {!isOpen(category) && <SoonNote list={list} />}
+                  </button>
+                )}
               </h2>
-              <ul className="flex flex-col gap-2">
+              <ul id={`list-${category}`} hidden={!isOpen(category)} className="flex flex-col gap-2">
                 {list.map((item) => (
                   <li key={item.id}>
                     <Link to={`/inventory/${item.id}`} className="flex items-center gap-3 rounded-card bg-card p-2 pr-3 active:bg-card-raised">
@@ -195,5 +260,18 @@ export function InventoryPage() {
         ) : null}
       </div>
     </div>
+  )
+}
+
+/** On a folded category: how many of its foods to use soon, so none is forgotten. */
+function SoonNote({ list }: { list: InventoryItem[] }) {
+  const { t } = useTranslation()
+  const soon = soonCount(list)
+  if (!soon) return null
+  return (
+    <>
+      {' '}
+      <span className="ml-auto text-sm font-normal text-warn">{t('inventory.soonInFolded', { count: soon })}</span>
+    </>
   )
 }

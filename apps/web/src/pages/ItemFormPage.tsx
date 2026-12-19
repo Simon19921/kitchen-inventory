@@ -13,6 +13,7 @@ import { useShopping } from '../state/shopping'
 import { BarcodeScan } from '../components/BarcodeScan'
 import { canScanBarcodes, type FoundProduct } from '../lib/barcode'
 import { RenameSuggestion, useRenameCheck } from '../components/RenameCheck'
+import { guessCategory } from '../lib/guessCategory'
 
 /** Add (/inventory/new) or edit (/inventory/:id) one item. Moving = changing its location. */
 export function ItemFormPage() {
@@ -46,6 +47,16 @@ function ItemForm({ item }: { item?: InventoryItem }) {
   const [name, setName] = useState(item?.name ?? '')
   const [location, setLocation] = useState<ItemLocation>(item?.location ?? startLocation)
   const [category, setCategory] = useState<Category>(item?.category ?? 'other')
+  // A new food's category follows its name until the person picks one (owner request 2026-12-19).
+  const [categoryPicked, setCategoryPicked] = useState(false)
+  const [categoryGuessed, setCategoryGuessed] = useState(false)
+  const typeName = (value: string) => {
+    setName(value)
+    if (item || categoryPicked) return
+    const guess = guessCategory(value)
+    setCategory(guess ?? 'other')
+    setCategoryGuessed(guess !== null)
+  }
   const [quantity, setQuantity] = useState(item?.quantity === null || item?.quantity === undefined ? '' : String(item.quantity).replace('.', i18n.resolvedLanguage === 'fr-CA' ? ',' : '.'))
   const [unit, setUnit] = useState(item?.unit ?? '')
   const [expiresOn, setExpiresOn] = useState(item?.expiresOn ?? '')
@@ -80,6 +91,8 @@ function ItemForm({ item }: { item?: InventoryItem }) {
     (p: FoundProduct) => {
       setName(p.name)
       setCategory(p.category)
+      setCategoryPicked(true)
+      setCategoryGuessed(false)
       setQuantity(p.quantity === null ? '' : String(p.quantity).replace('.', i18n.resolvedLanguage === 'fr-CA' ? ',' : '.'))
       setUnit(p.unit ?? '')
       setNameError(null)
@@ -175,7 +188,7 @@ function ItemForm({ item }: { item?: InventoryItem }) {
               value={name}
               maxLength={120}
               autoComplete="off"
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => typeName(e.target.value)}
               onBlur={() => void checkName()}
               error={nameError}
               placeholder={t('item.namePlaceholder')}
@@ -196,12 +209,24 @@ function ItemForm({ item }: { item?: InventoryItem }) {
           />
         </div>
 
-        <SelectField
-          label={t('item.category')}
-          value={category}
-          onChange={(e) => setCategory(e.target.value as Category)}
-          options={categoryOptions}
-        />
+        <div className="flex flex-col gap-1">
+          <SelectField
+            label={t('item.category')}
+            value={category}
+            onChange={(e) => {
+              setCategory(e.target.value as Category)
+              setCategoryPicked(true)
+              setCategoryGuessed(false)
+            }}
+            options={categoryOptions}
+            aria-describedby={categoryGuessed ? 'category-guessed' : undefined}
+          />
+          {categoryGuessed && (
+            <p id="category-guessed" className="text-sm text-muted">
+              {t('item.categoryGuessed')}
+            </p>
+          )}
+        </div>
 
         <div className="grid grid-cols-2 gap-3">
           <TextField

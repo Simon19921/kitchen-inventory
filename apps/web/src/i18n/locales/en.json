@@ -722,7 +722,8 @@
     "missing_other": "{{count}} to buy",
     "removed": "“{{title}}” was removed from your saved recipes.",
     "fromLink": "Add a recipe: link, text or photo",
-    "gone": "“{{title}}” was removed from the saved recipes, maybe on another phone. The list is up to date now."
+    "gone": "“{{title}}” was removed from the saved recipes, maybe on another phone. The list is up to date now.",
+    "lastMade": "Last made {{when}}"
   },
   "link": {
     "title": "Add a recipe",

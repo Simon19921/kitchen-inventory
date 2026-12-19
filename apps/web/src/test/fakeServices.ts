@@ -449,6 +449,13 @@ export function createFakeServices(opts: FakeOptions = {}) {
       if (!state.savedRecipes.some((s) => s.id === id)) throw new ServiceError('saved_gone')
       state.savedRecipes = state.savedRecipes.map((s) => (s.id === id ? { ...s, starred, ...(starred ? { plannedUntil: null } : {}) } : s))
     },
+    markCooked: async (id) => {
+      online()
+      if (!state.savedRecipes.some((s) => s.id === id)) throw new ServiceError('saved_gone')
+      const at = new Date().toISOString()
+      state.savedRecipes = state.savedRecipes.map((s) => (s.id === id ? { ...s, lastCookedAt: at } : s))
+      return at
+    },
     setPlannedUntil: async (id, day) => {
       online()
       if (!state.savedRecipes.some((s) => s.id === id)) throw new ServiceError('saved_gone')

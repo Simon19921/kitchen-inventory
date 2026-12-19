@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
-import { isSearchResult, missingCount, withInventory } from './lib/recipes'
+import { isSearchResult, madeAgo, missingCount, pinnedFavorites, withInventory } from './lib/recipes'
 import { createFakeServices, fakeItem, fakeRecipe } from './test/fakeServices'
 import { renderApp } from './test/render'
 import { ServiceError, type SavedRecipe } from './services/types'
@@ -121,22 +121,62 @@ describe('saved recipes: on the Recipes tab', () => {
       saved('Leek pie', true, twoMissing),
       saved('Chicken bowl', true, have),
       saved('Rice salad', true, [{ name: 'Rice', quantity: '1 cup', status: 'have', itemId: 'rice' }]),
-      saved('Fish tacos', true, twoMissing),
+      saved('Fish tacos', true, [...twoMissing, { name: 'Cod', quantity: '1', status: 'missing' as const, itemId: null }]),
       saved('Plain toast', false, have),
     ]
     renderApp(fake.services, '/recipes')
     const favorites = await screen.findByRole('region', { name: 'Your favorites' })
     const rows = within(favorites).getAllByRole('button', { expanded: false })
-    expect(rows.map((r) => r.textContent)).toEqual([
-      expect.stringMatching(/^Chicken bowl.*You have everything/),
-      expect.stringMatching(/^Rice salad.*You have everything/),
-      expect.stringMatching(/^Leek pie.*2 to buy/),
-    ])
+    // The two you have everything for first (their order changes by the day), then the one missing 2.
+    const texts = rows.map((r) => r.textContent ?? '')
+    expect(texts.slice(0, 2).sort()).toEqual([expect.stringMatching(/^Chicken bowl.*You have everything/), expect.stringMatching(/^Rice salad.*You have everything/)])
+    expect(texts[2]).toMatch(/^Leek pie.*2 to buy/)
     expect(screen.getByRole('link', { name: 'All saved (5)' })).toBeInTheDocument()
-    fireEvent.click(rows[0])
+    fireEvent.click(rows.find((r) => r.textContent?.startsWith('Chicken bowl'))!)
     const card = within(favorites).getByRole('article', { name: 'Chicken bowl' })
     expect(within(card).getByRole('button', { name: 'Favorite' })).toHaveAttribute('aria-pressed', 'true')
     expect(within(card).getByText('In your favorites.')).toBeInTheDocument()
+  })
+
+  it('favorites made in the last two weeks step aside; equal ones change order each day', () => {
+    const have = [{ name: 'Chicken', quantity: '1', status: 'have' as const, itemId: 'chicken' }]
+    const items = [fakeItem({ id: 'chicken', name: 'Chicken' })]
+    const now = Date.parse('2026-12-19T15:00:00Z')
+    const days = (n: number) => new Date(now - n * 86_400_000).toISOString()
+    const favs = ['A', 'B', 'C', 'D', 'E', 'F'].map((t) => saved(t, true, have))
+    favs[0].lastCookedAt = days(2) // made lately
+    favs[1].lastCookedAt = days(30) // a while ago: as good as never
+    const today = pinnedFavorites(favs, items, 3, now).map((s) => s.recipe.title)
+    expect(today).toHaveLength(3)
+    expect(today).not.toContain('A')
+    // Only A made lately: it comes last when all six are listed.
+    expect(pinnedFavorites(favs, items, 6, now).at(-1)?.recipe.title).toBe('A')
+    // The same all day; other days bring others.
+    expect(pinnedFavorites(favs, items, 3, now + 3_600_000).map((s) => s.recipe.title)).toEqual(today)
+    const week = new Set(Array.from({ length: 7 }, (_, i) => pinnedFavorites(favs, items, 3, now + i * 86_400_000).map((s) => s.recipe.title)).flat())
+    expect(week.size).toBeGreaterThan(3)
+  })
+
+  it('says when a recipe was last made, in words', () => {
+    const now = Date.parse('2026-12-19T15:00:00Z')
+    const ago = (d: number) => new Date(now - d * 86_400_000).toISOString()
+    expect(madeAgo(ago(0), 'en', now)).toBe('today')
+    expect(madeAgo(ago(3), 'en', now)).toBe('3 days ago')
+    expect(madeAgo(ago(15), 'en', now)).toBe('2 weeks ago')
+    expect(madeAgo(ago(95), 'fr-CA', now)).toBe('il y a 3 mois')
+  })
+
+  it('I made it on a saved recipe remembers the day; its row says so', async () => {
+    const have = [{ name: 'Chicken', quantity: '1', status: 'have' as const, itemId: 'chicken' }]
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    fake.state.savedRecipes = [saved('Chicken bowl', true, have)]
+    renderApp(fake.services, '/recipes/saved')
+    fireEvent.click(await screen.findByRole('button', { name: /^Chicken bowl/ }))
+    const card = screen.getByRole('article', { name: 'Chicken bowl' })
+    fireEvent.click(within(card).getByRole('button', { name: 'I made it' }))
+    fireEvent.click(await within(card).findByRole('button', { name: /^Update the inventory/ }))
+    await waitFor(() => expect(fake.state.savedRecipes[0].lastCookedAt).toBeTruthy())
+    expect(await screen.findByText('Last made today')).toBeInTheDocument()
   })
 
   it('a recipe found with Google Search offers no star and no Save', async () => {

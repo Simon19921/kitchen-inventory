@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RecipeCard } from './RecipeCard'
 import { ChevronRightIcon, StarIcon } from './icons'
-import { missingCount, withInventory } from '../lib/recipes'
+import { madeAgo, missingCount, withInventory } from '../lib/recipes'
 import type { Recipe, SavedRecipe } from '../services/types'
 import { useInventory } from '../state/inventory'
 
@@ -29,7 +29,7 @@ export function SavedRecipeRow({
   /** A word above the title (the week plan's meal). */
   label?: string
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { items } = useInventory()
   const recipe = useMemo(() => withInventory(saved.recipe, items ?? []), [saved.recipe, items])
   const [open, setOpen] = useState(false)
@@ -51,6 +51,7 @@ export function SavedRecipeRow({
           <span className={`block text-sm ${missing === 0 ? 'text-ok' : 'text-muted'}`}>
             {t('recipe.minutes', { count: recipe.minutes })} · {missing === 0 ? t('favorites.haveAll') : t('favorites.missing', { count: missing })}
           </span>
+          {saved.lastCookedAt && <span className="block text-sm text-muted">{t('favorites.lastMade', { when: madeAgo(saved.lastCookedAt, i18n.resolvedLanguage ?? 'en') })}</span>}
         </span>
         <ChevronRightIcon className={`shrink-0 text-muted transition-transform ${open ? 'rotate-90' : ''}`} />
       </button>

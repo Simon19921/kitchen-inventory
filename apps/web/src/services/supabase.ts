@@ -806,6 +806,13 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       // Removed by someone else in the household: say so instead of pretending it worked.
       if (!data?.length) throw new ServiceError('saved_gone')
     },
+    async markCooked(id) {
+      // The database stamps its own time whatever is sent.
+      const { data, error } = await sb.from('saved_recipes').update({ last_cooked_at: new Date().toISOString() }).eq('id', id).select('last_cooked_at')
+      if (error) throw toServiceError(error)
+      if (!data?.length) throw new ServiceError('saved_gone')
+      return data[0].last_cooked_at as string
+    },
     async setPlannedUntil(id, day) {
       const { data, error } = await sb.from('saved_recipes').update({ planned_until: day }).eq('id', id).select('id')
       if (error) throw toServiceError(error)
@@ -866,14 +873,16 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     starred: boolean
     created_at: string
     planned_until: string | null
+    last_cooked_at: string | null
   }
-  const SAVED_COLUMNS = 'id, title, recipe, source_site, source_url, starred, created_at, planned_until'
+  const SAVED_COLUMNS = 'id, title, recipe, source_site, source_url, starred, created_at, planned_until, last_cooked_at'
   const toSaved = (r: SavedRow): SavedRecipe => ({
     id: r.id,
     recipe: { ...r.recipe, title: r.title, source: r.source_site && r.source_url ? { site: r.source_site, url: r.source_url } : null },
     starred: r.starred,
     createdAt: r.created_at,
     plannedUntil: r.planned_until,
+    lastCookedAt: r.last_cooked_at,
   })
 
   type ShoppingRow = {

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { SavedRecipeRow } from './SavedRecipeRow'
 import { ChevronRightIcon } from './icons'
-import { missingCount, withInventory } from '../lib/recipes'
+import { pinnedFavorites } from '../lib/recipes'
 import type { Recipe } from '../services/types'
 import { useInventory } from '../state/inventory'
 import { useSavedRecipes } from '../state/saved'
@@ -13,22 +13,14 @@ const PINNED = 3
 
 /**
  * Favorites pinned at the top of the Recipes tab (Spec section 5, feature 6): the ones you have
- * everything for first. Links to the full saved list.
+ * everything for first, the ones not made lately before the others, in a new order each day
+ * (owner request 2026-12-19: favorites suggested from time to time). Links to the full saved list.
  */
 export function FavoritesSection({ onAddMissing, onHide, disabled }: { onAddMissing: (r: Recipe) => Promise<void>; onHide: (r: Recipe) => void; disabled?: boolean }) {
   const { t } = useTranslation()
   const { saved } = useSavedRecipes()
   const { items } = useInventory()
-  const favorites = useMemo(
-    () =>
-      (saved ?? [])
-        .filter((s) => s.starred)
-        .map((s) => ({ s, missing: missingCount(withInventory(s.recipe, items ?? [])) }))
-        .sort((a, b) => a.missing - b.missing)
-        .slice(0, PINNED)
-        .map((x) => x.s),
-    [saved, items],
-  )
+  const favorites = useMemo(() => pinnedFavorites(saved ?? [], items ?? [], PINNED), [saved, items])
   if (!saved || saved.length === 0) return null
   return (
     <section aria-labelledby="favorites-title" className="flex flex-col gap-2">

@@ -242,7 +242,17 @@ export function RecipeCard({
         />
       )}
 
-      {cooked === 'review' && <CookedReview recipe={recipe} onDone={(n) => setCooked(n)} onCancel={() => setCooked('no')} />}
+      {cooked === 'review' && (
+        <CookedReview
+          recipe={recipe}
+          onDone={(n) => {
+            setCooked(n)
+            // A saved recipe remembers when it was made: favorites made lately step aside for a while.
+            if (savedCopy) void kept.markCooked(savedCopy.id).catch(() => undefined)
+          }}
+          onCancel={() => setCooked('no')}
+        />
+      )}
 
       {typeof cooked === 'number' && (
         <div className="flex flex-col gap-2 rounded-card bg-card-raised p-3">

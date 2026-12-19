@@ -1,9 +1,7 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import source from '../../../android/app/src/main/assets/recipe-reader.js?raw'
 
 // The script the Android app runs in a recipe page for "Use this recipe" (android/).
-const source = readFileSync(resolve(__dirname, '../../../android/app/src/main/assets/recipe-reader.js'), 'utf8')
 type Read = { url: string; title: string; text: string }
 const read = (): Read => new Function(`return ${source.replace(/^\s*\/\/.*$/gm, '').trim()}`)() as Read
 

@@ -23,6 +23,9 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+
 /**
  * The Kitchen web app, full screen. Its own pages stay here; any other site opens in
  * BrowserActivity, which has "Use this recipe". Share → Kitchen from another app opens
@@ -31,12 +34,14 @@ import android.widget.Toast;
 public class MainActivity extends Activity {
     private static final int FILES = 1;
     private static final int CAMERA = 2;
+    private static final int SAVE = 3;
 
     private WebView web;
     private ValueCallback<Uri[]> pendingFiles;
     private WebChromeClient.FileChooserParams pendingParams;
     private Uri pendingShot;
     private PermissionRequest pendingCamera;
+    private String pendingSave; // Export data's text, until the user picks where to save it
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -194,6 +199,12 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == SAVE) {
+            String text = pendingSave;
+            pendingSave = null;
+            if (resultCode == RESULT_OK && data != null && data.getData() != null && text != null) writeFile(data.getData(), text);
+            return;
+        }
         if (requestCode != FILES) {
             super.onActivityResult(requestCode, resultCode, data);
             return;
@@ -214,6 +225,17 @@ public class MainActivity extends Activity {
         answerFiles(files);
     }
 
+    /** Writes Export data's file where the user chose (the system's "Save to" screen). */
+    private void writeFile(Uri uri, String text) {
+        try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+            if (out == null) throw new java.io.IOException("no stream");
+            out.write(text.getBytes(StandardCharsets.UTF_8));
+            Toast.makeText(this, R.string.saved, Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            Toast.makeText(this, R.string.save_failed, Toast.LENGTH_LONG).show();
+        }
+    }
+
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         if (requestCode != CAMERA) return;
@@ -229,7 +251,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** What the web app can ask of the phone (lib/share.ts, lib/install.ts). */
+    /** What the web app can ask of the phone (lib/share.ts, lib/install.ts, lib/exportData.ts). */
     private final class Bridge {
         @JavascriptInterface
         public void share(String title, String text) {
@@ -240,6 +262,23 @@ public class MainActivity extends Activity {
                 try {
                     startActivity(Intent.createChooser(send, getString(R.string.share_with)));
                 } catch (ActivityNotFoundException e) {
+                    Toast.makeText(MainActivity.this, R.string.no_app, Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
+        /** Export data: a WebView can't download, so the system's "Save to" screen saves the file. */
+        @JavascriptInterface
+        public void saveFile(String name, String mime, String text) {
+            runOnUiThread(() -> {
+                pendingSave = text;
+                Intent save = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE);
+                save.setType(mime);
+                save.putExtra(Intent.EXTRA_TITLE, name);
+                try {
+                    startActivityForResult(save, SAVE);
+                } catch (ActivityNotFoundException e) {
+                    pendingSave = null;
                     Toast.makeText(MainActivity.this, R.string.no_app, Toast.LENGTH_SHORT).show();
                 }
             });

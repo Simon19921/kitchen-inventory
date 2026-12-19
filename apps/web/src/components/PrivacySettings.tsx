@@ -50,8 +50,8 @@ function ExportCard() {
     setMessage(null)
     try {
       const file = exportFileName()
-      downloadJson(await buildExport(services, mine), file)
-      setMessage(t('privacy.exported', { file }))
+      const how = downloadJson(await buildExport(services, mine), file)
+      setMessage(t(how === 'chooser' ? 'privacy.exportedChoose' : 'privacy.exported', { file }))
     } catch (e) {
       setError(t(errorKey(e)))
     } finally {

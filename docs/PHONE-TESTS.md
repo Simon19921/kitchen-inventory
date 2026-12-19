@@ -268,6 +268,7 @@ steps 1 to 3 again on the same page: it opens at once with "You saved this recip
 4. Shopping list → **Share the list**: the phone's share sheet opens.
 5. In Chrome, on a recipe page: **⋮ → Share → Kitchen Inventory**: the app opens on Add a recipe with it.
 6. More → **Expiry alerts**: it says alerts need the app installed from Chrome.
+7. More → Privacy → **Export data**: the phone's **Save to** screen opens; save in Downloads; the app says **Saved.** and the file opens.
 
 **If not:** a screenshot and the step number are the best report.
 

@@ -71,6 +71,25 @@ describe('Export data', () => {
     expect(click).toHaveBeenCalledOnce()
     expect(JSON.parse(await created[0].text()).inventory[0].name).toBe('Milk')
   })
+
+  it('in the Android app, opens the phone’s Save screen instead of downloading', async () => {
+    const saveFile = vi.fn()
+    Object.assign(window, { KitchenAndroid: { saveFile } })
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    try {
+      renderApp(createFakeServices({ signedIn: true, household: true, items: food }).services, '/more/privacy')
+      fireEvent.click(await screen.findByRole('button', { name: 'Export data' }))
+      expect(await screen.findByText(/^Choose where to save kitchen-inventory-\d{4}-\d\d-\d\d\.json\.$/)).toBeInTheDocument()
+      expect(click).not.toHaveBeenCalled()
+      expect(saveFile).toHaveBeenCalledOnce()
+      const [name, mime, text] = saveFile.mock.calls[0] as [string, string, string]
+      expect(name).toMatch(/^kitchen-inventory-.*\.json$/)
+      expect(mime).toBe('application/json')
+      expect(JSON.parse(text).inventory[0].name).toBe('Milk')
+    } finally {
+      delete (window as { KitchenAndroid?: unknown }).KitchenAndroid
+    }
+  })
 })
 
 describe('delete the household’s data', () => {

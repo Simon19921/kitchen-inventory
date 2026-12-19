@@ -228,7 +228,9 @@
     "not_allowed": "Votre niveau dans ce foyer ne permet pas ceci. Demandez au propriétaire ou à un gestionnaire.",
     "regulars_full": "Le foyer a 100 habituels, le maximum. Retirez-en un d’abord.",
     "regular_exists": "C’est déjà dans vos habituels.",
-    "item_gone": "Cet aliment a été retiré, peut-être sur un autre téléphone. La liste est maintenant à jour."
+    "item_gone": "Cet aliment a été retiré, peut-être sur un autre téléphone. La liste est maintenant à jour.",
+    "plan_full": "Le plan de la semaine est plein (40 recettes). Retirez-en quelques-unes d’abord.",
+    "plan_day": "Choisissez un jour dans les deux prochaines semaines."
   },
   "shareApp": {
     "title": "Partager l’application",
@@ -943,5 +945,28 @@
     "notFound": "Open Food Facts ne connaît pas ce produit. Entrez son nom ci-dessous.",
     "noCamera": "L’appareil photo n’est pas disponible. Autorisez-le pour cette app dans les réglages du téléphone, ou entrez le nom.",
     "failed": "Impossible de chercher le produit (pas de connexion?). Entrez son nom ci-dessous."
+  },
+  "plan": {
+    "title": "Plan de la semaine",
+    "intro": "Choisissez des recettes gardées pour les prochains jours, puis ajoutez ce qui manque à la liste d’épicerie d’un seul geste.",
+    "link_one": "Plan de la semaine : {{count}} repas prévu",
+    "link_other": "Plan de la semaine : {{count}} repas prévus",
+    "linkEmpty": "Planifier la semaine",
+    "button": "Planifier",
+    "pickDay": "Quel jour ?",
+    "today": "Aujourd’hui",
+    "tomorrow": "Demain",
+    "done": "Prévue : {{day}}.",
+    "nothing": "Rien de prévu.",
+    "remove": "Retirer {{title}} du plan ({{day}})",
+    "removed": "La recette {{title}} est retirée du plan.",
+    "recipe": "Recette",
+    "day": "Jour",
+    "add": "Planifier",
+    "noSaved": "Gardez ou ajoutez une recette aux favoris d’abord (sur sa fiche), puis planifiez-la ici.",
+    "addMissing_one": "Ajouter {{count}} aliment manquant pour la semaine",
+    "addMissing_other": "Ajouter {{count}} aliments manquants pour la semaine",
+    "allThere": "Vous avez tout pour les repas prévus.",
+    "added": "Ajouté à la liste d’épicerie."
   }
 }

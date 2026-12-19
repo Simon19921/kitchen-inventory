@@ -23,6 +23,7 @@ import {
   type RecipeAnswer,
   type RecipeRequest,
   type RecipeSite,
+  type PlannedMeal,
   type SavedRecipe,
   type ShoppingChange,
   type ShoppingItem,
@@ -153,6 +154,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
     webSearchesLeft: 5,
     hiddenRecipes: [] as HiddenRecipe[],
     savedRecipes: [] as SavedRecipe[],
+    mealPlan: [] as PlannedMeal[],
     /** Shared links read so far (the text sent), and scripted answers (else a recipe named after the link). */
     linkCalls: [] as string[],
     linkAnswers: [] as (Partial<LinkAnswer> | ServiceError)[],
@@ -405,6 +407,26 @@ export function createFakeServices(opts: FakeOptions = {}) {
     unsave: async (id) => {
       online()
       state.savedRecipes = state.savedRecipes.filter((s) => s.id !== id)
+      // Like the database: a recipe that is no longer saved leaves the plan.
+      state.mealPlan = state.mealPlan.filter((p) => p.savedId !== id)
+    },
+    plan: async () => {
+      online()
+      return [...state.mealPlan].sort((a, b) => a.day.localeCompare(b.day))
+    },
+    planMeal: async (_householdId, savedId, day) => {
+      online()
+      if (!state.savedRecipes.some((s) => s.id === savedId)) throw new ServiceError('saved_gone')
+      const existing = state.mealPlan.find((p) => p.day === day && p.savedId === savedId)
+      if (existing) return existing
+      if (state.mealPlan.length >= 40) throw new ServiceError('plan_full')
+      const line = { id: `plan-${state.mealPlan.length + 1}-${day}`, day, savedId }
+      state.mealPlan.push(line)
+      return line
+    },
+    unplanMeal: async (id) => {
+      online()
+      state.mealPlan = state.mealPlan.filter((p) => p.id !== id)
     },
   }
 

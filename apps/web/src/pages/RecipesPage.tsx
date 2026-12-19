@@ -6,6 +6,7 @@ import { EmptyState } from '../components/EmptyState'
 import { RecipeCard } from '../components/RecipeCard'
 import { SearchSuggestions } from '../components/SearchSuggestions'
 import { ChooseIngredients } from '../components/ChooseIngredients'
+import { WeekPlanLink } from '../components/WeekPlanLink'
 import { FavoritesSection } from '../components/FavoritesSection'
 import { FoundRecipe } from '../components/FoundRecipe'
 import { SavedGoneNotice } from '../components/SavedGoneNotice'
@@ -209,6 +210,7 @@ export function RecipesPage() {
 
       <SavedGoneNotice />
       <FavoritesSection onAddMissing={addMissing} onHide={(x) => void hide(x)} disabled={!shopping.canEdit} />
+      <WeekPlanLink />
 
       {/* Three sideways-scrolling rows: the recipes start on the first screen. Each row is named for screen readers. */}
       <div className="flex flex-col gap-2">

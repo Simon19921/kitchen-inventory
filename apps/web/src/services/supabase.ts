@@ -44,6 +44,7 @@ import {
   type RecipeSite,
   type Store,
   type StoreService,
+  type PlannedMeal,
   type SavedRecipe,
   type ShoppingItem,
   type ShoppingService,
@@ -81,7 +82,7 @@ const ITEM_COLUMNS =
   'id, household_id, name, canonical_name, category, quantity, unit, location, added_at, expires_on, expiry_estimated, status, confirmed, updated_at, deleted_at'
 
 const KNOWN_DB_ERRORS = [
-  'already_in_household', 'already_member', 'too_many_households', 'choose_household', 'invalid_invite', 'not_in_household', 'not_owner', 'not_allowed', 'too_many_invites', 'too_many_sites', 'list_full', 'saved_full', 'too_many_stores', 'wrong_name', 'regulars_full',
+  'already_in_household', 'already_member', 'too_many_households', 'choose_household', 'invalid_invite', 'not_in_household', 'not_owner', 'not_allowed', 'too_many_invites', 'too_many_sites', 'list_full', 'saved_full', 'too_many_stores', 'wrong_name', 'regulars_full', 'plan_full', 'plan_day',
 ] as const
 
 /** The first day of this month in Québec time, as the database counts months (food_outcomes). */
@@ -750,6 +751,30 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     async unsave(id) {
       // Already removed elsewhere counts as done.
       const { error } = await sb.from('saved_recipes').delete().eq('id', id)
+      if (error) throw toServiceError(error)
+    },
+    async plan(householdId) {
+      const yesterday = new Date(Date.now() - 86_400_000).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' })
+      const { data, error } = await sb.from('meal_plan').select('id, day, saved_recipe_id')
+        .eq('household_id', householdId).gte('day', yesterday).order('day').order('created_at')
+      if (error) throw toServiceError(error)
+      return (data ?? []).map((r): PlannedMeal => ({ id: r.id, day: r.day, savedId: r.saved_recipe_id }))
+    },
+    async planMeal(householdId, savedId, day) {
+      const { data, error } = await sb.from('meal_plan')
+        .upsert({ household_id: householdId, saved_recipe_id: savedId, day }, { onConflict: 'household_id,day,saved_recipe_id', ignoreDuplicates: true })
+        .select('id, day, saved_recipe_id')
+      // The recipe was unsaved meanwhile (on the other phone): the key to it fails.
+      if (error?.code === '23503') throw new ServiceError('saved_gone')
+      if (error) throw toServiceError(error)
+      // Already planned that day (maybe by the other member): return that line.
+      const row = data?.[0] ?? (await sb.from('meal_plan').select('id, day, saved_recipe_id')
+        .eq('household_id', householdId).eq('day', day).eq('saved_recipe_id', savedId).maybeSingle()).data
+      if (!row) throw new ServiceError('saved_gone')
+      return { id: row.id, day: row.day, savedId: row.saved_recipe_id }
+    },
+    async unplanMeal(id) {
+      const { error } = await sb.from('meal_plan').delete().eq('id', id)
       if (error) throw toServiceError(error)
     },
   }

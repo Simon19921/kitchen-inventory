@@ -3,7 +3,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react'
 import i18n from './i18n'
 import { buildExport, exportFileName } from './lib/exportData'
 import { setManualPrice } from './lib/prices'
-import { createFakeServices } from './test/fakeServices'
+import { createFakeServices, fakeRecipe } from './test/fakeServices'
 import { renderApp } from './test/render'
 
 beforeEach(async () => {
@@ -35,6 +35,8 @@ describe('Export data', () => {
     fake.state.regulars = [{ id: 'r', name: 'Bread', quantity: null }]
     fake.state.outcomes = { used: 4, thrown: 1 }
     setManualPrice('h1', 'st-metro', 'Eggs', { price: 3.99, size: null, onSale: false })
+    fake.state.savedRecipes = [{ id: 'sr', recipe: fakeRecipe({ title: 'Leek pie' }), starred: true, createdAt: '2026-12-18T00:00:00Z' }]
+    fake.state.mealPlan = [{ id: 'p', day: '2026-12-19', savedId: 'sr' }]
     const data = await buildExport(fake.services, fake.state.mine!, new Date('2026-12-18T12:00:00Z'))
     expect(data).toMatchObject({
       app: 'Kitchen Inventory',
@@ -47,6 +49,7 @@ describe('Export data', () => {
       regulars: [{ name: 'Bread', quantity: null }],
       thisMonth: { used: 4, thrown: 1 },
       stores: expect.arrayContaining([expect.objectContaining({ name: 'Metro' })]),
+      weekPlan: [{ day: '2026-12-19', recipe: 'Leek pie' }],
       pricesOnThisPhone: { 'st-metro': { egg: expect.objectContaining({ price: 3.99 }) } },
     })
     const text = JSON.stringify(data)

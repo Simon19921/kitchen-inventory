@@ -10,6 +10,7 @@ import { ItemFormPage } from './pages/ItemFormPage'
 import { ScanPage } from './pages/ScanPage'
 import { TextUpdatePage } from './pages/TextUpdatePage'
 import { SavedRecipesPage } from './pages/SavedRecipesPage'
+import { WeekPlanPage } from './pages/WeekPlanPage'
 import { RecipeLinkPage } from './pages/RecipeLinkPage'
 import { RecipesPage } from './pages/RecipesPage'
 import { ShoppingListPage } from './pages/ShoppingListPage'
@@ -22,6 +23,7 @@ export function App() {
         <Route index element={<HomePage />} />
         <Route path="recipes" element={<RecipesPage />} />
         <Route path="recipes/saved" element={<SavedRecipesPage />} />
+        <Route path="recipes/week" element={<WeekPlanPage />} />
         <Route path="recipes/link" element={<RecipeLinkPage />} />
         <Route path="list" element={<ShoppingListPage />} />
         <Route path="more" element={<MorePage />} />

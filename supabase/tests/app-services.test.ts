@@ -181,6 +181,23 @@ describe('the app’s database code, against the real database', () => {
     for (const s of await app.recipes.saved(h)) await app.recipes.unsave(s.id)
   })
 
+  it('week plan: plan a saved recipe twice on a day (one line), list, take off; unsaved meanwhile', async () => {
+    const recipe = {
+      title: 'Soupe aux pois', mealType: 'supper' as const, minutes: 60, difficulty: 'easy' as const, servings: 4,
+      ingredients: [], steps: ['Cook.'], source: null,
+    }
+    const saved = await app.recipes.save(h, recipe, false)
+    const day = new Date(Date.now() + 86_400_000).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' })
+    const line = await app.recipes.planMeal(h, saved.id, day)
+    expect(line).toMatchObject({ day, savedId: saved.id })
+    expect(await app.recipes.planMeal(h, saved.id, day)).toEqual(line)
+    expect(await app.recipes.plan(h)).toEqual([line])
+    await app.recipes.unplanMeal(line.id)
+    expect(await app.recipes.plan(h)).toEqual([])
+    await app.recipes.unsave(saved.id)
+    await expect(app.recipes.planMeal(h, saved.id, day)).rejects.toMatchObject({ code: 'saved_gone' })
+  })
+
   it('stores: defaults, add, the same name twice, update, remove', async () => {
     const before = await app.stores.list(h)
     const store = await app.stores.add(h, { name: 'Marché Jean-Talon', address: null, website: null })

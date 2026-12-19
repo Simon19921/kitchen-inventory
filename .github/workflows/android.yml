@@ -3,12 +3,13 @@
 # The APK is signed with the key in the ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD
 # secrets: the same key every time, so a new APK installs over the old one. Losing the key means
 # uninstalling the app once (nothing is lost: the data is in the household's account).
-# About 3 minutes of the private repo's 2,000 free Actions minutes a month, only when android/ changes.
+# About 3 minutes of the private repo's 2,000 free Actions minutes a month, only when android/ changes on main.
 name: Android app
 
 on:
   push:
-    branches: ['**']
+    # main only (a branch can be built by hand: Actions → Android app → Run workflow).
+    branches: [main]
     paths: ['android/**', '.github/workflows/android.yml']
   workflow_dispatch:
 

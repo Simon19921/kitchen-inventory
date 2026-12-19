@@ -66,6 +66,7 @@ The installed app updates itself, without closing it: while it is open (and onli
 ### Favorites, recipes from a link, the list by aisle (from M7)
 
 - **Star** a recipe to make it a favorite, or **Save recipe** to keep it. **Recipes → Saved recipes and favorites** opens them (they are not listed on the tab, so it stays short): your favorites first, the ones you have everything for and not made in the last two weeks at the top, in a new order each day, so every favorite comes back from time to time (**I made it** on a saved recipe records the day, shown as "Last made 3 days ago"); then the week plan's recipes and the others, each checked against what you have now. Search by name or ingredient, show **Favorites**, **You have everything** or **Without a recipe**, and pick a meal (remembered on the phone). Meals include **Starter** (Entrée) since 2026-12-19, in the Recipes filters too.
+- **Food from the freezer** (2026-12-19): recipe cards mark what you have in the freezer and how to thaw it; the AI starts such recipes with thawing; Home lists what to take out tonight for tomorrow's planned meals.
 - **Meals without a recipe** (2026-12-19): **New meal without a recipe** on the saved page, for a fondue or a raclette: a name, the meal, the servings and what it needs (no steps). Plan it, check what you have and add the rest to the list like any saved recipe.
 - Once there is a favorite, the day's ideas come in three parts: from what you have, **You might like these** and **Something new to explore**.
 - A missing ingredient may show a substitute ("Instead: shallot"), marked **(you have it)** when it is in the inventory.
@@ -170,6 +171,7 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | Rename check (2026-12-19) | After a food is renamed, the AI suggests the category and amount that fit the new name | Live since 2026-12-19 |
 | Home: on the menu today (2026-12-19) | Today's planned meals on Home, checked against the inventory | Live since 2026-12-19 |
 | Edit a saved recipe (2026-12-19) | Fix a saved recipe's name, time, servings, ingredients and steps; add a note | Live since 2026-12-19 |
+| Food from the freezer (2026-12-19) | Cards mark freezer items with a thawing tip; the AI starts such recipes by thawing; Home: what to take out tonight for tomorrow | Branch `freezer-thaw` |
 | Meals without a recipe, saved recipes page (2026-12-19) | A fondue or raclette as a name and its items; the Recipes tab links to saved recipes and favorites instead of listing them; search and filters there; a meal for each saved recipe | Branch `festive-meals` |
 | Metric or as written (2026-12-19) | Cups, ounces and °F on recipe cards shown in mL, g and °C, with a switch back | Live since 2026-12-19 |
 | Improvements (2026-12-19) | The open app updates itself without closing it; Price Check: where to buy each item (shareable), type all prices at one store, best per litre, sale prices dated a week; Android app: offline page, screen kept on in cooking mode | Live since 2026-12-19. Owner phone checks: `docs/PROGRESS.md` |

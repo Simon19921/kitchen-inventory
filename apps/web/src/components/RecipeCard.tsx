@@ -8,10 +8,11 @@ import { CookedReview } from './CookedReview'
 import { CookingMode } from './CookingMode'
 import { PlanButton } from './PlanButton'
 import { MinusIcon, PlusIcon, PotIcon, StarIcon } from './icons'
-import { isSearchResult } from '../lib/recipes'
+import { frozenIngredients, isSearchResult } from '../lib/recipes'
 import { MAX_SERVINGS, MIN_SERVINGS, scaleRecipe } from '../lib/scale'
 import { hasImperial, toMetric } from '../lib/metric'
 import { useSavedRecipes } from '../state/saved'
+import { useInventory } from '../state/inventory'
 import { useCan, useMyHousehold, useMyProfile } from '../state/household'
 
 /**
@@ -67,6 +68,9 @@ export function RecipeCard({
   const missing = recipe.ingredients.filter((g) => g.status === 'missing')
   const staples = recipe.ingredients.filter((g) => g.status === 'staple')
   const line = (g: Recipe['ingredients'][number]) => (g.quantity ? `${g.name} (${g.quantity})` : g.name)
+  // What comes from the freezer needs thawing first (owner request 2026-12-19).
+  const { items } = useInventory()
+  const frozen = useMemo(() => new Set(frozenIngredients(shown, items ?? [])), [shown, items])
 
   async function addMissing() {
     setAdding(true)
@@ -194,7 +198,7 @@ export function RecipeCard({
             <h4 className="font-semibold">{t('recipe.have')}</h4>
             <ul className="list-disc pl-5">
               {have.map((g, i) => (
-                <li key={i}>{line(g)}</li>
+                <li key={i}>{frozen.has(g.name) ? t('recipe.frozenLine', { line: line(g) }) : line(g)}</li>
               ))}
             </ul>
             {staples.length > 0 && <p className="text-sm text-muted">{t('recipe.staples', { list: staples.map((g) => g.name).join(', ') })}</p>}
@@ -220,6 +224,12 @@ export function RecipeCard({
           )}
         </div>
       </div>
+
+      {frozen.size > 0 && (
+        <p className="rounded-card bg-card-raised p-3 text-sm">
+          <span className="font-semibold">{t('recipe.thawTitle', { list: [...frozen].join(', ') })}</span> {t('recipe.thawHint')}
+        </p>
+      )}
 
       {recipe.steps.length > 0 && (
         <details className="rounded-card bg-card-raised p-3">

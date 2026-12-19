@@ -1002,6 +1002,29 @@
     "addMissing_one": "Add {{count}} missing item for the week",
     "addMissing_other": "Add {{count}} missing items for the week",
     "allThere": "You have everything for the planned meals.",
-    "added": "Added to the shopping list."
+    "added": "Added to the shopping list.",
+    "gen": {
+      "title": "Plan with the AI",
+      "intro": "Choose the days and meals: the AI fills the empty ones from what you have, the food that expires soonest first.",
+      "days": "Days",
+      "meals": "Meals",
+      "leftovers": "Cook extra at supper for the next workday’s lunch",
+      "recipes_one": "{{count}} new recipe",
+      "recipes_other": "{{count}} new recipes",
+      "requests_one": "{{count}} AI request",
+      "requests_other": "{{count}} AI requests",
+      "lunches_one": "{{count}} lunch of leftovers",
+      "lunches_other": "{{count}} lunches of leftovers",
+      "make": "Make the plan",
+      "making": "Making the plan… ({{done}} of {{total}})",
+      "nothing": "Every chosen meal is planned already.",
+      "done_one": "{{count}} meal planned. The new recipes leave the saved list after their day; star one to keep it.",
+      "done_other": "{{count}} meals planned. The new recipes leave the saved list after their day; star one to keep it.",
+      "fewer_one": "The AI gave fewer recipes than asked: {{count}} meal is still empty.",
+      "fewer_other": "The AI gave fewer recipes than asked: {{count}} meals are still empty."
+    },
+    "leftovers": "Leftovers from the day before",
+    "forWeek": "For the week",
+    "forWeekNote": "Made for the week plan: each leaves after its day unless you star it."
   }
 }

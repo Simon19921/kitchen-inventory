@@ -45,6 +45,7 @@ import {
   type Store,
   type StoreService,
   type PlannedMeal,
+  type PlanMeal,
   type SavedRecipe,
   type ShoppingItem,
   type ShoppingService,
@@ -655,6 +656,8 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
         meal_type: r.mealType,
         prompt_key: r.promptKey,
         occasion: r.occasion,
+        count: r.count,
+        leftovers: r.leftovers,
         text: r.text,
         item_ids: r.itemIds,
         site: r.site,
@@ -742,12 +745,13 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       if (error) throw toServiceError(error)
       return ((data ?? []) as SavedRow[]).map(toSaved)
     },
-    async save(householdId, recipe, starred) {
+    async save(householdId, recipe, starred, plannedUntil) {
       const { title: rawTitle, source, ...card } = recipe
       const title = cleanTitle(rawTitle)
       const ins = await sb.from('saved_recipes')
         .upsert(
-          { household_id: householdId, title, title_key: keyOf(title), recipe: card, source_site: source?.site ?? null, source_url: source?.url ?? null, starred },
+          { household_id: householdId, title, title_key: keyOf(title), recipe: card, source_site: source?.site ?? null, source_url: source?.url ?? null, starred,
+            ...(plannedUntil && !starred ? { planned_until: plannedUntil } : {}) },
           { onConflict: 'household_id,title_key', ignoreDuplicates: true },
         )
         .select(SAVED_COLUMNS)
@@ -756,17 +760,22 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       // Already saved (by the other member): keep that one, adding the star if asked.
       const q = sb.from('saved_recipes').select(SAVED_COLUMNS).eq('household_id', householdId).eq('title_key', keyOf(title))
       const existing = starred
-        ? await sb.from('saved_recipes').update({ starred: true }).eq('household_id', householdId).eq('title_key', keyOf(title)).select(SAVED_COLUMNS).maybeSingle()
+        ? await sb.from('saved_recipes').update({ starred: true, planned_until: null }).eq('household_id', householdId).eq('title_key', keyOf(title)).select(SAVED_COLUMNS).maybeSingle()
         : await q.maybeSingle()
       if (existing.error) throw toServiceError(existing.error)
       // Unsaved on the other phone in between: save it again.
-      if (!existing.data) return recipes.save(householdId, recipe, starred)
+      if (!existing.data) return recipes.save(householdId, recipe, starred, plannedUntil)
       return toSaved(existing.data as SavedRow)
     },
     async setStarred(id, starred) {
-      const { data, error } = await sb.from('saved_recipes').update({ starred }).eq('id', id).select('id')
+      const { data, error } = await sb.from('saved_recipes').update(starred ? { starred, planned_until: null } : { starred }).eq('id', id).select('id')
       if (error) throw toServiceError(error)
       // Removed by someone else in the household: say so instead of pretending it worked.
+      if (!data?.length) throw new ServiceError('saved_gone')
+    },
+    async setPlannedUntil(id, day) {
+      const { data, error } = await sb.from('saved_recipes').update({ planned_until: day }).eq('id', id).select('id')
+      if (error) throw toServiceError(error)
       if (!data?.length) throw new ServiceError('saved_gone')
     },
     async unsave(id) {
@@ -776,29 +785,33 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     },
     async plan(householdId) {
       const yesterday = new Date(Date.now() - 86_400_000).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' })
-      const { data, error } = await sb.from('meal_plan').select('id, day, saved_recipe_id')
+      const { data, error } = await sb.from('meal_plan').select(PLAN_COLUMNS)
         .eq('household_id', householdId).gte('day', yesterday).order('day').order('created_at')
       if (error) throw toServiceError(error)
-      return (data ?? []).map((r): PlannedMeal => ({ id: r.id, day: r.day, savedId: r.saved_recipe_id }))
+      return ((data ?? []) as PlanRow[]).map(toPlanned)
     },
-    async planMeal(householdId, savedId, day) {
+    async planMeal(householdId, savedId, day, meal = 'supper', leftovers = false) {
       const { data, error } = await sb.from('meal_plan')
-        .upsert({ household_id: householdId, saved_recipe_id: savedId, day }, { onConflict: 'household_id,day,saved_recipe_id', ignoreDuplicates: true })
-        .select('id, day, saved_recipe_id')
+        .upsert({ household_id: householdId, saved_recipe_id: savedId, day, meal, leftovers }, { onConflict: 'household_id,day,meal,saved_recipe_id', ignoreDuplicates: true })
+        .select(PLAN_COLUMNS)
       // The recipe was unsaved meanwhile (on the other phone): the key to it fails.
       if (error?.code === '23503') throw new ServiceError('saved_gone')
       if (error) throw toServiceError(error)
       // Already planned that day (maybe by the other member): return that line.
-      const row = data?.[0] ?? (await sb.from('meal_plan').select('id, day, saved_recipe_id')
-        .eq('household_id', householdId).eq('day', day).eq('saved_recipe_id', savedId).maybeSingle()).data
+      const row = (data?.[0] ?? (await sb.from('meal_plan').select(PLAN_COLUMNS)
+        .eq('household_id', householdId).eq('day', day).eq('meal', meal).eq('saved_recipe_id', savedId).maybeSingle()).data) as PlanRow | null
       if (!row) throw new ServiceError('saved_gone')
-      return { id: row.id, day: row.day, savedId: row.saved_recipe_id }
+      return toPlanned(row)
     },
     async unplanMeal(id) {
       const { error } = await sb.from('meal_plan').delete().eq('id', id)
       if (error) throw toServiceError(error)
     },
   }
+
+  type PlanRow = { id: string; day: string; saved_recipe_id: string; meal: PlanMeal; leftovers: boolean }
+  const PLAN_COLUMNS = 'id, day, saved_recipe_id, meal, leftovers'
+  const toPlanned = (r: PlanRow): PlannedMeal => ({ id: r.id, day: r.day, savedId: r.saved_recipe_id, meal: r.meal, leftovers: r.leftovers })
 
   type SavedRow = {
     id: string
@@ -808,13 +821,15 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     source_url: string | null
     starred: boolean
     created_at: string
+    planned_until: string | null
   }
-  const SAVED_COLUMNS = 'id, title, recipe, source_site, source_url, starred, created_at'
+  const SAVED_COLUMNS = 'id, title, recipe, source_site, source_url, starred, created_at, planned_until'
   const toSaved = (r: SavedRow): SavedRecipe => ({
     id: r.id,
     recipe: { ...r.recipe, title: r.title, source: r.source_site && r.source_url ? { site: r.source_site, url: r.source_url } : null },
     starred: r.starred,
     createdAt: r.created_at,
+    plannedUntil: r.planned_until,
   })
 
   type ShoppingRow = {

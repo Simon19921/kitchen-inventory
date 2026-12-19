@@ -237,6 +237,37 @@ describe('suggest-recipes: suggestions kept for the day', () => {
   })
 })
 
+describe('suggest-recipes: the week plan generator (2026-12-19)', () => {
+  it('asks for one recipe per day for the meal, in one request, never kept', async () => {
+    const s = setup()
+    const sent: { count: number; text?: string; meal: string }[] = []
+    const provider = s.deps.provider as AIProvider
+    s.deps.provider = { ...provider, suggestRecipes: (i) => (sent.push({ count: i.ask.count, text: i.text, meal: i.ask.mealType }), provider.suggestRecipes(i)) }
+    const r = await call(s, { mode: 'plan', count: 7, leftovers: true })
+    expect(r.status).toBe(200)
+    expect(r.body.recipes).toHaveLength(7)
+    expect(new Set(r.body.recipes.map((x: { title: string }) => x.title)).size).toBe(7)
+    expect(r.body).toMatchObject({ cached: false, used: 1 })
+    expect(sent[0]).toMatchObject({ count: 7, meal: 'supper' })
+    expect(sent[0].text).toContain('7 different supper recipes')
+    expect(sent[0].text).toContain('leftovers for lunch the next day')
+    // Asked again: a new request (a plan is never kept for the day).
+    await call(s, { mode: 'plan', count: 3, meal_type: 'lunch', leftovers: true })
+    expect(sent[1]).toMatchObject({ count: 3, meal: 'lunch' })
+    expect(sent[1].text).not.toContain('leftovers') // only suppers make leftovers
+    expect(s.calls.quota).toBe(2)
+  })
+
+  it('needs a count of 1 to 7, and only with a plan', async () => {
+    const s = setup()
+    expect((await call(s, { mode: 'plan' })).status).toBe(400)
+    expect((await call(s, { mode: 'plan', count: 8 })).status).toBe(400)
+    expect((await call(s, { mode: 'plan', count: 0 })).status).toBe(400)
+    expect((await call(s, { count: 3 })).status).toBe(400)
+    expect(s.calls.quota).toBe(0)
+  })
+})
+
 describe('suggest-recipes: limits and failures', () => {
   it('stops at the household limit', async () => {
     const r = await call(setup({ used: DAILY_LIMITS.recipe + 1 }))

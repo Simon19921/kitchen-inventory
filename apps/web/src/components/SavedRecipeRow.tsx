@@ -17,6 +17,7 @@ export function SavedRecipeRow({
   onRemove,
   disabled,
   trailing,
+  label,
 }: {
   saved: SavedRecipe
   onAddMissing: (recipe: Recipe) => Promise<void>
@@ -25,6 +26,8 @@ export function SavedRecipeRow({
   disabled?: boolean
   /** A small button beside the row (the week plan's remove). */
   trailing?: ReactNode
+  /** A word above the title (the week plan's meal). */
+  label?: string
 }) {
   const { t } = useTranslation()
   const { items } = useInventory()
@@ -42,6 +45,8 @@ export function SavedRecipeRow({
       >
         {saved.starred && <StarIcon filled width={20} height={20} className="shrink-0 text-accent" />}
         <span className="min-w-0 flex-1">
+          {label && <span className="block text-sm font-medium text-accent">{label}</span>}
+          {label && ' '}
           <span className="block font-semibold wrap-anywhere">{recipe.title}</span>
           <span className={`block text-sm ${missing === 0 ? 'text-ok' : 'text-muted'}`}>
             {t('recipe.minutes', { count: recipe.minutes })} · {missing === 0 ? t('favorites.haveAll') : t('favorites.missing', { count: missing })}

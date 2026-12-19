@@ -86,7 +86,7 @@ const recipe = (title, minutes, difficulty, source = null) => ({
     { name: 'Rice', quantity: '1 cup', status: 'missing', itemId: null },
     { name: 'Salt', quantity: null, status: 'staple', itemId: null },
   ],
-  steps: ['Warm the chili.', 'Cook the rice.', 'Serve.'],
+  steps: ['Warm the chili.', 'Cook the rice 20 minutes.', 'Serve.'],
 })
 // What the function answers: suggestions, or one recipe found with Google Search (with Google's
 // search suggestions, here a stand-in in the same shape) when a site is named.
@@ -271,9 +271,13 @@ async function run(lang) {
   await page.getByRole('article').first().getByRole('button', { name: t('cooking.open') }).click()
   await page.getByRole('dialog').waitFor()
   await audit(page, lang, 'cooking mode: ingredients')
-  await page.getByRole('button', { name: t('cooking.start') }).click()
-  await page.getByRole('dialog').getByRole('heading', { name: new RegExp('^' + t('cooking.step', { n: 1, total: 99 }).replace('99', '\\d+')) }).waitFor()
-  await audit(page, lang, 'cooking mode: a step')
+  // Tick the first ingredient and step, start a step timer: the timer bar shows.
+  const cook = page.getByRole('dialog')
+  await cook.getByRole('checkbox').first().check()
+  await cook.locator('#cook-step-0').getByRole('checkbox').check()
+  await cook.getByRole('button', { name: t('cooking.timerStart', { label: '20 min' }) }).click()
+  await cook.getByRole('region', { name: t('cooking.timers') }).waitFor()
+  await audit(page, lang, 'cooking mode: steps and a timer')
   await page.getByRole('button', { name: t('cooking.close') }).click()
   await page.getByRole('dialog').waitFor({ state: 'detached' })
   await page.getByRole('button', { name: t('recipe.hide') }).nth(2).click()

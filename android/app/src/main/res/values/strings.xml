@@ -18,4 +18,5 @@
     <string name="offline_title">No connection</string>
     <string name="offline_body">Kitchen Inventory needs the internet the first time it opens. Check the connection, then try again.</string>
     <string name="try_again">Try again</string>
+    <string name="lang">en</string>
 </resources>

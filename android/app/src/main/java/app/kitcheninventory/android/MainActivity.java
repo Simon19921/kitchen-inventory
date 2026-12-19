@@ -98,7 +98,7 @@ public class MainActivity extends Activity {
 
     private void showOffline(WebView view, String url) {
         String retry = Links.isApp(Uri.parse(url)) ? url : Links.APP;
-        String html = "<!doctype html><html><head><meta name=viewport content='width=device-width,initial-scale=1'>"
+        String html = "<!doctype html><html lang=" + getString(R.string.lang) + "><head><meta name=viewport content='width=device-width,initial-scale=1'>"
                 + "<style>body{background:#0f0f0f;color:#f5f5f5;font-family:sans-serif;padding:32px 24px;line-height:1.5}"
                 + "p{color:#a3a3a3}a{display:inline-block;margin-top:16px;padding:12px 20px;border-radius:12px;background:#ff7a00;"
                 + "color:#0f0f0f;font-weight:bold;text-decoration:none}</style></head><body>"

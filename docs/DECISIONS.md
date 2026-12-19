@@ -475,3 +475,10 @@ On the four cases where the second look ran, it found much more with right still
 
 - Flipp's flyer data is not used, and neither is Apify: Apify is a platform that runs other people's scrapers, and the ones that have Metro or Super C prices read Flipp, Instacart or the store sites, all of which forbid it. Super C and Metro prices come from typed prices and receipt scans (kept on the phone).
 
+
+## Week plan (2026-12-19, from the owner's list of smaller ideas)
+- A planned meal is a **saved recipe** of the household (Plan it saves it first). It then opens, scales, cooks and adds its missing items like any saved recipe, and the database ties each plan line to a recipe of the same household (composite key), so a line can never point at another household's recipe. Unsaving a recipe takes it off the plan.
+- **7 days** are offered (today and the next 6), in Québec time like the rest of the app's days; the database takes yesterday to two weeks ahead, at most 40 lines per household, and deletes days more than a week old each morning. No other limit is needed: it holds only ids and dates.
+- "Add N missing items for the week" checks each planned recipe against the inventory as it is now and adds each missing food once (by name). The amounts aren't added up across recipes: the units often differ ("1 cup", "200 g"), and a person reads the list anyway.
+- No live updates between phones for the plan (it reloads when its page opens): two people rarely plan at the same minute, and it saves a Realtime channel.
+- The morning email digest (the other remaining idea) needs a Brevo API key as a Supabase function secret; the SMTP key the sign-in emails use lives only in Supabase Auth's settings. Waiting for the owner.

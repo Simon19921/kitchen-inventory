@@ -39,9 +39,9 @@ Free: it is installed from a download (no Google Play listing, which costs 25 US
 ## What it doesn't do
 
 - **Alerts follow what the app last saw**: food added or used on another phone counts once this
-  app is opened again. For a person in several households, the alerts cover the household open in
-  the app. The app installed from Chrome (web push) has neither limit; turning alerts on in both
-  gives two alerts.
+  app is opened again (for a person in several households, the other households' food is read
+  when the app opens online, and each alert says where the food is). The app installed from Chrome
+  (web push) doesn't have this limit; turning alerts on in both gives two alerts.
 
 ## Install on the phone (owner)
 

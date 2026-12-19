@@ -616,7 +616,8 @@ On the four cases where the second look ran, it found much more with right still
   shows them with `AlarmManager.setAndAllowWhileIdle` (inexact: no exact-alarm permission) and sets
   them again after a restart. Free, no server, no account.
 - Trade-off: the plan is as fresh as the last time the app was open (changes from another phone
-  count at the next opening), and it covers the household open in the app. The alerts page says so.
+  count at the next opening). The alerts page says so. The person's other households are read
+  when the app opens (online), and the alert names each food's household, like web push.
 - The app's bridge methods for the clipboard and the alerts need a random key that the app gives
   only to its own page (`onPageFinished`, main frame), so the Google Search Suggestions frame inside
   a page can't use them.

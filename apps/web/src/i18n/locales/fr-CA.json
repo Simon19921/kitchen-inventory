@@ -574,7 +574,8 @@
     "testNothingTomorrow": "Rien n’expire aujourd’hui ni demain.",
     "testNothingDays_one": "Rien n’expire d’ici {{count}} jour.",
     "testNothingDays_other": "Rien n’expire d’ici {{count}} jours.",
-    "androidNote": "L’application Android prévoit les alertes selon les aliments vus à sa dernière ouverture. Les changements faits sur un autre téléphone comptent dès que vous rouvrez l’application."
+    "androidNote": "L’application Android prévoit les alertes selon les aliments vus à sa dernière ouverture. Les changements faits sur un autre téléphone comptent dès que vous rouvrez l’application.",
+    "itemWhereWhen": "{{name}} ({{household}}, {{when}})"
   },
   "recipes": {
     "mealLabel": "Repas",

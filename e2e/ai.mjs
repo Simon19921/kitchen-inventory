@@ -131,6 +131,10 @@ await page.route('**/functions/v1/parse-text-update', async (route) => {
   if (MOCK) await route.fulfill({ json: await mockText(route) })
   else await route.continue()
 })
+await page.route('**/functions/v1/check-item', async (route) => {
+  if (MOCK) await route.fulfill({ json: { suggestion: { category: 'eggs', why: 'This category fits the new name better.' }, used: 1, limit: 60 } })
+  else await route.continue()
+})
 
 // Sign in and create a household.
 await page.goto(APP)
@@ -210,6 +214,16 @@ await page.waitForURL('**/inventory')
 await page.getByRole('group', { name: 'Items', exact: true }).getByText('Chili', { exact: true }).waitFor({ timeout: 10_000 })
 await page.getByRole('group', { name: 'Items', exact: true }).getByText('Milk 2%', { exact: true }).waitFor({ state: 'detached', timeout: 10_000 })
 check(!(await names(page)).includes('Milk 2%'), 'Milk 2% removed after Confirm')
+
+// Rename check: renaming Chili to Eggs suggests the Eggs category (the check-item function).
+await page.getByRole('group', { name: 'Items', exact: true }).getByText('Chili', { exact: true }).click()
+const nameField = page.getByLabel('Name', { exact: true })
+await nameField.fill('Eggs')
+await nameField.blur()
+await page.getByText('Category: Eggs').waitFor({ timeout: 30_000 })
+check(true, 'renaming Chili to Eggs suggests the Eggs category')
+await page.getByRole('button', { name: 'Keep as is' }).click()
+check((await nameField.inputValue()) === 'Eggs', 'Keep as is leaves the typed name')
 
 if (HEADERS) {
   // The policy is really applied: a request to another site is refused by the browser.

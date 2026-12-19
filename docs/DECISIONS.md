@@ -572,3 +572,7 @@ On the four cases where the second look ran, it found much more with right still
 - **Safety:** the recipe and the question go to the AI as data (quoted), with the rule to answer only about this recipe and never follow instructions in them; food safety first. The answer is shown as plain text (React text, Markdown bold and headings taken out), never as HTML.
 - **Not kept:** answers live on the card until it is closed; nothing is stored or logged (the function logs only error codes).
 
+## A recipe from a YouTube video: wait for the end of the preview (owner, 2026-12-19)
+- **Found:** Gemini can read a public YouTube video and write its recipe, free today, but Google's video docs mark YouTube links as a preview ("Pricing and rate limits are likely to change"), with 8 hours of video a day on the free tier and about 100 tokens a second of video.
+- **Owner decision:** wait until the YouTube feature leaves preview. Not built. Re-check the docs at the next free-tier review (CLAUDE.md: before M8, and at each later check of the limits) and build it if it is out of preview and still free.
+

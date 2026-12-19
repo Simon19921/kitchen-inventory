@@ -291,10 +291,10 @@ Built on 2026-12-19: paste a recipe's text, share selected text from Chrome, a p
 | # | Feature | Feasible now? | Effort | Cost | Value for this household | Waiting on |
 |---|---|---|---|---|---|---|
 | 1 | **One person in several households** | Yes | Medium | Free | Medium (family, cottage) | Live since 2026-12-18 |
-| 2 | **Automatic backups** | Yes | Small | Free | High: protects everything | One GitHub secret |
+| 2 | **Automatic backups** | Yes | Small | Free | High: protects everything | Live since 2026-12-18 |
 | 3 | **iPhone check and fixes** | Yes | Small | Free | High: the second user is on iPhone | The iPhone, 20 minutes |
 | 4 | **Smaller ideas** (running low, tick off after groceries, cooking mode, scaling, waste count) | Yes | Small each | Free | High, used every day | The owner's picks |
-| 5 | **Barcode scanning** | Yes | Small–medium | Free | Medium–high for pantry items | Network approval for Open Food Facts |
+| 5 | **Barcode scanning** | Yes | Small–medium | Free | Medium–high for pantry items | Live since 2026-12-18 |
 | 6 | **AI on the PC** | Measure first | Medium | Free | Low today (Google's free plan is enough) | The PC's specs, an hour of setup |
 | 7 | **Opening to everyone** | Possible, not advised now | Large | Free to some cost | None for the household | A product decision |
 | — | Android app wrapper (its own browser inside the app) | Possible | Medium | Free by APK, 25 USD once on Google Play | Low–medium: the app could read the page open in its browser and offer "Use this recipe" | A product decision |
@@ -304,10 +304,10 @@ Built on 2026-12-19: paste a recipe's text, share selected text from Chrome, a p
 
 **Suggested order:**
 1. **Several households:** live since 2026-12-18.
-2. **Backups:** as soon as the secret is added. It protects everything else.
+2. **Backups:** live since 2026-12-18.
 3. **iPhone check:** whenever the iPhone is at hand.
 4. **Smaller ideas:** two or three of the owner's choice.
-5. **Barcodes.**
+5. **Barcodes:** live since 2026-12-18.
 6. **AI on the PC:** only if Google's free plan changes.
 7. **Opening to everyone:** a separate decision, later.
 
@@ -320,8 +320,8 @@ Answered by the owner on 2026-12-18; what was done is noted after each.
 1. **Shopping list language.** Owner: yes. **Built** (branch `m10-next`): recipe ingredient names follow the household's language when it differs from the person's, so Add missing puts lines in the inventory's language.
 2. **Changing the household's language.** Owner: yes. **Built** (`m10-next`): the change offers to translate the saved names (inventory, list, regulars) in one AI request, each new name checked before renaming.
 3. **Removed items deleted for good after 7 days** (owner: "a week max"; the mark is for live updates on the other phones and for Undo). **Live.**
-4. **Backups** (plan 5). Owner asked what it is for. Answer: Supabase's free plan keeps no copy of the database. The backup would be a weekly encrypted copy of the whole database (inventory, lists, recipes, households) kept 90 days in GitHub. It protects against a mistaken deletion (a household deleted by accident), a bad update, or losing the Supabase project (a free project paused and never restored). Only your passphrase opens it. **Still open:** to start, add the `BACKUP_PASSPHRASE` secret in GitHub (a made-up passphrase kept in a password manager); then I build it and test a restore. *Without it: no backups.*
+4. **Backups** (plan 5). Owner asked what it is for. Answer: Supabase's free plan keeps no copy of the database. The backup would be a weekly encrypted copy of the whole database (inventory, lists, recipes, households) kept 90 days in GitHub. It protects against a mistaken deletion (a household deleted by accident), a bad update, or losing the Supabase project (a free project paused and never restored). Only your passphrase opens it. **Done:** the owner added `BACKUP_PASSPHRASE`; the weekly encrypted backup is live since 2026-12-18 (restore tested on the local stack, see DECISIONS "Weekly backup").
 5. **Smaller ideas** (plan 7). Owner: "implement them all". **Built** (`m10-next`): servings, cooking mode, running low, why an item leaves with a monthly count, regulars, the list ticked after a groceries photo.
-6. **Barcodes** (plan 6). Owner asked what it is. Answer: scan the barcode on a package with the phone's camera, and the product's name, brand and size come from Open Food Facts, a free shared food database, with no AI request. Useful for packaged food the photo can't read well. **Still open:** OK to build it, and allow `world.openfoodfacts.org` in the cloud environment's network settings (so it can be built and tested here)? *Without an answer: not built.*
+6. **Barcodes** (plan 6). Owner asked what it is. Answer: scan the barcode on a package with the phone's camera, and the product's name, brand and size come from Open Food Facts, a free shared food database, with no AI request. Useful for packaged food the photo can't read well. **Done:** built and live since 2026-12-18 (Open Food Facts, no AI request).
 7. **iPhone** (plan 1). Owner: "Hein?" Answer in plain words: the app is made for Android first. To make sure it also works on an iPhone, someone with an iPhone needs about 20 minutes to install it from Safari and follow a short list of steps (sign in, photo, alerts, recipes), then tell me what looked wrong. *Without it: iPhone fixes wait.*
 8. **Phone checks.** Owner: "I'll validate this later, give me concrete detailed steps". **Done:** [`docs/PHONE-TESTS.md`](PHONE-TESTS.md).

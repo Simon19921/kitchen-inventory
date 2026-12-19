@@ -30,10 +30,18 @@ Free: it is installed from a download (no Google Play listing, which costs 25 US
 - **Paste the copied link** (Add a recipe) reads a link copied in Chrome or any app. Only the
   app's own page can ask for it (not the Google frame inside it), and only when it is tapped.
 
+- **Expiry alerts** (More → Expiry alerts → Turn on alerts): Android's WebView can't receive web
+  push, so the app shows the alerts itself. Each time it is open, the page plans the morning
+  alerts of the next two weeks from the inventory and hands them to the app, which shows each one
+  at the chosen time (Android may move it by a few minutes to save battery), even when the app is
+  closed and after the phone restarts. Food names and dates stay in the app's private storage.
+
 ## What it doesn't do
 
-- **Expiry alerts**: Android's WebView can't receive web push alerts. Keep the app installed from
-  Chrome too and turn alerts on there (More → Expiry alerts); the app says so.
+- **Alerts follow what the app last saw**: food added or used on another phone counts once this
+  app is opened again. For a person in several households, the alerts cover the household open in
+  the app. The app installed from Chrome (web push) has neither limit; turning alerts on in both
+  gives two alerts.
 
 ## Install on the phone (owner)
 

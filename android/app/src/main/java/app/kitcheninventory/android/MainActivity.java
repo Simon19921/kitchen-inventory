@@ -2,12 +2,14 @@ package app.kitcheninventory.android;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Message;
 import android.provider.MediaStore;
@@ -37,6 +39,7 @@ public class MainActivity extends Activity {
     private static final int FILES = 1;
     private static final int CAMERA = 2;
     private static final int SAVE = 3;
+    private static final int ALERTS = 4;
 
     private WebView web;
     private ValueCallback<Uri[]> pendingFiles;
@@ -44,7 +47,7 @@ public class MainActivity extends Activity {
     private Uri pendingShot;
     private PermissionRequest pendingCamera;
     private String pendingSave; // Export data's text, until the user picks where to save it
-    private final String clipKey = newKey(); // see onPageFinished
+    private final String pageKey = newKey(); // see onPageFinished: the clipboard and alerts need it
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -75,17 +78,17 @@ public class MainActivity extends Activity {
                 return leaveApp(request.getUrl());
             }
 
-            /** Hands the app's own page (never a frame inside it) the key that reads the clipboard. */
+            /** Hands the app's own page (never a frame inside it) the key for the clipboard and the alerts. */
             @Override
             public void onPageFinished(WebView view, String url) {
-                if (Links.isApp(Uri.parse(url))) view.evaluateJavascript("window.KitchenAndroidKey='" + clipKey + "'", null);
+                if (Links.isApp(Uri.parse(url))) view.evaluateJavascript("window.KitchenAndroidKey='" + pageKey + "';window.dispatchEvent(new Event('kitchen-android-ready'))", null);
             }
         });
         web.setWebChromeClient(new Chrome());
         web.loadUrl(Links.screenFor(getIntent()));
     }
 
-    /** A random key per app start: only the main page gets it, so a frame inside can't read the clipboard. */
+    /** A random key per app start: only the main page gets it, so a frame inside can't read the clipboard or set alerts. */
     private static String newKey() {
         byte[] bytes = new byte[16];
         new SecureRandom().nextBytes(bytes);
@@ -256,6 +259,10 @@ public class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        if (requestCode == ALERTS) {
+            alertsAnswered();
+            return;
+        }
         if (requestCode != CAMERA) return;
         boolean granted = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
         if (pendingCamera != null) {
@@ -267,6 +274,23 @@ public class MainActivity extends Activity {
             if (granted) takePhoto();
             else pickFiles(pendingParams); // no camera allowed: choose a photo instead
         }
+    }
+
+    /** Tells the page the question about notifications was answered (lib/androidAlerts.ts). */
+    private void alertsAnswered() {
+        web.evaluateJavascript("window.dispatchEvent(new Event('kitchen-alerts-permission'))", null);
+    }
+
+    /** granted, denied (only the phone's settings can allow them now) or default (ask). */
+    private String alertsPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            boolean asked = Alerts.prefs(this).getBoolean(Alerts.ASKED, false);
+            // Android stops asking after the second "Don't allow".
+            return asked && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) ? "denied" : "default";
+        }
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        return manager != null && manager.areNotificationsEnabled() ? "granted" : "denied";
     }
 
     /** What the web app can ask of the phone (lib/share.ts, lib/install.ts, lib/exportData.ts). */
@@ -288,13 +312,46 @@ public class MainActivity extends Activity {
         /** Paste the copied link: a WebView can't read the clipboard, so the app reads it when the app's page asks. */
         @JavascriptInterface
         public String readClipboard(String key) {
-            if (!clipKey.equals(key)) return "";
+            if (!pageKey.equals(key)) return "";
             ClipboardManager board = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             if (board == null || !board.hasPrimaryClip()) return "";
             ClipData clip = board.getPrimaryClip();
             if (clip == null || clip.getItemCount() == 0) return "";
             CharSequence text = clip.getItemAt(0).coerceToText(MainActivity.this);
             return text == null ? "" : text.toString();
+        }
+
+        /** Expiry alerts (lib/androidAlerts.ts): may this app show notifications? */
+        @JavascriptInterface
+        public String alertsPermission(String key) {
+            if (!pageKey.equals(key)) return "denied";
+            return MainActivity.this.alertsPermission();
+        }
+
+        /** Asks the phone (Android 13 and later); the page hears the answer through an event. */
+        @JavascriptInterface
+        public void askAlerts(String key) {
+            if (!pageKey.equals(key)) return;
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && "default".equals(MainActivity.this.alertsPermission())) {
+                    Alerts.prefs(MainActivity.this).edit().putBoolean(Alerts.ASKED, true).apply();
+                    requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, ALERTS);
+                } else {
+                    alertsAnswered();
+                }
+            });
+        }
+
+        /** The morning alerts of the next two weeks, replacing the previous plan ("[]": none). */
+        @JavascriptInterface
+        public void setAlerts(String key, String plan) {
+            if (pageKey.equals(key)) Alerts.save(MainActivity.this, plan);
+        }
+
+        /** Send a test now. */
+        @JavascriptInterface
+        public void showAlert(String key, String title, String body, String url) {
+            if (pageKey.equals(key)) Alerts.show(MainActivity.this, title, body, url, Alerts.TEST);
         }
 
         /** Export data: a WebView can't download, so the system's "Save to" screen saves the file. */

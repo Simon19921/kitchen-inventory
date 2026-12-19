@@ -1,0 +1,152 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import i18n from './i18n'
+import { todayIso } from './lib/inventory'
+import { planAlerts, testNotice, type PlannedAlert } from './lib/androidAlerts'
+import { createFakeServices, fakeItem } from './test/fakeServices'
+import { renderApp } from './test/render'
+
+const isoIn = (days: number) => todayIso(new Date(Date.now() + days * 86_400_000))
+const en = () => i18n.getFixedT('en')
+const fr = () => i18n.getFixedT('fr-CA')
+
+type Shown = { title: string; body: string; url: string }
+
+/** The Android app's side (MainActivity.Bridge), with the key it gives its own page. */
+function fakeApp(o: { permission?: string; answer?: string; key?: string | null } = {}) {
+  const app = { permission: o.permission ?? 'default', asked: 0, plans: [] as PlannedAlert[][], shown: [] as Shown[], keysSeen: new Set<string>() }
+  const w = window as { KitchenAndroid?: object; KitchenAndroidKey?: string }
+  w.KitchenAndroid = {
+    alertsPermission: (key: string) => {
+      app.keysSeen.add(key)
+      return key === 'k' ? app.permission : 'denied'
+    },
+    askAlerts: (key: string) => {
+      if (key !== 'k') return
+      app.asked++
+      app.permission = o.answer ?? 'granted'
+      setTimeout(() => window.dispatchEvent(new Event('kitchen-alerts-permission')), 0)
+    },
+    setAlerts: (key: string, plan: string) => {
+      if (key === 'k') app.plans.push(JSON.parse(plan) as PlannedAlert[])
+    },
+    showAlert: (key: string, title: string, body: string, url: string) => {
+      if (key === 'k') app.shown.push({ title, body, url })
+    },
+  }
+  if (o.key !== null) w.KitchenAndroidKey = 'k'
+  return app
+}
+
+function lastPlan(app: ReturnType<typeof fakeApp>) {
+  return app.plans[app.plans.length - 1]
+}
+
+beforeEach(async () => {
+  localStorage.clear()
+  await act(() => i18n.changeLanguage('en'))
+})
+
+afterEach(() => {
+  const w = window as { KitchenAndroid?: object; KitchenAndroidKey?: string }
+  delete w.KitchenAndroid
+  delete w.KitchenAndroidKey
+})
+
+describe('Android app alerts: the plan', () => {
+  const now = new Date(2026, 11, 19, 7, 0)
+  const item = (id: string, name: string, expiresOn: string) => fakeItem({ id, name, expiresOn })
+
+  it('one alert a morning at the chosen time, with the same words as web push', () => {
+    const plan = planAlerts(en(), [item('m', 'Milk', '2026-12-20'), item('r', 'Rice', '2027-03-01')], '08:00', 1, now)
+    expect(plan).toEqual([
+      { at: new Date(2026, 11, 19, 8, 0).getTime(), title: 'Milk is expiring soon!', body: 'Expires tomorrow.', url: '/alert?items=m' },
+      { at: new Date(2026, 11, 20, 8, 0).getTime(), title: 'Milk is expiring soon!', body: 'Expires today.', url: '/alert?items=m' },
+    ])
+  })
+
+  it('skips a morning already past, food used up and food without a date', () => {
+    const later = new Date(2026, 11, 19, 9, 0)
+    const items = [item('m', 'Milk', '2026-12-19'), { ...item('u', 'Used', '2026-12-20'), status: 'used_up' as const }, { ...item('n', 'Salt', '2026-12-20'), expiresOn: null }]
+    expect(planAlerts(en(), items, '08:00', 1, later)).toEqual([])
+  })
+
+  it('lists four foods and counts the rest, in French too', () => {
+    const items = ['A', 'B', 'C', 'D', 'E', 'F'].map((n) => item(n, n, '2026-12-19'))
+    const [first] = planAlerts(en(), items, '08:00', 0, now)
+    expect(first.title).toBe('6 items expire soon')
+    expect(first.body).toBe('A (today), B (today), C (today), D (today) and 2 more.')
+    expect(first.url).toBe('/alert?items=A,B,C,D,E,F')
+    const [premier] = planAlerts(fr(), items.slice(0, 5), '08:00', 0, now)
+    expect(premier.title).toBe('5 aliments expirent bientôt')
+    expect(premier.body).toBe('A (aujourd’hui), B (aujourd’hui), C (aujourd’hui), D (aujourd’hui) et 1 autre.')
+    const [deux] = planAlerts(fr(), [item('a', 'Lait', '2026-12-22'), item('b', 'Pain', '2026-12-22')], '08:00', 3, now)
+    expect(deux.body).toBe('Lait (dans 3 jours), Pain (dans 3 jours).')
+  })
+
+  it('a test says alerts work when nothing expires soon', () => {
+    expect(testNotice(en(), [], 2, now)).toEqual({ title: 'Expiry alerts work', body: 'Nothing expires in the next 2 days.', url: '/inventory' })
+    expect(testNotice(fr(), [], 1, now).body).toBe('Rien n’expire aujourd’hui ni demain.')
+    expect(testNotice(en(), [item('m', 'Milk', '2026-12-19')], 1, now).title).toBe('Milk is expiring soon!')
+  })
+})
+
+describe('Android app alerts: settings', () => {
+  function setup() {
+    return createFakeServices({ signedIn: true, household: true, items: [fakeItem({ id: 'm', name: 'Milk', expiresOn: isoIn(1) })] })
+  }
+
+  it('turns on: asks the phone, then hands the app the plan; Send a test and Turn off work', async () => {
+    const app = fakeApp()
+    renderApp(setup().services, '/more/alerts')
+    expect(await screen.findByText(/^Off\./)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Turn on alerts' }))
+    expect(await screen.findByText(/^On\./)).toBeInTheDocument()
+    expect(app.asked).toBe(1)
+    expect(screen.getByText(/plans the alerts from the food it saw/)).toBeInTheDocument()
+    await waitFor(() => expect(lastPlan(app).length).toBeGreaterThan(0))
+    expect(lastPlan(app).every((a) => a.title === 'Milk is expiring soon!' && a.url === '/alert?items=m')).toBe(true)
+    expect(app.keysSeen).toEqual(new Set(['k']))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send a test now' }))
+    expect(await screen.findByText('Sent. The alert should show up in a few seconds.')).toBeInTheDocument()
+    expect(app.shown).toEqual([{ title: 'Milk is expiring soon!', body: 'Expires tomorrow.', url: '/alert?items=m' }])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Turn off on this phone' }))
+    expect(await screen.findByText(/^Off\./)).toBeInTheDocument()
+    expect(lastPlan(app)).toEqual([])
+  })
+
+  it('a no from the phone shows how to allow notifications', async () => {
+    fakeApp({ answer: 'denied' })
+    renderApp(setup().services, '/more/alerts')
+    fireEvent.click(await screen.findByRole('button', { name: 'Turn on alerts' }))
+    expect(await screen.findByText('Notifications are blocked for this app on this phone.')).toBeInTheDocument()
+  })
+
+  it('waits for the app’s key before reading or planning anything', async () => {
+    localStorage.setItem('androidAlertsOn', '1')
+    const app = fakeApp({ permission: 'granted', key: null })
+    renderApp(setup().services, '/more/alerts')
+    await screen.findByRole('heading', { name: 'Alerts on this phone' })
+    expect(screen.queryByText(/^On\./)).not.toBeInTheDocument()
+    expect(app.plans).toEqual([])
+    ;(window as { KitchenAndroidKey?: string }).KitchenAndroidKey = 'k'
+    act(() => {
+      window.dispatchEvent(new Event('kitchen-android-ready'))
+    })
+    expect(await screen.findByText(/^On\./)).toBeInTheDocument()
+    await waitFor(() => expect(lastPlan(app)?.length).toBeGreaterThan(0))
+    expect(app.keysSeen.has('')).toBe(false)
+  })
+
+  it('signing out stops the alerts on this phone', async () => {
+    localStorage.setItem('androidAlertsOn', '1')
+    const app = fakeApp({ permission: 'granted' })
+    renderApp(setup().services, '/more/account')
+    await waitFor(() => expect(lastPlan(app)?.length).toBeGreaterThan(0))
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
+    await waitFor(() => expect(lastPlan(app)).toEqual([]))
+    expect(localStorage.getItem('androidAlertsOn')).toBeNull()
+  })
+})

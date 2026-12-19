@@ -342,7 +342,7 @@ For each recipe site (Ricardo, Trois fois par jour, Coup de Pouce, Allrecipes) a
 - **Delete household data deletes the household, not the accounts.** The Spec asks for "delete household data". Deleting sign-in accounts needs the server's admin key (an Edge Function) and wasn't asked for; members keep their account and can be invited again. The owner types the household's name, which the database checks too.
 - **Export is made on the phone** from the same reads the app already does (no new server code), and includes the prices typed on that phone. Members appear by name and role only.
 - **Crash screen without crash reporting:** a crash is shown and logged on the phone only. A reporting service would send data elsewhere; not worth it for one household.
-- **CI saves Actions minutes** (private repo, 2,000 a month): docs-only pushes skip CI, and a newer push cancels an older run on the same branch. Making the repo public would remove the limit (no secrets are in it); owner's call.
+- **CI saves Actions minutes** (private repo, 2,000 a month): docs-only pushes skip CI, and a newer push cancels an older run on the same branch. Making the repo public would remove the limit (no secrets are in it); owner's call. *Done 2026-12-19 (see "Public repo, private files").*
 - **Libraries in their own files** (`apps/web/vite.config.ts`, Rolldown `codeSplitting` groups): React and the router, Supabase, and the other libraries each get a file that keeps its name until that library is updated. An app update then downloads the app's own code (about 87 kB compressed) instead of everything (about 245 kB). Screens are not loaded on demand: the installed app keeps every file for offline use anyway.
 
 ## M10 seasonal and holiday recipes (2026-12-18, owner request 2026-12-17)
@@ -582,10 +582,10 @@ On the four cases where the second look ran, it found much more with right still
 - **No libraries:** the Android platform only (Java 17, minSdk 26 = Android 8.0, target Android 15). The camera photo hand-off is a 90-line content provider instead of AndroidX's FileProvider. Fewer things to update, and the APK stays small.
 - **Use this recipe reads the page on the phone** (`assets/recipe-reader.js`): the selection if it is at least 150 characters, else the schema.org Recipe the page publishes for search engines (exact amounts and steps, like the "Send to Kitchen" idea), else the page's main text, at most 19,000 characters. The text goes to the existing copied-recipe reader (one recipe request); the page becomes the card's source. Our server never downloads the page (the rule since M7). When nothing can be read, only the address is sent and Google reads the page, as for a shared link.
 - **The text travels after `#text=`** in the app's address: a fragment is never sent to Cloudflare (whose address length is limited) and is read by the web app only.
-- **What stays with the app installed from Chrome:** expiry alerts (WebViews get no web push) and Export data (no file download from a WebView). The web app knows it is in the Android app (`window.KitchenAndroid`) and says so on the alerts page; Share the list uses the Android share sheet through that object, which only the app's own pages get.
+- **What stays with the app installed from Chrome:** expiry alerts (WebViews get no web push) and Export data (no file download from a WebView). *Update 2026-12-19:* both now work in the Android app (see below). The web app knows it is in the Android app (`window.KitchenAndroid`) and says so on the alerts page; Share the list uses the Android share sheet through that object, which only the app's own pages get.
 - **Photos:** taken into the app's private cache and deleted when the app is closed or starts again (the web app may read a photo a few minutes after it is taken). Never in the gallery.
 - **Signing:** one key, kept in two GitHub secrets, so each new APK installs over the old one. The key is not in the repository. Without the secrets the workflow makes a test build that is not published.
-- **Distribution:** the GitHub release **Android app** on the private repository: the owner downloads it signed in to GitHub. Serving it from the live site isn't possible (Cloudflare builds the site itself and can't build an APK).
+- **Distribution:** the GitHub release **Android app** (on the private repository at first, signed in to GitHub; public since 2026-12-19, so the release page needs no sign-in). Serving it from the live site isn't possible (Cloudflare builds the site itself and can't build an APK).
 
 ## Inventory and recipe fixes (owner requests, 2026-12-19 afternoon)
 - **Folding categories:** each category heading in the inventory folds and unfolds; what is folded is kept on the phone (not shared with the household: it is a way of looking, not data). A folded category says how many of its foods to use soon (3 days or past the date), so nothing is forgotten in it. A search shows every match, folded or not. **Fold all / Unfold all** above the list.
@@ -607,3 +607,16 @@ On the four cases where the second look ran, it found much more with right still
 - **Private repo `Simon19921/kitchen-inventory-private`** (owner's choice) keeps the golden photos and runs the AI eval, the weekly backup and the error log, so their files and logs stay private. Its workflows check out the public code. `ai/golden/` is in `.gitignore` here.
 - **Kept public:** the app's address (`simon-charbonneau.workers.dev`, the Cloudflare account's name; changing it would change the app's address for every phone) and the GitHub user name.
 - **CI:** with free minutes, every push runs all checks again (database and browser tests included).
+
+## Expiry alerts in the Android app, planned on the phone (2026-12-19)
+
+- The WebView gets no web push, and Firebase Cloud Messaging would need a Firebase project and a
+  key (an owner account) plus a server change. Instead the page plans the morning alerts of the
+  next 14 days from the inventory it has (same words as web push) and hands them to the app, which
+  shows them with `AlarmManager.setAndAllowWhileIdle` (inexact: no exact-alarm permission) and sets
+  them again after a restart. Free, no server, no account.
+- Trade-off: the plan is as fresh as the last time the app was open (changes from another phone
+  count at the next opening), and it covers the household open in the app. The alerts page says so.
+- The app's bridge methods for the clipboard and the alerts need a random key that the app gives
+  only to its own page (`onPageFinished`, main frame), so the Google Search Suggestions frame inside
+  a page can't use them.

@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppShell } from './components/AppShell'
 import { AlertPage } from './pages/AlertPage'
 import { useKeepAlertsCurrent } from './state/pushAlerts'
+import { useAndroidAlertPlan } from './state/androidAlerts'
 import { HomePage } from './pages/HomePage'
 import { MorePage, SettingsSectionPage } from './pages/MorePage'
 import { PricesPage } from './pages/PricesPage'
@@ -18,6 +19,7 @@ import { ShoppingListPage } from './pages/ShoppingListPage'
 
 export function App() {
   useKeepAlertsCurrent()
+  useAndroidAlertPlan()
   return (
     <Routes>
       <Route element={<AppShell />}>

@@ -902,4 +902,19 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 - App test: in the Android app, the button asks the app with the key and opens the recipe from the link.
 
 **Owner checks**
-- [ ] `docs/PHONE-TESTS.md` Part D3, steps 7 and 8 (after installing the signed APK).
+- [ ] `docs/PHONE-TESTS.md` Part D3, steps 6 and 7 (after installing the signed APK).
+
+## Android app: expiry alerts (2026-12-19, branch `android-polish`)
+
+**Built**
+- The Android app shows expiry alerts. More → Expiry alerts → Turn on alerts asks the phone (Android 13 and later), then each time the app is open the page plans the morning alerts of the next two weeks from the inventory and the alert time and days chosen, and the app shows each at its time, even closed and after a restart. Tapping one opens the food it names. Send a test now shows one at once. Signing out stops them.
+- The alerts page says the plan follows what the app saw when last open (changes from another phone count at the next opening).
+- Only the app's own page can set alerts or read the clipboard (a random key per app start).
+
+**Verified here**
+- App tests (8 new): the plan (times, words in English and French, four foods and the rest counted, past mornings and used-up food skipped), turning on, a no from the phone, Send a test, Turn off, waiting for the app's key, signing out. All app tests: 452; function tests: 197; lint and types clean.
+- The Java compiles against the Android library; the APK is built by the Android app workflow on the branch.
+
+**Owner checks**
+- [ ] `docs/PHONE-TESTS.md` Part D3, step 8 (after installing the signed APK).
+

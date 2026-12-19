@@ -13,4 +13,6 @@
     <string name="share_with">Share with</string>
     <string name="saved">Saved.</string>
     <string name="save_failed">Couldn’t save the file. Try again, or use Export data in Chrome.</string>
+    <string name="alerts_channel">Expiry alerts</string>
+    <string name="alerts_channel_hint">One alert in the morning when food is about to expire.</string>
 </resources>

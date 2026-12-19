@@ -310,7 +310,7 @@ describe('scan: photo, analysis, review', () => {
     expect(confirm).toBeEnabled()
     fireEvent.click(confirm)
 
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
     expect(fake.state.items.map((i) => [i.name, i.canonicalName, i.location, i.quantity])).toEqual([
       ['Milk 2%', null, 'fridge', 2],
       // The answer replaces the AI's simple name, so later changes match "chili".
@@ -395,7 +395,7 @@ describe('scan: photo, analysis, review', () => {
     fireEvent.change(screen.getByLabelText('Unit'), { target: { value: 'kg' } })
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
 
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
     expect(fake.state.items).toMatchObject([{ name: 'Greek yogurt', quantity: 0.75, unit: 'kg' }])
   })
 
@@ -421,7 +421,7 @@ describe('scan: photo, analysis, review', () => {
     await screen.findByRole('heading', { name: 'Detected items' })
     for (const b of screen.getAllByRole('button', { name: 'Put it in the freezer instead' })) fireEvent.click(b)
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 2 items' }))
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
     // The bread in the freezer is updated; the soup is new in the freezer; the fridge keeps both.
     expect(fake.state.items.map((i) => [i.name, i.location, i.quantity]).sort()).toEqual([
       ['Bread', 'freezer', 3],
@@ -442,7 +442,7 @@ describe('scan: photo, analysis, review', () => {
     fireEvent.click(within(await screen.findByRole('group', { name: 'Is this milk?' })).getByRole('button', { name: 'Cream' }))
     expect(screen.queryByText(/Already in inventory/)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
     expect(fake.state.items.map((i) => [i.name, i.quantity])).toEqual([
       ['Milk', 2],
       ['Cream', 1],
@@ -472,7 +472,7 @@ describe('scan: photo, analysis, review', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     expect(screen.queryByRole('checkbox', { name: 'Eggs' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
     expect(fake.state.items.map((i) => i.name)).toEqual(['Eggs', 'Butter'])
   })
 
@@ -594,7 +594,7 @@ describe('groceries (M6)', () => {
     expect(fake.state.items).toHaveLength(2)
 
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 5 items' }))
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
     expect(fake.state.items.map((i) => [i.name, i.location, i.quantity, i.unit])).toEqual([
       ['Milk 2%', 'fridge', 3, 'L'],
       ['Eggs', 'fridge', 12, 'pcs'],
@@ -634,7 +634,7 @@ describe('groceries (M6)', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Freezer' }))
     expect(screen.getByText('Adds to Milk 2% (4 L): 6 L after saving.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
     expect(fake.state.items.map((i) => [i.location, i.quantity])).toEqual([
       ['fridge', 1],
       ['freezer', 6],
@@ -651,7 +651,7 @@ describe('groceries (M6)', () => {
     fireEvent.click(within(screen.getByRole('group', { name: 'What is in the bag?' })).getByRole('button', { name: 'Rice' }))
     expect(screen.getByText('Adds to Rice (1 kg): 3 kg after saving.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
     expect(fake.state.items.map((i) => [i.name, i.location, i.quantity])).toEqual([['Rice', 'pantry', 3]])
   })
 
@@ -693,7 +693,7 @@ describe('typed updates', () => {
     expect(screen.getByText('Remove Chicken thighs (finished)')).toBeInTheDocument()
     fireEvent.click(confirm)
 
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
     expect(fake.state.items.map((i) => i.id)).toEqual(['c1'])
   })
 
@@ -710,7 +710,7 @@ describe('typed updates', () => {
     expect(screen.getByRole('checkbox', { name: 'Remove caviar (finished)' })).toBeDisabled()
     expect(screen.getByText('Add Milk 2 L → Fridge')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 change' }))
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
     expect(fake.state.items).toMatchObject([{ name: 'Milk', quantity: 2, unit: 'L', location: 'fridge' }])
   })
 
@@ -728,7 +728,7 @@ describe('typed updates', () => {
     expect(blocked).toBeDisabled()
     expect(blocked).not.toBeChecked()
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 change' }))
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
     expect(fake.state.items.map((i) => [i.name, i.quantity, i.unit])).toEqual([
       ['Chips', 1, 'bag'],
       ['Milk', 2, 'L'],
@@ -748,7 +748,7 @@ describe('typed updates', () => {
     fake.state.writesBeforeFailure = 1
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 2 changes' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Confirm 1 change' }))
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
     expect(fake.state.items.map((i) => [i.name, i.quantity])).toEqual([
       ['Milk', 3],
       ['Bread', null],

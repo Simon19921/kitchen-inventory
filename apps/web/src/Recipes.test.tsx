@@ -108,6 +108,10 @@ describe('Recipes tab', () => {
     expect(first).toHaveTextContent('4 servings')
     expect(first).toHaveTextContent('Suggested by the AI')
     expect(within(first).getByText('Onion (1)')).toBeInTheDocument()
+    // The folded filters say what is chosen.
+    expect(screen.getByRole('button', { name: /^Filters/ })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('button', { name: /^Filters/ })).toHaveTextContent(/Lunch · .* · any difficulty/)
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
     expect(screen.getByRole('radio', { name: 'Lunch' })).toHaveAttribute('aria-checked', 'true')
   })
 
@@ -157,6 +161,7 @@ describe('Recipes tab', () => {
   it('a meal type asks for that meal', async () => {
     const fake = openRecipes()
     await waitFor(() => expect(cards()).toHaveLength(4))
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
     fireEvent.click(screen.getByRole('radio', { name: 'Dessert' }))
     await screen.findByRole('heading', { name: 'Dessert ideas from what you have' })
     expect(fake.state.recipeCalls.at(-1)).toMatchObject({ mode: 'suggest', mealType: 'dessert' })
@@ -165,6 +170,7 @@ describe('Recipes tab', () => {
   it('the time filter narrows what is shown, then asks again with the filter when too few are left', async () => {
     const fake = openRecipes()
     await waitFor(() => expect(cards()).toHaveLength(4))
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
     fireEvent.click(screen.getByRole('radio', { name: 'Under 45 min' }))
     // 15, 30, 40, 40 minutes: all under 45, no new request.
     expect(cards()).toHaveLength(4)
@@ -178,6 +184,7 @@ describe('Recipes tab', () => {
   it('the difficulty filter only shows matching recipes', async () => {
     const fake = openRecipes()
     await waitFor(() => expect(cards()).toHaveLength(4))
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Hard' }))
     expect(screen.getByRole('button', { name: 'Hard' })).toHaveAttribute('aria-pressed', 'true')
     await waitFor(() => expect(fake.state.recipeCalls.at(-1)).toMatchObject({ difficulties: ['hard'] }))
@@ -188,6 +195,7 @@ describe('Recipes tab', () => {
   it('seasons and holidays: the season first, every holiday offered, kept for the day', async () => {
     const fake = openRecipes()
     await waitFor(() => expect(cards()).toHaveLength(4))
+    fireEvent.click(screen.getByRole('button', { name: /^Quick ideas, seasons and holidays/ }))
     const row = screen.getByRole('region', { name: 'Seasons and holidays' })
     const chips = within(row).getAllByRole('button')
     expect(chips).toHaveLength(10)
@@ -209,6 +217,7 @@ describe('Recipes tab', () => {
   it('each ready-made prompt asks the AI with its key', async () => {
     const fake = openRecipes()
     await waitFor(() => expect(cards()).toHaveLength(4))
+    fireEvent.click(screen.getByRole('button', { name: /^Quick ideas, seasons and holidays/ }))
     for (const [label, key] of [
       ['Use what expires soon', 'expiring'],
       ['Quick meal under 30 min', 'quick'],
@@ -384,6 +393,7 @@ describe('Recipes tab', () => {
     const fake = openRecipes()
     expect(await screen.findByRole('heading', { name: 'Idées de dîner avec ce que vous avez' })).toBeInTheDocument()
     await waitFor(() => expect(cards()).toHaveLength(4))
+    fireEvent.click(screen.getByRole('button', { name: /^Filtres/ }))
     expect(screen.getByRole('radio', { name: 'Souper' })).toBeInTheDocument()
     expect(within(cards()[0]).getByRole('button', { name: 'Ajouter 1 ingrédient manquant à la liste' })).toBeInTheDocument()
     expect(fake.state.recipeCalls[0]).toMatchObject({ mode: 'suggest', mealType: 'lunch' })

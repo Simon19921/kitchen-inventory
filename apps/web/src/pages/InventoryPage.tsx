@@ -10,10 +10,15 @@ import { FoodIcon } from '../components/FoodIcon'
 import { CameraIcon, ChatIcon, ChevronRightIcon, FridgeIcon, PlusIcon, SearchIcon } from '../components/icons'
 import { Spinner } from '../components/ui'
 import { filterItems, formatQuantity, sortBySoonestExpiry } from '../lib/inventory'
-import { LOCATIONS, type ItemLocation } from '../services/types'
+import { CATEGORIES, LOCATIONS, type Category, type InventoryItem, type ItemLocation } from '../services/types'
 import { useInventory } from '../state/inventory'
 
 type Filter = ItemLocation | 'all'
+
+/** The items by category, in the categories' order; each keeps its order (soonest expiry first). */
+function byCategory(items: InventoryItem[]): [Category, InventoryItem[]][] {
+  return CATEGORIES.map((c): [Category, InventoryItem[]] => [c, items.filter((i) => i.category === c)]).filter(([, list]) => list.length > 0)
+}
 const FILTERS: Filter[] = ['all', ...LOCATIONS]
 
 export function InventoryPage() {
@@ -36,6 +41,7 @@ export function InventoryPage() {
 
   const sorted = useMemo(() => sortBySoonestExpiry(items ?? [], locale), [items, locale])
   const shown = useMemo(() => filterItems(sorted, filter, query), [sorted, filter, query])
+  const groups = useMemo(() => byCategory(shown), [shown])
   const count = (f: Filter) => (f === 'all' ? sorted.length : sorted.filter((i) => i.location === f).length)
   const newLink = `/inventory/new${filter !== 'all' ? `?in=${filter}` : ''}`
   const scanLink = `/scan${filter !== 'all' ? `?in=${filter}` : ''}`
@@ -94,7 +100,8 @@ export function InventoryPage() {
         />
       </div>
 
-      <div role="radiogroup" aria-label={t('inventory.filterLabel')} className="-mx-page flex gap-2 overflow-x-auto px-page">
+      {/* All four places in view (they wrap), with room before the list. */}
+      <div role="radiogroup" aria-label={t('inventory.filterLabel')} className="flex flex-wrap gap-2 pb-1">
         {FILTERS.map((f) => {
           const active = f === filter
           return (
@@ -139,27 +146,38 @@ export function InventoryPage() {
       ) : shown.length === 0 ? (
         <EmptyState icon={<SearchIcon width={32} height={32} />}>{t('inventory.noMatch')}</EmptyState>
       ) : (
-        <ul className="flex flex-col gap-2" aria-label={t('inventory.listLabel')}>
-          {shown.map((item) => (
-            <li key={item.id}>
-              <Link to={`/inventory/${item.id}`} className="flex items-center gap-3 rounded-card bg-card p-2 pr-3 active:bg-card-raised">
-                <FoodIcon category={item.category} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{item.name}</span>
-                  <span className="block text-sm">
-                    <ExpiryLabel expiresOn={item.expiresOn} />
-                  </span>
-                  <span className="block text-sm text-muted">
-                    {[formatQuantity(item, locale), filter === 'all' ? t(`location.${item.location}`) : '']
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </span>
-                </span>
-                <ChevronRightIcon width={20} height={20} className="shrink-0 text-muted" />
-              </Link>
-            </li>
+        // Grouped by type, in the order of the categories; soonest to expire first in each.
+        <div role="group" aria-label={t('inventory.listLabel')} className="flex flex-col gap-4">
+          {groups.map(([category, list]) => (
+            <section key={category} aria-labelledby={`cat-${category}`} className="flex flex-col gap-2">
+              <h2 id={`cat-${category}`} className="flex items-baseline gap-2 text-base font-semibold">
+                {t(`category.${category}`)}
+                <span className="text-sm font-normal text-muted">{list.length}</span>
+              </h2>
+              <ul className="flex flex-col gap-2">
+                {list.map((item) => (
+                  <li key={item.id}>
+                    <Link to={`/inventory/${item.id}`} className="flex items-center gap-3 rounded-card bg-card p-2 pr-3 active:bg-card-raised">
+                      <FoodIcon category={item.category} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold">{item.name}</span>
+                        <span className="block text-sm">
+                          <ExpiryLabel expiresOn={item.expiresOn} />
+                        </span>
+                        <span className="block text-sm text-muted">
+                          {[formatQuantity(item, locale), filter === 'all' ? t(`location.${item.location}`) : '']
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                      </span>
+                      <ChevronRightIcon width={20} height={20} className="shrink-0 text-muted" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       )}
 
       {/* Big cleanup: empty one place, with a strong confirmation. Keyed so another tab starts fresh. */}

@@ -591,7 +591,10 @@
     "section": {
       "like": "You might like these",
       "new": "Something new to explore"
-    }
+    },
+    "filtersTitle": "Filters",
+    "anyDifficulty": "any difficulty",
+    "ideasTitle": "Quick ideas, seasons and holidays"
   },
   "recipe": {
     "minutes": "{{count}} min",

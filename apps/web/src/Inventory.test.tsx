@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
-import { todayIso, daysUntil, sortBySoonestExpiry, parseQuantity, expiringSoon } from './lib/inventory'
+import { todayIso, daysUntil, sortBySoonestExpiry, parseQuantity, expiringSoon, formatQuantity } from './lib/inventory'
 import { createFakeServices, fakeItem } from './test/fakeServices'
 import { renderApp } from './test/render'
 
@@ -22,7 +22,7 @@ beforeEach(async () => {
 
 afterEach(() => setOnline(true))
 
-const list = () => screen.getByRole('list', { name: 'Items' })
+const list = () => screen.getByRole('group', { name: 'Items' })
 const names = () => within(list()).getAllByRole('link').map((l) => l.querySelector('.font-semibold')?.textContent)
 
 describe('inventory helpers', () => {
@@ -42,6 +42,16 @@ describe('inventory helpers', () => {
       fakeItem({ name: 'Eggs', expiresOn: '2026-12-18' }),
     ]
     expect(sortBySoonestExpiry(items).map((i) => i.name)).toEqual(['Eggs', 'Milk', 'apples', 'Rice'])
+  })
+
+  it('shows the AI’s count units in the phone’s language, plural when several', () => {
+    expect(formatQuantity({ quantity: 1, unit: 'bottle' }, 'fr-CA')).toBe('1 bouteille')
+    expect(formatQuantity({ quantity: 2, unit: 'bottle' }, 'fr-CA')).toBe('2 bouteilles')
+    expect(formatQuantity({ quantity: 6, unit: 'pcs' }, 'fr-CA')).toBe('6 unités')
+    expect(formatQuantity({ quantity: 1, unit: 'jar' }, 'fr-CA')).toBe('1 pot')
+    expect(formatQuantity({ quantity: 2, unit: 'bottle' }, 'en')).toBe('2 bottles')
+    expect(formatQuantity({ quantity: 1.5, unit: 'L' }, 'fr-CA')).toBe('1,5 L')
+    expect(formatQuantity({ quantity: 3, unit: 'sachets' }, 'fr-CA')).toBe('3 sachets')
   })
 
   it('reads quantities typed with a comma or a dot', () => {
@@ -77,7 +87,7 @@ describe('inventory screen', () => {
     fireEvent.change(screen.getByLabelText('Expiry date'), { target: { value: isoIn(2) } })
     fireEvent.click(screen.getByRole('button', { name: 'Add to inventory' }))
 
-    expect(await screen.findByRole('list', { name: 'Items' })).toBeInTheDocument()
+    expect(await screen.findByRole('group', { name: 'Items' })).toBeInTheDocument()
     expect(state.items).toMatchObject([{ name: 'Milk 2%', category: 'dairy', quantity: 2, unit: 'L', location: 'fridge' }])
     const row = within(list()).getByRole('link')
     expect(row).toHaveTextContent('Milk 2%')
@@ -100,7 +110,7 @@ describe('inventory screen', () => {
     expect(state.items).toEqual([])
   })
 
-  it('sorts by soonest expiry, filters by place, and searches without accents', async () => {
+  it('groups by type, soonest expiry first in each, filters by place, and searches without accents', async () => {
     const items = [
       { name: 'Rice', location: 'pantry' as const, category: 'grains' as const },
       { name: 'Pâté', location: 'fridge' as const, expiresOn: isoIn(6) },
@@ -109,12 +119,14 @@ describe('inventory screen', () => {
       { name: 'Old yogurt', location: 'fridge' as const, expiresOn: isoIn(-2) },
     ]
     renderApp(createFakeServices({ signedIn: true, household: true, items }).services, '/inventory')
-    await screen.findByRole('list', { name: 'Items' })
-    expect(names()).toEqual(['Old yogurt', 'Spinach', 'Pâté', 'Peas', 'Rice'])
-    expect(within(list()).getAllByRole('link')[0]).toHaveTextContent('Maybe gone bad (2 days past)')
+    await screen.findByRole('group', { name: 'Items' })
+    // Vegetables, then grains, then the rest (other), each by soonest expiry.
+    expect(within(list()).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Vegetables1', 'Grains and pasta1', 'Other3'])
+    expect(names()).toEqual(['Spinach', 'Rice', 'Old yogurt', 'Pâté', 'Peas'])
+    expect(within(screen.getByRole('region', { name: /^Other/ })).getAllByRole('link')[0]).toHaveTextContent('Maybe gone bad (2 days past)')
 
     fireEvent.click(screen.getByRole('radio', { name: 'Fridge 3' }))
-    expect(names()).toEqual(['Old yogurt', 'Spinach', 'Pâté'])
+    expect(names()).toEqual(['Spinach', 'Old yogurt', 'Pâté'])
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search' }), { target: { value: 'pate' } })
     expect(names()).toEqual(['Pâté'])
@@ -189,7 +201,7 @@ describe('inventory screen', () => {
   it('shows changes made on another device without reloading', async () => {
     const { services, remoteChange } = createFakeServices({ signedIn: true, household: true, items: [{ id: 'a', name: 'Apples' }] })
     renderApp(services, '/inventory')
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
 
     act(() => remoteChange({ type: 'upsert', item: fakeItem({ id: 'b', name: 'Bread', expiresOn: isoIn(1) }) }))
     expect(names()).toEqual(['Bread', 'Apples'])
@@ -207,13 +219,13 @@ describe('inventory screen', () => {
     renderApp(fake.services, '/inventory/a')
     fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Oat drink' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
     expect(fake.state.items.find((i) => i.id === 'a')).toMatchObject({ name: 'Oat drink', canonicalName: null })
 
     fireEvent.click(screen.getByRole('link', { name: /Peas/ }))
     fireEvent.change(await screen.findByLabelText('Unit'), { target: { value: 'g' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
     expect(fake.state.items.find((i) => i.id === 'b')).toMatchObject({ unit: 'g', canonicalName: 'pea' })
   })
 
@@ -229,7 +241,7 @@ describe('inventory screen', () => {
     await act(() => i18n.changeLanguage('fr-CA'))
     const items = [{ name: 'Lait', expiresOn: isoIn(1) }, { name: 'Œufs', expiresOn: isoIn(5) }]
     renderApp(createFakeServices({ signedIn: true, household: true, items }).services, '/inventory')
-    const rows = within(await screen.findByRole('list', { name: 'Aliments' })).getAllByRole('link')
+    const rows = within(await screen.findByRole('group', { name: 'Aliments' })).getAllByRole('link')
     expect(rows[0]).toHaveTextContent('Expire demain')
     expect(rows[1]).toHaveTextContent('Expire dans 5 jours')
     expect(screen.getByRole('link', { name: 'Ajouter un aliment' })).toBeInTheDocument()
@@ -250,7 +262,7 @@ describe('clear a place (big cleanup)', () => {
 
   it('is only offered on one place, never on All', async () => {
     renderApp(stocked().services, '/inventory')
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
     expect(screen.queryByRole('button', { name: /^Clear/ })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('radio', { name: 'Pantry 0' }))
     expect(screen.queryByRole('button', { name: /^Clear/ })).not.toBeInTheDocument()
@@ -348,7 +360,7 @@ describe('sync status and offline use', () => {
   it('opens offline with the last saved household and inventory, read-only', async () => {
     const fake = createFakeServices({ signedIn: true, household: true, items: [{ name: 'Cheese', location: 'fridge' }] })
     const first = renderApp(fake.services, '/inventory')
-    await screen.findByRole('list', { name: 'Items' })
+    await screen.findByRole('group', { name: 'Items' })
     await waitFor(() => expect(screen.getByRole('link', { name: 'Add item' })).toBeInTheDocument())
     first.unmount()
 

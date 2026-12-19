@@ -30,7 +30,7 @@ export function HouseholdSwitcher() {
 
   return (
     <div className="flex flex-col gap-2">
-      <ul aria-label={t('households.switcherLabel')} className="-mx-page flex gap-2 overflow-x-auto px-page">
+      <ul aria-label={t('households.switcherLabel')} className="-mx-page no-scrollbar flex gap-2 overflow-x-auto px-page">
         {all.map((h) => {
           const current = h.id === household.id
           return (

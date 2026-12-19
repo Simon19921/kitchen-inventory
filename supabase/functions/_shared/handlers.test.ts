@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FakeProvider } from './ai/fake.ts'
 import { AIError, type AIProvider } from './ai/provider.ts'
-import { handleAnalyzePhoto, handleParseText, handleTranslateNames, type Deps, type UserDb } from './handlers.ts'
+import { handleAnalyzePhoto, handleCheckItem, handleParseText, handleTranslateNames, type Deps, type UserDb } from './handlers.ts'
 import { DAILY_LIMITS } from './limits.ts'
 
 const PHOTO = 'A'.repeat(200)
@@ -14,6 +14,7 @@ const unused = {
   readRecipePage: () => Promise.reject(new Error('not used')),
   readCopiedRecipe: () => Promise.reject(new Error('not used')),
   translateNames: (names: string[], to: 'en' | 'fr-CA') => new FakeProvider().translateNames(names, to),
+  checkItem: (...a: Parameters<FakeProvider['checkItem']>) => new FakeProvider().checkItem(...a),
 }
 
 function deps(opts: { user?: string | null; used?: number; noHousehold?: boolean; notAllowed?: boolean; several?: boolean; provider?: AIProvider | null; inventoryFails?: boolean; foodLanguage?: 'en' | 'fr-CA' } = {}) {
@@ -292,5 +293,37 @@ describe('translate-names: saved names into the household’s new language', () 
   it('a “recipes and list” member can’t use it', async () => {
     const { d } = deps({ notAllowed: true })
     expect((await handleTranslateNames(post({ names: ['Bread'] }), d)).status).toBe(403)
+  })
+})
+
+describe('check-item: the category and amount after a rename', () => {
+  const body = { name: 'Eggs', previous_name: 'Apples', category: 'fruit', quantity: 2, unit: 'kg', location: 'fridge', language: 'fr-CA' }
+  it('suggests what should change, in the person’s language, one typed request', async () => {
+    const { d, counted } = deps()
+    const r = await read(await handleCheckItem(post(body), d))
+    expect(r.status).toBe(200)
+    expect(r.body.suggestion).toEqual({ category: 'eggs', quantity: 12, unit: 'pcs', why: 'Les œufs se comptent à l’unité.' })
+    expect(counted).toEqual([1])
+  })
+
+  it('answers null when everything fits', async () => {
+    const { d } = deps()
+    const r = await read(await handleCheckItem(post({ ...body, category: 'eggs', quantity: 12, unit: 'pcs' }), d))
+    expect(r.body.suggestion).toBeNull()
+  })
+
+  it('refuses a bad request and gives the request back when the AI fails', async () => {
+    const { d } = deps()
+    expect((await handleCheckItem(post({ ...body, name: '' }), d)).status).toBe(400)
+    expect((await handleCheckItem(post({ ...body, category: 'cake' }), d)).status).toBe(400)
+    expect((await handleCheckItem(post({ ...body, language: 'de' }), d)).status).toBe(400)
+    const busy = deps({ provider: { ...unused, detectItems: () => Promise.reject(new Error('x')), parseInventoryText: () => Promise.reject(new Error('x')), checkItem: () => Promise.reject(new AIError('ai_busy')) } })
+    expect(await read(await handleCheckItem(post(body), busy.d))).toEqual({ status: 429, body: { error: 'ai_busy' } })
+    expect(busy.refunds).toEqual(['text'])
+  })
+
+  it('needs a signed-in member who may change the inventory', async () => {
+    expect((await handleCheckItem(post(body, null), deps().d)).status).toBe(401)
+    expect((await handleCheckItem(post(body), deps({ notAllowed: true }).d)).status).toBe(403)
   })
 })

@@ -22,6 +22,7 @@ import {
   type AIService,
   type ProposedChange,
   type TranslatedName,
+  type ItemSuggestion,
   type ProposedItem,
   type ServiceErrorCode,
   type Invite,
@@ -618,6 +619,19 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
         household_id: householdId,
       })
       return { language: r.language, names: r.names, usage: { used: r.used, limit: r.limit } }
+    },
+    async checkItem(householdId, item, language) {
+      const r = await callFunction<{ suggestion: ItemSuggestion | null; used: number; limit: number }>('check-item', {
+        name: item.name,
+        previous_name: item.previousName,
+        category: item.category,
+        quantity: item.quantity,
+        unit: item.unit,
+        location: item.location,
+        language,
+        household_id: householdId,
+      })
+      return { suggestion: r.suggestion, usage: { used: r.used, limit: r.limit } }
     },
   }
 

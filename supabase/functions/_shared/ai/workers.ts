@@ -7,10 +7,10 @@
 // (JSON mode). Cloudflare doesn't use what is sent to train models. Photos and text are never
 // logged: only model, status and timing.
 import { AIError, type AIResult, type DetectContext, type PhotoInput, type RecipeInput, type TextContext } from './provider.ts'
-import { detectSystemPrompt, detectUserText, textSystemPrompt, textUserText, translateSystemPrompt, translateUserText } from './prompts.ts'
+import { checkItemSystemPrompt, checkItemUserText, detectSystemPrompt, detectUserText, textSystemPrompt, textUserText, translateSystemPrompt, translateUserText } from './prompts.ts'
 import {
-  detectJsonSchema, detectOut, textJsonSchema, textOut, translateJsonSchema, translateOut,
-  type ChangeOut, type DetectedItemOut, type Language, type TranslatedName,
+  checkItemJsonSchema, checkItemOut, detectJsonSchema, detectOut, textJsonSchema, textOut, translateJsonSchema, translateOut,
+  type ChangeOut, type DetectedItemOut, type ItemCheck, type ItemToCheck, type Language, type TranslatedName,
 } from './schemas.ts'
 import { recipeSystemPrompt, recipeUserText } from './recipes/prompts.ts'
 import { recipesJsonSchema, recipesOut, type RecipeOut } from './recipes/schemas.ts'
@@ -91,6 +91,14 @@ export class WorkersAIProvider {
     ]
     const r = await this.run(this.cfg.textModels, messages, translateJsonSchema, translateOut, 4096, timeoutMs)
     return { value: r.value.names, model: r.model }
+  }
+
+  async checkItem(item: ItemToCheck, language: Language, timeoutMs?: number): Promise<AIResult<ItemCheck>> {
+    const messages: Message[] = [
+      { role: 'system', content: checkItemSystemPrompt(language) },
+      { role: 'user', content: checkItemUserText(item) },
+    ]
+    return this.run(this.cfg.textModels, messages, checkItemJsonSchema, checkItemOut, 512, timeoutMs)
   }
 
   async suggestRecipes(input: RecipeInput, timeoutMs?: number): Promise<AIResult<RecipeOut[]>> {

@@ -2,7 +2,7 @@
 // never trusted: every id must exist in the household's inventory. Low confidence always
 // produces a question (Development Plan section 5: below 0.6).
 import type { InventoryContextItem } from './provider.ts'
-import type { Action, Category, ChangeOut, DetectedItemOut, Language, Location, PhotoSource, TranslatedName } from './schemas.ts'
+import type { Action, Category, ChangeOut, DetectedItemOut, ItemCheck, ItemToCheck, Language, Location, PhotoSource, TranslatedName } from './schemas.ts'
 
 export const QUESTION_BELOW = 0.6
 
@@ -177,4 +177,23 @@ export function normalizeTranslations(raw: TranslatedName[], names: string[]): T
     seen.add(t.i)
     return fold(t.name) !== fold(names[t.i])
   }).map((t) => ({ i: t.i, name: t.name.replace(/\s+/g, ' ').trim() }))
+}
+
+/** What the rename check suggests: only what differs from the item, null when nothing does. */
+export type CheckSuggestion = { category?: Category; quantity?: number; unit?: string; why?: string }
+
+export function normalizeCheck(raw: ItemCheck, item: ItemToCheck): CheckSuggestion | null {
+  const out: CheckSuggestion = {}
+  // "other" is no better than what the person has.
+  if (raw.category !== item.category && raw.category !== 'other') out.category = raw.category
+  if (!raw.quantity_ok && raw.quantity !== undefined) {
+    const sameUnit = (raw.unit ?? '').toLowerCase() === (item.unit ?? '').toLowerCase()
+    if (raw.quantity !== item.quantity || !sameUnit) {
+      out.quantity = raw.quantity
+      if (raw.unit) out.unit = raw.unit
+    }
+  }
+  if (out.category === undefined && out.quantity === undefined) return null
+  if (raw.why) out.why = raw.why
+  return out
 }

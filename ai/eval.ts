@@ -2,7 +2,7 @@
 // Gemini model, using the same prompts and clean-up as the Edge Functions, and writes a
 // Markdown report. Run by the "AI eval" GitHub workflow with the GEMINI_API_KEY secret.
 //
-//   GEMINI_API_KEY=… node ai/eval.ts [--only text,photos,recipes] [--text-models a,b] [--vision-models a,b]
+//   GEMINI_API_KEY=… node ai/eval.ts [--only text,photos,recipes,check] [--text-models a,b] [--vision-models a,b]
 //                                    [--recipe-models a,b] [--search-models a,b] [--no-search]
 //
 // Photos are read from ai/golden/ and sent to the API only; nothing is stored or logged.
@@ -11,14 +11,15 @@ import { parseArgs } from 'node:util'
 import { AIError, type AIProvider, type InventoryContextItem } from '../supabase/functions/_shared/ai/provider.ts'
 import { DEFAULT_WORKERS_VISION_MODELS, WorkersAIProvider } from '../supabase/functions/_shared/ai/workers.ts'
 import { DEFAULT_SEARCH_MODELS, DEFAULT_TEXT_MODELS, DEFAULT_VISION_MODELS, GeminiProvider, modelList, type GeminiConfig } from '../supabase/functions/_shared/ai/gemini.ts'
-import { normalizeChanges, normalizeDetected } from '../supabase/functions/_shared/ai/normalize.ts'
-import { MAX_PHOTOS_PER_REQUEST } from '../supabase/functions/_shared/ai/schemas.ts'
+import { normalizeChanges, normalizeCheck, normalizeDetected } from '../supabase/functions/_shared/ai/normalize.ts'
+import { MAX_PHOTOS_PER_REQUEST, type Category, type ItemToCheck, type Language } from '../supabase/functions/_shared/ai/schemas.ts'
 import { scorePhotos, scoreText, type PhotoCase, type TextCase } from './score.ts'
 import { quebecToday } from '../supabase/functions/_shared/recipes/handler.ts'
 import { recording, runRecipeCase, scoreRecipes, type CaseItem, type RecipeCase } from './recipes.ts'
 import type { RecipeSite } from '../supabase/functions/_shared/ai/recipes/sites.ts'
 
 const TEXT_TARGET = 0.9
+const CHECK_TARGET = 0.8
 const RECIPE_TARGET = 0.9
 const PHOTO_TARGET = 0.8
 const dir = new URL('.', import.meta.url)
@@ -311,6 +312,44 @@ if (only.has('workers')) {
     }
   }
   say()
+}
+if (only.has('check')) {
+  // Rename check (owner request 2026-12-19): after a rename, the category and the amount.
+  type CheckCase = { id: string; language: Language; item: ItemToCheck; expect: { category: Category | null; amount: 'changes' | 'same' | 'any'; units?: string[]; why?: boolean } }
+  const { cases } = JSON.parse(readFileSync(new URL('check-cases.json', dir), 'utf8')) as { cases: CheckCase[] }
+  say(`## Rename check (${cases.length} cases, target ${pct(CHECK_TARGET)})`)
+  say()
+  const cheap = DEFAULT_TEXT_MODELS.filter((m) => m.includes('flash-lite'))
+  for (const model of pick(args['text-models'], cheap.slice(0, 1))) {
+    const provider = new GeminiProvider({ apiKey: apiKey!, visionModels: [model], textModels: [model] })
+    let passed = 0
+    const rows: string[] = []
+    for (const c of cases) {
+      try {
+        const s = normalizeCheck((await provider.checkItem(c.item, c.language)).value, c.item)
+        const problems: string[] = []
+        if ((s?.category ?? null) !== c.expect.category) problems.push(`category ${s?.category ?? 'unchanged'}, expected ${c.expect.category ?? 'unchanged'}`)
+        const changed = s?.quantity !== undefined
+        if (c.expect.amount === 'changes' && !changed) problems.push('amount not changed')
+        if (c.expect.amount === 'same' && changed) problems.push(`amount changed to ${s!.quantity} ${s!.unit ?? ''}`)
+        if (changed && c.expect.units && !c.expect.units.includes((s!.unit ?? '').toLowerCase())) problems.push(`unit ${s!.unit}`)
+        if (c.expect.why && !s?.why) problems.push('no reason')
+        if (problems.length === 0) passed++
+        rows.push(`| ${c.id} | ${problems.length ? '✗' : '✓'} | ${s ? JSON.stringify(s).replace(/\|/g, '/') : '—'} | ${problems.join('; ')} |`)
+      } catch (e) {
+        rows.push(`| ${c.id} | error | | ${errorText(e)} |`)
+      }
+      await sleep(pauseMs(model))
+    }
+    const score = passed / cases.length
+    say(`### ${model} — ${passed}/${cases.length} (${pct(score)}) ${score >= CHECK_TARGET ? '✅' : '❌'}`)
+    say()
+    say('| Case | Result | Suggestion | Problems |')
+    say('|---|---|---|---|')
+    rows.forEach((r) => say(r))
+    say()
+    summary.push(`| rename check | ${model} | ${pct(score)} |`)
+  }
 }
 say('## Summary')
 say()

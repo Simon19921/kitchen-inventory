@@ -1,0 +1,14 @@
+{
+  "cases": [
+    { "id": "apples-to-eggs", "language": "en", "item": { "name": "Eggs", "previous_name": "Apples", "category": "fruit", "quantity": 2, "unit": "kg", "location": "fridge" }, "expect": { "category": "eggs", "amount": "changes", "units": ["pcs", "doz"] } },
+    { "id": "pommes-to-oeufs-fr", "language": "fr-CA", "item": { "name": "Œufs", "previous_name": "Pommes", "category": "fruit", "quantity": 1, "unit": "kg", "location": "fridge" }, "expect": { "category": "eggs", "amount": "changes", "units": ["pcs", "doz"], "why": true } },
+    { "id": "jar-to-flour", "language": "en", "item": { "name": "Flour", "previous_name": "Jar", "category": "other", "quantity": 1, "unit": "pcs", "location": "pantry" }, "expect": { "category": "grains", "amount": "changes", "units": ["kg", "g"] } },
+    { "id": "milk-variety", "language": "fr-CA", "item": { "name": "Lait 1 %", "previous_name": "Lait 2 %", "category": "dairy", "quantity": 2, "unit": "L", "location": "fridge" }, "expect": { "category": null, "amount": "same" } },
+    { "id": "apples-to-pears", "language": "en", "item": { "name": "Pears", "previous_name": "Apples", "category": "fruit", "quantity": 6, "unit": "pcs", "location": "fridge" }, "expect": { "category": null, "amount": "same" } },
+    { "id": "thighs-to-ground-beef", "language": "en", "item": { "name": "Ground beef", "previous_name": "Chicken thighs", "category": "meat", "quantity": 500, "unit": "g", "location": "fridge" }, "expect": { "category": null, "amount": "same" } },
+    { "id": "cheddar-variety", "language": "en", "item": { "name": "Old cheddar", "previous_name": "Cheddar", "category": "dairy", "quantity": 400, "unit": "g", "location": "fridge" }, "expect": { "category": null, "amount": "same" } },
+    { "id": "leftovers-stay", "language": "fr-CA", "item": { "name": "Chili", "previous_name": "Restes", "category": "leftovers", "quantity": 1, "unit": "pcs", "location": "fridge" }, "expect": { "category": null, "amount": "any" } },
+    { "id": "juice-to-yogurt", "language": "en", "item": { "name": "Plain yogurt", "previous_name": "Orange juice", "category": "beverages", "quantity": 1.89, "unit": "L", "location": "fridge" }, "expect": { "category": "dairy", "amount": "any" } },
+    { "id": "no-amount", "language": "en", "item": { "name": "Rice", "previous_name": "Pasta", "category": "grains", "quantity": null, "unit": null, "location": "pantry" }, "expect": { "category": null, "amount": "same" } }
+  ]
+}

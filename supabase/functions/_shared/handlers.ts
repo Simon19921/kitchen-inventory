@@ -1,8 +1,8 @@
 // HTTP handling for the AI functions, written against small interfaces so it runs (and is
 // tested) the same in Deno and Node. Never logs photos, sentences or inventory.
 import { AIError, type AIProvider, type InventoryContextItem } from './ai/provider.ts'
-import { normalizeChanges, normalizeDetected, normalizeTranslations } from './ai/normalize.ts'
-import { analyzePhotoRequest, parseTextRequest, translateNamesRequest, type Language } from './ai/schemas.ts'
+import { normalizeChanges, normalizeCheck, normalizeDetected, normalizeTranslations } from './ai/normalize.ts'
+import { analyzePhotoRequest, checkItemRequest, parseTextRequest, translateNamesRequest, type Language } from './ai/schemas.ts'
 import { DAILY_LIMITS, type QuotaKind } from './limits.ts'
 import { CORS_HEADERS } from './cors.ts'
 
@@ -173,5 +173,25 @@ export async function handleTranslateNames(req: Request, deps: Deps): Promise<Re
     }
   } catch (e) {
     return aiFailure(e, deps, 'translate-names')
+  }
+}
+
+/**
+ * Rename check (owner request 2026-12-19): after a person renames an item, whether its category
+ * and amount still fit. Suggestions only: nothing is saved here. One typed request.
+ */
+export async function handleCheckItem(req: Request, deps: Deps): Promise<Response> {
+  try {
+    const p = await prepare(req, deps, 'text', (raw) => checkItemRequest.safeParse(raw), () => 1)
+    if (p instanceof Response) return p
+    try {
+      const { household_id: _h, language, ...item } = p.body
+      const r = await deps.provider!.checkItem(item, language)
+      return json(200, { suggestion: normalizeCheck(r.value, item), model: r.model, used: p.used, limit: p.limit })
+    } catch (e) {
+      return await refundThenFail(e, p, 'text', deps, 'check-item')
+    }
+  } catch (e) {
+    return aiFailure(e, deps, 'check-item')
   }
 }

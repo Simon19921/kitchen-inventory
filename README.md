@@ -16,6 +16,7 @@ A shared fridge, freezer and pantry tracker for a household, with recipe ideas f
 | --- | --- |
 | **Android** (Chrome) | Open the live link, tap **⋮** → **Add to Home screen** (or **Install app**) → **Install**. |
 | **iPhone** (Safari, iOS 16.4+) | Open the live link, tap **Share** (square with an arrow) → **Add to Home Screen** → **Add**. |
+| **Android app** (optional, free) | The same app with **Use this recipe** on any recipe page opened inside it. On the phone, signed in to GitHub: Releases → **Android app** → `kitchen-inventory.apk`, open it, allow installing from Chrome, **Install**. Expiry alerts stay with the app installed from Chrome. Details: [`android/README.md`](android/README.md). |
 
 The installed app updates itself: after a new version is published, it switches to it the next time it is opened online (close it fully and reopen if needed). It opens offline with the last loaded screens.
 
@@ -168,6 +169,7 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | Edit a saved recipe (2026-12-19) | Fix a saved recipe's name, time, servings, ingredients and steps; add a note | Live since 2026-12-19 |
 | Metric or as written (2026-12-19) | Cups, ounces and °F on recipe cards shown in mL, g and °C, with a switch back | Live since 2026-12-19 |
 | A recipe on two pages (2026-12-19) | Up to 3 photos read together as one recipe | Live since 2026-12-19 |
+| Android app (2026-12-19) | A free APK around the web app: **Use this recipe** on any page opened inside it, Share → Kitchen, camera and photo picker | Built on branch `android-app`; waiting for the owner's OK to merge, then the install and phone check (`docs/PHONE-TESTS.md` Part D) |
 
 ### Expiry dates and morning alerts (from M4)
 
@@ -239,6 +241,7 @@ Who holds which secret (never in this repo or in the chat):
 
 - **App:** push to `main` → Cloudflare builds (`npm run build`) and publishes `apps/web/dist` (config: `wrangler.jsonc`). Other branches get preview versions.
 - **Database, sign-in settings and server functions:** push to `main` that changes `supabase/` → GitHub Actions workflow **Deploy Supabase** (`.github/workflows/deploy-supabase.yml`) applies new migrations, the Auth settings and email templates from `supabase/config.jsonc`, and deploys the Edge Functions (`analyze-photo`, `parse-text-update`, `translate-names`, `check-item`, `suggest-recipes`, `read-recipe-link`, `ask-recipe`, `send-expiry-push`). Three Supabase Cron jobs are created by migrations: `expiry-alerts` (hourly, calls `send-expiry-push` once someone has turned alerts on), `delete-stale-guests` (daily, guest accounts that never joined a household) and `purge-old-rows` (daily: removed items and list lines after 7 days, old suggestions, AI counts and invitation codes). It can also be run by hand from the Actions tab. The Supabase access token needs Edge Functions read and write.
+- **Android app:** a push that changes `android/` runs the workflow **Android app** (`.github/workflows/android.yml`): it builds the APK (an artifact on every branch) and, on `main`, puts it on the GitHub release **Android app**, signed with the key in the `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` secrets (without them, a test build that is not published). The app loads the live site, so web updates need no new APK. See [`android/README.md`](android/README.md).
 - **Backups:** GitHub Actions workflow **Backup** (`.github/workflows/backup.yml`) copies the whole hosted database every Sunday (roles, schema and every row, sign-in accounts included), encrypts it with `BACKUP_PASSPHRASE` (AES-256) and keeps it 90 days as the run's artifact (Actions → Backup → a run → Artifacts). It can also be run by hand. Supabase's free plan keeps no backups. **To restore** (a deleted household, a bad update, a lost project):
   1. Have an empty database with the app's tables: a new Supabase project, with `SUPABASE_PROJECT_REF` and `SUPABASE_DB_PASSWORD` updated in GitHub and the **Deploy Supabase** workflow run on it, and the Edge Function secrets added again (Gemini, Cloudflare).
   2. Download the backup artifact and unzip it: `backup-YYYY-MM-DD.tgz.gpg`.
@@ -300,6 +303,7 @@ supabase/
   diagnostics/         report.py: turns the error log into the Error log workflow's summary
   tests/               Row-Level Security, live-sync, AI-function, expiry-alert, app-service and function-runtime tests (local stack)
   config.jsonc         Local stack and hosted Auth settings
+android/               The Android app: a WebView shell around the live site with Use this recipe (Java, no libraries)
 ai/                    AI eval: typed-update cases, golden photos, scoring
 data/foodkeeper/       USDA FoodKeeper source data and build_shelf_life.py (makes apps/web/src/lib/shelfLife.data.json)
 e2e/                   Browser checks run against the local stack (Playwright)

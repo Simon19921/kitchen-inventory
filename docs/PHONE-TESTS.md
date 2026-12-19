@@ -234,6 +234,45 @@ today". Choosing 4 photos says only the first 3 are read.
 
 ---
 
+## Part D: the Android app (after the `android-app` merge)
+
+Install it first: [`android/README.md`](../android/README.md), "Install on the phone".
+
+### D1. It is the same app (2 minutes)
+
+1. Open **Kitchen Inventory** (the new icon) and sign in with your email code.
+2. Look at Home, Inventory and Recipes.
+
+**You should see:** your household, the same screens as the app from Chrome, nothing under the status bar or
+the navigation bar, and the keyboard never covering the box you type in.
+
+### D2. Use this recipe (4 minutes)
+
+1. Recipes → **Choose ingredients** or a "from Ricardo" search → **Search** (or any recipe link in the app).
+2. The page opens in the app's browser, with **Close**, the site's name and **Browser** at the top. Open a
+   recipe.
+3. Tap **Use this recipe**.
+
+**You should see:** Add a recipe opens and, after a few seconds, the recipe's card with its ingredients and
+steps, "Open the recipe on ricardocuisine.com" under it, and one more recipe request used. Save it, then do
+steps 1 to 3 again on the same page: it opens at once with "You saved this recipe already".
+
+4. On a page full of ads, select the recipe's text (long press, then drag), then tap **Use this recipe**:
+   only the selected recipe is read.
+
+### D3. Photos, barcode and sharing (4 minutes)
+
+1. Scan → **Take a photo**: the camera opens (allow it the first time); the photo shows in the scan.
+2. Scan → **Choose photos**: the phone's photo picker; choose two.
+3. Add food → barcode: the camera preview shows and a product's barcode is read.
+4. Shopping list → **Share the list**: the phone's share sheet opens.
+5. In Chrome, on a recipe page: **⋮ → Share → Kitchen Inventory**: the app opens on Add a recipe with it.
+6. More → **Expiry alerts**: it says alerts need the app installed from Chrome.
+
+**If not:** a screenshot and the step number are the best report.
+
+---
+
 ## When something goes wrong
 
 - "The free AI is busy": wait a minute and try again (the free Gemini service has a per-minute limit).

@@ -660,3 +660,9 @@ On the four cases where the second look ran, it found much more with right still
 - **Filters:** done on the phone (no request): a search over the name and ingredient names, one "show" choice and the meal. Kept per phone (`localStorage`, key `savedFilters`), like the Recipes filters; the search is not kept. The meal list is the same as the Recipes filter (breakfast, lunch, supper, dessert, snack); "dinner" in Québec is lunch (dîner).
 - **Starters** ("Add the starters category for all meals"): `starter` joins the meal types in the app and the recipe function (shown "Starter" / "Entrée", between supper and dessert), so the Recipes filter, the saved filter and the editor offer it; the AI is told it means an appetizer served before the main dish. The week plan stays breakfast, lunch and supper (its table only takes those). Merged without the recipe eval, which can't run before January 1: the prompt change is one new meal name, the other meals' prompts are unchanged but for the list of allowed values; the eval case `suggest-starter-fr` runs with the next eval.
 
+## Food from the freezer (owner request 2026-12-19)
+
+- **Ask:** "When suggested recipes are using things from the freezer, it should mention it and take it into account for defreezing it."
+- **Choice:** two parts. In the app, with no AI: an ingredient matched to an inventory item whose place is the freezer is marked on the card with a thawing tip, and Home reminds the evening before a planned meal (today's meals and tomorrow's, leftovers excluded: they were cooked the day before). In the AI's rules (prompt r5): a thawing first step unless the food is cooked from frozen, and the night in the fridge stays out of the total time, so time filters still mean active time. The inventory already told the AI each item's place.
+- **Not done:** a push alert the evening before (alerts stay for food that expires); Home is where the day's plan is read.
+

@@ -40,7 +40,9 @@
     "thrown_one": "{{count}} thrown out",
     "thrown_other": "{{count}} thrown out",
     "today": "On the menu today",
-    "weekPlan": "Week plan"
+    "weekPlan": "Week plan",
+    "thawTomorrow": "For tomorrow, take out of the freezer tonight: {{list}}",
+    "tomorrow": "For tomorrow"
   },
   "sync": {
     "label": "Sync status",
@@ -685,7 +687,10 @@
     "note": "Your note:",
     "unitsLabel": "Measures",
     "metric": "Metric",
-    "asWritten": "As written"
+    "asWritten": "As written",
+    "frozenLine": "{{line}}, in the freezer",
+    "thawTitle": "From the freezer: {{list}}",
+    "thawHint": "Thaw in the fridge the day before, or the same day in cold water or the microwave."
   },
   "cooked": {
     "button": "I made it",

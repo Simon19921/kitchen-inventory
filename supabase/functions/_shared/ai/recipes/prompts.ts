@@ -3,7 +3,7 @@
 import type { Language } from '../schemas.ts'
 import type { Difficulty, MealType, Occasion, PromptKey } from './schemas.ts'
 
-export const RECIPE_PROMPT_VERSION = 'r4'
+export const RECIPE_PROMPT_VERSION = 'r5'
 
 const LANGUAGE_NAME: Record<Language, string> = { en: 'English', 'fr-CA': 'Canadian French (Québec)' }
 
@@ -93,6 +93,7 @@ ${limits.join('\n')}
 - For a missing ingredient, give one common substitute when there is a good one, preferably an inventory item (then give its substitute_item_id). Leave it out otherwise.
 - Quantities in metric units (g, kg, mL, L) or pieces, spoons and cups.
 - Steps: short and clear, at most 10.
+- An inventory item in the freezer needs thawing: when a recipe uses one, its first step says so (in the fridge the day before, or the same day in cold water or the microwave), unless it is cooked from frozen (frozen vegetables, for example). A night in the fridge is not part of the total time.
 - Write the titles, ingredients and steps in ${LANGUAGE_NAME[a.language]}, unless the user writes in another language: then use theirs.${foodNames(a)}
 ${fromWeb ? '' : '- Never claim a recipe comes from a website, a cookbook or a chef. These are your own suggestions.'}${
     hidden.length ? '\n- The household does not want the recipes listed under "Hidden recipes" in the request again; suggest none of them or close variants.' : ''

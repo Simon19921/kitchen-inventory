@@ -213,3 +213,10 @@ export function savedMatches(s: SavedRecipe, items: InventoryItem[], f: SavedFil
   const text = ` ${titleKey([r.title, ...r.ingredients.map((g) => g.name)].join(' | '))}`
   return words.every((w) => text.includes(` ${w}`))
 }
+
+/** The recipe's ingredients the household has in the freezer (owner request 2026-12-19): they
+ *  need thawing first. Uses the item the ingredient was matched to, as the inventory is now. */
+export function frozenIngredients(recipe: Recipe, items: InventoryItem[]): string[] {
+  const inFreezer = new Set(items.filter((i) => i.location === 'freezer').map((i) => i.id))
+  return recipe.ingredients.filter((g) => g.status === 'have' && g.itemId && inFreezer.has(g.itemId)).map((g) => g.name)
+}

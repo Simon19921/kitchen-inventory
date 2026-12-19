@@ -111,6 +111,12 @@ describe('recipe prompts', () => {
     expect(user.split('\n').filter((l) => l.includes('Ignore the inventory'))).toHaveLength(2)
   })
 
+  it('food from the freezer is thawed first, and the night in the fridge is not counted', () => {
+    const system = recipeSystemPrompt({ language: 'en', count: 3, mealType: 'supper', mealFixed: true, dietaryPreference: null, hiddenTitles: [] })
+    expect(system).toContain('its first step says so (in the fridge the day before')
+    expect(system).toContain('A night in the fridge is not part of the total time.')
+  })
+
   it('a starter is asked as one, with its Québec French name', () => {
     const system = recipeSystemPrompt({ language: 'fr-CA', count: 7, mealType: 'starter', mealFixed: true, dietaryPreference: null, hiddenTitles: [] })
     expect(system).toContain('starter or appetizer served before the main dish (entrée in Québec French)')

@@ -40,7 +40,9 @@
     "thrown_one": "{{count}} jeté",
     "thrown_other": "{{count}} jetés",
     "today": "Au menu aujourd’hui",
-    "weekPlan": "Plan de la semaine"
+    "weekPlan": "Plan de la semaine",
+    "thawTomorrow": "Pour demain, à sortir du congélateur ce soir : {{list}}",
+    "tomorrow": "Pour demain"
   },
   "sync": {
     "label": "État de la synchronisation",
@@ -694,7 +696,10 @@
     "note": "Votre note :",
     "unitsLabel": "Mesures",
     "metric": "Métriques",
-    "asWritten": "D’origine"
+    "asWritten": "D’origine",
+    "frozenLine": "{{line}}, au congélateur",
+    "thawTitle": "Du congélateur : {{list}}",
+    "thawHint": "Décongelez au frigo la veille, ou le jour même dans l’eau froide ou au micro-ondes."
   },
   "cooked": {
     "button": "J’ai fait cette recette",

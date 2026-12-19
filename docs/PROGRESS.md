@@ -941,6 +941,20 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 - [ ] After installing the signed APK: open a recipe in **Cooking mode**, start a short step timer and leave the phone: the screen stays on, and the timer beeps and vibrates.
 - [ ] After installing the signed APK: with the phone in airplane mode before the very first opening, the app shows **No connection** and **Try again** works once the connection is back.
 
+## Food from the freezer: said on the recipe, thawed in time (owner request 2026-12-19, branch `freezer-thaw`)
+
+**Built**
+- A recipe card marks what you have in the freezer ("Ground beef (500 g), in the freezer") and adds: "From the freezer: ground beef. Thaw in the fridge the day before, or the same day in cold water or the microwave." It follows the inventory as it is now, for suggestions and saved recipes alike.
+- Home, under **On the menu today**: each of today's meals says what it takes from the freezer, and "For tomorrow, take out of the freezer tonight: …" lists what tomorrow's planned meals need (not for leftovers, cooked the day before). With nothing planned today, the reminder shows alone under **For tomorrow**.
+- The AI (recipe prompt r5): a recipe using a freezer item starts with a thawing step, unless it is cooked from frozen (frozen vegetables), and a night in the fridge is not counted in its time.
+
+**Verified here**
+- App tests: only items in the freezer count; the card's line and tip; Home's lines for today, the reminder for tomorrow without leftovers, and the reminder alone in French. Function test for the prompt rule. The recipe eval can't run before January 1 (prompt r5 not measured yet). Lint, types, app and function tests pass.
+
+**Owner checks**
+- [ ] Plan a recipe for tomorrow that uses something from your freezer: Home says to take it out tonight.
+- [ ] Ask for supper ideas with meat in the freezer: a recipe that uses it starts with thawing it.
+
 ## Favorites from time to time (owner request 2026-12-19, merged)
 
 **Built**

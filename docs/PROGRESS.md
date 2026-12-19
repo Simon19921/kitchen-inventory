@@ -806,3 +806,9 @@ Asked after the second member joined: "Receive the invitation with the code / do
 **Owner checks**
 - [ ] Add a recipe → **Take a photo of a recipe** → choose two photos of a recipe that runs over two pages: one card with every ingredient and step; "2 of 100 photos used today".
 
+## Photo recognition: second look and cross-check measured — 2026-12-19 (branch `photo-alternatives`, not merged)
+
+**Measured:** AI eval run 50468351023 after Google's daily reset: today's setting 86% right / 74% found; second look on 3.5 Flash-Lite 85% / 55% (one case timed out; it found more on four of the other five); cross-check 81% / 73%, catching none of the wrong items. Details in DECISIONS "Photo recognition settings".
+
+**Decision:** neither clearly wins, so `photo-alternatives` is not merged (owner rule: only if it clearly wins). Nothing changes in the app.
+

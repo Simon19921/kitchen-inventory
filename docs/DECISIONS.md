@@ -438,6 +438,18 @@ Today: Gemini 3.1 Flash-Lite, one photo per request, high resolution, low thinki
 
 On the four cases where the second look ran, it found much more with right still above 80%: kitchen fridge 73% → 92%, pantry A 75% → 88%, kitchen freezer 86% → 100%, pantry B 83% → 83%. It is the only setting with a large gain. Its cost is a second request per photo, which would double the load on one model's 15-a-minute and 500-a-day free limits (a 20-photo scan would pass the per-minute limit). So the next measurement runs the second look on **Gemini 3.5 Flash-Lite**, which has its own limits, next to today's setting, after Google's daily reset. Overlapping tiles were not tried: the photos are 1280 px (the app's size), so tiles would only re-send the same pixels, which ultra-high already does on Google's side. A union of 3.1 and 3.5 answers is what the second look on 3.5 measures, with the advantage that 3.5 sees what 3.1 already listed. The provider options (`mediaResolution` ultra high, `photoThinking`, `secondLook`, `secondLookModels`) stay off until the result is confirmed.
 
+**Measured 2026-12-19 after Google's daily reset (AI eval run 50468351023, branch `photo-alternatives`, 6 cases made of the 19 golden photos, first model 3.1 Flash-Lite, second model 3.5 Flash-Lite with its own free limits):**
+
+| Setting | Right | Found | Wrong items the "under 80% sure" check catches |
+|---|---|---|---|
+| Today's | 86% | 74% | 2 of 25 |
+| Second look ("what else is there?") | 85% | 55% | 0 of 20 |
+| Cross-check (the second model confirms each item and adds what was missed; unconfirmed items drop to 65%) | 81% | 73% | 0 of 36 |
+
+- The second look's 55% includes pantry A, where the first model timed out (counted as all missed). On the other five cases it found more on four (kitchen fridge 73% → 78%, pantry B 88% → 96%, basement 72% → 76%, chest freezer 50% → 67%) and the same on one, with right about the same. As in run 50368819859: a gain when it completes, for a second request and more time per photo.
+- The cross-check is not better: it finds no more, is less right, and confirmed almost every wrong item (none dropped under 80%), so it doesn't work as a check.
+- **Decision (owner rule of 2026-12-19: merge only if it clearly wins): not merged.** The app keeps today's setting; the options stay off in the `photo-alternatives` branch. The second look is the one worth measuring again on a run that completes every case. It would double the photo requests (two models of 500 a day each; households are capped at 100 photos a day).
+
 ## Weekly backup (2026-12-18, owner answers: "...a week max" for a lost-data window, and "Done" for the `BACKUP_PASSPHRASE` secret)
 
 - **Where:** a GitHub Actions workflow (`.github/workflows/backup.yml`), every Sunday at 07:41 UTC and on demand, kept 90 days as the run's artifact. Free: no new service and no new account; Supabase's free plan has no backups.

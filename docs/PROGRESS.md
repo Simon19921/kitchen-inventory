@@ -797,11 +797,11 @@ Asked after the second member joined: "Receive the invitation with the code / do
 **Owner checks**
 - [ ] Add a recipe from an Allrecipes page (Share or paste its text): its card shows mL and °C, and **As written** shows cups and °F.
 
-## A recipe on two pages — 2026-12-19 on branch `recipe-photos` (night work; merges approved for the night when all green)
+## A recipe on two pages — 2026-12-19, live
 
 **Built:** Add a recipe → **Take a photo of a recipe** accepts up to 3 photos at once, read together as one recipe in one request; each photo counts as one photo. The `read-recipe-link` function takes `photos` (1 to 3) and still takes the single `photo` of older app versions.
 
-**Verified here:** app 397 tests (new: two photos read together and counted, a fourth photo left out with a message); functions 186 (new: two photos in one request and counted twice, 3 refunded together, 4 or none refused, Gemini gets the photos in order with the added line); lint and types clean.
+**Verified here:** app 397 tests (new: two photos read together and counted, a fourth photo left out with a message); functions 186 (new: two photos in one request and counted twice, 3 refunded together, 4 or none refused, Gemini gets the photos in order with the added line); lint and types clean. Branch CI 50468699679, main CI 50469201515 and Deploy Supabase 50469201512 (read-recipe-link deployed) green; the live app serves it. Not measured with a real two-page photo yet: there is no such photo in the AI eval.
 
 **Owner checks**
 - [ ] Add a recipe → **Take a photo of a recipe** → choose two photos of a recipe that runs over two pages: one card with every ingredient and step; "2 of 100 photos used today".

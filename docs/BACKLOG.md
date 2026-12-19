@@ -82,3 +82,7 @@ No grocery photos for now (owner, 2026-12-18). M6 is built and tested with the e
 
 After a groceries scan, items on the shopping list with the same name could be offered for ticking off. Not in the Spec; it would fit M7 (full shopping list). Waiting for the owner.
 
+## Before May 7, 2027: Gemini 3.1 Flash-Lite retirement (noted 2026-12-19)
+
+Google lists May 7, 2027 as the earliest shutdown of `gemini-3.1-flash-lite`, the first model for photos and typed changes. The app already falls back to `gemini-3.5-flash-lite` (second in both lists) when a model is gone. Before that date: run the AI eval with 3.5 Flash-Lite first and move it to the top if it scores as well (`docs/SERVICES.md`, "Model retirements").
+

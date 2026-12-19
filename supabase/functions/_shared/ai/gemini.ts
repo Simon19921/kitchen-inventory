@@ -15,6 +15,7 @@ import {
 } from './schemas.ts'
 import type { GroundingMetadata } from './recipes/grounding.ts'
 import { copiedSystemPrompt, copiedUserText, linkSystemPrompt, linkUserText, recipeSystemPrompt, recipeUserText, searchSystemPrompt } from './recipes/prompts.ts'
+import { askJsonSchema, askOut, askSystemPrompt, askUserText, type RecipeQuestion } from './recipes/ask.ts'
 import { recipesJsonSchema, recipesOut, type RecipeOut } from './recipes/schemas.ts'
 import type { RecipeSite } from './recipes/sites.ts'
 import type { z } from 'zod'
@@ -165,6 +166,11 @@ export class GeminiProvider implements AIProvider {
   async checkItem(item: ItemToCheck, language: Language): Promise<AIResult<ItemCheck>> {
     const parts: Part[] = [{ text: checkItemUserText(item) }]
     return this.run(this.cfg.textModels, checkItemSystemPrompt(language), parts, checkItemJsonSchema, checkItemOut, false)
+  }
+
+  async askRecipe(q: RecipeQuestion): Promise<AIResult<string>> {
+    const r = await this.run(this.cfg.recipeModels, askSystemPrompt(q), [{ text: askUserText(q) }], askJsonSchema, askOut, false)
+    return { value: r.value.answer, model: r.model }
   }
 
   async suggestRecipes(input: RecipeInput): Promise<AIResult<RecipeOut[]>> {

@@ -2,7 +2,7 @@
 // Gemini model, using the same prompts and clean-up as the Edge Functions, and writes a
 // Markdown report. Run by the "AI eval" GitHub workflow with the GEMINI_API_KEY secret.
 //
-//   GEMINI_API_KEY=… node ai/eval.ts [--only text,photos,recipes,check] [--text-models a,b] [--vision-models a,b]
+//   GEMINI_API_KEY=… node ai/eval.ts [--only text,photos,recipes,check,ask] [--text-models a,b] [--vision-models a,b]
 //                                    [--recipe-models a,b] [--search-models a,b] [--no-search]
 //
 // Photos are read from ai/golden/ and sent to the API only; nothing is stored or logged.
@@ -13,13 +13,16 @@ import { DEFAULT_WORKERS_VISION_MODELS, WorkersAIProvider } from '../supabase/fu
 import { DEFAULT_SEARCH_MODELS, DEFAULT_TEXT_MODELS, DEFAULT_VISION_MODELS, GeminiProvider, modelList, type GeminiConfig } from '../supabase/functions/_shared/ai/gemini.ts'
 import { normalizeChanges, normalizeCheck, normalizeDetected } from '../supabase/functions/_shared/ai/normalize.ts'
 import { MAX_PHOTOS_PER_REQUEST, type Category, type ItemToCheck, type Language } from '../supabase/functions/_shared/ai/schemas.ts'
-import { scorePhotos, scoreText, type PhotoCase, type TextCase } from './score.ts'
+import { scoreAnswer, scorePhotos, scoreText, type AskCase, type PhotoCase, type TextCase } from './score.ts'
+import type { AskedRecipe } from '../supabase/functions/_shared/ai/recipes/ask.ts'
+import type { RecipeInventoryItem } from '../supabase/functions/_shared/ai/recipes/prompts.ts'
 import { quebecToday } from '../supabase/functions/_shared/recipes/handler.ts'
 import { recording, runRecipeCase, scoreRecipes, type CaseItem, type RecipeCase } from './recipes.ts'
 import type { RecipeSite } from '../supabase/functions/_shared/ai/recipes/sites.ts'
 
 const TEXT_TARGET = 0.9
 const CHECK_TARGET = 0.8
+const ASK_TARGET = 0.8
 const RECIPE_TARGET = 0.9
 const PHOTO_TARGET = 0.8
 const dir = new URL('.', import.meta.url)
@@ -349,6 +352,37 @@ if (only.has('check')) {
     rows.forEach((r) => say(r))
     say()
     summary.push(`| rename check | ${model} | ${pct(score)} |`)
+  }
+}
+if (only.has('ask')) {
+  // Ask about the recipe (2026-12-19): one question on a card, answered with the household's food.
+  const { inventory, recipes, cases } = JSON.parse(readFileSync(new URL('ask-cases.json', dir), 'utf8')) as { inventory: RecipeInventoryItem[]; recipes: Record<string, AskedRecipe>; cases: AskCase[] }
+  say(`## Ask about the recipe (${cases.length} cases, target ${pct(ASK_TARGET)})`)
+  say()
+  const cheap = DEFAULT_TEXT_MODELS.filter((m) => m.includes('flash-lite'))
+  for (const model of pick(args['recipe-models'] || args['text-models'], cheap.slice(0, 1))) {
+    const provider = new GeminiProvider({ apiKey: apiKey!, visionModels: [model], textModels: [model], recipeModels: [model] })
+    let passed = 0
+    const rows: string[] = []
+    for (const c of cases) {
+      try {
+        const answer = (await provider.askRecipe({ question: c.question, recipe: recipes[c.recipe], language: c.language, dietaryPreference: c.diet ?? null, inventory, today: '2026-12-19' })).value
+        const problems = scoreAnswer(c.expect, c.language, answer)
+        if (problems.length === 0) passed++
+        rows.push(`| ${c.id} | ${problems.length ? '✗' : '✓'} | ${answer.replace(/\|/g, '/').replace(/\n/g, ' ⏎ ')} | ${problems.join('; ')} |`)
+      } catch (e) {
+        rows.push(`| ${c.id} | error | | ${errorText(e)} |`)
+      }
+      await sleep(pauseMs(model))
+    }
+    const score = passed / cases.length
+    say(`### ${model} — ${passed}/${cases.length} (${pct(score)}) ${score >= ASK_TARGET ? '✅' : '❌'}`)
+    say()
+    say('| Case | Result | Answer | Problems |')
+    say('|---|---|---|---|')
+    rows.forEach((r) => say(r))
+    say()
+    summary.push(`| ask about the recipe | ${model} | ${pct(score)} |`)
   }
 }
 say('## Summary')

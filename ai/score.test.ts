@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ProposedChange, ProposedItem } from '../supabase/functions/_shared/ai/normalize.ts'
-import { scorePhotos, scoreText } from './score.ts'
+import { ASK_MAX_CHARS, scoreAnswer, scorePhotos, scoreText } from './score.ts'
 
 const change = (p: Partial<ProposedChange>): ProposedChange => ({
   action: 'add', itemId: null, candidateIds: [], name: 'x', canonicalName: 'x', category: 'other',
@@ -96,5 +96,17 @@ describe('photo scoring', () => {
     )
     expect(s.precision).toBeCloseTo(2 / 3)
     expect(s.found).toBeCloseTo(2 / 4)
+  })
+})
+
+describe('ask about the recipe', () => {
+  it('passes an answer that names a wanted word, in the language, short and plain', () => {
+    expect(scoreAnswer({ any: ['lait'] }, 'fr-CA', 'Oui : utilisez votre Lait 2 % avec un peu de beurre.')).toEqual([])
+    expect(scoreAnswer({ any: ['milk'] }, 'en', 'Yes: use your Milk 2% with a little butter.')).toEqual([])
+  })
+  it('names each problem', () => {
+    expect(scoreAnswer({ any: ['milk'], none: ['sour cream'] }, 'en', '**Use** the sour cream.')).toEqual(['names none of milk', 'says sour cream', 'Markdown'])
+    expect(scoreAnswer({ any: ['milk'] }, 'fr-CA', 'Use the milk.')).toEqual(['not in fr-CA'])
+    expect(scoreAnswer({ any: ['milk'] }, 'en', `Use the milk. ${'x'.repeat(ASK_MAX_CHARS)}`)[0]).toMatch(/too long/)
   })
 })

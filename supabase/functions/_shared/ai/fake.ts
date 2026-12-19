@@ -3,6 +3,7 @@
 import type { AIProvider, AIResult, CopiedRecipe, DetectContext, PageResult, PhotoInput, RecipeInput, SearchResult, TextContext } from './provider.ts'
 import { checkItemOut, detectOut, textOut, translateOut, type ChangeOut, type DetectedItemOut, type ItemCheck, type ItemToCheck, type Language, type Location, type TranslatedName } from './schemas.ts'
 import { byExpiry } from './recipes/prompts.ts'
+import { askOut, type RecipeQuestion } from './recipes/ask.ts'
 import { recipesOut, type RecipeOut } from './recipes/schemas.ts'
 import type { RecipeSite } from './recipes/sites.ts'
 import type { z } from 'zod'
@@ -179,6 +180,23 @@ export class FakeProvider implements AIProvider {
     }
     if (raw.category !== item.category && !raw.why) raw.why = fr ? 'Cette catégorie convient mieux au nouveau nom.' : 'This category fits the new name better.'
     return { value: checkItemOut.parse(raw), model: 'fake' }
+  }
+
+  /** An ingredient of the recipe named in the question is replaced by the first inventory item
+   *  the recipe doesn't use; "weather" (or "météo") is off topic. */
+  async askRecipe(q: RecipeQuestion): Promise<AIResult<string>> {
+    const fr = q.language === 'fr-CA'
+    const question = q.question.toLowerCase()
+    if (/weather|météo/.test(question)) {
+      return { value: askOut.parse({ answer: fr ? 'Je peux seulement vous aider avec cette recette.' : 'I can only help with this recipe.' }).answer, model: 'fake' }
+    }
+    const named = q.recipe.ingredients.find((g) => question.includes(g.name.toLowerCase()))
+    const used = new Set(q.recipe.ingredients.map((g) => g.name.toLowerCase()))
+    const instead = byExpiry(q.inventory).find((i) => !used.has(i.name.toLowerCase()))
+    const answer = named && instead
+      ? fr ? `Oui : utilisez votre ${instead.name} au lieu de ${named.name}, en même quantité.` : `Yes: use your ${instead.name} instead of the ${named.name}, in the same amount.`
+      : fr ? `Pour « ${q.recipe.title} », suivez la recette telle quelle.` : `For “${q.recipe.title}”, follow the recipe as it is.`
+    return { value: askOut.parse({ answer }).answer, model: 'fake' }
   }
 
   async readRecipePage(input: RecipeInput, url: string): Promise<AIResult<PageResult>> {

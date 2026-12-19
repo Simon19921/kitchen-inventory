@@ -2,6 +2,7 @@
 // Only food photos, inventory text and the user's sentence are sent. Nothing is stored.
 import type { Category, ChangeOut, DetectedItemOut, ItemCheck, ItemToCheck, Language, Location, PhotoSource, TranslatedName } from './schemas.ts'
 import type { GroundingMetadata } from './recipes/grounding.ts'
+import type { RecipeQuestion } from './recipes/ask.ts'
 import type { RecipeAsk, RecipeInventoryItem } from './recipes/prompts.ts'
 import type { Occasion, PromptKey, RecipeOut } from './recipes/schemas.ts'
 import type { RecipeSite } from './recipes/sites.ts'
@@ -73,6 +74,8 @@ export interface AIProvider {
   /** After a rename: the category that fits the new name, and whether the amount still makes
    *  sense (owner request 2026-12-19). `language` is for the short reason. */
   checkItem(item: ItemToCheck, language: Language): Promise<AIResult<ItemCheck>>
+  /** A question about one recipe, answered in a few lines with the household's food (2026-12-19). */
+  askRecipe(question: RecipeQuestion): Promise<AIResult<string>>
 }
 
 export type AIErrorCode =

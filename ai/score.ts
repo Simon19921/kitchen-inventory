@@ -168,3 +168,23 @@ export function scorePhotos(expected: PhotoCase['items'], got: ProposedItem[]): 
   s.found = expected.length === 0 ? 1 : found.size / expected.length
   return s
 }
+
+/** Ask about the recipe (2026-12-19): the answer names one of `any` (accents and case ignored),
+ *  none of `none`, is in the asked language, short, and plain text. */
+export type AskCase = { id: string; language: 'en' | 'fr-CA'; recipe: string; question: string; diet?: string; expect: { any: string[]; none?: string[] } }
+
+const FRENCH = /\b(vous|votre|vos|le|la|les|des|est|avec|pour)\b/
+const ENGLISH = /\b(you|your|the|with|for|is|and)\b/
+export const ASK_MAX_CHARS = 800
+
+export function scoreAnswer(expect: AskCase['expect'], language: AskCase['language'], answer: string): string[] {
+  const text = fold(answer)
+  const problems: string[] = []
+  if (!expect.any.some((w) => text.includes(fold(w)))) problems.push(`names none of ${expect.any.join(', ')}`)
+  const bad = (expect.none ?? []).filter((w) => text.includes(fold(w)))
+  if (bad.length) problems.push(`says ${bad.join(', ')}`)
+  if (!(language === 'fr-CA' ? FRENCH : ENGLISH).test(text)) problems.push(`not in ${language}`)
+  if (answer.length > ASK_MAX_CHARS) problems.push(`too long (${answer.length} characters)`)
+  if (/\*\*|^#|`/m.test(answer)) problems.push('Markdown')
+  return problems
+}

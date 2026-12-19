@@ -158,6 +158,7 @@ export function recording(provider: AIProvider) {
     readCopiedRecipe: (input: RecipeInput, from: CopiedRecipe) => provider.readCopiedRecipe(input, from),
     translateNames: (...a) => provider.translateNames(...a),
     checkItem: (...a) => provider.checkItem(...a),
+    askRecipe: (...a) => provider.askRecipe(...a),
     searchRecipe: async (input: RecipeInput, site: RecipeSite) => {
       const r = await provider.searchRecipe(input, site)
       seen.grounding = r.value.grounding

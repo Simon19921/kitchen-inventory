@@ -1070,5 +1070,16 @@
     "note": "Your note",
     "noteHint": "Shown on the recipe for everyone in the household, e.g. “less salt”.",
     "save": "Save the changes"
+  },
+  "ask": {
+    "open": "Ask about this recipe",
+    "title": "A question about this recipe",
+    "label": "Your question",
+    "another": "Another question",
+    "placeholder": "e.g. Can I replace the cream?",
+    "hint": "The answer uses the food you have. Each question is one of today’s recipe requests.",
+    "youAsked": "You asked: “{{question}}”",
+    "send": "Ask",
+    "close": "Close"
   }
 }

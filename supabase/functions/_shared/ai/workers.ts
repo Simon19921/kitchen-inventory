@@ -13,6 +13,7 @@ import {
   type ChangeOut, type DetectedItemOut, type ItemCheck, type ItemToCheck, type Language, type TranslatedName,
 } from './schemas.ts'
 import { recipeSystemPrompt, recipeUserText } from './recipes/prompts.ts'
+import { askJsonSchema, askOut, askSystemPrompt, askUserText, type RecipeQuestion } from './recipes/ask.ts'
 import { recipesJsonSchema, recipesOut, type RecipeOut } from './recipes/schemas.ts'
 import type { z } from 'zod'
 
@@ -99,6 +100,15 @@ export class WorkersAIProvider {
       { role: 'user', content: checkItemUserText(item) },
     ]
     return this.run(this.cfg.textModels, messages, checkItemJsonSchema, checkItemOut, 512, timeoutMs)
+  }
+
+  async askRecipe(q: RecipeQuestion, timeoutMs?: number): Promise<AIResult<string>> {
+    const messages: Message[] = [
+      { role: 'system', content: askSystemPrompt(q) },
+      { role: 'user', content: askUserText(q) },
+    ]
+    const r = await this.run(this.cfg.textModels, messages, askJsonSchema, askOut, 1024, timeoutMs)
+    return { value: r.value.answer, model: r.model }
   }
 
   async suggestRecipes(input: RecipeInput, timeoutMs?: number): Promise<AIResult<RecipeOut[]>> {

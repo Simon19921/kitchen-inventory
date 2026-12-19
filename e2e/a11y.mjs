@@ -162,6 +162,13 @@ async function run(lang) {
     const why = lang === 'en' ? 'Eggs are counted one by one.' : 'Les œufs se comptent à l’unité.'
     return route.fulfill({ json: { suggestion: { category: 'eggs', quantity: 12, unit: 'pcs', why }, used: 1, limit: 60 } })
   })
+  await page.route('**/functions/v1/ask-recipe', (route) => {
+    if (route.request().method() !== 'POST') return route.fallback()
+    const answer = lang === 'en'
+      ? 'Yes: use your Milk 2% with 1 tbsp of butter.\n- The sauce will be a little thinner.\n- Simmer 2 more minutes.'
+      : 'Oui : utilisez votre Lait 2 % avec 1 c. à soupe de beurre.\n- La sauce sera un peu plus liquide.\n- Laissez mijoter 2 minutes de plus.'
+    return route.fulfill({ json: { answer, used: 1, limit: 40, model: 'mock' } })
+  })
   await page.route('**/functions/v1/read-recipe-link', (route) => {
     if (route.request().method() !== 'POST') return route.fallback()
     return route.fulfill({ json: linkAnswer(route.request().postDataJSON()) })
@@ -348,6 +355,14 @@ async function run(lang) {
   await page.getByText(t('recipe.note')).waitFor()
   await page.getByRole('radiogroup', { name: t('recipe.unitsLabel') }).waitFor()
   await audit(page, lang, 'saved recipes: a note on the card')
+  // Ask about the recipe (2026-12-19): the question box, then an answer.
+  await page.getByRole('button', { name: t('ask.open') }).first().click()
+  await page.getByLabel(t('ask.label'), { exact: true }).fill(lang === 'en' ? 'Can I replace the cream?' : 'Puis-je remplacer la crème ?')
+  await audit(page, lang, 'recipe: ask a question')
+  await page.getByRole('button', { name: t('ask.send'), exact: true }).click()
+  await page.getByLabel(t('ask.another'), { exact: true }).waitFor()
+  await audit(page, lang, 'recipe: the answer')
+  await page.getByRole('button', { name: t('ask.close'), exact: true }).click()
 
   // Week plan: plan a saved recipe from its card, then the page.
   await page.getByRole('button', { name: t('plan.button') }).first().click()

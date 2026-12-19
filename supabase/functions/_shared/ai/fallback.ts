@@ -3,6 +3,7 @@
 // writes can fall back; Google Search and shared links need Gemini's tools and never do.
 import { AIError, type AIProvider, type AIResult, type CopiedRecipe, type DetectContext, type PageResult, type PhotoInput, type RecipeInput, type SearchResult, type TextContext } from './provider.ts'
 import type { ChangeOut, DetectedItemOut, ItemCheck, ItemToCheck, Language, TranslatedName } from './schemas.ts'
+import type { RecipeQuestion } from './recipes/ask.ts'
 import type { RecipeOut } from './recipes/schemas.ts'
 import type { RecipeSite } from './recipes/sites.ts'
 
@@ -13,6 +14,7 @@ export interface SecondAI {
   translateNames(names: string[], to: Language, timeoutMs?: number): Promise<AIResult<TranslatedName[]>>
   checkItem(item: ItemToCheck, language: Language, timeoutMs?: number): Promise<AIResult<ItemCheck>>
   suggestRecipes(input: RecipeInput, timeoutMs?: number): Promise<AIResult<RecipeOut[]>>
+  askRecipe(q: RecipeQuestion, timeoutMs?: number): Promise<AIResult<string>>
 }
 
 export type FallbackConfig = {
@@ -79,6 +81,10 @@ export class FallbackProvider implements AIProvider {
 
   suggestRecipes(input: RecipeInput) {
     return this.either('recipes', () => this.first.suggestRecipes(input), (ms) => this.second.suggestRecipes(input, ms))
+  }
+
+  askRecipe(q: RecipeQuestion) {
+    return this.either('ask', () => this.first.askRecipe(q), (ms) => this.second.askRecipe(q, ms))
   }
 
   searchRecipe(input: RecipeInput, site: RecipeSite): Promise<AIResult<SearchResult>> {

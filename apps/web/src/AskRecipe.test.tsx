@@ -85,3 +85,16 @@ describe('ask about the recipe', () => {
     expect((await within(panel).findByText(/^Votre question\s*:/)).textContent).toBe('Votre question\u00a0: «\u00a0Puis-je remplacer la crème?\u00a0»')
   })
 })
+
+describe('ask about the recipe while cooking', () => {
+  it('cooking mode has the same question panel', async () => {
+    const { fake, card } = await openCard()
+    fireEvent.click(within(card).getByRole('button', { name: i18n.t('cooking.open') }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Ask about this recipe' }))
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Your question' }), { target: { value: 'The batter is too thick?' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Ask' }))
+    expect(await within(dialog).findByText('About Pancakes: yes, use what you have.')).toBeInTheDocument()
+    expect(fake.state.askCalls.map((c) => c.question)).toEqual(['The batter is too thick?'])
+  })
+})

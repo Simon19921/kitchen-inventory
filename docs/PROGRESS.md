@@ -824,3 +824,5 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] Ask in French: the answer comes in French.
 
 Follow-up (live, main CI 50474587652): a recipe with a blank line (possible in an older saved recipe) is sent without it, so the question isn't refused; 2 new client tests (what is sent, the daily limit).
+
+Cooking mode (branch `ask-cooking`): the same **Ask about this recipe** panel sits after the steps, for a question while cooking (“the batter is too thick?”); 1 new app test (403).

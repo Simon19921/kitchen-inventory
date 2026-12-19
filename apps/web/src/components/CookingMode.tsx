@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import type { Recipe } from '../services/types'
 import { clock, ingredientsIn, timersIn, type StepTimer } from '../lib/cookTimers'
 import { titleKey } from '../lib/recipes'
+import { AskRecipe } from './AskRecipe'
 import { Button } from './ui'
 import { CloseIcon } from './icons'
 
@@ -299,6 +300,9 @@ export function CookingMode({ recipe, onClose, onCooked }: { recipe: Recipe; onC
             })}
           </ol>
         </section>
+
+        {/* A question while cooking ("the sauce is too thin"): same panel as on the card. */}
+        <AskRecipe recipe={recipe} />
 
         <div className="flex flex-col gap-2">
           {onCooked && <Button onClick={onCooked}>{t('cooked.button')}</Button>}

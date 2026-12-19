@@ -539,3 +539,11 @@ On the four cases where the second look ran, it found much more with right still
 - **Limits** (in the app; the database keeps its 30 kB card limit): 40 ingredients, 25 steps of 600 characters, a 500-character note, 1 to 600 minutes, 1 to 24 servings.
 - **Database:** members may now update `title`, `title_key` and `recipe` of `saved_recipes` (column grants; the existing member-only policy and checks still apply). The note is stored in the card (`recipe.note`) and never sent to the AI.
 
+## Metric or as written (2026-12-19, plan 6d, built during the night's "keep exploring improvements")
+- **Why:** recipes read from American sites (Allrecipes, Budget Bytes) or typed by the AI from them come in cups, spoons, ounces, pounds and °F, while Québec kitchens measure in mL, g and °C.
+- **Who sees it:** a person whose units are **Metric** (the default; More → Language, color and units). A card with nothing to convert shows no switch. A person with **Imperial** units sees recipes as written (no conversion to imperial).
+- **Equivalents:** those of Canadian cookbooks, not exact US values: 1 cup = 250 mL with ¼ = 60, ⅓ = 75, ½ = 125, ⅔ = 150, ¾ = 175 mL; 1 tbsp = 15 mL; 1 tsp = 5 mL with ½ = 2 and ¼ = 1 mL; 8 fl oz = 1 cup; a pint 500 mL, a quart 1 L; 1 oz = 28 g, 1 lb = 454 g, rounded to a sensible step (225 g, 400 g, 900 g, 1.4 kg); °F to °C rounded to 10 (350 °F = 180 °C, 425 °F = 220 °C), only from 200 to 550 °F. French measures (tasse, c. à soupe, c. à thé) are read too.
+- **Never volume to weight:** a cup of flour and a cup of sugar don't weigh the same; a cup stays a volume (mL).
+- **Left alone:** a quantity that already has a metric amount ("1 cup (250 mL)", "500 g, about 1 lb"), amounts with no unit, and words that only start like one ("cupcakes").
+- **Only what is shown changes:** converted first, then scaled to the chosen servings (so 1 ½ cups for 5 instead of 4 is 470 mL, not a rounded cup measure). Cooking mode, I made it and Add missing to the list use what is shown; the saved recipe stays as written. Done in the app, no AI request.
+

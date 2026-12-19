@@ -667,7 +667,10 @@
     "fromText": "Lue par l’IA à partir de la recette collée",
     "fromPhoto": "Lue par l’IA à partir de votre photo",
     "edit": "Modifier la recette",
-    "note": "Votre note :"
+    "note": "Votre note :",
+    "unitsLabel": "Mesures",
+    "metric": "Métriques",
+    "asWritten": "D’origine"
   },
   "cooked": {
     "button": "J’ai fait cette recette",

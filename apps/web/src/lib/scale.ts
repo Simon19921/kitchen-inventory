@@ -20,10 +20,10 @@ const NICE: [number, string][] = [
 ]
 
 /** A number at the start of the text: "1 1/2", "1/2", "1½", "½", "1.5", "1,5", "200". */
-const NUMBER = String.raw`(?:\d+\s+\d+\/\d+|\d+\/\d+|\d*\s?[½¼¾⅓⅔⅛]|\d+(?:[.,]\d+)?)`
+export const NUMBER = String.raw`(?:\d+\s+\d+\/\d+|\d+\/\d+|\d*\s?[½¼¾⅓⅔⅛]|\d+(?:[.,]\d+)?)`
 const LEADING = new RegExp(String.raw`^(${NUMBER})(\s*(?:-|–|to|à|a|or|ou)\s*(${NUMBER}))?`)
 
-function readNumber(s: string): number {
+export function readNumber(s: string): number {
   const t = s.trim()
   let m: RegExpMatchArray | null
   if ((m = t.match(/^(\d+)\s+(\d+)\/(\d+)$/))) return Number(m[1]) + Number(m[2]) / Number(m[3])

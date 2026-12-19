@@ -904,7 +904,7 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 **Owner checks**
 - [ ] `docs/PHONE-TESTS.md` Part D3, steps 6 and 7 (after installing the signed APK).
 
-## Android app: expiry alerts (2026-12-19, branch `android-polish`)
+## Android app: expiry alerts (2026-12-19, merged and live)
 
 **Built**
 - The Android app shows expiry alerts. More → Expiry alerts → Turn on alerts asks the phone (Android 13 and later), then each time the app is open the page plans the morning alerts of the next two weeks from the inventory and the alert time and days chosen, and the app shows each at its time, even closed and after a restart. Tapping one opens the food it names. Send a test now shows one at once. Signing out stops them.

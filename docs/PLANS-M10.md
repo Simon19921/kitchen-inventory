@@ -328,4 +328,4 @@ Answered by the owner on 2026-12-18; what was done is noted after each.
 
 ## Open question for the owner (2026-12-19, night)
 
-9. **A recipe from a YouTube video** (plan 6d). Gemini can watch a public YouTube cooking video and write its recipe card, free today. But Google marks it as a preview whose "pricing and rate limits are likely to change", and one video uses about 50 times the AI of a recipe page (about 60,000 tokens for 10 minutes). Build it now (one of the 40 recipe requests per video, with a note that it may stop if Google changes the free plan), or wait until it leaves preview?
+9. **A recipe from a YouTube video** (plan 6d). Gemini can watch a public YouTube cooking video and write its recipe card, free today. But Google marks it as a preview whose "pricing and rate limits are likely to change", and one video uses much more AI than a recipe page (the docs say about 100 tokens a second: about 60,000 for 10 minutes). Build it now (one of the 40 recipe requests per video, with a note that it may stop if Google changes the free plan), or wait until it leaves preview?

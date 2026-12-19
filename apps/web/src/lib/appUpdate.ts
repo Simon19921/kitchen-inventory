@@ -6,7 +6,8 @@
 // being typed, reviewed or cooked is lost:
 // - right after the app opens or comes back after a while away, on one of the main screens;
 // - when the person moves to one of the main screens (Home, Inventory, Recipes, List, More).
-// Not while a screen holds it (cooking mode). Applying it reloads the page on the new version.
+// Not while a screen holds it (cooking mode), and not on coming back while something is typed
+// or a confirmation is open on the screen. Applying it reloads the page on the new version.
 
 const MAIN_SCREENS = ['/', '/inventory', '/recipes', '/list', '/more']
 /** How often the app looks for a new version while it is open. */
@@ -15,6 +16,15 @@ export const CHECK_EVERY_MS = 30 * 60_000
 export const FRESH_MS = 15_000
 /** Away this long, coming back counts as opening the app again. */
 export const AWAY_MS = 5 * 60_000
+
+/** Something on the screen would be lost by a reload: typed text or an open confirmation. */
+export function pageBusy(doc: Document = document): boolean {
+  if (doc.querySelector('[role="alertdialog"], [role="dialog"]')) return true
+  const fields = doc.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+    'textarea, input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="url"]',
+  )
+  return Array.from(fields).some((f) => !f.readOnly && f.value.trim() !== '')
+}
 
 export function isMainScreen(path: string): boolean {
   return MAIN_SCREENS.includes(path.replace(/\/+$/, '') || '/')
@@ -27,9 +37,11 @@ type Options = {
   check: () => void
   path: string
   now?: () => number
+  /** True while a reload would lose something on the screen (checked except on a screen change). */
+  busy?: () => boolean
 }
 
-export function createUpdater({ apply, check, path: startPath, now = Date.now }: Options) {
+export function createUpdater({ apply, check, path: startPath, now = Date.now, busy = () => false }: Options) {
   let ready = false
   let applied = false
   let holds = 0
@@ -38,9 +50,10 @@ export function createUpdater({ apply, check, path: startPath, now = Date.now }:
   let hiddenAt: number | null = null
   let lastCheck = 0
 
-  function applyIfSafe(fresh: boolean) {
+  function applyIfSafe(fresh: boolean, screenChanged = false) {
     if (!ready || applied || holds > 0 || !isMainScreen(path)) return
     if (!fresh) return
+    if (!screenChanged && busy()) return
     applied = true
     apply()
   }
@@ -55,7 +68,7 @@ export function createUpdater({ apply, check, path: startPath, now = Date.now }:
     route(next: string) {
       const changed = next !== path
       path = next
-      applyIfSafe(changed)
+      applyIfSafe(changed, true)
     },
     hidden() {
       hiddenAt = now()
@@ -92,7 +105,7 @@ export function startAppUpdates(register: (handlers: { onNeedRefresh: () => void
   let registration: ServiceWorkerRegistration | undefined
   const check = () => void registration?.update().catch(() => undefined) // offline: next time
   let applyUpdate: ((reload?: boolean) => Promise<void>) | null = null
-  const updater = createUpdater({ apply: () => void applyUpdate?.(true), check, path: window.location.pathname })
+  const updater = createUpdater({ apply: () => void applyUpdate?.(true), check, path: window.location.pathname, busy: () => pageBusy() })
   current = updater
   applyUpdate = register({
     onNeedRefresh: () => updater.ready(),

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { AWAY_MS, createUpdater, FRESH_MS, isMainScreen } from './lib/appUpdate'
+import { AWAY_MS, createUpdater, FRESH_MS, isMainScreen, pageBusy } from './lib/appUpdate'
 
-function setup(path = '/') {
+function setup(path = '/', busy = () => false) {
   let t = 1_000_000
   const log: string[] = []
-  const u = createUpdater({ apply: () => log.push('apply'), check: () => log.push('check'), path, now: () => t })
+  const u = createUpdater({ apply: () => log.push('apply'), check: () => log.push('check'), path, now: () => t, busy })
   return { u, log, wait: (ms: number) => (t += ms) }
 }
 
@@ -79,5 +79,29 @@ describe('updating the open app', () => {
     release()
     u.route('/recipes')
     expect(log).toEqual(['check', 'apply'])
+  })
+
+  it('coming back with something typed or a confirmation open waits for the next screen change', () => {
+    let typing = true
+    const { u, log, wait } = setup('/list', () => typing)
+    wait(FRESH_MS + 1)
+    u.ready()
+    u.hidden()
+    wait(AWAY_MS)
+    u.visible()
+    expect(log).toEqual(['check'])
+    typing = false
+    u.route('/inventory')
+    expect(log).toEqual(['check', 'apply'])
+  })
+
+  it('typed text and open confirmations count as busy; empty fields and checkboxes do not', () => {
+    document.body.innerHTML = '<input type="text" value=""><input type="checkbox" checked><input type="number" value="4">'
+    expect(pageBusy()).toBe(false)
+    document.body.innerHTML = '<textarea>milk</textarea>'
+    expect(pageBusy()).toBe(true)
+    document.body.innerHTML = '<div role="alertdialog"></div>'
+    expect(pageBusy()).toBe(true)
+    document.body.innerHTML = ''
   })
 })

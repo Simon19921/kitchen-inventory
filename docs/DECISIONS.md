@@ -632,7 +632,8 @@ On the four cases where the second look ran, it found much more with right still
   waiting version is applied (skip waiting, then a reload) only at a safe moment: within 15 s of
   opening or of coming back after 5 minutes away, on a main screen; or when the person moves to a
   main screen (Home, Inventory, Recipes, List, More). Never on a scan, a form or the price screen,
-  and never while cooking mode is open (it holds updates: a reload would stop its timers). An
+  and never while cooking mode is open (it holds updates: a reload would stop its timers). Coming back
+  with text typed or a confirmation open on a main screen waits for the next screen change. An
   update found later on a sub-screen waits for the next main screen.
 - **Why not reload at once:** a scan under review, a typed form or a running step timer would be
   lost. **Why not a "New version, tap to update" banner:** the owner asked for it to happen by

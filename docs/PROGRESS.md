@@ -944,7 +944,7 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 ## The open app updates itself (owner request 2026-12-19, branch `improvements-3`)
 
 **Built**
-- The installed app (web app, iPhone, Android app) no longer needs closing to get a new version: it looks every 30 minutes while open and each time it comes back on screen, and switches (a quick reload) right after opening, after coming back from a while away, or when you move to a main tab. Never during a scan, a form, the price screen or cooking mode.
+- The installed app (web app, iPhone, Android app) no longer needs closing to get a new version: it looks every 30 minutes while open and each time it comes back on screen, and switches (a quick reload) right after opening, after coming back from a while away, or when you move to a main tab. Never during a scan, a form, the price screen or cooking mode, and not on coming back while something is typed or a confirmation is open.
 
 **Verified here**
 - Unit tests of the rules (7). Browser test with two builds served locally: the open app stayed on the old version on the scan screen and switched to the new one on reaching the List tab. App tests, lint and types pass.

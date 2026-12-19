@@ -14,10 +14,13 @@ as the Edge Functions (`supabase/functions/_shared/ai/`).
 
 ## Run it
 
-GitHub → **Actions** → **AI eval** → **Run workflow**. The report is on the run's Summary page.
-It also runs by itself when a file here or a prompt changes. It needs the `GEMINI_API_KEY`
-repository secret; without it the run is skipped. The report starts with the model IDs the
-key can use, to keep the defaults in `supabase/functions/_shared/ai/gemini.ts` current.
+In the owner's private repo `Simon19921/kitchen-inventory-private`: **Actions** → **AI eval** → **Run workflow**
+(by hand only). It checks out this repo (`main`, or the branch in **app_ref**), copies the golden
+photos from the private repo into `ai/golden/`, and runs `ai/eval.ts`. The report is on the
+run's Summary page. It needs the `GEMINI_API_KEY` secret there; without it the run is skipped.
+The report starts with the model IDs the key can use, to keep the defaults in
+`supabase/functions/_shared/ai/gemini.ts` current. Without `ai/golden/` (as in this public
+repo) the photo part says so and is skipped.
 
 The eval sends photos like the app: each photo on its own, at high resolution, and by default
 only on the Flash-Lite models (the full Flash models allow 20 requests a day and a run uses 19;
@@ -40,7 +43,9 @@ Locally (uses your own key and its free quota): `GEMINI_API_KEY=… npm run ai:e
 
 ## Golden photos
 
-Photos show food only (no people, no papers with names). They are stored the way the app
+The photos are the owner's fridge, freezer and pantry: they are kept in `Simon19921/kitchen-inventory-private`
+(`golden/`), never in this public repo (`ai/golden/` is in `.gitignore`). Photos show food only
+(no people, no papers with names). They are stored the way the app
 sends them: at most 1280 px on the long side, JPEG quality 80, with all metadata (including
 location) removed: `python3 ai/prepare_golden.py <photos…> --name-prefix fridge` does all of that
 (needs Pillow). Each case is up to 4 photos sent together, like one request from the app:

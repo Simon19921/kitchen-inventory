@@ -6,7 +6,7 @@
 //                                    [--recipe-models a,b] [--search-models a,b] [--no-search]
 //
 // Photos are read from ai/golden/ and sent to the API only; nothing is stored or logged.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { AIError, type AIProvider, type InventoryContextItem } from '../supabase/functions/_shared/ai/provider.ts'
 import { DEFAULT_WORKERS_VISION_MODELS, WorkersAIProvider } from '../supabase/functions/_shared/ai/workers.ts'
@@ -264,15 +264,22 @@ if (only.has('text')) {
     summary.push(`| typed | ${model} | ${pct(await evalText(model, inventory, cases))} |`)
   }
 }
+// The golden photos are the owner's fridge and pantry: they are kept in a private repo, whose
+// AI eval workflow copies them to ai/golden/ before running this file (README "AI eval").
+function goldenCases(): PhotoCase[] {
+  const file = new URL('golden/cases.json', dir)
+  return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as PhotoCase[]) : []
+}
+
 if (only.has('photos')) {
-  const cases = JSON.parse(readFileSync(new URL('golden/cases.json', dir), 'utf8')) as PhotoCase[]
+  const cases = goldenCases()
   const tooMany = cases.find((c) => c.photos.length > MAX_PHOTOS_PER_REQUEST)
   if (tooMany) throw new Error(`${tooMany.id}: at most ${MAX_PHOTOS_PER_REQUEST} photos per case`)
   say(`## Photos (${cases.length} cases, target ${pct(PHOTO_TARGET)} right)`)
   say()
   // Full Flash models allow only 20 requests a day and a run uses one per photo: named only.
   const cheapVision = DEFAULT_VISION_MODELS.filter((m) => m.includes('flash-lite'))
-  if (cases.length === 0) say('No golden photos yet: add them to `ai/golden/` (see `ai/README.md`).')
+  if (cases.length === 0) say('No golden photos here: they are kept in the owner\'s private repo, whose AI eval copies them to `ai/golden/` (see `ai/README.md`).')
   else for (const model of pick(args['vision-models'], cheapVision)) {
       for (const variant of photoVariants(args['photo-variants'])) {
         const r = await evalPhotos(model, cases, variant)
@@ -306,10 +313,11 @@ if (only.has('workers')) {
   if (!accountId || !apiToken) say('No CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_API_TOKEN secret: skipped.')
   else {
     const { inventory, cases: textCases } = JSON.parse(readFileSync(new URL('text-cases.json', dir), 'utf8')) as { inventory: InventoryContextItem[]; cases: TextCase[] }
-    const photoCases = JSON.parse(readFileSync(new URL('golden/cases.json', dir), 'utf8')) as PhotoCase[]
+    const photoCases = goldenCases()
     for (const model of modelList(args['vision-models'], DEFAULT_WORKERS_VISION_MODELS.slice(0, 1))) {
       const workers = new WorkersAIProvider({ accountId, apiToken, visionModels: [model], textModels: [model], log: (l) => console.log(l) })
       summary.push(`| typed (Workers AI) | ${model} | ${pct(await evalText(model, inventory, textCases, workers))} |`)
+      if (photoCases.length === 0) continue
       const r = await evalPhotos(model, photoCases, { label: 'Workers AI', options: {} }, workers)
       summary.push(`| photos (Workers AI) | ${model} | right ${pct(r.right)}, found ${pct(r.found)} (score ${pct(r.score)}) |`)
     }

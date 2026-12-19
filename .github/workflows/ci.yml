@@ -3,15 +3,13 @@ name: CI
 on:
   push:
     branches: ['**']
-    # Docs-only pushes need no tests (saves the private repo's 2,000 free Actions minutes a month).
+    # Docs-only pushes need no tests.
     paths-ignore: ['docs/**', '**/*.md']
   # Any branch, every job: Actions → CI → Run workflow.
   workflow_dispatch:
 
-# Minutes (2026-12-19: the month's 2,000 ran out after 237 CI runs). A run bills each job rounded
-# up: lint and tests about 2 minutes, database tests 2, browser tests 5. A branch push runs only
-# lint and tests; the database and browser tests run on main, or by hand, and before asking to
-# merge they are run on the local stack (milestone-done skill).
+# Every push runs all three jobs: the repo is public since 2026-12-19, so Actions minutes are free.
+# (While it was private, the minutes ran out and branch pushes ran lint and tests only.)
 
 permissions:
   contents: read
@@ -39,7 +37,6 @@ jobs:
 
   # Row-Level Security, live-sync and AI-function tests against a local Supabase stack (Docker).
   rls:
-    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -67,7 +64,6 @@ jobs:
   # Scan and typed-change flows in a real phone-size browser (e2e/ai.mjs): photo preparation,
   # the AI functions with the fake AI, the database and live sync. Sign-in codes come from Mailpit.
   e2e:
-    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

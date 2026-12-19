@@ -5,36 +5,41 @@ description: Run and read the AI eval (Gemini on the golden photos and typed-upd
 
 # AI eval
 
-Details: `ai/README.md`. Golden photos and expected food: `ai/golden/cases.json` (readable copy
-`ai/golden/LIST.md`, regenerated from it). The photos are the owner's: food only, no people,
-no metadata; prepare new ones with `ai/prepare_golden.py`. Never store or log app photos.
+Details: `ai/README.md`. The golden photos are the owner's fridge and pantry, so they live in the
+owner's private repo `Simon19921/kitchen-inventory-private` (`golden/`, with `cases.json` and `LIST.md`), never in this public
+repo (`ai/golden/` is ignored by git). Prepare new ones with `ai/prepare_golden.py` and add them
+there. Never store or log app photos.
 
 ## When it runs
 
-The **AI eval** workflow runs by itself on pushes that touch `ai/**`,
-`supabase/functions/_shared/ai/prompts.ts`, `gemini.ts`, `normalize.ts` or the workflow. Run it
-by hand for comparisons:
+By hand only, in the private repo. It checks out this repo's `main` (or the branch in
+**app_ref**) and copies the golden photos in:
 
 ```bash
-gh workflow run ai-eval.yml --ref <branch>                       # same settings as the app
-gh workflow run ai-eval.yml --ref <branch> -f together=true      # a case's photos in one request
-gh workflow run ai-eval.yml --ref <branch> -f medium_resolution=true
-# other inputs: only (text|photos), text_models, vision_models
+R=Simon19921/kitchen-inventory-private
+gh workflow run ai-eval.yml -R $R                                # same settings as the app
+gh workflow run ai-eval.yml -R $R -f together=true               # a case's photos in one request
+gh workflow run ai-eval.yml -R $R -f medium_resolution=true
+# other inputs: only (text|photos|recipes|all|workers|check|ask), text_models, vision_models, app_ref
+gh run list -R $R --workflow ai-eval.yml --limit 3
 ```
+
+To test a branch before merging, pass `-f app_ref=<branch>`.
 
 Only one run waits in the queue (concurrency group `ai-eval`): a newer pending run cancels the
 older one, so start the second comparison only after the first has started.
 
-It uses the free Gemini key (`GEMINI_API_KEY` repository secret). A full run sends 19 photo
-requests per model; the full Flash models allow only 20 requests a day, so they are left out
-unless named in `vision_models`.
+It uses the free Gemini key (`GEMINI_API_KEY` secret of the private repo). A full run sends 19
+photo requests per model; the full Flash models allow only 20 requests a day, so they are left
+out unless named in `vision_models`. If the session can't reach the private repo, ask the owner
+to run it and paste the Summary.
 
 ## Read the report
 
 The artifact download host is blocked from cloud sessions; read the report from the log:
 
 ```bash
-gh run view <run-id> --log | sed -E 's/^[^\t]*\t[^\t]*\t[0-9TZ:.-]+ //' \
+gh run view <run-id> -R Simon19921/kitchen-inventory-private --log | sed -E 's/^[^\t]*\t[^\t]*\t[0-9TZ:.-]+ //' \
   | grep -E '^#|right|found|^\| '
 ```
 

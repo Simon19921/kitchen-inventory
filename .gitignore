@@ -15,3 +15,6 @@ supabase/.branches/
 supabase/functions/.env
 !apps/web/.env.production
 __pycache__/
+
+# The golden photos (the owner's fridge and pantry) live in a private repo, never here.
+ai/golden/

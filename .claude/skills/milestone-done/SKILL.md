@@ -57,13 +57,11 @@ or code. End commit messages with the attribution lines the session gives.
 
 ```bash
 git push -u origin <branch>
-gh run list --branch <branch> --limit 3      # CI (lint, types, tests) must be green
+gh run list --branch <branch> --limit 3      # CI must be green
 ```
 
-A branch push runs only lint, types and tests on GitHub (to save Actions minutes); the database
-and browser tests run there only on `main` or by hand, so step 1 runs them locally. After a
-prompt or AI change, run the **AI eval** by hand (Actions → AI eval → Run workflow; `ai-eval` skill).
-If GitHub can't start jobs (Actions minutes used up), say so and rely on the local checks.
+After a prompt or AI change, run the **AI eval** by hand in the owner's private repo
+(`Simon19921/kitchen-inventory-private` → Actions → AI eval → Run workflow; `ai-eval` skill).
 
 ## 5. Report and ask
 
@@ -76,7 +74,7 @@ what only they can check on the phone. End with one question on its own line nam
 ```bash
 git checkout main && git pull --ff-only origin main
 git merge --no-ff <branch> && git push origin main
-gh run list --branch main --limit 4   # CI, Deploy Supabase (and AI eval) must succeed
+gh run list --branch main --limit 4   # CI and Deploy Supabase must succeed
 ```
 
 Confirm the live app (https://kitchen-inventory.simon-charbonneau.workers.dev/) serves the new

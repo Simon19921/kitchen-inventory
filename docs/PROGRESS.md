@@ -865,3 +865,18 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 
 **Owner checks**
 - [ ] Choose for the Actions minutes: wait for January 1, make the repo public, or raise the spending limit.
+
+## Public repo (2026-12-19)
+
+**Built**
+- Every branch and all past versions checked for secrets and personal details; history rewritten to remove the owner's town, the nearby store's address, mentions of household members, real first names in tests, and the golden photos (`docs/DECISIONS.md`).
+- The AI eval, the weekly backup and the error log moved to the private repo `Simon19921/kitchen-inventory-private`, with the golden photos. Every push runs all CI checks again.
+
+**Verified here**
+- After the rewrite, a scan of every file version and commit message finds none of the removed details, and the secret scanner finds only the public Supabase key.
+- App tests, function tests, lint and types pass on the rewritten code; database tests on the local stack.
+
+**Owner checks**
+- [ ] Private repo → Settings → Secrets and variables → Actions: add `GEMINI_API_KEY`, `BACKUP_PASSPHRASE`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` (secrets), optional `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, and the variable `SUPABASE_PROJECT_REF` = `ihwebxsskudvqfnteylm` (its README lists them).
+- [ ] Private repo → Actions → **Backup** → Run workflow: a backup file appears on the run.
+- [ ] In this repo, delete the secrets now unused here: `BACKUP_PASSPHRASE`, `GEMINI_API_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`.

@@ -599,3 +599,11 @@ On the four cases where the second look ran, it found much more with right still
 - **AI eval:** by hand only (pushes ran it on unfinished branches, spending minutes and Gemini quota).
 - **Android app:** builds on `main` pushes that change `android/`, or by hand for a branch.
 - **Not chosen:** making the repo public (unlimited minutes) needs the golden fridge photos and personal details checked first, and raising the spending limit costs money; both are the owner's call.
+
+## Public repo, private files (owner decision 2026-12-19)
+- **Why:** the private repo's free Actions minutes ran out; a public repo's are free and unlimited.
+- **Checked first** (every branch and all 290 commits): no secrets (gitleaks and pattern searches; the Supabase publishable key in `apps/web/.env.production` is public by design); no real email addresses (only test ones and the GitHub no-reply address); the photos had no hidden data (no GPS, no camera details) and showed no faces, papers or names; no workflow can be started by outsiders (no `pull_request` triggers).
+- **History rewritten (owner's choice):** the owner's town, the nearby Metro's address, postal code and phone number, mentions of household members, and the test names that were real first names were replaced in every past version; the golden photos were removed from every past version. Commit IDs changed. The old Actions runs (logs and files) were deleted.
+- **Private repo `Simon19921/kitchen-inventory-private`** (owner's choice) keeps the golden photos and runs the AI eval, the weekly backup and the error log, so their files and logs stay private. Its workflows check out the public code. `ai/golden/` is in `.gitignore` here.
+- **Kept public:** the app's address (`simon-charbonneau.workers.dev`, the Cloudflare account's name; changing it would change the app's address for every phone) and the GitHub user name.
+- **CI:** with free minutes, every push runs all checks again (database and browser tests included).

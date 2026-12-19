@@ -158,7 +158,7 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | Night work (2026-12-19) | Recipes open on supper; Paste the copied link; cooking mode on one page with ticks and step timers | Live since 2026-12-19 |
 | Add a recipe (2026-12-19) | A recipe's pasted or shared text, or a photo of one, becomes a card; a link saved already opens without AI | Live since 2026-12-19 |
 | Week plan generator (2026-12-19) | Plan with the AI: choose days and meals, the AI fills them from the inventory; leftovers for workday lunches; the new recipes leave Saved after their day unless starred | Live since 2026-12-19 |
-| Rename check (2026-12-19) | After a food is renamed, the AI suggests the category and amount that fit the new name | Branch `rename-check`, merge approved when all green |
+| Rename check (2026-12-19) | After a food is renamed, the AI suggests the category and amount that fit the new name | Live since 2026-12-19 |
 
 ### Expiry dates and morning alerts (from M4)
 

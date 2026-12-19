@@ -758,7 +758,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] **Add missing to the list** adds every planned recipe's missing items.
 - [ ] Reopen the generator: your last days and meals are still chosen.
 
-## Rename check — 2026-12-19 on branch `rename-check` (owner request of 2026-12-19; merges approved for the night when all green)
+## Rename check — 2026-12-19 on branch `rename-check`, live since 2026-12-19 (owner request of 2026-12-19; merges approved for the night when all green)
 
 **Built:** rename a food (in its item form, or **Edit** on the photo review) and leave the name field: the AI checks whether the category and the amount still fit the new name. **For “Eggs”, the AI suggests: Category: Eggs · Amount: 12 pcs**, with a short reason; **Use the suggestion** or **Keep as is**. In the item form, Save right after a rename checks first and stops once on a suggestion. One typed change (of 60 a day), with the backup AI when Gemini is busy; nothing offline; saving never waits on a failed check.
 

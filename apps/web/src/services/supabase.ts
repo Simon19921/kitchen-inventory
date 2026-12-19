@@ -661,6 +661,7 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
         max_minutes: r.maxMinutes,
         difficulties: r.difficulties,
         refresh: r.refresh,
+        shown_titles: r.shownTitles?.length ? r.shownTitles.slice(-30) : undefined,
       })
       return {
         recipes: a.recipes,

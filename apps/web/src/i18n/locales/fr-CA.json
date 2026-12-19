@@ -606,7 +606,13 @@
     },
     "filtersTitle": "Filtres",
     "anyDifficulty": "toutes les difficultés",
-    "ideasTitle": "Idées rapides, saisons et fêtes"
+    "ideasTitle": "Idées rapides, saisons et fêtes",
+    "resetFilters": "Effacer les filtres",
+    "justSuggestions": "Suggestions seulement",
+    "inSeasonShort": "(de saison)",
+    "inSeasonNow": "De saison en ce moment",
+    "more": "Plus de suggestions",
+    "noMore": "Aucune autre idée pour l’instant. Essayez un autre repas, un filtre ou une idée plus haut."
   },
   "recipe": {
     "minutes": "{{count}} min",

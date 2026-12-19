@@ -597,7 +597,13 @@
     },
     "filtersTitle": "Filters",
     "anyDifficulty": "any difficulty",
-    "ideasTitle": "Quick ideas, seasons and holidays"
+    "ideasTitle": "Quick ideas, seasons and holidays",
+    "resetFilters": "Clear filters",
+    "justSuggestions": "Just suggestions",
+    "inSeasonShort": "(in season)",
+    "inSeasonNow": "In season now",
+    "more": "More suggestions",
+    "noMore": "No other ideas right now. Try another meal, a filter or an idea above."
   },
   "recipe": {
     "minutes": "{{count}} min",

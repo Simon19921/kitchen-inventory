@@ -367,6 +367,8 @@ export type RecipeRequest = {
   difficulties?: Difficulty[]
   /** Make new ones even if some are kept for today. */
   refresh?: boolean
+  /** More suggestions: the titles already shown, to get different ones (not kept for the day). */
+  shownTitles?: string[]
 }
 
 export type RecipeAnswer = {

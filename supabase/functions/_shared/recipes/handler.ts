@@ -114,12 +114,15 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
     const maxMinutes = b.prompt_key === 'quick' ? Math.min(30, b.max_minutes ?? 30) : b.max_minutes
     // Default suggestions come in three sections once the household has favorites (M7).
     const sections = b.mode === 'suggest' && ctx.favorites.length > 0
+    // More suggestions: what is on screen already is left out like a hidden recipe (same prompt
+    // line, so no prompt change), and listed first so it fits in the titles sent.
+    const avoid = [...(b.shown_titles ?? []), ...ctx.hiddenTitles]
     const filters: RecipeFilters = {
       mealType: b.meal_type,
       mealFixed: b.mode !== 'chat',
       maxMinutes,
       difficulties: b.difficulties,
-      hiddenKeys: new Set(ctx.hiddenTitles.map(titleKey)),
+      hiddenKeys: new Set(avoid.map(titleKey)),
       mustUse: mustUse?.map((i) => i.id),
       favoriteKeys: sections ? new Set(ctx.favorites.map((f) => titleKey(f.title))) : undefined,
     }
@@ -133,7 +136,7 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
         maxMinutes,
         difficulties: b.difficulties,
         dietaryPreference: ctx.dietaryPreference,
-        hiddenTitles: ctx.hiddenTitles,
+        hiddenTitles: avoid,
         favorites: sections ? ctx.favorites : undefined,
       },
       inventory: ctx.inventory,
@@ -175,7 +178,8 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
     const keepable = b.mode === 'suggest' || b.mode === 'prompt' || b.mode === 'occasion'
     const key = keptKey(b, sections, ctx.foodLanguage)
     const currentIds = ctx.inventory.map((i) => i.id)
-    if (keepable && !b.refresh) {
+    const more = (b.shown_titles?.length ?? 0) > 0
+    if (keepable && !b.refresh && !more) {
       const kept = await db.kept(ctx.householdId, key).catch(() => null)
       if (kept && kept.day === today && !inventoryChanged(kept.recipes, kept.inventoryIds, currentIds)) {
         // Hidden or starred since the answer was kept: hidden ones go, favorites are pinned already.
@@ -201,7 +205,7 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
       }
       throw e
     }
-    if (keepable) {
+    if (keepable && !more) {
       await db
         .keep(ctx.householdId, key, { day: today, language: b.language, recipes, inventoryIds: currentIds })
         .catch((err) => log(`suggest-recipes keep failed: ${(err as Error)?.message}`))

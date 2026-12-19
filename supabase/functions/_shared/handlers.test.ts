@@ -12,6 +12,7 @@ const unused = {
   suggestRecipes: () => Promise.reject(new Error('not used')),
   searchRecipe: () => Promise.reject(new Error('not used')),
   readRecipePage: () => Promise.reject(new Error('not used')),
+  readCopiedRecipe: () => Promise.reject(new Error('not used')),
   translateNames: (names: string[], to: 'en' | 'fr-CA') => new FakeProvider().translateNames(names, to),
 }
 

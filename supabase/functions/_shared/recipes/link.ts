@@ -1,26 +1,34 @@
-// read-recipe-link: the recipe on a page the user shared to the app (M7).
+// read-recipe-link: the recipe on a page the user shared to the app (M7), or one the user
+// copied (text from a page or a message) or photographed (a cookbook page): owner request of
+// 2026-12-19, for sites that refuse Google's reader and recipes that aren't on the web.
 //
 // Google reads the page with Gemini's URL context tool; this server never fetches it. The
 // recipe is matched to the household's inventory and counts toward the day's recipe requests.
 // The shared link becomes the recipe's source only when Google reports it fetched that site's
 // page; otherwise nothing is shown (the model could have written a recipe from the link alone)
 // and the request is given back.
-// Never logs links, recipes or inventory.
+// Never logs links, recipes, copied text, photos or inventory; nothing is kept.
 import { z } from 'zod'
 import { AIError, type RecipeInput } from '../ai/provider.ts'
 import { fetchedLink, findLink, linkSite, unreadReason } from '../ai/recipes/links.ts'
 import { normalizeRecipes } from '../ai/recipes/normalize.ts'
-import { LANGUAGES } from '../ai/schemas.ts'
+import { LANGUAGES, photoIn } from '../ai/schemas.ts'
 import { CORS_HEADERS } from '../cors.ts'
 import { DAILY_LIMITS } from '../limits.ts'
 import { AI_STATUS, fail, json, quebecToday, type RecipeDeps } from './handler.ts'
 
-export const readRecipeLinkRequest = z.object({
-  language: z.enum(LANGUAGES),
-  /** What was shared or pasted; the first https link in it is used. */
-  url: z.string().trim().min(10).max(2500),
-  household_id: z.uuid().optional(),
-})
+export const readRecipeLinkRequest = z
+  .object({
+    language: z.enum(LANGUAGES),
+    /** What was shared or pasted; the first https link in it is used. */
+    url: z.string().trim().min(10).max(2500).optional(),
+    /** A recipe's text, copied or shared from a page or a message. */
+    text: z.string().trim().min(40).max(20_000).optional(),
+    /** A photo of a recipe (base64 JPEG, resized by the app). */
+    photo: photoIn.shape.data.optional(),
+    household_id: z.uuid().optional(),
+  })
+  .refine((b) => [b.url, b.text, b.photo].filter((v) => v !== undefined).length === 1)
 
 export async function handleReadRecipeLink(req: Request, deps: RecipeDeps): Promise<Response> {
   const log = deps.log ?? (() => undefined)
@@ -40,8 +48,9 @@ export async function handleReadRecipeLink(req: Request, deps: RecipeDeps): Prom
     }
     const parsed = readRecipeLinkRequest.safeParse(raw)
     if (!parsed.success) return fail(400, 'bad_request')
-    const url = findLink(parsed.data.url)
-    if (!url) return fail(400, 'bad_link')
+    const { text, photo } = parsed.data
+    const url = parsed.data.url === undefined ? null : findLink(parsed.data.url)
+    if (parsed.data.url !== undefined && !url) return fail(400, 'bad_link')
 
     const ctx = await db.context(parsed.data.household_id)
     if (ctx === 'choose_household') return fail(400, 'choose_household')
@@ -49,8 +58,9 @@ export async function handleReadRecipeLink(req: Request, deps: RecipeDeps): Prom
     if (!deps.provider) return fail(503, 'ai_unavailable')
     const today = (deps.today ?? quebecToday)()
 
-    const used = await db.useRecipeQuota(ctx.householdId)
-    const limit = DAILY_LIMITS.recipe
+    const kind = photo === undefined ? 'recipe' : 'photo'
+    const used = await db.useRecipeQuota(ctx.householdId, kind)
+    const limit = DAILY_LIMITS[kind]
     if (used > limit) return fail(429, 'household_limit', { limit })
 
     const input: RecipeInput = {
@@ -65,6 +75,23 @@ export async function handleReadRecipeLink(req: Request, deps: RecipeDeps): Prom
       },
       inventory: ctx.inventory,
       today,
+    }
+    if (!url) {
+      // A copied or photographed recipe: no source, nothing to check against a page.
+      let copied
+      try {
+        copied = await deps.provider.readCopiedRecipe(input, photo !== undefined ? { photo } : { text: text ?? '' })
+      } catch (e) {
+        await db.refundRecipeQuota(ctx.householdId, kind).catch((err) => log(`read-recipe-link refund failed: ${(err as Error)?.message}`))
+        if (e instanceof AIError) {
+          log(`read-recipe-link ${kind} ${e.code}: ${e.message}`)
+          return fail(AI_STATUS[e.code], e.code)
+        }
+        throw e
+      }
+      const [recipe] = normalizeRecipes(copied.value, ctx.inventory, { mealType: 'supper', mealFixed: false, hiddenKeys: new Set() })
+      const extra = { site: null, kind, used, limit, model: copied.model }
+      return json(200, recipe ? { recipe: { ...recipe, source: null, copied: photo === undefined ? 'text' : 'photo' }, ...extra } : { recipe: null, reason: 'not_recipe', ...extra })
     }
     let page
     try {

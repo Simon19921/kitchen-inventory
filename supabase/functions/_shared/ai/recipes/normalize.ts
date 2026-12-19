@@ -26,6 +26,8 @@ export type Recipe = {
   section?: Section
   /** Only for a recipe found with Google Search: the site and Google's link to the page. */
   source: { site: string; url: string } | null
+  /** A recipe the user copied (text) or photographed, read by the AI (2026-12-19). */
+  copied?: 'text' | 'photo'
 }
 
 export type RecipeFilters = {

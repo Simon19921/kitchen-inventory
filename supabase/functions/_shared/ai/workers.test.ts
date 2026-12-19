@@ -66,6 +66,7 @@ describe('second AI after Gemini', () => {
       suggestRecipes: async () => { if (error) throw error; return { value: [], model: 'gemini' } },
       searchRecipe: async () => { throw error ?? new Error('x') },
       readRecipePage: async () => { throw error ?? new Error('x') },
+      readCopiedRecipe: async () => { throw error ?? new Error('x') },
     }) as AIProvider
 
   it('uses Gemini when it answers, and the second AI when Gemini is busy or down, with the time left', async () => {

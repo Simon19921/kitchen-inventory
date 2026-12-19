@@ -148,7 +148,9 @@ export function RecipeCard({
           </a>
         </p>
       ) : (
-        <p className="text-sm text-muted">{t('recipe.suggestedByAI')}</p>
+        <p className="text-sm text-muted">
+          {t(recipe.copied === 'photo' ? 'recipe.fromPhoto' : recipe.copied === 'text' ? 'recipe.fromText' : 'recipe.suggestedByAI')}
+        </p>
       )}
 
       <div className="grid gap-3 sm:grid-cols-2">

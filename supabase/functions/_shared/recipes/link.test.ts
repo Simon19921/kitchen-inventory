@@ -13,7 +13,7 @@ const inventory: RecipeInventoryItem[] = [
 ]
 
 function setup(opts: { provider?: AIProvider | null; household?: boolean; several?: boolean; used?: number } = {}) {
-  const calls = { quota: 0, refunds: 0, urls: [] as string[], households: [] as string[] }
+  const calls = { quota: 0, refunds: 0, urls: [] as string[], households: [] as string[], kinds: [] as string[], copied: [] as string[] }
   const fake = new FakeProvider()
   const provider: AIProvider = {
     ...fake,
@@ -27,6 +27,10 @@ function setup(opts: { provider?: AIProvider | null; household?: boolean; severa
       calls.urls.push(url)
       return fake.readRecipePage(i, url)
     },
+    readCopiedRecipe: (i, from) => {
+      calls.copied.push('photo' in from ? 'photo' : 'text')
+      return fake.readCopiedRecipe(i, from)
+    },
   }
   const db: RecipeDb = {
     userId: async () => 'u1',
@@ -37,11 +41,15 @@ function setup(opts: { provider?: AIProvider | null; household?: boolean; severa
     },
     kept: async () => null,
     keep: async () => undefined,
-    useRecipeQuota: async (h) => {
+    useRecipeQuota: async (h, kind = 'recipe') => {
       calls.households.push(h)
+      calls.kinds.push(kind)
       return opts.used ?? ++calls.quota
     },
-    refundRecipeQuota: async () => void calls.refunds++,
+    refundRecipeQuota: async (_h, kind = 'recipe') => {
+      calls.refunds++
+      calls.kinds.push(`refund ${kind}`)
+    },
     useWebSearch: async () => false,
     refundWebSearch: async () => undefined,
   }
@@ -154,5 +162,64 @@ describe('read-recipe-link', () => {
     const s = setup({ provider: busy })
     expect(await call(s, 'https://www.ricardocuisine.com/recettes/1')).toEqual({ status: 429, body: { error: 'ai_busy' } })
     expect(s.calls.refunds).toBe(1)
+  })
+})
+
+describe('a copied or photographed recipe (owner request, 2026-12-19)', () => {
+  const RECIPE = 'Chicken and rice\n\nIngredients: 500 g chicken, 1 cup rice, salt.\nBrown the chicken, add the rice and 2 cups of water, simmer 20 min.'
+  const send = async (s: ReturnType<typeof setup>, body: object) => {
+    const r = await handleReadRecipeLink(post({ language: 'en', ...body }), s.deps)
+    return { status: r.status, body: await r.json() }
+  }
+
+  it('reads pasted text into a card with no source; one recipe request', async () => {
+    const s = setup()
+    const r = await send(s, { text: RECIPE })
+    expect(r.status).toBe(200)
+    expect(r.body.recipe).toMatchObject({ title: 'Chicken and rice', source: null, copied: 'text' })
+    expect(r.body).toMatchObject({ site: null, kind: 'recipe', used: 1, limit: 40 })
+    expect(s.calls.copied).toEqual(['text'])
+    expect(s.calls.kinds).toEqual(['recipe'])
+    expect(s.calls.urls).toEqual([])
+  })
+
+  it('reads a photo of a recipe; it counts as a photo request', async () => {
+    const s = setup()
+    const r = await send(s, { photo: 'A'.repeat(200) })
+    expect(r.status).toBe(200)
+    expect(r.body.recipe).toMatchObject({ title: 'Recipe from the photo', copied: 'photo' })
+    expect(r.body).toMatchObject({ kind: 'photo', limit: 100 })
+    expect(s.calls.kinds).toEqual(['photo'])
+  })
+
+  it('says when there is no recipe in the text; the request counts', async () => {
+    const s = setup()
+    const r = await send(s, { text: 'This is not a recipe, just a long message about the weekend plans.' })
+    expect(r.body).toMatchObject({ recipe: null, reason: 'not_recipe', site: null })
+    expect(s.calls.refunds).toBe(0)
+  })
+
+  it('takes exactly one of link, text or photo; short text and bad photos are refused', async () => {
+    const s = setup()
+    expect((await send(s, { text: RECIPE, url: 'https://www.ricardocuisine.com/recettes/1' })).status).toBe(400)
+    expect((await send(s, {})).status).toBe(400)
+    expect((await send(s, { text: 'too short' })).status).toBe(400)
+    expect((await send(s, { photo: 'not base64 !'.repeat(20) })).status).toBe(400)
+    expect((await send(s, { text: 'x'.repeat(20_001) })).status).toBe(400)
+    expect(s.calls.quota).toBe(0)
+  })
+
+  it('gives the photo request back when the AI fails', async () => {
+    const fake = new FakeProvider()
+    const busy: AIProvider = Object.assign(Object.create(fake), { readCopiedRecipe: () => Promise.reject(new AIError('ai_busy')) })
+    const s = setup({ provider: busy })
+    const r = await send(s, { photo: 'A'.repeat(200) })
+    expect(r).toEqual({ status: 429, body: { error: 'ai_busy' } })
+    expect(s.calls.kinds).toEqual(['photo', 'refund photo'])
+  })
+
+  it('a household over its photo limit gets household_limit with the photo limit', async () => {
+    const s = setup({ used: 101 })
+    expect(await send(s, { photo: 'A'.repeat(200) })).toEqual({ status: 429, body: { error: 'household_limit', limit: 100 } })
   })
 })

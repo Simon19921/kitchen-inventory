@@ -71,6 +71,10 @@ function setup(opts: { provider?: AIProvider | null; household?: boolean; severa
       calls.provider++
       return fake.readRecipePage(i, url)
     },
+    readCopiedRecipe: (i, from) => {
+      calls.provider++
+      return fake.readCopiedRecipe(i, from)
+    },
   }
   let day = '2026-12-18'
   const deps = {
@@ -252,7 +256,7 @@ describe('suggest-recipes: limits and failures', () => {
       ...new FakeProvider(),
       detectItems: new FakeProvider().detectItems,
       translateNames: new FakeProvider().translateNames,
-      parseInventoryText: new FakeProvider().parseInventoryText, readRecipePage: new FakeProvider().readRecipePage,
+      parseInventoryText: new FakeProvider().parseInventoryText, readRecipePage: new FakeProvider().readRecipePage, readCopiedRecipe: new FakeProvider().readCopiedRecipe,
       searchRecipe: new FakeProvider().searchRecipe,
       suggestRecipes: () => Promise.reject(new AIError(code)),
     })
@@ -295,7 +299,7 @@ describe('suggest-recipes: a recipe from a site', () => {
     expect(empty.body.fallback.reason).toBe('search_empty')
 
     const broken: AIProvider = { ...new FakeProvider(), suggestRecipes: new FakeProvider().suggestRecipes, detectItems: new FakeProvider().detectItems,
-      parseInventoryText: new FakeProvider().parseInventoryText, readRecipePage: new FakeProvider().readRecipePage, translateNames: new FakeProvider().translateNames, searchRecipe: () => Promise.reject(new AIError('ai_busy')) }
+      parseInventoryText: new FakeProvider().parseInventoryText, readRecipePage: new FakeProvider().readRecipePage, readCopiedRecipe: new FakeProvider().readCopiedRecipe, translateNames: new FakeProvider().translateNames, searchRecipe: () => Promise.reject(new AIError('ai_busy')) }
     const s = setup({ provider: broken })
     const failed = await call(s, { mode: 'chat', text: 'a recipe from Ricardo' })
     expect(failed.body.fallback.reason).toBe('search_failed')
@@ -315,7 +319,7 @@ describe('suggest-recipes: a recipe from a site', () => {
   it('never shows a source that is not a page Google returned from that site', async () => {
     const other: AIProvider = {
       ...new FakeProvider(), suggestRecipes: new FakeProvider().suggestRecipes, detectItems: new FakeProvider().detectItems,
-      parseInventoryText: new FakeProvider().parseInventoryText, readRecipePage: new FakeProvider().readRecipePage,
+      parseInventoryText: new FakeProvider().parseInventoryText, readRecipePage: new FakeProvider().readRecipePage, readCopiedRecipe: new FakeProvider().readCopiedRecipe,
       translateNames: new FakeProvider().translateNames,
       searchRecipe: async (i, site) => {
         const r = await new FakeProvider().searchRecipe(i, site)

@@ -650,7 +650,9 @@
     "fewer": "Moins de portions",
     "more": "Plus de portions",
     "servingsReset_one": "Revenir à {{count}}",
-    "servingsReset_other": "Revenir à {{count}}"
+    "servingsReset_other": "Revenir à {{count}}",
+    "fromText": "Lue par l’IA à partir de la recette collée",
+    "fromPhoto": "Lue par l’IA à partir de votre photo"
   },
   "cooked": {
     "button": "J’ai fait cette recette",
@@ -691,11 +693,11 @@
     "missing_many": "{{count}} à acheter",
     "missing_other": "{{count}} à acheter",
     "removed": "« {{title}} » a été retirée de vos recettes enregistrées.",
-    "fromLink": "Ajouter une recette à partir d’un lien",
+    "fromLink": "Ajouter une recette : lien, texte ou photo",
     "gone": "« {{title}} » a été retirée des recettes enregistrées, peut-être sur un autre téléphone. La liste est maintenant à jour."
   },
   "link": {
-    "title": "Recette à partir d’un lien",
+    "title": "Ajouter une recette",
     "label": "Lien vers une page de recette",
     "hint": "Collez le lien, ou partagez une page de recette depuis votre navigateur : ⋮ → Partager → Kitchen (l’icône de l’app). L’app lit la recette et vérifie ce que vous avez.",
     "read": "Lire la recette",
@@ -704,7 +706,19 @@
     "paywall": "Cette page de {{site}} est réservée aux abonnés : l’application ne peut pas la lire.",
     "unreadable": "L’application n’a pas pu lire la page de {{site}}. Certains sites ne le permettent pas : ouvrez la page pour cuisiner à partir de celle-ci, ou vérifiez le lien.",
     "not_recipe": "Aucune recette trouvée sur cette page de {{site}}.",
-    "open": "Ouvrir la page sur {{site}}"
+    "open": "Ouvrir la page sur {{site}}",
+    "copyTitle": "Pas de lien, ou la page ne se lit pas ?",
+    "textLabel": "Collez le texte de la recette",
+    "textHint": "Copiez les ingrédients et les étapes d’une page, d’un courriel ou d’un message. Sur un téléphone : touchez longuement un mot, glissez pour sélectionner la recette, puis Copier.",
+    "readText": "Lire cette recette",
+    "textShort": "Collez toute la recette : ses ingrédients et ses étapes.",
+    "photo": "Photographier une recette",
+    "photoHint": "Une page de livre ou de magazine, ou une fiche de recette. La photo est lue une fois et jamais gardée ; elle compte pour une photo.",
+    "loadingCopied": "Lecture de la recette…",
+    "notRecipeCopied": "Aucune recette trouvée. Vérifiez que les ingrédients et les étapes y sont, ou que la photo est nette.",
+    "tryCopy": "Vous pouvez quand même copier la recette de la page et la coller plus bas, ou la photographier.",
+    "photoUsage": "{{used}} des {{limit}} photos utilisées aujourd’hui par votre foyer.",
+    "alreadySaved": "Vous avez déjà enregistré cette recette : la voici, comparée à ce que vous avez maintenant. Aucune demande à l’IA n’a été utilisée."
   },
   "found": {
     "title": "Vous en avez trouvé une ? Dans le navigateur, touchez ⋮ → Partager → Kitchen (l’icône de l’app), ou copiez le lien et collez-le ici.",
@@ -842,7 +856,7 @@
     "savedTitle": "Ce que l’application conserve",
     "saved": "Les données de votre foyer sont conservées sur le serveur de l’application (Supabase, au Canada) : le nom, le régime et la langue du foyer, l’inventaire, la liste d’épicerie et ses habituels, le nombre d’aliments utilisés ou jetés chaque mois, les recettes enregistrées et masquées, le plan de la semaine, les sites de recettes et les magasins, le nom de chaque membre et son courriel s’il en a ajouté un, le nombre de demandes à l’IA de la journée et, si les alertes sont activées, l’adresse que votre téléphone fournit pour les notifications. Seuls les membres de votre foyer peuvent les voir. Les aliments et les articles de liste retirés sont supprimés pour de bon après 7 jours.",
     "aiTitle": "Ce qui est envoyé à l’IA de Google",
-    "ai": "Les photos d’aliments, les photos de reçus (seulement la liste des articles : pliez le numéro de carte et ce qui est personnel), les changements tapés, le nom des aliments de votre inventaire et de votre liste (pour reconnaître les articles, suggérer des recettes et traduire les noms quand vous changez la langue du foyer), le régime du foyer et les liens de recettes que vous partagez sont envoyés à l’IA Gemini de Google pour obtenir une réponse (quand Gemini est occupée, à l’IA de Cloudflare, qui ne s’en sert pas pour s’entraîner). Les photos ne sont jamais conservées. Avec le service gratuit, Google peut utiliser ce qui est envoyé pour améliorer ses produits : photographiez seulement des aliments. Les noms et les courriels ne sont jamais envoyés.",
+    "ai": "Les photos d’aliments, les photos de reçus (seulement la liste des articles : pliez le numéro de carte et ce qui est personnel), les photos de recettes, les changements tapés, le nom des aliments de votre inventaire et de votre liste (pour reconnaître les articles, suggérer des recettes et traduire les noms quand vous changez la langue du foyer), le régime du foyer et les liens et les textes de recettes que vous partagez ou collez sont envoyés à l’IA Gemini de Google pour obtenir une réponse (quand Gemini est occupée, à l’IA de Cloudflare, qui ne s’en sert pas pour s’entraîner). Les photos ne sont jamais conservées. Avec le service gratuit, Google peut utiliser ce qui est envoyé pour améliorer ses produits : photographiez seulement des aliments et des recettes. Les noms et les courriels ne sont jamais envoyés.",
     "phoneTitle": "Ce qui reste sur ce téléphone",
     "phone": "Les prix entrés dans Comparer les prix, et une copie de vos listes pour ouvrir l’application sans connexion. La déconnexion les efface.",
     "never": "Aucune publicité et aucun pistage. Quand un écran plante ou qu’une demande échoue, l’app note un code d’erreur, l’écran et la version de l’app pour corriger le problème : jamais ce que vous avez tapé, des noms, des aliments, des photos ni qui vous êtes. Ces notes sont effacées après 30 jours. Les courriels de connexion sont envoyés par Brevo.",

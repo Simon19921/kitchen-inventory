@@ -42,9 +42,10 @@ export interface RecipeDb {
   context(householdId?: string): Promise<RecipeContext | null | 'choose_household'>
   kept(householdId: string, key: string): Promise<KeptAnswer | null>
   keep(householdId: string, key: string, answer: KeptAnswer): Promise<void>
-  useRecipeQuota(householdId: string): Promise<number>
+  /** A recipe request, or a photo request for a photo of a recipe. */
+  useRecipeQuota(householdId: string, kind?: 'recipe' | 'photo'): Promise<number>
   /** Server-side: gives the request back after the AI failed. */
-  refundRecipeQuota(householdId: string): Promise<void>
+  refundRecipeQuota(householdId: string, kind?: 'recipe' | 'photo'): Promise<void>
   /** false when the household's share or the project's daily searches are used up. */
   useWebSearch(householdId: string, perHousehold: number, project: number): Promise<boolean>
   refundWebSearch(householdId: string): Promise<void>

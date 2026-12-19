@@ -707,7 +707,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] Recipes: pick a holiday under Quick ideas: it shows as chosen; **Just suggestions** goes back. **More suggestions** at the bottom adds new ones.
 - [ ] More → Food and recipes → **Usual portions** = 2: a new recipe card opens at 2 portions.
 
-## Night work — 2026-12-19 on branch `night-work` (owner requests of 2026-12-19; merge approved "Yes, if all green")
+## Night work — 2026-12-19 on branch `night-work`, live since 2026-12-19 (owner requests of 2026-12-19; merge approved "Yes, if all green")
 
 **Built:**
 - **Recipes open on supper** at any hour (owner: "always be supper, not based on time"); the meal filter picks another.
@@ -721,3 +721,21 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] Copy a recipe page's link in Chrome, open Recipe from a link, tap **Paste the copied link**: the recipe is read.
 - [ ] Open a recipe's **Cooking mode**: tick an ingredient and a step; the next step says **now**.
 - [ ] Tap **Start a 20 min timer** (or any time in a step), lock the phone a minute, unlock: the time is right; it vibrates and beeps at the end while the app is open.
+
+## Add a recipe: link, text or photo — 2026-12-19 on branch `recipe-copy` (owner request of 2026-12-19; merges approved for the night when all green)
+
+**Built:** Recipes → **Add a recipe: link, text or photo**. Besides a link:
+- **Paste the recipe's text** (from a page, an email or a message): the AI makes it a card matched to what you have. One recipe request.
+- **Share selected text:** select the recipe in Chrome, then ⋮ → Share → Kitchen: it is read the same way, without the link.
+- **Take a photo of a recipe** (a cookbook or magazine page, a recipe card): read once, never kept. One photo request.
+- When a site can't be read (Allrecipes), the message suggests copying or photographing the recipe.
+- A link the household saved already opens the saved card, checked against the inventory, without an AI request.
+- More ideas for later: `docs/PLANS-M10.md` section 6d.
+
+**Verified here:** app 367 tests (pasted text, too-short text, shared selected text read without its link, a recipe photo counted as a photo, no recipe in French, a saved link opening without AI), functions 174 (text and photo inputs, exactly one input, limits, refunds, the prompt's markers and models); lint and types clean; accessibility audit clean in English and French with the pasted-text screen.
+
+**Owner checks**
+- [ ] On Allrecipes, select a recipe's ingredients and steps, Share → Kitchen: a card comes.
+- [ ] Copy a recipe from an email, paste it under **Paste the recipe's text**, **Read this recipe**.
+- [ ] **Take a photo of a recipe** from a cookbook: the card has the right ingredients.
+- [ ] Share a Ricardo link you saved already: the saved card opens at once.

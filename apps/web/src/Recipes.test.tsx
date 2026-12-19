@@ -314,7 +314,7 @@ describe('Recipes tab', () => {
     expect(read).toBeDisabled()
     fireEvent.change(within(found).getByLabelText('Link to the recipe page'), { target: { value: 'https://www.ricardocuisine.com/recettes/1234-pate-chinois' } })
     fireEvent.click(read)
-    await screen.findByRole('heading', { name: 'Recipe from a link' })
+    await screen.findByRole('heading', { name: 'Add a recipe' })
     await waitFor(() => expect(fake.state.linkCalls).toEqual(['https://www.ricardocuisine.com/recettes/1234-pate-chinois']))
   })
 
@@ -334,7 +334,7 @@ describe('Recipes tab', () => {
       expect(await within(found).findByRole('alert')).toHaveTextContent('No link was copied.')
       copied = 'Pâté chinois https://www.ricardocuisine.com/recettes/1234-pate-chinois'
       fireEvent.click(within(found).getByRole('button', { name: 'Paste the copied link' }))
-      await screen.findByRole('heading', { name: 'Recipe from a link' })
+      await screen.findByRole('heading', { name: 'Add a recipe' })
       await waitFor(() => expect(fake.state.linkCalls).toEqual(['https://www.ricardocuisine.com/recettes/1234-pate-chinois']))
     } finally {
       Reflect.deleteProperty(navigator, 'clipboard')
@@ -352,7 +352,7 @@ describe('Recipes tab', () => {
     }
     cleanup()
     renderApp(createFakeServices({ signedIn: true, household: true }).services, '/recipes/link')
-    await screen.findByRole('heading', { name: 'Recipe from a link' })
+    await screen.findByRole('heading', { name: 'Add a recipe' })
     expect(screen.queryByRole('button', { name: 'Paste the copied link' })).not.toBeInTheDocument()
   })
 

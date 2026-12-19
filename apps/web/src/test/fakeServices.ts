@@ -145,6 +145,8 @@ export function createFakeServices(opts: FakeOptions = {}) {
     recipeCalls: [] as RecipeRequest[],
     /** Recipe requests that used the AI (not kept ones). */
     recipeAiCalls: 0,
+    /** Photos of recipes read (readCopied). */
+    recipePhotoCalls: 0,
     /** What the fake AI answers next for recipes (else made from the inventory). */
     recipeAnswers: [] as (Recipe[] | ServiceError)[],
     /** Answers kept for the day, by request key (as the function does). */
@@ -158,6 +160,8 @@ export function createFakeServices(opts: FakeOptions = {}) {
     /** Shared links read so far (the text sent), and scripted answers (else a recipe named after the link). */
     linkCalls: [] as string[],
     linkAnswers: [] as (Partial<LinkAnswer> | ServiceError)[],
+    /** What readCopied got: the text, or 'photo'. */
+    copiedCalls: [] as string[],
     sites: [
       { id: 's1', name: 'Ricardo', domain: 'ricardocuisine.com' },
       { id: 's2', name: 'Allrecipes', domain: 'allrecipes.com' },
@@ -351,7 +355,21 @@ export function createFakeServices(opts: FakeOptions = {}) {
       state.recipeAiCalls++
       const slug = (new URL(url).pathname.split('/').filter(Boolean).pop() ?? '').replace(/^\d+-?/, '').replace(/-/g, ' ') || 'recipe from the page'
       const recipe = fakeRecipe({ title: slug[0].toUpperCase() + slug.slice(1), source: { site, url } })
-      return { recipe, reason: null, site, usage: { used: state.recipeAiCalls, limit: 40 }, ...next }
+      return { recipe, reason: null, site, kind: 'recipe', usage: { used: state.recipeAiCalls, limit: 40 }, ...next }
+    },
+    readCopied: async (householdId, from): Promise<LinkAnswer> => {
+      online()
+      state.aiHouseholds.push(householdId)
+      state.copiedCalls.push('photo' in from ? 'photo' : from.text)
+      await new Promise((res) => setTimeout(res, 0))
+      const next = state.linkAnswers.shift()
+      if (next instanceof ServiceError) throw next
+      const photo = 'photo' in from
+      if (photo) state.recipePhotoCalls++
+      else state.recipeAiCalls++
+      const title = photo ? 'Recipe from the photo' : (from.text.split('\n').map((l) => l.trim()).find(Boolean) ?? 'Recipe').slice(0, 80)
+      const usage = photo ? { used: state.recipePhotoCalls, limit: 100 } : { used: state.recipeAiCalls, limit: 40 }
+      return { recipe: fakeRecipe({ title, source: null, copied: photo ? 'photo' : 'text' }), reason: null, site: null, kind: photo ? 'photo' : 'recipe', usage, ...next }
     },
     hidden: async () => {
       online()

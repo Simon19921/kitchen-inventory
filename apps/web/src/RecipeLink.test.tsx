@@ -1,10 +1,15 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import { findLink } from './lib/recipes'
 import { ServiceError } from './services/types'
-import { createFakeServices } from './test/fakeServices'
+import { createFakeServices, fakeRecipe } from './test/fakeServices'
 import { renderApp } from './test/render'
+
+vi.mock('./lib/photos', async (orig) => ({
+  ...(await orig<typeof import('./lib/photos')>()),
+  preparePhoto: async (_file: Blob, location: string) => ({ jpegBase64: 'AAAA', location }),
+}))
 
 beforeEach(async () => {
   localStorage.clear()
@@ -80,10 +85,83 @@ describe('recipe from a link: the screen', () => {
   it('opens from the Recipes tab and the saved list, in French too', async () => {
     const fake = createFakeServices({ signedIn: true, household: true, items: food })
     renderApp(fake.services, '/recipes/saved')
-    fireEvent.click(await screen.findByRole('link', { name: 'Add a recipe from a link' }))
-    expect(await screen.findByRole('heading', { name: 'Recipe from a link' })).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('link', { name: 'Add a recipe: link, text or photo' }))
+    expect(await screen.findByRole('heading', { name: 'Add a recipe' })).toBeInTheDocument()
     await act(() => i18n.changeLanguage('fr-CA'))
-    expect(screen.getByRole('heading', { name: 'Recette à partir d’un lien' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Ajouter une recette' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Lire la recette' })).toBeInTheDocument()
+  })
+})
+
+describe('a recipe without a link (owner request, 2026-12-19)', () => {
+  const TEXT = 'Chicken and rice\nIngredients: 500 g chicken, 1 cup rice.\nBrown the chicken, add the rice, simmer 20 min.'
+
+  it('pasted text is read into a card with no site; too short says what to paste', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    renderApp(fake.services, '/recipes/link')
+    const box = await screen.findByRole('textbox', { name: 'Paste the recipe’s text' })
+    fireEvent.change(box, { target: { value: 'chicken' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Read this recipe' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Paste the whole recipe: its ingredients and steps.')
+    expect(fake.state.copiedCalls).toEqual([])
+
+    fireEvent.change(box, { target: { value: TEXT } })
+    fireEvent.click(screen.getByRole('button', { name: 'Read this recipe' }))
+    const card = await screen.findByRole('article', { name: 'Chicken and rice' })
+    expect(fake.state.copiedCalls).toEqual([TEXT])
+    expect(fake.state.linkCalls).toEqual([])
+    expect(within(card).queryByRole('link', { name: /Open the recipe/ })).not.toBeInTheDocument()
+    expect(within(card).getByText('Read by the AI from the recipe you pasted')).toBeInTheDocument()
+    expect(screen.getByText('1 of 40 recipe requests used today by your household.')).toBeInTheDocument()
+  })
+
+  it('text selected in the browser and shared to the app is read as the recipe, not its link', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    renderApp(fake.services, `/recipes/link?text=${encodeURIComponent(`"${TEXT} Serve hot with a green salad on the side."\n${PAGE}#:~:text=Chicken`)}`)
+    await screen.findByRole('article', { name: 'Chicken and rice' })
+    expect(fake.state.linkCalls).toEqual([])
+    expect(fake.state.copiedCalls).toHaveLength(1)
+    expect(fake.state.copiedCalls[0]).not.toContain('https://')
+    expect(screen.getByRole('textbox', { name: 'Link to a recipe page' })).toHaveValue('')
+  })
+
+  it('a photo of a recipe is read and counts as a photo; a page that can’t be read suggests copying it', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    fake.state.linkAnswers.push({ recipe: null, reason: 'unreadable' })
+    renderApp(fake.services, `/recipes/link?url=${encodeURIComponent(PAGE)}`)
+    expect(await screen.findByText(/You can still copy the recipe from the page/)).toBeInTheDocument()
+
+    fireEvent.change(screen.getByTestId('recipe-photo-input'), { target: { files: [new File(['x'], 'book.jpg', { type: 'image/jpeg' })] } })
+    const photoCard = await screen.findByRole('article', { name: 'Recipe from the photo' })
+    expect(within(photoCard).getByText('Read by the AI from your photo')).toBeInTheDocument()
+    expect(fake.state.copiedCalls).toEqual(['photo'])
+    expect(screen.getByText('1 of 100 photos used today by your household.')).toBeInTheDocument()
+  })
+
+  it('no recipe in it says so; French', async () => {
+    await act(() => i18n.changeLanguage('fr-CA'))
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    fake.state.linkAnswers.push({ recipe: null, reason: 'not_recipe' })
+    renderApp(fake.services, '/recipes/link')
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Collez le texte de la recette' }), { target: { value: TEXT } })
+    fireEvent.click(screen.getByRole('button', { name: 'Lire cette recette' }))
+    expect(await screen.findByText(/Aucune recette trouvée\. Vérifiez/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Photographier une recette' })).toBeInTheDocument()
+  })
+})
+
+describe('a link the household saved already', () => {
+  it('opens the saved recipe without an AI request', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    fake.state.savedRecipes.push({ id: 's1', starred: false, createdAt: '2026-12-18T12:00:00Z', recipe: fakeRecipe({ title: 'Pâté chinois', source: { site: 'ricardocuisine.com', url: PAGE } }) })
+    renderApp(fake.services, '/recipes/link')
+    await waitFor(() => expect(fake.state.savedRecipes).toHaveLength(1))
+    const box = await screen.findByRole('textbox', { name: 'Link to a recipe page' })
+    await new Promise((r) => setTimeout(r, 0)) // the saved list has loaded
+    fireEvent.change(box, { target: { value: `${PAGE}/#comments` } })
+    fireEvent.click(screen.getByRole('button', { name: 'Read the recipe' }))
+    expect(await screen.findByRole('article', { name: 'Pâté chinois' })).toBeInTheDocument()
+    expect(screen.getByText(/You saved this recipe already/)).toBeInTheDocument()
+    expect(fake.state.linkCalls).toEqual([])
   })
 })

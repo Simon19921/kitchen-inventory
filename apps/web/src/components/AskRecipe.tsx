@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ASK_QUESTION_MAX, ServiceError, type Recipe } from '../services/types'
+import { ASK_QUESTION_MAX, ServiceError, type AIUsage, type Recipe } from '../services/types'
 import { useServices } from '../services/ServicesContext'
 import { useMyHousehold } from '../state/household'
 import { aiLanguage } from '../lib/aiLanguage'
@@ -17,7 +17,7 @@ export function AskRecipe({ recipe }: { recipe: Recipe }) {
   const { household } = useMyHousehold()
   const [open, setOpen] = useState(false)
   const [question, setQuestion] = useState('')
-  const [asked, setAsked] = useState<{ question: string; answer: string } | null>(null)
+  const [asked, setAsked] = useState<{ question: string; answer: string; usage: AIUsage | null } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -32,7 +32,7 @@ export function AskRecipe({ recipe }: { recipe: Recipe }) {
     setError(null)
     try {
       const a = await recipes.ask(household.id, recipe, q, aiLanguage(i18n.resolvedLanguage))
-      setAsked({ question: q, answer: a.answer })
+      setAsked({ question: q, answer: a.answer, usage: a.usage })
       setQuestion('')
     } catch (err) {
       const code = err instanceof ServiceError ? err.code : 'unknown'
@@ -67,6 +67,7 @@ export function AskRecipe({ recipe }: { recipe: Recipe }) {
           <>
             <p className="text-sm text-muted wrap-anywhere">{t('ask.youAsked', { question: asked.question })}</p>
             <p className="whitespace-pre-line wrap-anywhere">{asked.answer}</p>
+            {asked.usage && <p className="text-sm text-muted">{t('recipes.usage', asked.usage)}</p>}
           </>
         )}
       </div>

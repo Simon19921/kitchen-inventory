@@ -45,6 +45,7 @@ describe('ask about the recipe', () => {
     fireEvent.click(ask)
     expect(await within(panel).findByText(/^Yes: use your Milk 2%\./)).toBeInTheDocument()
     expect(within(panel).getByText('You asked: “Can I replace the cream?”')).toBeInTheDocument()
+    expect(within(panel).getByText('1 of 40 recipe requests used today by your household.')).toBeInTheDocument()
     // The question goes with the card as shown: 5 servings, in metric.
     expect(fake.state.askCalls).toEqual([{ title: 'Pancakes', question: 'Can I replace the cream?', servings: 5 }])
     expect(fake.state.recipeAiCalls).toBe(1)

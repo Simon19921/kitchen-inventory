@@ -95,6 +95,26 @@ describe('household usual portions', () => {
 })
 
 describe('cooking mode', () => {
+  it('in the Android app, asks the app to keep the screen on, and lets go on close', async () => {
+    const calls: [string, boolean][] = []
+    const app = window as { KitchenAndroid?: object; KitchenAndroidKey?: string }
+    app.KitchenAndroid = { keepScreenOn: (key: string, on: boolean) => calls.push([key, on]) }
+    app.KitchenAndroidKey = 'k'
+    try {
+      open()
+      const card = await screen.findByRole('article', { name: 'Chicken soup' })
+      fireEvent.click(within(card).getByRole('button', { name: 'Cooking mode' }))
+      const dialog = screen.getByRole('dialog', { name: 'Cooking mode: Chicken soup' })
+      expect(await within(dialog).findByText('The screen stays on while you cook.')).toBeInTheDocument()
+      expect(calls).toEqual([['k', true]])
+      fireEvent.click(within(dialog).getByRole('button', { name: /Close/ }))
+      await waitFor(() => expect(calls).toEqual([['k', true], ['k', false]]))
+    } finally {
+      delete app.KitchenAndroid
+      delete app.KitchenAndroidKey
+    }
+  })
+
   it('shows everything on one page, ticks off ingredients and steps, keeps the screen on, and ends with I made it', async () => {
     const release = vi.fn(async () => {})
     const request = vi.fn(async () => ({ release }))

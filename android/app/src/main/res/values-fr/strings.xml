@@ -15,4 +15,8 @@
     <string name="save_failed">Impossible d’enregistrer le fichier. Réessayez, ou utilisez Exporter les données dans Chrome.</string>
     <string name="alerts_channel">Alertes d’expiration</string>
     <string name="alerts_channel_hint">Une alerte le matin quand un aliment va bientôt expirer.</string>
+    <string name="offline_title">Pas de connexion</string>
+    <string name="offline_body">Kitchen Inventory a besoin d’Internet la première fois qu’il s’ouvre. Vérifiez la connexion, puis réessayez.</string>
+    <string name="try_again">Réessayer</string>
+    <string name="lang">fr</string>
 </resources>

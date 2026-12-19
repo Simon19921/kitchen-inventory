@@ -929,3 +929,43 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 **Owner checks**
 - [ ] Only for a person in two households, after installing the signed APK: an alert names the other household's food.
 
+## Small fixes (2026-12-19, branch `improvements-3`)
+
+- **Gemini model retirements** recorded in `docs/SERVICES.md`: `gemini-3.1-flash-lite` (first for photos and typed changes) can be retired from May 7, 2027; the app already falls back to `gemini-3.5-flash-lite`. Before then: run the AI eval with 3.5 Flash-Lite first (also in `docs/BACKLOG.md`).
+- **Patch updates:** i18next 27.2.15 and its language detector 8.3.2. `npm audit`: nothing in the app; 4 moderate advisories in build-time tools only (the offline plugin's file matcher), not reachable, fixed only by a breaking upgrade: left.
+- **Live site check** (phone-size browser, sign-in, join and More screens): no console errors, no failed requests; security headers in place.
+- **Android app, cooking mode:** the screen stays on (the WebView has no Screen Wake Lock, so the app keeps its own screen on while cooking mode is open) and a finished step timer vibrates (the app now declares the vibrate permission, granted at install). App test: the app is asked to keep the screen on, and lets go on close.
+- **Android app, first opening offline:** a short "No connection / Try again" page in English or French instead of Android's error page.
+
+**Owner checks**
+- [ ] After installing the signed APK: open a recipe in **Cooking mode**, start a short step timer and leave the phone: the screen stays on, and the timer beeps and vibrates.
+- [ ] After installing the signed APK: with the phone in airplane mode before the very first opening, the app shows **No connection** and **Try again** works once the connection is back.
+
+## Price Check: where to buy each item, prices by store, best per litre (owner request 2026-12-19, branch `improvements-3`)
+
+**Built**
+- **Where to buy each item**: when buying each item where it is cheapest means two stores or more, the list store by store with each stop's total, the items with no price yet, and **Share the plan** (text). A tie goes to the store that is already cheapest for more items, so there are fewer stops.
+- **Type the prices at one store**: one screen with every item's price box at that store (and On sale), one Save. Wrong prices are marked and nothing is saved until fixed; an emptied box removes the price; a size typed before stays.
+- **Best per litre / kg / each**: when every store's price for an item has a size of the same kind and the lowest price per litre is not at the store with the lowest price, that store gets its own tag.
+- A price marked **On sale** shows "the sale may be over" after 7 days (a weekly flyer) instead of 14.
+- French: "Répartir les achats" replaces "Partager la liste" in the saving lines (it read as "share the list").
+- Not built: direct links to each store's flyer page. Only metro.ca's could be checked from here (the other sites block automated visits); the store websites still open from the screen.
+
+**Verified here**
+- Unit tests for the plan, ties, best per unit and sale dates; screen tests for the plan and its sharing, one store, the per-unit tag, the sale date and typing by store (fixing a wrong price, emptying one, keeping the size). The accessibility audit covers the by-store screen in English and French (CI).
+
+**Owner checks**
+- [ ] With two items cheapest at two different stores, Price Check shows **Where to buy each item**; **Share the plan** opens the share sheet.
+- [ ] Tap a store's name under **Prices by item**, type a few prices, **Save the prices**: they show on each item.
+
+## The open app updates itself (owner request 2026-12-19, branch `improvements-3`)
+
+**Built**
+- The installed app (web app, iPhone, Android app) no longer needs closing to get a new version: it looks every 30 minutes while open and each time it comes back on screen, and switches (a quick reload) right after opening, after coming back from a while away, or when you move to a main tab. Never during a scan, a form, the price screen or cooking mode, and not on coming back while something is typed or a confirmation is open.
+
+**Verified here**
+- Unit tests of the rules (7). Browser test with two builds served locally: the open app stayed on the old version on the scan screen and switched to the new one on reaching the List tab. App tests, lint and types pass.
+
+**Owner checks**
+- [ ] Leave the app open in the background. After the next merge (a few minutes after the deploy), come back to it and tap another tab: the screen reloads once, on the new version (the version number at the bottom of More changes).
+

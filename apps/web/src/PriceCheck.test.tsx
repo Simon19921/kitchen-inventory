@@ -51,6 +51,84 @@ describe('Price Check', () => {
     expect(screen.getByRole('link', { name: 'Metro website (opens in your browser)' })).toHaveAttribute('href', 'https://www.metro.ca')
   })
 
+  it('lists where to buy each item, store by store, and shares it', async () => {
+    const shared: string[] = []
+    Object.defineProperty(navigator, 'share', { configurable: true, value: async (d: ShareData) => void shared.push(d.text ?? '') })
+    const fake = withList(line('m', 'Milk 2%'), line('e', 'Eggs'), line('s', 'Salt'))
+    price('st-maxi', 'Milk 2%', 5.99)
+    price('st-metro', 'Milk 2%', 6.49)
+    price('st-iga', 'Eggs', 3.79)
+    price('st-metro', 'Eggs', 3.99)
+    renderApp(fake.services, '/prices')
+
+    const plan = await screen.findByRole('region', { name: 'Where to buy each item' })
+    expect(within(plan).getByRole('heading', { name: 'Maxi 1 item, $5.99' })).toBeInTheDocument()
+    expect(within(plan).getByRole('heading', { name: 'IGA 1 item, $3.79' })).toBeInTheDocument()
+    expect(within(plan).getByText('No price yet: Salt')).toBeInTheDocument()
+    fireEvent.click(within(plan).getByRole('button', { name: 'Share the plan' }))
+    await waitFor(() => expect(shared).toHaveLength(1))
+    expect(shared[0]).toContain('Maxi ($5.99)\n- Milk 2%: $5.99')
+    expect(shared[0]).toContain('IGA ($3.79)\n- Eggs: $3.79')
+    Reflect.deleteProperty(navigator, 'share')
+  })
+
+  it('one store for everything: no plan to show', async () => {
+    const fake = withList(line('m', 'Milk 2%'))
+    price('st-maxi', 'Milk 2%', 5.99)
+    renderApp(fake.services, '/prices')
+    await screen.findByText('Cheapest single store: Maxi, $5.99')
+    expect(screen.queryByRole('region', { name: 'Where to buy each item' })).not.toBeInTheDocument()
+  })
+
+  it('a bigger size that costs less per litre gets its own tag', async () => {
+    const fake = withList(line('m', 'Milk 2%'))
+    price('st-maxi', 'Milk 2%', 4.29, { size: '2 L' })
+    price('st-metro', 'Milk 2%', 6.49, { size: '4 L' })
+    renderApp(fake.services, '/prices')
+    const milk = await screen.findByRole('region', { name: 'Milk 2%' })
+    expect(within(milk).getByRole('button', { name: /^Change the price at Maxi .*Best price$/ })).toBeInTheDocument()
+    expect(within(milk).getByRole('button', { name: /^Change the price at Metro .*Best per litre$/ })).toBeInTheDocument()
+  })
+
+  it('a sale price is marked as maybe over after a week', async () => {
+    const fake = withList(line('m', 'Milk 2%'))
+    const at = new Date(Date.now() - 8 * 86_400_000)
+    setManualPrice('h1', 'st-maxi', 'Milk 2%', { price: 4.29, size: null, onSale: true }, at)
+    setManualPrice('h1', 'st-metro', 'Milk 2%', { price: 6.49, size: null, onSale: false }, at)
+    renderApp(fake.services, '/prices')
+    const milk = await screen.findByRole('region', { name: 'Milk 2%' })
+    expect(within(milk).getByText(/the sale may be over$/)).toBeInTheDocument()
+    expect(within(milk).queryByText(/maybe out of date$/)).not.toBeInTheDocument()
+  })
+
+  it('types every price at one store on one screen', async () => {
+    const fake = withList(line('m', 'Milk 2%'), line('e', 'Eggs'), line('b', 'Bread'))
+    price('st-metro', 'Bread', 3.5, { size: '675 g' })
+    price('st-metro', 'Eggs', 4.99)
+    renderApp(fake.services, '/prices')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Type the prices at Metro' }))
+    const form = screen.getByRole('form', { name: 'Prices at Metro' })
+    expect(screen.queryByRole('region', { name: 'Milk 2%' })).not.toBeInTheDocument()
+    expect(within(form).getByLabelText('Bread')).toHaveValue('3.50')
+    fireEvent.change(within(form).getByLabelText('Milk 2%'), { target: { value: 'abc' } })
+    fireEvent.click(within(form).getByRole('button', { name: 'Save the prices' }))
+    expect(within(form).getByRole('alert')).toHaveTextContent('Fix the marked prices')
+    expect(within(form).getByLabelText('Milk 2%')).toHaveAttribute('aria-invalid', 'true')
+
+    fireEvent.change(within(form).getByLabelText('Milk 2%'), { target: { value: '6,49' } })
+    fireEvent.click(within(form).getAllByRole('checkbox', { name: 'On sale' })[0])
+    fireEvent.change(within(form).getByLabelText('Eggs'), { target: { value: '' } })
+    fireEvent.click(within(form).getByRole('button', { name: 'Save the prices' }))
+
+    const milk = await screen.findByRole('region', { name: 'Milk 2%' })
+    expect(within(milk).getByRole('button', { name: /^Change the price at Metro .*\$6\.49/ })).toBeInTheDocument()
+    expect(within(milk).getByText('On sale')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Eggs' })).getByRole('button', { name: /^Add the price at Metro/ })).toBeInTheDocument()
+    // The size typed before stays.
+    expect(within(screen.getByRole('region', { name: 'Bread' })).getByText(/^675 g/)).toBeInTheDocument()
+  })
+
   it('types a price, changes it and removes it; it stays on this phone only', async () => {
     const fake = withList(line('m', 'Milk 2%'))
     renderApp(fake.services, '/prices')

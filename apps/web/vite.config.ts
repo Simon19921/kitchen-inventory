@@ -91,7 +91,8 @@ export default defineConfig(({ mode }) => ({
     tailwindcss(),
     securityHeaders(loadEnv(mode, process.cwd(), 'VITE_').VITE_SUPABASE_URL ?? process.env.VITE_SUPABASE_URL),
     VitePWA({
-      registerType: 'autoUpdate',
+      // A new version waits for a safe moment to switch (lib/appUpdate.ts), not a reload at any time.
+      registerType: 'prompt',
       includeAssets: ['favicon.svg', 'apple-touch-icon-180x180.png'],
       manifest,
       workbox: {

@@ -14,11 +14,13 @@ import android.os.Bundle;
 import android.os.Message;
 import android.provider.MediaStore;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -78,6 +80,12 @@ public class MainActivity extends Activity {
                 return leaveApp(request.getUrl());
             }
 
+            /** No connection the first time (later the app's offline copy opens): a short page, not Android's error page. */
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                if (request.isForMainFrame()) showOffline(view, request.getUrl().toString());
+            }
+
             /** Hands the app's own page (never a frame inside it) the key for the clipboard and the alerts. */
             @Override
             public void onPageFinished(WebView view, String url) {
@@ -86,6 +94,22 @@ public class MainActivity extends Activity {
         });
         web.setWebChromeClient(new Chrome());
         web.loadUrl(Links.screenFor(getIntent()));
+    }
+
+    private void showOffline(WebView view, String url) {
+        String retry = Links.isApp(Uri.parse(url)) ? url : Links.APP;
+        String html = "<!doctype html><html lang=" + getString(R.string.lang) + "><head><meta name=viewport content='width=device-width,initial-scale=1'>"
+                + "<style>body{background:#0f0f0f;color:#f5f5f5;font-family:sans-serif;padding:32px 24px;line-height:1.5}"
+                + "p{color:#a3a3a3}a{display:inline-block;margin-top:16px;padding:12px 20px;border-radius:12px;background:#ff7a00;"
+                + "color:#0f0f0f;font-weight:bold;text-decoration:none}</style></head><body>"
+                + "<h1>" + escape(getString(R.string.offline_title)) + "</h1>"
+                + "<p>" + escape(getString(R.string.offline_body)) + "</p>"
+                + "<a href=\"" + escape(retry) + "\">" + escape(getString(R.string.try_again)) + "</a></body></html>";
+        view.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
+    }
+
+    private static String escape(String s) {
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;");
     }
 
     /** A random key per app start: only the main page gets it, so a frame inside can't read the clipboard or set alerts. */
@@ -319,6 +343,16 @@ public class MainActivity extends Activity {
             if (clip == null || clip.getItemCount() == 0) return "";
             CharSequence text = clip.getItemAt(0).coerceToText(MainActivity.this);
             return text == null ? "" : text.toString();
+        }
+
+        /** Cooking mode: the WebView has no Screen Wake Lock, so the app keeps its screen on. */
+        @JavascriptInterface
+        public void keepScreenOn(String key, boolean on) {
+            if (!pageKey.equals(key)) return;
+            runOnUiThread(() -> {
+                if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            });
         }
 
         /** Expiry alerts (lib/androidAlerts.ts): may this app show notifications? */

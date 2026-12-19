@@ -459,6 +459,11 @@ async function run(lang) {
   await page.getByLabel(t('prices.cityLabel')).selectOption('montreal')
   await page.getByText(new RegExp(`GroceryPulse\\)$`)).first().waitFor()
   await audit(page, lang, 'price check with online prices')
+  // Every price at one store on one screen (from the flyer or a receipt).
+  await page.getByRole('button', { name: t('prices.byStoreOpen', { store: 'Super C' }) }).click()
+  await page.getByRole('form', { name: t('prices.storeFormTitle', { store: 'Super C' }) }).waitFor()
+  await audit(page, lang, 'price check: prices at one store')
+  await page.getByRole('button', { name: t('common.cancel') }).click()
   // With a city chosen the explanation is folded: open it to change the city.
   await page.getByText(t('prices.sourceTitle'), { exact: true }).click()
   await page.getByLabel(t('prices.cityLabel')).selectOption('')

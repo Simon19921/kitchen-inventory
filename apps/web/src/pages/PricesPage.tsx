@@ -6,7 +6,8 @@ import { EmptyState } from '../components/EmptyState'
 import { ChevronRightIcon, TagIcon } from '../components/icons'
 import { Button, Spinner, TextField } from '../components/ui'
 import type { ShoppingItem, Store } from '../services/types'
-import { compare, GROCERYPULSE, isStale, parsePrice, quotesFor, setManualPrice, type PriceQuote, type Quotes, type UnitPrice } from '../lib/prices'
+import { buyingPlan, compare, GROCERYPULSE, manualPrice, parsePrice, quoteStale, quotesFor, setManualPrice, type PriceQuote, type Quotes, type UnitPrice } from '../lib/prices'
+import { shareText } from '../lib/share'
 import { CITIES, savedCity, saveCity, type City } from '../lib/grocerypulse'
 import { useMyHousehold } from '../state/household'
 import { useShopping } from '../state/shopping'
@@ -26,6 +27,8 @@ export function PricesPage() {
   const [version, setVersion] = useState(0)
   const [editing, setEditing] = useState<{ item: ShoppingItem; store: Store } | null>(null)
   const [city, setCity] = useState<City | null>(savedCity)
+  const [bulk, setBulk] = useState<Store | null>(null)
+  const [shared, setShared] = useState<'copied' | 'failed' | null>(null)
 
   const locale = i18n.resolvedLanguage === 'fr-CA' ? 'fr-CA' : 'en-CA'
   const money = useMemo(() => new Intl.NumberFormat(locale, { style: 'currency', currency: 'CAD' }), [locale])
@@ -42,6 +45,16 @@ export function PricesPage() {
   }, [household.id, stores, toBuy, version])
 
   const result = useMemo(() => (stores && quotes ? compare(toBuy, stores, quotes) : null), [toBuy, stores, quotes])
+  const plan = useMemo(() => (stores && quotes && result ? buyingPlan(toBuy, stores, quotes, result.best) : null), [toBuy, stores, quotes, result])
+
+  async function sharePlan() {
+    if (!plan) return
+    const lines = plan.stops.map((stop) => [`${stop.store.name} (${money.format(stop.total)})`, ...stop.items.map((l) => `- ${l.item.name}${l.item.quantity ? ` (${l.item.quantity})` : ''}: ${money.format(l.price)}`)].join('\n'))
+    if (plan.unpriced.length) lines.push(t('prices.planUnpriced', { items: plan.unpriced.map((i) => i.name).join(', ') }))
+    const title = t('prices.planTitle')
+    const got = await shareText(title, `${title}\n\n${lines.join('\n\n')}`)
+    setShared(got === 'copied' || got === 'failed' ? got : null)
+  }
 
   const perUnit = (u: UnitPrice) => t(u.per === 'kg' ? 'prices.perKg' : u.per === 'L' ? 'prices.perL' : 'prices.perUnit', { price: money.format(u.value) })
 
@@ -145,8 +158,78 @@ export function PricesPage() {
             </ul>
           </section>
 
+          {plan && plan.stops.length > 1 && (
+            <section aria-labelledby="price-plan" className="flex flex-col gap-2 rounded-card bg-card p-4">
+              <h2 id="price-plan" className="font-semibold">
+                {t('prices.plan')}
+              </h2>
+              {plan.stops.map((stop) => (
+                <div key={stop.store.id}>
+                  <h3 className="flex justify-between gap-2 font-medium">
+                    <span>{stop.store.name}</span>{' '}
+                    <span className="text-sm text-muted">{t('prices.planStop', { count: stop.items.length, total: money.format(stop.total) })}</span>
+                  </h3>
+                  <ul className="text-sm">
+                    {stop.items.map((l) => (
+                      <li key={l.item.id} className="flex justify-between gap-2">
+                        <span>{l.item.name}</span>{' '}
+                        <span>{money.format(l.price)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+              {plan.unpriced.length > 0 && <p className="text-sm text-muted">{t('prices.planUnpriced', { items: plan.unpriced.map((i) => i.name).join(', ') })}</p>}
+              <Button variant="secondary" onClick={() => void sharePlan()}>
+                {t('prices.planShare')}
+              </Button>
+              {shared && (
+                <p role="status" className="text-sm text-muted">
+                  {t(shared === 'copied' ? 'shopping.shareCopied' : 'shopping.shareFailed')}
+                </p>
+              )}
+            </section>
+          )}
+
           <h2 className="font-semibold">{t('prices.items')}</h2>
-          {toBuy.map((item) => (
+          <section aria-labelledby="price-by-store" className="flex flex-col gap-2">
+            <h3 id="price-by-store" className="text-sm font-semibold text-muted">
+              {t('prices.byStore')}
+            </h3>
+            <ul className="flex flex-wrap gap-2">
+              {stores.map((store) => (
+                <li key={store.id}>
+                  <button
+                    type="button"
+                    aria-pressed={bulk?.id === store.id}
+                    aria-label={t('prices.byStoreOpen', { store: store.name })}
+                    onClick={() => {
+                      setEditing(null)
+                      setBulk(bulk?.id === store.id ? null : store)
+                    }}
+                    className={`flex min-h-touch items-center rounded-pill border px-4 ${bulk?.id === store.id ? 'border-accent bg-accent font-semibold text-on-accent' : 'border-border text-accent'}`}
+                  >
+                    {store.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+          {bulk && (
+            <StorePriceForm
+              key={bulk.id}
+              householdId={household.id}
+              store={bulk}
+              items={toBuy}
+              quotes={quotes}
+              money={money}
+              onDone={(saved) => {
+                setBulk(null)
+                if (saved) setVersion((v) => v + 1)
+              }}
+            />
+          )}
+          {!bulk && toBuy.map((item) => (
             <section key={item.id} aria-labelledby={`price-item-${item.id}`} className="flex flex-col gap-2 rounded-card bg-card p-4">
               <h3 id={`price-item-${item.id}`} className="font-semibold">
                 {item.name}
@@ -156,6 +239,8 @@ export function PricesPage() {
                 {stores.map((store) => {
                   const quote = quotes?.get(store.id)?.get(item.id) ?? null
                   const best = result.best.get(item.id)?.includes(store.id) ?? false
+                  const value = result.bestValue.get(item.id)
+                  const bestValue = value?.stores.includes(store.id) ? value.per : null
                   const open = editing?.item.id === item.id && editing.store.id === store.id
                   return (
                     <li key={store.id} className="flex flex-col">
@@ -173,7 +258,8 @@ export function PricesPage() {
                         </span>{' '}
                         <span className="flex flex-col items-end">
                           <span className={quote ? 'font-semibold' : 'text-sm text-muted'}>{quote ? money.format(quote.price) : t('prices.noPrice')}</span>{' '}
-                          {best && <span className="rounded-pill bg-accent px-2 text-xs font-semibold text-on-accent">{t('prices.best')}</span>}
+                          {best && <span className="rounded-pill bg-accent px-2 text-xs font-semibold text-on-accent">{t('prices.best')}</span>}{' '}
+                          {bestValue && <span className="rounded-pill border border-accent px-2 text-xs font-semibold text-accent">{t(`prices.bestPer.${bestValue}`)}</span>}
                         </span>
                       </button>
                       {open && (
@@ -232,7 +318,9 @@ function QuoteDetails({ quote, day, perUnit }: { quote: PriceQuote; day: Intl.Da
     <>
       {parts.length > 0 && <span className="block text-sm">{parts.join(' · ')}</span>}{' '}
       {quote.source === 'manual' ? (
-        <span className={`block text-xs ${isStale(quote.at) ? 'text-warn' : 'text-muted'}`}>{t(isStale(quote.at) ? 'prices.old' : 'prices.entered', { date })}</span>
+        <span className={`block text-xs ${quoteStale(quote) ? 'text-warn' : 'text-muted'}`}>
+          {t(!quoteStale(quote) ? 'prices.entered' : quote.onSale ? 'prices.saleOld' : 'prices.old', { date })}
+        </span>
       ) : (
         <span className="block text-xs text-muted">{t('prices.online', { date })}</span>
       )}
@@ -283,6 +371,89 @@ function PriceForm({ householdId, item, store, quote, onDone }: { householdId: s
           </Button>
         )}
         <Button type="button" variant="secondary" onClick={onDone}>
+          {t('common.cancel')}
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+/** Every item's price at one store on one screen, for typing them from the flyer or a receipt. */
+function StorePriceForm({ householdId, store, items, quotes, money, onDone }: { householdId: string; store: Store; items: ShoppingItem[]; quotes: Quotes | null; money: Intl.NumberFormat; onDone: (saved: boolean) => void }) {
+  const { t, i18n } = useTranslation()
+  const fr = i18n.resolvedLanguage === 'fr-CA'
+  const show = (n: number) => (fr ? n.toFixed(2).replace('.', ',') : n.toFixed(2))
+  const [rows, setRows] = useState(() =>
+    items.map((item) => {
+      const typed = manualPrice(householdId, store.id, item.name)
+      return { item, typed, price: typed ? show(typed.price) : '', onSale: typed?.onSale ?? false }
+    }),
+  )
+  const [bad, setBad] = useState<Set<string>>(new Set())
+
+  function save(e: FormEvent) {
+    e.preventDefault()
+    const wrong = new Set(rows.filter((r) => r.price.trim() !== '' && parsePrice(r.price) === null).map((r) => r.item.id))
+    setBad(wrong)
+    if (wrong.size > 0) return
+    for (const r of rows) {
+      const value = r.price.trim() === '' ? null : parsePrice(r.price)
+      if (value === null) {
+        if (r.typed) setManualPrice(householdId, store.id, r.item.name, null)
+      } else if (!r.typed || r.typed.price !== value || r.typed.onSale !== r.onSale) {
+        setManualPrice(householdId, store.id, r.item.name, { price: value, size: r.typed?.size ?? null, onSale: r.onSale })
+      }
+    }
+    onDone(true)
+  }
+
+  return (
+    <form onSubmit={save} aria-labelledby="store-prices-title" className="flex flex-col gap-3 rounded-card border border-accent bg-card p-4">
+      <h3 id="store-prices-title" className="font-semibold">
+        {t('prices.storeFormTitle', { store: store.name })}
+      </h3>
+      <p className="text-sm text-muted">{t('prices.byStoreHint')}</p>
+      {bad.size > 0 && (
+        <p role="alert" className="text-sm text-warn">
+          {t('prices.badPrices')}
+        </p>
+      )}
+      <ul className="flex flex-col gap-3">
+        {rows.map((r, i) => {
+          const online = quotes?.get(store.id)?.get(r.item.id)
+          const id = `store-price-${r.item.id}`
+          const update = (patch: Partial<(typeof rows)[number]>) => setRows((all) => all.map((x, j) => (j === i ? { ...x, ...patch } : x)))
+          return (
+            <li key={r.item.id} className="flex flex-col gap-1 rounded-card bg-card-raised p-3">
+              <label htmlFor={id} className="font-medium">
+                {r.item.name}
+                {r.item.quantity && <span className="font-normal text-muted"> · {r.item.quantity}</span>}
+              </label>
+              {online && online.source !== 'manual' && <span className="text-xs text-muted">{t('prices.onlineNow', { price: money.format(online.price) })}</span>}
+              <div className="flex items-center gap-3">
+                <input
+                  id={id}
+                  value={r.price}
+                  inputMode="decimal"
+                  autoComplete="off"
+                  maxLength={10}
+                  aria-invalid={bad.has(r.item.id) || undefined}
+                  placeholder={t('prices.priceLabel')}
+                  onChange={(e) => update({ price: e.target.value })}
+                  className={`min-h-touch w-32 rounded-card border bg-card px-4 text-base text-text placeholder:text-muted focus:border-accent focus:outline-none ${bad.has(r.item.id) ? 'border-warn' : 'border-border'}`}
+                />
+                <label className="flex min-h-touch items-center gap-2 text-sm">
+                  <input type="checkbox" checked={r.onSale} onChange={(e) => update({ onSale: e.target.checked })} className="size-5 accent-accent" />
+                  {t('prices.onSaleLabel')}
+                </label>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit">{t('prices.saveAll')}</Button>
+        <Button type="button" variant="secondary" onClick={() => onDone(false)}>
           {t('common.cancel')}
         </Button>
       </div>

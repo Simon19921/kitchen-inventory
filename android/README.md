@@ -27,6 +27,10 @@ Free: it is installed from a download (no Google Play listing, which costs 25 US
 - Share the shopping list opens the phone's share sheet.
 - **Export data** (More → Privacy) opens the phone's **Save to** screen (Downloads, Drive…); the
   app says when the file is saved.
+- **Cooking mode** keeps the screen on (the app does it: the WebView has no Wake Lock), and a
+  finished step timer beeps and vibrates.
+- **No connection**: once opened online, the app opens offline with its last saved screens (like
+  the installed web app). The very first opening without a connection says so, with **Try again**.
 - **Paste the copied link** (Add a recipe) reads a link copied in Chrome or any app. Only the
   app's own page can ask for it (not the Google frame inside it), and only when it is tapped.
 

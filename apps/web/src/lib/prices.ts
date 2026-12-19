@@ -180,6 +180,12 @@ export type StoreTotal = { store: Store; total: number; priced: number; missing:
 export type Comparison = {
   /** For each item, the stores with its lowest price (several on a tie). */
   best: Map<string, string[]>
+  /**
+   * For an item whose prices all have a size that compares (all per kg, all per litre or all
+   * each), the stores with the lowest price per kg, litre or unit, when they are not the stores
+   * with the lowest price: a bigger format can cost more and still be the better buy.
+   */
+  bestValue: Map<string, { stores: string[]; per: UnitPrice['per'] }>
   totals: StoreTotal[]
   /** The cheapest store that has a price for every item; null when none has. */
   cheapestStore: StoreTotal | null
@@ -194,18 +200,19 @@ const cents = (n: number) => Math.round(n * 100)
 export function compare(items: ShoppingItem[], stores: Store[], quotes: Quotes): Comparison {
   const price = (storeId: string, itemId: string) => quotes.get(storeId)?.get(itemId)?.price ?? null
   const best = new Map<string, string[]>()
+  const bestValue: Comparison['bestValue'] = new Map()
   let split = 0
   let splitPriced = 0
   for (const item of items) {
     const prices = stores.map((s) => [s.id, price(s.id, item.id)] as const).filter((p): p is readonly [string, number] => p[1] !== null)
     if (prices.length === 0) continue
     const low = Math.min(...prices.map((p) => cents(p[1])))
-    best.set(
-      item.id,
-      prices.filter((p) => cents(p[1]) === low).map((p) => p[0]),
-    )
+    const lowest = prices.filter((p) => cents(p[1]) === low).map((p) => p[0])
+    best.set(item.id, lowest)
     split += low
     splitPriced++
+    const value = bestByUnit(stores.map((s) => [s.id, quotes.get(s.id)?.get(item.id)?.unitPrice ?? null] as const), prices.length)
+    if (value && value.stores.join() !== lowest.join()) bestValue.set(item.id, value)
   }
   const totals = stores.map((store) => {
     const found = items.map((i) => price(store.id, i.id)).filter((p): p is number => p !== null)
@@ -215,8 +222,54 @@ export function compare(items: ShoppingItem[], stores: Store[], quotes: Quotes):
   const cheapestStore = complete[0] ?? null
   const splitTotal = split / 100
   const saving = cheapestStore && splitPriced === items.length ? (cents(cheapestStore.total) - split) / 100 : null
-  return { best, totals, cheapestStore, split: { total: splitTotal, priced: splitPriced }, saving }
+  return { best, bestValue, totals, cheapestStore, split: { total: splitTotal, priced: splitPriced }, saving }
 }
 
-/** True when a typed price is old enough to check again. */
-export const isStale = (at: string, now = Date.now()) => now - Date.parse(at) > STALE_DAYS * DAY
+/** The stores with the lowest price per kg, litre or unit, when every priced store has a size of one kind. */
+function bestByUnit(units: (readonly [string, UnitPrice | null])[], priced: number): { stores: string[]; per: UnitPrice['per'] } | null {
+  const known = units.filter((u): u is readonly [string, UnitPrice] => u[1] !== null)
+  if (known.length < 2 || known.length !== priced || known.some((u) => u[1].per !== known[0][1].per)) return null
+  const tenths = (v: number) => Math.round(v * 1000) // to a tenth of a cent
+  const low = Math.min(...known.map((u) => tenths(u[1].value)))
+  return { stores: known.filter((u) => tenths(u[1].value) === low).map((u) => u[0]), per: known[0][1].per }
+}
+
+export type Stop = { store: Store; items: { item: ShoppingItem; price: number }[]; total: number }
+
+/**
+ * Where to buy each item to pay the least: each item at a store with its lowest price. On a tie,
+ * at the store that is cheapest for the most items, so there are fewer stops. Stores keep the
+ * household's order; items with no price anywhere are listed apart.
+ */
+export function buyingPlan(items: ShoppingItem[], stores: Store[], quotes: Quotes, best: Comparison['best']): { stops: Stop[]; unpriced: ShoppingItem[] } {
+  const wins = new Map<string, number>()
+  for (const ids of best.values()) for (const id of ids) wins.set(id, (wins.get(id) ?? 0) + 1)
+  const byStore = new Map<string, Stop['items']>()
+  const unpriced: ShoppingItem[] = []
+  for (const item of items) {
+    const ids = best.get(item.id)
+    if (!ids?.length) {
+      unpriced.push(item)
+      continue
+    }
+    const at = ids.reduce((a, b) => ((wins.get(b) ?? 0) > (wins.get(a) ?? 0) ? b : a))
+    const price = quotes.get(at)?.get(item.id)?.price ?? 0
+    byStore.set(at, [...(byStore.get(at) ?? []), { item, price }])
+  }
+  const stops = stores
+    .filter((s) => byStore.has(s.id))
+    .map((store) => {
+      const list = byStore.get(store.id)!
+      return { store, items: list, total: list.reduce((a, l) => a + cents(l.price), 0) / 100 }
+    })
+  return { stops, unpriced }
+}
+
+/** A sale price comes from a weekly flyer: after this many days the sale may be over. */
+export const SALE_DAYS = 7
+
+/** True when a typed price is old enough to check again (a sale price sooner). */
+export const isStale = (at: string, now = Date.now(), onSale = false) => now - Date.parse(at) > (onSale ? SALE_DAYS : STALE_DAYS) * DAY
+
+/** True when a quote's typed price is old enough to check again. */
+export const quoteStale = (quote: Pick<PriceQuote, 'at' | 'onSale'>, now = Date.now()) => isStale(quote.at, now, quote.onSale)

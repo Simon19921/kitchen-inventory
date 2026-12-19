@@ -7,8 +7,7 @@ Tick the matching box in `docs/PROGRESS.md` when a check passes, or tell me what
 **Before you start**
 
 - Open the app from its home-screen icon (installed), not from a Chrome tab, unless a step says otherwise.
-- Part A is already live. Part B arrives when the `m10-next` branch is merged; until then those screens
-  don't exist on the live app.
+- Everything below is live (Part B since the `m10-next` merge, Part C since the night of 2026-12-19).
 - Some checks need a second person in the household (member levels). Two phones, or a second Chrome
   profile on a computer signed in as the other person, both work.
 - Every check works in French too: More → Language, color and units → Français switches the app.
@@ -67,7 +66,7 @@ A 21st photo can't be added. If a photo fails, the review says how many could no
 
 ---
 
-## Part B: after the `m10-next` merge
+## Part B: live since the `m10-next` merge
 
 ### B1. Settings in sections (1 minute)
 
@@ -118,10 +117,11 @@ rounded grams). **Add N missing items to the list** and **I made it** use the ne
 
 3. Tap **Cooking mode**.
 
-**You should see:** full screen, big text, "Ingredients for N servings", then **Start** and one step at a time
-("Step 2 of 6") with **Previous** and **Next step**. Leave the phone on a step for longer than its usual
-screen timeout: **the screen stays on**. On the last step, **Done** closes it and **I made it** opens the
-"What's left after cooking?" review.
+**You should see:** full screen, big text, the ingredients for N servings, then every step on the same page
+("Step 2 of 6"), the current one outlined and marked **now**. Tick an ingredient and a step: they fade, and
+the next step becomes **now**. A step with a time ("simmer 20 minutes") has **Start a 20 min timer**; the
+timer stays at the bottom while you scroll. Leave the phone on the page longer than its usual screen
+timeout: **the screen stays on**. At the bottom, **I made it** opens the "What's left after cooking?" review.
 
 ### B5. Running low, used up, thrown out, This month (4 minutes)
 
@@ -177,6 +177,60 @@ list and the regulars, **Translate names** and **Not now**.
 **You should see:** "N names renamed."; the inventory, the list and the regulars show the new names; the
 unchecked one is unchanged. It counts as one typed change of the day. Switch the language back if you like
 (the offer comes again the other way).
+
+---
+
+## Part C: new on the night of 2026-12-19
+
+### C1. On the menu today (2 minutes)
+
+1. Recipes → **Plan the week**: put a saved recipe on today's supper (or use **Plan with the AI**).
+2. Open **Home**.
+
+**You should see:** "On the menu today" with today's supper, saying whether you have everything. Tapping it
+opens the week plan. A day with nothing planned shows no such section.
+
+### C2. Edit a saved recipe (3 minutes)
+
+1. Recipes → **Saved recipes**, open a recipe, tap **Edit the recipe**.
+2. Change an amount, add a note ("less salt"), tap **Save the changes**.
+
+**You should see:** the card with the new amount and "Your note: less salt". On the other phone, reopening
+Saved recipes shows the change. Giving it the name of another saved recipe says "Another saved recipe already has this name."
+
+### C3. Metric or as written (2 minutes)
+
+1. Add a recipe in cups and °F (an Allrecipes or Budget Bytes page: Share it to the app, or paste its text).
+
+**You should see:** the card in mL, g and °C (1 cup = 250 mL, 350 °F = 180 °C), with **Measures: Metric /
+As written**. **As written** shows the cups again. **If not:** More → Language, color and units must say
+Metric.
+
+### C4. A recipe on two pages (3 minutes)
+
+1. Recipes → add a recipe → **Take a photo of a recipe**, choose two photos of a recipe that runs over two
+   pages (or both sides of a recipe card).
+
+**You should see:** one card with every ingredient and step from both photos, and "2 of 100 photos used
+today". Choosing 4 photos says only the first 3 are read.
+
+### C5. Renaming a food (2 minutes)
+
+1. Open an item (say Apples, 2 kg), rename it **Eggs**, tap elsewhere.
+
+**You should see:** a suggestion like **Category: Eggs · Amount: 1 doz** with **Use the suggestion** and
+**Keep as is**. A small rename (Lait 2 % → Lait 1 %) suggests nothing.
+
+### C6. Ask about the recipe (3 minutes)
+
+1. On any recipe card, tap **Ask about this recipe**, type "Can I replace the cream?", tap **Ask**.
+
+**You should see:** a few lines naming something you have (milk, yogurt…), never something expired, and
+"N of 40 recipe requests used today by your household." under it. Ask another question; **Close** folds it.
+2. Switch the app to French and ask "Puis-je congeler les restes ?": the answer is in French.
+3. Open **Cooking mode** on the same recipe: the same **Ask about this recipe** is after the steps.
+
+**If not:** "The free AI is busy" means wait a minute; a used-up day says so and keeps your question.
 
 ---
 

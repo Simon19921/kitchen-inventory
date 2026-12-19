@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -25,6 +26,7 @@ import android.widget.Toast;
 
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
 
 /**
  * The Kitchen web app, full screen. Its own pages stay here; any other site opens in
@@ -42,6 +44,7 @@ public class MainActivity extends Activity {
     private Uri pendingShot;
     private PermissionRequest pendingCamera;
     private String pendingSave; // Export data's text, until the user picks where to save it
+    private final String clipKey = newKey(); // see onPageFinished
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -71,9 +74,24 @@ public class MainActivity extends Activity {
                 if (!request.isForMainFrame()) return false;
                 return leaveApp(request.getUrl());
             }
+
+            /** Hands the app's own page (never a frame inside it) the key that reads the clipboard. */
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                if (Links.isApp(Uri.parse(url))) view.evaluateJavascript("window.KitchenAndroidKey='" + clipKey + "'", null);
+            }
         });
         web.setWebChromeClient(new Chrome());
         web.loadUrl(Links.screenFor(getIntent()));
+    }
+
+    /** A random key per app start: only the main page gets it, so a frame inside can't read the clipboard. */
+    private static String newKey() {
+        byte[] bytes = new byte[16];
+        new SecureRandom().nextBytes(bytes);
+        StringBuilder hex = new StringBuilder();
+        for (byte b : bytes) hex.append(String.format("%02x", b));
+        return hex.toString();
     }
 
     @Override
@@ -265,6 +283,18 @@ public class MainActivity extends Activity {
                     Toast.makeText(MainActivity.this, R.string.no_app, Toast.LENGTH_SHORT).show();
                 }
             });
+        }
+
+        /** Paste the copied link: a WebView can't read the clipboard, so the app reads it when the app's page asks. */
+        @JavascriptInterface
+        public String readClipboard(String key) {
+            if (!clipKey.equals(key)) return "";
+            ClipboardManager board = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (board == null || !board.hasPrimaryClip()) return "";
+            ClipData clip = board.getPrimaryClip();
+            if (clip == null || clip.getItemCount() == 0) return "";
+            CharSequence text = clip.getItemAt(0).coerceToText(MainActivity.this);
+            return text == null ? "" : text.toString();
         }
 
         /** Export data: a WebView can't download, so the system's "Save to" screen saves the file. */

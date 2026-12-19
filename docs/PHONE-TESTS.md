@@ -260,7 +260,7 @@ steps 1 to 3 again on the same page: it opens at once with "You saved this recip
 4. On a page full of ads, select the recipe's text (long press, then drag), then tap **Use this recipe**:
    only the selected recipe is read.
 
-### D3. Photos, barcode and sharing (4 minutes)
+### D3. Photos, barcode and sharing (5 minutes)
 
 1. Scan → **Take a photo**: the camera opens (allow it the first time); the photo shows in the scan.
 2. Scan → **Choose photos**: the phone's photo picker; choose two.
@@ -269,6 +269,7 @@ steps 1 to 3 again on the same page: it opens at once with "You saved this recip
 5. In Chrome, on a recipe page: **⋮ → Share → Kitchen Inventory**: the app opens on Add a recipe with it.
 6. More → **Expiry alerts**: it says alerts need the app installed from Chrome.
 7. More → Privacy → **Export data**: the phone's **Save to** screen opens; save in Downloads; the app says **Saved.** and the file opens.
+8. In Chrome, on a recipe page: **⋮ → Share → Copy** (copies the link). In the app: Recipes → **Add a recipe: link, text or photo** → **Paste the copied link**: the app reads that recipe.
 
 **If not:** a screenshot and the step number are the best report.
 

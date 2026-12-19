@@ -376,6 +376,23 @@ describe('Recipes tab', () => {
     expect(screen.queryByRole('button', { name: 'Paste the copied link' })).not.toBeInTheDocument()
   })
 
+  it('in the Android app, Paste the copied link asks the app for the clipboard with its key', async () => {
+    const readClipboard = vi.fn((key: string) => (key === 'k1' ? 'https://www.ricardocuisine.com/recettes/1234-pate-chinois' : ''))
+    const app = window as { KitchenAndroid?: unknown; KitchenAndroidKey?: string }
+    app.KitchenAndroid = { readClipboard }
+    app.KitchenAndroidKey = 'k1'
+    try {
+      const fake = createFakeServices({ signedIn: true, household: true })
+      renderApp(fake.services, '/recipes/link')
+      fireEvent.click(await screen.findByRole('button', { name: 'Paste the copied link' }))
+      await waitFor(() => expect(fake.state.linkCalls).toEqual(['https://www.ricardocuisine.com/recettes/1234-pate-chinois']))
+      expect(readClipboard).toHaveBeenCalledWith('k1')
+    } finally {
+      delete app.KitchenAndroid
+      delete app.KitchenAndroidKey
+    }
+  })
+
   it('the offer to bring a recipe back also follows Search the web, and closes', async () => {
     openRecipes()
     await waitFor(() => expect(cards()).toHaveLength(4))

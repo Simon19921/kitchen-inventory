@@ -169,7 +169,8 @@ function turn(text: string): number {
  * so every favorite comes back from time to time.
  */
 export function pinnedFavorites(saved: SavedRecipe[], items: InventoryItem[], count: number, now = Date.now()): SavedRecipe[] {
-  const day = new Date(now).toISOString().slice(0, 10)
+  // The order changes with the phone's day, not at midnight UTC (7 p.m. in Québec).
+  const day = calendarDay(now)
   const bucket = (missing: number) => (missing === 0 ? 0 : missing <= 2 ? 1 : 2)
   return saved
     .filter((s) => s.starred)
@@ -184,9 +185,16 @@ export function pinnedFavorites(saved: SavedRecipe[], items: InventoryItem[], co
     .map((x) => x.s)
 }
 
-/** "today", "3 days ago", "2 weeks ago", "4 months ago", in the app's language. */
+/** The phone's calendar day of a moment, as a day number (time of day and time zone left out). */
+function calendarDay(ms: number): number {
+  const d = new Date(ms)
+  return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY_MS)
+}
+
+/** "today", "yesterday", "3 days ago", "2 weeks ago", "4 months ago", in the app's language.
+ *  Counts calendar days on the phone: a recipe made last evening was made yesterday, not today. */
 export function madeAgo(at: string, locale: string, now = Date.now()): string {
-  const days = Math.max(0, Math.floor((now - Date.parse(at)) / DAY_MS))
+  const days = Math.max(0, calendarDay(now) - calendarDay(Date.parse(at)))
   const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
   if (days < 7) return rtf.format(-days, 'day')
   if (days < 60) return rtf.format(-Math.floor(days / 7), 'week')

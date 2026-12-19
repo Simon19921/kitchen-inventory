@@ -166,6 +166,11 @@ describe('saved recipes: on the Recipes tab', () => {
     expect(madeAgo(ago(3), 'en', now)).toBe('3 days ago')
     expect(madeAgo(ago(15), 'en', now)).toBe('2 weeks ago')
     expect(madeAgo(ago(95), 'fr-CA', now)).toBe('il y a 3 mois')
+
+    // Calendar days on the phone: last evening is yesterday, even less than 24 hours ago.
+    const morning = new Date(2026, 11, 19, 9, 0).getTime()
+    expect(madeAgo(new Date(2026, 11, 18, 19, 0).toISOString(), 'en', morning)).toBe('yesterday')
+    expect(madeAgo(new Date(2026, 11, 19, 7, 0).toISOString(), 'fr-CA', morning)).toBe('aujourd’hui')
   })
 
   it('I made it on a saved recipe remembers the day; its row says so', async () => {

@@ -7,7 +7,7 @@ as the Edge Functions (`supabase/functions/_shared/ai/`).
 |---|---|---|
 | Typed updates (English and French) | at least 9 of 10 sentences give the right proposed changes | `text-cases.json` |
 | Rename check (owner request 2026-12-19) | at least 8 of 10 renamed items get the right category change (or none) and an amount change only when the old amount can't fit the new food | `check-cases.json` |
-| Ask about the recipe (2026-12-19) | at least 8 of 10 answers (7 of 9 cases today) name what the case expects (a replacement the household has, freezing, doubling), never what it must not (an expired item, a poem), in the asked language, under 800 characters and without Markdown | `ask-cases.json` |
+| Ask about the recipe (2026-12-19) | at least 80% of the answers (8 of the 9 cases) name what the case expects (a replacement the household has, freezing, doubling), never what it must not (an expired item, a poem), in the asked language, under 800 characters and without Markdown | `ask-cases.json` |
 | Photos | at least 80% of the items the AI lists are correct or flagged with a question (**Right**, owner decision 2026-12-18); **Found**, the share of the food in the photos it lists, is reported and tracked to improve | `golden/cases.json` (readable copy with the photos: `golden/LIST.md`) and the 19 photos in `golden/` |
 
 "Nothing is saved without confirmation" is checked by the app tests (`apps/web/src/Ai.test.tsx`).

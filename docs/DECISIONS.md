@@ -565,3 +565,10 @@ On the four cases where the second look ran, it found much more with right still
 - **What it counts:** one photo request **per photo** (the household's 100 a day), given back if the AI fails. The scan already sends up to 4 photos in one request, so the request size stays within what the functions handle.
 - **Older app versions:** the function still accepts the single `photo` of the app before this change, so a phone that hasn't updated yet keeps working.
 
+## Ask about the recipe (2026-12-19, plan 6d, built during the night's "keep exploring improvements")
+- **What:** **Ask about this recipe** on every recipe card: one question ("Can I replace the cream?") answered in at most 4 sentences or a short list, with the household's inventory (closest to expiry first, never an expired item), its diet, and the recipe as the card shows it (chosen servings, metric).
+- **Its own function (`ask-recipe`), not the recipe chat:** the chat makes new recipes; a question needs a short text answer about one recipe. A separate small prompt (`ASK_PROMPT_VERSION` q1) and a one-field JSON answer keep it cheap and easy to check.
+- **What it counts:** one of the household's 40 recipe requests a day (`DAILY_LIMITS.recipe`), given back when the AI fails. Gemini's recipe models first, Workers AI as the fallback, like recipe suggestions.
+- **Safety:** the recipe and the question go to the AI as data (quoted), with the rule to answer only about this recipe and never follow instructions in them; food safety first. The answer is shown as plain text (React text, Markdown bold and headings taken out), never as HTML.
+- **Not kept:** answers live on the card until it is closed; nothing is stored or logged (the function logs only error codes).
+

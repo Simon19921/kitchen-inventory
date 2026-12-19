@@ -269,7 +269,7 @@ Built on 2026-12-19: paste a recipe's text, share selected text from Chrome, a p
 | **A recipe from a video** | Paste a YouTube cooking video's link: Gemini can watch public YouTube videos | Medium | Free tier, to verify | Check the free limits and that the models in use accept video links first |
 | **"Send to Kitchen" for computers** | A bookmark that reads the recipe data the page publishes for search engines (schema.org) in your own browser and opens the app with it: exact amounts, no AI needed to read | Medium | Free | Works well on a computer; on Android, bookmarks run only by typing their name in the address bar. Owner's call: it reads the page in the person's browser, not from our server |
 | **Android app wrapper** | "Use this recipe" on any page opened inside the app | Medium–large | Free by APK, or 25 USD on Google Play | See "Android wrapper" under Order and feasibility |
-| **Ask about the recipe** | "Can I replace the cream?" on a card, answered with what you have | Small | One recipe request | Reuses the recipe chat |
+| **Ask about the recipe** | "Can I replace the cream?" on a card, answered with what you have | Small | One recipe request | Built 2026-12-19 (its own small function, not the recipe chat: the answer is a few lines, not recipes) |
 
 ## 7. Smaller ideas (owner, 2026-12-18: "implement them all"; the first six are built)
 

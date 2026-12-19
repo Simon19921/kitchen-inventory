@@ -3,7 +3,7 @@
 import type { Language } from '../schemas.ts'
 import type { Difficulty, MealType, Occasion, PromptKey } from './schemas.ts'
 
-export const RECIPE_PROMPT_VERSION = 'r3'
+export const RECIPE_PROMPT_VERSION = 'r4'
 
 const LANGUAGE_NAME: Record<Language, string> = { en: 'English', 'fr-CA': 'Canadian French (Québec)' }
 
@@ -47,6 +47,7 @@ const MEAL_NAME: Record<MealType, string> = {
   breakfast: 'breakfast (déjeuner in Québec French)',
   lunch: 'lunch (dîner in Québec French)',
   supper: 'supper (souper in Québec French)',
+  starter: 'starter or appetizer served before the main dish (entrée in Québec French)',
   dessert: 'dessert',
   snack: 'snack (collation)',
 }
@@ -191,7 +192,7 @@ This time, find the recipe on the web instead of writing your own:
 - Mark ingredients with item_id when the household has them, as above.
 - If no page from ${site.domain} fits, answer {"recipes": []}.
 - Answer with JSON only, no other text, in this exact shape:
-{"recipes":[{"title":"...","meal_type":"breakfast|lunch|supper|dessert|snack","total_minutes":30,"difficulty":"easy|medium|hard","servings":4,"ingredients":[{"name":"...","quantity":"...","item_id":"...","staple":false}],"steps":["..."]}]}`
+{"recipes":[{"title":"...","meal_type":"breakfast|lunch|supper|starter|dessert|snack","total_minutes":30,"difficulty":"easy|medium|hard","servings":4,"ingredients":[{"name":"...","quantity":"...","item_id":"...","staple":false}],"steps":["..."]}]}`
 }
 
 /** A recipe page the user shared (M7), read with Gemini's URL context tool: Google fetches the
@@ -208,7 +209,7 @@ Rules:
 - Write in ${LANGUAGE_NAME[a.language]}. Translate the title, ingredients and steps when the page is in another language.${foodNames(a)}
 - If the page could not be read, or it is not a recipe, answer {"recipes": []}.
 - Answer with JSON only, in this exact shape:
-{"recipes":[{"title":"...","meal_type":"breakfast|lunch|supper|dessert|snack","total_minutes":30,"difficulty":"easy|medium|hard","servings":4,"ingredients":[{"name":"...","quantity":"...","item_id":"...","staple":false}],"steps":["..."]}]}`
+{"recipes":[{"title":"...","meal_type":"breakfast|lunch|supper|starter|dessert|snack","total_minutes":30,"difficulty":"easy|medium|hard","servings":4,"ingredients":[{"name":"...","quantity":"...","item_id":"...","staple":false}],"steps":["..."]}]}`
 }
 
 export function linkUserText(url: string, inventory: RecipeInventoryItem[], today: string): string {
@@ -229,7 +230,7 @@ Rules:
 - Write in ${LANGUAGE_NAME[a.language]}. Translate the title, ingredients and steps when the recipe is in another language.${foodNames(a)}
 - If there is no recipe${kind === 'photo' ? ' or the photo can\'t be read' : ''}, answer {"recipes": []}.
 - Answer with JSON only, in this exact shape:
-{"recipes":[{"title":"...","meal_type":"breakfast|lunch|supper|dessert|snack","total_minutes":30,"difficulty":"easy|medium|hard","servings":4,"ingredients":[{"name":"...","quantity":"...","item_id":"...","staple":false}],"steps":["..."]}]}`
+{"recipes":[{"title":"...","meal_type":"breakfast|lunch|supper|starter|dessert|snack","total_minutes":30,"difficulty":"easy|medium|hard","servings":4,"ingredients":[{"name":"...","quantity":"...","item_id":"...","staple":false}],"steps":["..."]}]}`
 }
 
 export function copiedUserText(text: string | null, inventory: RecipeInventoryItem[], today: string, photos = 1): string {

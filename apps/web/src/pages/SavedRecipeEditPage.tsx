@@ -2,11 +2,12 @@ import { useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
-import { Button, TextField } from '../components/ui'
+import { Button, Segmented, TextField } from '../components/ui'
 import { CloseIcon, PlusIcon } from '../components/icons'
 import { MAX_SERVINGS, MIN_SERVINGS } from '../lib/scale'
-import { ServiceError, type Recipe, type RecipeIngredient, type SavedRecipe } from '../services/types'
+import { MEAL_TYPES, ServiceError, type MealType, type Recipe, type RecipeIngredient, type SavedRecipe } from '../services/types'
 import { useSavedRecipes } from '../state/saved'
+import { useMyHousehold } from '../state/household'
 
 export const EDIT_LIMITS = { ingredients: 40, steps: 25, name: 100, quantity: 50, step: 600, note: 500, minutes: 600 } as const
 
@@ -14,11 +15,16 @@ export const EDIT_LIMITS = { ingredients: 40, steps: 25, name: 100, quantity: 50
  * Edit a saved recipe (2026-12-19, plan 6d): fix an amount or a step the AI read wrong, rename
  * it, change its time or servings, add a note. The saved recipe is the household's own copy; its
  * source link stays. What the household has is worked out again from the inventory when shown.
+ *
+ * Without an id: a new meal without a recipe (a fondue, a raclette; owner request 2026-12-19), a
+ * name and what it needs. It is saved like a recipe, so it can be starred, planned, checked
+ * against the inventory and its missing items added to the list.
  */
 export function SavedRecipeEditPage() {
   const { t } = useTranslation()
   const { id } = useParams()
   const { saved } = useSavedRecipes()
+  if (id === undefined) return <EditForm current={null} />
   const current = saved?.find((s) => s.id === id)
   if (!current) {
     return (
@@ -37,21 +43,36 @@ let lastKey = 0
 const key = () => ++lastKey
 type Step = { key: number; text: string }
 
-function EditForm({ current }: { current: SavedRecipe }) {
+/** A new meal without a recipe: no time, difficulty or steps; supper by default. */
+function newMeal(servings: number): Recipe {
+  return { title: '', kind: 'meal', mealType: 'supper', minutes: 0, difficulty: 'easy', servings, ingredients: [], steps: [], source: null }
+}
+
+function EditForm({ current }: { current: SavedRecipe | null }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const routerLocation = useLocation()
-  const { canEdit, update } = useSavedRecipes()
-  const original = current.recipe
+  const { canEdit, update, save, find } = useSavedRecipes()
+  const usual = useMyHousehold().household.defaultServings ?? 0
+  // The recipe being edited, or a new meal (for the household's usual portions, when set).
+  const [original] = useState(() => current?.recipe ?? newMeal(usual))
+  const meal = original.kind === 'meal'
+  const [starred, setStarred] = useState(true)
   const [title, setTitle] = useState(original.title)
+  // Breakfast, lunch, supper…: the saved recipes can be filtered by it (owner request 2026-12-19).
+  const [mealType, setMealType] = useState<MealType>(original.mealType)
   const [minutes, setMinutes] = useState(String(original.minutes))
   const [servings, setServings] = useState(original.servings > 0 ? String(original.servings) : '')
-  const [rows, setRows] = useState<Row[]>(() => original.ingredients.map((g) => ({ key: key(), name: g.name, quantity: g.quantity ?? '', from: g })))
+  // A new meal opens with one empty line to fill.
+  const [rows, setRows] = useState<Row[]>(() =>
+    current ? original.ingredients.map((g) => ({ key: key(), name: g.name, quantity: g.quantity ?? '', from: g })) : [{ key: key(), name: '', quantity: '', from: null }],
+  )
   const [steps, setSteps] = useState<Step[]>(() => original.steps.map((s) => ({ key: key(), text: s })))
   const [note, setNote] = useState(original.note ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [titleError, setTitleError] = useState<string | null>(null)
+  const [itemsError, setItemsError] = useState<string | null>(null)
   const titleRef = useRef<HTMLInputElement>(null)
   const focusNext = useRef<string | null>(null)
 
@@ -62,9 +83,11 @@ function EditForm({ current }: { current: SavedRecipe }) {
   }
 
   const minutesValue = Number(minutes)
-  const minutesOk = Number.isInteger(minutesValue) && minutesValue >= 1 && minutesValue <= EDIT_LIMITS.minutes
+  // A meal has no time to give.
+  const minutesOk = meal || (Number.isInteger(minutesValue) && minutesValue >= 1 && minutesValue <= EDIT_LIMITS.minutes)
   const servingsValue = servings.trim() === '' ? 0 : Number(servings)
-  const servingsOk = servingsValue === 0 ? original.servings === 0 : Number.isInteger(servingsValue) && servingsValue >= MIN_SERVINGS && servingsValue <= MAX_SERVINGS
+  // Blank is fine for a meal (no scaling) and for a recipe that had no servings.
+  const servingsOk = servingsValue === 0 ? meal || original.servings === 0 : Number.isInteger(servingsValue) && servingsValue >= MIN_SERVINGS && servingsValue <= MAX_SERVINGS
 
   function edited(): Recipe {
     const ingredients: RecipeIngredient[] = rows
@@ -79,7 +102,8 @@ function EditForm({ current }: { current: SavedRecipe }) {
     const recipe: Recipe = {
       ...original,
       title: title.trim(),
-      minutes: minutesValue,
+      mealType,
+      minutes: meal ? 0 : minutesValue,
       servings: servingsValue,
       ingredients,
       steps: steps.map((s) => s.text.trim()).filter(Boolean),
@@ -93,14 +117,29 @@ function EditForm({ current }: { current: SavedRecipe }) {
     e.preventDefault()
     setError(null)
     if (!title.trim()) {
-      setTitleError(t('editRecipe.titleRequired'))
+      setTitleError(t(meal ? 'meal.titleRequired' : 'editRecipe.titleRequired'))
       titleRef.current?.focus()
       return
     }
     setTitleError(null)
+    // A meal is its list: at least one item (questions about it need one too).
+    if (meal && !rows.some((r) => r.name.trim())) {
+      setItemsError(t('meal.itemsRequired'))
+      if (rows.length === 0) addRow()
+      else document.getElementById(`ing-${rows[0].key}`)?.focus()
+      return
+    }
+    setItemsError(null)
+    // A new meal never replaces a recipe of the same name.
+    if (!current && find(title.trim())) {
+      setTitleError(t('errors.saved_exists'))
+      titleRef.current?.focus()
+      return
+    }
     setBusy(true)
     try {
-      await update(current.id, edited())
+      if (current) await update(current.id, edited())
+      else await save(edited(), starred)
       leave()
     } catch (err) {
       const code = err instanceof ServiceError ? err.code : 'unknown'
@@ -133,7 +172,8 @@ function EditForm({ current }: { current: SavedRecipe }) {
 
   return (
     <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-5" noValidate>
-      <PageHeader title={t('editRecipe.title')} backTo="/recipes/saved" />
+      <PageHeader title={t(!current ? 'meal.newTitle' : meal ? 'meal.editTitle' : 'editRecipe.title')} backTo="/recipes/saved" />
+      {!current && <p className="text-muted">{t('meal.intro')}</p>}
       {!canEdit && (
         <p role="status" className="rounded-card bg-card p-3 text-sm">
           {t('editRecipe.offline')}
@@ -143,20 +183,29 @@ function EditForm({ current }: { current: SavedRecipe }) {
         ref={titleRef}
         label={t('editRecipe.name')}
         id="edit-title"
+        placeholder={meal ? t('meal.namePlaceholder') : undefined}
         value={title}
         maxLength={200}
         error={titleError}
         onChange={(e) => setTitle(e.target.value)}
       />
+      <div className="flex flex-col gap-2">
+        <span className="font-medium" aria-hidden="true">
+          {t('recipes.mealLabel')}
+        </span>
+        <Segmented scroll label={t('recipes.mealLabel')} value={mealType} onChange={setMealType} options={MEAL_TYPES.map((m) => ({ value: m, label: t(`recipes.meal.${m}`) }))} />
+      </div>
       <div className="grid grid-cols-2 gap-3">
-        <TextField
-          label={t('editRecipe.minutes')}
-          id="edit-minutes"
-          inputMode="numeric"
-          value={minutes}
-          error={minutesOk ? undefined : t('editRecipe.minutesRange', { max: EDIT_LIMITS.minutes })}
-          onChange={(e) => setMinutes(e.target.value.replace(/\D/g, ''))}
-        />
+        {!meal && (
+          <TextField
+            label={t('editRecipe.minutes')}
+            id="edit-minutes"
+            inputMode="numeric"
+            value={minutes}
+            error={minutesOk ? undefined : t('editRecipe.minutesRange', { max: EDIT_LIMITS.minutes })}
+            onChange={(e) => setMinutes(e.target.value.replace(/\D/g, ''))}
+          />
+        )}
         <TextField
           label={t('editRecipe.servings')}
           id="edit-servings"
@@ -168,10 +217,10 @@ function EditForm({ current }: { current: SavedRecipe }) {
       </div>
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-lg font-semibold">{t('editRecipe.ingredients')}</legend>
+        <legend className="mb-2 text-lg font-semibold">{t(meal ? 'meal.items' : 'editRecipe.ingredients')}</legend>
         {rows.length > 0 && (
           <p aria-hidden="true" className="grid grid-cols-[1fr_7rem_var(--spacing-touch)] gap-2 text-sm text-muted">
-            <span>{t('editRecipe.ingredient')}</span>
+            <span>{t(meal ? 'meal.item' : 'editRecipe.ingredient')}</span>
             <span>{t('editRecipe.amount')}</span>
           </p>
         )}
@@ -179,15 +228,16 @@ function EditForm({ current }: { current: SavedRecipe }) {
           {rows.map((r, i) => (
             <li key={r.key} className="grid grid-cols-[1fr_7rem_var(--spacing-touch)] items-center gap-2">
               <input
+                id={`ing-${r.key}`}
                 ref={ref(`ing-${r.key}`)}
-                aria-label={t('editRecipe.ingredientN', { n: i + 1 })}
+                aria-label={t(meal ? 'meal.itemN' : 'editRecipe.ingredientN', { n: i + 1 })}
                 value={r.name}
                 maxLength={EDIT_LIMITS.name}
                 onChange={(e) => setRow(r.key, { name: e.target.value })}
                 className={inputClass}
               />
               <input
-                aria-label={t('editRecipe.amountN', { n: i + 1 })}
+                aria-label={t(meal ? 'meal.amountN' : 'editRecipe.amountN', { n: i + 1 })}
                 value={r.quantity}
                 maxLength={EDIT_LIMITS.quantity}
                 onChange={(e) => setRow(r.key, { quantity: e.target.value })}
@@ -195,7 +245,7 @@ function EditForm({ current }: { current: SavedRecipe }) {
               />
               <button
                 type="button"
-                aria-label={t('editRecipe.removeIngredient', { name: r.name.trim() || t('editRecipe.ingredientN', { n: i + 1 }) })}
+                aria-label={t('editRecipe.removeIngredient', { name: r.name.trim() || t(meal ? 'meal.itemN' : 'editRecipe.ingredientN', { n: i + 1 }) })}
                 onClick={() => setRows((x) => x.filter((y) => y.key !== r.key))}
                 className="flex size-touch items-center justify-center rounded-pill text-muted"
               >
@@ -207,48 +257,55 @@ function EditForm({ current }: { current: SavedRecipe }) {
         {rows.length < EDIT_LIMITS.ingredients && (
           <Button variant="ghost" onClick={addRow} className="self-start px-0">
             <PlusIcon width={20} height={20} />
-            {t('editRecipe.addIngredient')}
+            {t(meal ? 'meal.addItem' : 'editRecipe.addIngredient')}
           </Button>
+        )}
+        {itemsError && (
+          <p role="alert" className="text-sm text-warn">
+            {itemsError}
+          </p>
         )}
       </fieldset>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-lg font-semibold">{t('editRecipe.steps')}</legend>
-        <ol className="flex flex-col gap-3">
-          {steps.map((s, i) => (
-            <li key={s.key} className="flex flex-col gap-1">
-              <div className="flex items-center justify-between">
-                <label htmlFor={`step-${s.key}`} className="font-medium">
-                  {t('editRecipe.stepN', { n: i + 1 })}
-                </label>
-                <button
-                  type="button"
-                  aria-label={t('editRecipe.removeStep', { n: i + 1 })}
-                  onClick={() => setSteps((x) => x.filter((y) => y.key !== s.key))}
-                  className="-my-2 flex size-touch items-center justify-center rounded-pill text-muted"
-                >
-                  <CloseIcon width={20} height={20} />
-                </button>
-              </div>
-              <textarea
-                id={`step-${s.key}`}
-                ref={ref(`step-${s.key}`)}
-                value={s.text}
-                rows={3}
-                maxLength={EDIT_LIMITS.step}
-                onChange={(e) => setSteps((x) => x.map((y) => (y.key === s.key ? { ...y, text: e.target.value } : y)))}
-                className={`${inputClass} py-2`}
-              />
-            </li>
-          ))}
-        </ol>
-        {steps.length < EDIT_LIMITS.steps && (
-          <Button variant="ghost" onClick={addStep} className="self-start px-0">
-            <PlusIcon width={20} height={20} />
-            {t('editRecipe.addStep')}
-          </Button>
-        )}
-      </fieldset>
+      {!meal && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 text-lg font-semibold">{t('editRecipe.steps')}</legend>
+          <ol className="flex flex-col gap-3">
+            {steps.map((s, i) => (
+              <li key={s.key} className="flex flex-col gap-1">
+                <div className="flex items-center justify-between">
+                  <label htmlFor={`step-${s.key}`} className="font-medium">
+                    {t('editRecipe.stepN', { n: i + 1 })}
+                  </label>
+                  <button
+                    type="button"
+                    aria-label={t('editRecipe.removeStep', { n: i + 1 })}
+                    onClick={() => setSteps((x) => x.filter((y) => y.key !== s.key))}
+                    className="-my-2 flex size-touch items-center justify-center rounded-pill text-muted"
+                  >
+                    <CloseIcon width={20} height={20} />
+                  </button>
+                </div>
+                <textarea
+                  id={`step-${s.key}`}
+                  ref={ref(`step-${s.key}`)}
+                  value={s.text}
+                  rows={3}
+                  maxLength={EDIT_LIMITS.step}
+                  onChange={(e) => setSteps((x) => x.map((y) => (y.key === s.key ? { ...y, text: e.target.value } : y)))}
+                  className={`${inputClass} py-2`}
+                />
+              </li>
+            ))}
+          </ol>
+          {steps.length < EDIT_LIMITS.steps && (
+            <Button variant="ghost" onClick={addStep} className="self-start px-0">
+              <PlusIcon width={20} height={20} />
+              {t('editRecipe.addStep')}
+            </Button>
+          )}
+        </fieldset>
+      )}
 
       <div className="flex flex-col gap-1">
         <label htmlFor="edit-note" className="text-lg font-semibold">
@@ -268,6 +325,13 @@ function EditForm({ current }: { current: SavedRecipe }) {
         />
       </div>
 
+      {!current && (
+        <label className="flex min-h-touch items-center gap-3">
+          <input type="checkbox" checked={starred} onChange={(e) => setStarred(e.target.checked)} className="size-6 shrink-0 accent-[var(--color-accent)]" />
+          <span>{t('meal.favorite')}</span>
+        </label>
+      )}
+
       {error && (
         <p role="alert" className="text-sm text-warn">
           {error}
@@ -275,7 +339,7 @@ function EditForm({ current }: { current: SavedRecipe }) {
       )}
       <div className="flex flex-col gap-1 pb-4">
         <Button type="submit" busy={busy} disabled={!canEdit || !minutesOk || !servingsOk}>
-          {t('editRecipe.save')}
+          {t(current ? 'editRecipe.save' : 'meal.save')}
         </Button>
         <Button variant="ghost" onClick={leave}>
           {t('common.cancel')}

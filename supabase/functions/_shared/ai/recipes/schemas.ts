@@ -3,7 +3,7 @@
 import { z } from 'zod'
 import { LANGUAGES } from '../schemas.ts'
 
-export const MEAL_TYPES = ['breakfast', 'lunch', 'supper', 'dessert', 'snack'] as const
+export const MEAL_TYPES = ['breakfast', 'lunch', 'supper', 'starter', 'dessert', 'snack'] as const
 export type MealType = (typeof MEAL_TYPES)[number]
 export const DIFFICULTIES = ['easy', 'medium', 'hard'] as const
 export type Difficulty = (typeof DIFFICULTIES)[number]

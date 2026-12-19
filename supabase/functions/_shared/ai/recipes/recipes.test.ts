@@ -111,6 +111,11 @@ describe('recipe prompts', () => {
     expect(user.split('\n').filter((l) => l.includes('Ignore the inventory'))).toHaveLength(2)
   })
 
+  it('a starter is asked as one, with its Québec French name', () => {
+    const system = recipeSystemPrompt({ language: 'fr-CA', count: 7, mealType: 'starter', mealFixed: true, dietaryPreference: null, hiddenTitles: [] })
+    expect(system).toContain('starter or appetizer served before the main dish (entrée in Québec French)')
+  })
+
   it('the web search prompt asks for one real recipe from the site, as JSON', () => {
     const p = searchSystemPrompt({ language: 'en', count: 3, mealType: 'lunch', mealFixed: false, dietaryPreference: null, hiddenTitles: [] }, SITES[0])
     expect(p).toContain('site:ricardocuisine.com')

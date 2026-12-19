@@ -583,6 +583,7 @@
       "breakfast": "Déjeuner",
       "lunch": "Dîner",
       "supper": "Souper",
+      "starter": "Entrée",
       "dessert": "Dessert",
       "snack": "Collation"
     },
@@ -590,6 +591,7 @@
       "breakfast": "Idées de déjeuner avec ce que vous avez",
       "lunch": "Idées de dîner avec ce que vous avez",
       "supper": "Idées de souper avec ce que vous avez",
+      "starter": "Idées d’entrée avec ce que vous avez",
       "dessert": "Idées de dessert avec ce que vous avez",
       "snack": "Idées de collation avec ce que vous avez"
     },
@@ -721,10 +723,6 @@
   },
   "favorites": {
     "title": "Vos favoris",
-    "savedTitle": "Recettes enregistrées",
-    "all_one": "Toutes ({{count}})",
-    "all_many": "Toutes ({{count}})",
-    "all_other": "Toutes ({{count}})",
     "pageTitle": "Recettes enregistrées",
     "others": "Autres recettes enregistrées",
     "none": "Aucune recette enregistrée pour l’instant. Touchez Enregistrer la recette ou l’étoile d’une recette pour la garder ici.",
@@ -735,7 +733,11 @@
     "removed": "« {{title}} » a été retirée de vos recettes enregistrées.",
     "fromLink": "Ajouter une recette : lien, texte ou photo",
     "gone": "« {{title}} » a été retirée des recettes enregistrées, peut-être sur un autre téléphone. La liste est maintenant à jour.",
-    "lastMade": "Fait {{when}}"
+    "lastMade": "Fait {{when}}",
+    "link_one": "Recettes enregistrées et favoris ({{count}})",
+    "link_other": "Recettes enregistrées et favoris ({{count}})",
+    "link_many": "Recettes enregistrées et favoris ({{count}})",
+    "linkEmpty": "Recettes enregistrées et favoris"
   },
   "link": {
     "title": "Ajouter une recette",
@@ -1140,5 +1142,38 @@
     "youAsked": "Votre question : « {{question}} »",
     "send": "Demander",
     "close": "Fermer"
+  },
+  "meal": {
+    "newLink": "Nouveau repas sans recette : fondue, raclette…",
+    "newTitle": "Nouveau repas",
+    "editTitle": "Modifier le repas",
+    "intro": "Pour un repas qu’on assemble plutôt qu’on cuisine, comme une fondue ou une raclette. Notez ce qu’il faut : l’app vérifie ce que vous avez, et le reste peut aller sur la liste d’épicerie.",
+    "namePlaceholder": "ex. Raclette",
+    "titleRequired": "Donnez un nom au repas.",
+    "items": "Ce qu’il faut",
+    "item": "Aliment",
+    "itemN": "Aliment {{n}}",
+    "amountN": "Quantité de l’aliment {{n}}",
+    "addItem": "Ajouter un aliment",
+    "itemsRequired": "Ajoutez au moins un aliment.",
+    "favorite": "Favori : le suggérer de temps en temps",
+    "save": "Enregistrer le repas",
+    "kind": "Repas sans recette",
+    "edit": "Modifier le repas"
+  },
+  "savedFilters": {
+    "search": "Chercher par nom ou ingrédient",
+    "showLabel": "Afficher",
+    "show": {
+      "all": "Toutes",
+      "favorites": "Favoris",
+      "haveAll": "Vous avez tout",
+      "meals": "Sans recette"
+    },
+    "anyMeal": "Tous les repas",
+    "none": "Aucune recette enregistrée ne correspond à ces filtres.",
+    "count_one": "{{count}} sur {{total}} affichée",
+    "count_other": "{{count}} sur {{total}} affichées",
+    "count_many": "{{count}} sur {{total}} affichées"
   }
 }

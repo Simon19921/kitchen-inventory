@@ -16,8 +16,8 @@ export function titleKey(title: string): string {
 
 /** Words for a meal in a web search, in Québec French or English. */
 const MEAL_WORD: Record<Language, Record<MealType, string>> = {
-  en: { breakfast: 'breakfast', lunch: 'lunch', supper: 'dinner', dessert: 'dessert', snack: 'snack' },
-  'fr-CA': { breakfast: 'déjeuner', lunch: 'dîner', supper: 'souper', dessert: 'dessert', snack: 'collation' },
+  en: { breakfast: 'breakfast', lunch: 'lunch', supper: 'dinner', starter: 'appetizer', dessert: 'dessert', snack: 'snack' },
+  'fr-CA': { breakfast: 'déjeuner', lunch: 'dîner', supper: 'souper', starter: 'entrée', dessert: 'dessert', snack: 'collation' },
 }
 
 /**
@@ -193,3 +193,23 @@ export function madeAgo(at: string, locale: string, now = Date.now()): string {
   return rtf.format(-Math.floor(days / 30), 'month')
 }
 
+
+/** What the saved recipes page shows (owner request 2026-12-19): everything, the favorites, the
+ *  ones you have everything for, or the meals without a recipe. */
+export const SAVED_SHOWS = ['all', 'favorites', 'haveAll', 'meals'] as const
+export type SavedShow = (typeof SAVED_SHOWS)[number]
+export type SavedFilter = { show: SavedShow; meal: MealType | 'any'; query: string }
+
+/** Whether a saved recipe passes the filters. The search finds every word typed, in the name or
+ *  an ingredient, without minding accents or capitals ("poulet riz" finds "Riz au poulet"). */
+export function savedMatches(s: SavedRecipe, items: InventoryItem[], f: SavedFilter): boolean {
+  const r = s.recipe
+  if (f.show === 'favorites' && !s.starred) return false
+  if (f.show === 'meals' && r.kind !== 'meal') return false
+  if (f.meal !== 'any' && r.mealType !== f.meal) return false
+  if (f.show === 'haveAll' && missingCount(withInventory(r, items)) > 0) return false
+  const words = titleKey(f.query).split(' ').filter(Boolean)
+  if (!words.length) return true
+  const text = ` ${titleKey([r.title, ...r.ingredients.map((g) => g.name)].join(' | '))}`
+  return words.every((w) => text.includes(` ${w}`))
+}

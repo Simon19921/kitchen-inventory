@@ -954,6 +954,17 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 **Owner checks**
 - [ ] Open a saved recipe, **I made it**, **Update the inventory**: its row says "Last made today", and it leaves the pinned favorites if others are ready.
 
+## Usual items: Add to the list without opening them (owner request 2026-12-19, merged)
+
+**Built**
+- On the shopping list, **Add 3 regulars to the list** shows under the folded **Regulars** card; opening it is only needed to change the regulars. The "added" message shows there too.
+
+**Verified here**
+- App test: the button is visible while the card is folded and adds only what isn't on the list. Lint, types and app tests pass.
+
+**Owner checks**
+- [ ] On **List**, with regulars not on the list, the add button shows without opening **Regulars**.
+
 ## Recipe filters come back as they were left (owner request 2026-12-19, merged and live)
 
 **Built**

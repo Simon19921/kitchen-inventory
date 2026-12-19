@@ -384,6 +384,8 @@ async function run(lang) {
   await page.getByLabel(t('prices.cityLabel')).selectOption('montreal')
   await page.getByText(new RegExp(`GroceryPulse\\)$`)).first().waitFor()
   await audit(page, lang, 'price check with online prices')
+  // With a city chosen the explanation is folded: open it to change the city.
+  await page.getByText(t('prices.sourceTitle'), { exact: true }).click()
   await page.getByLabel(t('prices.cityLabel')).selectOption('')
 
   await page.goto(APP + '/inventory?in=fridge')

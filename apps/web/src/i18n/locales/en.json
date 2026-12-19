@@ -547,7 +547,8 @@
       "hard": "Hard"
     },
     "askLabel": "Ask for a recipe",
-    "askHint": "For example: “I want a recipe with the leftover chicken.” Name a site, like Ricardo, to search that site.",
+    "askPlaceholder": "e.g. something with the leftover chicken",
+    "askHint": "Name a site, like Ricardo, to search it.",
     "ask": "Ask",
     "promptsLabel": "Quick ideas",
     "prompt": {
@@ -713,7 +714,8 @@
   },
   "shopping": {
     "addLabel": "Add an item",
-    "quantityLabel": "Amount (optional)",
+    "quantityLabel": "Amount",
+    "quantityPlaceholder": "2 L",
     "add": "Add",
     "forRecipe": "For {{title}}",
     "remove": "Remove {{name}}",

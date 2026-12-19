@@ -254,6 +254,7 @@ export function RecipesPage() {
             value={text}
             maxLength={300}
             onChange={(e) => setText(e.target.value)}
+            placeholder={t('recipes.askPlaceholder')}
             aria-describedby="recipe-ask-hint"
             className="min-h-touch min-w-0 flex-1 rounded-pill border border-border bg-card px-4 text-base text-text placeholder:text-muted focus:border-accent focus:outline-none"
           />

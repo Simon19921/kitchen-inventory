@@ -66,16 +66,23 @@ export function ShoppingListPage() {
         </p>
       )}
 
-      <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3 rounded-card bg-card p-4">
-        <TextField label={t('shopping.addLabel')} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} disabled={!canEdit} />
-        <TextField
-          label={t('shopping.quantityLabel')}
-          value={quantity}
-          maxLength={40}
-          onChange={(e) => setQuantity(e.target.value)}
-          disabled={!canEdit}
-        />
-        <Button type="submit" busy={busy} disabled={!canEdit || !name.trim()}>
+      {/* One row: the item, its amount and Add, so the list itself starts high on the screen. */}
+      <form onSubmit={(e) => void submit(e)} className="flex items-end gap-2 rounded-card bg-card p-3">
+        <div className="min-w-0 flex-1">
+          <TextField label={t('shopping.addLabel')} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} disabled={!canEdit} className="w-full" />
+        </div>
+        <div className="w-24 shrink-0">
+          <TextField
+            label={t('shopping.quantityLabel')}
+            placeholder={t('shopping.quantityPlaceholder')}
+            value={quantity}
+            maxLength={40}
+            onChange={(e) => setQuantity(e.target.value)}
+            disabled={!canEdit}
+            className="w-full"
+          />
+        </div>
+        <Button type="submit" busy={busy} disabled={!canEdit || !name.trim()} className="shrink-0">
           {t('shopping.add')}
         </Button>
       </form>

@@ -397,7 +397,7 @@ describe('Shopping list', () => {
     expect(await screen.findByText('Your shopping list is empty.')).toBeInTheDocument()
 
     fireEvent.change(screen.getByLabelText('Add an item'), { target: { value: 'Milk' } })
-    fireEvent.change(screen.getByLabelText('Amount (optional)'), { target: { value: '2 L' } })
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '2 L' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
     const list = await screen.findByRole('list', { name: 'Dairy and eggs' })
     expect(within(list).getByText('Milk')).toBeInTheDocument()

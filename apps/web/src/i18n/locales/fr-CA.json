@@ -556,7 +556,8 @@
       "hard": "Difficile"
     },
     "askLabel": "Demander une recette",
-    "askHint": "Ex. : « Je veux une recette avec le reste de poulet. » Nommez un site, comme Ricardo, pour chercher sur ce site.",
+    "askPlaceholder": "ex. avec le reste de poulet",
+    "askHint": "Nommez un site, comme Ricardo, pour y chercher.",
     "ask": "Demander",
     "promptsLabel": "Idées rapides",
     "prompt": {
@@ -725,7 +726,8 @@
   },
   "shopping": {
     "addLabel": "Ajouter un article",
-    "quantityLabel": "Quantité (facultatif)",
+    "quantityLabel": "Quantité",
+    "quantityPlaceholder": "2 L",
     "add": "Ajouter",
     "forRecipe": "Pour {{title}}",
     "remove": "Retirer {{name}}",

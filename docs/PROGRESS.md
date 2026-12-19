@@ -788,11 +788,11 @@ Asked after the second member joined: "Receive the invitation with the code / do
 - [ ] Saved recipes → open a recipe → **Edit the recipe**: change an amount and add a note, **Save the changes**; the card shows the new amount and "Your note".
 - [ ] On the other phone, the same recipe shows the change after reopening Saved recipes.
 
-## Metric or as written — 2026-12-19 on branch `recipe-metric` (night work; merges approved for the night when all green)
+## Metric or as written — 2026-12-19, live
 
 **Built:** recipe cards show cups, spoons, ounces, pounds and °F in mL, g and °C (Canadian cookbook equivalents) for a person whose units are Metric, in the amounts and the steps, with **Measures: Metric / As written** on the card. Cooking mode, I made it and the shopping list follow what is shown; the saved recipe never changes.
 
-**Verified here:** app 396 tests (7 new: cups, spoons, fractions and ranges; ounces, pounds and °F; French measures and what is left alone; a whole recipe; the card's switch with servings and the list; no switch for a metric recipe or an Imperial person; French); functions 184; lint and types clean; accessibility audit of a card with the switch in English and French.
+**Verified here:** app 396 tests (7 new: cups, spoons, fractions and ranges; ounces, pounds and °F; French measures and what is left alone; a whole recipe; the card's switch with servings and the list; no switch for a metric recipe or an Imperial person; French); functions 184; lint and types clean; accessibility audit of a card with the switch in English and French. Branch CI 50456779062 and main CI 50457177415 green; the live app serves it. The first branch run failed on a receipt test that picked a store before the store list loaded on a slow runner; the test now waits for it.
 
 **Owner checks**
 - [ ] Add a recipe from an Allrecipes page (Share or paste its text): its card shows mL and °C, and **As written** shows cups and °F.

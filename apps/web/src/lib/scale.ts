@@ -82,3 +82,9 @@ export function scaleRecipe(recipe: Recipe, servings: number): Recipe {
     ingredients: recipe.ingredients.map(scale),
   }
 }
+
+/** The recipe as the household usually cooks it (its usual portions, owner request 2026-12-19);
+ *  as written when the household has none or the recipe doesn't say how many it serves. */
+export function forHousehold(recipe: Recipe, defaultServings: number | null | undefined): Recipe {
+  return defaultServings ? scaleRecipe(recipe, defaultServings) : recipe
+}

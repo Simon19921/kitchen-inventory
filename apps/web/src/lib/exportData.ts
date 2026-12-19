@@ -24,7 +24,12 @@ export async function buildExport(services: Services, mine: Pick<MyHousehold, 'h
     app: 'Kitchen Inventory',
     version: EXPORT_VERSION,
     exportedAt: now.toISOString(),
-    household: { name: mine.household.name, dietaryPreference: mine.household.dietaryPreference, language: mine.household.language },
+    household: {
+      name: mine.household.name,
+      dietaryPreference: mine.household.dietaryPreference,
+      language: mine.household.language,
+      defaultServings: mine.household.defaultServings ?? null,
+    },
     // Names and roles only: no emails or account ids.
     members: mine.members.map((m) => ({ name: m.displayName, role: m.role })),
     inventory: inventory.map((item) => {

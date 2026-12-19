@@ -391,7 +391,10 @@
     "saved": "Saved.",
     "saveDietary": "Save the preference",
     "foodLanguage": "Language of food names",
-    "foodLanguageHint": "Shared with your household. Food the app finds in photos and sentences, and recipe ingredients, are named in this language, so the list reads the same on every phone. The app itself stays in your language."
+    "foodLanguageHint": "Shared with your household. Food the app finds in photos and sentences, and recipe ingredients, are named in this language, so the list reads the same on every phone. The app itself stays in your language.",
+    "servings": "Usual portions",
+    "servingsAsWritten": "As each recipe says",
+    "servingsHint": "Recipes open with this many portions, and their amounts follow. You can still change it on each recipe."
   },
   "scan": {
     "title": "Scan inventory",

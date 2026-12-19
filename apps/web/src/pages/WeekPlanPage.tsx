@@ -14,6 +14,7 @@ import { useSavedRecipes } from '../state/saved'
 import { useShopping } from '../state/shopping'
 import { missingForList, withInventory } from '../lib/recipes'
 import { dayLabel, nextDays } from '../lib/week'
+import { forHousehold } from '../lib/scale'
 
 /**
  * The household's week plan: saved recipes picked for the next 7 days, shared by its members.
@@ -65,7 +66,7 @@ export function WeekPlanPage() {
     for (const p of upcoming) {
       const s = byId.get(p.savedId)
       if (!s) continue
-      for (const line of missingForList(withInventory(s.recipe, items ?? []))) {
+      for (const line of missingForList(withInventory(forHousehold(s.recipe, household.defaultServings), items ?? []))) {
         const key = line.name.trim().toLowerCase()
         if (seen.has(key)) continue
         seen.add(key)
@@ -73,7 +74,7 @@ export function WeekPlanPage() {
       }
     }
     return out
-  }, [upcoming, byId, items])
+  }, [upcoming, byId, items, household.defaultServings])
 
   async function add() {
     if (!chosen) return

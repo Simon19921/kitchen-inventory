@@ -58,7 +58,7 @@ const cleanTitle = (title: string) => title.trim().slice(0, 200) || '?'
 /** The key that makes a title unique in a household; a title of only signs or emoji keeps its own. */
 const keyOf = (title: string) => titleKey(title) || title.toLowerCase().slice(0, 200)
 
-type HouseholdRow = { id: string; name: string; dietary_preference: string | null; language: string }
+type HouseholdRow = { id: string; name: string; dietary_preference: string | null; language: string; default_servings: number | null }
 type InviteRow = { code: string; expires_at: string }
 type ItemRow = {
   id: string
@@ -121,7 +121,13 @@ export function toServiceError(err: AuthError | PostgrestError | Error | null | 
 }
 
 function toHousehold(r: HouseholdRow): Household {
-  return { id: r.id, name: r.name, dietaryPreference: r.dietary_preference, language: r.language === 'en' ? 'en' : 'fr-CA' }
+  return {
+    id: r.id,
+    name: r.name,
+    dietaryPreference: r.dietary_preference,
+    language: r.language === 'en' ? 'en' : 'fr-CA',
+    defaultServings: r.default_servings ?? null,
+  }
 }
 
 function toInvite(r: InviteRow): Invite {
@@ -284,7 +290,7 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       const householdId = (all.find((h) => h.id === preferredId) ?? all[0]).id
 
       const [h, m] = await Promise.all([
-        sb.from('households').select('id, name, dietary_preference, language').eq('id', householdId).single(),
+        sb.from('households').select('id, name, dietary_preference, language, default_servings').eq('id', householdId).single(),
         sb
           .from('household_members')
           .select('user_id, role, display_name, joined_at, profiles(display_name)')
@@ -353,7 +359,8 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       if (patch.name !== undefined) row.name = patch.name.trim()
       if (patch.dietaryPreference !== undefined) row.dietary_preference = patch.dietaryPreference?.trim() || null
       if (patch.language !== undefined) row.language = patch.language
-      const { data, error } = await sb.from('households').update(row).eq('id', id).select('id, name, dietary_preference, language').single()
+      if (patch.defaultServings !== undefined) row.default_servings = patch.defaultServings
+      const { data, error } = await sb.from('households').update(row).eq('id', id).select('id, name, dietary_preference, language, default_servings').single()
       if (error) throw toServiceError(error)
       return toHousehold(data as HouseholdRow)
     },

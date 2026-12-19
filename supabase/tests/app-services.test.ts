@@ -64,6 +64,14 @@ describe('the app’s database code, against the real database', () => {
     expect((await app.households.update(h, { dietaryPreference: '' })).dietaryPreference).toBeNull()
   })
 
+  it('household settings: usual portions, 1 to 24 or as each recipe says', async () => {
+    expect((await app.households.getMine(h))?.household.defaultServings).toBeNull()
+    expect((await app.households.update(h, { defaultServings: 6 })).defaultServings).toBe(6)
+    expect((await app.households.getMine(h))?.household.defaultServings).toBe(6)
+    await expect(app.households.update(h, { defaultServings: 30 })).rejects.toBeTruthy()
+    expect((await app.households.update(h, { defaultServings: null })).defaultServings).toBeNull()
+  })
+
   it('invites: one active join code, revoked; a household code', async () => {
     const invite = await app.households.createInvite(h)
     expect(invite.code).toMatch(/^[A-Z0-9]{6,}$/)

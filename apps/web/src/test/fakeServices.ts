@@ -622,6 +622,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
         const household = { ...h.household }
         if (patch.name !== undefined) household.name = patch.name.trim()
         if (patch.dietaryPreference !== undefined) household.dietaryPreference = patch.dietaryPreference?.trim() || null
+        if (patch.defaultServings !== undefined) household.defaultServings = patch.defaultServings
         if (patch.language !== undefined) household.language = patch.language
         replaceMembership(id, { ...h, household })
         return household

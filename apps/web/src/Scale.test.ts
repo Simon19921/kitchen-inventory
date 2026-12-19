@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { scaleQuantity, scaleRecipe } from './lib/scale'
+import { forHousehold, scaleQuantity, scaleRecipe } from './lib/scale'
+import { fakeRecipe } from './test/fakeServices'
 import type { Recipe } from './services/types'
 
 describe('scaling an amount', () => {
@@ -54,5 +55,14 @@ describe('scaling a recipe', () => {
     expect(four.ingredients[1].status).toBe('missing')
     expect(four.steps).toBe(recipe.steps)
     expect(scaleRecipe(recipe, 2)).toBe(recipe)
+  })
+})
+
+describe('forHousehold', () => {
+  const recipe = { ...fakeRecipe({ servings: 2 }), ingredients: [{ name: 'Rice', quantity: '1 cup', status: 'have' as const, itemId: 'r' }] }
+  it('scales to the household’s portions, or keeps the recipe as written', () => {
+    expect(forHousehold(recipe, 4).ingredients[0].quantity).toBe('2 cup')
+    expect(forHousehold(recipe, null)).toBe(recipe)
+    expect(forHousehold({ ...recipe, servings: 0 }, 4).servings).toBe(0)
   })
 })

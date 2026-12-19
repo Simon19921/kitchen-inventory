@@ -394,7 +394,10 @@
     "saved": "Enregistré.",
     "saveDietary": "Enregistrer la préférence",
     "foodLanguage": "Langue des noms d’aliments",
-    "foodLanguageHint": "Partagée avec votre foyer. Les aliments trouvés dans les photos et les phrases, et les ingrédients des recettes, sont nommés dans cette langue, pour que la liste soit la même sur tous les téléphones. L’application reste dans votre langue."
+    "foodLanguageHint": "Partagée avec votre foyer. Les aliments trouvés dans les photos et les phrases, et les ingrédients des recettes, sont nommés dans cette langue, pour que la liste soit la même sur tous les téléphones. L’application reste dans votre langue.",
+    "servings": "Portions habituelles",
+    "servingsAsWritten": "Selon chaque recette",
+    "servingsHint": "Les recettes s’ouvrent avec ce nombre de portions et leurs quantités suivent. Vous pouvez toujours le changer sur chaque recette."
   },
   "scan": {
     "title": "Photo de l’inventaire",

@@ -12,7 +12,7 @@ import { HiddenRecipesCard, RecipeSitesCard } from '../components/RecipeSettings
 import { StoresCard } from '../components/StoreSettings'
 import { PrivacyCards } from '../components/PrivacySettings'
 import { TranslateNames } from '../components/TranslateNames'
-import { Button, Card, Segmented, TextField } from '../components/ui'
+import { Button, Card, Segmented, SelectField, TextField } from '../components/ui'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type Units } from '../services/types'
 import { useCan, useHousehold, useMyHousehold, useMyProfile } from '../state/household'
@@ -77,7 +77,13 @@ function useSummaries(): Partial<Record<SectionId, string>> {
   const language = (l: string) => t(LABEL[(SUPPORTED_LANGUAGES as readonly string[]).includes(l) ? (l as Language) : 'fr-CA'])
   return {
     household: [household.name, t('household.memberCount', { count: members.length })].join(' · '),
-    food: [t('more.foodNames', { language: language(household.language) }), household.dietaryPreference].filter(Boolean).join(' · '),
+    food: [
+      t('more.foodNames', { language: language(household.language) }),
+      household.dietaryPreference,
+      household.defaultServings ? t('recipe.servings', { count: household.defaultServings }) : null,
+    ]
+      .filter(Boolean)
+      .join(' · '),
     stores: stores === null ? undefined : stores.length ? t('more.storeCount', { count: stores.length }) : t('more.noStores'),
     look: [language(i18n.language), preset ? t(`theme.${preset.id}`) : t('more.ownColor'), t(profile?.units === 'imperial' ? 'more.imperial' : 'more.metric')].join(' · '),
     alerts: alerts.status === 'on' ? t('more.alertsOn') : alerts.status === 'off' ? t('more.alertsOff') : undefined,
@@ -142,6 +148,7 @@ export function SettingsSectionPage() {
         <>
           <FoodLanguageCard />
           <DietaryCard />
+          <ServingsCard />
           <RecipeSitesCard />
           <HiddenRecipesCard />
         </>
@@ -266,6 +273,56 @@ function FoodLanguageCard() {
       )}
       {offer && online && (
         <TranslateNames key={household.language} householdId={household.id} language={household.language} onClose={() => setOffer(false)} />
+      )}
+    </Card>
+  )
+}
+
+/** Portions the recipes open at (owner request 2026-12-19); shared, saved at once. */
+const SERVINGS_CHOICES = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12]
+
+function ServingsCard() {
+  const { manage } = useCan()
+  const { t } = useTranslation()
+  const { households } = useServices()
+  const { household } = useMyHousehold()
+  const { patch } = useHousehold()
+  const online = useOnline()
+  const [error, setError] = useState<string | null>(null)
+  const [saved, setSaved] = useState(false)
+  async function choose(value: string) {
+    setError(null)
+    setSaved(false)
+    try {
+      const updated = await households.update(household.id, { defaultServings: value ? Number(value) : null })
+      patch({ data: { household: updated } })
+      setSaved(true)
+    } catch (e) {
+      setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
+    }
+  }
+  const current = household.defaultServings ?? null
+  const choices = current && !SERVINGS_CHOICES.includes(current) ? [...SERVINGS_CHOICES, current].sort((a, b) => a - b) : SERVINGS_CHOICES
+  return (
+    <Card className="flex flex-col gap-3">
+      <SelectField
+        id="household-servings"
+        label={t('settings.servings')}
+        value={current ? String(current) : ''}
+        onChange={(e) => void choose(e.target.value)}
+        disabled={!online || !manage}
+        options={[{ value: '', label: t('settings.servingsAsWritten') }, ...choices.map((n) => ({ value: String(n), label: t('recipe.servings', { count: n }) }))]}
+      />
+      <p className="text-sm text-muted">{t(manage ? 'settings.servingsHint' : 'roles.managersOnly')}</p>
+      {saved && (
+        <p role="status" className="text-sm text-ok">
+          {t('settings.saved')}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-warn">
+          {error}
+        </p>
       )}
     </Card>
   )

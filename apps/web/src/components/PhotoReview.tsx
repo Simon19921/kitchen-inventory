@@ -73,6 +73,17 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
   // A name erased while editing: nothing to save under until one is typed.
   const unnamed = items.filter((i) => i.include && !i.name.trim()).length
 
+  /** Scrolls to the first item still waiting for an answer and puts focus on its first choice. */
+  function goToNextQuestion() {
+    const next = items.find(needsAnswer)
+    const group = next && document.getElementById(`ask-${next.key}`)
+    if (!group) return
+    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+    // The whole row: its name, then the question and the photo.
+    ;(group.closest('li') ?? group).scrollIntoView?.({ behavior: calm ? 'auto' : 'smooth', block: 'start' })
+    group.querySelector<HTMLButtonElement>('button[data-choice]')?.focus({ preventScroll: true })
+  }
+
   /** Groceries photo: the list lines for food just bought are ticked off (a failure only skips one). */
   async function tickBought(): Promise<string[]> {
     const bought = items.filter((i) => i.include && i.bought)
@@ -139,6 +150,14 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
               <ReviewRow key={item.key} item={item} photoUrl={photoUrls[item.photo]} onChange={(p) => set(item.key, p)} />
             ))}
           </ul>
+          {open > 0 && (
+            // Stays above the bottom bar while scrolling: jumps to the next item the AI asks about.
+            <div className="sticky bottom-[calc(var(--spacing-nav)+env(safe-area-inset-bottom)+8px)] z-[5] flex justify-center">
+              <Button variant="secondary" onClick={goToNextQuestion} className="bg-bg shadow-lg">
+                {t('review.nextQuestion', { count: open })}
+              </Button>
+            </div>
+          )}
         </>
       )}
 
@@ -201,7 +220,7 @@ function ReviewRow({ item, photoUrl, onChange }: { item: ReviewItem; photoUrl?: 
   }, [editing, item.key])
 
   return (
-    <li className={`flex flex-col gap-3 rounded-card bg-card p-3 ${asking ? 'border border-warn' : ''}`}>
+    <li className={`flex scroll-mt-4 flex-col gap-3 rounded-card bg-card p-3 ${asking ? 'border border-warn' : ''}`}>
       <div className="flex items-center gap-3">
         <input
           type="checkbox"
@@ -240,7 +259,7 @@ function ReviewRow({ item, photoUrl, onChange }: { item: ReviewItem; photoUrl?: 
       </div>
 
       {asking && (
-        <div className="flex flex-col gap-2" role="group" aria-label={item.question ?? ''}>
+        <div id={`ask-${item.key}`} className="flex flex-col gap-2" role="group" aria-label={item.question ?? ''}>
           <p className="font-medium">{item.question}</p>
           {photoUrl && !editing && <PhotoZoom src={photoUrl} box={item.box} name={item.name} caption={item.question} />}
           <div className="flex flex-wrap gap-2">
@@ -248,13 +267,14 @@ function ReviewRow({ item, photoUrl, onChange }: { item: ReviewItem; photoUrl?: 
               <button
                 key={c}
                 type="button"
+                data-choice
                 onClick={() => onChange({ name: c, canonicalName: c.toLowerCase(), answered: true })}
                 className="min-h-touch rounded-pill bg-card-raised px-4"
               >
                 {c}
               </button>
             ))}
-            <button type="button" onClick={() => setEditing(true)} className="min-h-touch rounded-pill bg-card-raised px-4">
+            <button type="button" data-choice onClick={() => setEditing(true)} className="min-h-touch rounded-pill bg-card-raised px-4">
               {t('review.somethingElse')}
             </button>
             <button type="button" onClick={() => onChange({ include: false })} className="min-h-touch rounded-pill px-4 text-muted">

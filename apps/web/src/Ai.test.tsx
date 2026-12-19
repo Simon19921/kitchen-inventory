@@ -343,8 +343,13 @@ describe('scan: photo, analysis, review', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
     expect(await screen.findByText('Answer 2 questions first.')).toBeInTheDocument()
 
+    // Next question goes to the first one still open, ready to answer.
+    fireEvent.click(screen.getByRole('button', { name: 'Next question (2 left)' }))
     const box = screen.getByRole('group', { name: 'What is in the box?' })
+    expect(within(box).getByRole('button', { name: 'Soup' })).toHaveFocus()
     fireEvent.click(within(box).getByRole('button', { name: 'Not food, skip it' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Next question (1 left)' }))
+    expect(within(screen.getByRole('group', { name: 'What is in the jar?' })).getByRole('button', { name: 'Soup' })).toHaveFocus()
     expect(screen.getByRole('checkbox', { name: 'Box' })).not.toBeChecked()
 
     const jar = screen.getByRole('group', { name: 'What is in the jar?' })

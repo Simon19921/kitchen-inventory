@@ -456,7 +456,9 @@
     "pricesTitle_other": "The prices of {{count}} items on this receipt",
     "pricesStore": "Keep them in Price Check for",
     "pricesNone": "Don’t keep the prices",
-    "pricesHint": "They are kept on this phone only, like the prices you type, and replace the ones there for that store."
+    "pricesHint": "They are kept on this phone only, like the prices you type, and replace the ones there for that store.",
+    "nextQuestion_one": "Next question ({{count}} left)",
+    "nextQuestion_other": "Next question ({{count}} left)"
   },
   "textUpdate": {
     "title": "Update by text",

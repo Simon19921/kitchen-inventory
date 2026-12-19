@@ -684,9 +684,15 @@ Asked after the second member joined: "Receive the invitation with the code / do
 
 **Also (owner request, same day):** each photo on Scan has its own place list under it (Fridge, Freezer, Pantry, Groceries, Receipt), so a photo taken while the wrong place was picked can be moved before Analyze.
 
-**Verified here:** app 347 tests (new checks in the "Something else" and edit tests failed before the change, and a new test moves a photo from Fridge to Freezer); functions 166; lint and types clean.
+**Also (owner requests, same day):**
+- The same jar seen in two photos of one place counts once, even when the AI names it a bit differently ("Mayonnaise" in one photo, "Hellmann's mayonnaise" in the other): the surer sighting with the more precise name is kept. Two entries in one photo, another place, a different product ("Skim milk" and "Milk 2%") or food just bought stay apart. A regular and a light jar seen in different photos, if the AI can't read "light" on one, would show once; add the other on the review screen.
+- **Next question** on the review screen stays above the bottom bar while there are questions and jumps to the next item the AI asks about, ready to answer.
+
+**Verified here:** app 348 tests (new checks for each change: the photo kept while typing, the name selected, a photo moved from Fridge to Freezer, one jar in two photos, Next question); functions 166; lint and types clean.
 
 **Owner checks**
 - [ ] Scan a photo with an item the AI isn't sure about, tap **Something else**, erase the name and type a new one: the photo stays until **Done**.
 - [ ] Tap **Edit** on any item: the keyboard opens with the name selected; typing replaces it.
 - [ ] On Scan, take a photo with Fridge picked, then change the list under the photo to Freezer: the found food goes to the freezer.
+- [ ] Take two overlapping photos of one shelf: a jar seen in both shows once.
+- [ ] With several questions, tap **Next question**: the screen scrolls to the next one.

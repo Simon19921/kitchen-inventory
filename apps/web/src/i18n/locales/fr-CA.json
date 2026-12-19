@@ -463,7 +463,9 @@
     "pricesTitle_other": "Les prix de {{count}} articles sur ce reçu",
     "pricesStore": "Les garder dans Comparer les prix pour",
     "pricesNone": "Ne pas garder les prix",
-    "pricesHint": "Ils sont gardés sur ce téléphone seulement, comme les prix que vous entrez, et remplacent ceux de ce magasin."
+    "pricesHint": "Ils sont gardés sur ce téléphone seulement, comme les prix que vous entrez, et remplacent ceux de ce magasin.",
+    "nextQuestion_one": "Question suivante ({{count}} à répondre)",
+    "nextQuestion_other": "Question suivante ({{count}} à répondre)"
   },
   "textUpdate": {
     "title": "Mise à jour par écrit",

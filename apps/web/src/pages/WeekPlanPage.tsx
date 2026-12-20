@@ -5,6 +5,7 @@ import { SavedRecipeRow } from '../components/SavedRecipeRow'
 import { SavedGoneNotice } from '../components/SavedGoneNotice'
 import { Button, Segmented, SelectField, Spinner, TextField } from '../components/ui'
 import { CloseIcon } from '../components/icons'
+import { RecipeIcon } from '../components/FoodIcon'
 import { PlanGenerator } from '../components/PlanGenerator'
 import { PLAN_MEALS, RESTAURANT_NAME_MAX, ServiceError, type NewShoppingItem, type PlanMeal, type PlannedMeal, type Recipe } from '../services/types'
 import { useServices } from '../services/ServicesContext'
@@ -264,7 +265,8 @@ export function WeekPlanPage() {
                       if (!p.savedId) {
                         const title = outTitle(p)
                         return (
-                          <li key={p.id} className="flex items-center gap-2 rounded-card bg-card py-2 pr-2 pl-4">
+                          <li key={p.id} className="flex items-center gap-3 rounded-card bg-card py-2 pr-2 pl-4">
+                            <RecipeIcon title={p.name ?? ''} />
                             <div className="flex min-w-0 flex-1 flex-col">
                               <span className="text-sm font-medium text-accent">{`${t(`recipes.meal.${p.meal}`)} · ${t('plan.outShort')}`}</span>
                               <span className="font-semibold wrap-anywhere">{title}</span>

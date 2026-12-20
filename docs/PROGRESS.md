@@ -1301,3 +1301,18 @@ Owner: "In this mock-up you have really nice images, I want that kind of images 
 - [ ] Inventory, shopping list and Recipes show a picture for each food and dish (PHONE-TESTS E11).
 - [ ] With airplane mode on, the pictures still show.
 
+## Recipe pictures on the recipe lists (2026-12-20, branch `recipe-row-pictures`)
+
+Follow-up to the food pictures: the one-line recipe rows now show the dish's picture too.
+
+**Built**
+- Saved recipes and favorites, the week plan and Home's "On the menu today" show the dish's picture beside each recipe; a favorite's star sits on the picture's corner.
+- A meal out shows its picture too (sushi for "Sushi", a plate when the name says nothing).
+
+**Verified here**
+- App 558 tests (the saved-recipes test checks the row's picture); lint, types.
+- `e2e/a11y.mjs`: no accessibility problems in English and French; screenshots of saved recipes, the week plan with a meal out, and Home checked.
+
+**Owner checks**
+- [ ] Recipes → Saved recipes and favorites, and the week plan: each recipe shows a picture of the dish.
+

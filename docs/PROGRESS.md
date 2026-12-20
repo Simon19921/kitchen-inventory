@@ -1114,7 +1114,7 @@ The owner's answers: leftovers keep 3 days in the fridge and their reminder goes
 - [ ] Recipes → Filters → **No cooking**: the ideas need only the microwave; leftovers in the fridge show first under **Leftovers to reheat**.
 - [ ] Week plan → Plan with the AI with Lunch and **Workday lunches with no cooking**: the weekday lunches need no stove.
 
-## Leftovers, part 2: the evening reminder (owner answer 2026-12-20, branch `eat-reminder`)
+## Leftovers, part 2: the evening reminder (owner answer 2026-12-20, branch `eat-reminder`, merged 2026-12-20)
 
 The owner's answer: "It should just ask if you've eaten anything from the inventory, so if it should be updated." One question a day; no meal picker.
 

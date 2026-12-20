@@ -1206,7 +1206,7 @@ The owner: "Do A1, A2 and A3." and "Remove the addresses of grocery stores. Just
 - [ ] Price Check → Scan a flyer → Maxi → a screenshot of this week's Maxi flyer (from maxi.ca): the deals for your list come back with prices and sizes; keep some; Price Check shows "Flyer price until …".
 - [ ] Type a price for an item twice on different days, then a lower one: Price Check shows the usual price and "% less than usual".
 
-## First AI eval in the public repo, and fixes (2026-12-20, branch `eval-fixes`)
+## First AI eval in the public repo, and fixes (2026-12-20, merged 2026-12-20: CI 50640673788, Deploy Supabase 50640673715)
 
 The owner added `GEMINI_API_KEY` to the public repo and ran **AI eval → all** (run 50635683215).
 

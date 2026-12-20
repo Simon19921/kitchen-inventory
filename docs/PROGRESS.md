@@ -1109,7 +1109,7 @@ The owner's answers: leftovers keep 3 days in the fridge and their reminder goes
 
 **Verified here**
 - Function tests: the heat check on 30 English and French steps (cooking and not), the no-cook answer drops a cooking recipe, the rule is sent for the filter and the quick idea and kept apart for the day. App tests: the filter (asks again, remembered, cleared), Leftovers to reheat (English and French), the quick idea, the plan option (workday lunches apart), Home's kept portions. App 506, functions 203. Accessibility check (local): Recipes with No cooking, both languages, no problems.
-- **AI eval:** waits for January 1 (the private repo's Actions minutes): run the recipe part (`nocook-lunch-en`, `nocook-prompt-fr`).
+- **AI eval:** run 2026-12-20 in the public repo (run 50638841811): both no-cook cases pass (see "First AI eval in the public repo" below).
 
 **Owner checks**
 - [ ] Recipes → Filters → **No cooking**: the ideas need only the microwave; leftovers in the fridge show first under **Leftovers to reheat**.
@@ -1205,3 +1205,26 @@ The owner: "Do A1, A2 and A3." and "Remove the addresses of grocery stores. Just
 - [ ] More → Stores: 8 chains, Metro, Super C, Maxi and IGA ticked. Tick Provigo: it appears in Price Check.
 - [ ] Price Check → Scan a flyer → Maxi → a screenshot of this week's Maxi flyer (from maxi.ca): the deals for your list come back with prices and sizes; keep some; Price Check shows "Flyer price until …".
 - [ ] Type a price for an item twice on different days, then a lower one: Price Check shows the usual price and "% less than usual".
+
+## First AI eval in the public repo, and fixes (2026-12-20, branch `eval-fixes`)
+
+The owner added `GEMINI_API_KEY` to the public repo and ran **AI eval → all** (run 50635683215).
+
+**Result of that run:** typed updates 94% (3.1 Flash-Lite) and 100% (3.5 Flash-Lite), rename check 100%, recipes 31/35 (89%), ask about the recipe 6/9 (67%). Seven of the eight misses were not the answers:
+- six were Google timing out (the app moves to its second AI in that case);
+- one was the check itself: "Do not use the sour cream as it has expired" was read as saying to use it.
+The two real misses: Valentine's Day gave four banana desserts with nothing of the day, and the no-cook lunch gave one recipe instead of two or more.
+
+**Built**
+- The eval asks a busy or timed-out request once more after 20 s and says how many it asked again.
+- The answer check ignores a phrase right after a negation (not, don't, never, pas…).
+- A failing recipe case lists the recipes the app dropped and why (time, a cooking step).
+- Recipe prompt **r7**: a season or holiday recipe names its typical dish or key ingredient in its title; each Valentine's Day recipe has chocolate, red fruit, steak, salmon or a fine pasta (bought if missing). Other requests unchanged.
+
+**Verified here**
+- Function tests 213, eval tests (`ai/`) pass, types.
+- AI eval on the branch: ask about the recipe **9/9** (run 50638148769); seasons and holidays **4/4** (run 50638698528: "Valentine's Chocolate Banana Smoothie Bowls", "Custard with Berry Coulis"…); all recipes **35/35 (100%)** (run 50638841811, two busy answers asked again). The no-cook cases waiting since the leftovers work (`nocook-lunch-en`, `nocook-prompt-fr`) pass: salads, a chicken melt in the microwave, oatmeal.
+
+**Owner checks**
+- [ ] Recipes → Seasons and holidays → Valentine's Day: each dessert has chocolate or red fruit, named in its title.
+

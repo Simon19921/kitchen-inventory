@@ -7,7 +7,8 @@ Tick the matching box in `docs/PROGRESS.md` when a check passes, or tell me what
 **Before you start**
 
 - Open the app from its home-screen icon (installed), not from a Chrome tab, unless a step says otherwise.
-- Everything below is live (Part B since the `m10-next` merge, Part C since the night of 2026-12-19).
+- Everything below is live (Part B since the `m10-next` merge, Part C since the night of 2026-12-19,
+  Part E since 2026-12-20).
 - Some checks need a second person in the household (member levels). Two phones, or a second Chrome
   profile on a computer signed in as the other person, both work.
 - Every check works in French too: More → Language, color and units → Français switches the app.
@@ -96,7 +97,7 @@ Recipes and the shopping list but can't change the inventory (no Scan, no editin
 1. Put **chicken**, **milk** and **eggs** on the shopping list.
 2. Open **Price Check**. Under **Where the prices come from**, choose your city in **City for online prices**.
 
-**You should see:** a price at Maxi and IGA for each of the three (none at Metro or Super C: GroceryPulse doesn't follow them in Québec for now), with the size and
+**You should see:** a price at each ticked chain GroceryPulse follows (Maxi, IGA, and Provigo, Giant Tiger, Wholesale Club or Voilà if ticked in More → Stores) for each of the three (none at Metro or Super C: GroceryPulse doesn't follow them in Québec for now), with the size and
 "Chain price read on <date> (GroceryPulse)".
 
 3. Tap **Add the price at** one store for milk and type a price.
@@ -272,6 +273,113 @@ steps 1 to 3 again on the same page: it opens at once with "You saved this recip
 8. More → **Expiry alerts** → **Turn on alerts**: allow notifications; **Send a test now**: an alert shows in a few seconds, and tapping it opens the app. The next morning (with food expiring soon), the alert comes at the chosen time even with the app closed.
 
 **If not:** a screenshot and the step number are the best report.
+
+---
+
+## Part E: new on 2026-12-20
+
+### E1. Leftovers (5 minutes)
+
+1. Open a recipe for more people than you usually cook for, tap **I made it**, then **Update the inventory**.
+
+**You should see:** **Any leftovers?** with the extra portions filled in. Add them.
+
+2. Open **Home**.
+
+**You should see:** one folded row **Leftovers to eat** with the count and names. Tap it: the leftovers
+show with a date **a week** ahead, **Ate a portion** and **Freeze**. Tap **Ate a portion**, then **Freeze**:
+the portions go down, then the leftovers leave the row and show in the Freezer.
+
+3. Add an item by hand and tap **These are leftovers**.
+
+**You should see:** the category, the portions and Fridge filled in.
+
+**If not:** pull down on Home to refresh; a screenshot of **Any leftovers?** helps.
+
+### E2. Eating out (2 minutes)
+
+1. Recipes → **Plan the week** → **Eating out** for today's supper, name "Pizza".
+
+**You should see:** each day reads as a date (today too), and Pizza shows under today. **Add N missing items for the week**
+doesn't count it.
+
+2. After that supper, open **Home**: **We're back: any leftovers?** → 2 portions → **Add**.
+
+**You should see:** them under **Leftovers to eat**; reopening Home doesn't ask again.
+
+### E3. Lunches with no cooking (3 minutes)
+
+1. Recipes → **Filters** → **No cooking**.
+
+**You should see:** ideas that need only the microwave or the toaster; leftovers in the fridge come first
+under **Leftovers to reheat**.
+
+2. Recipes → **Plan the week** → **Plan with the AI**, tick Lunch and **Workday lunches with no cooking**.
+
+**You should see:** weekday lunches with no stove or oven.
+
+### E4. The evening reminder (5 minutes, then an hour of waiting)
+
+1. More → **Expiry alerts** → tick **Evening reminder** and pick the next half hour.
+
+**You should see:** within the hour after that time, a notification "Did you eat anything from the
+inventory today?". Tapping it opens **Anything to update?**.
+
+2. **Pick from the inventory** → tick a yogurt → **All of it** → **Update the inventory**.
+
+**You should see:** the yogurt leaves the inventory. After the reminder time, Home also asks until you
+open that screen.
+
+**If not:** the job runs once an hour, so the notification can come up to an hour late.
+
+### E5. Chains to tick (1 minute)
+
+1. More → **Stores**.
+
+**You should see:** 8 chains with a tick box, no addresses: Metro, Super C, Maxi, IGA, Provigo, Giant Tiger
+(Tigre Géant), Wholesale Club (Club Entrepôt) and Voilà. Under each: whether it has online prices too.
+
+2. Tick **Provigo**, open **Price Check**.
+
+**You should see:** a Provigo column with prices for common foods (with a city chosen for online prices).
+
+**Note:** a store you had added by hand (not one of the 8 chains), and its prices on this phone, are gone.
+
+### E6. Scan a flyer (5 minutes)
+
+1. In Chrome, open this week's flyer on maxi.ca and take a screenshot of a page with food on your list.
+2. **Price Check** → **Scan a flyer** → **Maxi** → **Choose screenshots** → the screenshot (up to 4 pages).
+
+**You should see:** the deals for your list ticked, each with its price, size and "Until …"; other deals
+folded under **N other deals on this page**. Tap **Keep N prices**.
+
+**You should see:** Price Check shows those prices at Maxi as **Flyer price until …**. After that day they
+disappear by themselves.
+
+**If not:** "None of these deals is on your shopping list" means no deal matched: try a page with food that is on your list.
+
+### E7. Price history (2 minutes, over two days or more)
+
+1. Type a price for an item at one store; another day, type a different price; then a lower one.
+
+**You should see:** the price's details say **Usual price $X** and, from 10% off, **N% less than usual**.
+A price from a receipt scan shows **Last paid … on …**.
+
+### E8. Package sizes on the photo review (3 minutes)
+
+1. **Scan** a pantry shelf with branded packages (flour, rice, couscous, crackers…).
+
+**You should see:** on a branded food whose amount the AI guessed or left out, "**Brand** is sold in these
+sizes (Open Food Facts)" with buttons. Tap one: the amount changes and the row says Open Food Facts lists
+that size. Foods counted as "1 bottle" or "1 carton" don't ask.
+
+**If not:** nothing shows when Open Food Facts doesn't know the product or the phone is offline.
+
+### E9. Valentine's Day recipes (1 minute)
+
+1. Recipes → **Seasons and holidays** → **Valentine's Day**.
+
+**You should see:** every dessert has chocolate or red fruit, named in its title (bought if you have none).
 
 ---
 

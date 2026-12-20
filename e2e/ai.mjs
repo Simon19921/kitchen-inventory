@@ -131,6 +131,14 @@ await page.route('**/functions/v1/parse-text-update', async (route) => {
   if (MOCK) await route.fulfill({ json: await mockText(route) })
   else await route.continue()
 })
+const flyerRequests = []
+await page.route('**/functions/v1/read-flyer', async (route) => {
+  const body = route.request().postDataJSON()
+  flyerRequests.push(body)
+  if (!MOCK) return route.continue()
+  const until = new Date(Date.now() + 4 * 86_400_000).toISOString().slice(0, 10)
+  await route.fulfill({ json: { deals: body.list.slice(0, 2).map((name, i) => ({ name, brand: null, price: i ? 4.99 : 3.49, per: 'item', size: null, until, listItem: name })), used: 1, limit: 30 } })
+})
 await page.route('**/functions/v1/check-item', async (route) => {
   if (MOCK) await route.fulfill({ json: { suggestion: { category: 'eggs', why: 'This category fits the new name better.' }, used: 1, limit: 60 } })
   else await route.continue()
@@ -224,6 +232,26 @@ await page.getByText('Category: Eggs').waitFor({ timeout: 30_000 })
 check(true, 'renaming Chili to Eggs suggests the Eggs category')
 await page.getByRole('button', { name: 'Keep as is' }).click()
 check((await nameField.inputValue()) === 'Eggs', 'Keep as is leaves the typed name')
+
+// Scan a flyer (A1): a page for Maxi, read by the read-flyer function, its deals for the list kept as sale prices.
+await page.goto(`${APP}/list`)
+for (const item of ['Butter', 'Coffee']) {
+  await page.getByLabel('Add an item').fill(item)
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await page.getByRole('checkbox', { name: new RegExp(item) }).waitFor()
+}
+await page.goto(`${APP}/prices/flyer`)
+await page.getByRole('radio', { name: 'Maxi' }).check()
+await page.getByTestId('flyer-gallery').setInputFiles(PHOTO)
+await page.getByRole('heading', { name: 'Flyer: Maxi' }).waitFor({ timeout: 30_000 })
+const page1 = Buffer.from(flyerRequests[0].pages[0], 'base64')
+const flyerSize = jpegSize(page1)
+check(flyerSize && Math.max(flyerSize.width, flyerSize.height) === 2048, `flyer page resized to 2048 px on the long side (${flyerSize?.width}×${flyerSize?.height})`)
+check(JSON.stringify(flyerRequests[0].list.sort()) === JSON.stringify(['Butter', 'Coffee']), 'the list still to buy goes with the page')
+await page.getByRole('button', { name: 'Keep 2 prices' }).click()
+await page.getByRole('heading', { name: 'Price Check' }).waitFor()
+await page.getByRole('region', { name: 'Butter' }).getByText(/Flyer price until/).waitFor({ timeout: 10_000 })
+check(true, 'flyer deals become Maxi sale prices until the flyer ends')
 
 if (HEADERS) {
   // The policy is really applied: a request to another site is refused by the browser.

@@ -16,10 +16,19 @@ export const REQUESTS_PER_MINUTE = 13
 
 /** Resizes to at most 1280 px on the long side (keeping the camera's rotation) and encodes JPEG. */
 export async function preparePhoto(file: Blob, location: PhotoSource): Promise<PreparedPhoto> {
+  return { jpegBase64: await prepareImage(file, MAX_SIDE), location }
+}
+
+/** Flyer pages keep more pixels: their prices and sizes are small print (a phone screenshot is
+ *  often 1080 × 2400). */
+export const FLYER_MAX_SIDE = 2048
+
+/** Resizes to at most `maxSide` px on the long side (keeping the camera's rotation); base64 JPEG. */
+export async function prepareImage(file: Blob, maxSide: number): Promise<string> {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
   const canvas = document.createElement('canvas')
   try {
-    const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height))
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height))
     const width = Math.max(1, Math.round(bitmap.width * scale))
     const height = Math.max(1, Math.round(bitmap.height * scale))
     canvas.width = width
@@ -30,7 +39,7 @@ export async function preparePhoto(file: Blob, location: PhotoSource): Promise<P
     const blob = await new Promise<Blob>((resolve, reject) =>
       canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode failed'))), 'image/jpeg', JPEG_QUALITY),
     )
-    return { jpegBase64: await toBase64(blob), location }
+    return await toBase64(blob)
   } finally {
     canvas.width = 0 // release the pixels, also when encoding failed
     bitmap.close()

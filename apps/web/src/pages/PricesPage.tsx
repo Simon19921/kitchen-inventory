@@ -3,13 +3,13 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyState } from '../components/EmptyState'
-import { ChevronRightIcon, TagIcon } from '../components/icons'
+import { CameraIcon, ChevronRightIcon, TagIcon } from '../components/icons'
 import { Button, Spinner, TextField } from '../components/ui'
 import type { ShoppingItem, Store } from '../services/types'
-import { buyingPlan, compare, GROCERYPULSE, manualPrice, parsePrice, quoteStale, quotesFor, setManualPrice, type PriceQuote, type Quotes, type UnitPrice } from '../lib/prices'
+import { buyingPlan, compare, GROCERYPULSE, manualPrice, parsePrice, priceHistory, priceInsight, quoteStale, quotesFor, setManualPrice, type PriceInsight, type PriceQuote, type Quotes, type UnitPrice } from '../lib/prices'
 import { shareText } from '../lib/share'
 import { CITIES, savedCity, saveCity, type City } from '../lib/grocerypulse'
-import { useMyHousehold } from '../state/household'
+import { useCan, useMyHousehold } from '../state/household'
 import { useShopping } from '../state/shopping'
 import { useStores } from '../state/stores'
 
@@ -21,6 +21,7 @@ import { useStores } from '../state/stores'
 export function PricesPage() {
   const { t, i18n } = useTranslation()
   const { household } = useMyHousehold()
+  const { editInventory } = useCan()
   const { items } = useShopping()
   const { stores } = useStores(household.id)
   const [quotes, setQuotes] = useState<Quotes | null>(null)
@@ -129,6 +130,16 @@ export function PricesPage() {
         </div>
       ) : (
         <>
+          {editInventory && (
+            <Link to="/prices/flyer" className="flex min-h-touch items-center gap-3 rounded-card bg-card px-4 py-3">
+              <CameraIcon width={22} height={22} className="shrink-0 text-accent" />
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">{t('flyer.open')}</span>
+                <span className="block text-sm text-muted">{t('flyer.openHint')}</span>
+              </span>
+              <ChevronRightIcon width={20} height={20} className="shrink-0 text-muted" />
+            </Link>
+          )}
           <section aria-labelledby="price-summary" className="flex flex-col gap-2 rounded-card bg-card p-4">
             <h2 id="price-summary" className="font-semibold">
               {t('prices.summary')}
@@ -254,7 +265,15 @@ export function PricesPage() {
                           {/* Spoken as "Change the price at Metro, …, $3.99, Best price": the visible text stays part of the name. */}
                           <span className="sr-only">{t(quote ? 'prices.changePrice' : 'prices.addPrice')}</span>{' '}
                           <span className="block font-medium">{store.name}</span>{' '}
-                          {quote && <QuoteDetails quote={quote} day={day} perUnit={perUnit} />}
+                          {quote && (
+                            <QuoteDetails
+                              quote={quote}
+                              insight={priceInsight(priceHistory(household.id, store.id, item.name), quote)}
+                              day={day}
+                              money={money}
+                              perUnit={perUnit}
+                            />
+                          )}
                         </span>{' '}
                         <span className="flex flex-col items-end">
                           <span className={quote ? 'font-semibold' : 'text-sm text-muted'}>{quote ? money.format(quote.price) : t('prices.noPrice')}</span>{' '}
@@ -310,19 +329,44 @@ export function PricesPage() {
   )
 }
 
-function QuoteDetails({ quote, day, perUnit }: { quote: PriceQuote; day: Intl.DateTimeFormat; perUnit: (u: UnitPrice) => string }) {
+function QuoteDetails({
+  quote,
+  insight,
+  day,
+  money,
+  perUnit,
+}: {
+  quote: PriceQuote
+  insight: PriceInsight
+  day: Intl.DateTimeFormat
+  money: Intl.NumberFormat
+  perUnit: (u: UnitPrice) => string
+}) {
   const { t } = useTranslation()
   const date = day.format(new Date(quote.at))
+  const stale = quoteStale(quote)
   const parts = [quote.size, quote.unitPrice && perUnit(quote.unitPrice), quote.onSale && t('prices.onSale')].filter(Boolean)
+  const when =
+    quote.source !== 'manual'
+      ? t('prices.online', { date })
+      : quote.from === 'flyer' && quote.until
+        ? t('prices.flyerUntil', { date: day.format(new Date(`${quote.until}T12:00:00`)) })
+        : quote.from === 'flyer'
+          ? t(stale ? 'prices.saleOld' : 'prices.fromFlyer', { date })
+          : quote.from === 'receipt'
+            ? t(stale ? 'prices.receiptOld' : 'prices.fromReceipt', { date })
+            : t(!stale ? 'prices.entered' : quote.onSale ? 'prices.saleOld' : 'prices.old', { date })
   return (
     <>
       {parts.length > 0 && <span className="block text-sm">{parts.join(' · ')}</span>}{' '}
-      {quote.source === 'manual' ? (
-        <span className={`block text-xs ${quoteStale(quote) ? 'text-warn' : 'text-muted'}`}>
-          {t(!quoteStale(quote) ? 'prices.entered' : quote.onSale ? 'prices.saleOld' : 'prices.old', { date })}
+      <span className={`block text-xs ${quote.source === 'manual' && stale ? 'text-warn' : 'text-muted'}`}>{when}</span>{' '}
+      {insight.usual !== null && (
+        <span className={`block text-xs ${insight.below ? 'font-semibold text-ok' : 'text-muted'}`}>
+          {insight.below ? t('prices.belowUsual', { percent: insight.below, price: money.format(insight.usual) }) : t('prices.usual', { price: money.format(insight.usual) })}
         </span>
-      ) : (
-        <span className="block text-xs text-muted">{t('prices.online', { date })}</span>
+      )}{' '}
+      {insight.paid && (
+        <span className="block text-xs text-muted">{t('prices.lastPaid', { price: money.format(insight.paid.price), date: day.format(new Date(insight.paid.at)) })}</span>
       )}
     </>
   )

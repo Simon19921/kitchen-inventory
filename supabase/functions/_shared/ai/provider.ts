@@ -1,6 +1,7 @@
 // The AI behind one interface (Development Plan section 5), so the provider can be swapped.
 // Only food photos, inventory text and the user's sentence are sent. Nothing is stored.
 import type { Category, ChangeOut, DetectedItemOut, ItemCheck, ItemToCheck, Language, Location, PhotoSource, TranslatedName } from './schemas.ts'
+import type { FlyerContext, FlyerDealOut } from './flyer.ts'
 import type { GroundingMetadata } from './recipes/grounding.ts'
 import type { RecipeQuestion } from './recipes/ask.ts'
 import type { RecipeAsk, RecipeInventoryItem } from './recipes/prompts.ts'
@@ -76,6 +77,8 @@ export interface AIProvider {
   checkItem(item: ItemToCheck, language: Language): Promise<AIResult<ItemCheck>>
   /** A question about one recipe, answered in a few lines with the household's food (2026-12-19). */
   askRecipe(question: RecipeQuestion): Promise<AIResult<string>>
+  /** The deals on flyer pages (base64 JPEG), matched to the shopping list's lines (A1, 2026-12-20). */
+  readFlyer(pages: string[], context: FlyerContext): Promise<AIResult<FlyerDealOut[]>>
 }
 
 export type AIErrorCode =

@@ -107,7 +107,7 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
     for (const item of priced.filter((i) => !saved || saved.includes(i.key))) {
       const { amount, per } = item.price!
       const names = new Set([item.name, ...(shopping.items ? boughtLines(shopping.items, [item]).map((l) => l.name) : [])])
-      for (const name of names) setManualPrice(householdId, priceStore, name, { price: amount, size: per === 'kg' ? '1 kg' : null, onSale: false })
+      for (const name of names) setManualPrice(householdId, priceStore, name, { price: amount, size: per === 'kg' ? '1 kg' : null, onSale: false, from: 'receipt' })
     }
   }
 

@@ -704,3 +704,18 @@ On the four cases where the second look ran, it found much more with right still
 - **Choice:** a by-hand **AI eval** workflow here runs the typed sentences, recipes, rename check and ask about the recipe. Their cases are already public (made-up sentences and recipes), so the public report and logs show nothing private. The golden photos and Workers AI stay in the private repo's eval.
 - **Safety:** only `workflow_dispatch` (people with write access); no `pull_request` trigger, so a fork can't run it or read the key; GitHub hides the secret in logs; `contents: read`.
 - **Owner task:** add `GEMINI_API_KEY` to this repo's Actions secrets (the same key; it shares the free daily quota with the app).
+
+## 2026-12-20: stores are the chains with prices (owner request)
+- **Owner:** "Remove the addresses of grocery stores. Just allow to choose which brand to check from the ones that we have prices from."
+- **Choice:** More → Stores is a tick list of 8 chains: Metro and Super C (flyers, receipts and typed prices) and Maxi, IGA, Provigo, Giant Tiger, Wholesale Club and Voilà (GroceryPulse's online prices too). One row per chain; the database sets each chain's name and website; nothing is edited (untick and tick again). Names show in the app's language (Tigre Géant, Club Entrepôt).
+- **Migration:** "other" stores and second copies of a chain are deleted (the oldest stays), and the address column goes, so the owner's store address is no longer kept anywhere. Prices typed on a phone for a deleted store are no longer shown.
+- **Prices stay keyed by store row:** unticking a chain and ticking it again starts its prices over on each phone (a new row). Kept that way to avoid changing every phone's saved prices.
+
+## 2026-12-20: price history on the phone (A2, owner approval)
+- One price per Québec day per item and store, the last 8, for a year, under the phone's cache (cleared on sign-out, included in Export data). Fixing a price the same day replaces it; removing it the same day takes it out of the history.
+- **Usual price:** the middle regular (not on sale) price of the same size, once there are 2 days or more. "% less than usual" from 10% off. **Last paid:** the latest receipt price, unless it is the price shown.
+
+## 2026-12-20: flyer scan (A1, owner approval)
+- **Within the rules:** the person takes the photo or screenshot of a flyer page themselves (paper flyer or the store's own site); no site is read automatically and Flipp is not used. The AI is the existing free Gemini quota behind `AIProvider` (Workers AI when Gemini is busy; the fake for tests).
+- **New function `read-flyer`:** pages (base64 JPEG, up to 4, 2048 px on the long side for the small print), the list's lines still to buy (names only) and the language. Counts toward the household's photos (one per page) and, like other photo scans, needs a level that can change the inventory. The server keeps prices between $0.05 and $1,000, a last day from today to 21 days ahead, and only list lines that exist; repeats are dropped. Nothing is stored or logged.
+- **Saved as:** the chain's sale price for that list line on the phone (`from: 'flyer'`, `until` the last day; a price per kg is kept as "1 kg"). A deal with a last day is never marked "the sale may be over" before it; it is dropped the day after. Deals not on the list are shown folded, for information.

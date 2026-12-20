@@ -531,6 +531,29 @@ async function run(lang) {
   await page.getByRole('form', { name: t('prices.storeFormTitle', { store: 'Super C' }) }).waitFor()
   await audit(page, lang, 'price check: prices at one store')
   await page.getByRole('button', { name: t('common.cancel') }).click()
+  // Scan a flyer (A1): pick the chain and a page, then the deals found for the list.
+  await page.route('**/functions/v1/read-flyer', (route) => {
+    const until = new Date(Date.now() + 4 * 86_400_000).toISOString().slice(0, 10)
+    const list = route.request().postDataJSON().list
+    return route.fulfill({
+      json: {
+        deals: [
+          { name: 'Cheddar fort', brand: 'Black Diamond', price: 4.99, per: 'item', size: '400 g', until, listItem: list[0] ?? null },
+          { name: 'Bananes', brand: null, price: 1.52, per: 'kg', size: null, until, listItem: null },
+        ],
+        used: 3, limit: 30,
+      },
+    })
+  })
+  await page.getByRole('link', { name: new RegExp(`^${t('flyer.open')}`) }).click()
+  await page.getByRole('radio', { name: 'Maxi' }).check()
+  await audit(page, lang, 'flyer scan: chain picked')
+  await page.getByTestId('flyer-gallery').setInputFiles(PHOTO)
+  await page.getByRole('heading', { name: t('flyer.reviewTitle', { store: 'Maxi' }) }).waitFor()
+  await page.getByText(t('flyer.others_one', { count: 1 })).click()
+  await audit(page, lang, 'flyer scan: deals on the list')
+  await page.getByRole('button', { name: t('flyer.save_one', { count: 1 }) }).click()
+  await page.getByText(t('prices.sourceTitle'), { exact: true }).waitFor()
   // With a city chosen the explanation is folded: open it to change the city.
   await page.getByText(t('prices.sourceTitle'), { exact: true }).click()
   await page.getByLabel(t('prices.cityLabel')).selectOption('')

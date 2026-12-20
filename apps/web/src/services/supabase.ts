@@ -24,6 +24,7 @@ import {
   type ProposedChange,
   type TranslatedName,
   type ItemSuggestion,
+  type FlyerDeal,
   type ProposedItem,
   type ServiceErrorCode,
   type Invite,
@@ -44,6 +45,7 @@ import {
   type RecipeAnswer,
   type RecipeService,
   type RecipeSite,
+  CHAIN_SITES,
   type Store,
   type StoreService,
   type PlannedMeal,
@@ -639,6 +641,10 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       })
       return { suggestion: r.suggestion, usage: { used: r.used, limit: r.limit } }
     },
+    async readFlyer(householdId, pages, list, language) {
+      const r = await callFunction<{ deals: FlyerDeal[]; used: number; limit: number }>('read-flyer', { pages, list, language, household_id: householdId })
+      return { deals: r.deals, usage: { used: r.used, limit: r.limit } }
+    },
   }
 
   const push: PushService = {
@@ -975,7 +981,7 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     },
   }
 
-  const STORE_COLUMNS = 'id, banner, name, address, website'
+  const STORE_COLUMNS = 'id, banner, name, website'
   const storeError = (error: PostgrestError) => (error.code === '23505' ? new ServiceError('store_exists', error.message) : toServiceError(error))
   const stores: StoreService = {
     async list(householdId) {
@@ -983,15 +989,9 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       if (error) throw toServiceError(error)
       return data as Store[]
     },
-    async add(householdId, fields) {
-      const { data, error } = await sb.from('stores').insert({ household_id: householdId, ...fields }).select(STORE_COLUMNS).single()
+    async add(householdId, banner, name) {
+      const { data, error } = await sb.from('stores').insert({ household_id: householdId, banner, name, website: CHAIN_SITES[banner] }).select(STORE_COLUMNS).single()
       if (error) throw storeError(error)
-      return data as Store
-    },
-    async update(id, fields) {
-      const { data, error } = await sb.from('stores').update(fields).eq('id', id).select(STORE_COLUMNS).maybeSingle()
-      if (error) throw storeError(error)
-      if (!data) throw new ServiceError('not_in_household')
       return data as Store
     },
     async remove(id) {

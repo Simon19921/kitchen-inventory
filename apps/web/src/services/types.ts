@@ -296,6 +296,25 @@ export interface AIService {
   translateNames(householdId: string, names: string[]): Promise<{ language: Language; names: TranslatedName[]; usage: AIUsage }>
   /** After a rename (owner request 2026-12-19): what should change, or null. Nothing is saved. One typed request. */
   checkItem(householdId: string, item: ItemToCheck, language: Language): Promise<{ suggestion: ItemSuggestion | null; usage: AIUsage }>
+  /** The deals on flyer pages (base64 JPEG, at most MAX_FLYER_PAGES), matched to the shopping
+   *  list's lines (A1, 2026-12-20). One photo request per page. Nothing is stored on the server. */
+  readFlyer(householdId: string, pagesJpegBase64: string[], list: string[], language: Language): Promise<{ deals: FlyerDeal[]; usage: AIUsage }>
+}
+
+export const MAX_FLYER_PAGES = 4
+
+/** A deal read from a flyer page. */
+export type FlyerDeal = {
+  name: string
+  brand: string | null
+  /** Dollars, for one package or per kg. */
+  price: number
+  per: 'item' | 'kg'
+  size: string | null
+  /** The flyer's last day (yyyy-mm-dd, Québec), when the page shows it. */
+  until: string | null
+  /** The shopping-list line it is for, as sent; null when it matches none. */
+  listItem: string | null
 }
 
 export type ItemToCheck = Pick<InventoryItem, 'name' | 'category' | 'quantity' | 'unit' | 'location'> & { previousName?: string }
@@ -520,19 +539,33 @@ export interface ShoppingService {
   subscribe(householdId: string, onChange: (c: ShoppingChange) => void, onStatus: (s: FeedStatus) => void): () => void
 }
 
-/** The chains Price Check knows (M8); 'other' for any other store. */
-export const BANNERS = ['metro', 'superc', 'maxi', 'iga', 'other'] as const
+/**
+ * The chains Price Check compares (owner request 2026-12-20: only chains the app has prices for,
+ * no addresses). Metro and Super C: flyers, receipts and typed prices; the others also have
+ * GroceryPulse's online prices.
+ */
+export const BANNERS = ['metro', 'superc', 'maxi', 'iga', 'provigo', 'gianttiger', 'wholesaleclub', 'voila'] as const
 export type Banner = (typeof BANNERS)[number]
-/** One of the household's stores (shared). Never holds prices: those stay on the phone. */
-export type Store = { id: string; banner: Banner; name: string; address: string | null; website: string | null }
-export type StoreFields = { name: string; address: string | null; website: string | null }
+/** The chains with GroceryPulse's online prices (in Montréal or Québec City, December 2026). */
+export const ONLINE_BANNERS: readonly Banner[] = ['maxi', 'iga', 'provigo', 'gianttiger', 'wholesaleclub', 'voila']
+/** Each chain's website, for its flyer. */
+export const CHAIN_SITES: Record<Banner, string> = {
+  metro: 'https://www.metro.ca',
+  superc: 'https://www.superc.ca',
+  maxi: 'https://www.maxi.ca',
+  iga: 'https://www.iga.net',
+  provigo: 'https://www.provigo.ca',
+  gianttiger: 'https://www.gianttiger.com',
+  wholesaleclub: 'https://www.wholesaleclub.ca',
+  voila: 'https://voila.ca',
+}
+/** A chain the household compares (shared). Never holds prices: those stay on the phone. */
+export type Store = { id: string; banner: Banner; name: string; website: string | null }
 
 export interface StoreService {
   list(householdId: string): Promise<Store[]>
-  /** ServiceError 'store_exists' (same name) or 'too_many_stores' (10). */
-  add(householdId: string, fields: StoreFields): Promise<Store>
-  /** ServiceError 'store_exists'. */
-  update(id: string, fields: StoreFields): Promise<Store>
+  /** Ticks a chain. ServiceError 'store_exists' when it is already there. */
+  add(householdId: string, banner: Banner, name: string): Promise<Store>
   remove(id: string): Promise<void>
 }
 

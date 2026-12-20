@@ -207,6 +207,29 @@ describe('Price Check', () => {
     await waitFor(() => expect(screen.getByText(/Magasin le moins cher pour tout : Maxi, 3,50/)).toBeInTheDocument())
   })
 
+  it('shows the usual price, the saving and the last price paid, from this phone’s history', async () => {
+    const fake = withList(line('e', 'Eggs'))
+    const ago = (days: number) => new Date(Date.now() - days * 86_400_000)
+    setManualPrice('h1', 'st-metro', 'Eggs', { price: 4.49, size: null, onSale: false }, ago(21))
+    setManualPrice('h1', 'st-metro', 'Eggs', { price: 4.29, size: null, onSale: false }, ago(14))
+    setManualPrice('h1', 'st-metro', 'Eggs', { price: 4.99, size: null, onSale: false, from: 'receipt' }, ago(7))
+    setManualPrice('h1', 'st-metro', 'Eggs', { price: 3.49, size: null, onSale: true })
+    renderApp(fake.services, '/prices')
+    const metro = await within(await screen.findByRole('region', { name: 'Eggs' })).findByRole('button', { name: /Metro/ })
+    expect(metro).toHaveTextContent('22% less than usual ($4.49)')
+    expect(metro).toHaveTextContent(/Last paid \$4\.99 on /)
+  })
+
+  it('says where a kept price came from: a receipt, or a flyer until its last day', async () => {
+    const fake = withList(line('e', 'Eggs'), line('b', 'Butter'))
+    setManualPrice('h1', 'st-metro', 'Eggs', { price: 4.99, size: null, onSale: false, from: 'receipt' })
+    const until = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10)
+    setManualPrice('h1', 'st-maxi', 'Butter', { price: 4.44, size: '454 g', onSale: true, from: 'flyer', until })
+    renderApp(fake.services, '/prices')
+    expect(await within(await screen.findByRole('region', { name: 'Eggs' })).findByRole('button', { name: /Metro/ })).toHaveTextContent(/From a receipt, /)
+    expect(within(screen.getByRole('region', { name: 'Butter' })).getByRole('button', { name: /Maxi/ })).toHaveTextContent(/Flyer price until /)
+  })
+
   it('an empty list points back to it', async () => {
     renderApp(withList(line('x', 'Bread', true)).services, '/prices')
     expect(await screen.findByText(/Your shopping list is empty/)).toBeInTheDocument()
@@ -214,36 +237,51 @@ describe('Price Check', () => {
 })
 
 describe('More → Stores', () => {
-  it('shows the household’s stores; adds, edits and removes one', async () => {
+  it('ticks the chains to compare: the list follows the ticks, a chain can be added back', async () => {
     const fake = createFakeServices({ signedIn: true, household: true })
     renderApp(fake.services, '/more/stores')
     const list = await screen.findByRole('list', { name: 'Stores' })
-    expect(within(list).getAllByRole('button', { name: /^Edit / }).map((b) => b.textContent)).toEqual([
-      'Edit Metro 100, rue Principale',
-      'Edit Super C No address yet',
-      'Edit Maxi No address yet',
-      'Edit IGA No address yet',
+    const boxes = within(list).getAllByRole('checkbox')
+    // Every chain the app has prices for, in a fixed order; the household's start ticked.
+    expect(boxes.map((b) => b.closest('label')?.querySelector('.font-medium')?.textContent)).toEqual([
+      'Metro', 'Super C', 'Maxi', 'IGA', 'Provigo', 'Giant Tiger', 'Wholesale Club', 'Voilà (online IGA)',
     ])
+    expect(boxes.map((b) => (b as HTMLInputElement).checked)).toEqual([true, true, true, true, false, false, false, false])
+    expect(within(list).getByRole('checkbox', { name: /^Metro/ })).toHaveAccessibleDescription('No online prices for now')
+    expect(within(list).getByRole('checkbox', { name: /^Provigo/ })).toHaveAccessibleDescription('Online prices too (GroceryPulse)')
+    // No addresses or websites to type.
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
 
-    fireEvent.click(within(list).getByRole('button', { name: /^Edit Maxi/ }))
-    fireEvent.change(screen.getByLabelText('Address (optional)', { selector: '#store-st-maxi-address' }), { target: { value: '1 rue Test, Sherbrooke' } })
-    fireEvent.change(screen.getByLabelText('Website (optional)', { selector: '#store-st-maxi-website' }), { target: { value: 'http://www.maxi.ca' } })
-    fireEvent.click(within(list).getByRole('button', { name: 'Save' }))
-    expect(await screen.findByText('Enter an address that starts with https://.')).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Website (optional)', { selector: '#store-st-maxi-website' }), { target: { value: 'https://www.maxi.ca' } })
-    fireEvent.click(within(list).getByRole('button', { name: 'Save' }))
-    expect(await within(list).findByText('1 rue Test, Sherbrooke')).toBeInTheDocument()
-    expect(fake.state.stores.find((s) => s.id === 'st-maxi')?.address).toBe('1 rue Test, Sherbrooke')
+    fireEvent.click(within(list).getByRole('checkbox', { name: /^IGA/ }))
+    await waitFor(() => expect(fake.state.stores.map((s) => s.banner)).toEqual(['metro', 'superc', 'maxi']))
+    expect(within(list).getByRole('checkbox', { name: /^IGA/ })).not.toBeChecked()
 
-    fireEvent.change(screen.getByLabelText('Name', { selector: '#store-new-name' }), { target: { value: 'Metro' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add store' }))
-    expect(await screen.findByText('There is already a store with this name.')).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Name', { selector: '#store-new-name' }), { target: { value: 'Avril' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add store' }))
-    expect(await within(list).findByRole('button', { name: /^Edit Avril/ })).toBeInTheDocument()
+    fireEvent.click(within(list).getByRole('checkbox', { name: /^Giant Tiger/ }))
+    await waitFor(() => expect(within(list).getByRole('checkbox', { name: /^Giant Tiger/ })).toBeChecked())
+    expect(fake.state.stores.find((s) => s.banner === 'gianttiger')).toMatchObject({ name: 'Giant Tiger', website: 'https://www.gianttiger.com' })
+  })
 
-    fireEvent.click(within(list).getByRole('button', { name: 'Remove IGA' }))
-    await waitFor(() => expect(within(list).queryByRole('button', { name: /^Edit IGA/ })).not.toBeInTheDocument())
-    expect(fake.state.stores.map((s) => s.name)).toEqual(['Metro', 'Super C', 'Maxi', 'Avril'])
+  it('names the chains in French', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    await act(() => i18n.changeLanguage('fr-CA'))
+    renderApp(fake.services, '/more/stores')
+    const list = await screen.findByRole('list', { name: 'Magasins' })
+    expect(within(list).getByRole('checkbox', { name: /^Tigre Géant/ })).not.toBeChecked()
+    expect(within(list).getByRole('checkbox', { name: /^Club Entrepôt/ })).toBeInTheDocument()
+  })
+
+  it('offline, the ticks can’t change', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    renderApp(fake.services, '/more/stores')
+    const list = await screen.findByRole('list', { name: 'Stores' })
+    await act(async () => {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
+      window.dispatchEvent(new Event('offline'))
+    })
+    expect(within(list).getByRole('checkbox', { name: /^Maxi/ })).toBeDisabled()
+    await act(async () => {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
+      window.dispatchEvent(new Event('online'))
+    })
   })
 })

@@ -1,6 +1,7 @@
 import type { FoundProduct } from '../lib/barcode'
 import type { ErrorLine } from '../lib/errorLog'
 import {
+  CHAIN_SITES,
   ServiceError,
   type Store,
   type FeedStatus,
@@ -8,6 +9,7 @@ import {
   type InventoryChange,
   type InventoryItem,
   type ItemSuggestion,
+  type FlyerDeal,
   type ItemToCheck,
   type Invite,
   type Member,
@@ -179,6 +181,9 @@ export function createFakeServices(opts: FakeOptions = {}) {
     aiCheckCalls: [] as ItemToCheck[],
     /** What the rename check answers (null: everything fits). */
     aiCheck: null as ItemSuggestion | null,
+    /** Flyer reads: the pages and list sent; the deals the next read returns. */
+    aiFlyerCalls: [] as { pages: string[]; list: string[] }[],
+    aiFlyerDeals: [] as FlyerDeal[],
     errorLines: [] as ErrorLine[],
     /** Barcodes the fake product database knows; lookups asked. */
     products: {} as Record<string, FoundProduct>,
@@ -188,10 +193,10 @@ export function createFakeServices(opts: FakeOptions = {}) {
     /** This month's counts (used up, thrown out). */
     outcomes: { used: 0, thrown: 0 },
     stores: [
-      { id: 'st-metro', banner: 'metro', name: 'Metro', address: '100, rue Principale', website: 'https://www.metro.ca' },
-      { id: 'st-superc', banner: 'superc', name: 'Super C', address: null, website: 'https://www.superc.ca' },
-      { id: 'st-maxi', banner: 'maxi', name: 'Maxi', address: null, website: 'https://www.maxi.ca' },
-      { id: 'st-iga', banner: 'iga', name: 'IGA', address: null, website: 'https://www.iga.net' },
+      { id: 'st-metro', banner: 'metro', name: 'Metro', website: 'https://www.metro.ca' },
+      { id: 'st-superc', banner: 'superc', name: 'Super C', website: 'https://www.superc.ca' },
+      { id: 'st-maxi', banner: 'maxi', name: 'Maxi', website: 'https://www.maxi.ca' },
+      { id: 'st-iga', banner: 'iga', name: 'IGA', website: 'https://www.iga.net' },
     ] as Store[],
   }
   const emit = () => listeners.forEach((l) => l(state.session))
@@ -285,6 +290,14 @@ export function createFakeServices(opts: FakeOptions = {}) {
       state.aiCheckCalls.push(item)
       if (state.aiError) throw state.aiError
       return { suggestion: state.aiCheck, usage: { used: state.aiCheckCalls.length, limit: 60 } }
+    },
+    readFlyer: async (householdId, pages, list) => {
+      online()
+      state.aiHouseholds.push(householdId)
+      state.aiFlyerCalls.push({ pages, list })
+      await new Promise((r) => setTimeout(r, 0))
+      if (state.aiError) throw state.aiError
+      return { deals: state.aiFlyerDeals, usage: { used: state.aiFlyerCalls.length, limit: 30 } }
     },
   }
   const shoppingFeeds = new Set<{ onChange: (c: ShoppingChange) => void; onStatus: (s: FeedStatus) => void }>()
@@ -565,20 +578,11 @@ export function createFakeServices(opts: FakeOptions = {}) {
       online()
       return state.stores.map((x) => ({ ...x }))
     },
-    add: async (_h, fields) => {
+    add: async (_h, banner, name) => {
       online()
-      if (state.stores.some((x) => x.name === fields.name)) throw new ServiceError('store_exists')
-      if (state.stores.length >= 10) throw new ServiceError('too_many_stores')
-      const store: Store = { id: `st-new-${++storeIds}`, banner: 'other', ...fields }
+      if (state.stores.some((x) => x.banner === banner)) throw new ServiceError('store_exists')
+      const store: Store = { id: `st-new-${++storeIds}`, banner, name, website: CHAIN_SITES[banner] }
       state.stores = [...state.stores, store]
-      return { ...store }
-    },
-    update: async (id, fields) => {
-      online()
-      if (state.stores.some((x) => x.name === fields.name && x.id !== id)) throw new ServiceError('store_exists')
-      state.stores = state.stores.map((x) => (x.id === id ? { ...x, ...fields } : x))
-      const store = state.stores.find((x) => x.id === id)
-      if (!store) throw new ServiceError('not_in_household')
       return { ...store }
     },
     remove: async (id) => {

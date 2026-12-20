@@ -46,6 +46,7 @@ export async function buildExport(services: Services, mine: Pick<MyHousehold, 'h
     recipeSites,
     stores,
     pricesOnThisPhone: readCache(`prices:${id}`) ?? {},
+    priceHistoryOnThisPhone: readCache(`pricehist:${id}`) ?? {},
   }
 }
 

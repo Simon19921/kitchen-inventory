@@ -72,18 +72,22 @@ Sources: [GroceryPulse API docs](https://grocerypulse.ca/api/docs), [Apify actor
 - **Prices are remembered per store and per item name**, so the next time "Milk 2% 4 L" is on the
   list its prices come back. A price shows the date it was typed; after 14 days it is marked as
   possibly out of date (a sale price after 7 days, the life of a weekly flyer). Prices older than 90 days are forgotten.
-- **The household's stores** (name and address, no prices) are shared: More → Stores. Each
-  household starts with Métro, Super C, Maxi and IGA.
-- **Each store's website** opens from the price screen so the user can check the flyer by hand.
+- **The chains compared** (no prices, no addresses since 2026-12-20) are shared: More → Stores,
+  a tick list of the chains the app has prices for. Each household starts with Metro, Super C,
+  Maxi and IGA; Provigo, Giant Tiger, Wholesale Club and Voilà can be ticked.
+- **Each chain's website** opens from the price screen so the user can check the flyer by hand.
+- **Flyer scan (2026-12-20):** the person photographs a paper flyer page or takes screenshots of the
+  chain's online flyer, and the AI (`read-flyer`, behind `AIProvider`) reads the deals for the
+  list; the kept ones are sale prices on the phone until the flyer's last day. The person fetches
+  the page, as a shopper does; no site is read by the app. This is how Metro and Super C prices
+  get in quickly while no source publishes them.
+- **Price history (2026-12-20):** the phone keeps the last 8 prices per item and chain for a year,
+  for the usual price, the saving and the last price paid.
 
-## Nearest stores to the owner's home
+## Store addresses (removed 2026-12-20)
 
-| Store | Address | Checked |
-| --- | --- | --- |
-| Métro | The owner's nearest Metro (address kept out of the public repo) | metro.ca store locator, 2026-12-18 |
-| Super C | Not checked: the site blocks automated reading | Owner to add in More → Stores |
-| Maxi | Not checked: the store locator uses `api.pcexpress.ca` (robots: no) | Owner to add in More → Stores |
-| IGA | Not checked: the site blocks automated reading | Owner to add in More → Stores |
+The owner asked for chains only, without addresses. The `store_chains` migration removes the
+address column; the owner's nearest Metro address, set on the hosted database only, goes with it.
 
 ## Sources read
 

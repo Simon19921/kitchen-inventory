@@ -153,7 +153,7 @@ describe('leftovers: Home', () => {
     await act(() => i18n.changeLanguage('fr-CA'))
     open()
     const card = await screen.findByRole('region', { name: 'Restes à manger' })
-    expect(within(card).getByRole('button', { name: 'Une portion mangée : Restes : Chili' })).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Portion mangée : Restes : Chili' })).toBeInTheDocument()
     expect(within(card).getByRole('button', { name: 'Congeler : Restes : Soupe' })).toBeInTheDocument()
   })
 })

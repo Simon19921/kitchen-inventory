@@ -336,13 +336,13 @@ async function run(lang) {
   await page.goto(APP + '/')
   await page.getByRole('region', { name: t('leftovers.homeTitle') }).waitFor()
   await audit(page, lang, 'home: leftovers to eat')
-  // Eat both portions, so the fridge holds what the later steps expect.
-  const leftovers = page.getByRole('region', { name: t('leftovers.homeTitle') })
-  for (const left of [1, 0]) {
-    await leftovers.getByRole('button', { name: t('leftovers.ate'), exact: false }).first().click()
-    await leftovers.getByRole('status').filter({ hasText: left ? String(left) : '' }).waitFor()
-  }
-  await page.getByRole('region', { name: t('leftovers.homeTitle') }).getByRole('listitem').waitFor({ state: 'detached' })
+  // Eat both portions of the new leftovers (not the seeded Chili), so the fridge holds what the
+  // later steps expect.
+  const kept = page.getByRole('region', { name: t('leftovers.homeTitle') }).getByRole('listitem').filter({ hasText: t('leftovers.name', { title: '' }).trim() })
+  await kept.getByRole('button', { name: t('leftovers.ate'), exact: false }).click()
+  await kept.filter({ hasText: '1 portion' }).waitFor()
+  await kept.getByRole('button', { name: t('leftovers.ate'), exact: false }).click()
+  await kept.waitFor({ state: 'detached' })
 
   // Favorites and saved recipes (M7): star one suggestion, save another.
   await page.goto(APP + '/recipes')

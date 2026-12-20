@@ -1254,5 +1254,5 @@ The flyer scan had no AI eval: there were no flyer pictures to test with, and re
 
 **Verified here**
 - Eval tests pass; types.
-- AI eval run from this session (3.1 Flash-Lite): **25/25 checks (100%)**: every price right (11,00 $/kg read, 0,69 $/lb → 1.52/kg, 2/7,00 $ → 3.50, 2 for $6 → 3.00), last days right (2027-01-01 across New Year), dish soap and paper towels left out, bread and butter left unmatched, French names for the French household reading the English flyer. Real flyers are busier; this is a baseline that catches a change in the flyer instructions that breaks them.
+- AI eval run from this session and in the public repo (run 50647635770), 3.1 Flash-Lite: **25/25 checks (100%)** both times: every price right (11,00 $/kg read, 0,69 $/lb → 1.52/kg, 2/7,00 $ → 3.50, 2 for $6 → 3.00), last days right (2027-01-01 across New Year), dish soap and paper towels left out, bread and butter left unmatched, French names for the French household reading the English flyer. Real flyers are busier; this is a baseline that catches a change in the flyer instructions that breaks them.
 

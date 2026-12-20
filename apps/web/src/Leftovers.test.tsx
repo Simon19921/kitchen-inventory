@@ -29,7 +29,7 @@ describe('leftovers: helpers', () => {
   it('a leftover keeps like leftovers whatever the dish is called, not like its raw meat or dry rice', () => {
     for (const name of ['Leftovers: Beef chili', 'Restes : Chili au bœuf', 'Leftovers: Salmon with rice']) {
       const item = leftoverItem(name, 2, 'fridge')
-      expect(estimateExpiry(item, 'fridge', '2026-12-20')).toBe('2026-12-23')
+      expect(estimateExpiry(item, 'fridge', '2026-12-20')).toBe('2026-12-27')
       expect(estimateExpiry(item, 'freezer', '2026-12-20')).toBe('2027-02-18')
     }
   })
@@ -76,7 +76,7 @@ describe('leftovers: after I made it', () => {
     expect(await within(card).findByText('Added to the fridge: Restes : Beef chili, 2 portions. Home will remind you to eat them.')).toBeInTheDocument()
     const added = fake.state.items.find((i) => i.category === 'leftovers')!
     // The name is in the household's language (French here); the leftovers keeping time.
-    expect(added).toMatchObject({ name: 'Restes : Beef chili', quantity: 2, unit: 'portion', location: 'fridge', expiresOn: addDays(3) })
+    expect(added).toMatchObject({ name: 'Restes : Beef chili', quantity: 2, unit: 'portion', location: 'fridge', expiresOn: addDays(7) })
 
     fireEvent.click(within(card).getByRole('button', { name: 'Undo' }))
     await waitFor(() => expect(fake.state.items.some((i) => i.category === 'leftovers')).toBe(false))
@@ -180,7 +180,7 @@ describe('leftovers: Home', () => {
 })
 
 describe('leftovers: added by hand', () => {
-  it('These are leftovers fills the category, portions and fridge; they keep 3 days whatever the dish', async () => {
+  it('These are leftovers fills the category, portions and fridge; they keep a week whatever the dish', async () => {
     const fake = createFakeServices({ signedIn: true, household: true })
     renderApp(fake.services, '/inventory/new?in=pantry')
     fireEvent.click(await screen.findByRole('button', { name: 'These are leftovers' }))
@@ -191,11 +191,11 @@ describe('leftovers: added by hand', () => {
     // Typing a meat dish doesn't change the category back.
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Pulled pork' } })
     expect(screen.getByLabelText('Category')).toHaveValue('leftovers')
-    expect(screen.getByText(/Keeps about 3 days in the fridge/)).toBeInTheDocument()
+    expect(screen.getByText(/Keeps about 7 days in the fridge/)).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '3' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add to inventory' }))
     await waitFor(() => expect(fake.state.items).toHaveLength(1))
-    expect(fake.state.items[0]).toMatchObject({ name: 'Pulled pork', category: 'leftovers', quantity: 3, unit: 'portion', location: 'fridge', expiresOn: addDays(3) })
+    expect(fake.state.items[0]).toMatchObject({ name: 'Pulled pork', category: 'leftovers', quantity: 3, unit: 'portion', location: 'fridge', expiresOn: addDays(7) })
   })
 })
 

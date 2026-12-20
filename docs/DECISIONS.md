@@ -692,3 +692,6 @@ On the four cases where the second look ran, it found much more with right still
 
 ## 2026-12-20: leftovers lists folded (owner request)
 - **Choice:** Home's **Leftovers to eat** and Recipes' **Leftovers to reheat** start folded to one row that names the count and the leftovers, so they take one line until needed. Open or closed is remembered on the phone (`leftovers:open:home`, `leftovers:open:reheat`), like the folded inventory categories, not in the database.
+
+## 2026-12-20: leftovers keep a week (owner decision)
+- **Choice:** leftovers and cooked dishes get 7 days in the fridge (was 3, the short end of Health Canada's 3 to 4 days). The owner chose it; the date stays an estimate anyone can change. Plain cooked meat keeps Health Canada's 3 days; the freezer stays at 60 days.

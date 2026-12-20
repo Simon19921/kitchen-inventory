@@ -68,7 +68,7 @@
    "pantry": 1
   },
   "leftovers": {
-   "fridge": 3,
+   "fridge": 7,
    "freezer": 60,
    "pantry": 1
   },
@@ -998,10 +998,18 @@
     "meal",
     "repas",
     "plat cuisine",
-    "cooked meat",
-    "viande cuite",
     "pizza leftover",
     "reste de pizza"
+   ],
+   "fridge": 7,
+   "freezer": 60,
+   "aisle": "other",
+   "src": "app"
+  },
+  {
+   "names": [
+    "cooked meat",
+    "viande cuite"
    ],
    "fridge": 3,
    "freezer": 60,

@@ -440,6 +440,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 **Owner checks**
 - [ ] Scan a fridge photo with something unclear: the question's photo is zoomed on that item, outlined in your accent color.
 - [ ] Tap it: the whole photo opens, the item outlined; the X closes it.
+
 ## M10 app icon in the chosen color — built 2026-12-18 on branch `m10-color-icon` (owner request of 2026-12-18; merged and deployed 2026-12-18)
 
 **Built**
@@ -1150,3 +1151,17 @@ The owner: "Leftovers should be in a collapsed list."
 
 **Owner checks**
 - [ ] Home with leftovers in the fridge: **Leftovers to eat** is one row with the count and names; tap it to see **Ate a portion** and **Freeze**. Leave it open, reopen the app: still open.
+
+## Leftovers keep a week (owner request 2026-12-20, branch `leftovers-week`)
+
+The owner: "The default conservation time for leftovers should be a week."
+
+**Built**
+- Leftovers and cooked dishes (chili, stew, lasagna, casserole, pâté chinois…) get an estimated date 7 days ahead in the fridge (was 3). The freezer stays at 2 months. Plain "cooked meat" keeps Health Canada's 3 days. Leftovers already in the inventory keep their date; anyone can still change a date.
+- The morning alert still warns the day before their last day.
+
+**Verified here**
+- App and function tests pass (the leftovers and shelf-life tests now expect 7 days). The shelf-life table was regenerated with its script; only these entries changed.
+
+**Owner checks**
+- [ ] I made it → Any leftovers? → add them: Home → **Leftovers to eat** shows a date a week ahead.

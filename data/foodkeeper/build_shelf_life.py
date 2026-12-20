@@ -49,7 +49,8 @@ CATEGORY_DEFAULTS = {
     'snacks': {'fridge': 60, 'freezer': 180, 'pantry': 90},
     'beverages': {'fridge': 10, 'freezer': 180, 'pantry': 365},
     'frozen': {'fridge': 3, 'freezer': 180, 'pantry': 1},
-    'leftovers': {'fridge': 3, 'freezer': 60, 'pantry': 1},
+    # A week in the fridge: owner decision 2026-12-20 (food-safety advice says 3 to 4 days).
+    'leftovers': {'fridge': 7, 'freezer': 60, 'pantry': 1},
     'other': {'fridge': 7, 'freezer': 90, 'pantry': 180},
 }
 
@@ -177,9 +178,12 @@ FOODS = [
     (['hummus', 'houmous'], 181),
     # Leftovers and prepared food: Health Canada
     AISLE('other'),
+    # Leftovers and cooked dishes keep a week in the fridge (owner decision 2026-12-20; Health
+    # Canada says 3 to 4 days). Plain cooked meat keeps Health Canada's time.
     (['leftover', 'leftovers', 'reste', 'restes', 'casserole', 'chili', 'stew', 'ragout', 'pate chinois',
-      'lasagna', 'lasagne', 'spaghetti sauce leftover', 'meal', 'repas', 'plat cuisine', 'cooked meat',
-      'viande cuite', 'pizza leftover', 'reste de pizza'], 'leftover_meat'),
+      'lasagna', 'lasagne', 'spaghetti sauce leftover', 'meal', 'repas', 'plat cuisine',
+      'pizza leftover', 'reste de pizza'], {'fridge': 7, 'freezer': 60, 'pantry': None}),
+    (['cooked meat', 'viande cuite'], 'leftover_meat'),
     (['soup', 'broth', 'homemade soup', 'soupe', 'potage', 'bouillon maison'], 'soup'),
     (['cooked pasta', 'pates cuites'], 177),
     (['cooked rice', 'riz cuit'], 178),

@@ -1,33 +1,76 @@
-import { useState, type FormEvent } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { AIErrorMessage } from '../components/AIErrorMessage'
 import { FoodIcon } from '../components/FoodIcon'
-import { Button } from '../components/ui'
+import { RecipeCard } from '../components/RecipeCard'
+import { ChevronRightIcon } from '../components/icons'
+import { Button, Spinner } from '../components/ui'
 import { aiLanguage } from '../lib/aiLanguage'
 import { formatQuantity } from '../lib/inventory'
 import { needsChoice, planText, type ChangeProblem, type ReviewChange } from '../lib/proposals'
+import { missingForList, titleKey } from '../lib/recipes'
 import { useServices } from '../services/ServicesContext'
-import { ServiceError, type InventoryItem } from '../services/types'
+import { ServiceError, type AIUsage, type InventoryItem, type Recipe, type RecipeWish, type RemovedAs } from '../services/types'
 import { useInventory } from '../state/inventory'
 import { ApplyError, useApplyOperations } from '../state/applyOperations'
 import { useMyHousehold } from '../state/household'
+import { useSavedRecipes } from '../state/saved'
+import { useShopping } from '../state/shopping'
 
-/** Type a change in English or French; the AI proposes it; nothing changes until Confirm. */
+/** What Home sends: the sentence, read at once (2026-12-20). */
+export type TellState = { text?: string; auto?: boolean }
+
+/**
+ * Tell the app (2026-12-20, was "Update by text"): a sentence in English or French about food
+ * eaten, thrown out, bought or moved, read by the AI. Nothing changes until Confirm. A recipe the
+ * sentence asks for ("we ate butter chicken at a restaurant, find a recipe like it and save it")
+ * is found with one recipe request, and the first one is saved when the sentence says so.
+ */
 export function TextUpdatePage() {
   const { t, i18n } = useTranslation()
   const householdId = useMyHousehold().household.id
   const navigate = useNavigate()
   const routerLocation = useLocation()
-  const { ai } = useServices()
+  const { ai, recipes } = useServices()
   const { items: inventory, canEdit, allowed } = useInventory()
   const apply = useApplyOperations()
-  const [text, setText] = useState((routerLocation.state as { text?: string } | null)?.text ?? '')
+  const kept = useSavedRecipes()
+  const shopping = useShopping()
+  const sent = routerLocation.state as TellState | null
+  const [text, setText] = useState(sent?.text ?? '')
   const [changes, setChanges] = useState<ReviewChange[] | null>(null)
   const [reading, setReading] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [updated, setUpdated] = useState(false)
   const [error, setError] = useState<ServiceError | null>(null)
+  const [wish, setWish] = useState<RecipeWish | null>(null)
+  const [found, setFound] = useState<{ recipes: Recipe[]; usage: AIUsage | null } | null>(null)
+  const [finding, setFinding] = useState(false)
+  const [findError, setFindError] = useState<ServiceError | null>(null)
+  const [savedTitle, setSavedTitle] = useState<string | null>(null)
+  const [message, setMessage] = useState<string | null>(null)
+  const language = aiLanguage(i18n.resolvedLanguage)
+
+  async function findRecipe(w: RecipeWish) {
+    setFinding(true)
+    setFindError(null)
+    try {
+      const answer = await recipes.suggest(householdId, { mode: 'chat', mealType: 'supper', text: t('tell.recipeAsk', { dish: w.dish }) }, language)
+      setFound({ recipes: answer.recipes, usage: answer.usage })
+      const first = answer.recipes[0]
+      if (w.save && first) {
+        // Asked in the sentence: the closest one is saved; the others can be saved from their card.
+        if (!kept.find(first.title)) await kept.save(first, false)
+        setSavedTitle(first.title)
+      }
+    } catch (err) {
+      setFindError(err instanceof ServiceError ? err : new ServiceError('unknown'))
+    } finally {
+      setFinding(false)
+    }
+  }
 
   async function read(e?: FormEvent) {
     e?.preventDefault()
@@ -35,9 +78,17 @@ export function TextUpdatePage() {
     setReading(true)
     setError(null)
     setChanges(null)
+    setUpdated(false)
+    setWish(null)
+    setFound(null)
+    setFindError(null)
+    setSavedTitle(null)
+    setMessage(null)
     try {
-      const r = await ai.parseText(householdId, text.trim(), aiLanguage(i18n.resolvedLanguage))
+      const r = await ai.parseText(householdId, text.trim(), language)
       setChanges(r.changes.map((c, i) => ({ ...c, key: `c${i}`, include: !c.unmatched })))
+      setWish(r.recipe)
+      if (r.recipe) void findRecipe(r.recipe)
     } catch (err) {
       setError(err instanceof ServiceError ? err : new ServiceError('unknown'))
     } finally {
@@ -45,13 +96,28 @@ export function TextUpdatePage() {
     }
   }
 
+  // Sent from Home: read it at once (once, even when React runs effects twice).
+  const autoRead = useRef(Boolean(sent?.auto && sent.text?.trim()))
+  useEffect(() => {
+    if (!autoRead.current || !canEdit) return
+    autoRead.current = false
+    void read()
+    // Only on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canEdit])
+
   async function confirm() {
     if (!changes) return
     setSaving(true)
     setError(null)
     try {
       await apply(planText(changes, inventory ?? []).ops)
-      navigate('/inventory', { replace: true })
+      // With a recipe on the page, stay: the person may still want it.
+      if (wish) {
+        setChanges(null)
+        setUpdated(true)
+        setSaving(false)
+      } else navigate('/inventory', { replace: true })
     } catch (err) {
       // What was saved leaves the list, so trying again does not save it twice.
       if (err instanceof ApplyError) {
@@ -62,12 +128,36 @@ export function TextUpdatePage() {
     }
   }
 
+  async function hide(recipe: Recipe) {
+    try {
+      await recipes.hide(householdId, recipe.title)
+      setFound((f) => (f ? { ...f, recipes: f.recipes.filter((r) => titleKey(r.title) !== titleKey(recipe.title)) } : f))
+      setMessage(t('recipe.hidden', { title: recipe.title }))
+    } catch (err) {
+      setFindError(err instanceof ServiceError ? err : new ServiceError('unknown'))
+    }
+  }
+
+  const card = (r: Recipe) => (
+    <RecipeCard
+      key={r.title}
+      recipe={r}
+      onAddMissing={async (recipe) => {
+        await shopping.add(missingForList(recipe))
+      }}
+      onHide={(recipe) => void hide(recipe)}
+      disabled={!shopping.canEdit}
+    />
+  )
+
   const set = (key: string, patch: Partial<ReviewChange>) => setChanges((prev) => prev?.map((c) => (c.key === key ? { ...c, ...patch } : c)) ?? null)
   const { problems } = planText(changes ?? [], inventory ?? [])
   // Changes that cannot be saved are shown with their reason and left out of the count.
   const included = changes?.filter((c) => c.include && !problems.has(c.key)) ?? []
   const open = changes?.filter(needsChoice).length ?? 0
   const examples = [t('textUpdate.example1'), t('textUpdate.example2'), t('textUpdate.example3')]
+  // A sentence that only asks for a recipe has no inventory change to show.
+  const showChanges = changes && (changes.length > 0 || !wish)
 
   return (
     <div className="flex flex-col gap-4">
@@ -83,8 +173,12 @@ export function TextUpdatePage() {
         <label htmlFor="change-text" className="font-medium">
           {t('textUpdate.label')}
         </label>
+        <p id="change-text-hint" className="-mt-2 text-sm text-muted">
+          {t('textUpdate.hint')}
+        </p>
         <textarea
           id="change-text"
+          aria-describedby="change-text-hint"
           value={text}
           onChange={(e) => setText(e.target.value)}
           maxLength={500}
@@ -94,7 +188,7 @@ export function TextUpdatePage() {
         />
         <div className="flex flex-wrap gap-2" aria-label={t('textUpdate.examples')}>
           {examples.map((ex) => (
-            <button key={ex} type="button" onClick={() => setText(ex)} className="min-h-touch rounded-pill bg-card px-4 text-sm text-muted">
+            <button key={ex} type="button" onClick={() => setText(ex)} className="min-h-touch rounded-pill bg-card px-4 text-left text-sm text-muted">
               {ex}
             </button>
           ))}
@@ -106,7 +200,13 @@ export function TextUpdatePage() {
 
       {error && <AIErrorMessage error={error} />}
 
-      {changes && (
+      {updated && (
+        <p role="status" className="rounded-card bg-card p-4">
+          {t('textUpdate.updated')}
+        </p>
+      )}
+
+      {showChanges && (
         <section className="flex flex-col gap-3" aria-label={t('textUpdate.proposed')}>
           <h2 className="text-lg font-bold">{t('textUpdate.proposed')}</h2>
           {changes.length === 0 ? (
@@ -123,11 +223,64 @@ export function TextUpdatePage() {
               {t('review.answerFirst', { count: open })}
             </p>
           )}
-          {changes.length > 0 && (
+          {/* With a recipe below, nothing to save means no button. */}
+          {changes.length > 0 && (!wish || included.length > 0 || open > 0) && (
             <Button busy={saving} disabled={!canEdit || open > 0 || included.length === 0} onClick={() => void confirm()}>
               {t('textUpdate.confirm', { count: included.length })}
             </Button>
           )}
+        </section>
+      )}
+
+      {wish && (
+        <section className="flex flex-col gap-3" aria-labelledby="tell-recipe">
+          <h2 id="tell-recipe" className="text-lg font-bold">
+            {t('tell.recipesLike', { dish: wish.dish })}
+          </h2>
+          <div aria-live="polite" className="flex flex-col gap-2 empty:hidden">
+            {finding && (
+              <p className="flex items-center gap-2 text-muted">
+                <Spinner />
+                {t('tell.finding')}
+              </p>
+            )}
+            {savedTitle && (
+              <p className="rounded-card bg-card p-4">
+                {t('tell.saved', { title: savedTitle })}{' '}
+                <Link to="/recipes/saved" className="font-semibold text-accent underline">
+                  {t('tell.savedLink')}
+                </Link>
+              </p>
+            )}
+            {message && <p>{message}</p>}
+          </div>
+          {findError && (
+            <div role="alert" className="flex flex-col gap-2 rounded-card border border-warn p-4">
+              <p>{findError.code === 'household_limit' ? t('recipes.limit') : t(`errors.${findError.code}`)}</p>
+              {findError.code !== 'household_limit' && (
+                <Button variant="ghost" onClick={() => void findRecipe(wish)}>
+                  {t('common.retry')}
+                </Button>
+              )}
+            </div>
+          )}
+          {found && found.recipes.length === 0 && <p className="rounded-card bg-card p-4 text-muted">{t('tell.noRecipe')}</p>}
+          {found && found.recipes.length > 0 && (
+            <>
+              {card(found.recipes[0])}
+              {/* The closest one first; the others are ideas from what the household has. */}
+              {found.recipes.length > 1 && (
+                <details className="group flex flex-col gap-3">
+                  <summary className="flex min-h-touch cursor-pointer list-none items-center gap-2 font-semibold text-accent">
+                    <ChevronRightIcon width={18} height={18} className="transition-transform group-open:rotate-90" />
+                    {t('tell.otherIdeas', { count: found.recipes.length - 1 })}
+                  </summary>
+                  <div className="mt-3 flex flex-col gap-3">{found.recipes.slice(1).map(card)}</div>
+                </details>
+              )}
+            </>
+          )}
+          {found?.usage && <p className="text-sm text-muted">{t('recipes.usage', found.usage)}</p>}
         </section>
       )}
     </div>
@@ -154,7 +307,7 @@ function ChangeRow({
   const place = c.location ? t(`location.${c.location}`) : ''
   const describe = {
     add: target ? t('textUpdate.addMore', { name, qty: qty || '+' }) : t('textUpdate.add', { name, qty, place: place || t('location.fridge') }),
-    remove: t('textUpdate.remove', { name }),
+    remove: t(c.removedAs ? `textUpdate.removed.${c.removedAs}` : 'textUpdate.remove', { name }),
     move: t('textUpdate.move', { name, place }),
     update: t('textUpdate.update', { name, qty: qty || '—' }),
   }[c.action]
@@ -180,6 +333,7 @@ function ChangeRow({
         </p>
       </div>
       {problem && <p className="text-sm text-warn">{t(`textUpdate.problem.${problem}`)}</p>}
+      {c.action === 'remove' && c.include && !problem && <WhyGone value={c.removedAs} name={name} onChange={(removedAs) => onChange({ removedAs })} />}
       {c.question && (choosing || c.unmatched || !c.itemId) && <p className="text-sm text-warn">{c.question}</p>}
       {choosing && (
         <div role="radiogroup" aria-label={c.question ?? name} className="flex flex-col gap-2">
@@ -203,5 +357,27 @@ function ChangeRow({
         </div>
       )}
     </li>
+  )
+}
+
+const WHY: RemovedAs[] = ['used', 'thrown']
+
+/** Eaten or used up, or thrown out: counted in "This month" on Home. Tap again to say neither. */
+function WhyGone({ value, name, onChange }: { value: RemovedAs | null; name: string; onChange: (v: RemovedAs | null) => void }) {
+  const { t } = useTranslation()
+  return (
+    <div role="group" aria-label={t('textUpdate.why', { name })} className="flex flex-wrap gap-2 pl-9">
+      {WHY.map((w) => (
+        <button
+          key={w}
+          type="button"
+          aria-pressed={value === w}
+          onClick={() => onChange(value === w ? null : w)}
+          className={`min-h-touch rounded-pill px-4 text-sm ${value === w ? 'bg-accent font-semibold text-on-accent' : 'bg-card-raised text-text'}`}
+        >
+          {t(`textUpdate.as.${w}`)}
+        </button>
+      ))}
+    </div>
   )
 }

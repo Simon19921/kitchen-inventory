@@ -10,7 +10,7 @@ import { AIError, type AIResult, type DetectContext, type PhotoInput, type Recip
 import { checkItemSystemPrompt, checkItemUserText, detectSystemPrompt, detectUserText, textSystemPrompt, textUserText, translateSystemPrompt, translateUserText } from './prompts.ts'
 import {
   checkItemJsonSchema, checkItemOut, detectJsonSchema, detectOut, textJsonSchema, textOut, translateJsonSchema, translateOut,
-  type ChangeOut, type DetectedItemOut, type ItemCheck, type ItemToCheck, type Language, type TranslatedName,
+  type TextOut, type DetectedItemOut, type ItemCheck, type ItemToCheck, type Language, type TranslatedName,
 } from './schemas.ts'
 import { recipeSystemPrompt, recipeUserText } from './recipes/prompts.ts'
 import { askJsonSchema, askOut, askSystemPrompt, askUserText, type RecipeQuestion } from './recipes/ask.ts'
@@ -77,13 +77,13 @@ export class WorkersAIProvider {
     return { value: r.value.items, model: r.model }
   }
 
-  async parseInventoryText(sentence: string, ctx: TextContext, timeoutMs?: number): Promise<AIResult<ChangeOut[]>> {
+  async parseInventoryText(sentence: string, ctx: TextContext, timeoutMs?: number): Promise<AIResult<TextOut>> {
     const messages: Message[] = [
       { role: 'system', content: textSystemPrompt(ctx.language, ctx.foodLanguage) },
       { role: 'user', content: textUserText(sentence, ctx.inventory) },
     ]
     const r = await this.run(this.cfg.textModels, messages, textJsonSchema, textOut, 2048, timeoutMs)
-    return { value: r.value.changes, model: r.model }
+    return { value: r.value, model: r.model }
   }
 
   async translateNames(names: string[], to: Language, timeoutMs?: number): Promise<AIResult<TranslatedName[]>> {

@@ -3,7 +3,7 @@
 import type { InventoryContextItem } from './provider.ts'
 import type { ItemToCheck, Language, PhotoSource } from './schemas.ts'
 
-export const PROMPT_VERSION = 'v6'
+export const PROMPT_VERSION = 'v7'
 
 const LANGUAGE_NAME: Record<Language, string> = { en: 'English', 'fr-CA': 'Canadian French (Québec)' }
 
@@ -75,11 +75,11 @@ export function detectUserText(locations: PhotoSource[], inventory: InventoryCon
 /** `language` is the person's, `foodLanguage` the household's (as for photos). */
 export function textSystemPrompt(language: Language, foodLanguage: Language = language): string {
   return `You help a household keep its kitchen inventory (fridge, freezer, pantry) up to date, in Québec, Canada.
-The user types a sentence, in English or French, describing a change. Turn it into a list of changes.
+The user types a sentence or a few, in English or French, describing what happened to their food. Turn it into a list of changes.
 
 Actions:
 - add: new food bought or made. If the same food already exists in the same place, use item_id and give the quantity ADDED.
-- remove: finished, eaten, thrown out, gone bad. Needs item_id.
+- remove: finished, eaten, thrown out, gone bad. Needs item_id. removed_as: "used" when eaten, finished or cooked with; "thrown" when thrown out, gone bad, expired or moldy.
 - move: moved to another place. Needs item_id; location is the destination.
 - update: the amount left changed ("half the milk is left"). Needs item_id and the new quantity.
 
@@ -93,7 +93,9 @@ Rules:
 - question: in the language the user wrote in. If unclear, ${LANGUAGE_NAME[language]}.
 - canonical_name: short lowercase English key, singular, no brand.
 - confidence: 0 to 1, how sure you are the change is right.
-- Only output changes the sentence asks for. If the sentence is not about food or the inventory, return no changes.`
+- Only output changes the sentence asks for. If the sentence is not about food or the inventory, return no changes.
+- Food eaten at a restaurant, at a friend's or anywhere else away from home did not come from the inventory: no change for it.
+- recipe: only when the user asks for a recipe, for example one like a dish they ate at a restaurant or at a friend's. dish: that dish in a few words, in the language the user wrote in, with what made it special ("butter chicken like at the Indian restaurant"). save: true when they ask to save or keep it. Never add that dish to the inventory.`
 }
 
 export function textUserText(sentence: string, inventory: InventoryContextItem[]): string {

@@ -284,7 +284,13 @@ export type ProposedChange = {
   question: string | null
   /** remove/move/update that matches nothing in the inventory. */
   unmatched: boolean
+  /** remove: eaten or used up, or thrown out (counted for the month); null when not said. */
+  removedAs: RemovedAs | null
 }
+
+/** A recipe asked for in a typed sentence ("we ate butter chicken at a restaurant, find a recipe
+ *  like it and save it", 2026-12-20): the dish, and whether to save the recipe found. */
+export type RecipeWish = { dish: string; save: boolean }
 
 export type AIUsage = { used: number; limit: number }
 
@@ -294,7 +300,7 @@ export type PreparedPhoto = { jpegBase64: string; location: PhotoSource }
 export interface AIService {
   /** Up to 4 photos per call. */
   analyzePhotos(householdId: string, photos: PreparedPhoto[], language: Language): Promise<{ items: ProposedItem[]; usage: AIUsage }>
-  parseText(householdId: string, text: string, language: Language): Promise<{ changes: ProposedChange[]; usage: AIUsage }>
+  parseText(householdId: string, text: string, language: Language): Promise<{ changes: ProposedChange[]; recipe: RecipeWish | null; usage: AIUsage }>
   /** Saved names into the household's language (after it changed), at most MAX_TRANSLATE_NAMES.
    *  Only the names to change come back, by their place in `names`. One typed request. */
   translateNames(householdId: string, names: string[]): Promise<{ language: Language; names: TranslatedName[]; usage: AIUsage }>

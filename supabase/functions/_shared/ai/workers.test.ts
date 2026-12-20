@@ -53,7 +53,7 @@ describe('Workers AI', () => {
 describe('second AI after Gemini', () => {
   const second = (calls: string[]): SecondAI => ({
     detectItems: async (_p, _c, ms) => (calls.push(`photo:${ms}`), { value: [], model: 'workers' }),
-    parseInventoryText: async () => (calls.push('text'), { value: [], model: 'workers' }),
+    parseInventoryText: async () => (calls.push('text'), { value: { changes: [], recipe: null }, model: 'workers' }),
     translateNames: async () => (calls.push('translate'), { value: [], model: 'workers' }),
     checkItem: async () => (calls.push('check'), { value: { category: 'other' as const, quantity_ok: true }, model: 'workers' }),
     suggestRecipes: async () => (calls.push('recipes'), { value: [], model: 'workers' }),
@@ -64,7 +64,7 @@ describe('second AI after Gemini', () => {
     ({
       canSearch: true,
       detectItems: async () => { if (error) throw error; return { value: [], model: 'gemini' } },
-      parseInventoryText: async () => { if (error) throw error; return { value: [], model: 'gemini' } },
+      parseInventoryText: async () => { if (error) throw error; return { value: { changes: [], recipe: null }, model: 'gemini' } },
       translateNames: async () => { if (error) throw error; return { value: [], model: 'gemini' } },
       checkItem: async () => { if (error) throw error; return { value: { category: 'other' as const, quantity_ok: true }, model: 'gemini' } },
       suggestRecipes: async () => { if (error) throw error; return { value: [], model: 'gemini' } },

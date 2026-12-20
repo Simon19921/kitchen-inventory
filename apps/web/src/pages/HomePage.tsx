@@ -16,6 +16,7 @@ import { ThisMonth } from '../components/ThisMonth'
 import { LeftoversToEat } from '../components/LeftoversToEat'
 import { TodayMeals } from '../components/TodayMeals'
 import { EatLine } from '../components/EatReminder'
+import { TellBar } from '../components/TellBar'
 
 type Tile = { to: string; key: 'inventory' | 'recipes' | 'list' | 'prices'; Icon: ComponentType<SVGProps<SVGSVGElement>> }
 
@@ -32,13 +33,13 @@ export function HomePage() {
   const { items } = useInventory()
   const soon = expiringSoon(items ?? [], EXPIRING_SOON_DAYS).slice(0, 3)
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <header className="flex items-center gap-3 pt-2">
-        <ChefHatIcon width={56} height={56} className="shrink-0 text-accent" />
-        <p className="text-2xl font-bold leading-tight">{t('app.name')}</p>
+        <ChefHatIcon width={48} height={48} className="shrink-0 text-accent" />
+        <p className="min-w-0 flex-1 text-2xl font-bold leading-tight">{t('app.name')}</p>
+        <WhoAmI />
       </header>
 
-      <WhoAmI />
       <HouseholdSwitcher />
       <InvitationWaiting />
 
@@ -47,14 +48,16 @@ export function HomePage() {
         <p className="mt-1 text-muted">{t('app.tagline')}</p>
       </div>
 
+      <TellBar />
+
       <ul className="grid grid-cols-2 gap-3">
         {TILES.map(({ to, key, Icon }) => (
           <li key={key}>
             <Link
               to={to}
-              className="flex h-full min-h-32 flex-col items-center justify-center gap-2 rounded-card bg-card p-4 text-center active:bg-card-raised"
+              className="flex h-full min-h-28 flex-col items-center justify-center gap-1.5 rounded-card bg-card p-3 text-center active:bg-card-raised"
             >
-              <Icon width={40} height={40} className="text-accent" />
+              <Icon width={36} height={36} className="text-accent" />
               <span className="font-semibold">{t(`home.tiles.${key}.title`)}</span>
               <span className="text-sm text-muted">{t(`home.tiles.${key}.subtitle`)}</span>
             </Link>

@@ -1,6 +1,6 @@
 // Scoring rules for the AI eval (M3 "Done when"). Pure functions, unit-tested in score.test.ts.
 import type { ProposedChange, ProposedItem } from '../supabase/functions/_shared/ai/normalize.ts'
-import type { Action, Location, PhotoSource } from '../supabase/functions/_shared/ai/schemas.ts'
+import type { Action, Location, PhotoSource, RecipeWish, RemovedAs } from '../supabase/functions/_shared/ai/schemas.ts'
 
 /** One expected change for a typed sentence. */
 export type ExpectedChange = {
@@ -16,10 +16,23 @@ export type ExpectedChange = {
   location?: Location
   quantity?: number
   unit?: string
+  /** remove: eaten or used up, or thrown out (2026-12-20). */
+  as?: RemovedAs
 }
 
-/** language: the person's; foodLanguage: the household's (default: the same). */
-export type TextCase = { id: string; language: 'en' | 'fr-CA'; foodLanguage?: 'en' | 'fr-CA'; text: string; expect: ExpectedChange[] }
+/** A recipe asked for in the sentence: any of these words in the dish, and whether to save it. */
+export type ExpectedRecipe = { dish: string[]; save?: boolean }
+
+/** language: the person's; foodLanguage: the household's (default: the same). `recipe`: the
+ *  recipe the sentence asks for; without it, the sentence asks for none. */
+export type TextCase = {
+  id: string
+  language: 'en' | 'fr-CA'
+  foodLanguage?: 'en' | 'fr-CA'
+  text: string
+  expect: ExpectedChange[]
+  recipe?: ExpectedRecipe
+}
 
 const fold = (s: string | null | undefined) => (s ?? '').trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
 const sameUnit = (a: string | null, b: string) => fold(a).replace(/\.$/, '') === fold(b)
@@ -49,6 +62,16 @@ export function changeMismatch(want: ExpectedChange, got: ProposedChange): strin
   if (want.location && got.location !== want.location) return `place ${got.location ?? '-'}, wanted ${want.location}`
   if (want.quantity !== undefined && got.quantity !== want.quantity) return `quantity ${got.quantity ?? '-'}, wanted ${want.quantity}`
   if (want.unit && !sameUnit(got.unit, want.unit)) return `unit ${got.unit ?? '-'}, wanted ${want.unit}`
+  if (want.as && got.removedAs !== want.as) return `removed as ${got.removedAs ?? '-'}, wanted ${want.as}`
+  return null
+}
+
+/** The recipe wish: asked for only when the sentence asks, naming the dish, saved when asked. */
+export function recipeMismatch(want: ExpectedRecipe | undefined, got: RecipeWish | null): string | null {
+  if (!want) return got ? `extra recipe “${got.dish}”` : null
+  if (!got) return `missing recipe ${want.dish[0]}`
+  if (!nameMatches(want.dish, got.dish)) return `recipe “${got.dish}”, wanted ${want.dish.join(' / ')}`
+  if ((want.save ?? false) !== got.save) return `recipe save ${got.save}, wanted ${want.save ?? false}`
   return null
 }
 

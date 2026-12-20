@@ -18,6 +18,7 @@ import {
   type PushAddress,
   type Profile,
   type ProposedChange,
+  type RecipeWish,
   type ProposedItem,
   type Services,
   type Session,
@@ -142,6 +143,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
     /** Inventory writes (add, update, remove) left before the next one fails like a dropped connection. */
     writesBeforeFailure: null as number | null,
     aiChanges: [] as ProposedChange[],
+    aiRecipeWish: null as RecipeWish | null,
     aiError: null as ServiceError | null,
     aiPhotoCalls: [] as PreparedPhoto[][],
     /** Most photo requests that were waiting for an answer at the same time. */
@@ -272,7 +274,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
       state.aiHouseholds.push(householdId)
       state.aiTextCalls.push(text)
       if (state.aiError) throw state.aiError
-      return { changes: state.aiChanges, usage: { used: state.aiTextCalls.length, limit: 60 } }
+      return { changes: state.aiChanges, recipe: state.aiRecipeWish, usage: { used: state.aiTextCalls.length, limit: 60 } }
     },
     translateNames: async (householdId, names) => {
       online()
@@ -869,6 +871,6 @@ export function proposedItem(p: Partial<ProposedItem> = {}): ProposedItem {
 export function proposedChange(p: Partial<ProposedChange> = {}): ProposedChange {
   return {
     action: 'add', itemId: null, candidateIds: [], name: 'Item', canonicalName: 'item', category: 'other', quantity: null,
-    unit: null, location: null, confidence: 0.9, question: null, unmatched: false, ...p,
+    unit: null, location: null, confidence: 0.9, question: null, unmatched: false, removedAs: null, ...p,
   }
 }

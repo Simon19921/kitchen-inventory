@@ -2,7 +2,7 @@
 // never trusted: every id must exist in the household's inventory. Low confidence always
 // produces a question (Development Plan section 5: below 0.6).
 import type { InventoryContextItem } from './provider.ts'
-import type { Action, Category, ChangeOut, DetectedItemOut, ItemCheck, ItemToCheck, Language, Location, PhotoSource, TranslatedName } from './schemas.ts'
+import type { Action, Category, ChangeOut, RemovedAs, DetectedItemOut, ItemCheck, ItemToCheck, Language, Location, PhotoSource, TranslatedName } from './schemas.ts'
 
 export const QUESTION_BELOW = 0.6
 
@@ -49,6 +49,8 @@ export type ProposedChange = {
   question: string | null
   /** remove/move/update that matches nothing in the inventory. */
   unmatched: boolean
+  /** remove: eaten or used up, or thrown out (counted for the month); null when not said. */
+  removedAs: RemovedAs | null
 }
 
 const FALLBACK: Record<Language, { isThis: (n: string) => string; which: (n: string) => string; notFound: (n: string) => string }> = {
@@ -170,6 +172,7 @@ export function normalizeChanges(raw: ChangeOut[], inventory: InventoryContextIt
       confidence: r.confidence,
       question,
       unmatched,
+      removedAs: r.action === 'remove' ? (r.removed_as ?? null) : null,
     }
   })
 }

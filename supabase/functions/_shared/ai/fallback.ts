@@ -2,7 +2,7 @@
 // Cloudflare Workers AI after Gemini). Photos, flyers, typed changes, translations and recipes the AI
 // writes can fall back; Google Search and shared links need Gemini's tools and never do.
 import { AIError, type AIProvider, type AIResult, type CopiedRecipe, type DetectContext, type PageResult, type PhotoInput, type RecipeInput, type SearchResult, type TextContext } from './provider.ts'
-import type { ChangeOut, DetectedItemOut, ItemCheck, ItemToCheck, Language, TranslatedName } from './schemas.ts'
+import type { TextOut, DetectedItemOut, ItemCheck, ItemToCheck, Language, TranslatedName } from './schemas.ts'
 import type { RecipeQuestion } from './recipes/ask.ts'
 import type { FlyerContext, FlyerDealOut } from './flyer.ts'
 import type { RecipeOut } from './recipes/schemas.ts'
@@ -11,7 +11,7 @@ import type { RecipeSite } from './recipes/sites.ts'
 /** What the second AI can do: the tasks that need no Google tool. Each call gets the time left. */
 export interface SecondAI {
   detectItems(photos: PhotoInput[], ctx: DetectContext, timeoutMs?: number): Promise<AIResult<DetectedItemOut[]>>
-  parseInventoryText(sentence: string, ctx: TextContext, timeoutMs?: number): Promise<AIResult<ChangeOut[]>>
+  parseInventoryText(sentence: string, ctx: TextContext, timeoutMs?: number): Promise<AIResult<TextOut>>
   translateNames(names: string[], to: Language, timeoutMs?: number): Promise<AIResult<TranslatedName[]>>
   checkItem(item: ItemToCheck, language: Language, timeoutMs?: number): Promise<AIResult<ItemCheck>>
   suggestRecipes(input: RecipeInput, timeoutMs?: number): Promise<AIResult<RecipeOut[]>>

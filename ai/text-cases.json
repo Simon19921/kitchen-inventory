@@ -14,7 +14,7 @@
   ],
   "cases": [
     { "id": "en-finished", "language": "en", "text": "We finished the milk",
-      "expect": [{ "action": "remove", "item": "milk" }] },
+      "expect": [{ "action": "remove", "item": "milk", "as": "used" }] },
     { "id": "en-move", "language": "en", "text": "Moved the ground beef to the freezer",
       "expect": [{ "action": "move", "item": "beef", "location": "freezer" }] },
     { "id": "en-add-existing", "language": "en", "text": "Bought a dozen eggs",
@@ -26,9 +26,9 @@
     { "id": "en-update", "language": "en", "text": "Only about 200 g of cheddar left",
       "expect": [{ "action": "update", "item": "cheddar", "quantity": 200, "unit": "g" }] },
     { "id": "en-two-changes", "language": "en", "text": "We ate the leftover soup and bought 3 bananas",
-      "expect": [{ "action": "remove", "item": "soup" }, { "action": "add", "name": ["banana"], "quantity": 3 }] },
+      "expect": [{ "action": "remove", "item": "soup", "as": "used" }, { "action": "add", "name": ["banana"], "quantity": 3 }] },
     { "id": "fr-finished", "language": "fr-CA", "text": "On a fini le pain",
-      "expect": [{ "action": "remove", "item": "bread" }] },
+      "expect": [{ "action": "remove", "item": "bread", "as": "used" }] },
     { "id": "fr-move", "language": "fr-CA", "text": "J’ai mis la soupe au congélateur",
       "expect": [{ "action": "move", "item": "soup", "location": "freezer" }] },
     { "id": "fr-add-new", "language": "fr-CA", "text": "Acheté 3 kg de patates",
@@ -42,6 +42,14 @@
     { "id": "fr-only-one-change", "language": "fr-CA", "text": "Le riz est au garde-manger, mais j’ai mis le bœuf haché au congélateur",
       "expect": [{ "action": "move", "item": "beef", "location": "freezer" }] },
     {"id": "en-in-french-household", "language": "en", "foodLanguage": "fr-CA", "text": "Put 2 cans of chickpeas in the pantry", "expect": [{"action": "add", "name": ["chickpea"], "shown": ["pois chiche"], "location": "pantry", "quantity": 2}]},
-    {"id": "fr-in-english-household", "language": "fr-CA", "foodLanguage": "en", "text": "Acheté 3 kg de patates", "expect": [{"action": "add", "name": ["potato"], "shown": ["potato"], "quantity": 3, "unit": "kg"}]}
+    {"id": "fr-in-english-household", "language": "fr-CA", "foodLanguage": "en", "text": "Acheté 3 kg de patates", "expect": [{"action": "add", "name": ["potato"], "shown": ["potato"], "quantity": 3, "unit": "kg"}]},
+    { "id": "en-ate-and-threw", "language": "en", "text": "We ate the leftover soup today and threw away the cheddar because it was expired",
+      "expect": [{ "action": "remove", "item": "soup", "as": "used" }, { "action": "remove", "item": "cheddar", "as": "thrown" }] },
+    { "id": "fr-thrown", "language": "fr-CA", "text": "On a jeté les pommes, elles étaient moisies",
+      "expect": [{ "action": "remove", "item": "apples", "as": "thrown" }] },
+    { "id": "en-restaurant-recipe", "language": "en", "text": "We ate butter chicken at an Indian restaurant tonight, find me a similar recipe and save it",
+      "expect": [], "recipe": { "dish": ["butter chicken"], "save": true } },
+    { "id": "fr-friends-recipe", "language": "fr-CA", "text": "On a mangé un pâté chinois chez des amis, trouve-moi une recette pareille. On a aussi acheté 2 litres de lait.",
+      "expect": [{ "action": "add", "item": "milk", "quantity": 2 }], "recipe": { "dish": ["pâté chinois", "pate chinois"], "save": false } }
   ]
 }

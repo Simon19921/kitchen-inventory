@@ -61,6 +61,7 @@ function setup(opts: { provider?: AIProvider | null; household?: boolean; severa
     translateNames: (...a) => fake.translateNames(...a),
     checkItem: (...a) => fake.checkItem(...a),
     askRecipe: (...a) => fake.askRecipe(...a),
+    readFlyer: (...a) => fake.readFlyer(...a),
     suggestRecipes: (i) => {
       calls.provider++
       return fake.suggestRecipes(i)
@@ -195,6 +196,26 @@ describe('suggest-recipes: suggestions kept for the day', () => {
     expect(keptKey(ask({ difficulties: ['hard', 'easy'] }) as never)).toBe('suggest::supper::easy+hard:en')
   })
 
+  it('no cooking (filter or ready-made prompt): the rule is sent, cooking recipes are dropped, kept apart', async () => {
+    const s = setup()
+    const sent: boolean[] = []
+    const suggest = s.deps.provider!.suggestRecipes
+    s.deps.provider!.suggestRecipes = (i) => {
+      sent.push(i.ask.noCook === true)
+      return suggest(i)
+    }
+    const r = await call(s, { meal_type: 'lunch', no_cook: true })
+    expect(r.status).toBe(200)
+    expect(r.body.recipes.length).toBeGreaterThan(0)
+    expect(r.body.recipes.every((x: { steps: string[] }) => x.steps.every((t) => !/cook/i.test(t)))).toBe(true)
+    // The fake's every 4th recipe cooks: it is dropped.
+    expect(r.body.recipes.some((x: { title: string }) => x.title.startsWith('Bake'))).toBe(false)
+    await call(s, { mode: 'prompt', prompt_key: 'nocook', meal_type: 'lunch' })
+    await call(s, { meal_type: 'lunch' })
+    expect(sent).toEqual([true, true, false])
+    expect([...s.kept.keys()].sort()).toEqual(['prompt:nocook:lunch:::en', 'suggest::lunch:::en', 'suggest::lunch:::en:nocook'])
+  })
+
   it('more suggestions leave out what is on screen, and the day’s kept answer stays', async () => {
     const s = setup()
     const first = await call(s)
@@ -289,7 +310,7 @@ describe('suggest-recipes: limits and failures', () => {
       ...new FakeProvider(),
       detectItems: new FakeProvider().detectItems,
       translateNames: new FakeProvider().translateNames,
-      checkItem: new FakeProvider().checkItem, askRecipe: new FakeProvider().askRecipe,
+      checkItem: new FakeProvider().checkItem, askRecipe: new FakeProvider().askRecipe, readFlyer: new FakeProvider().readFlyer,
       parseInventoryText: new FakeProvider().parseInventoryText, readRecipePage: new FakeProvider().readRecipePage, readCopiedRecipe: new FakeProvider().readCopiedRecipe,
       searchRecipe: new FakeProvider().searchRecipe,
       suggestRecipes: () => Promise.reject(new AIError(code)),
@@ -333,7 +354,7 @@ describe('suggest-recipes: a recipe from a site', () => {
     expect(empty.body.fallback.reason).toBe('search_empty')
 
     const broken: AIProvider = { ...new FakeProvider(), suggestRecipes: new FakeProvider().suggestRecipes, detectItems: new FakeProvider().detectItems,
-      parseInventoryText: new FakeProvider().parseInventoryText, readRecipePage: new FakeProvider().readRecipePage, readCopiedRecipe: new FakeProvider().readCopiedRecipe, translateNames: new FakeProvider().translateNames, checkItem: new FakeProvider().checkItem, askRecipe: new FakeProvider().askRecipe, searchRecipe: () => Promise.reject(new AIError('ai_busy')) }
+      parseInventoryText: new FakeProvider().parseInventoryText, readRecipePage: new FakeProvider().readRecipePage, readCopiedRecipe: new FakeProvider().readCopiedRecipe, translateNames: new FakeProvider().translateNames, checkItem: new FakeProvider().checkItem, askRecipe: new FakeProvider().askRecipe, readFlyer: new FakeProvider().readFlyer, searchRecipe: () => Promise.reject(new AIError('ai_busy')) }
     const s = setup({ provider: broken })
     const failed = await call(s, { mode: 'chat', text: 'a recipe from Ricardo' })
     expect(failed.body.fallback.reason).toBe('search_failed')
@@ -355,7 +376,7 @@ describe('suggest-recipes: a recipe from a site', () => {
       ...new FakeProvider(), suggestRecipes: new FakeProvider().suggestRecipes, detectItems: new FakeProvider().detectItems,
       parseInventoryText: new FakeProvider().parseInventoryText, readRecipePage: new FakeProvider().readRecipePage, readCopiedRecipe: new FakeProvider().readCopiedRecipe,
       translateNames: new FakeProvider().translateNames,
-      checkItem: new FakeProvider().checkItem, askRecipe: new FakeProvider().askRecipe,
+      checkItem: new FakeProvider().checkItem, askRecipe: new FakeProvider().askRecipe, readFlyer: new FakeProvider().readFlyer,
       searchRecipe: async (i, site) => {
         const r = await new FakeProvider().searchRecipe(i, site)
         return { ...r, value: { ...r.value, grounding: { groundingChunks: [{ web: { uri: 'https://vertexaisearch.cloud.google.com/x', title: 'otherblog.com' } }] } } }

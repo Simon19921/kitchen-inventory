@@ -23,8 +23,11 @@ describe('regulars', () => {
     fake.state.shoppingItems = [line('1', 'milk'), line('2', 'Bread', true)]
     renderApp(fake.services, '/list')
 
-    fireEvent.click(await screen.findByText('Regulars (3)'))
-    const box = screen.getByText('Regulars (3)').closest('details')!
+    // The button shows without opening the folded list (owner request 2026-12-19).
+    const box = (await screen.findByText('Regulars (3)')).closest('section')!
+    expect(box.querySelector('details')).not.toHaveAttribute('open')
+    expect(within(box).getByRole('button', { name: 'Add 2 regulars to the list' })).toBeVisible()
+    fireEvent.click(screen.getByText('Regulars (3)'))
     fireEvent.click(await within(box).findByRole('button', { name: 'Add 2 regulars to the list' }))
     expect(await within(box).findByText('2 regulars added to the list.')).toBeInTheDocument()
     expect(fake.state.shoppingItems.map((i) => [i.name, i.quantity, i.checked])).toEqual([

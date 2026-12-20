@@ -5,13 +5,16 @@ import { ServiceError, type Recipe } from '../services/types'
 import { Button, Segmented } from './ui'
 import { AskRecipe } from './AskRecipe'
 import { CookedReview } from './CookedReview'
+import { EatOffer } from './EatReminder'
+import { LeftoversPrompt } from './LeftoversPrompt'
 import { CookingMode } from './CookingMode'
 import { PlanButton } from './PlanButton'
 import { MinusIcon, PlusIcon, PotIcon, StarIcon } from './icons'
-import { isSearchResult } from '../lib/recipes'
+import { frozenIngredients, isSearchResult } from '../lib/recipes'
 import { MAX_SERVINGS, MIN_SERVINGS, scaleRecipe } from '../lib/scale'
 import { hasImperial, toMetric } from '../lib/metric'
 import { useSavedRecipes } from '../state/saved'
+import { useInventory } from '../state/inventory'
 import { useCan, useMyHousehold, useMyProfile } from '../state/household'
 
 /**
@@ -67,6 +70,9 @@ export function RecipeCard({
   const missing = recipe.ingredients.filter((g) => g.status === 'missing')
   const staples = recipe.ingredients.filter((g) => g.status === 'staple')
   const line = (g: Recipe['ingredients'][number]) => (g.quantity ? `${g.name} (${g.quantity})` : g.name)
+  // What comes from the freezer needs thawing first (owner request 2026-12-19).
+  const { items } = useInventory()
+  const frozen = useMemo(() => new Set(frozenIngredients(shown, items ?? [])), [shown, items])
 
   async function addMissing() {
     setAdding(true)
@@ -115,9 +121,15 @@ export function RecipeCard({
         )}
       </div>
       <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted">
-        <span>{t('recipe.minutes', { count: recipe.minutes })}</span>
-        <span aria-hidden="true">·</span>
-        <span>{t(`recipes.difficulty.${recipe.difficulty}`)}</span>
+        {recipe.kind === 'meal' ? (
+          <span>{t('meal.kind')}</span>
+        ) : (
+          <>
+            <span>{t('recipe.minutes', { count: recipe.minutes })}</span>
+            <span aria-hidden="true">·</span>
+            <span>{t(`recipes.difficulty.${recipe.difficulty}`)}</span>
+          </>
+        )}
       </p>
       {original.servings > 0 && (
         <div role="group" aria-label={t('recipe.servingsLabel')} className="-my-1 flex items-center gap-1">
@@ -176,22 +188,24 @@ export function RecipeCard({
             {t('recipe.openSource', { site: recipe.source.site })}
           </a>
         </p>
-      ) : (
+      ) : recipe.kind === 'meal' ? null : (
         <p className="text-sm text-muted">
           {t(recipe.copied === 'photo' ? 'recipe.fromPhoto' : recipe.copied === 'text' ? 'recipe.fromText' : 'recipe.suggestedByAI')}
         </p>
       )}
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <h4 className="font-semibold">{t('recipe.have')}</h4>
-          <ul className="list-disc pl-5">
-            {have.map((g, i) => (
-              <li key={i}>{line(g)}</li>
-            ))}
-          </ul>
-          {staples.length > 0 && <p className="text-sm text-muted">{t('recipe.staples', { list: staples.map((g) => g.name).join(', ') })}</p>}
-        </div>
+        {(have.length > 0 || staples.length > 0) && (
+          <div>
+            <h4 className="font-semibold">{t('recipe.have')}</h4>
+            <ul className="list-disc pl-5">
+              {have.map((g, i) => (
+                <li key={i}>{frozen.has(g.name) ? t('recipe.frozenLine', { line: line(g) }) : line(g)}</li>
+              ))}
+            </ul>
+            {staples.length > 0 && <p className="text-sm text-muted">{t('recipe.staples', { list: staples.map((g) => g.name).join(', ') })}</p>}
+          </div>
+        )}
         <div>
           <h4 className="font-semibold text-warn">{t('recipe.missing')}</h4>
           {missing.length ? (
@@ -213,14 +227,22 @@ export function RecipeCard({
         </div>
       </div>
 
-      <details className="rounded-card bg-card-raised p-3">
-        <summary className="min-h-touch cursor-pointer content-center font-semibold">{t('recipe.steps')}</summary>
-        <ol className="mt-2 flex list-decimal flex-col gap-1 pl-5">
-          {recipe.steps.map((s, i) => (
-            <li key={i}>{s}</li>
-          ))}
-        </ol>
-      </details>
+      {frozen.size > 0 && (
+        <p className="rounded-card bg-card-raised p-3 text-sm">
+          <span className="font-semibold">{t('recipe.thawTitle', { list: [...frozen].join(', ') })}</span> {t('recipe.thawHint')}
+        </p>
+      )}
+
+      {recipe.steps.length > 0 && (
+        <details className="rounded-card bg-card-raised p-3">
+          <summary className="min-h-touch cursor-pointer content-center font-semibold">{t('recipe.steps')}</summary>
+          <ol className="mt-2 flex list-decimal flex-col gap-1 pl-5">
+            {recipe.steps.map((s, i) => (
+              <li key={i}>{s}</li>
+            ))}
+          </ol>
+        </details>
+      )}
 
       <AskRecipe recipe={recipe} />
 
@@ -242,13 +264,25 @@ export function RecipeCard({
         />
       )}
 
-      {cooked === 'review' && <CookedReview recipe={recipe} onDone={(n) => setCooked(n)} onCancel={() => setCooked('no')} />}
+      {cooked === 'review' && (
+        <CookedReview
+          recipe={recipe}
+          onDone={(n) => {
+            setCooked(n)
+            // A saved recipe remembers when it was made: favorites made lately step aside for a while.
+            if (savedCopy) void kept.markCooked(savedCopy.id).catch(() => undefined)
+          }}
+          onCancel={() => setCooked('no')}
+        />
+      )}
 
       {typeof cooked === 'number' && (
         <div className="flex flex-col gap-2 rounded-card bg-card-raised p-3">
           <p role="status" className="font-medium">
             {cooked > 0 ? t('cooked.saved', { count: cooked }) : t('cooked.savedNothing')}
           </p>
+          <LeftoversPrompt title={recipe.title} servings={recipe.servings} />
+          <EatOffer />
           {starred ? (
             <p className="text-sm">{t('cooked.inFavorites')}</p>
           ) : (
@@ -303,7 +337,7 @@ export function RecipeCard({
                     to={`/recipes/saved/${savedCopy.id}/edit`}
                     className="flex min-h-touch items-center justify-center gap-2 rounded-pill border border-accent px-5 text-base font-semibold text-accent"
                   >
-                    {t('recipe.edit')}
+                    {t(recipe.kind === 'meal' ? 'meal.edit' : 'recipe.edit')}
                   </Link>
                   <Button variant="ghost" disabled={!kept.canEdit} onClick={() => onRemove(original)}>
                     {t('recipe.unsave')}

@@ -1,3 +1,4 @@
+import { LeftoversToEat } from '../components/LeftoversToEat'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type TouchEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -37,6 +38,35 @@ import { useShopping } from '../state/shopping'
 /** Fewer recipes than this left by the filters: ask the AI again, with the filters. */
 const TOO_FEW = 2
 const DEFAULT_MEAL: MealType = 'supper'
+
+/**
+ * The meal, time and difficulty filters come back as they were left (owner request 2026-12-19),
+ * saved on this phone. The first time, or after Clear filters: supper, any time, any difficulty.
+ */
+const FILTERS_KEY = 'recipeFilters'
+type SavedFilters = { meal: MealType; time: TimeFilter; difficulties: Difficulty[]; noCook: boolean }
+function readRecipeFilters(): SavedFilters {
+  const plain: SavedFilters = { meal: DEFAULT_MEAL, time: 'any', difficulties: [], noCook: false }
+  try {
+    const raw = JSON.parse(localStorage.getItem(FILTERS_KEY) ?? 'null') as Partial<SavedFilters> | null
+    if (!raw || typeof raw !== 'object') return plain
+    return {
+      meal: MEAL_TYPES.includes(raw.meal as MealType) ? (raw.meal as MealType) : plain.meal,
+      time: TIME_FILTERS.includes(raw.time as TimeFilter) ? (raw.time as TimeFilter) : plain.time,
+      difficulties: Array.isArray(raw.difficulties) ? DIFFICULTIES.filter((d) => raw.difficulties!.includes(d)) : plain.difficulties,
+      noCook: raw.noCook === true,
+    }
+  } catch {
+    return plain
+  }
+}
+function saveRecipeFilters(f: SavedFilters) {
+  try {
+    localStorage.setItem(FILTERS_KEY, JSON.stringify(f))
+  } catch {
+    // Private mode or full: the filters just won't come back.
+  }
+}
 // Idea chips: filled when chosen (like the filters), outlined otherwise.
 const CHIP = 'min-h-touch rounded-pill border px-4 text-left font-medium disabled:opacity-50'
 const CHIP_ON = 'border-accent bg-accent text-on-accent'
@@ -59,10 +89,15 @@ export function RecipesPage() {
   const { items } = useInventory()
   const shopping = useShopping()
 
-  // Supper first, whatever the time (owner request 2026-12-19); the filter picks another meal.
-  const [meal, setMeal] = useState<MealType>(DEFAULT_MEAL)
-  const [time, setTime] = useState<TimeFilter>('any')
-  const [difficulties, setDifficulties] = useState<Difficulty[]>([])
+  // As left last time (owner request 2026-12-19); supper the first time.
+  const [saved] = useState(readRecipeFilters)
+  const [meal, setMeal] = useState<MealType>(saved.meal)
+  const [time, setTime] = useState<TimeFilter>(saved.time)
+  const [difficulties, setDifficulties] = useState<Difficulty[]>(saved.difficulties)
+  // No cooking (2026-12-20): asked of the AI (the server checks the steps), so it asks again.
+  const [noCook, setNoCook] = useState(saved.noCook)
+  useEffect(() => saveRecipeFilters({ meal, time, difficulties, noCook }), [meal, time, difficulties, noCook])
+  const forMeal = useMemo(() => ({ mealType: meal, ...(noCook ? { noCook: true } : {}) }), [meal, noCook])
   const [text, setText] = useState('')
   const [choosing, setChoosing] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -109,8 +144,8 @@ export function RecipesPage() {
   useEffect(() => {
     // ask() talks to the server, then sets state with the answer.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (hasFood) void ask({ mode: 'suggest', mealType: meal })
-  }, [hasFood, meal, ask])
+    if (hasFood) void ask({ mode: 'suggest', ...forMeal })
+  }, [hasFood, forMeal, ask])
 
   useEffect(() => {
     recipes
@@ -172,10 +207,11 @@ export function RecipesPage() {
     }
   }
 
-  const filtersSet = time !== 'any' || difficulties.length > 0 || meal !== DEFAULT_MEAL
+  const filtersSet = time !== 'any' || difficulties.length > 0 || meal !== DEFAULT_MEAL || noCook
   function resetFilters() {
     setTime('any')
     setDifficulties([])
+    setNoCook(false)
     setMeal(DEFAULT_MEAL)
   }
 
@@ -196,7 +232,7 @@ export function RecipesPage() {
   function submitChat(e: FormEvent) {
     e.preventDefault()
     const value = text.trim()
-    if (value) void ask({ mode: 'chat', mealType: meal, text: value })
+    if (value) void ask({ mode: 'chat', ...forMeal, text: value })
   }
 
   async function hide(recipe: Recipe) {
@@ -259,7 +295,7 @@ export function RecipesPage() {
       <PageHeader title={t('pages.recipes')} />
 
       <SavedGoneNotice />
-      <FavoritesSection onAddMissing={addMissing} onHide={(x) => void hide(x)} disabled={!shopping.canEdit} />
+      <FavoritesSection />
       <WeekPlanLink />
 
       {/* Filters fold into one row that says what is chosen: the recipes start sooner on the screen. */}
@@ -270,6 +306,7 @@ export function RecipesPage() {
           t(`recipes.meal.${meal}`),
           t(`recipes.time.${time}`),
           difficulties.length ? difficulties.map((d) => t(`recipes.difficulty.${d}`)).join(', ') : t('recipes.anyDifficulty'),
+          ...(noCook ? [t('recipes.noCook')] : []),
         ].join(' · ')}
         open={filtersOpen}
         onToggle={() => setFiltersOpen((o) => !o)}
@@ -311,6 +348,20 @@ export function RecipesPage() {
               )
             })}
           </div>
+        </div>
+        <div className="flex flex-col gap-1">
+          <button
+            type="button"
+            aria-pressed={noCook}
+            aria-describedby="recipe-nocook-hint"
+            onClick={() => setNoCook((v) => !v)}
+            className={`min-h-touch self-start rounded-pill border px-5 font-medium ${noCook ? 'border-accent bg-accent text-on-accent' : 'border-border text-text'}`}
+          >
+            {t('recipes.noCook')}
+          </button>
+          <p id="recipe-nocook-hint" className="text-sm text-muted">
+            {t('recipes.noCookHint')}
+          </p>
         </div>
         {filtersSet && (
           <Button variant="ghost" onClick={resetFilters} className="self-start">
@@ -364,7 +415,7 @@ export function RecipesPage() {
           type="button"
           aria-pressed={plain}
           disabled={loading}
-          onClick={() => void ask({ mode: 'suggest', mealType: meal })}
+          onClick={() => void ask({ mode: 'suggest', ...forMeal })}
           className={`${CHIP} self-start ${plain ? CHIP_ON : CHIP_OFF}`}
         >
           {t('recipes.justSuggestions')}
@@ -382,7 +433,7 @@ export function RecipesPage() {
                   type="button"
                   aria-pressed={on}
                   disabled={loading}
-                  onClick={() => void ask({ mode: 'prompt', mealType: meal, promptKey: key })}
+                  onClick={() => void ask({ mode: 'prompt', ...forMeal, promptKey: key })}
                   className={`${CHIP} ${on ? CHIP_ON : CHIP_OFF}`}
                 >
                   {t(`recipes.prompt.${key}`)}
@@ -404,7 +455,7 @@ export function RecipesPage() {
                   type="button"
                   aria-pressed={on}
                   disabled={loading}
-                  onClick={() => void ask({ mode: 'occasion', mealType: meal, occasion: key })}
+                  onClick={() => void ask({ mode: 'occasion', ...forMeal, occasion: key })}
                   className={`${CHIP} inline-flex items-center gap-2 ${on ? CHIP_ON : CHIP_OFF}`}
                 >
                   {/* In season now: a dot, not a highlight (a highlight means "chosen"). */}
@@ -445,13 +496,16 @@ export function RecipesPage() {
             sites={sites}
             meal={meal}
             disabled={loading}
-            onSuggest={(itemIds, site) => void ask({ mode: 'ingredients', mealType: meal, itemIds, site: site ?? undefined })}
+            onSuggest={(itemIds, site) => void ask({ mode: 'ingredients', ...forMeal, itemIds, site: site ?? undefined })}
             onBrowserSearch={() => setSearched(true)}
           />
         )}
       </Card>
 
       {searched && <FoundRecipe onClose={() => setSearched(false)} />}
+
+      {/* No cooking: the leftovers to reheat come first, with no AI (2026-12-20). */}
+      {(noCook || (shown?.request.mode === 'prompt' && shown.request.promptKey === 'nocook')) && <LeftoversToEat reheat />}
 
       <section aria-labelledby="recipes-results" aria-busy={loading} className="flex flex-col gap-3">
         <div className="flex items-center gap-2">

@@ -14,6 +14,7 @@ import { BarcodeScan } from '../components/BarcodeScan'
 import { canScanBarcodes, type FoundProduct } from '../lib/barcode'
 import { RenameSuggestion, useRenameCheck } from '../components/RenameCheck'
 import { guessCategory } from '../lib/guessCategory'
+import { LEFTOVERS_KEY, PORTION } from '../lib/leftovers'
 
 /** Add (/inventory/new) or edit (/inventory/:id) one item. Moving = changing its location. */
 export function ItemFormPage() {
@@ -121,6 +122,8 @@ function ItemForm({ item }: { item?: InventoryItem }) {
       category,
       quantity: q,
       unit: unit.trim() || null,
+      // New leftovers keep like leftovers whatever the dish is called (2026-12-20).
+      ...(!item && category === 'leftovers' ? { canonicalName: LEFTOVERS_KEY } : {}),
       ...(dateTouched && (item || expiresOn) ? { expiresOn: expiresOn || null } : {}),
     }
     setBusy(true)
@@ -150,7 +153,7 @@ function ItemForm({ item }: { item?: InventoryItem }) {
   const estimating = !dateTouched && (item ? item.expiryEstimated : !expiresOn)
   let dateHint: string | undefined
   if (estimating) {
-    const days = shelfLifeDays({ name: name || (item?.name ?? ''), canonicalName: name === item?.name ? item?.canonicalName : null, category }, location)
+    const days = shelfLifeDays({ name: name || (item?.name ?? ''), canonicalName: item ? (name === item.name ? item.canonicalName : null) : category === 'leftovers' ? LEFTOVERS_KEY : null, category }, location)
     const place = t(`clear.place.${location}`)
     const keeps =
       days === 'never'
@@ -175,6 +178,22 @@ function ItemForm({ item }: { item?: InventoryItem }) {
 
       <fieldset disabled={!canEdit || busy} className="flex flex-col gap-5">
         {!item && canEdit && canScanBarcodes() && <BarcodeScan onFound={fill} />}
+        {/* Leftovers (2026-12-20): counted in portions in the fridge, with the leftovers keeping time. */}
+        {!item && canEdit && category !== 'leftovers' && (
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setCategory('leftovers')
+              setCategoryPicked(true)
+              setCategoryGuessed(false)
+              setUnit(PORTION)
+              setLocation('fridge')
+              requestAnimationFrame(() => document.getElementById('item-name')?.focus())
+            }}
+          >
+            {t('leftovers.formButton')}
+          </Button>
+        )}
         {fromBarcode && (
           <p role="status" className="text-sm text-muted">
             {t('barcode.filled')}
@@ -184,6 +203,7 @@ function ItemForm({ item }: { item?: InventoryItem }) {
           <FoodIcon category={category} size={32} />
           <div className="flex-1">
             <TextField
+              id="item-name"
               label={t('item.name')}
               value={name}
               maxLength={120}

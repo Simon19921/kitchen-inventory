@@ -1,6 +1,7 @@
 // Deterministic stand-in for the AI, for local development, CI and browser tests.
 // Selected only with the AI_PROVIDER=fake secret; never the default.
 import type { AIProvider, AIResult, CopiedRecipe, DetectContext, PageResult, PhotoInput, RecipeInput, SearchResult, TextContext } from './provider.ts'
+import { flyerOut, type FlyerContext, type FlyerDealOut } from './flyer.ts'
 import { checkItemOut, detectOut, textOut, translateOut, type ChangeOut, type DetectedItemOut, type ItemCheck, type ItemToCheck, type Language, type Location, type TranslatedName } from './schemas.ts'
 import { byExpiry } from './recipes/prompts.ts'
 import { askOut, type RecipeQuestion } from './recipes/ask.ts'
@@ -97,7 +98,7 @@ export class FakeProvider implements AIProvider {
     const fr = input.ask.language === 'fr-CA'
     const pool = input.mustUse?.length ? input.mustUse : byExpiry(input.inventory)
     const wantsFish = /fish|poisson/i.test(input.text ?? '')
-    const minutes = Math.min(input.ask.maxMinutes ?? 40, input.promptKey === 'quick' ? 25 : 40)
+    const minutes = Math.min(input.ask.maxMinutes ?? 40, input.promptKey === 'quick' ? 25 : input.ask.noCook ? 10 : 40)
     const difficulty = input.ask.difficulties?.[0] ?? 'easy'
     const recipes: z.input<typeof recipesOut>['recipes'] = []
     // With favorites: 3 from what you have, 2 close to the first favorite, 2 new (M7 sections).
@@ -127,7 +128,12 @@ export class FakeProvider implements AIProvider {
           { name: fr ? 'Oignon' : 'Onion', quantity: '1', staple: false, substitute: fr ? 'Échalote' : 'Shallot' },
           { name: fr ? 'Sel' : 'Salt', staple: true },
         ],
-        steps: fr ? ['Préparer les ingrédients.', 'Cuire 20 minutes.', 'Servir.'] : ['Prepare the ingredients.', 'Cook for 20 minutes.', 'Serve.'],
+        // No cooking: the microwave only, except every 4th recipe, which the code check drops
+        // (like a model that forgets the rule).
+        steps:
+          input.ask.noCook && n % 4 !== 3
+            ? fr ? ['Préparer les ingrédients.', 'Réchauffer 2 minutes au micro-ondes.', 'Servir.'] : ['Prepare the ingredients.', 'Warm 2 minutes in the microwave.', 'Serve.']
+            : fr ? ['Préparer les ingrédients.', 'Cuire 20 minutes.', 'Servir.'] : ['Prepare the ingredients.', 'Cook for 20 minutes.', 'Serve.'],
       })
     }
     return { value: recipesOut.parse({ recipes }).recipes, model: 'fake' }
@@ -180,6 +186,25 @@ export class FakeProvider implements AIProvider {
     }
     if (raw.category !== item.category && !raw.why) raw.why = fr ? 'Cette catégorie convient mieux au nouveau nom.' : 'This category fits the new name better.'
     return { value: checkItemOut.parse(raw), model: 'fake' }
+  }
+
+  /** A flyer page: the first two list lines on sale (3.49, then 4.99 for 4 L) until 4 days
+   *  from today, bananas by weight (not on the list) and a line with no price (dropped). */
+  async readFlyer(_pages: string[], ctx: FlyerContext): Promise<AIResult<FlyerDealOut[]>> {
+    const fr = (ctx.foodLanguage ?? ctx.language) === 'fr-CA'
+    const until = new Date(Date.parse(`${ctx.today}T12:00:00Z`) + 4 * 86_400_000).toISOString().slice(0, 10)
+    const deals: z.input<typeof flyerOut>['deals'] = ctx.list.slice(0, 2).map((name, i) => ({
+      name,
+      brand: i === 0 ? 'Québon' : undefined,
+      price: i === 0 ? 3.49 : 4.99,
+      price_per: 'item',
+      size: i === 0 ? undefined : '4 L',
+      until,
+      list_line: i + 1,
+    }))
+    deals.push({ name: fr ? 'Bananes' : 'Bananas', price: 1.52, price_per: 'kg', until })
+    deals.push({ name: fr ? 'Pain' : 'Bread', price: 0, price_per: 'item' })
+    return { value: flyerOut.parse({ deals }).deals, model: 'fake' }
   }
 
   /** An ingredient of the recipe named in the question is replaced by the first inventory item

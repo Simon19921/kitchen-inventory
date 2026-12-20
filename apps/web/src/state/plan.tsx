@@ -12,6 +12,8 @@ type PlanContextValue = {
   /** Plans a recipe for a day's meal, saving it first if it isn't saved yet. `generated`: the
    *  week plan generator made it, so it is saved only until its last planned day. */
   add: (recipe: Recipe, day: string, opts?: { meal?: PlanMeal; leftovers?: boolean; generated?: boolean }) => Promise<PlannedMeal>
+  /** Plans a restaurant or takeout meal, with an optional name (2026-12-20). */
+  addRestaurant: (day: string, meal: PlanMeal, name: string | null) => Promise<PlannedMeal>
   remove: (id: string) => Promise<void>
   reload: () => Promise<void>
 }
@@ -51,7 +53,7 @@ export function PlanProvider({ householdId, children }: { householdId: string; c
 
   // A recipe unsaved (here or on the other phone) leaves the plan with it.
   const savedIds = useMemo(() => (kept.saved ? new Set(kept.saved.map((s) => s.id)) : null), [kept.saved])
-  const shown = useMemo(() => (plan && savedIds ? plan.filter((p) => savedIds.has(p.savedId)) : plan), [plan, savedIds])
+  const shown = useMemo(() => (plan && savedIds ? plan.filter((p) => p.restaurant || (p.savedId !== null && savedIds.has(p.savedId))) : plan), [plan, savedIds])
 
   const { find, save, keepUntil } = kept
   const add = useCallback(
@@ -66,6 +68,15 @@ export function PlanProvider({ householdId, children }: { householdId: string; c
     [find, save, keepUntil, recipes, householdId],
   )
 
+  const addRestaurant = useCallback(
+    async (day: string, meal: PlanMeal, name: string | null) => {
+      const line = await recipes.planRestaurant(householdId, day, meal, name)
+      setPlan((prev) => byDay([...(prev ?? []).filter((p) => p.id !== line.id), line]))
+      return line
+    },
+    [recipes, householdId],
+  )
+
   const remove = useCallback(
     async (id: string) => {
       await recipes.unplanMeal(id)
@@ -74,7 +85,7 @@ export function PlanProvider({ householdId, children }: { householdId: string; c
     [recipes],
   )
 
-  const value = useMemo(() => ({ plan: shown, canEdit: online, add, remove, reload }), [shown, online, add, remove, reload])
+  const value = useMemo(() => ({ plan: shown, canEdit: online, add, addRestaurant, remove, reload }), [shown, online, add, addRestaurant, remove, reload])
   return <PlanContext.Provider value={value}>{children}</PlanContext.Provider>
 }
 

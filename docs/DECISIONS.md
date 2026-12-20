@@ -641,6 +641,85 @@ On the four cases where the second look ran, it found much more with right still
 - **Checked here:** unit tests of the rules, and a browser test with two builds served locally: the
   open app stayed on the old version on `/scan` and switched to the new one on reaching `/list`.
 
+## Recipe filters come back as they were left (owner request 2026-12-19)
+
+- **Ask:** "The filters in the recipes should be set to what it was last time it was accessed."
+- **Choice:** the meal, time and difficulty filters are saved on the phone (`localStorage`, key `recipeFilters`) at each change and restored when Recipes opens. Supper stays the starting meal the first time and after **Clear filters**: the earlier "always supper, not based on time" (same day) now means "supper until you pick another meal". Per phone, not per household: each person keeps their own habit, and nothing goes to the server. Values that make no sense (an old version, a hand edit) are ignored one by one.
+
+## Favorites from time to time (owner request 2026-12-19)
+
+- **Ask:** "Is there a way to add a recipe we like doing in general so it suggests it from time to time?" Adding already existed (Add a recipe: link, text or photo, then the star); the gap was that the same 3 favorites were always pinned.
+- **Choice:** `saved_recipes.last_cooked_at`, set by **I made it** on a saved recipe; the trigger stamps the server's time on any change and keeps it null on insert, so a phone can't choose or clear the date. The pinned order: what you can make now (0, 1–2, more missing), then not made in 14 days before made lately, then a hash of the recipe id and the day. No AI request: the AI already never repeats a favorite and suggests ones like them.
+- **Not done:** a push alert ("It's been a while since the pâté chinois"); the pinned row is enough for now and alerts are kept for food that expires.
+
+## Meals without a recipe; saved recipes off the Recipes tab (owner requests 2026-12-19)
+
+- **Ask:** "Add possibilities to have more festive meals, like fondue, raclette that aren't really recipes, but just so it can be planned and we could add what we want for it." Then: "only offer to show them all on the recipe tab, don't show them already… it will become too crowded", "There needs to be a filter in that new menu", and "It should also be possible to set them as breakfast, dinner, etc."
+- **Meals:** a saved recipe with `kind: 'meal'` in its card (the `recipe` jsonb), no steps, time 0 (hidden), difficulty easy (hidden). No database change: the table already took a card without steps, and the ask function takes no steps (it needs one ingredient, so a meal needs one item). Made from the saved-recipe editor, so saving, planning, the inventory check, I made it and the list all work unchanged. Starred by default: the owner wants them to come back.
+- **The Recipes tab:** one row with the count replaces the 3 pinned favorites (this supersedes "Favorites from time to time" pinning on the tab). The "from time to time" order moved to the favorites on the saved page, and the AI's "You might like these" still builds on the favorites. The row is always there, even with nothing saved, so a meal can be added first.
+- **Filters:** done on the phone (no request): a search over the name and ingredient names, one "show" choice and the meal. Kept per phone (`localStorage`, key `savedFilters`), like the Recipes filters; the search is not kept. The meal list is the same as the Recipes filter (breakfast, lunch, supper, dessert, snack); "dinner" in Québec is lunch (dîner).
+- **Starters** ("Add the starters category for all meals"): `starter` joins the meal types in the app and the recipe function (shown "Starter" / "Entrée", between supper and dessert), so the Recipes filter, the saved filter and the editor offer it; the AI is told it means an appetizer served before the main dish. The week plan stays breakfast, lunch and supper (its table only takes those). Merged without the recipe eval, which can't run before January 1: the prompt change is one new meal name, the other meals' prompts are unchanged but for the list of allowed values; the eval case `suggest-starter-fr` runs with the next eval.
+
+## Food from the freezer (owner request 2026-12-19)
+
+- **Ask:** "When suggested recipes are using things from the freezer, it should mention it and take it into account for defreezing it."
+- **Choice:** two parts. In the app, with no AI: an ingredient matched to an inventory item whose place is the freezer is marked on the card with a thawing tip, and Home reminds the evening before a planned meal (today's meals and tomorrow's, leftovers excluded: they were cooked the day before). In the AI's rules (prompt r5): a thawing first step unless the food is cooked from frozen, and the night in the fridge stays out of the total time, so time filters still mean active time. The inventory already told the AI each item's place.
+- **Not done:** a push alert the evening before (alerts stay for food that expires); Home is where the day's plan is read.
+
+## Leftovers as inventory items (owner answers 2026-12-20)
+- **Ask:** the four leftovers features of `docs/PLANS-LEFTOVERS.md`; every open question as suggested (3 days in the fridge, reminders inside the morning alert).
+- **Choice:** a leftover is an ordinary inventory item in the Leftovers category, counted in portions, with the shelf-life key `leftovers` whatever its name. The planned `leftover_of` and `leftover_source` columns were not added: nothing reads them yet, and the name says where the leftovers come from.
+- **Reminders:** no separate switch. Leftovers in the fridge join the morning alert the day before and on their last day, even with "days before" at 0 (database function `due_expiry_alerts`, and the same rule in the Android app). Frozen leftovers are ordinary food.
+
+## Restaurant mode (owner answers 2026-12-20)
+- **Choice:** a meal out is a `meal_plan` line with no recipe, `restaurant` true and an optional name (1 to 60 characters), once per day and meal (partial unique index); the database refuses a restaurant line with a recipe or as leftovers. A recipe can still be planned on the same meal; the app shows both.
+- **We’re back** is remembered on the phone (the last 20 answered meals), not in the database: asking twice on two phones is harmless, and no new column is needed.
+- **Not done:** Recipes doesn’t skip a restaurant meal (its suggestions are kept for the day and may be for another day).
+
+## No-cooking lunches (owner answers 2026-12-20)
+- **Choice:** "no cooking" is a request field (`no_cook`) and a quick idea (`nocook`). The rule goes in the system prompt only for those requests (prompt r6; other requests unchanged), and the server drops any recipe whose steps use heat other than the microwave or toaster (word lists in English and French, whole words with accents, adjectives like "roasted peppers" allowed). Kept answers are kept apart (`:nocook`).
+- **Leftovers to reheat** are the fridge leftovers shown without AI, above the ideas, whenever No cooking is on.
+- **Plan with the AI:** "Workday lunches with no cooking" makes the workday lunches one request with the rule and the weekend lunches another.
+- **Conflict flagged:** the plan says Recipes opens on lunch before 14:00 on weekdays; the owner's 2026-12-19 choice is "always supper, not based on time". The owner's choice stays until they say otherwise.
+- **Eval:** the two no-cook cases run from January 1. Merged before, since only no-cook requests see the new text.
+
+## Evening reminder (owner answer 2026-12-20)
+- **Choice:** one question a day, per person, off by default (`profiles.eat_reminder`, `eat_reminder_time`), sent by the hourly job that sends the morning alerts (`due_eat_reminders()`, server only, marks the day like the morning check). It needs a phone with alerts on; the Android app plans it on the phone. The app offers it once after I made it, on a phone with alerts on.
+- **The screen** reuses what exists: Type a change for typing, and the same saves as I made it for picking (all of it is used up; an amount left updates the item). No new table.
+- **Times:** the database takes 12:00 to 23:00; the app offers 16:00 to 23:00 every half hour. The checks compare the time elapsed since the chosen time (from 0 to 3 hours), so a late time never wraps past midnight; this also fixed a 21:00 morning alert that never came.
+- **Home line:** shown from the reminder time until midnight, until the screen is opened that day; remembered on the phone (`eat:seen`), not in the database.
+
+
+## 2026-12-20: leftovers lists folded (owner request)
+- **Choice:** Home's **Leftovers to eat** and Recipes' **Leftovers to reheat** start folded to one row that names the count and the leftovers, so they take one line until needed. Open or closed is remembered on the phone (`leftovers:open:home`, `leftovers:open:reheat`), like the folded inventory categories, not in the database.
+
+## 2026-12-20: leftovers keep a week (owner decision)
+- **Choice:** leftovers and cooked dishes get 7 days in the fridge (was 3, the short end of Health Canada's 3 to 4 days). The owner chose it; the date stays an estimate anyone can change. Plain cooked meat keeps Health Canada's 3 days; the freezer stays at 60 days.
+
+## 2026-12-20: week plan days as dates (owner request)
+- **Choice:** every day in the week plan (page, Plan it picker, generator) shows the weekday and date, today and tomorrow included. Home's "On the menu today" and "For tomorrow" stay as they are: they aren't the plan.
+
+## AI eval without photos in the public repo (owner question 2026-12-20)
+- **Why:** the private repo's Actions minutes ran out until January 1; the public repo's are free.
+- **Choice:** a by-hand **AI eval** workflow here runs the typed sentences, recipes, rename check and ask about the recipe. Their cases are already public (made-up sentences and recipes), so the public report and logs show nothing private. The golden photos and Workers AI stay in the private repo's eval.
+- **Safety:** only `workflow_dispatch` (people with write access); no `pull_request` trigger, so a fork can't run it or read the key; GitHub hides the secret in logs; `contents: read`.
+- **Owner task:** add `GEMINI_API_KEY` to this repo's Actions secrets (the same key; it shares the free daily quota with the app).
+
+## 2026-12-20: stores are the chains with prices (owner request)
+- **Owner:** "Remove the addresses of grocery stores. Just allow to choose which brand to check from the ones that we have prices from."
+- **Choice:** More → Stores is a tick list of 8 chains: Metro and Super C (flyers, receipts and typed prices) and Maxi, IGA, Provigo, Giant Tiger, Wholesale Club and Voilà (GroceryPulse's online prices too). One row per chain; the database sets each chain's name and website; nothing is edited (untick and tick again). Names show in the app's language (Tigre Géant, Club Entrepôt).
+- **Migration:** "other" stores and second copies of a chain are deleted (the oldest stays), and the address column goes, so the owner's store address is no longer kept anywhere. Prices typed on a phone for a deleted store are no longer shown.
+- **Prices stay keyed by store row:** unticking a chain and ticking it again starts its prices over on each phone (a new row). Kept that way to avoid changing every phone's saved prices.
+
+## 2026-12-20: price history on the phone (A2, owner approval)
+- One price per Québec day per item and store, the last 8, for a year, under the phone's cache (cleared on sign-out, included in Export data). Fixing a price the same day replaces it; removing it the same day takes it out of the history.
+- **Usual price:** the middle regular (not on sale) price of the same size, once there are 2 days or more. "% less than usual" from 10% off. **Last paid:** the latest receipt price, unless it is the price shown.
+
+## 2026-12-20: flyer scan (A1, owner approval)
+- **Within the rules:** the person takes the photo or screenshot of a flyer page themselves (paper flyer or the store's own site); no site is read automatically and Flipp is not used. The AI is the existing free Gemini quota behind `AIProvider` (Workers AI when Gemini is busy; the fake for tests).
+- **New function `read-flyer`:** pages (base64 JPEG, up to 4, 2048 px on the long side for the small print), the list's lines still to buy (names only) and the language. Counts toward the household's photos (one per page) and, like other photo scans, needs a level that can change the inventory. The server keeps prices between $0.05 and $1,000, a last day from today to 21 days ahead, and only list lines that exist; repeats are dropped. Nothing is stored or logged.
+- **Saved as:** the chain's sale price for that list line on the phone (`from: 'flyer'`, `until` the last day; a price per kg is kept as "1 kg"). A deal with a last day is never marked "the sale may be over" before it; it is dropped the day after. Deals not on the list are shown folded, for information.
+
 ## Package sizes checked on Open Food Facts (owner request 2026-12-19)
 
 - **Ask:** "search for what the analyze of the food have, like 5 kg of flour, so it can validate that it's actually that… only for things it's not sure about and only if it's free."

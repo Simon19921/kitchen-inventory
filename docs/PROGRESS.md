@@ -440,6 +440,7 @@ Asked after the second member joined: "Receive the invitation with the code / do
 **Owner checks**
 - [ ] Scan a fridge photo with something unclear: the question's photo is zoomed on that item, outlined in your accent color.
 - [ ] Tap it: the whole photo opens, the item outlined; the X closes it.
+
 ## M10 app icon in the chosen color — built 2026-12-18 on branch `m10-color-icon` (owner request of 2026-12-18; merged and deployed 2026-12-18)
 
 **Built**
@@ -941,6 +942,76 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 - [ ] After installing the signed APK: open a recipe in **Cooking mode**, start a short step timer and leave the phone: the screen stays on, and the timer beeps and vibrates.
 - [ ] After installing the signed APK: with the phone in airplane mode before the very first opening, the app shows **No connection** and **Try again** works once the connection is back.
 
+## Food from the freezer: said on the recipe, thawed in time (owner request 2026-12-19, merged and live)
+
+**Built**
+- A recipe card marks what you have in the freezer ("Ground beef (500 g), in the freezer") and adds: "From the freezer: ground beef. Thaw in the fridge the day before, or the same day in cold water or the microwave." It follows the inventory as it is now, for suggestions and saved recipes alike.
+- Home, under **On the menu today**: each of today's meals says what it takes from the freezer, and "For tomorrow, take out of the freezer tonight: …" lists what tomorrow's planned meals need (not for leftovers, cooked the day before). With nothing planned today, the reminder shows alone under **For tomorrow**.
+- The week plan: each planned meal (not leftovers) says what it takes from the freezer, to take it out in time (2026-12-19). The saved page's title now matches its row on Recipes: **Saved recipes and favorites**.
+- The AI (recipe prompt r5): a recipe using a freezer item starts with a thawing step, unless it is cooked from frozen (frozen vegetables), and a night in the fridge is not counted in its time.
+
+**Verified here**
+- App tests: only items in the freezer count; the card's line and tip; Home's lines for today, the reminder for tomorrow without leftovers, and the reminder alone in French. Function test for the prompt rule. The recipe eval can't run before January 1 (prompt r5 not measured yet). Lint, types, app and function tests pass.
+
+**Owner checks**
+- [ ] Plan a recipe for tomorrow that uses something from your freezer: Home says to take it out tonight.
+- [ ] Ask for supper ideas with meat in the freezer: a recipe that uses it starts with thawing it.
+
+## Favorites from time to time (owner request 2026-12-19, merged and live)
+
+**Built**
+- **I made it** on a saved recipe records when it was made (the server's time; it can't be set to another date or cleared). Saved rows say "Last made 3 days ago".
+- Fix (2026-12-19, evening): "Last made" counts calendar days on the phone, so a recipe made last evening says "yesterday" the next morning (it said "today" until 24 hours had passed). The favorites' daily order also changes at the phone's midnight instead of 7 p.m. (midnight UTC).
+- The 3 favorites pinned on Recipes: the ones you can make now first (then 1 or 2 missing, then more); among those, the ones not made in the last two weeks first; then a different order each day. With more than 3 favorites, each one comes back from time to time instead of the same 3 always.
+- How to add a recipe you like in general (owner question): Recipes → **Add a recipe: link, text or photo**, then the star.
+
+**Verified here**
+- Database test (local stack): the date is the server's, can't be cleared, another household can't mark it, a new save starts without one. App tests: order by what you have, made lately, a new order each day; "Last made today" after I made it; words for today, days, weeks and months in English and French. Lint, types, app, function and database tests pass.
+
+**Owner checks**
+- [ ] Open a saved recipe, **I made it**, **Update the inventory**: its row says "Last made today", and it moves down the favorites if others are ready.
+
+## Meals without a recipe, saved recipes behind one row, filters (owner requests 2026-12-19, merged and live)
+
+**Built**
+- **New meal without a recipe** (Recipes → **Saved recipes and favorites**): for a fondue or a raclette, a name, the meal (breakfast, lunch, supper, dessert, snack; supper first), the servings (the household's usual portions first) and what it needs, with a note. No time, difficulty or steps. A favorite by default (untick to keep it only saved). It works like a saved recipe: checked against the inventory, **Add missing to the list**, **Plan it**, **I made it**, **Edit the meal**, ask a question. A new meal never replaces a saved recipe of the same name.
+- The Recipes tab no longer shows the favorites: one row, **Saved recipes and favorites (12)**, opens them. On that page, the sections stay (your favorites, for the week, the others), and the favorites are in the "from time to time" order: what you can make now, not made lately, a new order each day.
+- Filters on the saved page: a search by name or ingredient (every word, accents ignored), **All / Favorites / You have everything / Without a recipe**, and the meal. The choices come back next time (on this phone); the search starts empty.
+- Every saved recipe's meal can be changed in **Edit the recipe**.
+- A new meal, **Starter** (Entrée), everywhere meals are chosen: the Recipes filters (the AI suggests starters; recipe prompt r4), the saved page filter and the editor. The week plan keeps breakfast, lunch and supper.
+- A recipe card hides **Steps** when it has none, and the **You have** heading when nothing is had yet.
+
+**Verified here**
+- App tests: a meal made from a name and items, saved as a favorite, the potatoes had and the cheese to buy, no cooking mode; the same name as a saved recipe refused; not a favorite when unticked; editing a meal (no time or steps, the meal changed to lunch); French and the usual portions; the tab's row and its count; all favorites on the saved page in order; the search and every filter, remembered after leaving. Function test: a starter request names it with its Québec French word. AI eval case `suggest-starter-fr` added; the eval can't run before January 1 (the private repo's Actions minutes), so prompt r4 is not measured yet. Accessibility audit (English and French): the new meal form and its card, the saved page with its filters. Lint, types, app and function tests pass.
+
+**Owner checks**
+- [ ] Recipes → **Saved recipes and favorites** → **New meal without a recipe**: make a raclette with its cheese and potatoes. It shows under your favorites, with what is missing; **Add 1 missing item to the list** and **Plan it** work.
+- [ ] On the same page, search a word from an ingredient, then try **Favorites**, **You have everything**, **Without a recipe** and a meal. Leave and come back: the same filters are set.
+- [ ] **Edit the recipe** on a saved recipe: change its meal to lunch; the **Lunch** filter now shows it.
+- [ ] On Recipes, filters → **Starter**: the ideas are starters.
+
+## Usual items: Add to the list without opening them (owner request 2026-12-19, merged and live)
+
+**Built**
+- On the shopping list, **Add 3 regulars to the list** shows under the folded **Regulars** card; opening it is only needed to change the regulars. The "added" message shows there too.
+
+**Verified here**
+- App test: the button is visible while the card is folded and adds only what isn't on the list. Lint, types and app tests pass.
+
+**Owner checks**
+- [ ] On **List**, with regulars not on the list, the add button shows without opening **Regulars**.
+
+## Recipe filters come back as they were left (owner request 2026-12-19, merged and live)
+
+**Built**
+- The meal, time and difficulty filters on Recipes are saved on the phone and come back the next time the tab opens. Supper the first time and after **Clear filters**.
+
+**Verified here**
+- App tests: dessert and Hard come back after closing Recipes, the first request asks for dessert, Clear filters goes back to supper, values that make no sense are ignored. Lint, types and all app tests pass.
+
+**Owner checks**
+- [ ] On Recipes, pick another meal and a difficulty, leave, come back (or reopen the app): the same filters are set.
+
 ## Package sizes checked on Open Food Facts (owner request 2026-12-19, branch `package-sizes`)
 
 **Built**
@@ -982,4 +1053,192 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 
 **Owner checks**
 - [ ] Leave the app open in the background. After the next merge (a few minutes after the deploy), come back to it and tap another tab: the screen reloads once, on the new version (the version number at the bottom of More changes).
+
+## Leftovers, first part: Any leftovers? and Leftovers to eat (owner request 2026-12-19, branch `leftovers-base`, merged 2026-12-20)
+
+From `docs/PLANS-LEFTOVERS.md`, part 1, without what waits for the owner's answers (the leftovers inside the morning alert, the database columns, the other three features).
+
+**Built**
+- After **I made it** → **Update the inventory**, the card asks **Any leftovers?**: portions (None to 6; the portions made beyond the household's usual portions are suggested, none when no usual portions are set) and Fridge or Freezer. **Add the leftovers** saves an inventory item "Restes : Beef chili" (in the household's language), counted in portions, in the Leftovers category; **Undo** takes it back. Nothing is added without a tap.
+- A leftover keeps like leftovers whatever the dish is called: 3 days in the fridge, about 2 months in the freezer ("Leftovers: Beef chili" no longer gets raw beef's time, nor "Salmon with rice" dry rice's).
+- **Home → Leftovers to eat**: the leftovers in the fridge, the ones going bad first first, with portions and date. **Ate a portion** takes one off (the last one is counted as used up in This month); **Freeze** moves them to the freezer, off the card.
+- "portion" reads as 1 portion / 2 portions in English and French. The morning expiry alerts already include these items, like any food.
+
+**Verified here**
+- New tests (10): suggested portions, the keeping time whatever the name, portions in both languages, the order on Home; the question after I made it (nothing suggested, two portions added in French, Undo; four suggested when the recipe makes more than the usual portions, kept in the freezer); Home (list, a portion eaten, the last one counted as used up, Freeze, French). All app tests pass (496), function tests (199), lint and types.
+- The accessibility check (CI) covers the question after cooking and Home's card, in English and French.
+
+**Owner checks**
+- [ ] Make a recipe for more people than usual, **I made it** → **Update the inventory**: **Any leftovers?** suggests the extra portions; add them. They show on Home under **Leftovers to eat** with a date 3 days ahead.
+- [ ] On Home, **Ate a portion**, then **Freeze**: the portions go down, then the leftovers leave the card and show in the Freezer.
+
+## Leftovers, first part continued: reminders and "These are leftovers" (owner answers 2026-12-20, branch `leftovers-alerts`, merged 2026-12-20)
+
+The owner's answers: leftovers keep 3 days in the fridge and their reminder goes inside the morning expiry alert (no separate setting).
+
+**Built**
+- **Morning alert:** leftovers in the fridge come the day before their last day and on the last day, even when the household's "days before" is 0. The alert for a single leftovers item says "Leftovers: Beef chili: eat by tomorrow" (or "last day") and "Or freeze them: they keep about 2 months." Leftovers in the freezer are ordinary food. The same rule in the Android app's alerts planned on the phone.
+- **Add an item → These are leftovers:** one tap sets the Leftovers category, portions and the fridge, then puts the cursor in the name; the item keeps like leftovers whatever it is called.
+- No new database column: a leftover is an inventory item in the Leftovers category (database function `due_expiry_alerts` changed only).
+
+**Verified here**
+- Database test: leftovers in the fridge the day before and on their last day with "days before" at 0, the frozen ones only on their own day. Push wording test (English and French), the Android planner rule, the form button (focus on the name). All app tests (498), function tests (200), database tests (182 passed, 12 skipped), lint and types.
+
+**Owner checks**
+- [ ] Add an item, tap **These are leftovers**: the category, portions and Fridge are filled in.
+- [ ] The morning before leftovers' last day, the alert lists them ("eat by tomorrow").
+
+## Leftovers, part 3: restaurant mode (owner answers 2026-12-20, branch `restaurant-mode`, merged 2026-12-20)
+
+**Built**
+- **Week plan → Eating out**: any meal (breakfast, lunch or supper) of any day can be a restaurant or takeout instead of a recipe, with an optional name ("Sushi place", at most 60 characters). The form now also asks which meal for a recipe (it was always supper). With no saved recipe, the form offers the meal out only.
+- A meal out needs nothing from the shopping list, gets no thaw reminder, and **Plan with the AI** counts it as planned: no recipe for it and no leftovers lunch from it.
+- **Home → On the menu today**: "Supper · Restaurant: Sushi place" with **We’re back: any leftovers?** → **Did you bring leftovers home?**: what it is (starts with the planned name), portions (1 to 6), Fridge or Freezer, **Add**, or **No leftovers**. The leftovers become an item like the ones after I made it ("Restes : Pad thai", or "Restes du resto" with no name; 3 days in the fridge), with Undo. Once answered, this phone doesn’t ask again for that meal.
+- Database: a plan line may have no recipe when it is a restaurant (`restaurant`, `name`), once per day and meal; never leftovers. Export data includes it.
+
+**Not done (on purpose)**
+- The Recipes tab still suggests supper on a restaurant night: its suggestions are kept for the day and may be for another day; Home already says what tonight is.
+- The "Restaurant or takeout" answer of the evening reminder comes with part 2.
+
+**Verified here**
+- Database test: a meal out with and without a name, once per day and meal, beside a recipe; refused with a recipe, as leftovers, a recipe line with a name, a blank or 61-character name, another household. App tests: the form (named lunch out, nothing to buy, taken off), no saved recipe, the AI plan leaves it alone, Home (We’re back, typed name, 2 portions, not asked again), No leftovers, blank name in French. All app tests and function tests pass, lint and types. Accessibility check (local, both languages): the week plan with a meal out and Home’s question, no problems.
+
+**Owner checks**
+- [ ] Week plan → **Eating out**, name "Pizza", today’s supper: it shows under Today; **Add missing** doesn’t count it.
+- [ ] Home → **We’re back: any leftovers?** → 2 portions → Add: they show under **Leftovers to eat**. Reopen Home: no question.
+
+## Leftovers, part 4: lunches with leftovers or no cooking (owner answers 2026-12-20, branch `no-cook-lunches`, merged 2026-12-20)
+
+**Built**
+- **Recipes → Filters → No cooking** (remembered with the other filters): no stove, oven or barbecue; the microwave and the toaster are fine (owner answer). It asks the AI again with the rule, and **Leftovers to reheat** comes first: the leftovers in the fridge, with no AI request, "Reheat 2 to 3 minutes in the microwave … until steaming hot (74 °C)", **Ate a portion** and **Freeze**.
+- New quick idea **Lunch with no cooking** / « Dîner sans cuisson ».
+- **Checked in code, not trusted:** a "no cooking" answer drops any recipe whose steps bake, fry, boil, roast, simmer, sauté, grill (not in the toaster), use a skillet, an oven or a stove, in English or French; "reheat", the microwave, the toaster, "roasted peppers" and « pain grillé » are fine.
+- **Plan with the AI → Workday lunches with no cooking:** workday lunches the leftovers don't cover are asked with the rule (their own request); weekend lunches as usual.
+- **Home:** a "Leftovers from the day before" lunch says "2 portions in the fridge" when that supper's leftovers were kept, or "No leftovers kept from last night: see Leftovers to eat".
+- Recipe prompt **r6**: the no-cook rule is added only to "no cooking" requests; every other request sends the same text as r5. Two AI eval cases (English filter, French quick idea) check that no step cooks.
+
+**Not done (on purpose)**
+- Recipes opening on lunch before 14:00 on weekdays (in the plan): the owner chose "always supper, not based on time" on 2026-12-19, so it stays supper until the owner says otherwise.
+- "Use other leftovers" and "Remove this lunch" buttons on the lunch line: Home's **Leftovers to eat** is just below, and the week plan removes it.
+
+**Verified here**
+- Function tests: the heat check on 30 English and French steps (cooking and not), the no-cook answer drops a cooking recipe, the rule is sent for the filter and the quick idea and kept apart for the day. App tests: the filter (asks again, remembered, cleared), Leftovers to reheat (English and French), the quick idea, the plan option (workday lunches apart), Home's kept portions. App 506, functions 203. Accessibility check (local): Recipes with No cooking, both languages, no problems.
+- **AI eval:** run 2026-12-20 in the public repo (run 50638841811): both no-cook cases pass (see "First AI eval in the public repo" below).
+
+**Owner checks**
+- [ ] Recipes → Filters → **No cooking**: the ideas need only the microwave; leftovers in the fridge show first under **Leftovers to reheat**.
+- [ ] Week plan → Plan with the AI with Lunch and **Workday lunches with no cooking**: the weekday lunches need no stove.
+
+## Leftovers, part 2: the evening reminder (owner answer 2026-12-20, branch `eat-reminder`, merged 2026-12-20)
+
+The owner's answer: "It should just ask if you've eaten anything from the inventory, so if it should be updated." One question a day; no meal picker.
+
+**Built**
+- **More → Expiry alerts → Evening reminder** (shown when this phone's alerts are on): **Ask me in the evening if we ate anything from the inventory**, off by default, and **Reminder time** (16:00 to 23:00, default 19:30). Saved on the person's profile, for all their phones.
+- **Offered once:** after **I made it** → **Update the inventory**, a phone with alerts on asks **Want a reminder in the evening to update what you ate?** (**Turn on the reminder** / **No thanks**), once.
+- **The notification:** "Did you eat anything from the inventory today? Tap to update it." / « Avez-vous mangé quelque chose de l’inventaire aujourd’hui ? Touchez pour le mettre à jour. » Sent by the same hourly job as the morning alert (web push), once a day in the person's time zone. The Android app plans it on the phone like its morning alerts; with the next Android build it has its own notification and never replaces an unread morning alert.
+- **Anything to update?** (`/eaten`): **Type it** (opens Type a change: the AI reads it, as before), **Pick from the inventory** (leftovers first, then the fridge, then the rest; a search; each ticked food is **All of it**, counted as used up, or **Some of it** with the amount left; nothing changes before **Update the inventory**), or **Nothing to update**.
+- **Home:** after the reminder time, "Anything eaten from the inventory today? Update" until the screen is opened that day (remembered on the phone).
+- **Fixed on the way:** a morning alert time of 21:00 never came (the check's 3-hour window wrapped past midnight). Both checks now count the time since the chosen time.
+- Database: `profiles.eat_reminder`, `eat_reminder_time` (12:00 to 23:00, whole minutes) and `last_eat_reminder` (server only); `due_eat_reminders()` for the server only.
+
+**Not done (on purpose)**
+- The "Restaurant or takeout" answer planned with the earlier meal-picker design: the owner's simpler question replaces it, and restaurant leftovers are asked on Home (part 3).
+
+**Verified here**
+- Database tests: the setting (time range, whole minutes, the server's date column closed, not someone else's), off by default, needs a phone with alerts, once a day at the time in the person's language, not before or 3 hours later, 23:00 doesn't run past midnight, signed-in users can't call the function; the 21:00 morning alert now comes. Function tests: the run sends the reminder to each phone and forgets dead phones; the wording in English and French. App tests: order and saves, the Home line rule, the Android plan, the setting, the offer (once, not without alerts), the screen (three answers, pick with All of it and an amount, a bad amount refused, search, French). App 519, functions 205, database 188 passed (12 skipped), lint and types. Accessibility check (local, both languages): the setting, the screen and the pick list, no problems.
+
+**Owner checks**
+- [ ] More → Expiry alerts → tick **Evening reminder** and pick the next half hour: within the hour after that time (the job runs once an hour) the notification comes; tapping it opens **Anything to update?**.
+- [ ] **Pick from the inventory** → tick a yogurt → **All of it** → **Update the inventory**: it leaves the inventory.
+- [ ] After the reminder time, Home shows "Anything eaten from the inventory today?" until the screen is opened.
+
+## Leftovers folded (owner request 2026-12-20, branch `leftovers-fold`, merged 2026-12-20)
+
+The owner: "Leftovers should be in a collapsed list."
+
+**Built**
+- Home → **Leftovers to eat** and Recipes → **Leftovers to reheat** (No cooking) are one folded row: the title, then how many and which ("2: Leftovers: Chili, Leftovers: Soup"), and an arrow. Tap to open the list (Ate a portion, Freeze). Folded at first; open or closed is remembered on the phone, apart for Home and Recipes.
+
+**Verified here**
+- App tests: folded at first with the count and names, opening remembered, the French row; the existing leftovers and reheat tests open the row first. App 522, functions 205, lint and types. Accessibility check (local, both languages): both rows folded and open, no problems.
+
+**Owner checks**
+- [ ] Home with leftovers in the fridge: **Leftovers to eat** is one row with the count and names; tap it to see **Ate a portion** and **Freeze**. Leave it open, reopen the app: still open.
+
+## Leftovers keep a week (owner request 2026-12-20, branch `leftovers-week`, merged 2026-12-20)
+
+The owner: "The default conservation time for leftovers should be a week."
+
+**Built**
+- Leftovers and cooked dishes (chili, stew, lasagna, casserole, pâté chinois…) get an estimated date 7 days ahead in the fridge (was 3). The freezer stays at 2 months. Plain "cooked meat" keeps Health Canada's 3 days. Leftovers already in the inventory keep their date; anyone can still change a date.
+- The morning alert still warns the day before their last day.
+
+**Verified here**
+- App and function tests pass (the leftovers and shelf-life tests now expect 7 days). The shelf-life table was regenerated with its script; only these entries changed.
+
+**Owner checks**
+- [ ] I made it → Any leftovers? → add them: Home → **Leftovers to eat** shows a date a week ahead.
+
+## Week plan days show the date (owner request 2026-12-20, branch `weekplan-dates`, merged 2026-12-20)
+
+The owner: "For the week planning, the days should always be shown with the date format, not today and tomorrow."
+
+**Built**
+- The week plan page, the **Plan it** day picker on recipe cards and the generator's day choice always show the weekday and date ("Sunday, Dec 20" / « dimanche 20 déc. »; short in the pickers: "Sun, Dec 20"), never "Today" or "Tomorrow". Home's **On the menu today** is unchanged.
+
+**Verified here**
+- App tests: the day label in English and French, the picker and the page sections by date. App 521, lint and types.
+
+**Owner checks**
+- [ ] Recipes → **Plan the week**: each day reads as a date, today included.
+
+## Price Check sources: chains to tick, flyer scan, price history (owner requests 2026-12-20, merged 2026-12-20)
+
+The owner: "Do A1, A2 and A3." and "Remove the addresses of grocery stores. Just allow to choose which brand to check from the ones that we have prices from".
+
+**Built**
+- **More → Stores** is a list of the 8 chains the app has prices for: Metro, Super C, Maxi, IGA, Provigo, Giant Tiger (Tigre Géant), Wholesale Club (Club Entrepôt) and Voilà. Tick a chain to compare it, untick to stop. Each says whether it has online prices too. No addresses, no other stores. Owners and managers tick; others see the list.
+- **Online prices** (A3): GroceryPulse's prices for Provigo, Giant Tiger, Wholesale Club and Voilà, as for Maxi and IGA. Every chain asks it, so Metro and Super C show up by themselves the day GroceryPulse adds them.
+- **Scan a flyer** (A1): Price Check → Scan a flyer → the chain → a photo or screenshots (up to 4 pages). The new `read-flyer` function asks the AI for the deals and the list line each is for; the person ticks the ones to keep. They become that chain's sale prices on the phone ("Flyer price until Dec 24"), dropped after the flyer's last day. Pages never saved; one photo of the day per page.
+- **Price history** (A2): each price kept on the phone is remembered (one a day, the last 8 per item and store, for a year). Price Check shows the usual price, "22% less than usual" from 10% off, and the last price paid from a receipt. A kept price says where it came from: typed, a receipt, a flyer. Export data includes the history.
+- Database: the `stores` table loses its address column and its "other" stores; one row per chain; the chain sets the name and website; nothing is edited.
+
+**Verified here**
+- App 538 tests, functions 211, database 190 (12 skipped as before), lint and types.
+- New tests: the chain list (tick, untick, already there, offline, French), the history (one a day, Québec days, 8 kept, a year, the usual price, the last paid), a flyer price ending on its day, the flyer screen (pick, read, tick, keep, nothing on the list, AI refusal, offline, a "recipes and list" member), the `read-flyer` function (deals, household language, bad input, refund, limit, rights) and the server checks on the AI's deals (prices, dates, list lines, repeats).
+- The database change run on a copy with an "other" store and two Maxi rows: the "other" store and the newer Maxi went; IGA, Maxi, Metro and Super C stayed with their chain's name and website.
+- Browser: the accessibility check (English and French) covers More → Stores and the two flyer screens: no problems. `e2e/ai.mjs` scans a flyer page: sent at 1536 × 2048 with the list, kept as Maxi sale prices (here with the stand-in AI; CI runs it through the real function with the fake AI).
+
+**On merge**
+- The hosted database loses any "other" store (a store added by hand that isn't a chain) and any second copy of a chain, with the addresses. Prices typed for those stores on a phone are no longer shown.
+- Deploy Supabase deploys the new `read-flyer` function.
+- Done 2026-12-20: CI run 50635702330 and Deploy Supabase run 50635702224 succeeded; the live app serves the flyer scan.
+
+**Owner checks**
+- [ ] More → Stores: 8 chains, Metro, Super C, Maxi and IGA ticked. Tick Provigo: it appears in Price Check.
+- [ ] Price Check → Scan a flyer → Maxi → a screenshot of this week's Maxi flyer (from maxi.ca): the deals for your list come back with prices and sizes; keep some; Price Check shows "Flyer price until …".
+- [ ] Type a price for an item twice on different days, then a lower one: Price Check shows the usual price and "% less than usual".
+
+## First AI eval in the public repo, and fixes (2026-12-20, merged 2026-12-20: CI 50640673788, Deploy Supabase 50640673715)
+
+The owner added `GEMINI_API_KEY` to the public repo and ran **AI eval → all** (run 50635683215).
+
+**Result of that run:** typed updates 94% (3.1 Flash-Lite) and 100% (3.5 Flash-Lite), rename check 100%, recipes 31/35 (89%), ask about the recipe 6/9 (67%). Seven of the eight misses were not the answers:
+- six were Google timing out (the app moves to its second AI in that case);
+- one was the check itself: "Do not use the sour cream as it has expired" was read as saying to use it.
+The two real misses: Valentine's Day gave four banana desserts with nothing of the day, and the no-cook lunch gave one recipe instead of two or more.
+
+**Built**
+- The eval asks a busy or timed-out request once more after 20 s and says how many it asked again.
+- The answer check ignores a phrase right after a negation (not, don't, never, pas…).
+- A failing recipe case lists the recipes the app dropped and why (time, a cooking step).
+- Recipe prompt **r7**: a season or holiday recipe names its typical dish or key ingredient in its title; each Valentine's Day recipe has chocolate, red fruit, steak, salmon or a fine pasta (bought if missing). Other requests unchanged.
+
+**Verified here**
+- Function tests 213, eval tests (`ai/`) pass, types.
+- AI eval on the branch: ask about the recipe **9/9** (run 50638148769); seasons and holidays **4/4** (run 50638698528: "Valentine's Chocolate Banana Smoothie Bowls", "Custard with Berry Coulis"…); all recipes **35/35 (100%)** (run 50638841811, two busy answers asked again). The no-cook cases waiting since the leftovers work (`nocook-lunch-en`, `nocook-prompt-fr`) pass: salads, a chicken melt in the microwave, oatmeal.
+
+**Owner checks**
+- [ ] Recipes → Seasons and holidays → Valentine's Day: each dessert has chocolate or red fruit, named in its title.
 

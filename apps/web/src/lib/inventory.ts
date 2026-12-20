@@ -83,6 +83,8 @@ const COUNT_UNITS: Record<string, [string, string, string, string]> = {
   loaf: ['loaf', 'loaves', 'pain', 'pains'],
   slice: ['slice', 'slices', 'tranche', 'tranches'],
   dozen: ['dozen', 'dozen', 'douzaine', 'douzaines'],
+  portion: ['portion', 'portions', 'portion', 'portions'],
+  serving: ['portion', 'portions', 'portion', 'portions'],
   block: ['block', 'blocks', 'bloc', 'blocs'],
   tray: ['tray', 'trays', 'barquette', 'barquettes'],
 }

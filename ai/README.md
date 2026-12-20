@@ -27,10 +27,22 @@ only on the Flash-Lite models (the full Flash models allow 20 requests a day and
 name them in **Photo models** to include them). Two run options compare the alternatives:
 **together** (a case's photos in one request) and **medium resolution**.
 
+**The parts without photos also run in this public repo** (owner question 2026-12-20; its Actions
+minutes are free): **Actions** → **AI eval** → **Run workflow**, choose **only** (text, recipes,
+check, ask or all). Their cases are already public, so the report holds nothing private. It needs
+this repo's own `GEMINI_API_KEY` Actions secret; without it the run is skipped.
+
 Locally (uses your own key and its free quota): `GEMINI_API_KEY=… npm run ai:eval -- --only text`.
 
 ## Scoring
 
+- **Busy or timed out**: Google sometimes answers busy or takes too long (the app then moves to its
+  second AI). The eval asks such a request once more after 20 s, so a score is about the answers;
+  the report's last line says how many were asked again (2026-12-20).
+- **Recipe cases** that fail list the model's recipes the app did not show, with the filter that
+  dropped them (too long, a cooking step in a no-cook request).
+- **Ask about the recipe**: a phrase the answer must not say does not count right after a
+  negation ("do not use the sour cream").
 - **Typed update**: passes when every expected change is proposed (action, item, place,
   amount) and nothing else. An ambiguous sentence ("the chicken" when there are two) must ask
   between exactly those items.

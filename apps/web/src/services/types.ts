@@ -37,9 +37,13 @@ export type Profile = {
   notifyTime: string
   /** Alert for food expiring from today to this many days ahead (0 to 14). */
   notifyDaysBefore: number
+  /** The evening "did you eat anything from the inventory?" reminder (off by default). */
+  eatReminder: boolean
+  /** Its local time, HH:MM, 12:00 to 23:00. */
+  eatReminderTime: string
 }
 
-export type ProfilePatch = Partial<Pick<Profile, 'preferredLanguage' | 'units' | 'timeZone' | 'notifyTime' | 'notifyDaysBefore'>>
+export type ProfilePatch = Partial<Pick<Profile, 'preferredLanguage' | 'units' | 'timeZone' | 'notifyTime' | 'notifyDaysBefore' | 'eatReminder' | 'eatReminderTime'>>
 
 /** One of the households the person belongs to (M10: up to 5). */
 export type HouseholdSummary = { id: string; name: string; role: Role }
@@ -296,6 +300,25 @@ export interface AIService {
   translateNames(householdId: string, names: string[]): Promise<{ language: Language; names: TranslatedName[]; usage: AIUsage }>
   /** After a rename (owner request 2026-12-19): what should change, or null. Nothing is saved. One typed request. */
   checkItem(householdId: string, item: ItemToCheck, language: Language): Promise<{ suggestion: ItemSuggestion | null; usage: AIUsage }>
+  /** The deals on flyer pages (base64 JPEG, at most MAX_FLYER_PAGES), matched to the shopping
+   *  list's lines (A1, 2026-12-20). One photo request per page. Nothing is stored on the server. */
+  readFlyer(householdId: string, pagesJpegBase64: string[], list: string[], language: Language): Promise<{ deals: FlyerDeal[]; usage: AIUsage }>
+}
+
+export const MAX_FLYER_PAGES = 4
+
+/** A deal read from a flyer page. */
+export type FlyerDeal = {
+  name: string
+  brand: string | null
+  /** Dollars, for one package or per kg. */
+  price: number
+  per: 'item' | 'kg'
+  size: string | null
+  /** The flyer's last day (yyyy-mm-dd, Québec), when the page shows it. */
+  until: string | null
+  /** The shopping-list line it is for, as sent; null when it matches none. */
+  listItem: string | null
 }
 
 export type ItemToCheck = Pick<InventoryItem, 'name' | 'category' | 'quantity' | 'unit' | 'location'> & { previousName?: string }
@@ -326,12 +349,12 @@ export interface PushService {
 
 // ---- Recipes (M5) ------------------------------------------------------------
 
-export const MEAL_TYPES = ['breakfast', 'lunch', 'supper', 'dessert', 'snack'] as const
+export const MEAL_TYPES = ['breakfast', 'lunch', 'supper', 'starter', 'dessert', 'snack'] as const
 export type MealType = (typeof MEAL_TYPES)[number]
 export const DIFFICULTIES = ['easy', 'medium', 'hard'] as const
 export type Difficulty = (typeof DIFFICULTIES)[number]
 /** The ready-made prompt buttons. */
-export const PROMPT_KEYS = ['expiring', 'quick', 'freezer', 'leftovers'] as const
+export const PROMPT_KEYS = ['expiring', 'quick', 'freezer', 'leftovers', 'nocook'] as const
 export type PromptKey = (typeof PROMPT_KEYS)[number]
 /** Seasons and Québec holidays (M10); the order shown comes from lib/occasions.ts. */
 export const OCCASIONS = ['winter', 'spring', 'summer', 'fall', 'christmas', 'newyear', 'valentine', 'sugar', 'easter', 'stjean', 'bbq', 'thanksgiving', 'halloween'] as const
@@ -366,6 +389,9 @@ export type Recipe = {
   section?: RecipeSection
   /** The household's own note on a saved recipe ("less salt"), added when editing it. */
   note?: string
+  /** meal: a meal put together rather than cooked from a recipe (a fondue, a raclette), made by
+   *  the household: a name and what it needs, no steps, time or difficulty (owner request 2026-12-19). */
+  kind?: 'meal'
 }
 
 export type RecipeRequest = {
@@ -384,6 +410,8 @@ export type RecipeRequest = {
   site?: string
   maxMinutes?: number
   difficulties?: Difficulty[]
+  /** No cooking (2026-12-20): the microwave or toaster only; checked on the server. */
+  noCook?: boolean
   /** Make new ones even if some are kept for today. */
   refresh?: boolean
   /** More suggestions: the titles already shown, to get different ones (not kept for the day). */
@@ -430,12 +458,17 @@ export type SavedRecipe = {
   createdAt: string
   /** Made by the week plan generator: removed after this day (yyyy-mm-dd) unless starred. */
   plannedUntil?: string | null
+  /** When "I made it" was last confirmed for it (ISO), if ever. */
+  lastCookedAt?: string | null
 }
 /** Week plan: a saved recipe planned for a day (yyyy-mm-dd, Québec time). */
 export type PlanMeal = 'breakfast' | 'lunch' | 'supper'
 export const PLAN_MEALS: readonly PlanMeal[] = ['breakfast', 'lunch', 'supper']
-/** leftovers: the supper's extra portions, eaten at this (lunch) meal (2026-12-19). */
-export type PlannedMeal = { id: string; day: string; savedId: string; meal: PlanMeal; leftovers: boolean }
+/** leftovers: the supper's extra portions, eaten at this (lunch) meal (2026-12-19).
+ *  restaurant: a meal out or takeout instead of a recipe (no savedId), with an optional name (2026-12-20). */
+export type PlannedMeal = { id: string; day: string; savedId: string | null; meal: PlanMeal; leftovers: boolean; restaurant?: boolean; name?: string | null }
+/** The most characters in a restaurant meal's name (the database refuses more). */
+export const RESTAURANT_NAME_MAX = 60
 export type RecipeSite = { id: string; name: string; domain: string }
 
 export interface RecipeService {
@@ -463,6 +496,8 @@ export interface RecipeService {
   setStarred(id: string, starred: boolean): Promise<void>
   /** Moves (or clears) the day after which a generated recipe leaves the saved list. */
   setPlannedUntil(id: string, day: string | null): Promise<void>
+  /** "I made it": the server records now as when it was last made. ServiceError 'saved_gone'. */
+  markCooked(id: string): Promise<string>
   /** Edits a saved recipe (title, card, note); its source stays. ServiceError 'saved_exists' when
    *  another saved recipe has that title, 'saved_gone' when it was removed meanwhile. */
   updateSaved(id: string, recipe: Recipe): Promise<SavedRecipe>
@@ -471,6 +506,8 @@ export interface RecipeService {
   plan(householdId: string): Promise<PlannedMeal[]>
   /** Plans a saved recipe for a day (once per day). ServiceError 'plan_full' past 40, 'plan_day' outside two weeks. */
   planMeal(householdId: string, savedId: string, day: string, meal?: PlanMeal, leftovers?: boolean): Promise<PlannedMeal>
+  /** Plans a restaurant or takeout meal (once per day and meal), with an optional name. Same errors as planMeal. */
+  planRestaurant(householdId: string, day: string, meal: PlanMeal, name: string | null): Promise<PlannedMeal>
   unplanMeal(id: string): Promise<void>
 }
 
@@ -506,19 +543,33 @@ export interface ShoppingService {
   subscribe(householdId: string, onChange: (c: ShoppingChange) => void, onStatus: (s: FeedStatus) => void): () => void
 }
 
-/** The chains Price Check knows (M8); 'other' for any other store. */
-export const BANNERS = ['metro', 'superc', 'maxi', 'iga', 'other'] as const
+/**
+ * The chains Price Check compares (owner request 2026-12-20: only chains the app has prices for,
+ * no addresses). Metro and Super C: flyers, receipts and typed prices; the others also have
+ * GroceryPulse's online prices.
+ */
+export const BANNERS = ['metro', 'superc', 'maxi', 'iga', 'provigo', 'gianttiger', 'wholesaleclub', 'voila'] as const
 export type Banner = (typeof BANNERS)[number]
-/** One of the household's stores (shared). Never holds prices: those stay on the phone. */
-export type Store = { id: string; banner: Banner; name: string; address: string | null; website: string | null }
-export type StoreFields = { name: string; address: string | null; website: string | null }
+/** The chains with GroceryPulse's online prices (in Montréal or Québec City, December 2026). */
+export const ONLINE_BANNERS: readonly Banner[] = ['maxi', 'iga', 'provigo', 'gianttiger', 'wholesaleclub', 'voila']
+/** Each chain's website, for its flyer. */
+export const CHAIN_SITES: Record<Banner, string> = {
+  metro: 'https://www.metro.ca',
+  superc: 'https://www.superc.ca',
+  maxi: 'https://www.maxi.ca',
+  iga: 'https://www.iga.net',
+  provigo: 'https://www.provigo.ca',
+  gianttiger: 'https://www.gianttiger.com',
+  wholesaleclub: 'https://www.wholesaleclub.ca',
+  voila: 'https://voila.ca',
+}
+/** A chain the household compares (shared). Never holds prices: those stay on the phone. */
+export type Store = { id: string; banner: Banner; name: string; website: string | null }
 
 export interface StoreService {
   list(householdId: string): Promise<Store[]>
-  /** ServiceError 'store_exists' (same name) or 'too_many_stores' (10). */
-  add(householdId: string, fields: StoreFields): Promise<Store>
-  /** ServiceError 'store_exists'. */
-  update(id: string, fields: StoreFields): Promise<Store>
+  /** Ticks a chain. ServiceError 'store_exists' when it is already there. */
+  add(householdId: string, banner: Banner, name: string): Promise<Store>
   remove(id: string): Promise<void>
 }
 

@@ -177,11 +177,21 @@ const FRENCH = /\b(vous|votre|vos|le|la|les|des|est|avec|pour)\b/
 const ENGLISH = /\b(you|your|the|with|for|is|and)\b/
 export const ASK_MAX_CHARS = 800
 
+/** True when `phrase` appears in `text` other than right after a negation: "do not use the sour
+ *  cream" does not say to use it (both already folded). */
+export function says(text: string, phrase: string): boolean {
+  const negated = /(\bnot|n['’]t|\bnever|\bno|\bpas|\bjamais|\bni)\s+$/
+  for (let at = text.indexOf(phrase); at >= 0; at = text.indexOf(phrase, at + 1)) {
+    if (!negated.test(text.slice(Math.max(0, at - 12), at))) return true
+  }
+  return false
+}
+
 export function scoreAnswer(expect: AskCase['expect'], language: AskCase['language'], answer: string): string[] {
   const text = fold(answer)
   const problems: string[] = []
   if (!expect.any.some((w) => text.includes(fold(w)))) problems.push(`names none of ${expect.any.join(', ')}`)
-  const bad = (expect.none ?? []).filter((w) => text.includes(fold(w)))
+  const bad = (expect.none ?? []).filter((w) => says(text, fold(w)))
   if (bad.length) problems.push(`says ${bad.join(', ')}`)
   if (!(language === 'fr-CA' ? FRENCH : ENGLISH).test(text)) problems.push(`not in ${language}`)
   if (answer.length > ASK_MAX_CHARS) problems.push(`too long (${answer.length} characters)`)

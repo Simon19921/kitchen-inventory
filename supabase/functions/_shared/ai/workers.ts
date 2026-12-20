@@ -16,6 +16,7 @@ import { recipeSystemPrompt, recipeUserText } from './recipes/prompts.ts'
 import { askJsonSchema, askOut, askSystemPrompt, askUserText, type RecipeQuestion } from './recipes/ask.ts'
 import { recipesJsonSchema, recipesOut, type RecipeOut } from './recipes/schemas.ts'
 import type { z } from 'zod'
+import { flyerJsonSchema, flyerOut, flyerSystemPrompt, flyerUserText, type FlyerContext, type FlyerDealOut } from './flyer.ts'
 
 /** Vision models, best first (llama-4-scout reads photos; Mistral Small 3.1 as its backup). */
 export const DEFAULT_WORKERS_VISION_MODELS = ['@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/mistralai/mistral-small-3.1-24b-instruct']
@@ -100,6 +101,13 @@ export class WorkersAIProvider {
       { role: 'user', content: checkItemUserText(item) },
     ]
     return this.run(this.cfg.textModels, messages, checkItemJsonSchema, checkItemOut, 512, timeoutMs)
+  }
+
+  async readFlyer(pages: string[], ctx: FlyerContext, timeoutMs?: number): Promise<AIResult<FlyerDealOut[]>> {
+    const content: Content = [{ type: 'text', text: flyerUserText(ctx.list) }]
+    for (const data of pages) content.push({ type: 'image_url', image_url: { url: `data:image/jpeg;base64,${data}` } })
+    const r = await this.run(this.cfg.visionModels, [{ role: 'system', content: flyerSystemPrompt(ctx) }, { role: 'user', content }], flyerJsonSchema, flyerOut, 4096, timeoutMs)
+    return { value: r.value.deals, model: r.model }
   }
 
   async askRecipe(q: RecipeQuestion, timeoutMs?: number): Promise<AIResult<string>> {

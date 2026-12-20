@@ -118,4 +118,31 @@ describe('week plan', () => {
     expect(left).toEqual(['Later plan', 'Starred plan'])
     await ann.client.from('saved_recipes').delete().in('id', [kept.id, later.id])
   })
+
+  it('restaurant: a meal with no recipe and an optional name, once per day and meal; never leftovers', async () => {
+    const out = await ben.client.from('meal_plan').insert({ household_id: home, day: quebecDay(1), meal: 'supper', restaurant: true, name: 'Sushi place' }).select('saved_recipe_id, restaurant, name, leftovers').single()
+    expect(out.error).toBeNull()
+    expect(out.data).toEqual({ saved_recipe_id: null, restaurant: true, name: 'Sushi place', leftovers: false })
+    // No name is fine; the same day and meal twice is one line, another meal is its own.
+    expect((await ann.client.from('meal_plan').insert({ household_id: home, day: quebecDay(2), meal: 'lunch', restaurant: true })).error).toBeNull()
+    expect((await ann.client.from('meal_plan').insert({ household_id: home, day: quebecDay(1), meal: 'supper', restaurant: true })).error?.code).toBe('23505')
+    expect((await ann.client.from('meal_plan').insert({ household_id: home, day: quebecDay(1), meal: 'lunch', restaurant: true })).error).toBeNull()
+    // A recipe on the same meal is still allowed (the app shows both).
+    expect((await ann.client.from('meal_plan').insert({ household_id: home, day: quebecDay(1), meal: 'supper', saved_recipe_id: pie })).error).toBeNull()
+    // Refused: a restaurant with a recipe or as leftovers, a recipe line with a name, no recipe and no restaurant, a name too long or blank.
+    for (const row of [
+      { restaurant: true, saved_recipe_id: pie },
+      { restaurant: true, leftovers: true },
+      { saved_recipe_id: pie, name: 'Pie night', meal: 'lunch' },
+      {},
+      { restaurant: true, name: 'x'.repeat(61), meal: 'breakfast' },
+      { restaurant: true, name: '   ', meal: 'breakfast' },
+    ]) {
+      expect((await ann.client.from('meal_plan').insert({ household_id: home, day: quebecDay(3), ...row })).error, JSON.stringify(row)).not.toBeNull()
+    }
+    // Another household sees nothing and can't plan one for this household.
+    expect((await olga.client.from('meal_plan').select('id').eq('restaurant', true).eq('household_id', home)).data).toEqual([])
+    expect((await olga.client.from('meal_plan').insert({ household_id: home, day: quebecDay(4), restaurant: true })).error).not.toBeNull()
+    await ann.client.from('meal_plan').delete().eq('household_id', home)
+  })
 })

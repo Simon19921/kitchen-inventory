@@ -16,6 +16,8 @@ type SavedContextValue = {
   save: (recipe: Recipe, starred: boolean, plannedUntil?: string) => Promise<SavedRecipe>
   /** A generated recipe planned again for a later day stays until then. */
   keepUntil: (id: string, day: string) => Promise<void>
+  /** "I made it" on a saved recipe: remembered as when it was last made. */
+  markCooked: (id: string) => Promise<void>
   setStarred: (id: string, starred: boolean) => Promise<void>
   /** Saves an edited copy (title, card, note). ServiceError 'saved_exists' or 'saved_gone'. */
   update: (id: string, recipe: Recipe) => Promise<SavedRecipe>
@@ -104,6 +106,14 @@ export function SavedRecipesProvider({ householdId, children }: { householdId: s
     [recipes],
   )
 
+  const markCooked = useCallback(
+    async (id: string) => {
+      const at = await recipes.markCooked(id)
+      setSaved((prev) => prev && prev.map((s) => (s.id === id ? { ...s, lastCookedAt: at } : s)))
+    },
+    [recipes],
+  )
+
   const update = useCallback(
     async (id: string, recipe: Recipe) => {
       try {
@@ -131,8 +141,8 @@ export function SavedRecipesProvider({ householdId, children }: { householdId: s
   )
 
   const value = useMemo(
-    () => ({ saved, canEdit: online, find, save, keepUntil, setStarred, update, unsave, reload, gone, clearGone }),
-    [saved, online, find, save, keepUntil, setStarred, update, unsave, reload, gone, clearGone],
+    () => ({ saved, canEdit: online, find, save, keepUntil, markCooked, setStarred, update, unsave, reload, gone, clearGone }),
+    [saved, online, find, save, keepUntil, markCooked, setStarred, update, unsave, reload, gone, clearGone],
   )
   return <SavedContext.Provider value={value}>{children}</SavedContext.Provider>
 }

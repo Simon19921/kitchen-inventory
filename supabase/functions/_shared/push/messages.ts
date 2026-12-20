@@ -4,7 +4,8 @@
 export type Language = 'en' | 'fr-CA'
 
 /** household: its name, so a person in several households knows where the food is. */
-export type AlertItem = { id: string; name: string; daysLeft: number; household?: string }
+/** leftovers: leftovers in the fridge, which come the day before and on their last day (2026-12-20). */
+export type AlertItem = { id: string; name: string; daysLeft: number; household?: string; leftovers?: boolean }
 
 export type Notice = { title: string; body: string; url: string; tag: string }
 
@@ -24,6 +25,12 @@ export function expiryNotice(lang: Language, items: AlertItem[]): Notice | null 
   const url = `/alert?items=${items.slice(0, MAX_IDS).map((i) => i.id).join(',')}`
   if (items.length === 1) {
     const [i] = items
+    // Leftovers: eat them, or freeze them while there is time.
+    if (i.leftovers) {
+      return lang === 'fr-CA'
+        ? { title: i.daysLeft <= 0 ? `${i.name} : dernier jour` : `${i.name} : à manger d’ici demain`, body: 'Ou congelez-les : ils se gardent environ 2 mois.', url, tag: 'expiry' }
+        : { title: i.daysLeft <= 0 ? `${i.name}: last day` : `${i.name}: eat by tomorrow`, body: 'Or freeze them: they keep about 2 months.', url, tag: 'expiry' }
+    }
     return lang === 'fr-CA'
       ? { title: `${i.name} expire bientôt !`, body: `Expire ${when(lang, i.daysLeft)}.`, url, tag: 'expiry' }
       : { title: `${i.name} is expiring soon!`, body: `Expires ${when(lang, i.daysLeft)}.`, url, tag: 'expiry' }
@@ -47,4 +54,11 @@ export function testNotice(lang: Language, daysBefore: number): Notice {
   return lang === 'fr-CA'
     ? { title: 'Les alertes fonctionnent', body: cap(`rien n’expire ${span}.`), url: '/inventory', tag: 'expiry-test' }
     : { title: 'Expiry alerts work', body: cap(`nothing expires ${span}.`), url: '/inventory', tag: 'expiry-test' }
+}
+
+/** The evening reminder (owner request 2026-12-19): opens the "Anything to update?" screen. */
+export function eatNotice(lang: Language): Notice {
+  return lang === 'fr-CA'
+    ? { title: 'Avez-vous mangé quelque chose de l’inventaire aujourd’hui\u00a0?', body: 'Touchez pour le mettre à jour.', url: '/eaten', tag: 'eat' }
+    : { title: 'Did you eat anything from the inventory today?', body: 'Tap to update it.', url: '/eaten', tag: 'eat' }
 }

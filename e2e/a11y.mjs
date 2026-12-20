@@ -22,6 +22,13 @@ const strings = (lang) => JSON.parse(readFileSync(new URL(`../apps/web/src/i18n/
 const translator = (dict) => (key, vars = {}) =>
   key.split('.').reduce((o, k) => o[k], dict).replace(/\{\{(\w+)\}\}/g, (_, v) => String(vars[v]))
 
+/** Opens a folded leftovers list unless this phone already keeps it open. */
+async function unfold(region) {
+  const row = region.getByRole('button', { name: /./ }).first()
+  if ((await row.getAttribute('aria-expanded')) === 'false') await row.click()
+  await region.getByRole('listitem').first().waitFor()
+}
+
 async function codeFor(address) {
   for (let i = 0; i < 40; i++) {
     const r = await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${address}"`)}`).then((r) => r.json())
@@ -137,6 +144,12 @@ async function audit(page, lang, screen) {
     await mkdir(shots, { recursive: true })
     await page.screenshot({ path: `${shots}/a11y-${lang}-${screen.replace(/\W+/g, '-')}.png`, fullPage: true })
   }
+}
+
+// Week plan days always show the weekday and date (owner request 2026-12-20), like lib/week.ts dayLabel.
+function planDay(offset, lang, short = false) {
+  const [y, m, d] = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }).split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d + offset, 12)).toLocaleDateString(lang, { weekday: short ? 'short' : 'long', month: 'short', day: 'numeric', timeZone: 'UTC' })
 }
 
 async function run(lang) {
@@ -316,6 +329,17 @@ async function run(lang) {
   await page.getByRole('heading', { name: t('recipes.occasion.christmas') }).waitFor()
   await page.getByRole('article').first().waitFor()
   await audit(page, lang, 'recipes: a holiday')
+  // No cooking (2026-12-20): the leftovers to reheat come first; then off again.
+  await page.getByRole('button', { name: t('recipes.noCook'), exact: true }).click()
+  const reheat = page.getByRole('region', { name: t('leftovers.reheatTitle') })
+  await reheat.waitFor()
+  await page.getByRole('article').first().waitFor()
+  await audit(page, lang, 'recipes: no cooking')
+  // The leftovers lists are folded (2026-12-20): open this one (remembered on the phone).
+  await unfold(reheat)
+  await audit(page, lang, 'recipes: no cooking, leftovers to reheat open')
+  await page.getByRole('button', { name: t('recipes.noCook'), exact: true }).click()
+  await page.getByRole('region', { name: t('leftovers.reheatTitle') }).waitFor({ state: 'detached' })
   await page.getByLabel(t('recipes.askLabel')).fill('A supper recipe from Ricardo')
   await page.getByRole('button', { name: t('recipes.ask'), exact: true }).click()
   await page.getByTitle(t('recipe.searchSuggestions')).waitFor()
@@ -328,14 +352,31 @@ async function run(lang) {
   await page.getByRole('button', { name: t('cooked.confirm') }).click()
   await page.getByText(t('cooked.liked')).waitFor()
   await audit(page, lang, 'recipes: I made it, did you like it')
+  // Leftovers (2026-12-20): two portions kept after cooking, then Home's Leftovers to eat.
+  await page.getByRole('region', { name: t('leftovers.question') }).getByRole('radio', { name: '2' }).click()
+  await page.getByRole('button', { name: t('leftovers.add_other', { count: 2 }) }).click()
+  await page.getByRole('button', { name: t('leftovers.undo') }).waitFor()
+  await audit(page, lang, 'recipes: I made it, leftovers kept')
+  await page.goto(APP + '/')
+  await page.getByRole('region', { name: t('leftovers.homeTitle') }).waitFor()
+  await audit(page, lang, 'home: leftovers to eat')
+  await unfold(page.getByRole('region', { name: t('leftovers.homeTitle') }))
+  await audit(page, lang, 'home: leftovers to eat, open')
+  // Eat both portions of the new leftovers (not the seeded Chili), so the fridge holds what the
+  // later steps expect.
+  const kept = page.getByRole('region', { name: t('leftovers.homeTitle') }).getByRole('listitem').filter({ hasText: t('leftovers.name', { title: '' }).trim() })
+  await kept.getByRole('button', { name: t('leftovers.ate'), exact: false }).click()
+  await kept.filter({ hasText: '1 portion' }).waitFor()
+  await kept.getByRole('button', { name: t('leftovers.ate'), exact: false }).click()
+  await kept.waitFor({ state: 'detached' })
 
   // Favorites and saved recipes (M7): star one suggestion, save another.
   await page.goto(APP + '/recipes')
   await page.getByRole('article').first().waitFor()
   await page.getByRole('article').nth(0).getByRole('button', { name: t('recipe.favorite') }).click()
   await page.getByRole('article').nth(1).getByRole('button', { name: t('recipe.save') }).click()
-  await page.getByRole('link', { name: t('favorites.all_other', { count: 2 }) }).waitFor()
-  await audit(page, lang, 'recipes: a favorite pinned at the top')
+  await page.getByRole('link', { name: t('favorites.link_other', { count: 2 }) }).waitFor()
+  await audit(page, lang, 'recipes: the link to saved recipes and favorites')
   await page.goto(APP + '/recipes/saved')
   await page.getByRole('heading', { name: t('favorites.others') }).waitFor()
   await audit(page, lang, 'saved recipes')
@@ -368,18 +409,44 @@ async function run(lang) {
   await page.getByRole('button', { name: t('plan.button') }).first().click()
   await page.getByRole('group', { name: t('plan.pickDay') }).waitFor()
   await audit(page, lang, 'week plan: which day')
-  await page.getByRole('group', { name: t('plan.pickDay') }).getByRole('button', { name: t('plan.tomorrow') }).click()
-  await page.getByText(t('plan.done', { day: t('plan.tomorrow') })).waitFor()
+  await page.getByRole('group', { name: t('plan.pickDay') }).getByRole('button', { name: planDay(1, lang, true) }).click()
+  await page.getByText(t('plan.done', { day: planDay(1, lang) })).waitFor()
   await page.goto(APP + '/recipes/week')
-  await page.getByRole('region', { name: t('plan.tomorrow') }).getByRole('button', { expanded: false }).waitFor()
+  await page.getByRole('region', { name: planDay(1, lang) }).getByRole('button', { expanded: false }).waitFor()
   await audit(page, lang, 'week plan')
   // The week plan generator (2026-12-19): suppers for the week, with leftovers.
   await page.getByRole('button', { name: t('plan.gen.make') }).click()
   await page.getByText(new RegExp(t('plan.gen.done_other', { count: 99 }).split('99')[1].split('.')[0])).waitFor()
   await audit(page, lang, 'week plan: made by the AI')
+  // A meal out (2026-12-20): today's lunch, from the form; then We're back on Home.
+  await page.getByRole('radio', { name: t('plan.kindOut') }).click()
+  await page.getByLabel(t('plan.outName'), { exact: true }).fill('Sushi')
+  await page.getByRole('combobox', { name: t('plan.meal') }).selectOption('lunch')
+  await page.getByRole('button', { name: t('plan.addOut') }).click()
+  await page.getByRole('region', { name: planDay(0, lang) }).getByText('Sushi', { exact: true }).waitFor()
+  await audit(page, lang, 'week plan: a meal out')
   await page.goto(APP + '/')
-  await page.getByRole('region', { name: t('home.today') }).waitFor()
+  const todayMeals = page.getByRole('region', { name: t('home.today') })
+  await todayMeals.waitFor()
   await audit(page, lang, 'home: on the menu today')
+  await todayMeals.getByRole('button', { name: t('plan.back') }).click()
+  await todayMeals.getByRole('region', { name: t('leftovers.broughtHome') }).waitFor()
+  await audit(page, lang, 'home: back from a meal out')
+  await todayMeals.getByRole('button', { name: t('leftovers.noneBrought') }).click()
+  await todayMeals.getByRole('button', { name: t('plan.back') }).waitFor({ state: 'detached' })
+
+  // A meal without a recipe (2026-12-19): the form, then its card.
+  await page.goto(APP + '/recipes/saved')
+  await page.getByRole('link', { name: t('meal.newLink') }).click()
+  await page.getByRole('heading', { name: t('meal.newTitle') }).waitFor()
+  await page.getByLabel(t('editRecipe.name'), { exact: true }).fill('Raclette')
+  await page.getByLabel(t('meal.itemN', { n: 1 }), { exact: true }).fill(lang === 'en' ? 'Raclette cheese' : 'Fromage à raclette')
+  await page.getByLabel(t('meal.amountN', { n: 1 }), { exact: true }).fill('800 g')
+  await audit(page, lang, 'new meal without a recipe')
+  await page.getByRole('button', { name: t('meal.save') }).click()
+  await page.getByRole('button', { name: /^Raclette/ }).click()
+  await page.getByRole('article', { name: 'Raclette' }).waitFor()
+  await audit(page, lang, 'a meal without a recipe: its card')
 
   // A recipe page shared from the browser (Android share target), then pasted links.
   await page.goto(`${APP}/recipes/link?title=${encodeURIComponent('Pâté chinois | RICARDO')}&text=${encodeURIComponent(`Pâté chinois ${LINK}`)}`)
@@ -464,6 +531,29 @@ async function run(lang) {
   await page.getByRole('form', { name: t('prices.storeFormTitle', { store: 'Super C' }) }).waitFor()
   await audit(page, lang, 'price check: prices at one store')
   await page.getByRole('button', { name: t('common.cancel') }).click()
+  // Scan a flyer (A1): pick the chain and a page, then the deals found for the list.
+  await page.route('**/functions/v1/read-flyer', (route) => {
+    const until = new Date(Date.now() + 4 * 86_400_000).toISOString().slice(0, 10)
+    const list = route.request().postDataJSON().list
+    return route.fulfill({
+      json: {
+        deals: [
+          { name: 'Cheddar fort', brand: 'Black Diamond', price: 4.99, per: 'item', size: '400 g', until, listItem: list[0] ?? null },
+          { name: 'Bananes', brand: null, price: 1.52, per: 'kg', size: null, until, listItem: null },
+        ],
+        used: 3, limit: 30,
+      },
+    })
+  })
+  await page.getByRole('link', { name: new RegExp(`^${t('flyer.open')}`) }).click()
+  await page.getByRole('radio', { name: 'Maxi' }).check()
+  await audit(page, lang, 'flyer scan: chain picked')
+  await page.getByTestId('flyer-gallery').setInputFiles(PHOTO)
+  await page.getByRole('heading', { name: t('flyer.reviewTitle', { store: 'Maxi' }) }).waitFor()
+  await page.getByText(t('flyer.others_one', { count: 1 })).click()
+  await audit(page, lang, 'flyer scan: deals on the list')
+  await page.getByRole('button', { name: t('flyer.save_one', { count: 1 }) }).click()
+  await page.getByText(t('prices.sourceTitle'), { exact: true }).waitFor()
   // With a city chosen the explanation is folded: open it to change the city.
   await page.getByText(t('prices.sourceTitle'), { exact: true }).click()
   await page.getByLabel(t('prices.cityLabel')).selectOption('')
@@ -499,6 +589,21 @@ async function run(lang) {
   await page.goto(APP + '/more/alerts')
   await page.getByLabel(t('alerts.time')).waitFor()
   await audit(page, lang, 'settings: alerts on')
+  // The evening reminder (2026-12-20): its setting, then the screen it opens.
+  const eatBox = page.getByRole('checkbox', { name: t('eaten.settingLabel') })
+  await eatBox.check()
+  await page.getByLabel(t('eaten.time')).waitFor()
+  await audit(page, lang, 'settings: evening reminder on')
+  await eatBox.uncheck()
+  await page.getByLabel(t('eaten.time')).waitFor({ state: 'detached' })
+  await page.goto(APP + '/eaten')
+  await page.getByRole('heading', { name: t('eaten.title') }).waitFor()
+  await audit(page, lang, 'anything to update?')
+  await page.getByRole('button', { name: new RegExp(`^${t('eaten.pick')}`) }).click()
+  const pickList = page.getByRole('region', { name: t('eaten.pickTitle') })
+  await pickList.getByRole('checkbox').first().check()
+  await pickList.getByRole('radio', { name: t('eaten.some') }).first().click()
+  await audit(page, lang, 'anything to update?: pick from the inventory')
   await page.goto(APP + '/more/household')
 
   // M10: start a second household from More, then the switcher on Home and an alert for food

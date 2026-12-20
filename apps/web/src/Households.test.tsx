@@ -138,4 +138,14 @@ describe('an expiry alert for food in another household', () => {
     fireEvent.click(within(await switcher()).getByRole('button', { name: 'Le chalet' }))
     expect(await screen.findByRole('heading', { name: 'Maple syrup is expiring soon!' })).toBeInTheDocument()
   })
+
+  it('Anything to update? lets a person in several households pick whose food', async () => {
+    const fake = twoHouseholds()
+    renderApp(fake.services, '/eaten')
+    fireEvent.click(within(await switcher()).getByRole('button', { name: /Le chalet/ }))
+    await waitFor(() => expect(within(screen.getByRole('list', { name: 'Your households' })).getByRole('button', { name: /Le chalet/ })).toHaveAttribute('aria-pressed', 'true'))
+    fireEvent.click(screen.getByRole('button', { name: /^Pick from the inventory/ }))
+    expect(await screen.findByRole('checkbox', { name: /^Maple syrup/ })).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: /^Milk/ })).not.toBeInTheDocument()
+  })
 })

@@ -14,8 +14,8 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * Expiry alerts. A WebView can't receive web push, so the web app plans the morning alerts of
- * the next two weeks (apps/web/src/lib/androidAlerts.ts) and the app shows each one at its time
+ * Expiry alerts. A WebView can't receive web push, so the web app plans the morning alerts (and
+ * the evening reminder, when it is on) of the next two weeks (apps/web/src/lib/androidAlerts.ts) and the app shows each one at its time
  * with AlarmManager, even when the app is closed. The plan is kept in the app's private storage
  * (food names and dates only) and renewed each time the app is open.
  */
@@ -28,6 +28,8 @@ final class Alerts {
     private static final long LATE_MS = 6 * 60 * 60 * 1000L;
     private static final int MORNING = 1;
     static final int TEST = 2;
+    /** The evening "anything eaten from the inventory?" reminder: its own place, so it never replaces an unread morning alert. */
+    private static final int EVENING = 3;
 
     private Alerts() {}
 
@@ -92,7 +94,10 @@ final class Alerts {
             else if (at > now - LATE_MS && (due == null || at > due.optLong("at"))) due = a;
         }
         prefs(c).edit().putString(PLAN, rest.toString()).apply();
-        if (due != null) show(c, due.optString("title"), due.optString("body"), due.optString("url"), MORNING);
+        if (due != null) {
+            String url = due.optString("url");
+            show(c, due.optString("title"), due.optString("body"), url, url.startsWith("/eaten") ? EVENING : MORNING);
+        }
         scheduleNext(c);
     }
 

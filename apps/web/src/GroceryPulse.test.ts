@@ -57,11 +57,18 @@ describe('online prices', () => {
     expect(f.mock.calls[0][0]).toBe('https://grocerypulse.ca/api/shopper/compare?city=montreal&items=7')
   })
 
-  it('a chain without the price, an "other" store or an unknown food has none', async () => {
+  it('a chain without the price or an unknown food has none', async () => {
     const f = fakeFetch(answer(7, [{ key: 'maxi', price: 11 }]))
     expect(await onlinePrice('montreal', 'superc', 'Poulet', f)).toBeNull()
-    expect(await onlinePrice('montreal', 'other', 'Poulet', f)).toBeNull()
     expect(await onlinePrice('montreal', 'maxi', 'Saffron', f)).toBeNull()
+  })
+
+  it('reads the other chains GroceryPulse follows in Québec (Provigo, Giant Tiger, Wholesale Club, Voilà)', async () => {
+    const f = fakeFetch(answer(7, [{ key: 'provigo', price: 14 }, { key: 'gianttiger', price: 12 }, { key: 'wholesaleclub', price: 10.5 }, { key: 'voila', price: 16 }]))
+    expect((await onlinePrice('montreal', 'provigo', 'Poulet', f))?.price).toBe(14)
+    expect((await onlinePrice('montreal', 'gianttiger', 'Poulet', f))?.price).toBe(12)
+    expect((await onlinePrice('montreal', 'wholesaleclub', 'Poulet', f))?.price).toBe(10.5)
+    expect((await onlinePrice('montreal', 'voila', 'Poulet', f))?.price).toBe(16)
   })
 
   it('a refused or failed request gives no prices and is asked again later', async () => {

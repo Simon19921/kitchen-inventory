@@ -15,14 +15,14 @@ const CHIP_OFF = 'border-border bg-card-raised text-text'
 
 /** The last choice, on this phone (owner choice 2026-12-19): weekdays (0 = Sunday), meals, leftovers. */
 const CHOICE_KEY = 'plan:generator'
-type Stored = { weekdays: number[]; meals: PlanMeal[]; leftovers: boolean }
+type Stored = { weekdays: number[]; meals: PlanMeal[]; leftovers: boolean; noCookLunches?: boolean }
 const weekday = (day: string) => new Date(`${day}T12:00:00Z`).getUTCDay()
 
 function loadChoice(week: string[]): PlanChoice {
   try {
     const s = JSON.parse(localStorage.getItem(CHOICE_KEY) ?? 'null') as Stored | null
     if (s && Array.isArray(s.weekdays) && Array.isArray(s.meals)) {
-      return { days: week.filter((d) => s.weekdays.includes(weekday(d))), meals: PLAN_MEALS.filter((m) => s.meals.includes(m)), leftovers: s.leftovers === true }
+      return { days: week.filter((d) => s.weekdays.includes(weekday(d))), meals: PLAN_MEALS.filter((m) => s.meals.includes(m)), leftovers: s.leftovers === true, noCookLunches: s.noCookLunches === true }
     }
   } catch {
     // A damaged value: start again from the default.
@@ -45,14 +45,13 @@ export function PlanGenerator({ onMessage, onError }: { onMessage: (text: string
   const week = nextDays()
   const [choice, setChoice] = useState<PlanChoice>(() => loadChoice(week))
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
-  const words = { today: t('plan.today'), tomorrow: t('plan.tomorrow') }
 
   const work = planWork(choice, plan.plan ?? [])
   const recipeCount = work.requests.reduce((n, r) => n + r.days.length, 0)
 
   function change(next: PlanChoice) {
     setChoice(next)
-    const stored: Stored = { weekdays: next.days.map(weekday), meals: next.meals, leftovers: next.leftovers }
+    const stored: Stored = { weekdays: next.days.map(weekday), meals: next.meals, leftovers: next.leftovers, noCookLunches: next.noCookLunches === true }
     localStorage.setItem(CHOICE_KEY, JSON.stringify(stored))
   }
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
@@ -65,12 +64,12 @@ export function PlanGenerator({ onMessage, onError }: { onMessage: (text: string
     const suppers = new Map<string, Recipe>()
     // What the week has already, and what each request brings, so the week doesn't repeat a recipe.
     const titleOf = new Map((saved ?? []).map((s) => [s.id, s.recipe.title]))
-    const planned = new Set((plan.plan ?? []).map((p) => titleOf.get(p.savedId)).filter((x): x is string => !!x))
+    const planned = new Set((plan.plan ?? []).map((p) => p.savedId && titleOf.get(p.savedId)).filter((x): x is string => !!x))
     try {
       for (const r of work.requests) {
         const answer = await recipes.suggest(
           household.id,
-          { mode: 'plan', mealType: r.meal, count: r.days.length, leftovers: r.meal === 'supper' && choice.leftovers, shownTitles: planned.size ? [...planned] : undefined },
+          { mode: 'plan', mealType: r.meal, count: r.days.length, leftovers: r.meal === 'supper' && choice.leftovers, noCook: r.noCook, shownTitles: planned.size ? [...planned] : undefined },
           aiLanguage(i18n.resolvedLanguage),
         )
         empty += Math.max(0, r.days.length - answer.recipes.length)
@@ -127,7 +126,7 @@ export function PlanGenerator({ onMessage, onError }: { onMessage: (text: string
                 onClick={() => change({ ...choice, days: toggle(choice.days, d) })}
                 className={`${CHIP} ${on ? CHIP_ON : CHIP_OFF}`}
               >
-                {dayLabel(d, i18n.language, words, new Date(), true)}
+                {dayLabel(d, i18n.language, true)}
               </button>
             )
           })}
@@ -165,6 +164,18 @@ export function PlanGenerator({ onMessage, onError }: { onMessage: (text: string
             className="size-6 shrink-0 accent-accent"
           />
           <span>{t('plan.gen.leftovers')}</span>
+        </label>
+      )}
+      {choice.meals.includes('lunch') && (
+        <label className="flex min-h-touch items-center gap-3">
+          <input
+            type="checkbox"
+            checked={choice.noCookLunches === true}
+            disabled={busy}
+            onChange={(e) => change({ ...choice, noCookLunches: e.target.checked })}
+            className="size-6 shrink-0 accent-accent"
+          />
+          <span>{t('plan.gen.noCookLunches')}</span>
         </label>
       )}
       {recipeCount === 0 && work.leftovers.length === 0 ? (

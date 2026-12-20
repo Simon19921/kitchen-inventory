@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { GeminiProvider } from '../gemini.ts'
 import type { RecipeInput } from '../provider.ts'
 import { pickSource, sameSite, searchSuggestions } from './grounding.ts'
-import { inventoryChanged, keep, normalizeRecipes, type RecipeFilters } from './normalize.ts'
-import { inventoryLines, linkSystemPrompt, OCCASION_DETAIL, READY_PROMPTS, recipeSystemPrompt, recipeUserText, searchSystemPrompt, type RecipeInventoryItem } from './prompts.ts'
+import { inventoryChanged, keep, normalizeRecipes, usesHeat, type RecipeFilters } from './normalize.ts'
+import { inventoryLines, linkSystemPrompt, NO_COOK_RULE, OCCASION_DETAIL, READY_PROMPTS, recipeSystemPrompt, recipeUserText, searchSystemPrompt, type RecipeAsk, type RecipeInventoryItem } from './prompts.ts'
 import { OCCASIONS, recipesOut, suggestRecipesRequest, type RecipeOut } from './schemas.ts'
 import { findSite, searchLink, searchWords, titleKey } from './sites.ts'
 
@@ -61,6 +61,69 @@ describe('recipe helpers', () => {
   })
 })
 
+describe('no cooking (2026-12-20)', () => {
+  it('finds heat other than the microwave or the toaster, in English and French', () => {
+    const cooking = [
+      'Bake for 20 minutes.',
+      'Preheat the oven to 200 °C.',
+      'Fry the onions in a little oil.',
+      'Sauté the garlic.',
+      'Bring to a boil, then simmer 10 minutes.',
+      'Cook the pasta.',
+      'Grill the chicken for 6 minutes.',
+      'Heat a skillet over medium heat.',
+      'Faire cuire les pâtes.',
+      'Faites revenir dans une poêle.',
+      'Laisser mijoter 20 minutes.',
+      'Mettre au four 25 minutes.',
+      'Porter à ébullition.',
+      'Verser l’eau bouillante sur le couscous.',
+      'Faire sauter les légumes.',
+      'Préchauffer le four à 180 °C.',
+    ]
+    for (const step of cooking) expect(usesHeat(step), step).toBe(true)
+    const noHeat = [
+      'Reheat in the microwave for 2 minutes.',
+      'Microwave for four minutes, stirring once.',
+      'Toast the bread.',
+      'Warm the tortilla in the toaster oven.',
+      'Slice the leftover roast chicken.',
+      'Add the roasted red peppers and the grilled vegetables.',
+      'Mix the yogurt, oats and milk; leave in the fridge overnight.',
+      'Réchauffer 2 à 3 minutes au micro-ondes.',
+      'Réchauffer les restes.',
+      'Faire cuire 2 minutes au four à micro-ondes.',
+      'Faire griller le pain au grille-pain.',
+      'Ajouter le pain grillé et le poulet rôti.',
+      'Couper la fourchette… non, la fourche de céleri.',
+      'Assembler le sandwich.',
+    ]
+    for (const step of noHeat) expect(usesHeat(step), step).toBe(false)
+  })
+
+  it('a no-cook answer drops recipes whose steps cook; the prompt says the rule', () => {
+    const f: RecipeFilters = { mealType: 'lunch', mealFixed: false, hiddenKeys: new Set(), noCook: true }
+    const base: Omit<RecipeOut, 'title' | 'steps'> = { meal_type: 'lunch', total_minutes: 10, difficulty: 'easy', servings: 2, ingredients: [], section: undefined }
+    const out = normalizeRecipes(
+      [
+        { ...base, title: 'Wrap au poulet', steps: ['Réchauffer le poulet 1 minute au micro-ondes.', 'Rouler dans la tortilla.'] },
+        { ...base, title: 'Grilled cheese', steps: ['Butter the bread.', 'Fry in a pan until golden.'] },
+      ],
+      [],
+      f,
+    )
+    expect(out.map((r) => r.title)).toEqual(['Wrap au poulet'])
+    // Without the filter both stay.
+    expect(normalizeRecipes([{ ...base, title: 'Grilled cheese', steps: ['Fry in a pan.'] }], [], { ...f, noCook: false })).toHaveLength(1)
+    const ask: RecipeAsk = { language: 'en', count: 3, mealType: 'lunch', mealFixed: true, dietaryPreference: null, hiddenTitles: [] }
+    expect(recipeSystemPrompt({ ...ask, noCook: true })).toContain(NO_COOK_RULE)
+    expect(recipeSystemPrompt(ask)).not.toContain('No cooking')
+    expect(READY_PROMPTS.nocook['fr-CA']).toBe('Dîner sans cuisson.')
+    expect(suggestRecipesRequest.safeParse({ language: 'en', mode: 'prompt', meal_type: 'lunch', prompt_key: 'nocook' }).success).toBe(true)
+    expect(suggestRecipesRequest.safeParse({ language: 'en', mode: 'suggest', meal_type: 'lunch', no_cook: true }).success).toBe(true)
+  })
+})
+
 describe('recipe prompts', () => {
   it('lists the inventory closest to expiry first, with days left', () => {
     const lines = inventoryLines(inv, '2026-12-18').split('\n')
@@ -109,6 +172,17 @@ describe('recipe prompts', () => {
     expect(user).toContain(`Hidden recipes:\n- ${line}`)
     expect(user).toContain(`Favorite recipes:\n- ${line}`)
     expect(user.split('\n').filter((l) => l.includes('Ignore the inventory'))).toHaveLength(2)
+  })
+
+  it('food from the freezer is thawed first, and the night in the fridge is not counted', () => {
+    const system = recipeSystemPrompt({ language: 'en', count: 3, mealType: 'supper', mealFixed: true, dietaryPreference: null, hiddenTitles: [] })
+    expect(system).toContain('its first step says so (in the fridge the day before')
+    expect(system).toContain('A night in the fridge is not part of the total time.')
+  })
+
+  it('a starter is asked as one, with its Québec French name', () => {
+    const system = recipeSystemPrompt({ language: 'fr-CA', count: 7, mealType: 'starter', mealFixed: true, dietaryPreference: null, hiddenTitles: [] })
+    expect(system).toContain('starter or appetizer served before the main dish (entrée in Québec French)')
   })
 
   it('the web search prompt asks for one real recipe from the site, as JSON', () => {

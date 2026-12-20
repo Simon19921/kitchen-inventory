@@ -48,7 +48,7 @@ describe('member levels', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     fireEvent.click(await screen.findByRole('link', { name: /Stores/ }))
     expect(await screen.findByText('Only the owner or a manager can change this.')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Add store' })).not.toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: /^Metro/ })).toBeDisabled()
   })
 
   it('a manager can invite and manage members but not the owner', async () => {

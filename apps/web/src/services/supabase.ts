@@ -24,6 +24,7 @@ import {
   type ProposedChange,
   type TranslatedName,
   type ItemSuggestion,
+  type FlyerDeal,
   type ProposedItem,
   type ServiceErrorCode,
   type Invite,
@@ -44,9 +45,11 @@ import {
   type RecipeAnswer,
   type RecipeService,
   type RecipeSite,
+  CHAIN_SITES,
   type Store,
   type StoreService,
   type PlannedMeal,
+  RESTAURANT_NAME_MAX,
   type PlanMeal,
   type SavedRecipe,
   type ShoppingItem,
@@ -394,7 +397,7 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       const me = await uid()
       const { data, error } = await sb
         .from('profiles')
-        .select('id, display_name, preferred_language, units, time_zone, notify_time, notify_days_before')
+        .select('id, display_name, preferred_language, units, time_zone, notify_time, notify_days_before, eat_reminder, eat_reminder_time')
         .eq('id', me)
         .single()
       if (error) throw toServiceError(error)
@@ -406,6 +409,8 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
         timeZone: data.time_zone,
         notifyTime: String(data.notify_time ?? '08:00').slice(0, 5),
         notifyDaysBefore: data.notify_days_before,
+        eatReminder: data.eat_reminder === true,
+        eatReminderTime: String(data.eat_reminder_time ?? '19:30').slice(0, 5),
       }
     },
     async update(patch) {
@@ -416,6 +421,8 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       if (patch.timeZone !== undefined) row.time_zone = patch.timeZone
       if (patch.notifyTime !== undefined) row.notify_time = patch.notifyTime
       if (patch.notifyDaysBefore !== undefined) row.notify_days_before = patch.notifyDaysBefore
+      if (patch.eatReminder !== undefined) row.eat_reminder = patch.eatReminder
+      if (patch.eatReminderTime !== undefined) row.eat_reminder_time = patch.eatReminderTime
       const { error } = await sb.from('profiles').update(row).eq('id', me)
       if (error) throw toServiceError(error)
     },
@@ -634,6 +641,10 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       })
       return { suggestion: r.suggestion, usage: { used: r.used, limit: r.limit } }
     },
+    async readFlyer(householdId, pages, list, language) {
+      const r = await callFunction<{ deals: FlyerDeal[]; used: number; limit: number }>('read-flyer', { pages, list, language, household_id: householdId })
+      return { deals: r.deals, usage: { used: r.used, limit: r.limit } }
+    },
   }
 
   const push: PushService = {
@@ -678,6 +689,7 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
         site: r.site,
         max_minutes: r.maxMinutes,
         difficulties: r.difficulties,
+        no_cook: r.noCook || undefined,
         refresh: r.refresh,
         shown_titles: r.shownTitles?.length ? r.shownTitles.slice(-30) : undefined,
       })
@@ -806,6 +818,13 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       // Removed by someone else in the household: say so instead of pretending it worked.
       if (!data?.length) throw new ServiceError('saved_gone')
     },
+    async markCooked(id) {
+      // The database stamps its own time whatever is sent.
+      const { data, error } = await sb.from('saved_recipes').update({ last_cooked_at: new Date().toISOString() }).eq('id', id).select('last_cooked_at')
+      if (error) throw toServiceError(error)
+      if (!data?.length) throw new ServiceError('saved_gone')
+      return data[0].last_cooked_at as string
+    },
     async setPlannedUntil(id, day) {
       const { data, error } = await sb.from('saved_recipes').update({ planned_until: day }).eq('id', id).select('id')
       if (error) throw toServiceError(error)
@@ -847,15 +866,31 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       if (!row) throw new ServiceError('saved_gone')
       return toPlanned(row)
     },
+    async planRestaurant(householdId, day, meal, name) {
+      const clean = name?.trim().slice(0, RESTAURANT_NAME_MAX) || null
+      const { data, error } = await sb.from('meal_plan').insert({ household_id: householdId, day, meal, restaurant: true, name: clean }).select(PLAN_COLUMNS)
+      // Already planned out for that meal (maybe by the other member): return that line.
+      if (error?.code === '23505') {
+        const { data: row, error: again } = await sb.from('meal_plan').select(PLAN_COLUMNS)
+          .eq('household_id', householdId).eq('day', day).eq('meal', meal).eq('restaurant', true).maybeSingle()
+        if (again) throw toServiceError(again)
+        if (row) return toPlanned(row as PlanRow)
+      }
+      if (error) throw toServiceError(error)
+      return toPlanned((data as PlanRow[])[0])
+    },
     async unplanMeal(id) {
       const { error } = await sb.from('meal_plan').delete().eq('id', id)
       if (error) throw toServiceError(error)
     },
   }
 
-  type PlanRow = { id: string; day: string; saved_recipe_id: string; meal: PlanMeal; leftovers: boolean }
-  const PLAN_COLUMNS = 'id, day, saved_recipe_id, meal, leftovers'
-  const toPlanned = (r: PlanRow): PlannedMeal => ({ id: r.id, day: r.day, savedId: r.saved_recipe_id, meal: r.meal, leftovers: r.leftovers })
+  type PlanRow = { id: string; day: string; saved_recipe_id: string | null; meal: PlanMeal; leftovers: boolean; restaurant: boolean; name: string | null }
+  const PLAN_COLUMNS = 'id, day, saved_recipe_id, meal, leftovers, restaurant, name'
+  const toPlanned = (r: PlanRow): PlannedMeal => ({
+    id: r.id, day: r.day, savedId: r.saved_recipe_id, meal: r.meal, leftovers: r.leftovers,
+    ...(r.restaurant ? { restaurant: true, name: r.name } : {}),
+  })
 
   type SavedRow = {
     id: string
@@ -866,14 +901,16 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     starred: boolean
     created_at: string
     planned_until: string | null
+    last_cooked_at: string | null
   }
-  const SAVED_COLUMNS = 'id, title, recipe, source_site, source_url, starred, created_at, planned_until'
+  const SAVED_COLUMNS = 'id, title, recipe, source_site, source_url, starred, created_at, planned_until, last_cooked_at'
   const toSaved = (r: SavedRow): SavedRecipe => ({
     id: r.id,
     recipe: { ...r.recipe, title: r.title, source: r.source_site && r.source_url ? { site: r.source_site, url: r.source_url } : null },
     starred: r.starred,
     createdAt: r.created_at,
     plannedUntil: r.planned_until,
+    lastCookedAt: r.last_cooked_at,
   })
 
   type ShoppingRow = {
@@ -944,7 +981,7 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     },
   }
 
-  const STORE_COLUMNS = 'id, banner, name, address, website'
+  const STORE_COLUMNS = 'id, banner, name, website'
   const storeError = (error: PostgrestError) => (error.code === '23505' ? new ServiceError('store_exists', error.message) : toServiceError(error))
   const stores: StoreService = {
     async list(householdId) {
@@ -952,15 +989,9 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       if (error) throw toServiceError(error)
       return data as Store[]
     },
-    async add(householdId, fields) {
-      const { data, error } = await sb.from('stores').insert({ household_id: householdId, ...fields }).select(STORE_COLUMNS).single()
+    async add(householdId, banner, name) {
+      const { data, error } = await sb.from('stores').insert({ household_id: householdId, banner, name, website: CHAIN_SITES[banner] }).select(STORE_COLUMNS).single()
       if (error) throw storeError(error)
-      return data as Store
-    },
-    async update(id, fields) {
-      const { data, error } = await sb.from('stores').update(fields).eq('id', id).select(STORE_COLUMNS).maybeSingle()
-      if (error) throw storeError(error)
-      if (!data) throw new ServiceError('not_in_household')
       return data as Store
     },
     async remove(id) {

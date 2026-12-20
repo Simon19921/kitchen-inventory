@@ -17,7 +17,6 @@ export function PlanButton({ recipe }: { recipe: Recipe }) {
   const [busy, setBusy] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const words = { today: t('plan.today'), tomorrow: t('plan.tomorrow') }
 
   async function pick(day: string) {
     setBusy(day)
@@ -25,7 +24,7 @@ export function PlanButton({ recipe }: { recipe: Recipe }) {
     try {
       await plan.add(recipe, day)
       setPicking(false)
-      setMessage(t('plan.done', { day: dayLabel(day, i18n.language, words) }))
+      setMessage(t('plan.done', { day: dayLabel(day, i18n.language) }))
     } catch (e) {
       setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
     } finally {
@@ -41,7 +40,7 @@ export function PlanButton({ recipe }: { recipe: Recipe }) {
           <div className="flex flex-wrap gap-2">
             {nextDays().map((day) => (
               <Button key={day} variant="secondary" busy={busy === day} disabled={!plan.canEdit || busy !== null} onClick={() => void pick(day)} className="px-3">
-                {dayLabel(day, i18n.language, words, undefined, true)}
+                {dayLabel(day, i18n.language, true)}
               </Button>
             ))}
           </div>

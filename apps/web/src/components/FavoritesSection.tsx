@@ -1,53 +1,22 @@
-import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { SavedRecipeRow } from './SavedRecipeRow'
-import { ChevronRightIcon } from './icons'
-import { missingCount, withInventory } from '../lib/recipes'
-import type { Recipe } from '../services/types'
-import { useInventory } from '../state/inventory'
+import { ChevronRightIcon, StarIcon } from './icons'
 import { useSavedRecipes } from '../state/saved'
 
-/** How many favorites are pinned on the Recipes tab; the rest are on the saved list. */
-const PINNED = 3
-
 /**
- * Favorites pinned at the top of the Recipes tab (Spec section 5, feature 6): the ones you have
- * everything for first. Links to the full saved list.
+ * A full-width row on the Recipes tab that opens the saved recipes and favorites. They are not
+ * shown on the tab itself, which would grow crowded as the household keeps more (owner request
+ * 2026-12-19). Always there, so a meal without a recipe can be added before anything is saved.
  */
-export function FavoritesSection({ onAddMissing, onHide, disabled }: { onAddMissing: (r: Recipe) => Promise<void>; onHide: (r: Recipe) => void; disabled?: boolean }) {
+export function FavoritesSection() {
   const { t } = useTranslation()
   const { saved } = useSavedRecipes()
-  const { items } = useInventory()
-  const favorites = useMemo(
-    () =>
-      (saved ?? [])
-        .filter((s) => s.starred)
-        .map((s) => ({ s, missing: missingCount(withInventory(s.recipe, items ?? [])) }))
-        .sort((a, b) => a.missing - b.missing)
-        .slice(0, PINNED)
-        .map((x) => x.s),
-    [saved, items],
-  )
-  if (!saved || saved.length === 0) return null
+  const count = saved?.length ?? 0
   return (
-    <section aria-labelledby="favorites-title" className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
-        <h2 id="favorites-title" className="text-lg font-semibold">
-          {t(favorites.length ? 'favorites.title' : 'favorites.savedTitle')}
-        </h2>
-        <Link to="/recipes/saved" className="flex min-h-touch items-center gap-1 text-accent">
-          {t('favorites.all', { count: saved.length })}
-          <ChevronRightIcon width={18} height={18} />
-        </Link>
-      </div>
-      {favorites.length > 0 && (
-        <ul className="flex flex-col gap-2">
-          {favorites.map((s) => (
-            <SavedRecipeRow key={s.id} saved={s} onAddMissing={onAddMissing} onHide={onHide} disabled={disabled} />
-          ))}
-        </ul>
-      )}
-    </section>
+    <Link to="/recipes/saved" className="flex min-h-touch items-center gap-3 rounded-card bg-card px-4 py-2 font-semibold text-accent">
+      <StarIcon width={20} height={20} className="shrink-0" />
+      <span className="flex-1">{count > 0 ? t('favorites.link', { count }) : t('favorites.linkEmpty')}</span>
+      <ChevronRightIcon width={20} height={20} className="shrink-0" />
+    </Link>
   )
 }

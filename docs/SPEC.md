@@ -132,7 +132,8 @@ Initial store list, all near the owner's home:
 
 Tasks for the agent:
 
-- Find the **nearest location of each banner** and store its address in the store list. The owner does not need to provide addresses.
+- ~~Find the **nearest location of each banner** and store its address in the store list.~~ *Owner change 2026-12-20:* no addresses. The store list is the chains the app has prices for, ticked in More → Stores (Metro, Super C, Maxi, IGA, Provigo, Giant Tiger, Wholesale Club, Voilà).
+- **Flyer scan and price history** (owner addition 2026-12-20): a photo or screenshot of a flyer page is read by the AI into sale prices for the list, kept on the phone until the flyer ends; each phone keeps a short price history (usual price, last price paid).
 - **Official API first** (owner addition 2026-12-18): for each banner, first check for an official API or data feed (developer portal, partner or affiliate program, published product or flyer feed) whose terms allow this use. If one exists, it is the preferred source.
 - Otherwise, research the most reliable price source for each banner: official online flyer, online grocery site, or a flyer aggregator. Most grocers have **no public price API**, so scraping or flyer parsing is likely.
 - Check each source’s terms of use before building on it, and prefer the least fragile option.
@@ -171,7 +172,7 @@ Store pages and flyers are primarily in French, so matching must handle French p
 - **Tech stack:** no preference. The Development Plan recommends an installable web app (PWA) because it is free, works on Android now, and keeps a free route to iPhone later. The agent may propose a change with a justification.
 - **Expiry dates:** estimated only. No scanning of printed dates on packages.
 - **Expiry notifications:** yes, notify users when items are about to expire.
-- **Store addresses:** not needed from the owner now. The agent finds the nearest location of each banner.
+- **Store addresses:** none (owner change 2026-12-20: chains only).
 - **IGA:** included in the first price-checking release, along with Métro, Super C, and Maxi.
 - **UI direction:** the mockup is the visual reference (section 11). Where the picture and the text differ, the text wins.
 - **Dietary preferences:** a simple household setting passed to recipe prompts, in the MVP. Allergies are out of scope for now.

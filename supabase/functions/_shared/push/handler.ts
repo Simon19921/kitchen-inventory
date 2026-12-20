@@ -2,10 +2,11 @@
 // (and is tested) the same in Deno and Node; the push service is swappable (PushSender).
 //   POST {action:"key"}   signed in  → {publicKey} (made on first use)
 //   POST {action:"test"}  signed in  → sends the caller's alert now, to their phones
-//   POST {action:"run"}   x-cron-secret (hourly Cron job) → sends the alerts that are due
+//   POST {action:"run"}   x-cron-secret (hourly Cron job) → sends the alerts that are due, then
+//                         the evening reminders ("anything eaten from the inventory?")
 // Never logs item names or push addresses.
 import { CORS_HEADERS } from '../cors.ts'
-import { expiryNotice, testNotice, type AlertItem, type Language, type Notice } from './messages.ts'
+import { eatNotice, expiryNotice, testNotice, type AlertItem, type Language, type Notice } from './messages.ts'
 
 export type VapidKeys = { publicKey: string; privateKey: string }
 export type Subscription = { endpoint: string; p256dh: string; auth: string }
@@ -28,6 +29,8 @@ export interface PushDb {
   saveFunctionUrl(url: string): Promise<void>
   /** Marks the people it returns as checked for today, unless `userId` is given (a test). */
   due(userId?: string): Promise<DueAlert[]>
+  /** People whose evening reminder is due now; marks them as reminded for today. */
+  dueEatReminders(): Promise<{ userId: string; language: Language }[]>
   subscriptions(userId: string): Promise<Subscription[]>
   removeSubscription(endpoint: string): Promise<void>
 }
@@ -92,7 +95,16 @@ async function handle(req: Request, deps: PushDeps): Promise<Response> {
       totals.failed += c.failed
     }
     deps.log?.(`push run: ${due.length} checked, ${totals.people} with food expiring, ${totals.sent} sent, ${totals.gone} gone, ${totals.failed} failed`)
-    return json(200, totals)
+    const evening = await deps.db.dueEatReminders()
+    const eat = { people: evening.length, sent: 0, gone: 0, failed: 0 }
+    for (const r of evening) {
+      const c = await notify(deps, r.userId, eatNotice(r.language), keys)
+      eat.sent += c.sent
+      eat.gone += c.gone
+      eat.failed += c.failed
+    }
+    if (evening.length) deps.log?.(`push run: ${eat.people} evening reminders, ${eat.sent} sent, ${eat.gone} gone, ${eat.failed} failed`)
+    return json(200, { ...totals, eat })
   }
 
   if (action !== 'key' && action !== 'test') return json(400, { error: 'bad_request' })

@@ -1,6 +1,6 @@
 // Recipe helpers for the app. titleKey and the search link match the function's copies
 // (supabase/functions/_shared/ai/recipes/sites.ts) and are tested with the same cases.
-import type { Difficulty, InventoryItem, Language, MealType, NewShoppingItem, Recipe } from '../services/types'
+import type { Difficulty, InventoryItem, Language, MealType, NewShoppingItem, Recipe, SavedRecipe } from '../services/types'
 import { findFood, normalizeFoodName } from './shelfLife'
 
 /** Lowercase, no accents, no punctuation, single spaces: "Pâté chinois!" → "pate chinois". */
@@ -16,8 +16,8 @@ export function titleKey(title: string): string {
 
 /** Words for a meal in a web search, in Québec French or English. */
 const MEAL_WORD: Record<Language, Record<MealType, string>> = {
-  en: { breakfast: 'breakfast', lunch: 'lunch', supper: 'dinner', dessert: 'dessert', snack: 'snack' },
-  'fr-CA': { breakfast: 'déjeuner', lunch: 'dîner', supper: 'souper', dessert: 'dessert', snack: 'collation' },
+  en: { breakfast: 'breakfast', lunch: 'lunch', supper: 'dinner', starter: 'appetizer', dessert: 'dessert', snack: 'snack' },
+  'fr-CA': { breakfast: 'déjeuner', lunch: 'dîner', supper: 'souper', starter: 'entrée', dessert: 'dessert', snack: 'collation' },
 }
 
 /**
@@ -145,4 +145,86 @@ export function findLink(text: string): string | null {
 /** A recipe's missing ingredients as shopping-list lines, marked with the recipe they are for. */
 export function missingForList(recipe: Recipe): NewShoppingItem[] {
   return recipe.ingredients.filter((g) => g.status === 'missing').map((g) => ({ name: g.name, quantity: g.quantity, recipeTitle: recipe.title }))
+}
+
+// ---- Favorites from time to time (owner request 2026-12-19) ---------------------------------
+
+const DAY_MS = 86_400_000
+/** A favorite made this recently steps aside on the Recipes tab. */
+export const RECENT_DAYS = 14
+
+/** A number from a text, the same each time (to change the order of equal favorites each day). */
+function turn(text: string): number {
+  let h = 2166136261
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619)
+  // Mix the bits well, so a new day really reorders (a plain FNV hash barely moves).
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b)
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35)
+  return (h ^ (h >>> 16)) >>> 0
+}
+
+/**
+ * The favorites to pin, best first: the ones you can make now (then 1 or 2 missing, then more);
+ * among those, the ones not made in the last two weeks first; then a different order each day,
+ * so every favorite comes back from time to time.
+ */
+export function pinnedFavorites(saved: SavedRecipe[], items: InventoryItem[], count: number, now = Date.now()): SavedRecipe[] {
+  // The order changes with the phone's day, not at midnight UTC (7 p.m. in Québec).
+  const day = calendarDay(now)
+  const bucket = (missing: number) => (missing === 0 ? 0 : missing <= 2 ? 1 : 2)
+  return saved
+    .filter((s) => s.starred)
+    .map((s) => ({
+      s,
+      need: bucket(missingCount(withInventory(s.recipe, items))),
+      recent: s.lastCookedAt && now - Date.parse(s.lastCookedAt) < RECENT_DAYS * DAY_MS ? 1 : 0,
+      turn: turn(`${s.id}|${day}`),
+    }))
+    .sort((a, b) => a.need - b.need || a.recent - b.recent || a.turn - b.turn)
+    .slice(0, count)
+    .map((x) => x.s)
+}
+
+/** The phone's calendar day of a moment, as a day number (time of day and time zone left out). */
+function calendarDay(ms: number): number {
+  const d = new Date(ms)
+  return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY_MS)
+}
+
+/** "today", "yesterday", "3 days ago", "2 weeks ago", "4 months ago", in the app's language.
+ *  Counts calendar days on the phone: a recipe made last evening was made yesterday, not today. */
+export function madeAgo(at: string, locale: string, now = Date.now()): string {
+  const days = Math.max(0, calendarDay(now) - calendarDay(Date.parse(at)))
+  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
+  if (days < 7) return rtf.format(-days, 'day')
+  if (days < 60) return rtf.format(-Math.floor(days / 7), 'week')
+  return rtf.format(-Math.floor(days / 30), 'month')
+}
+
+
+/** What the saved recipes page shows (owner request 2026-12-19): everything, the favorites, the
+ *  ones you have everything for, or the meals without a recipe. */
+export const SAVED_SHOWS = ['all', 'favorites', 'haveAll', 'meals'] as const
+export type SavedShow = (typeof SAVED_SHOWS)[number]
+export type SavedFilter = { show: SavedShow; meal: MealType | 'any'; query: string }
+
+/** Whether a saved recipe passes the filters. The search finds every word typed, in the name or
+ *  an ingredient, without minding accents or capitals ("poulet riz" finds "Riz au poulet"). */
+export function savedMatches(s: SavedRecipe, items: InventoryItem[], f: SavedFilter): boolean {
+  const r = s.recipe
+  if (f.show === 'favorites' && !s.starred) return false
+  if (f.show === 'meals' && r.kind !== 'meal') return false
+  if (f.meal !== 'any' && r.mealType !== f.meal) return false
+  if (f.show === 'haveAll' && missingCount(withInventory(r, items)) > 0) return false
+  const words = titleKey(f.query).split(' ').filter(Boolean)
+  if (!words.length) return true
+  const text = ` ${titleKey([r.title, ...r.ingredients.map((g) => g.name)].join(' | '))}`
+  return words.every((w) => text.includes(` ${w}`))
+}
+
+/** The recipe's ingredients the household has in the freezer (owner request 2026-12-19): they
+ *  need thawing first. Uses the item the ingredient was matched to, as the inventory is now. */
+export function frozenIngredients(recipe: Recipe, items: InventoryItem[]): string[] {
+  const inFreezer = new Set(items.filter((i) => i.location === 'freezer').map((i) => i.id))
+  return recipe.ingredients.filter((g) => g.status === 'have' && g.itemId && inFreezer.has(g.itemId)).map((g) => g.name)
 }

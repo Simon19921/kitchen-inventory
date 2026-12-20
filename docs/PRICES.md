@@ -137,3 +137,11 @@ It merges flyer deals with store shelf prices and compares them by unit price. T
 - Its "today" is the UTC date, so after 19:00 in Québec a flyer ending that day already counts as expired.
 - A shelf price without a fetch time counts as fresh forever.
 - Name matching ignores numbers under two digits: "Lait 2 %" and "Lait 3,25 %" both reduce to "lait" and match.
+
+### The suggested `shelfFetchers.ts` and `metro_fetch.py` (same answer, 2026-12-20)
+
+Not used; it breaks the owner's rule to follow each site's rules:
+- **Metro and Super C:** a Python helper imitates Chrome's TLS handshake (`curl_cffi`) "to avoid 403 blocks", which is getting past the sites' bot protection, and it calls the search URL with `?filter=`, which metro.ca's `robots.txt` disallows (`*filter=*`).
+- **Maxi:** it copies the `x-apikey` out of the browser's DevTools to call `api.pcexpress.ca`, whose `robots.txt` disallows every robot; the answer itself says Akamai blocks plain requests.
+- **IGA (Voilà):** an undocumented JSON URL copied from DevTools; IGA and Voilà prices already come from GroceryPulse, within its terms.
+- **It can't run for the app anyway:** it is a plugin for Vite's development server, plus a Python process, on one computer. The live app is a static site on Cloudflare and its server functions run on Supabase (Deno), where neither exists.

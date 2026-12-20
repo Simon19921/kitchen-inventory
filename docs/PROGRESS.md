@@ -1327,7 +1327,7 @@ Follow-up to the food pictures: the one-line recipe rows now show the dish's pic
 **Owner checks**
 - [ ] Recipes → Choose ingredients, and List → Regulars: each food has its picture.
 
-## Price Check: each item with its picture (2026-12-20, branch `price-check-pictures`)
+## Price Check: each item with its picture (2026-12-20, merged 2026-12-20: CI 50695996479)
 
 **Built**
 - Price Check → Prices by item: each item's card opens with its picture, as in the mockup.

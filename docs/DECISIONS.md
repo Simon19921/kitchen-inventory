@@ -689,3 +689,9 @@ On the four cases where the second look ran, it found much more with right still
 - **Times:** the database takes 12:00 to 23:00; the app offers 16:00 to 23:00 every half hour. The checks compare the time elapsed since the chosen time (from 0 to 3 hours), so a late time never wraps past midnight; this also fixed a 21:00 morning alert that never came.
 - **Home line:** shown from the reminder time until midnight, until the screen is opened that day; remembered on the phone (`eat:seen`), not in the database.
 
+
+## AI eval without photos in the public repo (owner question 2026-12-20)
+- **Why:** the private repo's Actions minutes ran out until January 1; the public repo's are free.
+- **Choice:** a by-hand **AI eval** workflow here runs the typed sentences, recipes, rename check and ask about the recipe. Their cases are already public (made-up sentences and recipes), so the public report and logs show nothing private. The golden photos and Workers AI stay in the private repo's eval.
+- **Safety:** only `workflow_dispatch` (people with write access); no `pull_request` trigger, so a fork can't run it or read the key; GitHub hides the secret in logs; `contents: read`.
+- **Owner task:** add `GEMINI_API_KEY` to this repo's Actions secrets (the same key; it shares the free daily quota with the app).

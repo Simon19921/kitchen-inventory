@@ -27,6 +27,11 @@ only on the Flash-Lite models (the full Flash models allow 20 requests a day and
 name them in **Photo models** to include them). Two run options compare the alternatives:
 **together** (a case's photos in one request) and **medium resolution**.
 
+**The parts without photos also run in this public repo** (owner question 2026-12-20; its Actions
+minutes are free): **Actions** → **AI eval** → **Run workflow**, choose **only** (text, recipes,
+check, ask or all). Their cases are already public, so the report holds nothing private. It needs
+this repo's own `GEMINI_API_KEY` Actions secret; without it the run is skipped.
+
 Locally (uses your own key and its free quota): `GEMINI_API_KEY=… npm run ai:eval -- --only text`.
 
 ## Scoring

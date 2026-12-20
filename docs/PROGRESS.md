@@ -1257,7 +1257,7 @@ The flyer scan had no AI eval: there were no flyer pictures to test with, and re
 - AI eval run from this session and in the public repo (run 50647635770), 3.1 Flash-Lite: **25/25 checks (100%)** both times: every price right (11,00 $/kg read, 0,69 $/lb → 1.52/kg, 2/7,00 $ → 3.50, 2 for $6 → 3.00), last days right (2027-01-01 across New Year), dish soap and paper towels left out, bread and butter left unmatched, French names for the French household reading the English flyer. Real flyers are busier; this is a baseline that catches a change in the flyer instructions that breaks them.
 
 
-## Tell the app from Home, and a lighter Home (owner request 2026-12-20, branch `tell-the-app`)
+## Tell the app from Home, and a lighter Home (owner request 2026-12-20, merged 2026-12-20: CI 50667421143, Deploy Supabase 50667421113)
 
 Owner: "There should be a way to just send a prompt like 'We ate X today and threw away Y because they were expired' … 'We bought X today' or 'We ate X at a friend's house/a restaurant, find me a similar recipe and save it'. It should be on the main page, but not be too invading … Maybe look at improving the design at the same time?"
 

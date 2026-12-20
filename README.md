@@ -194,7 +194,7 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | AI eval fixes (2026-12-20) | First AI eval in the public repo; the eval asks again when Google is busy; Valentine's Day recipes always have chocolate, red fruit, steak or salmon (prompt r7). Recipes 35/35, recipe questions 9/9 | Live since 2026-12-20 |
 | Package sizes (2026-12-20) | Photo review: a branded food whose amount the AI estimated or left out shows the sizes it is sold in (Open Food Facts), one tap sets the amount (photo prompt v6: 88% right, 73% found) | Live since 2026-12-20 |
 | Flyer scan in the AI eval (2026-12-20) | Made-up flyer pages test the flyer scan's prices, per-kg conversion, multi-buy, last day and list matching (25/25); 3.5 Flash-Lite checked as the next photo model (not ready) | Merged 2026-12-20 (tests and eval only) |
-| Tell the app (2026-12-20) | Home: one line for what you ate, threw out or bought (eaten or thrown out is counted in This month); “we ate butter chicken at a restaurant, find a recipe like it and save it” finds and saves one; the signed-in card became the person button at the top | On branch `tell-the-app`, waiting for the owner |
+| Tell the app (2026-12-20) | Home: one line for what you ate, threw out or bought (eaten or thrown out is counted in This month); “we ate butter chicken at a restaurant, find a recipe like it and save it” finds and saves one; the signed-in card became the person button at the top | Live since 2026-12-20 |
 
 ### Expiry dates and morning alerts (from M4)
 

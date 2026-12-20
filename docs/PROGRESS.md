@@ -1301,7 +1301,7 @@ Owner: "In this mock-up you have really nice images, I want that kind of images 
 - [ ] Inventory, shopping list and Recipes show a picture for each food and dish (PHONE-TESTS E11).
 - [ ] With airplane mode on, the pictures still show.
 
-## Recipe pictures on the recipe lists (2026-12-20, branch `recipe-row-pictures`)
+## Recipe pictures on the recipe lists (2026-12-20, merged 2026-12-20: CI 50687973375)
 
 Follow-up to the food pictures: the one-line recipe rows now show the dish's picture too.
 

@@ -3,7 +3,7 @@
 import type { Language } from '../schemas.ts'
 import type { Difficulty, MealType, Occasion, PromptKey } from './schemas.ts'
 
-export const RECIPE_PROMPT_VERSION = 'r6'
+export const RECIPE_PROMPT_VERSION = 'r7'
 
 const LANGUAGE_NAME: Record<Language, string> = { en: 'English', 'fr-CA': 'Canadian French (Québec)' }
 
@@ -158,7 +158,7 @@ export const OCCASION_DETAIL: Record<Occasion, string> = {
   christmas: 'Christmas and the Réveillon in Québec: festive dishes to share, traditional or modern (for example tourtière, ragoût de boulettes, roast turkey or ham, cretons, bûche de Noël, sugar pie).',
   newyear: "New Year's (Jour de l'An) in Québec: festive dishes to share with family, a brunch, finger food, or traditional dishes like tourtière and ragoût.",
   sugar: 'Sugar shack season (temps des sucres) in Québec: dishes with maple syrup (for example pancakes, eggs or ham in maple syrup, baked beans, pouding chômeur, maple pie).',
-  valentine: "Valentine's Day: a romantic supper or dessert for two that feels special, with typical Valentine's ingredients (chocolate, strawberries, raspberries or other red fruit for desserts; steak, salmon or a fine pasta for supper), with servings for two.",
+  valentine: "Valentine's Day: a romantic supper or dessert for two that feels special, with servings for two. Each recipe has a typical Valentine's ingredient, bought if the household has none: chocolate, strawberries, raspberries or other red fruit for a dessert; steak, salmon or a fine pasta for a supper.",
   stjean: 'The Saint-Jean (Fête nationale du Québec, June 24): Québec classics and dishes to share outdoors (for example poutine, guédille, steamed hot dogs, barbecue, sugar pie, blueberry desserts, a picnic).',
   halloween: 'Halloween: fun dishes for the family and the season (pumpkin, squash, apples, caramel, snacks or desserts that look spooky).',
   easter: 'Easter: a festive meal or brunch (for example glazed ham, lamb, eggs, spring vegetables, a chocolate or lemon dessert).',
@@ -185,7 +185,7 @@ export function recipeUserText(opts: {
   }
   if (opts.mustUse?.length) parts.push(`Each recipe must use all of these items: ${opts.mustUse.map((i) => `${i.name} (id=${i.id})`).join(', ')}.`)
   if (opts.promptKey) parts.push(`The user tapped "${READY_PROMPTS[opts.promptKey][opts.language]}". ${READY_DETAIL[opts.promptKey]}`)
-  if (opts.occasion) parts.push(`The user asked for recipes for this season or occasion. ${OCCASION_DETAIL[opts.occasion]} Every recipe must clearly belong to it: a typical dish, or its key ingredient (for example maple syrup for the sugar shack season), even if that ingredient is missing and must be bought. Use the inventory for the rest.`)
+  if (opts.occasion) parts.push(`The user asked for recipes for this season or occasion. ${OCCASION_DETAIL[opts.occasion]} Every recipe must clearly belong to it: a typical dish, or its key ingredient (for example maple syrup for the sugar shack season), even if that ingredient is missing and must be bought. Its title names that dish or ingredient, so the household sees why it fits. Use the inventory for the rest.`)
   if (opts.ask) parts.push(`The user wrote:\n"""${opts.ask}"""`)
   if (!opts.ask && !opts.promptKey && !opts.occasion && !opts.mustUse?.length) parts.push('Suggest recipes for this meal from what the household has.')
   return parts.join('\n\n')

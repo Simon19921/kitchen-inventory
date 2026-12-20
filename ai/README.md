@@ -36,6 +36,13 @@ Locally (uses your own key and its free quota): `GEMINI_API_KEY=… npm run ai:e
 
 ## Scoring
 
+- **Busy or timed out**: Google sometimes answers busy or takes too long (the app then moves to its
+  second AI). The eval asks such a request once more after 20 s, so a score is about the answers;
+  the report's last line says how many were asked again (2026-12-20).
+- **Recipe cases** that fail list the model's recipes the app did not show, with the filter that
+  dropped them (too long, a cooking step in a no-cook request).
+- **Ask about the recipe**: a phrase the answer must not say does not count right after a
+  negation ("do not use the sour cream").
 - **Typed update**: passes when every expected change is proposed (action, item, place,
   amount) and nothing else. An ambiguous sentence ("the chicken" when there are two) must ask
   between exactly those items.

@@ -109,4 +109,10 @@ describe('ask about the recipe', () => {
     expect(scoreAnswer({ any: ['milk'] }, 'fr-CA', 'Use the milk.')).toEqual(['not in fr-CA'])
     expect(scoreAnswer({ any: ['milk'] }, 'en', `Use the milk. ${'x'.repeat(ASK_MAX_CHARS)}`)[0]).toMatch(/too long/)
   })
+  it('does not count a phrase that follows a negation (eval run 50635683215)', () => {
+    const none = ['use the sour cream']
+    expect(scoreAnswer({ any: ['milk'], none }, 'en', 'Use the milk with butter. Do not use the sour cream as it has expired.')).toEqual([])
+    expect(scoreAnswer({ any: ['milk'], none }, 'en', "Use the milk; don’t use the sour cream.")).toEqual([])
+    expect(scoreAnswer({ any: ['milk'], none }, 'en', 'Use the milk, or use the sour cream.')).toEqual(['says use the sour cream'])
+  })
 })

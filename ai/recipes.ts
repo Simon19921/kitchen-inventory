@@ -4,6 +4,7 @@
 import { handleSuggestRecipes, type RecipeDb } from '../supabase/functions/_shared/recipes/handler.ts'
 import { handleReadRecipeLink } from '../supabase/functions/_shared/recipes/link.ts'
 import type { AIProvider, CopiedRecipe, RecipeInput } from '../supabase/functions/_shared/ai/provider.ts'
+import type { RecipeOut } from '../supabase/functions/_shared/ai/recipes/schemas.ts'
 import { usesHeat, type Recipe } from '../supabase/functions/_shared/ai/recipes/normalize.ts'
 import type { RecipeInventoryItem } from '../supabase/functions/_shared/ai/recipes/prompts.ts'
 import type { RecipeSite } from '../supabase/functions/_shared/ai/recipes/sites.ts'
@@ -152,12 +153,16 @@ export function scoreRecipes(c: RecipeCase, a: RecipeAnswer, grounding: Groundin
 
 /** Wraps the provider to keep the grounding data of the last search (for the source check). */
 export function recording(provider: AIProvider) {
-  const seen: { grounding: GroundingMetadata | undefined } = { grounding: undefined }
+  const seen: { grounding: GroundingMetadata | undefined; raw: RecipeOut[] } = { grounding: undefined, raw: [] }
   const wrapped: AIProvider = {
     canSearch: provider.canSearch,
     detectItems: (...a) => provider.detectItems(...a),
     parseInventoryText: (...a) => provider.parseInventoryText(...a),
-    suggestRecipes: (input: RecipeInput) => provider.suggestRecipes(input),
+    suggestRecipes: async (input: RecipeInput) => {
+      const r = await provider.suggestRecipes(input)
+      seen.raw.push(...r.value)
+      return r
+    },
     readRecipePage: (input: RecipeInput, url: string) => provider.readRecipePage(input, url),
     readCopiedRecipe: (input: RecipeInput, from: CopiedRecipe) => provider.readCopiedRecipe(input, from),
     translateNames: (...a) => provider.translateNames(...a),
@@ -171,6 +176,22 @@ export function recording(provider: AIProvider) {
     },
   }
   return { provider: wrapped, seen }
+}
+
+/** The model's recipes the app did not show, and why when the reason is a filter of the case
+ *  (so a short list in the report says what was dropped). */
+export function droppedRecipes(c: RecipeCase, raw: Pick<RecipeOut, 'title' | 'total_minutes' | 'steps'>[], shown: Pick<Recipe, 'title'>[]): string[] {
+  const kept = new Set(shown.map((r) => titleKey(r.title)))
+  return raw
+    .filter((r) => !kept.has(titleKey(r.title)))
+    .map((r) => {
+      const why: string[] = []
+      const req = c.request as { max_minutes?: number; no_cook?: boolean; prompt_key?: string }
+      if (req.max_minutes && r.total_minutes > req.max_minutes) why.push(`${r.total_minutes} min`)
+      const heat = r.steps.find(usesHeat)
+      if ((req.no_cook || req.prompt_key === 'nocook') && heat) why.push(`cooks: “${heat.slice(0, 80)}”`)
+      return `${r.title}${why.length ? ` (${why.join(', ')})` : ''}`
+    })
 }
 
 /** Runs one case through the handler. */

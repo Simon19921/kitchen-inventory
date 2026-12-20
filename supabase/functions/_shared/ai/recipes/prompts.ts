@@ -158,7 +158,7 @@ export const OCCASION_DETAIL: Record<Occasion, string> = {
   christmas: 'Christmas and the Réveillon in Québec: festive dishes to share, traditional or modern (for example tourtière, ragoût de boulettes, roast turkey or ham, cretons, bûche de Noël, sugar pie).',
   newyear: "New Year's (Jour de l'An) in Québec: festive dishes to share with family, a brunch, finger food, or traditional dishes like tourtière and ragoût.",
   sugar: 'Sugar shack season (temps des sucres) in Québec: dishes with maple syrup (for example pancakes, eggs or ham in maple syrup, baked beans, pouding chômeur, maple pie).',
-  valentine: "Valentine's Day: a romantic supper or dessert for two that feels special, with typical Valentine's ingredients (chocolate, strawberries, raspberries or other red fruit for desserts; steak, salmon or a fine pasta for supper), with servings for two.",
+  valentine: "Valentine's Day: a romantic supper or dessert for two that feels special, with servings for two. Each recipe has a typical Valentine's ingredient, bought if the household has none: chocolate, strawberries, raspberries or other red fruit for a dessert; steak, salmon or a fine pasta for a supper.",
   stjean: 'The Saint-Jean (Fête nationale du Québec, June 24): Québec classics and dishes to share outdoors (for example poutine, guédille, steamed hot dogs, barbecue, sugar pie, blueberry desserts, a picnic).',
   halloween: 'Halloween: fun dishes for the family and the season (pumpkin, squash, apples, caramel, snacks or desserts that look spooky).',
   easter: 'Easter: a festive meal or brunch (for example glazed ham, lamb, eggs, spring vegetables, a chocolate or lemon dessert).',

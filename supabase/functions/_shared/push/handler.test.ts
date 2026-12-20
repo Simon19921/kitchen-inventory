@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { handleExpiryPush, type DueAlert, type PushDb, type PushSender, type SendResult, type Subscription, type VapidKeys } from './handler.ts'
-import { expiryNotice, testNotice } from './messages.ts'
+import { eatNotice, expiryNotice, testNotice } from './messages.ts'
 import type { Notice } from './messages.ts'
 
 const KEYS: VapidKeys = { publicKey: 'P'.repeat(87), privateKey: 'k'.repeat(43) }
 const sub = (n: number): Subscription => ({ endpoint: `https://push.example/${n}`, p256dh: 'p', auth: 'a' })
 
-function setup(opts: { due?: DueAlert[]; subs?: Record<string, Subscription[]>; results?: Record<string, SendResult>; keys?: VapidKeys | null } = {}) {
+function setup(opts: { due?: DueAlert[]; eat?: { userId: string; language: 'en' | 'fr-CA' }[]; subs?: Record<string, Subscription[]>; results?: Record<string, SendResult>; keys?: VapidKeys | null } = {}) {
   let keys = opts.keys === undefined ? null : opts.keys
   const subs: Record<string, Subscription[]> = structuredClone(opts.subs ?? { u1: [sub(1)] })
   const sent: { endpoint: string; notice: Notice }[] = []
@@ -22,6 +22,7 @@ function setup(opts: { due?: DueAlert[]; subs?: Record<string, Subscription[]>; 
       const all = opts.due ?? [{ userId: 'u1', language: 'en', daysBefore: 2, items: [] }]
       return userId ? all.filter((d) => d.userId === userId) : all
     },
+    dueEatReminders: async () => opts.eat ?? [],
     subscriptions: async (u) => subs[u] ?? [],
     removeSubscription: async (e) => {
       for (const u of Object.keys(subs)) subs[u] = subs[u].filter((s) => s.endpoint !== e)
@@ -115,11 +116,28 @@ describe('send-expiry-push', () => {
       results: { 'https://push.example/2': 'gone', 'https://push.example/3': 'failed' },
     })
     const res = await call({ action: 'run' }, { 'x-cron-secret': 'cron-secret' })
-    expect(await res.json()).toEqual({ people: 2, sent: 1, gone: 1, failed: 1 })
+    expect(await res.json()).toEqual({ people: 2, sent: 1, gone: 1, failed: 1, eat: { people: 0, sent: 0, gone: 0, failed: 0 } })
     expect(sent.map((s) => s.endpoint)).toEqual(['https://push.example/1', 'https://push.example/2', 'https://push.example/3'])
     expect(sent[2].notice.title).toBe('Lait expire bientôt !')
     expect(subs.u1.map((s) => s.endpoint)).toEqual(['https://push.example/1'])
     expect(subs.u2).toHaveLength(1)
+  })
+
+  it('run: then the evening reminders, to each phone of each person due', async () => {
+    const { call, sent } = setup({
+      due: [],
+      eat: [{ userId: 'u1', language: 'en' }, { userId: 'u2', language: 'fr-CA' }],
+      subs: { u1: [sub(1), sub(2)], u2: [sub(3)] },
+      results: { 'https://push.example/2': 'gone' },
+    })
+    const res = await call({ action: 'run' }, { 'x-cron-secret': 'cron-secret' })
+    expect((await res.json()).eat).toEqual({ people: 2, sent: 2, gone: 1, failed: 0 })
+    expect(sent.map((s) => [s.endpoint, s.notice.tag, s.notice.url])).toEqual([
+      ['https://push.example/1', 'eat', '/eaten'],
+      ['https://push.example/2', 'eat', '/eaten'],
+      ['https://push.example/3', 'eat', '/eaten'],
+    ])
+    expect(sent[2].notice).toEqual(eatNotice('fr-CA'))
   })
 
   it('a server error still answers with CORS headers (never looks like "no connection")', async () => {
@@ -201,6 +219,11 @@ describe('expiry messages', () => {
     const items = Array.from({ length: 25 }, (_, i) => ({ id: `id${i}`, name: `n${i}`, daysLeft: 1 }))
     expect(expiryNotice('en', items)!.url.split(',')).toHaveLength(20)
     expect(expiryNotice('en', [])).toBeNull()
+  })
+
+  it('the evening reminder, in English and French', () => {
+    expect(eatNotice('en')).toEqual({ title: 'Did you eat anything from the inventory today?', body: 'Tap to update it.', url: '/eaten', tag: 'eat' })
+    expect(eatNotice('fr-CA').title).toBe('Avez-vous mangé quelque chose de l’inventaire aujourd’hui\u00a0?')
   })
 
   it('the test message names the days before', () => {

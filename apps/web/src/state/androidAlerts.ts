@@ -117,6 +117,7 @@ export function useAndroidAlertPlan() {
   const { permission, on, ready } = useAlertsState(alerts)
   const notifyTime = profile?.notifyTime
   const daysBefore = profile?.notifyDaysBefore
+  const eatTime = profile?.eatReminder ? profile.eatReminderTime : null
   const active = Boolean(alerts && ready && on && permission === 'granted')
 
   // The person's other households (like the web push alert): their food is read once when the
@@ -153,6 +154,6 @@ export function useAndroidAlertPlan() {
     }
     const extra = othersFood && othersFood.key === othersKey ? othersFood.food : []
     const mine: AlertFood[] = extra.length > 0 && current ? items.map((i) => ({ ...i, household: current.name })) : items
-    alerts.set(planAlerts(t, [...mine, ...extra], notifyTime, daysBefore))
-  }, [alerts, ready, active, items, othersFood, othersKey, current, notifyTime, daysBefore, t, i18n.resolvedLanguage])
+    alerts.set(planAlerts(t, [...mine, ...extra], notifyTime, daysBefore, new Date(), eatTime))
+  }, [alerts, ready, active, items, othersFood, othersKey, current, notifyTime, daysBefore, eatTime, t, i18n.resolvedLanguage])
 }

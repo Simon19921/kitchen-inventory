@@ -10,6 +10,7 @@ import { useHousehold, useMyProfile } from '../state/household'
 import { AlertSetupError, usePushAlerts, type AlertsStatus } from '../state/pushAlerts'
 import type { TFunction } from 'i18next'
 import { useInventory } from '../state/inventory'
+import { EAT_TIMES, formatTime } from '../lib/eaten'
 import { BellIcon } from './icons'
 import { Button, Card, SelectField, Spinner } from './ui'
 
@@ -22,10 +23,6 @@ const TIMES = Array.from({ length: 33 }, (_, i) => {
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
 })
 
-function formatTime(hhmm: string, locale: string): string {
-  const [h, m] = hhmm.split(':').map(Number)
-  return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(new Date(2000, 0, 1, h, m))
-}
 
 type Message = { ok: boolean; text: string; detail?: string } | null
 
@@ -124,6 +121,7 @@ export function AlertSettings() {
         <Note message={message} />
       </Card>
       {alerts.status === 'on' && <AlertTiming />}
+      {alerts.status === 'on' && <EatReminderSetting />}
     </section>
   )
 }
@@ -203,6 +201,66 @@ function AlertTiming() {
           {t('alerts.daysBeforeHint')}
         </p>
       </div>
+      <Note message={message} />
+    </Card>
+  )
+}
+
+/** The evening "anything eaten from the inventory?" reminder (owner request 2026-12-19): on or off, and its time. */
+function EatReminderSetting() {
+  const { t, i18n } = useTranslation()
+  const locale = i18n.resolvedLanguage ?? 'en'
+  const { profiles } = useServices()
+  const { patch } = useHousehold()
+  const profile = useMyProfile()
+  const online = useOnline()
+  const [message, setMessage] = useState<Message>(null)
+  // The box ticks at once; it goes back if the change can't be saved.
+  const [ticked, setTicked] = useState<boolean | null>(null)
+  if (!profile) return null
+  const on = ticked ?? profile.eatReminder
+
+  async function save(change: ProfilePatch) {
+    setMessage(null)
+    if (change.eatReminder !== undefined) setTicked(change.eatReminder)
+    try {
+      await profiles.update(change)
+      patch({ profile: change })
+      setMessage({ ok: true, text: t('settings.saved') })
+    } catch {
+      setMessage({ ok: false, text: t('alerts.saveFailed') })
+    } finally {
+      if (change.eatReminder !== undefined) setTicked(null)
+    }
+  }
+  const times = EAT_TIMES.includes(profile.eatReminderTime) ? EAT_TIMES : [...EAT_TIMES, profile.eatReminderTime].sort()
+
+  return (
+    <Card className="flex flex-col gap-3">
+      <h2 className="font-semibold">{t('eaten.setting')}</h2>
+      <label className="flex min-h-touch items-center gap-3">
+        <input
+          type="checkbox"
+          checked={on}
+          disabled={!online}
+          aria-describedby="eat-reminder-hint"
+          onChange={(e) => void save({ eatReminder: e.target.checked })}
+          className="size-6 shrink-0 accent-[var(--color-accent)]"
+        />
+        <span>{t('eaten.settingLabel')}</span>
+      </label>
+      <p id="eat-reminder-hint" className="text-sm text-muted">
+        {t('eaten.settingHint')}
+      </p>
+      {on && (
+        <SelectField
+          label={t('eaten.time')}
+          value={profile.eatReminderTime}
+          disabled={!online}
+          onChange={(e) => void save({ eatReminderTime: e.target.value })}
+          options={times.map((v) => ({ value: v, label: formatTime(v, locale) }))}
+        />
+      )}
       <Note message={message} />
     </Card>
   )

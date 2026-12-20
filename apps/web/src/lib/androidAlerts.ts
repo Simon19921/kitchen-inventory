@@ -139,24 +139,31 @@ function expiringOn(items: readonly AlertFood[], day: number, daysBefore: number
     .sort((a, b) => a.daysLeft - b.daysLeft || a.name.localeCompare(b.name))
 }
 
-/** The morning alerts of the next two weeks, at the chosen time in the phone's time zone. */
+/**
+ * The morning alerts of the next two weeks, at the chosen time in the phone's time zone, and the
+ * evening reminder each day when `eatTime` is given (owner request 2026-12-19).
+ */
 export function planAlerts(
   t: TFunction,
   items: readonly AlertFood[],
   notifyTime: string,
   daysBefore: number,
   now = new Date(),
+  eatTime: string | null = null,
 ): PlannedAlert[] {
   const [h, m] = notifyTime.split(':').map(Number)
+  const [eh, em] = (eatTime ?? '').split(':').map(Number)
   const today = localDay(now)
   const plan: PlannedAlert[] = []
   for (let d = 0; d < DAYS_AHEAD; d++) {
     const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, h, m).getTime()
-    if (at <= now.getTime()) continue
-    const notice = expiryNotice(t, expiringOn(items, today + d, daysBefore))
+    const notice = at > now.getTime() ? expiryNotice(t, expiringOn(items, today + d, daysBefore)) : null
     if (notice) plan.push({ at, ...notice })
+    if (eatTime === null) continue
+    const evening = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, eh, em).getTime()
+    if (evening > now.getTime()) plan.push({ at: evening, title: t('eaten.notifyTitle'), body: t('eaten.notifyBody'), url: '/eaten' })
   }
-  return plan
+  return plan.sort((a, b) => a.at - b.at)
 }
 
 /** "Send a test now": today's alert if food expires soon, otherwise a note that alerts work. */

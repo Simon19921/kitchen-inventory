@@ -15,6 +15,7 @@ import { FoodIcon } from '../components/FoodIcon'
 import { ThisMonth } from '../components/ThisMonth'
 import { LeftoversToEat } from '../components/LeftoversToEat'
 import { TodayMeals } from '../components/TodayMeals'
+import { EatLine } from '../components/EatReminder'
 
 type Tile = { to: string; key: 'inventory' | 'recipes' | 'list' | 'prices'; Icon: ComponentType<SVGProps<SVGSVGElement>> }
 
@@ -61,6 +62,7 @@ export function HomePage() {
         ))}
       </ul>
 
+      <EatLine />
       <TodayMeals />
       <LeftoversToEat />
 

@@ -395,7 +395,7 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       const me = await uid()
       const { data, error } = await sb
         .from('profiles')
-        .select('id, display_name, preferred_language, units, time_zone, notify_time, notify_days_before')
+        .select('id, display_name, preferred_language, units, time_zone, notify_time, notify_days_before, eat_reminder, eat_reminder_time')
         .eq('id', me)
         .single()
       if (error) throw toServiceError(error)
@@ -407,6 +407,8 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
         timeZone: data.time_zone,
         notifyTime: String(data.notify_time ?? '08:00').slice(0, 5),
         notifyDaysBefore: data.notify_days_before,
+        eatReminder: data.eat_reminder === true,
+        eatReminderTime: String(data.eat_reminder_time ?? '19:30').slice(0, 5),
       }
     },
     async update(patch) {
@@ -417,6 +419,8 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       if (patch.timeZone !== undefined) row.time_zone = patch.timeZone
       if (patch.notifyTime !== undefined) row.notify_time = patch.notifyTime
       if (patch.notifyDaysBefore !== undefined) row.notify_days_before = patch.notifyDaysBefore
+      if (patch.eatReminder !== undefined) row.eat_reminder = patch.eatReminder
+      if (patch.eatReminderTime !== undefined) row.eat_reminder_time = patch.eatReminderTime
       const { error } = await sb.from('profiles').update(row).eq('id', me)
       if (error) throw toServiceError(error)
     },

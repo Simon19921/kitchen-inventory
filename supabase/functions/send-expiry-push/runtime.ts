@@ -49,6 +49,10 @@ function db(): PushDb {
         items: r.items ?? [],
       }))
     },
+    async dueEatReminders() {
+      const rows = check(await admin.rpc('due_eat_reminders')) as { user_id: string; language: string }[]
+      return (rows ?? []).map((r) => ({ userId: r.user_id, language: (r.language === 'fr-CA' ? 'fr-CA' : 'en') as Language }))
+    },
     async subscriptions(userId) {
       return (check(await admin.rpc('push_addresses_of', { p_user: userId })) as { endpoint: string; p256dh: string; auth: string }[]) ?? []
     },

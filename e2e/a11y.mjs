@@ -547,6 +547,21 @@ async function run(lang) {
   await page.goto(APP + '/more/alerts')
   await page.getByLabel(t('alerts.time')).waitFor()
   await audit(page, lang, 'settings: alerts on')
+  // The evening reminder (2026-12-20): its setting, then the screen it opens.
+  const eatBox = page.getByRole('checkbox', { name: t('eaten.settingLabel') })
+  await eatBox.check()
+  await page.getByLabel(t('eaten.time')).waitFor()
+  await audit(page, lang, 'settings: evening reminder on')
+  await eatBox.uncheck()
+  await page.getByLabel(t('eaten.time')).waitFor({ state: 'detached' })
+  await page.goto(APP + '/eaten')
+  await page.getByRole('heading', { name: t('eaten.title') }).waitFor()
+  await audit(page, lang, 'anything to update?')
+  await page.getByRole('button', { name: new RegExp(`^${t('eaten.pick')}`) }).click()
+  const pickList = page.getByRole('region', { name: t('eaten.pickTitle') })
+  await pickList.getByRole('checkbox').first().check()
+  await pickList.getByRole('radio', { name: t('eaten.some') }).first().click()
+  await audit(page, lang, 'anything to update?: pick from the inventory')
   await page.goto(APP + '/more/household')
 
   // M10: start a second household from More, then the switcher on Home and an alert for food

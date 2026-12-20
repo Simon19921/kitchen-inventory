@@ -4,6 +4,7 @@ import { AlertPage } from './pages/AlertPage'
 import { useKeepAlertsCurrent } from './state/pushAlerts'
 import { useAndroidAlertPlan } from './state/androidAlerts'
 import { HomePage } from './pages/HomePage'
+import { EatenPage } from './pages/EatenPage'
 import { MorePage, SettingsSectionPage } from './pages/MorePage'
 import { PricesPage } from './pages/PricesPage'
 import { InventoryPage } from './pages/InventoryPage'
@@ -38,6 +39,7 @@ export function App() {
         <Route path="inventory/:id" element={<ItemFormPage />} />
         <Route path="scan" element={<ScanPage />} />
         <Route path="alert" element={<AlertPage />} />
+        <Route path="eaten" element={<EatenPage />} />
         <Route path="prices" element={<PricesPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

@@ -42,7 +42,7 @@ export async function buildExport(services: Services, mine: Pick<MyHousehold, 'h
     thisMonth,
     savedRecipes,
     hiddenRecipes,
-    weekPlan: plan.map((p) => ({ day: p.day, recipe: titles.get(p.savedId) ?? null })),
+    weekPlan: plan.map((p) => ({ day: p.day, meal: p.meal, recipe: p.savedId ? (titles.get(p.savedId) ?? null) : null, ...(p.restaurant ? { restaurant: p.name ?? true } : {}) })),
     recipeSites,
     stores,
     pricesOnThisPhone: readCache(`prices:${id}`) ?? {},

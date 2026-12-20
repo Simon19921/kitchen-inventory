@@ -490,6 +490,15 @@ export function createFakeServices(opts: FakeOptions = {}) {
       state.mealPlan.push(line)
       return line
     },
+    planRestaurant: async (_householdId, day, meal, name) => {
+      online()
+      const existing = state.mealPlan.find((p) => p.day === day && p.meal === meal && p.restaurant)
+      if (existing) return existing
+      if (state.mealPlan.length >= 40) throw new ServiceError('plan_full')
+      const line: PlannedMeal = { id: `plan-${state.mealPlan.length + 1}-${day}-${meal}-out`, day, savedId: null, meal, leftovers: false, restaurant: true, name: name?.trim() || null }
+      state.mealPlan.push(line)
+      return line
+    },
     unplanMeal: async (id) => {
       online()
       state.mealPlan = state.mealPlan.filter((p) => p.id !== id)

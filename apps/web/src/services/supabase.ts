@@ -47,6 +47,7 @@ import {
   type Store,
   type StoreService,
   type PlannedMeal,
+  RESTAURANT_NAME_MAX,
   type PlanMeal,
   type SavedRecipe,
   type ShoppingItem,
@@ -854,15 +855,31 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       if (!row) throw new ServiceError('saved_gone')
       return toPlanned(row)
     },
+    async planRestaurant(householdId, day, meal, name) {
+      const clean = name?.trim().slice(0, RESTAURANT_NAME_MAX) || null
+      const { data, error } = await sb.from('meal_plan').insert({ household_id: householdId, day, meal, restaurant: true, name: clean }).select(PLAN_COLUMNS)
+      // Already planned out for that meal (maybe by the other member): return that line.
+      if (error?.code === '23505') {
+        const { data: row, error: again } = await sb.from('meal_plan').select(PLAN_COLUMNS)
+          .eq('household_id', householdId).eq('day', day).eq('meal', meal).eq('restaurant', true).maybeSingle()
+        if (again) throw toServiceError(again)
+        if (row) return toPlanned(row as PlanRow)
+      }
+      if (error) throw toServiceError(error)
+      return toPlanned((data as PlanRow[])[0])
+    },
     async unplanMeal(id) {
       const { error } = await sb.from('meal_plan').delete().eq('id', id)
       if (error) throw toServiceError(error)
     },
   }
 
-  type PlanRow = { id: string; day: string; saved_recipe_id: string; meal: PlanMeal; leftovers: boolean }
-  const PLAN_COLUMNS = 'id, day, saved_recipe_id, meal, leftovers'
-  const toPlanned = (r: PlanRow): PlannedMeal => ({ id: r.id, day: r.day, savedId: r.saved_recipe_id, meal: r.meal, leftovers: r.leftovers })
+  type PlanRow = { id: string; day: string; saved_recipe_id: string | null; meal: PlanMeal; leftovers: boolean; restaurant: boolean; name: string | null }
+  const PLAN_COLUMNS = 'id, day, saved_recipe_id, meal, leftovers, restaurant, name'
+  const toPlanned = (r: PlanRow): PlannedMeal => ({
+    id: r.id, day: r.day, savedId: r.saved_recipe_id, meal: r.meal, leftovers: r.leftovers,
+    ...(r.restaurant ? { restaurant: true, name: r.name } : {}),
+  })
 
   type SavedRow = {
     id: string

@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { SavedRecipeRow } from '../components/SavedRecipeRow'
 import { SavedGoneNotice } from '../components/SavedGoneNotice'
-import { Button, SelectField, Spinner } from '../components/ui'
+import { Button, Segmented, SelectField, Spinner, TextField } from '../components/ui'
 import { CloseIcon } from '../components/icons'
 import { PlanGenerator } from '../components/PlanGenerator'
-import { PLAN_MEALS, ServiceError, type NewShoppingItem, type Recipe, type SavedRecipe } from '../services/types'
+import { PLAN_MEALS, RESTAURANT_NAME_MAX, ServiceError, type NewShoppingItem, type PlanMeal, type PlannedMeal, type Recipe } from '../services/types'
 import { useServices } from '../services/ServicesContext'
 import { useMyHousehold } from '../state/household'
 import { useInventory } from '../state/inventory'
@@ -19,6 +19,8 @@ import { forHousehold } from '../lib/scale'
 
 /**
  * The household's week plan: saved recipes picked for the next 7 days, shared by its members.
+ * A meal can be a restaurant or takeout instead (owner answers 2026-12-20): it has no recipe and
+ * needs nothing from the list; the AI plan leaves it alone.
  * What the planned meals are missing (checked against the inventory now) goes to the
  * shopping list in one tap, each food once.
  */
@@ -36,6 +38,9 @@ export function WeekPlanPage() {
   const week = nextDays()
   const [recipeId, setRecipeId] = useState('')
   const [day, setDay] = useState(week[0])
+  const [meal, setMeal] = useState<PlanMeal>('supper')
+  const [kind, setKind] = useState<'recipe' | 'out'>('recipe')
+  const [outName, setOutName] = useState('')
   const [busy, setBusy] = useState<'plan' | 'list' | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -60,7 +65,7 @@ export function WeekPlanPage() {
   const upcoming = useMemo(
     () =>
       (plan.plan ?? [])
-        .filter((p) => p.day >= today && byId.has(p.savedId))
+        .filter((p) => p.day >= today && (p.restaurant || (p.savedId !== null && byId.has(p.savedId))))
         .sort((a, b) => a.day.localeCompare(b.day) || PLAN_MEALS.indexOf(a.meal) - PLAN_MEALS.indexOf(b.meal)),
     [plan.plan, today, byId],
   )
@@ -71,8 +76,8 @@ export function WeekPlanPage() {
     const seen = new Set<string>()
     const out: NewShoppingItem[] = []
     for (const p of upcoming) {
-      // Leftovers need nothing more: their supper counted already.
-      if (p.leftovers) continue
+      // Leftovers need nothing more: their supper counted already. A meal out needs nothing.
+      if (p.leftovers || !p.savedId) continue
       const s = byId.get(p.savedId)
       if (!s) continue
       for (const line of missingForList(withInventory(forHousehold(s.recipe, household.defaultServings), items ?? []))) {
@@ -85,12 +90,19 @@ export function WeekPlanPage() {
     return out
   }, [upcoming, byId, items, household.defaultServings])
 
+  // With no saved recipe, only a meal out can be planned.
+  const out = kind === 'out' || choices.length === 0
   async function add() {
-    if (!chosen) return
+    if (!out && !chosen) return
     setBusy('plan')
     setError(null)
     try {
-      await plan.add(chosen.recipe, day)
+      if (out) {
+        await plan.addRestaurant(day, meal, outName.trim() || null)
+        setOutName('')
+      } else {
+        await plan.add(chosen!.recipe, day, { meal })
+      }
       setMessage(t('plan.done', { day: label(day) }))
     } catch (e) {
       fail(e)
@@ -112,11 +124,12 @@ export function WeekPlanPage() {
     }
   }
 
-  async function remove(id: string, s: SavedRecipe, d: string) {
+  const outTitle = (p: PlannedMeal) => p.name || t('plan.out')
+  async function remove(id: string, title: string, d: string) {
     setError(null)
     try {
       await plan.remove(id)
-      setMessage(t('plan.removed', { title: s.recipe.title, day: label(d) }))
+      setMessage(t('plan.removed', { title, day: label(d) }))
     } catch (e) {
       fail(e)
     }
@@ -151,16 +164,36 @@ export function WeekPlanPage() {
             }}
             onError={fail}
           />
-          {choices.length === 0 ? (
-            <p className="rounded-card bg-card p-4 text-muted">{t('plan.noSaved')}</p>
-          ) : (
-            <form
-              className="flex flex-col gap-3 rounded-card bg-card p-4"
-              onSubmit={(e) => {
-                e.preventDefault()
-                void add()
-              }}
-            >
+          {choices.length === 0 && <p className="rounded-card bg-card p-4 text-muted">{t('plan.noSaved')}</p>}
+          <form
+            className="flex flex-col gap-3 rounded-card bg-card p-4"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void add()
+            }}
+          >
+            {choices.length > 0 && (
+              <Segmented
+                label={t('plan.kind')}
+                value={kind}
+                onChange={setKind}
+                options={[
+                  { value: 'recipe', label: t('plan.kindRecipe') },
+                  { value: 'out', label: t('plan.kindOut') },
+                ]}
+              />
+            )}
+            {out ? (
+              <TextField
+                id="plan-out-name"
+                label={t('plan.outName')}
+                hint={t('plan.outHint')}
+                value={outName}
+                maxLength={RESTAURANT_NAME_MAX}
+                autoComplete="off"
+                onChange={(e) => setOutName(e.target.value)}
+              />
+            ) : (
               <SelectField
                 id="plan-recipe"
                 label={t('plan.recipe')}
@@ -169,23 +202,33 @@ export function WeekPlanPage() {
                 options={choices.map((s) => ({ value: s.id, label: (s.starred ? '★ ' : '') + s.recipe.title }))}
                 className="w-full"
               />
-              <div className="flex items-end gap-2">
-                <div className="min-w-0 flex-1">
-                  <SelectField
-                    id="plan-day"
-                    label={t('plan.day')}
-                    value={day}
-                    onChange={(e) => setDay(e.target.value)}
-                    options={week.map((d) => ({ value: d, label: label(d) }))}
-                    className="w-full"
-                  />
-                </div>
-                <Button type="submit" busy={busy === 'plan'} disabled={!plan.canEdit} className="shrink-0">
-                  {t('plan.add')}
-                </Button>
+            )}
+            <div className="flex gap-2">
+              <div className="min-w-0 flex-[3]">
+                <SelectField
+                  id="plan-day"
+                  label={t('plan.day')}
+                  value={day}
+                  onChange={(e) => setDay(e.target.value)}
+                  options={week.map((d) => ({ value: d, label: label(d) }))}
+                  className="w-full"
+                />
               </div>
-            </form>
-          )}
+              <div className="min-w-0 flex-[2]">
+                <SelectField
+                  id="plan-meal"
+                  label={t('plan.meal')}
+                  value={meal}
+                  onChange={(e) => setMeal(e.target.value as PlanMeal)}
+                  options={PLAN_MEALS.map((m) => ({ value: m, label: t(`recipes.meal.${m}`) }))}
+                  className="w-full"
+                />
+              </div>
+            </div>
+            <Button type="submit" busy={busy === 'plan'} disabled={!plan.canEdit}>
+              {t(out ? 'plan.addOut' : 'plan.add')}
+            </Button>
+          </form>
 
           {message && (
             <p role="status" className="rounded-card bg-card p-3 text-sm">
@@ -219,6 +262,26 @@ export function WeekPlanPage() {
                 ) : (
                   <ul className="flex flex-col gap-2">
                     {lines.map((p) => {
+                      if (!p.savedId) {
+                        const title = outTitle(p)
+                        return (
+                          <li key={p.id} className="flex items-center gap-2 rounded-card bg-card py-2 pr-2 pl-4">
+                            <div className="flex min-w-0 flex-1 flex-col">
+                              <span className="text-sm font-medium text-accent">{`${t(`recipes.meal.${p.meal}`)} · ${t('plan.outShort')}`}</span>
+                              <span className="font-semibold wrap-anywhere">{title}</span>
+                            </div>
+                            <button
+                              type="button"
+                              aria-label={t('plan.remove', { title, day: label(d) })}
+                              disabled={!plan.canEdit}
+                              onClick={() => void remove(p.id, title, d)}
+                              className="flex size-touch shrink-0 items-center justify-center rounded-pill text-muted disabled:opacity-50"
+                            >
+                              <CloseIcon width={20} height={20} />
+                            </button>
+                          </li>
+                        )
+                      }
                       const s = byId.get(p.savedId)!
                       return (
                         <SavedRecipeRow
@@ -234,7 +297,7 @@ export function WeekPlanPage() {
                               type="button"
                               aria-label={t('plan.remove', { title: s.recipe.title, day: label(d) })}
                               disabled={!plan.canEdit}
-                              onClick={() => void remove(p.id, s, d)}
+                              onClick={() => void remove(p.id, s.recipe.title, d)}
                               className="flex size-touch shrink-0 items-center justify-center rounded-pill text-muted disabled:opacity-50"
                             >
                               <CloseIcon width={20} height={20} />

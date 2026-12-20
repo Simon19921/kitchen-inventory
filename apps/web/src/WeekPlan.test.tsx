@@ -106,7 +106,45 @@ describe('week plan: the page', () => {
     const fake = createFakeServices({ signedIn: true, household: true, items: food })
     renderApp(fake.services, '/recipes/week')
     expect(await screen.findByText('Save or star a recipe first (on its card), then plan it here.')).toBeInTheDocument()
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    // Only a meal out can be planned then.
+    expect(screen.queryByRole('combobox', { name: 'Recipe' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('radiogroup', { name: 'What to plan' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Plan the meal out' }))
+    expect(await screen.findByText('Planned: Today.')).toBeInTheDocument()
+    expect(fake.state.mealPlan).toEqual([expect.objectContaining({ day: nextDays(1)[0], meal: 'supper', savedId: null, restaurant: true, name: null })])
+    expect(within(screen.getByRole('region', { name: 'Today' })).getByText('Restaurant or takeout')).toBeInTheDocument()
+  })
+
+  it('restaurant or takeout: a named meal out on any meal, nothing to buy for it, taken off like a recipe', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    fake.state.savedRecipes = [saved('Leek pie', [have, leek])]
+    renderApp(fake.services, '/recipes/week')
+    fireEvent.click(within(await screen.findByRole('radiogroup', { name: 'What to plan' })).getByRole('radio', { name: 'Eating out' }))
+    expect(screen.queryByRole('combobox', { name: 'Recipe' })).not.toBeInTheDocument()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name (optional)' }), { target: { value: '  Sushi place ' } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Day' }), { target: { value: nextDays(2)[1] } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Which meal' }), { target: { value: 'lunch' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Plan the meal out' }))
+    expect(await screen.findByText('Planned: Tomorrow.')).toBeInTheDocument()
+    expect(fake.state.mealPlan).toEqual([expect.objectContaining({ day: nextDays(2)[1], meal: 'lunch', restaurant: true, name: 'Sushi place' })])
+    expect(screen.getByRole('textbox', { name: 'Name (optional)' })).toHaveValue('')
+    const tomorrow = screen.getByRole('region', { name: 'Tomorrow' })
+    expect(within(tomorrow).getByText('Lunch · Restaurant')).toBeInTheDocument()
+    expect(within(tomorrow).getByText('Sushi place')).toBeInTheDocument()
+    // A meal out needs nothing from the list.
+    expect(screen.getByText('You have everything for the planned meals.')).toBeInTheDocument()
+
+    // A recipe on the same day's supper, from the same form: its missing food counts.
+    fireEvent.click(screen.getByRole('radio', { name: 'A recipe' }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'Day' }), { target: { value: nextDays(2)[1] } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Which meal' }), { target: { value: 'supper' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Plan' }))
+    expect(await screen.findByRole('button', { name: 'Add 1 missing item for the week' })).toBeInTheDocument()
+    expect(fake.state.mealPlan.map((p) => [p.meal, p.savedId])).toEqual([['lunch', null], ['supper', 's-Leek pie']])
+
+    fireEvent.click(within(tomorrow).getByRole('button', { name: `Take Sushi place off the plan (Tomorrow)` }))
+    expect(await screen.findByText('Sushi place is off the plan.')).toBeInTheDocument()
+    expect(fake.state.mealPlan.map((p) => p.savedId)).toEqual(['s-Leek pie'])
   })
 
   it('reads in French', async () => {
@@ -161,6 +199,21 @@ describe('week plan: made by the AI (owner request, 2026-12-19)', () => {
     expect(JSON.parse(localStorage.getItem('plan:generator')!)).toMatchObject({ meals: ['supper', 'breakfast'], leftovers: true })
   })
 
+  it('a meal out counts as planned: no recipe for it and no leftovers from it', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    const week = nextDays(8)
+    fake.state.mealPlan = [{ id: 'out1', day: week[1], savedId: null, meal: 'supper', leftovers: false, restaurant: true, name: 'Pizza' }]
+    renderApp(fake.services, '/recipes/week')
+    const gen = await screen.findByRole('region', { name: 'Plan with the AI' })
+    expect(within(gen).getByText(/^6 new recipes · 1 AI request/)).toBeInTheDocument()
+    fireEvent.click(within(gen).getByRole('button', { name: 'Make the plan' }))
+    await screen.findByText(/meals planned\./)
+    expect(fake.state.recipeCalls).toEqual([expect.objectContaining({ mode: 'plan', mealType: 'supper', count: 6 })])
+    expect(fake.state.mealPlan.filter((p) => p.day === week[1]).map((p) => [p.meal, p.restaurant ?? false])).toEqual([['supper', true]])
+    // The day after the meal out has no leftovers lunch.
+    expect(fake.state.mealPlan.filter((p) => p.day === week[2] && p.meal === 'lunch')).toEqual([])
+  })
+
   it('lunch and supper: workday lunches come from leftovers, the others in their own request', async () => {
     localStorage.setItem('plan:generator', JSON.stringify({ weekdays: [0, 1, 2, 3, 4, 5, 6], meals: ['lunch', 'supper'], leftovers: true }))
     const fake = createFakeServices({ signedIn: true, household: true, items: food })
@@ -213,6 +266,63 @@ describe('home: on the menu today', () => {
     ])
     fireEvent.click(links[1])
     expect(await screen.findByRole('heading', { name: 'Week plan' })).toBeInTheDocument()
+  })
+
+  it('a meal out: We’re back asks for leftovers, named as typed, then the question is gone', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    const [today, tomorrow] = nextDays(2)
+    fake.state.mealPlan = [
+      { id: 'out1', day: today, savedId: null, meal: 'supper', leftovers: false, restaurant: true, name: 'Thai place' },
+      // Nothing to take out of the freezer for a meal out tomorrow.
+      { id: 'out2', day: tomorrow, savedId: null, meal: 'supper', leftovers: false, restaurant: true, name: null },
+    ]
+    const { unmount } = renderApp(fake.services, '/')
+    const section = await screen.findByRole('region', { name: 'On the menu today' })
+    expect(within(section).getByText('Supper · Restaurant')).toBeInTheDocument()
+    expect(within(section).getByText('Thai place')).toBeInTheDocument()
+    fireEvent.click(within(section).getByRole('button', { name: 'We’re back: any leftovers?' }))
+    const ask = within(section).getByRole('region', { name: 'Did you bring leftovers home?' })
+    const dish = within(ask).getByRole('textbox', { name: 'What is it?' })
+    expect(dish).toHaveValue('Thai place')
+    fireEvent.change(dish, { target: { value: 'Pad thai' } })
+    expect(within(ask).getByRole('radio', { name: '1' })).toHaveAttribute('aria-checked', 'true')
+    expect(within(ask).queryByRole('radio', { name: 'None' })).not.toBeInTheDocument()
+    fireEvent.click(within(ask).getByRole('radio', { name: '2' }))
+    fireEvent.click(within(ask).getByRole('button', { name: 'Add 2 portions of leftovers' }))
+    // Named in the household's language (French in the fake household).
+    expect(await within(section).findByText(/Restes : Pad thai/)).toBeInTheDocument()
+    expect(fake.state.items.find((i) => i.name === 'Restes : Pad thai')).toMatchObject({ quantity: 2, unit: 'portion', location: 'fridge', category: 'leftovers' })
+    unmount()
+
+    // Answered on this phone: no question the next time.
+    renderApp(fake.services, '/')
+    const again = await screen.findByRole('region', { name: 'On the menu today' })
+    expect(within(again).getByText('Thai place')).toBeInTheDocument()
+    expect(within(again).queryByRole('button', { name: 'We’re back: any leftovers?' })).not.toBeInTheDocument()
+  })
+
+  it('a meal out with no name: No leftovers closes the question; blank leftovers are “Restaurant leftovers”', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    fake.state.mealPlan = [{ id: 'out1', day: nextDays(1)[0], savedId: null, meal: 'lunch', leftovers: false, restaurant: true, name: null }]
+    const { unmount } = renderApp(fake.services, '/')
+    const section = await screen.findByRole('region', { name: 'On the menu today' })
+    expect(within(section).getByText('Restaurant or takeout')).toBeInTheDocument()
+    fireEvent.click(within(section).getByRole('button', { name: 'We’re back: any leftovers?' }))
+    fireEvent.click(within(section).getByRole('button', { name: 'No leftovers' }))
+    expect(within(section).queryByRole('region', { name: 'Did you bring leftovers home?' })).not.toBeInTheDocument()
+    expect(within(section).queryByRole('button', { name: 'We’re back: any leftovers?' })).not.toBeInTheDocument()
+    expect(fake.state.items).toHaveLength(1)
+    unmount()
+
+    // Another phone (nothing remembered): blank name, in French.
+    localStorage.clear()
+    await act(() => i18n.changeLanguage('fr-CA'))
+    renderApp(fake.services, '/')
+    const fr = await screen.findByRole('region', { name: 'Au menu aujourd’hui' })
+    fireEvent.click(within(fr).getByRole('button', { name: 'De retour\u00a0: des restes\u00a0?' }))
+    fireEvent.change(within(fr).getByRole('textbox', { name: 'Qu’est-ce que c’est\u00a0?' }), { target: { value: ' ' } })
+    fireEvent.click(within(fr).getByRole('button', { name: 'Ajouter 1 portion de restes' }))
+    await waitFor(() => expect(fake.state.items.map((i) => i.name)).toContain('Restes du resto'))
   })
 
   it('no section when nothing is planned today', async () => {

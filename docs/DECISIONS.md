@@ -670,3 +670,9 @@ On the four cases where the second look ran, it found much more with right still
 - **Ask:** the four leftovers features of `docs/PLANS-LEFTOVERS.md`; every open question as suggested (3 days in the fridge, reminders inside the morning alert).
 - **Choice:** a leftover is an ordinary inventory item in the Leftovers category, counted in portions, with the shelf-life key `leftovers` whatever its name. The planned `leftover_of` and `leftover_source` columns were not added: nothing reads them yet, and the name says where the leftovers come from.
 - **Reminders:** no separate switch. Leftovers in the fridge join the morning alert the day before and on their last day, even with "days before" at 0 (database function `due_expiry_alerts`, and the same rule in the Android app). Frozen leftovers are ordinary food.
+
+## Restaurant mode (owner answers 2026-12-20)
+- **Choice:** a meal out is a `meal_plan` line with no recipe, `restaurant` true and an optional name (1 to 60 characters), once per day and meal (partial unique index); the database refuses a restaurant line with a recipe or as leftovers. A recipe can still be planned on the same meal; the app shows both.
+- **We’re back** is remembered on the phone (the last 20 answered meals), not in the database: asking twice on two phones is harmless, and no new column is needed.
+- **Not done:** Recipes doesn’t skip a restaurant meal (its suggestions are kept for the day and may be for another day).
+

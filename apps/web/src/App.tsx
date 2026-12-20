@@ -7,6 +7,7 @@ import { HomePage } from './pages/HomePage'
 import { EatenPage } from './pages/EatenPage'
 import { MorePage, SettingsSectionPage } from './pages/MorePage'
 import { PricesPage } from './pages/PricesPage'
+import { FlyerScanPage } from './pages/FlyerScanPage'
 import { InventoryPage } from './pages/InventoryPage'
 import { ItemFormPage } from './pages/ItemFormPage'
 import { ScanPage } from './pages/ScanPage'
@@ -41,6 +42,7 @@ export function App() {
         <Route path="alert" element={<AlertPage />} />
         <Route path="eaten" element={<EatenPage />} />
         <Route path="prices" element={<PricesPage />} />
+        <Route path="prices/flyer" element={<FlyerScanPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

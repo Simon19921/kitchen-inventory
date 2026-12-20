@@ -1,0 +1,202 @@
+import { useMemo, useRef, useState, type ChangeEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { PageHeader } from '../components/PageHeader'
+import { CameraIcon, ImageIcon } from '../components/icons'
+import { Button, Spinner } from '../components/ui'
+import { useServices } from '../services/ServicesContext'
+import { MAX_FLYER_PAGES, ServiceError, type FlyerDeal, type Language, type Store } from '../services/types'
+import { FLYER_MAX_SIDE, prepareImage } from '../lib/photos'
+import { setManualPrice } from '../lib/prices'
+import { useOnline } from '../lib/online'
+import { useCan, useMyHousehold } from '../state/household'
+import { useShopping } from '../state/shopping'
+import { useStores } from '../state/stores'
+
+type Step = { kind: 'pick' } | { kind: 'reading' } | { kind: 'review'; deals: FlyerDeal[]; ticked: Set<number> }
+
+/**
+ * Scan a flyer (A1, owner approval 2026-12-20): a photo or screenshot of a flyer page from one
+ * chain; the AI reads the deals and matches them to the shopping list; the ones kept become that
+ * chain's sale prices on this phone, until the flyer's last day. The pages are never saved.
+ */
+export function FlyerScanPage() {
+  const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
+  const { ai } = useServices()
+  const { household } = useMyHousehold()
+  const { editInventory } = useCan()
+  const online = useOnline()
+  const { items } = useShopping()
+  const { stores } = useStores(household.id)
+  const [storeId, setStoreId] = useState<string | null>(null)
+  const [step, setStep] = useState<Step>({ kind: 'pick' })
+  const [error, setError] = useState<string | null>(null)
+  const camera = useRef<HTMLInputElement>(null)
+  const gallery = useRef<HTMLInputElement>(null)
+
+  const language: Language = i18n.resolvedLanguage === 'fr-CA' ? 'fr-CA' : 'en'
+  const locale = language === 'fr-CA' ? 'fr-CA' : 'en-CA'
+  const money = useMemo(() => new Intl.NumberFormat(locale, { style: 'currency', currency: 'CAD' }), [locale])
+  const day = useMemo(() => new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }), [locale])
+  const toBuy = useMemo(() => [...new Set((items ?? []).filter((i) => !i.checked).map((i) => i.name))], [items])
+  const store: Store | null = stores?.find((s) => s.id === storeId) ?? (stores?.length === 1 ? stores[0] : null)
+  const canRead = online && editInventory && !!store
+
+  async function read(e: ChangeEvent<HTMLInputElement>) {
+    const files = [...(e.target.files ?? [])].slice(0, MAX_FLYER_PAGES)
+    e.target.value = ''
+    if (!files.length || !store) return
+    setError(null)
+    setStep({ kind: 'reading' })
+    try {
+      // The pages stay in memory only: resized, sent once, then dropped.
+      const pages = await Promise.all(files.map((f) => prepareImage(f, FLYER_MAX_SIDE)))
+      const { deals } = await ai.readFlyer(household.id, pages, toBuy, language)
+      setStep({ kind: 'review', deals, ticked: new Set(deals.flatMap((d, i) => (d.listItem ? [i] : []))) })
+    } catch (err) {
+      setError(t(`errors.${err instanceof ServiceError ? err.code : 'unknown'}`))
+      setStep({ kind: 'pick' })
+    }
+  }
+
+  function save() {
+    if (step.kind !== 'review' || !store) return
+    for (const i of step.ticked) {
+      const d = step.deals[i]
+      if (!d.listItem) continue
+      setManualPrice(household.id, store.id, d.listItem, { price: d.price, size: d.per === 'kg' ? '1 kg' : d.size, onSale: true, from: 'flyer', until: d.until })
+    }
+    navigate('/prices', { replace: true })
+  }
+
+  const dealText = (d: FlyerDeal) =>
+    [d.brand ? `${d.name} (${d.brand})` : d.name, d.size, t(d.per === 'kg' ? 'prices.perKg' : 'flyer.price', { price: money.format(d.price) })].filter(Boolean).join(' · ')
+  const untilText = (d: FlyerDeal) => (d.until ? t('flyer.until', { date: day.format(new Date(`${d.until}T12:00:00`)) }) : t('flyer.noUntil'))
+
+  if (step.kind === 'review' && store) {
+    const matched = step.deals.map((d, i) => [d, i] as const).filter(([d]) => d.listItem)
+    const others = step.deals.filter((d) => !d.listItem)
+    const count = [...step.ticked].filter((i) => step.deals[i].listItem).length
+    return (
+      <div className="flex flex-col gap-4">
+        <PageHeader title={t('flyer.reviewTitle', { store: store.name })} backTo="/prices" />
+        {matched.length === 0 ? (
+          <p role="status" className="rounded-card bg-card p-4">
+            {t(step.deals.length ? 'flyer.noneOnList' : 'flyer.noDeals')}
+          </p>
+        ) : (
+          <>
+            <p className="text-sm text-muted">{t('flyer.reviewIntro')}</p>
+            <ul className="flex flex-col gap-2" aria-label={t('flyer.onYourList')}>
+              {matched.map(([d, i]) => (
+                <li key={i}>
+                  <label className="flex min-h-touch cursor-pointer items-start gap-3 rounded-card bg-card p-3">
+                    <input
+                      type="checkbox"
+                      checked={step.ticked.has(i)}
+                      onChange={(e) => {
+                        const ticked = new Set(step.ticked)
+                        if (e.target.checked) ticked.add(i)
+                        else ticked.delete(i)
+                        setStep({ ...step, ticked })
+                      }}
+                      className="mt-1 size-6 shrink-0 accent-[var(--color-accent)]"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium">{d.listItem}</span>
+                      <span className="block text-sm">{dealText(d)}</span>
+                      <span className="block text-xs text-muted">{untilText(d)}</span>
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {others.length > 0 && (
+          <details className="rounded-card bg-card p-4">
+            <summary className="min-h-touch cursor-pointer py-2 font-semibold">{t('flyer.others', { count: others.length })}</summary>
+            <ul className="mt-2 flex flex-col gap-1 text-sm">
+              {others.map((d, i) => (
+                <li key={i}>{dealText(d)}</li>
+              ))}
+            </ul>
+          </details>
+        )}
+        <div className="flex flex-col gap-2">
+          {matched.length > 0 && (
+            <Button onClick={save} disabled={count === 0}>
+              {t('flyer.save', { count })}
+            </Button>
+          )}
+          <Button variant="secondary" onClick={() => setStep({ kind: 'pick' })}>
+            {t('flyer.another')}
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <PageHeader title={t('flyer.title')} backTo="/prices" />
+      <p className="text-sm text-muted">{t('flyer.intro')}</p>
+
+      {(!online || !editInventory) && (
+        <p role="status" className="rounded-card border border-warn px-4 py-3 text-sm">
+          {t(editInventory ? 'scan.offline' : 'roles.recipesOnly')}
+        </p>
+      )}
+
+      {!stores ? (
+        online && <Spinner className="self-center text-accent" />
+      ) : (
+        <fieldset className="flex flex-col gap-1">
+          <legend className="mb-2 font-semibold">{t('flyer.whichChain')}</legend>
+          {stores.map((s) => (
+            <label key={s.id} className="flex min-h-touch cursor-pointer items-center gap-3 rounded-card bg-card px-3 py-2">
+              <input
+                type="radio"
+                name="flyer-chain"
+                checked={store?.id === s.id}
+                onChange={() => setStoreId(s.id)}
+                className="size-5 shrink-0 accent-[var(--color-accent)]"
+              />
+              <span className="font-medium">{s.name}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+
+      {toBuy.length === 0 && <p className="text-sm text-muted">{t('flyer.emptyList')}</p>}
+
+      {step.kind === 'reading' ? (
+        <p role="status" className="flex items-center gap-3 rounded-card bg-card p-4">
+          <Spinner className="text-accent" />
+          {t('flyer.reading')}
+        </p>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <Button onClick={() => camera.current?.click()} disabled={!canRead}>
+            <CameraIcon width={20} height={20} />
+            {t('flyer.takePhoto')}
+          </Button>
+          <Button variant="secondary" onClick={() => gallery.current?.click()} disabled={!canRead}>
+            <ImageIcon width={20} height={20} />
+            {t('flyer.choose')}
+          </Button>
+          <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => void read(e)} data-testid="flyer-camera" />
+          <input ref={gallery} type="file" accept="image/*" multiple className="hidden" onChange={(e) => void read(e)} data-testid="flyer-gallery" />
+          <p className="text-xs text-muted">{t('flyer.privacy')}</p>
+        </div>
+      )}
+
+      {error && (
+        <p role="alert" className="text-sm text-warn">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}

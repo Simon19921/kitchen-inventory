@@ -9,6 +9,7 @@ import {
   type InventoryChange,
   type InventoryItem,
   type ItemSuggestion,
+  type FlyerDeal,
   type ItemToCheck,
   type Invite,
   type Member,
@@ -180,6 +181,9 @@ export function createFakeServices(opts: FakeOptions = {}) {
     aiCheckCalls: [] as ItemToCheck[],
     /** What the rename check answers (null: everything fits). */
     aiCheck: null as ItemSuggestion | null,
+    /** Flyer reads: the pages and list sent; the deals the next read returns. */
+    aiFlyerCalls: [] as { pages: string[]; list: string[] }[],
+    aiFlyerDeals: [] as FlyerDeal[],
     errorLines: [] as ErrorLine[],
     /** Barcodes the fake product database knows; lookups asked. */
     products: {} as Record<string, FoundProduct>,
@@ -286,6 +290,14 @@ export function createFakeServices(opts: FakeOptions = {}) {
       state.aiCheckCalls.push(item)
       if (state.aiError) throw state.aiError
       return { suggestion: state.aiCheck, usage: { used: state.aiCheckCalls.length, limit: 60 } }
+    },
+    readFlyer: async (householdId, pages, list) => {
+      online()
+      state.aiHouseholds.push(householdId)
+      state.aiFlyerCalls.push({ pages, list })
+      await new Promise((r) => setTimeout(r, 0))
+      if (state.aiError) throw state.aiError
+      return { deals: state.aiFlyerDeals, usage: { used: state.aiFlyerCalls.length, limit: 30 } }
     },
   }
   const shoppingFeeds = new Set<{ onChange: (c: ShoppingChange) => void; onStatus: (s: FeedStatus) => void }>()

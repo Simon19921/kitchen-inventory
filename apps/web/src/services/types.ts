@@ -296,6 +296,25 @@ export interface AIService {
   translateNames(householdId: string, names: string[]): Promise<{ language: Language; names: TranslatedName[]; usage: AIUsage }>
   /** After a rename (owner request 2026-12-19): what should change, or null. Nothing is saved. One typed request. */
   checkItem(householdId: string, item: ItemToCheck, language: Language): Promise<{ suggestion: ItemSuggestion | null; usage: AIUsage }>
+  /** The deals on flyer pages (base64 JPEG, at most MAX_FLYER_PAGES), matched to the shopping
+   *  list's lines (A1, 2026-12-20). One photo request per page. Nothing is stored on the server. */
+  readFlyer(householdId: string, pagesJpegBase64: string[], list: string[], language: Language): Promise<{ deals: FlyerDeal[]; usage: AIUsage }>
+}
+
+export const MAX_FLYER_PAGES = 4
+
+/** A deal read from a flyer page. */
+export type FlyerDeal = {
+  name: string
+  brand: string | null
+  /** Dollars, for one package or per kg. */
+  price: number
+  per: 'item' | 'kg'
+  size: string | null
+  /** The flyer's last day (yyyy-mm-dd, Québec), when the page shows it. */
+  until: string | null
+  /** The shopping-list line it is for, as sent; null when it matches none. */
+  listItem: string | null
 }
 
 export type ItemToCheck = Pick<InventoryItem, 'name' | 'category' | 'quantity' | 'unit' | 'location'> & { previousName?: string }

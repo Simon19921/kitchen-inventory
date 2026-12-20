@@ -1278,5 +1278,32 @@
     "offerNo": "Non merci",
     "offerDone": "Le rappel du soir est activé, à {{time}}. Modifiez-le dans Plus → Alertes d’expiration.",
     "search": "Chercher dans l’inventaire"
+  },
+  "flyer": {
+    "title": "Numériser une circulaire",
+    "open": "Numériser une circulaire",
+    "openHint": "Une photo ou une capture d’écran d’une page de circulaire : ses prix en solde pour votre liste",
+    "intro": "Prenez en photo une page de circulaire papier, ou choisissez une capture d’écran de la circulaire en ligne du magasin. L’IA lit les soldes et trouve ceux de votre liste d’épicerie. Vous choisissez les prix à garder.",
+    "whichChain": "La circulaire de quel magasin ?",
+    "takePhoto": "Prendre une photo",
+    "choose": "Choisir des captures",
+    "privacy": "Jusqu’à 4 pages à la fois. Les pages sont envoyées à l’IA avec les noms de votre liste d’épicerie, et ne sont jamais enregistrées. Chaque page compte comme une photo de la journée.",
+    "emptyList": "Votre liste d’épicerie est vide : l’IA listera les soldes, mais aucun ne pourra être gardé.",
+    "reading": "Lecture de la circulaire…",
+    "reviewTitle": "Circulaire : {{store}}",
+    "reviewIntro": "Les soldes des articles de votre liste. Les prix cochés sont gardés sur ce téléphone comme prix en solde jusqu’à la fin de la circulaire.",
+    "onYourList": "Sur votre liste",
+    "price": "{{price}}",
+    "until": "Jusqu’au {{date}}",
+    "noUntil": "Date de fin non indiquée : à vérifier après 7 jours",
+    "noneOnList": "Aucun de ces soldes n’est sur votre liste d’épicerie.",
+    "noDeals": "Aucun solde d’aliment n’a pu être lu. Essayez une photo plus nette, ou une page à la fois.",
+    "others_one": "{{count}} autre solde sur cette page",
+    "others_other": "{{count}} autres soldes sur cette page",
+    "save_one": "Garder {{count}} prix",
+    "save_other": "Garder {{count}} prix",
+    "another": "Numériser une autre page",
+    "others_many": "{{count}} autres soldes sur cette page",
+    "save_many": "Garder {{count}} prix"
   }
 }

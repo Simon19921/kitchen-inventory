@@ -4,6 +4,8 @@ import { AIError, type AIProvider, type InventoryContextItem } from './ai/provid
 import { normalizeChanges, normalizeCheck, normalizeDetected, normalizeTranslations } from './ai/normalize.ts'
 import { analyzePhotoRequest, checkItemRequest, parseTextRequest, translateNamesRequest, type Language } from './ai/schemas.ts'
 import { DAILY_LIMITS, type QuotaKind } from './limits.ts'
+import { normalizeFlyer, readFlyerRequest } from './ai/flyer.ts'
+import { quebecToday } from './recipes/handler.ts'
 import { CORS_HEADERS } from './cors.ts'
 
 /** Database access as the calling user (Row-Level Security applies). */
@@ -193,5 +195,26 @@ export async function handleCheckItem(req: Request, deps: Deps): Promise<Respons
     }
   } catch (e) {
     return aiFailure(e, deps, 'check-item')
+  }
+}
+
+/**
+ * read-flyer (A1, owner approval 2026-12-20): the deals on flyer pages, matched to the shopping
+ * list's lines the app sends. Counts as photos (one per page). Prices go back to the phone only.
+ */
+export async function handleReadFlyer(req: Request, deps: Deps): Promise<Response> {
+  try {
+    const p = await prepare(req, deps, 'photo', (raw) => readFlyerRequest.safeParse(raw), (b) => b.pages.length)
+    if (p instanceof Response) return p
+    try {
+      const today = quebecToday()
+      const foodLanguage = await p.db.foodLanguage(p.householdId)
+      const r = await deps.provider!.readFlyer(p.body.pages, { language: p.body.language, foodLanguage, list: p.body.list, today })
+      return json(200, { deals: normalizeFlyer(r.value, p.body.list, today), model: r.model, used: p.used, limit: p.limit })
+    } catch (e) {
+      return await refundThenFail(e, p, 'photo', deps, 'read-flyer')
+    }
+  } catch (e) {
+    return aiFailure(e, deps, 'read-flyer')
   }
 }

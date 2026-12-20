@@ -3,13 +3,13 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyState } from '../components/EmptyState'
-import { ChevronRightIcon, TagIcon } from '../components/icons'
+import { CameraIcon, ChevronRightIcon, TagIcon } from '../components/icons'
 import { Button, Spinner, TextField } from '../components/ui'
 import type { ShoppingItem, Store } from '../services/types'
 import { buyingPlan, compare, GROCERYPULSE, manualPrice, parsePrice, priceHistory, priceInsight, quoteStale, quotesFor, setManualPrice, type PriceInsight, type PriceQuote, type Quotes, type UnitPrice } from '../lib/prices'
 import { shareText } from '../lib/share'
 import { CITIES, savedCity, saveCity, type City } from '../lib/grocerypulse'
-import { useMyHousehold } from '../state/household'
+import { useCan, useMyHousehold } from '../state/household'
 import { useShopping } from '../state/shopping'
 import { useStores } from '../state/stores'
 
@@ -21,6 +21,7 @@ import { useStores } from '../state/stores'
 export function PricesPage() {
   const { t, i18n } = useTranslation()
   const { household } = useMyHousehold()
+  const { editInventory } = useCan()
   const { items } = useShopping()
   const { stores } = useStores(household.id)
   const [quotes, setQuotes] = useState<Quotes | null>(null)
@@ -129,6 +130,16 @@ export function PricesPage() {
         </div>
       ) : (
         <>
+          {editInventory && (
+            <Link to="/prices/flyer" className="flex min-h-touch items-center gap-3 rounded-card bg-card px-4 py-3">
+              <CameraIcon width={22} height={22} className="shrink-0 text-accent" />
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">{t('flyer.open')}</span>
+                <span className="block text-sm text-muted">{t('flyer.openHint')}</span>
+              </span>
+              <ChevronRightIcon width={20} height={20} className="shrink-0 text-muted" />
+            </Link>
+          )}
           <section aria-labelledby="price-summary" className="flex flex-col gap-2 rounded-card bg-card p-4">
             <h2 id="price-summary" className="font-semibold">
               {t('prices.summary')}

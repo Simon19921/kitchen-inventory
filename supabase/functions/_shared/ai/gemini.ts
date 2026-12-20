@@ -14,6 +14,7 @@ import {
   type ChangeOut, type DetectedItemOut, type ItemCheck, type ItemToCheck, type Language, type TranslatedName,
 } from './schemas.ts'
 import type { GroundingMetadata } from './recipes/grounding.ts'
+import { flyerJsonSchema, flyerOut, flyerSystemPrompt, flyerUserText, type FlyerContext, type FlyerDealOut } from './flyer.ts'
 import { copiedSystemPrompt, copiedUserText, linkSystemPrompt, linkUserText, recipeSystemPrompt, recipeUserText, searchSystemPrompt } from './recipes/prompts.ts'
 import { askJsonSchema, askOut, askSystemPrompt, askUserText, type RecipeQuestion } from './recipes/ask.ts'
 import { recipesJsonSchema, recipesOut, type RecipeOut } from './recipes/schemas.ts'
@@ -166,6 +167,16 @@ export class GeminiProvider implements AIProvider {
   async checkItem(item: ItemToCheck, language: Language): Promise<AIResult<ItemCheck>> {
     const parts: Part[] = [{ text: checkItemUserText(item) }]
     return this.run(this.cfg.textModels, checkItemSystemPrompt(language), parts, checkItemJsonSchema, checkItemOut, false)
+  }
+
+  async readFlyer(pages: string[], ctx: FlyerContext): Promise<AIResult<FlyerDealOut[]>> {
+    const ultra = this.cfg.mediaResolution === 'MEDIA_RESOLUTION_ULTRA_HIGH'
+    const parts: Part[] = [{ text: flyerUserText(ctx.list) }]
+    for (const data of pages) {
+      parts.push({ inlineData: { mimeType: 'image/jpeg', data }, ...(ultra ? { mediaResolution: { level: 'MEDIA_RESOLUTION_ULTRA_HIGH' as const } } : {}) })
+    }
+    const r = await this.run(this.cfg.visionModels, flyerSystemPrompt(ctx), parts, flyerJsonSchema, flyerOut, true)
+    return { value: r.value.deals, model: r.model }
   }
 
   async askRecipe(q: RecipeQuestion): Promise<AIResult<string>> {

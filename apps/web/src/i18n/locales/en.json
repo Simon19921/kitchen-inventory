@@ -1257,5 +1257,30 @@
     "offerNo": "No thanks",
     "offerDone": "The evening reminder is on, at {{time}}. Change it in More → Expiry alerts.",
     "search": "Search the inventory"
+  },
+  "flyer": {
+    "title": "Scan a flyer",
+    "open": "Scan a flyer",
+    "openHint": "A photo or screenshot of a flyer page: its sale prices for your list",
+    "intro": "Take a photo of a paper flyer page, or choose a screenshot of the store’s online flyer. The AI reads the deals and finds the ones on your shopping list. You choose which prices to keep.",
+    "whichChain": "Which store’s flyer?",
+    "takePhoto": "Take a photo",
+    "choose": "Choose screenshots",
+    "privacy": "Up to 4 pages at a time. The pages go to the AI with the names on your shopping list, and are never saved. Each page counts as one photo of the day.",
+    "emptyList": "Your shopping list is empty: the AI will list the deals, but none can be kept.",
+    "reading": "Reading the flyer…",
+    "reviewTitle": "Flyer: {{store}}",
+    "reviewIntro": "Deals for items on your list. The ticked prices are kept on this phone as sale prices until the flyer ends.",
+    "onYourList": "On your list",
+    "price": "{{price}}",
+    "until": "Until {{date}}",
+    "noUntil": "End date not shown: checked again after 7 days",
+    "noneOnList": "None of these deals is on your shopping list.",
+    "noDeals": "No food deals could be read. Try a sharper photo, or one page at a time.",
+    "others_one": "{{count}} other deal on this page",
+    "others_other": "{{count}} other deals on this page",
+    "save_one": "Keep {{count}} price",
+    "save_other": "Keep {{count}} prices",
+    "another": "Scan another page"
   }
 }

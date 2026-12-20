@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
+import { HouseholdSwitcher } from '../components/HouseholdSwitcher'
 import { FoodIcon } from '../components/FoodIcon'
 import { ChatIcon, ChevronRightIcon, ListIcon, SearchIcon } from '../components/icons'
 import { Button, Segmented, Spinner, TextField } from '../components/ui'
@@ -47,6 +48,8 @@ export function EatenPage() {
       ) : mode === 'ask' ? (
         <>
           <p className="text-muted">{t('eaten.intro')}</p>
+          {/* In several households: choose whose food to update first (nothing shows with one). */}
+          <HouseholdSwitcher />
           <ul className="flex flex-col gap-2">
             <li>
               <Link to="/inventory/update" className={answerRow}>

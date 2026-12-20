@@ -737,3 +737,13 @@ On the four cases where the second look ran, it found much more with right still
 - **Saved without a second tap only when the sentence says "save":** the first recipe, which the eval checks is the dish. The others stay folded under it and can be saved from their cards. Nothing in the inventory changes before Confirm.
 - **Food eaten out is never taken from the inventory.**
 - **Home:** the line sits under the welcome and opens the review page, so Home gains one row. To make room, the "signed in as" card became the person button at the top right, as in the mockup, and the tiles are a little shorter. No new color or font: the line uses the card color, the accent for its icon and send button.
+
+## Food pictures like the mockup (owner request 2026-12-20)
+
+- **Ask:** "In this mock-up you have really nice images, I want that kind of images too."
+- **Microsoft Fluent Emoji 3D (MIT), one picture per food,** replacing the 15 flat category pictures. It is the same family the app already used and the closest free match to the mockup's list pictures. 113 pictures, resized to 160 px WebP by `data/food-pictures/build.py`, about 500 KB in all, bundled and precached so they show offline.
+- **Which picture:** words in English and French (plurals, accents and apostrophes ignored, whole words only, the longest match wins), looked for in the food's English key, then its name; no match falls back to the category's picture. "Pepper" alone is the spice; "peppers", "red pepper" or "poivron" is the vegetable.
+- **Recipe cards** open with a picture of the dish its title names (soup, pasta, taco…), else its main food, else a plate.
+- **Not photos:** the mockup's dish photos would need generated pictures (paid, see 2026-12-19 "Generated pictures for recipes: not now") or stock photos (licence terms and pictures that don't match the recipe). The 3D illustrations are free, licensed for this use and always match.
+- **Not inlined:** the pictures are imported with `?url&no-inline`, so each is a file the service worker caches; inlined, they doubled the main script.
+

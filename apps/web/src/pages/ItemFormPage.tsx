@@ -200,7 +200,7 @@ function ItemForm({ item }: { item?: InventoryItem }) {
           </p>
         )}
         <div className="flex items-end gap-3">
-          <FoodIcon category={category} size={32} />
+          <FoodIcon category={category} name={name} canonicalName={name === item?.name ? item?.canonicalName : null} size={32} />
           <div className="flex-1">
             <TextField
               id="item-name"

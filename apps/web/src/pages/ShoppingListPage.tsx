@@ -11,6 +11,21 @@ import { useShopping } from '../state/shopping'
 import { AISLES, aisleOf } from '../lib/shelfLife'
 import { Regulars } from '../components/Regulars'
 import { shareText } from '../lib/share'
+import { foodPictureUrl } from '../lib/foodPictures'
+import type { Category } from '../services/types'
+import type { Aisle } from '../lib/shelfLife'
+
+/** A line whose name has no picture shows its aisle's. */
+const AISLE_CATEGORY: Record<Aisle, Category> = {
+  produce: 'produce',
+  dairy: 'dairy',
+  meat: 'meat',
+  bakery: 'bakery',
+  pantry: 'condiments',
+  frozen: 'frozen',
+  beverages: 'beverages',
+  other: 'other',
+}
 
 /**
  * The household's shopping list: add, tick, remove, live on both phones (M5), grouped by store
@@ -145,6 +160,16 @@ export function ShoppingListPage() {
                         disabled={!canEdit}
                         onChange={(e) => void run(() => setChecked(item.id, e.target.checked))}
                         className="size-6 shrink-0 accent-[var(--color-accent)]"
+                      />
+                      <img
+                        src={foodPictureUrl({ name: item.name, category: AISLE_CATEGORY[aisle] })}
+                        alt=""
+                        width={28}
+                        height={28}
+                        loading="lazy"
+                        decoding="async"
+                        draggable={false}
+                        className={`shrink-0 ${item.checked ? 'opacity-50' : ''}`}
                       />
                       <span className="min-w-0 flex-1">
                         <span className={`block ${item.checked ? 'text-muted line-through' : ''}`}>

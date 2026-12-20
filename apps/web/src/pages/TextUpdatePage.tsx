@@ -326,7 +326,7 @@ function ChangeRow({
           className="size-6 shrink-0 accent-[var(--color-accent)]"
         />
         <span className={c.include && !problem ? '' : 'opacity-50'}>
-          <FoodIcon category={target?.category ?? c.category} size={28} />
+          <FoodIcon category={target?.category ?? c.category} name={target?.name ?? c.name} canonicalName={target?.canonicalName ?? c.canonicalName} size={28} />
         </span>
         <p id={labelId} className={`min-w-0 flex-1 ${c.include && !problem ? '' : 'text-muted line-through'}`}>
           {describe}

@@ -91,7 +91,7 @@ export function HomePage() {
             {soon.map((item) => (
               <li key={item.id}>
                 <Link to={`/inventory/${item.id}`} className="flex items-center gap-3 rounded-card bg-card p-2 pr-4 active:bg-card-raised">
-                  <FoodIcon category={item.category} size={32} />
+                  <FoodIcon category={item.category} name={item.name} canonicalName={item.canonicalName} size={32} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{item.name}</span>
                     <span className="block text-sm">

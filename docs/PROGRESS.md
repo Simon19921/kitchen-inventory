@@ -1280,3 +1280,24 @@ Owner: "There should be a way to just send a prompt like 'We ate X today and thr
 - [ ] Type "We bought 2 liters of milk today": the milk is added (or added to the milk you have).
 - [ ] Type "We ate butter chicken at a restaurant, find a similar recipe and save it": a butter chicken recipe shows and is in Recipes → Saved recipes.
 - [ ] Home still reads well on the phone, and the person button at the top right opens your household.
+
+## Food pictures like the mockup (owner request 2026-12-20, branch `food-pictures`)
+
+Owner: "In this mock-up you have really nice images, I want that kind of images too."
+
+**Built**
+- **A picture per food:** 113 Microsoft Fluent Emoji 3D pictures (MIT) replace the 15 flat category pictures. The food's name picks the picture, in English or French ("Lait 2 %" is milk, "Beurre d'arachide" is peanuts); a food with no match keeps its category's picture.
+- Shown in the inventory, Home (expiring soon, leftovers), the photo and typed reviews, the item form, the alert page and, new, the shopping list.
+- **Recipe cards** open with a picture of the dish (soup, pasta, tacos…), else of their main food.
+- The pictures are separate files, cached for offline use (about 500 KB); `data/food-pictures/build.py` makes them again.
+- Not photos: real dish photos would need paid generated pictures or stock photos (DECISIONS).
+
+**Verified here**
+- App 558 tests (5 new in `FoodPictures.test.ts`: every picture exists, English and French names, whole words, category fallback, recipe dish first), functions 222; lint, types.
+- Build: 113 pictures as files, main script 512 KB as before.
+- `e2e/a11y.mjs`: no accessibility problems in English and French; screenshots of the inventory, Home, the shopping list and recipe cards checked.
+
+**Owner checks**
+- [ ] Inventory, shopping list and Recipes show a picture for each food and dish (PHONE-TESTS E11).
+- [ ] With airplane mode on, the pictures still show.
+

@@ -1,3 +1,4 @@
+import { recipePictureUrl } from '../lib/foodPictures'
 import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -105,6 +106,13 @@ export function RecipeCard({
 
   return (
     <article className="flex flex-col gap-3 rounded-card bg-card p-4" aria-label={recipe.title}>
+      {/* The dish's picture, as in the mockup (2026-12-20): an illustration, never a made-up photo. */}
+      <div
+        className="-mx-4 -mt-4 flex h-24 items-center justify-center rounded-t-card bg-card-raised"
+        style={{ backgroundImage: 'radial-gradient(circle at 50% 70%, color-mix(in srgb, var(--color-accent) 30%, transparent), transparent 60%)' }}
+      >
+        <img src={recipePictureUrl(original.title, original.ingredients.map((g) => g.name))} alt="" width={80} height={80} loading="lazy" decoding="async" draggable={false} />
+      </div>
       <div className="flex items-start gap-2">
         <h3 className="flex-1 text-lg font-bold">{recipe.title}</h3>
         {keepable && (

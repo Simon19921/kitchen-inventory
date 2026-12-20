@@ -32,7 +32,9 @@ describe('package sizes from Open Food Facts', () => {
     expect(needsSizeCheck(flour({ amountRead: undefined }))).toBe(false)
     expect(needsSizeCheck(flour({ brand: undefined }))).toBe(false)
     expect(needsSizeCheck(flour({ unit: 'pcs', quantity: 2 }))).toBe(false)
-    expect(needsSizeCheck(flour({ quantity: null }))).toBe(false)
+    expect(needsSizeCheck(flour({ quantity: null, unit: null, amountRead: undefined }))).toBe(true) // no amount at all
+    expect(needsSizeCheck(flour({ quantity: null, unit: null, brand: undefined }))).toBe(false)
+    expect(needsSizeCheck(flour({ quantity: 1, unit: 'bottle', amountRead: false }))).toBe(false)
   })
 
   it('counts the sizes sold, Canadian products first, the way a package says them', () => {
@@ -90,6 +92,20 @@ describe('the review screen', () => {
     fireEvent.click(within(sizes).getByRole('button', { name: '10 kg' }))
     expect(await screen.findByText('Open Food Facts lists Five Roses in this size.')).toBeInTheDocument()
     expect(screen.getByText(/^10 kg · Pantry/)).toBeInTheDocument()
+  })
+
+  it('a branded food with no amount gets the sizes sold too', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.aiItems = [[proposedItem({ name: 'Couscous', canonicalName: 'couscous', quantity: null, unit: null, location: 'pantry', brand: 'Tipiak' })]]
+    fake.state.packageSizes = { 'Tipiak Couscous': [{ quantity: 500, unit: 'g' }, { quantity: 1, unit: 'kg' }] }
+    renderApp(fake.services, '/scan')
+    fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
+
+    const sizes = await screen.findByRole('group', { name: 'Package sizes for Couscous' })
+    fireEvent.click(within(sizes).getByRole('button', { name: '500 g' }))
+    expect(await screen.findByText('Open Food Facts lists Tipiak in this size.')).toBeInTheDocument()
+    expect(screen.getByText(/^500 g · Pantry/)).toBeInTheDocument()
   })
 
   it('tries the English food name when the first search finds nothing', async () => {

@@ -275,9 +275,9 @@ function ReviewRow({ item, photoUrl, sizes, onChange }: { item: ReviewItem; phot
           {match && item.bought && !update && (
             <p className="text-sm text-muted">{t('review.savedApart', { name: match.name, qty: formatQuantity(match, locale) || '—' })}</p>
           )}
-          {/* The AI estimated a branded package's amount: the sizes it is sold in (Open Food Facts). */}
-          {sizes && item.brand && item.quantity !== null && isWeightOrVolume(item.unit) && item.include && !editing &&
-            (sizes.some((s) => sameSize(s, { quantity: item.quantity!, unit: item.unit! })) ? (
+          {/* The AI estimated or left out a branded package's amount: the sizes it is sold in (Open Food Facts). */}
+          {sizes && item.brand && (item.quantity === null || isWeightOrVolume(item.unit)) && item.include && !editing &&
+            (item.quantity !== null && sizes.some((s) => sameSize(s, { quantity: item.quantity!, unit: item.unit! })) ? (
               <p className="text-sm text-ok">{t('review.sizeOk', { brand: item.brand })}</p>
             ) : (
               <div role="group" aria-label={t('review.sizesLabel', { name: item.name })} className="mt-1 flex flex-col gap-1">

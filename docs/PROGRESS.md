@@ -1012,16 +1012,17 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 **Owner checks**
 - [ ] On Recipes, pick another meal and a difficulty, leave, come back (or reopen the app): the same filters are set.
 
-## Package sizes checked on Open Food Facts (owner request 2026-12-19, branch `package-sizes`)
+## Package sizes checked on Open Food Facts (owner request 2026-12-19, branch `package-sizes`, up to date with main 2026-12-20)
 
 **Built**
 - The photo AI also returns the brand it reads and whether the amount was read on the package or estimated (prompt v6).
-- On the review screen, for a branded food whose weight or volume was estimated, the phone asks Open Food Facts (free) which sizes it is sold in: "Open Food Facts lists Five Roses in this size", or the sizes sold as buttons that set the amount. Nothing is shown when offline or unknown.
+- On the review screen, for a branded food whose weight or volume was estimated or left out, the phone asks Open Food Facts (free) which sizes it is sold in: "Open Food Facts lists Five Roses in this size", or the sizes sold as buttons that set the amount. Nothing is shown when offline or unknown.
 - Privacy notice: the brand and food name go to Open Food Facts for this (never a photo).
 
 **Verified here**
 - Function tests (the two fields kept, nonsense dropped); app tests for when to check, size counting (Canadian products first, 2500 g = 2.5 kg), the search address, spacing of searches, the review hint, tapping a size, the English-name fallback and offline. Open Food Facts searched by hand: "Five Roses flour" lists 2.5 kg, 5 kg and 10 kg; "Robin Hood farine" lists 2.5 kg.
-- Not yet: the golden-photo AI eval for prompt v6 (private repository, Actions minutes back on January 1).
+- **Golden-photo AI eval, 2026-12-20** (run from the cloud session with the owner's key saved as a network secret; the photos went only to Google, nothing to the public repo), Gemini 3.1 Flash-Lite, back to back: main (prompt v5) **85% right, 75% found**; this branch (prompt v6) **88% right, 73% found**. Same as before within the usual run-to-run spread (last recorded: 86% / 74%), so the two new fields cost nothing.
+- A look at what v6 returns (4 golden photos): a brand on about a third to a half of the packaged foods (VH, Oasis, Tipiak, Minute Rice, Triscuit, Ozery…), never "amount read" on these photos, and most branded foods came with **no amount at all**. The size check now covers those too (before, it needed an estimated weight or volume, so it would almost never have shown); a count such as "1 bottle" stays as it is.
 
 **Owner checks**
 - [ ] Scan a pantry shelf with a bag of flour or sugar whose size label is hidden: the row shows the sizes sold, or confirms the AI's amount.

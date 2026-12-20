@@ -14,9 +14,11 @@ export const SIZE_CHECKS_PER_REVIEW = 6
 /** Searches start at least this far apart (under 10 a minute). */
 export const SEARCH_GAP_MS = 6_500
 
-/** Only a packaged food with a readable brand, whose weight or volume the AI estimated. */
+/** Only a packaged food with a readable brand, whose weight or volume the AI estimated or left
+ *  out (a brand with no amount is common: the photo eval of 2026-12-20 found it on Tipiak couscous,
+ *  Minute Rice, Triscuit…). A count ("1 bottle") stays as it is. */
 export const needsSizeCheck = (i: Pick<ProposedItem, 'brand' | 'amountRead' | 'quantity' | 'unit'>) =>
-  !!i.brand && i.amountRead === false && i.quantity !== null && isWeightOrVolume(i.unit)
+  !!i.brand && i.amountRead !== true && (i.quantity === null || (i.amountRead === false && isWeightOrVolume(i.unit)))
 
 const cache = new Map<string, Promise<PackageSize[]>>()
 let lastStart = -Infinity

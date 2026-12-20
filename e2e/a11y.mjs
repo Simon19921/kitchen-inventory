@@ -22,6 +22,13 @@ const strings = (lang) => JSON.parse(readFileSync(new URL(`../apps/web/src/i18n/
 const translator = (dict) => (key, vars = {}) =>
   key.split('.').reduce((o, k) => o[k], dict).replace(/\{\{(\w+)\}\}/g, (_, v) => String(vars[v]))
 
+/** Opens a folded leftovers list unless this phone already keeps it open. */
+async function unfold(region) {
+  const row = region.getByRole('button', { name: /./ }).first()
+  if ((await row.getAttribute('aria-expanded')) === 'false') await row.click()
+  await region.getByRole('listitem').first().waitFor()
+}
+
 async function codeFor(address) {
   for (let i = 0; i < 40; i++) {
     const r = await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${address}"`)}`).then((r) => r.json())
@@ -318,9 +325,13 @@ async function run(lang) {
   await audit(page, lang, 'recipes: a holiday')
   // No cooking (2026-12-20): the leftovers to reheat come first; then off again.
   await page.getByRole('button', { name: t('recipes.noCook'), exact: true }).click()
-  await page.getByRole('region', { name: t('leftovers.reheatTitle') }).waitFor()
+  const reheat = page.getByRole('region', { name: t('leftovers.reheatTitle') })
+  await reheat.waitFor()
   await page.getByRole('article').first().waitFor()
   await audit(page, lang, 'recipes: no cooking')
+  // The leftovers lists are folded (2026-12-20): open this one (remembered on the phone).
+  await unfold(reheat)
+  await audit(page, lang, 'recipes: no cooking, leftovers to reheat open')
   await page.getByRole('button', { name: t('recipes.noCook'), exact: true }).click()
   await page.getByRole('region', { name: t('leftovers.reheatTitle') }).waitFor({ state: 'detached' })
   await page.getByLabel(t('recipes.askLabel')).fill('A supper recipe from Ricardo')
@@ -343,6 +354,8 @@ async function run(lang) {
   await page.goto(APP + '/')
   await page.getByRole('region', { name: t('leftovers.homeTitle') }).waitFor()
   await audit(page, lang, 'home: leftovers to eat')
+  await unfold(page.getByRole('region', { name: t('leftovers.homeTitle') }))
+  await audit(page, lang, 'home: leftovers to eat, open')
   // Eat both portions of the new leftovers (not the seeded Chili), so the fridge holds what the
   // later steps expect.
   const kept = page.getByRole('region', { name: t('leftovers.homeTitle') }).getByRole('listitem').filter({ hasText: t('leftovers.name', { title: '' }).trim() })

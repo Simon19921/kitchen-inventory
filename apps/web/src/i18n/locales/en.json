@@ -1217,7 +1217,9 @@
     "restaurant": "Restaurant leftovers",
     "noneBrought": "No leftovers",
     "reheatTitle": "Leftovers to reheat",
-    "reheatNote": "Reheat 2 to 3 minutes in the microwave, stirring once, until steaming hot (74 °C)."
+    "reheatNote": "Reheat 2 to 3 minutes in the microwave, stirring once, until steaming hot (74 °C).",
+    "foldSummary_one": "{{count}}: {{names}}",
+    "foldSummary_other": "{{count}}: {{names}}"
   },
   "eaten": {
     "title": "Anything to update?",

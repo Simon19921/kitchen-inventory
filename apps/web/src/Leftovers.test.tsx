@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import { leftoverItem, leftoversToEat, suggestedPortions } from './lib/leftovers'
 import { estimateExpiry } from './lib/shelfLife'
@@ -120,16 +120,37 @@ describe('leftovers: Home', () => {
     return fake
   }
 
-  it('lists the leftovers in the fridge with their portions and date', async () => {
+  /** The list is folded: opens it and returns the region. */
+  const unfold = async (name: string) => {
+    const card = await screen.findByRole('region', { name })
+    fireEvent.click(within(card).getByRole('button', { expanded: false }))
+    return card
+  }
+
+  it('folded at first: the row says how many and which; opening is remembered on the phone', async () => {
     open()
     const card = await screen.findByRole('region', { name: 'Leftovers to eat' })
+    const row = within(card).getByRole('button', { expanded: false })
+    expect(row).toHaveTextContent('Leftovers to eat2: Restes : Chili, Restes : Soupe')
+    expect(within(card).queryByRole('listitem')).not.toBeInTheDocument()
+    fireEvent.click(row)
+    expect(within(card).getAllByRole('listitem')).toHaveLength(2)
+    expect(localStorage.getItem('leftovers:open:home')).toBe('1')
+    cleanup()
+    open()
+    expect(within(await screen.findByRole('region', { name: 'Leftovers to eat' })).getAllByRole('listitem')).toHaveLength(2)
+  })
+
+  it('lists the leftovers in the fridge with their portions and date', async () => {
+    open()
+    const card = await unfold('Leftovers to eat')
     const rows = within(card).getAllByRole('listitem')
     expect(rows.map((r) => within(r).getByRole('link').textContent)).toEqual(['Restes : Chili2 portions · Expires tomorrow', 'Restes : Soupe1 portion · Expires in 2 days'])
   })
 
   it('Ate a portion takes one off; the last one counts as used up', async () => {
     const fake = open()
-    const card = await screen.findByRole('region', { name: 'Leftovers to eat' })
+    const card = await unfold('Leftovers to eat')
     fireEvent.click(within(card).getByRole('button', { name: 'Ate a portion: Restes : Chili' }))
     expect(await within(card).findByText('Restes : Chili: 1 portion left.')).toBeInTheDocument()
     expect(fake.state.items.find((i) => i.id === 'chili')?.quantity).toBe(1)
@@ -142,7 +163,7 @@ describe('leftovers: Home', () => {
 
   it('Freeze moves them to the freezer, off the card, with a new date', async () => {
     const fake = open()
-    const card = await screen.findByRole('region', { name: 'Leftovers to eat' })
+    const card = await unfold('Leftovers to eat')
     fireEvent.click(within(card).getByRole('button', { name: 'Freeze: Restes : Chili' }))
     expect(await within(card).findByText('Restes : Chili moved to the freezer: they keep about 2 months.')).toBeInTheDocument()
     expect(within(card).getAllByRole('listitem')).toHaveLength(1)
@@ -152,7 +173,7 @@ describe('leftovers: Home', () => {
   it('in French', async () => {
     await act(() => i18n.changeLanguage('fr-CA'))
     open()
-    const card = await screen.findByRole('region', { name: 'Restes à manger' })
+    const card = await unfold('Restes à manger')
     expect(within(card).getByRole('button', { name: 'Portion mangée : Restes : Chili' })).toBeInTheDocument()
     expect(within(card).getByRole('button', { name: 'Congeler : Restes : Soupe' })).toBeInTheDocument()
   })

@@ -6,7 +6,7 @@ Owner request, 2026-12-19. The four points from the owner's note:
 3. Restaurant mode, with leftovers
 4. Leftovers for lunch, no cooking
 
-**Status:** described here, not built. The open questions at the end each have a suggested answer. The build waits for the owner's go-ahead.
+**Status:** described here. Built on the branch `leftovers-base` (2026-12-20, not merged): **Any leftovers?** after I made it (1a, without the Leftovers shortcut in Add item) and **Leftovers to eat** on Home (1b, without the extra notifications). The rest is not built. The open questions at the end each have a suggested answer. The build waits for the owner's go-ahead.
 
 The four features share one idea: **leftovers become real food in the inventory**, with their own short keeping time, so the app can remind you, plan with them and count them. Section 0 describes that shared base. Sections 1 to 4 describe each feature.
 

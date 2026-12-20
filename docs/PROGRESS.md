@@ -1039,3 +1039,21 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 **Owner checks**
 - [ ] Leave the app open in the background. After the next merge (a few minutes after the deploy), come back to it and tap another tab: the screen reloads once, on the new version (the version number at the bottom of More changes).
 
+## Leftovers, first part: Any leftovers? and Leftovers to eat (owner request 2026-12-19, branch `leftovers-base`, not merged)
+
+From `docs/PLANS-LEFTOVERS.md`, part 1, without what waits for the owner's answers (the leftovers inside the morning alert, the database columns, the other three features).
+
+**Built**
+- After **I made it** → **Update the inventory**, the card asks **Any leftovers?**: portions (None to 6; the portions made beyond the household's usual portions are suggested, none when no usual portions are set) and Fridge or Freezer. **Add the leftovers** saves an inventory item "Restes : Beef chili" (in the household's language), counted in portions, in the Leftovers category; **Undo** takes it back. Nothing is added without a tap.
+- A leftover keeps like leftovers whatever the dish is called: 3 days in the fridge, about 2 months in the freezer ("Leftovers: Beef chili" no longer gets raw beef's time, nor "Salmon with rice" dry rice's).
+- **Home → Leftovers to eat**: the leftovers in the fridge, the ones going bad first first, with portions and date. **Ate a portion** takes one off (the last one is counted as used up in This month); **Freeze** moves them to the freezer, off the card.
+- "portion" reads as 1 portion / 2 portions in English and French. The morning expiry alerts already include these items, like any food.
+
+**Verified here**
+- New tests (10): suggested portions, the keeping time whatever the name, portions in both languages, the order on Home; the question after I made it (nothing suggested, two portions added in French, Undo; four suggested when the recipe makes more than the usual portions, kept in the freezer); Home (list, a portion eaten, the last one counted as used up, Freeze, French). All app tests pass (496), function tests (199), lint and types.
+- The accessibility check (CI) covers the question after cooking and Home's card, in English and French.
+
+**Owner checks**
+- [ ] Make a recipe for more people than usual, **I made it** → **Update the inventory**: **Any leftovers?** suggests the extra portions; add them. They show on Home under **Leftovers to eat** with a date 3 days ahead.
+- [ ] On Home, **Ate a portion**, then **Freeze**: the portions go down, then the leftovers leave the card and show in the Freezer.
+

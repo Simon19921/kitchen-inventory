@@ -1,0 +1,82 @@
+# AI eval, public part (owner question 2026-12-20): scores the typed sentences, the recipe cases,
+# the rename check and "Ask about the recipe" on the real Gemini models. Their cases are already
+# in this repo (ai/*.json, made-up sentences and recipes), so the report holds nothing private;
+# Actions minutes are free here. The golden photos (the owner's fridge and pantry) and Workers AI
+# stay in the private repo's AI eval (README "AI eval").
+# The report is on the run's Summary page and kept as the "ai-eval-report" artifact.
+# Needs the GEMINI_API_KEY repository secret (GitHub hides it in logs); without it the run is
+# skipped. Run by hand only: only people with write access can start it, and no pull request
+# from a fork can (no pull_request trigger), so nobody else can spend the key's free quota.
+name: AI eval
+
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: What to test (the photos are in the private repo's AI eval)
+        type: choice
+        options: [text, recipes, check, ask, all]
+        default: all
+      text_models:
+        description: Text models, comma-separated (empty = the Flash-Lite defaults)
+        required: false
+      recipe_models:
+        description: Recipe models, comma-separated (empty = the first Flash-Lite default)
+        required: false
+      recipe_cases:
+        description: Only the recipe cases whose id matches this pattern (e.g. ^nocook-)
+        required: false
+      search_models:
+        description: Search models for "from <site>", comma-separated (empty = gemini-2.5-flash-lite)
+        required: false
+      no_search:
+        description: Skip the recipe cases that use Google Search
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-eval
+  cancel-in-progress: false
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - if: env.GEMINI_API_KEY == ''
+        run: echo "No GEMINI_API_KEY secret in this repo yet, so the eval was skipped." >> "$GITHUB_STEP_SUMMARY"
+      - if: env.GEMINI_API_KEY != ''
+        uses: actions/checkout@v7
+      - if: env.GEMINI_API_KEY != ''
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: env.GEMINI_API_KEY != ''
+        run: npm ci
+      - if: env.GEMINI_API_KEY != ''
+        env:
+          ONLY_INPUT: ${{ inputs.only }}
+          TEXT_MODELS: ${{ inputs.text_models }}
+          RECIPE_MODELS: ${{ inputs.recipe_models }}
+          NO_SEARCH: ${{ inputs.no_search && '--no-search' || '' }}
+          RECIPE_CASES: ${{ inputs.recipe_cases }}
+          SEARCH_MODELS: ${{ inputs.search_models }}
+        run: |
+          ONLY="$ONLY_INPUT"
+          [ "$ONLY" = all ] && ONLY=text,recipes,check,ask
+          echo "Running: $ONLY"
+          # shellcheck disable=SC2086 # the flag is one word or empty
+          node ai/eval.ts --only "$ONLY" --text-models "$TEXT_MODELS" --recipe-models "$RECIPE_MODELS" --search-models "$SEARCH_MODELS" --cases "$RECIPE_CASES" $NO_SEARCH --out ai-eval-report.md
+          cat ai-eval-report.md >> "$GITHUB_STEP_SUMMARY"
+      - if: always() && env.GEMINI_API_KEY != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: ai-eval-report
+          path: ai-eval-report.md
+          if-no-files-found: ignore

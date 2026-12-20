@@ -698,3 +698,9 @@ On the four cases where the second look ran, it found much more with right still
 
 ## 2026-12-20: week plan days as dates (owner request)
 - **Choice:** every day in the week plan (page, Plan it picker, generator) shows the weekday and date, today and tomorrow included. Home's "On the menu today" and "For tomorrow" stay as they are: they aren't the plan.
+
+## AI eval without photos in the public repo (owner question 2026-12-20)
+- **Why:** the private repo's Actions minutes ran out until January 1; the public repo's are free.
+- **Choice:** a by-hand **AI eval** workflow here runs the typed sentences, recipes, rename check and ask about the recipe. Their cases are already public (made-up sentences and recipes), so the public report and logs show nothing private. The golden photos and Workers AI stay in the private repo's eval.
+- **Safety:** only `workflow_dispatch` (people with write access); no `pull_request` trigger, so a fork can't run it or read the key; GitHub hides the secret in logs; `contents: read`.
+- **Owner task:** add `GEMINI_API_KEY` to this repo's Actions secrets (the same key; it shares the free daily quota with the app).

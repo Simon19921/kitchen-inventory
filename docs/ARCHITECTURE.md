@@ -166,7 +166,7 @@ Dashboards and links for each service are in the README's **Services and dashboa
 | `saved_recipes` | saved recipe or meal | The whole card (ingredients, steps, servings, meal type), favorite or not, a note, last made, until when it is planned |
 | `meal_plan` | day and meal | The week plan (breakfast, lunch, supper): a saved recipe, its leftovers, or a meal out (restaurant, with an optional name) |
 | `recipe_suggestions` | household, kind of request | The day's suggestions, shared by the household so nobody asks twice (kept 7 days) |
-| `stores` | store | Store names and addresses. **Never prices** |
+| `stores` | store | The grocery chains the household compares (one row per chain; no addresses since 2026-12-20). **Never prices** |
 | `push_subscriptions` | phone with alerts on | The address the browser's push service gave |
 | `ai_usage` | household, day, kind | The daily AI counts (kept 90 days) |
 | `private.web_search_usage` | day | Web-search counts (the feature is off) |
@@ -281,6 +281,7 @@ Photos are resized on the phone (`lib/photos.ts`) and sent to `analyze-photo`. T
 | `suggest-recipes` | Suggestions, ready-made prompts, chat, chosen ingredients, seasonal ideas and the week-plan generator. Checks every ingredient against the real inventory |
 | `read-recipe-link` | Reads a recipe page with Gemini's URL context (Google fetches the page; this server never does), or reads the text the Android app sends |
 | `ask-recipe` | Answers one question about a recipe card, with the household's food |
+| `read-flyer` | Reads the food deals on flyer pages (photos or screenshots) and matches them to the shopping list's lines; the prices go back to the phone only |
 | `send-expiry-push` | Sends the morning alerts, the evening reminders and the test alert (Web Push) |
 
 ### Scheduled jobs (Supabase Cron, created by migrations)

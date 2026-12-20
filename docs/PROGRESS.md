@@ -1178,3 +1178,29 @@ The owner: "For the week planning, the days should always be shown with the date
 
 **Owner checks**
 - [ ] Recipes → **Plan the week**: each day reads as a date, today included.
+
+## Price Check sources: chains to tick, flyer scan, price history (owner requests 2026-12-20, branch `price-sources`)
+
+The owner: "Do A1, A2 and A3." and "Remove the addresses of grocery stores. Just allow to choose which brand to check from the ones that we have prices from".
+
+**Built**
+- **More → Stores** is a list of the 8 chains the app has prices for: Metro, Super C, Maxi, IGA, Provigo, Giant Tiger (Tigre Géant), Wholesale Club (Club Entrepôt) and Voilà. Tick a chain to compare it, untick to stop. Each says whether it has online prices too. No addresses, no other stores. Owners and managers tick; others see the list.
+- **Online prices** (A3): GroceryPulse's prices for Provigo, Giant Tiger, Wholesale Club and Voilà, as for Maxi and IGA. Every chain asks it, so Metro and Super C show up by themselves the day GroceryPulse adds them.
+- **Scan a flyer** (A1): Price Check → Scan a flyer → the chain → a photo or screenshots (up to 4 pages). The new `read-flyer` function asks the AI for the deals and the list line each is for; the person ticks the ones to keep. They become that chain's sale prices on the phone ("Flyer price until Dec 24"), dropped after the flyer's last day. Pages never saved; one photo of the day per page.
+- **Price history** (A2): each price kept on the phone is remembered (one a day, the last 8 per item and store, for a year). Price Check shows the usual price, "22% less than usual" from 10% off, and the last price paid from a receipt. A kept price says where it came from: typed, a receipt, a flyer. Export data includes the history.
+- Database: the `stores` table loses its address column and its "other" stores; one row per chain; the chain sets the name and website; nothing is edited.
+
+**Verified here**
+- App 538 tests, functions 211, database 190 (12 skipped as before), lint and types.
+- New tests: the chain list (tick, untick, already there, offline, French), the history (one a day, Québec days, 8 kept, a year, the usual price, the last paid), a flyer price ending on its day, the flyer screen (pick, read, tick, keep, nothing on the list, AI refusal, offline, a "recipes and list" member), the `read-flyer` function (deals, household language, bad input, refund, limit, rights) and the server checks on the AI's deals (prices, dates, list lines, repeats).
+- The database change run on a copy with an "other" store and two Maxi rows: the "other" store and the newer Maxi went; IGA, Maxi, Metro and Super C stayed with their chain's name and website.
+- Browser: the accessibility check (English and French) covers More → Stores and the two flyer screens: no problems. `e2e/ai.mjs` scans a flyer page: sent at 1536 × 2048 with the list, kept as Maxi sale prices (here with the stand-in AI; CI runs it through the real function with the fake AI).
+
+**On merge**
+- The hosted database loses any "other" store (a store added by hand that isn't a chain) and any second copy of a chain, with the addresses. Prices typed for those stores on a phone are no longer shown.
+- Deploy Supabase deploys the new `read-flyer` function.
+
+**Owner checks**
+- [ ] More → Stores: 8 chains, Metro, Super C, Maxi and IGA ticked. Tick Provigo: it appears in Price Check.
+- [ ] Price Check → Scan a flyer → Maxi → a screenshot of this week's Maxi flyer (from maxi.ca or the Flipp-free store site): the deals for your list come back with prices and sizes; keep some; Price Check shows "Flyer price until …".
+- [ ] Type a price for an item twice on different days, then a lower one: Price Check shows the usual price and "% less than usual".

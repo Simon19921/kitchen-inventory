@@ -17,6 +17,8 @@ import { scoreAnswer, scorePhotos, scoreText, type AskCase, type PhotoCase, type
 import type { AskedRecipe } from '../supabase/functions/_shared/ai/recipes/ask.ts'
 import type { RecipeInventoryItem } from '../supabase/functions/_shared/ai/recipes/prompts.ts'
 import { quebecToday } from '../supabase/functions/_shared/recipes/handler.ts'
+import { scoreFlyer, type FlyerCase } from './flyer.ts'
+import { normalizeFlyer } from '../supabase/functions/_shared/ai/flyer.ts'
 import { droppedRecipes, recording, runRecipeCase, scoreRecipes, type CaseItem, type RecipeCase } from './recipes.ts'
 import type { RecipeSite } from '../supabase/functions/_shared/ai/recipes/sites.ts'
 
@@ -24,6 +26,7 @@ const TEXT_TARGET = 0.9
 const CHECK_TARGET = 0.8
 const ASK_TARGET = 0.8
 const RECIPE_TARGET = 0.9
+const FLYER_TARGET = 0.9
 const PHOTO_TARGET = 0.8
 const dir = new URL('.', import.meta.url)
 
@@ -413,6 +416,44 @@ if (only.has('ask')) {
     rows.forEach((r) => say(r))
     say()
     summary.push(`| ask about the recipe | ${model} | ${pct(score)} |`)
+  }
+}
+if (only.has('flyer')) {
+  // Scan a flyer (2026-12-20): made-up flyer pages (ai/make_flyers.mjs), read like the read-flyer function.
+  const { cases } = JSON.parse(readFileSync(new URL('flyer-cases.json', dir), 'utf8')) as { cases: FlyerCase[] }
+  say(`## Flyers (${cases.length} cases, target ${pct(FLYER_TARGET)})`)
+  say()
+  const cheap = DEFAULT_VISION_MODELS.filter((m) => m.includes('flash-lite'))
+  for (const model of pick(args['vision-models'], cheap.slice(0, 1))) {
+    const provider = new GeminiProvider({ apiKey: apiKey!, visionModels: [model], textModels: [model] })
+    let passed = 0
+    let total = 0
+    const rows: string[] = []
+    for (const c of cases) {
+      const pages = c.pages.map((f) => readFileSync(new URL(`flyers/${f}`, dir)).toString('base64'))
+      const started = Date.now()
+      try {
+        const raw = await retryBusy(() => provider.readFlyer(pages, { language: c.language, list: c.list, today: c.today }))
+        const deals = normalizeFlyer(raw.value, c.list, c.today)
+        const r = scoreFlyer(c.expect, deals)
+        passed += r.passed
+        total += r.total
+        const shown = deals.filter((d) => d.listItem).map((d) => `${d.listItem} ← ${d.name} ${d.price}/${d.per}`).join('; ')
+        rows.push(`| ${c.id} | ${r.passed}/${r.total} | ${((Date.now() - started) / 1000).toFixed(1)} s | ${shown.replace(/\|/g, '/')} | ${r.problems.join('; ').replace(/\|/g, '/')} |`)
+      } catch (e) {
+        total += c.expect.deals.length + c.expect.noDeal.length + 2
+        rows.push(`| ${c.id} | error | | | ${errorText(e)} |`)
+      }
+      await sleep(pauseMs(model))
+    }
+    const score = total ? passed / total : 0
+    say(`### ${model} — ${passed}/${total} checks (${pct(score)}) ${score >= FLYER_TARGET ? '✅' : '❌'}`)
+    say()
+    say('| Case | Checks | Time | Deals on the list | Problems |')
+    say('|---|---|---|---|---|')
+    rows.forEach((r) => say(r))
+    say()
+    summary.push(`| flyers | ${model} | ${pct(score)} |`)
   }
 }
 say('## Summary')

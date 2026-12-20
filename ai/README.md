@@ -41,6 +41,12 @@ Locally (uses your own key and its free quota): `GEMINI_API_KEY=… npm run ai:e
   the report's last line says how many were asked again (2026-12-20).
 - **Recipe cases** that fail list the model's recipes the app did not show, with the filter that
   dropped them (too long, a cooking step in a no-cook request).
+- **Flyers** (`--only flyer`, 2026-12-20): made-up flyer pages (`ai/flyers/`, drawn by
+  `node ai/make_flyers.mjs`: invented stores, brands and prices, nothing copied from a real flyer)
+  go through the read-flyer code. Checks per case (`ai/flyer-cases.json`): each list line gets
+  its deal at the right price, per package or per kg (within 1% for a "/lb" price converted),
+  the flyer's last day (one case crosses New Year), lines with no deal stay unmatched, and
+  non-food deals are left out. Target 90% of the checks.
 - **Ask about the recipe**: a phrase the answer must not say does not count right after a
   negation ("do not use the sour cream").
 - **Typed update**: passes when every expected change is proposed (action, item, place,

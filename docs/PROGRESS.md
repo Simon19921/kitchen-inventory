@@ -1243,3 +1243,16 @@ The two real misses: Valentine's Day gave four banana desserts with nothing of t
 **Owner checks**
 - [ ] Recipes → Seasons and holidays → Valentine's Day: each dessert has chocolate or red fruit, named in its title.
 
+## Flyer scan in the AI eval (2026-12-20, branch `flyer-eval`)
+
+The flyer scan had no AI eval: there were no flyer pictures to test with, and real flyers can't be copied into a public repo.
+
+**Built**
+- `ai/make_flyers.mjs` draws two flyer pages as phone screenshots, with made-up stores, brands and prices: a French one ("Du 18 au 24 décembre", 4,99 $/lb with 11,00 $/kg printed, 0,69 $/lb with no kg price, 2/7,00 $, a member-card price, dish soap) and an English one ("Valid Dec 26 – Jan 1", 2 for $6, $/lb with $/kg, paper towels).
+- `ai/flyer-cases.json`: three cases (French household, English household across New Year, French household reading the English flyer), and `ai/flyer.ts` scores them.
+- AI eval option **flyer** (in "all") in both repos' workflows.
+
+**Verified here**
+- Eval tests pass; types.
+- AI eval run from this session (3.1 Flash-Lite): **25/25 checks (100%)**: every price right (11,00 $/kg read, 0,69 $/lb → 1.52/kg, 2/7,00 $ → 3.50, 2 for $6 → 3.00), last days right (2027-01-01 across New Year), dish soap and paper towels left out, bread and butter left unmatched, French names for the French household reading the English flyer. Real flyers are busier; this is a baseline that catches a change in the flyer instructions that breaks them.
+

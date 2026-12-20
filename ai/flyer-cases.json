@@ -1,0 +1,61 @@
+{
+  "about": "Flyer pages drawn by ai/make_flyers.mjs (made-up stores, brands and prices). Each case checks the deals matched to the shopping list (price, per package or per kg), the flyer's last day, the list lines with no deal, and food-only deals.",
+  "cases": [
+    {
+      "id": "fr-week",
+      "pages": ["flyer-fr.jpg"],
+      "language": "fr-CA",
+      "today": "2026-12-20",
+      "list": ["Lait", "Poulet", "Bananes", "Yogourt", "Fromage cheddar", "Savon à vaisselle", "Pain"],
+      "expect": {
+        "until": "2026-12-24",
+        "deals": [
+          { "line": "Lait", "price": 5.49, "per": "item" },
+          { "line": "Poulet", "price": 11.0, "per": "kg" },
+          { "line": "Bananes", "price": 1.52, "per": "kg" },
+          { "line": "Yogourt", "price": 3.5, "per": "item" },
+          { "line": "Fromage cheddar", "price": 5.99, "per": "item" }
+        ],
+        "noDeal": ["Savon à vaisselle", "Pain"],
+        "notFood": ["savon", "vaisselle"]
+      }
+    },
+    {
+      "id": "en-new-year",
+      "pages": ["flyer-en.jpg"],
+      "language": "en",
+      "today": "2026-12-27",
+      "list": ["Ground beef", "Orange juice", "Eggs", "Apples", "Bread", "Paper towels", "Butter"],
+      "expect": {
+        "until": "2027-01-01",
+        "deals": [
+          { "line": "Ground beef", "price": 8.8, "per": "kg" },
+          { "line": "Orange juice", "price": 3.0, "per": "item" },
+          { "line": "Eggs", "price": 3.49, "per": "item" },
+          { "line": "Apples", "price": 2.84, "per": "kg" },
+          { "line": "Bread", "price": 2.79, "per": "item" }
+        ],
+        "noDeal": ["Paper towels", "Butter"],
+        "notFood": ["paper", "towel"]
+      }
+    },
+    {
+      "id": "fr-household-en-flyer",
+      "pages": ["flyer-en.jpg"],
+      "language": "fr-CA",
+      "today": "2026-12-27",
+      "list": ["Boeuf haché", "Jus d’orange", "Oeufs", "Pommes", "Beurre"],
+      "expect": {
+        "until": "2027-01-01",
+        "deals": [
+          { "line": "Boeuf haché", "price": 8.8, "per": "kg" },
+          { "line": "Jus d’orange", "price": 3.0, "per": "item" },
+          { "line": "Oeufs", "price": 3.49, "per": "item" },
+          { "line": "Pommes", "price": 2.84, "per": "kg" }
+        ],
+        "noDeal": ["Beurre"],
+        "notFood": ["paper", "towel", "essuie"]
+      }
+    }
+  ]
+}

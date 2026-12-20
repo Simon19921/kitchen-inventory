@@ -116,3 +116,16 @@ Sources: [GroceryPulse API docs](https://grocerypulse.ca/api/docs), [Apify actor
 
 **Owner decision (2026-12-18): "Leave Flipp out."** Flipp's flyer data is not used, directly or through Apify (the Apify actors only run scrapers of Flipp, Instacart or the store sites, so they carry the same rules). Super C and Metro prices come from typed prices and receipt scans.
 
+
+## Leads from an AI search answer (owner request 2026-12-20: "investigate this")
+
+Checked on 2026-12-20:
+
+| Lead | What it is | Verdict |
+| --- | --- | --- |
+| GroceryPulse's Montréal basket shows Metro | True on its website. Its API now knows the `metro` and `superc` keys, but a Montréal request for Metro answers `excludedStores: metro, reason "uncertain_location"` (it can't tell which stores the prices come from), and Super C answers `store_not_in_city` in Montréal and Québec. | Nothing to change: the app already maps `metro` and `superc`, so their prices show in Price Check by themselves on the day GroceryPulse includes them. |
+| CartBrain (cartbrain.ca) | A meal-planner and grocery-budget app (Moncton) that shows local flyer deals. No public API. | Not a data source. |
+| Kaso, "Grocery Tracker" | No such Québec app or service could be found. | Nothing to use. |
+| `Wingjam/metro-inc-mcp` (MIT) | A tool for your own Super C or Metro online cart. It passes Cloudflare by imitating a Chrome browser (`curl_cffi` impersonation), needs your Moi ID login cookies, and says datacenter networks get challenged. | No: it gets past the sites' bot protection (against the owner's rule to follow each site's rules), and the app's server runs in a datacenter. |
+| Flipp endpoints (`dam.flippenterprise.net`, `backflipp.wishabi.com`) | Flyer deals for all four chains. | No: owner decision 2026-12-18, "Leave Flipp out." |
+| `pcexpress-mcp-server`, `voila-sdk` | Unofficial clients of the Maxi (PC Express) and Voilà site APIs. | No: `api.pcexpress.ca/robots.txt` disallows every robot; Maxi, IGA and Voilà prices already come from GroceryPulse. |

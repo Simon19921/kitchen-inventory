@@ -1139,7 +1139,7 @@ The owner's answer: "It should just ask if you've eaten anything from the invent
 - [ ] **Pick from the inventory** → tick a yogurt → **All of it** → **Update the inventory**: it leaves the inventory.
 - [ ] After the reminder time, Home shows "Anything eaten from the inventory today?" until the screen is opened.
 
-## Leftovers folded (owner request 2026-12-20, branch `leftovers-fold`)
+## Leftovers folded (owner request 2026-12-20, branch `leftovers-fold`, merged 2026-12-20)
 
 The owner: "Leftovers should be in a collapsed list."
 
@@ -1152,7 +1152,7 @@ The owner: "Leftovers should be in a collapsed list."
 **Owner checks**
 - [ ] Home with leftovers in the fridge: **Leftovers to eat** is one row with the count and names; tap it to see **Ate a portion** and **Freeze**. Leave it open, reopen the app: still open.
 
-## Leftovers keep a week (owner request 2026-12-20, branch `leftovers-week`)
+## Leftovers keep a week (owner request 2026-12-20, branch `leftovers-week`, merged 2026-12-20)
 
 The owner: "The default conservation time for leftovers should be a week."
 
@@ -1166,7 +1166,7 @@ The owner: "The default conservation time for leftovers should be a week."
 **Owner checks**
 - [ ] I made it → Any leftovers? → add them: Home → **Leftovers to eat** shows a date a week ahead.
 
-## Week plan days show the date (owner request 2026-12-20, branch `weekplan-dates`)
+## Week plan days show the date (owner request 2026-12-20, branch `weekplan-dates`, merged 2026-12-20)
 
 The owner: "For the week planning, the days should always be shown with the date format, not today and tomorrow."
 

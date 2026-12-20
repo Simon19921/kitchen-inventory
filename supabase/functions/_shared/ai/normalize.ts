@@ -28,6 +28,10 @@ export type ProposedItem = {
   bought: boolean
   /** From a receipt: the price paid, for one package or per kg. */
   price?: { amount: number; per: 'item' | 'kg' }
+  /** The brand read on the package, if any (the app checks package sizes with it). */
+  brand?: string
+  /** True when the amount was read on the package, false when the AI estimated it. */
+  amountRead?: boolean
 }
 
 export type ProposedChange = {
@@ -118,6 +122,8 @@ export function normalizeDetected(raw: DetectedItemOut[], inventory: InventoryCo
       ...(r.box_2d ? { box: r.box_2d.map(Math.round) as [number, number, number, number] } : {}),
       bought,
       ...(receipt && r.price ? { price: { amount: Math.round(r.price * 100) / 100, per: r.price_per ?? 'item' } } : {}),
+      ...(r.brand ? { brand: r.brand } : {}),
+      ...(r.amount_read !== undefined ? { amountRead: r.amount_read } : {}),
     })
   }
   return out

@@ -490,7 +490,10 @@
     "checkLabel": "Check {{name}}",
     "itsRight": "It’s right",
     "fixIt": "Fix it",
-    "notThere": "It’s not there"
+    "notThere": "It’s not there",
+    "sizeOk": "Open Food Facts lists {{brand}} in this size.",
+    "sizesSold": "{{brand}} is sold in these sizes (Open Food Facts). Tap one if the package is full:",
+    "sizesLabel": "Package sizes for {{name}}"
   },
   "textUpdate": {
     "title": "Update by text",
@@ -949,7 +952,7 @@
     "pricesTitle": "What goes to GroceryPulse",
     "prices": "Only if you choose a city in Price Check: the city and the numbers of the products on your list that GroceryPulse follows (like “chicken”), never your list, your household or your account. Its prices are kept on this phone for the day.",
     "barcodeTitle": "What goes to Open Food Facts",
-    "barcode": "Only if you scan a barcode: its number, to get the product’s name and size. The camera picture is never saved or sent.",
+    "barcode": "If you scan a barcode: its number, to get the product’s name and size. When the AI reads a brand but has to guess the amount: the brand and the food’s name (like “Five Roses flour”), to find the sizes it is sold in. Never a photo; the camera picture is never saved or sent.",
     "exportedChoose": "Choose where to save {{file}}."
   },
   "crash": {

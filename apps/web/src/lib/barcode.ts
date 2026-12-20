@@ -10,7 +10,14 @@ export type FoundProduct = { name: string; quantity: number | null; unit: string
 export interface ProductLookup {
   /** The product for a barcode, or null when the database doesn't know it. Throws when offline. */
   find(code: string, language: Language): Promise<FoundProduct | null>
+  /**
+   * The package sizes a product is sold in, most common first, from a text search ("Five Roses
+   * farine"). Empty when nothing is known. Throws when offline or refused.
+   */
+  sizes(query: string): Promise<PackageSize[]>
 }
+
+export type PackageSize = { quantity: number; unit: string }
 
 export const OPEN_FOOD_FACTS = 'https://world.openfoodfacts.org'
 
@@ -86,5 +93,50 @@ export function openFoodFacts(fetcher: typeof fetch = (...a) => fetch(...a)): Pr
       const size = parsePackageSize(p.quantity)
       return { name: name.slice(0, 120), quantity: size?.quantity ?? null, unit: size?.unit ?? null, category: categoryFromTags(p.categories_tags) }
     },
+    async sizes(query) {
+      // The full-text search (10 a minute per user; never search-as-you-type, per Open Food Facts).
+      const q = encodeURIComponent(query.trim().slice(0, 100))
+      const res = await fetcher(`${OPEN_FOOD_FACTS}/cgi/search.pl?search_terms=${q}&search_simple=1&action=process&json=1&page_size=24&fields=quantity,countries_tags`)
+      if (!res.ok) throw new Error(`Open Food Facts answered ${res.status}`)
+      const body = (await res.json()) as { products?: { quantity?: string; countries_tags?: string[] }[] }
+      return commonSizes(body.products ?? [])
+    },
   }
+}
+
+/** Grams or millilitres, to compare sizes written in different units. */
+function base(size: PackageSize): { amount: number; dim: 'mass' | 'volume' } | null {
+  const factor: Record<string, [number, 'mass' | 'volume']> = { g: [1, 'mass'], kg: [1000, 'mass'], mL: [1, 'volume'], L: [1000, 'volume'] }
+  const f = factor[size.unit]
+  return f ? { amount: size.quantity * f[0], dim: f[1] } : null
+}
+
+/** True for an amount in g, kg, mL or L: one a package size can confirm. */
+export const isWeightOrVolume = (unit: string | null) => unit !== null && ['g', 'kg', 'mL', 'L'].includes(unit)
+
+/** The same package size, within 3% (5 kg and 5000 g; 1,89 L and 1890 mL). */
+export function sameSize(a: PackageSize, b: PackageSize): boolean {
+  const x = base(a)
+  const y = base(b)
+  return !!x && !!y && x.dim === y.dim && Math.abs(x.amount - y.amount) <= 0.03 * Math.max(x.amount, y.amount)
+}
+
+/** The sizes products are sold in, most common first (Canadian products when there are), at most 4. */
+export function commonSizes(products: { quantity?: string; countries_tags?: string[] }[]): PackageSize[] {
+  const canadian = products.filter((p) => p.countries_tags?.includes('en:canada'))
+  const counted: { size: PackageSize; count: number }[] = []
+  for (const p of canadian.length ? canadian : products) {
+    const found = parsePackageSize(p.quantity)
+    if (!found) continue
+    const b = base(found)!
+    // Shown the way a package says it: 2.5 kg, not 2500 g.
+    const size = b.amount >= 1000 ? { quantity: b.amount / 1000, unit: b.dim === 'mass' ? 'kg' : 'L' } : { quantity: b.amount, unit: b.dim === 'mass' ? 'g' : 'mL' }
+    const same = counted.find((c) => sameSize(c.size, size))
+    if (same) same.count++
+    else counted.push({ size, count: 1 })
+  }
+  return counted
+    .sort((a, b) => b.count - a.count || base(a.size)!.amount - base(b.size)!.amount)
+    .slice(0, 4)
+    .map((c) => c.size)
 }

@@ -15,6 +15,8 @@ import { RenameSuggestion, useRenameCheck } from './RenameCheck'
 import { useMyHousehold } from '../state/household'
 import { useStores } from '../state/stores'
 import { setManualPrice } from '../lib/prices'
+import { isWeightOrVolume, sameSize, type PackageSize } from '../lib/barcode'
+import { usePackageSizes } from '../state/packageSizes'
 import type { TFunction } from 'i18next'
 
 /** "$6.49" or "$1.74/kg": the price on the receipt. */
@@ -43,6 +45,7 @@ type Props = {
 export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSaved }: Props) {
   const { t } = useTranslation()
   const { canEdit, items: inventory } = useInventory()
+  const sizes = usePackageSizes(items)
   const apply = useApplyOperations()
   const shopping = useShopping()
   const [busy, setBusy] = useState(false)
@@ -148,7 +151,7 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
           <p className="text-muted">{t(items.some((i) => i.bought) ? 'review.introGroceries' : 'review.intro')}</p>
           <ul className="flex flex-col gap-2" aria-label={t('review.listLabel')}>
             {items.map((item) => (
-              <ReviewRow key={item.key} item={item} photoUrl={photoUrls[item.photo]} onChange={(p) => set(item.key, p)} />
+              <ReviewRow key={item.key} item={item} photoUrl={photoUrls[item.photo]} sizes={sizes.get(item.key)} onChange={(p) => set(item.key, p)} />
             ))}
           </ul>
           {open > 0 && (
@@ -200,7 +203,7 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
   )
 }
 
-function ReviewRow({ item, photoUrl, onChange }: { item: ReviewItem; photoUrl?: string; onChange: (p: Partial<ReviewItem>) => void }) {
+function ReviewRow({ item, photoUrl, sizes, onChange }: { item: ReviewItem; photoUrl?: string; sizes?: PackageSize[]; onChange: (p: Partial<ReviewItem>) => void }) {
   const { t, i18n } = useTranslation()
   const { items: inventory } = useInventory()
   const [editing, setEditing] = useState(false)
@@ -272,6 +275,30 @@ function ReviewRow({ item, photoUrl, onChange }: { item: ReviewItem; photoUrl?: 
           {match && item.bought && !update && (
             <p className="text-sm text-muted">{t('review.savedApart', { name: match.name, qty: formatQuantity(match, locale) || '—' })}</p>
           )}
+          {/* The AI estimated or left out a branded package's amount: the sizes it is sold in (Open Food Facts). */}
+          {sizes && item.brand && (item.quantity === null || isWeightOrVolume(item.unit)) && item.include && !editing &&
+            (item.quantity !== null && sizes.some((s) => sameSize(s, { quantity: item.quantity!, unit: item.unit! })) ? (
+              <p className="text-sm text-ok">{t('review.sizeOk', { brand: item.brand })}</p>
+            ) : (
+              <div role="group" aria-label={t('review.sizesLabel', { name: item.name })} className="mt-1 flex flex-col gap-1">
+                <p className="text-sm">{t('review.sizesSold', { brand: item.brand })}</p>
+                <div className="flex flex-wrap gap-2">
+                  {sizes.map((s) => (
+                    <button
+                      key={`${s.quantity}${s.unit}`}
+                      type="button"
+                      onClick={() => {
+                        onChange({ quantity: s.quantity, unit: s.unit })
+                        setQtyText(String(s.quantity))
+                      }}
+                      className="min-h-touch rounded-pill bg-card-raised px-4"
+                    >
+                      {formatQuantity(s, locale)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
         </div>
         <Button variant="ghost" className="px-3" onClick={() => setEditing((v) => !v)} aria-expanded={editing} aria-label={t(editing ? 'review.doneItem' : 'review.editItem', { name: item.name })}>
           {editing ? t('review.done') : t('review.edit')}

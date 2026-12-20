@@ -1,4 +1,4 @@
-import type { FoundProduct } from '../lib/barcode'
+import type { FoundProduct, PackageSize } from '../lib/barcode'
 import type { ErrorLine } from '../lib/errorLog'
 import {
   CHAIN_SITES,
@@ -187,6 +187,9 @@ export function createFakeServices(opts: FakeOptions = {}) {
     errorLines: [] as ErrorLine[],
     /** Barcodes the fake product database knows; lookups asked. */
     products: {} as Record<string, FoundProduct>,
+    /** Package sizes by search text; a search not listed fails as if offline. */
+    packageSizes: {} as Record<string, PackageSize[]>,
+    sizeLookups: [] as string[],
     productLookups: [] as string[],
     /** Milliseconds each product lookup takes (a real network answer arrives after React re-renders). */
     productDelayMs: 0,
@@ -603,6 +606,11 @@ export function createFakeServices(opts: FakeOptions = {}) {
         if (state.productDelayMs) await new Promise((done) => setTimeout(done, state.productDelayMs))
         if (code === '00000000') throw new Error('offline')
         return state.products[code] ?? null
+      },
+      async sizes(query) {
+        state.sizeLookups.push(query)
+        if (query in state.packageSizes) return state.packageSizes[query]
+        throw new Error('offline')
       },
     },
     recipes,

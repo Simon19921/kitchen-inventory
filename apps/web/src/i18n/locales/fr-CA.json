@@ -498,7 +498,10 @@
     "checkLabel": "Vérifier {{name}}",
     "itsRight": "C’est bien ça",
     "fixIt": "Corriger",
-    "notThere": "Ce n’est pas là"
+    "notThere": "Ce n’est pas là",
+    "sizeOk": "Open Food Facts liste {{brand}} dans ce format.",
+    "sizesSold": "{{brand}} est vendu dans ces formats (Open Food Facts). Touchez-en un si l’emballage est plein :",
+    "sizesLabel": "Formats pour {{name}}"
   },
   "textUpdate": {
     "title": "Mise à jour par écrit",
@@ -964,7 +967,7 @@
     "pricesTitle": "Ce qui va à GroceryPulse",
     "prices": "Seulement si vous choisissez une ville dans Comparer les prix : la ville et les numéros des produits de votre liste que GroceryPulse suit (comme « poulet »), jamais votre liste, votre foyer ni votre compte. Ses prix sont gardés sur ce téléphone pour la journée.",
     "barcodeTitle": "Ce qui va à Open Food Facts",
-    "barcode": "Seulement si vous scannez un code-barres : son numéro, pour obtenir le nom et le format du produit. L’image de l’appareil photo n’est jamais enregistrée ni envoyée.",
+    "barcode": "Si vous scannez un code-barres : son numéro, pour obtenir le nom et le format du produit. Quand l’IA lit une marque mais doit deviner la quantité : la marque et le nom de l’aliment (comme « farine Five Roses »), pour trouver les formats vendus. Jamais une photo ; l’image de l’appareil photo n’est jamais enregistrée ni envoyée.",
     "exportedChoose": "Choisissez où enregistrer {{file}}."
   },
   "crash": {

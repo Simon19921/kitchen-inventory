@@ -1,6 +1,6 @@
 // Food pictures (owner request 2026-12-20): which 3D picture each food and recipe gets.
 import { describe, expect, it } from 'vitest'
-import { PICTURE_KEYS, foodPictureUrl, pictureFor, recipePictureUrl } from './lib/foodPictures'
+import { PICTURE_KEYS, foodPictureUrl, pictureFor, recipePictureUrl, shoppingPictureUrl } from './lib/foodPictures'
 
 describe('food pictures', () => {
   it('every picture the rules use was made', () => {
@@ -40,6 +40,12 @@ describe('food pictures', () => {
   it('a food with no word gets its category’s picture', () => {
     expect(foodPictureUrl({ category: 'canned', name: 'Mystery' })).toContain('canned_food')
     expect(foodPictureUrl({ category: 'other', name: 'Mystery' })).toContain('fork_and_knife_with_plate')
+  })
+
+  it('a shopping line with no picture word shows its store aisle’s picture', () => {
+    expect(shoppingPictureUrl('Trempette')).toContain('glass_of_milk')
+    expect(shoppingPictureUrl('Lemons')).toContain('lemon')
+    expect(shoppingPictureUrl('Mystery')).toContain('fork_and_knife_with_plate')
   })
 
   it('a recipe shows the dish its title names before its ingredients', () => {

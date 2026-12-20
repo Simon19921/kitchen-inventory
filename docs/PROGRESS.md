@@ -1327,3 +1327,15 @@ Follow-up to the food pictures: the one-line recipe rows now show the dish's pic
 **Owner checks**
 - [ ] Recipes → Choose ingredients, and List → Regulars: each food has its picture.
 
+## Price Check: each item with its picture (2026-12-20, branch `price-check-pictures`)
+
+**Built**
+- Price Check → Prices by item: each item's card opens with its picture, as in the mockup.
+- Shopping lines, regulars and Price Check share one rule: the food's own picture, else its store aisle's (the regulars showed a plate before).
+
+**Verified here**
+- App 559 tests (a new one for the aisle fallback); lint, types. `e2e/a11y.mjs`: no accessibility problems in English and French; Price Check checked in a screenshot.
+
+**Owner checks**
+- [ ] Price Check: each item in "Prices by item" shows its picture.
+

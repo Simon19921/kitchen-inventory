@@ -3,7 +3,7 @@
 import type { Language } from '../schemas.ts'
 import type { Difficulty, MealType, Occasion, PromptKey } from './schemas.ts'
 
-export const RECIPE_PROMPT_VERSION = 'r5'
+export const RECIPE_PROMPT_VERSION = 'r6'
 
 const LANGUAGE_NAME: Record<Language, string> = { en: 'English', 'fr-CA': 'Canadian French (Québec)' }
 
@@ -63,6 +63,8 @@ export type RecipeAsk = {
   mealFixed: boolean
   maxMinutes?: number
   difficulties?: Difficulty[]
+  /** No cooking (2026-12-20): only the microwave or the toaster. */
+  noCook?: boolean
   dietaryPreference: string | null
   /** The household's hidden recipes, most recent first (at most 50 are sent). */
   hiddenTitles: string[]
@@ -78,6 +80,7 @@ export function recipeSystemPrompt(a: RecipeAsk, fromWeb = false): string {
   const limits: string[] = []
   if (a.maxMinutes) limits.push(`- Every recipe must take at most ${a.maxMinutes} minutes in total (preparation plus cooking).`)
   if (a.difficulties?.length) limits.push(`- Difficulty must be one of: ${a.difficulties.join(', ')}.`)
+  if (a.noCook) limits.push(NO_COOK_RULE)
   if (a.dietaryPreference) limits.push(`- The household's diet: ${a.dietaryPreference}. Every recipe must respect it.`)
   const hidden = a.hiddenTitles.slice(0, MAX_HIDDEN)
   return `You suggest home recipes to a household in Québec, Canada, from the food it already has.
@@ -119,6 +122,10 @@ Give the recipes in three sections (the section field), still built around the i
 - Never repeat a favorite: they are already shown.`
 }
 
+/** No cooking (owner answers 2026-12-20): the microwave counts as no cooking. */
+export const NO_COOK_RULE =
+  '- No cooking: no stove, oven, barbecue, air fryer or deep fryer, and no boiling water. Only the microwave or the toaster, to reheat or warm. At most 10 minutes of work. Good fits: leftovers to reheat, sandwiches, wraps, salads, bowls, cold plates, overnight oats, yogurt bowls. Leftovers in the inventory (category leftovers, or cooked dishes) come first: name them as leftovers in the title.'
+
 const MAX_HIDDEN = 50
 const MAX_FAVORITES = 20
 /** One line per title, as JSON (quotes and line breaks escaped): the model reads them as data. */
@@ -130,6 +137,7 @@ export const READY_PROMPTS: Record<PromptKey, Record<Language, string>> = {
   quick: { en: 'Quick meal under 30 min.', 'fr-CA': 'Repas rapide en moins de 30 min.' },
   freezer: { en: 'Something from the freezer.', 'fr-CA': 'Quelque chose du congélateur.' },
   leftovers: { en: 'A meal with the leftovers.', 'fr-CA': 'Un repas avec les restes.' },
+  nocook: { en: 'Lunch with no cooking.', 'fr-CA': 'Dîner sans cuisson.' },
 }
 
 /** What each ready-made prompt asks, spelled out for the model. */
@@ -138,6 +146,7 @@ const READY_DETAIL: Record<PromptKey, string> = {
   quick: 'Every recipe must take at most 30 minutes in total.',
   freezer: 'Each recipe must use at least one item from the freezer as a main ingredient.',
   leftovers: 'Each recipe must use leftovers or already-cooked food from the inventory (category leftovers, or cooked dishes) as a main ingredient. If there are none, use what expires soonest.',
+  nocook: 'Every recipe follows the no cooking rule above.',
 }
 
 /** What each season and holiday asks (M10). Typical dishes are examples, not a list to copy. */

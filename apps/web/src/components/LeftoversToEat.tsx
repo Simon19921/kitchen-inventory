@@ -13,8 +13,9 @@ import { useInventory } from '../state/inventory'
  * Home: the leftovers in the fridge, the ones that go bad first first (owner request 2026-12-19,
  * docs/PLANS-LEFTOVERS.md, part 1). "Ate a portion" takes one off (the last one counts as used up
  * for This month); "Freeze" moves them to the freezer, where they keep about 2 months.
+ * `reheat`: the same list in Recipes when No cooking is on (part 4), with how to reheat them.
  */
-export function LeftoversToEat() {
+export function LeftoversToEat({ reheat = false }: { reheat?: boolean }) {
   const { t, i18n } = useTranslation()
   const { items, update, remove, canEdit } = useInventory()
   const leftovers = useMemo(() => leftoversToEat(items ?? []), [items])
@@ -22,6 +23,7 @@ export function LeftoversToEat() {
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   if (leftovers.length === 0 && !message) return null
+  const titleId = reheat ? 'leftovers-reheat-title' : 'leftovers-home-title'
 
   const run = async (item: InventoryItem, work: () => Promise<void>, done: string) => {
     setBusy(item.id)
@@ -47,10 +49,11 @@ export function LeftoversToEat() {
   }
 
   return (
-    <section aria-labelledby="leftovers-home-title" className="flex flex-col gap-2">
-      <h2 id="leftovers-home-title" className="text-lg font-semibold">
-        {t('leftovers.homeTitle')}
+    <section aria-labelledby={titleId} className="flex flex-col gap-2">
+      <h2 id={titleId} className="text-lg font-semibold">
+        {t(reheat ? 'leftovers.reheatTitle' : 'leftovers.homeTitle')}
       </h2>
+      {reheat && <p className="text-sm text-muted">{t('leftovers.reheatNote')}</p>}
       {leftovers.length > 0 && (
         <ul className="flex flex-col gap-2">
           {leftovers.map((item) => (

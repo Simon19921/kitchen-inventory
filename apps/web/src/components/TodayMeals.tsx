@@ -5,7 +5,8 @@ import { ChevronRightIcon } from './icons'
 import { LeftoversPrompt } from './LeftoversPrompt'
 import { Button } from './ui'
 import { readCache, writeCache } from '../lib/cache'
-import { frozenIngredients, missingCount, withInventory } from '../lib/recipes'
+import { frozenIngredients, missingCount, titleKey, withInventory } from '../lib/recipes'
+import { leftoversToEat } from '../lib/leftovers'
 import { nextDays } from '../lib/week'
 import { PLAN_MEALS, type PlannedMeal } from '../services/types'
 import { useInventory } from '../state/inventory'
@@ -24,14 +25,17 @@ export function TodayMeals() {
   const [today, tomorrow] = nextDays(2)
   const { meals, thaw } = useMemo(() => {
     const byId = new Map((saved ?? []).map((s) => [s.id, s]))
+    // A leftovers lunch (part 4): the leftovers item kept after that supper, if any.
+    const kept = leftoversToEat(items ?? [])
+    const keptFor = (title: string) => kept.find((i) => titleKey(i.name).includes(titleKey(title))) ?? null
     const on = (day: string) =>
       (plan ?? [])
         .filter((p) => p.day === day && (p.restaurant || (p.savedId !== null && byId.has(p.savedId))))
         .sort((a, b) => PLAN_MEALS.indexOf(a.meal) - PLAN_MEALS.indexOf(b.meal))
         .map((p) => {
-          if (!p.savedId) return { line: p, recipe: null, frozen: [] }
+          if (!p.savedId) return { line: p, recipe: null, frozen: [], leftovers: null }
           const recipe = withInventory(byId.get(p.savedId)!.recipe, items ?? [])
-          return { line: p, recipe, frozen: frozenIngredients(recipe, items ?? []) }
+          return { line: p, recipe, frozen: frozenIngredients(recipe, items ?? []), leftovers: p.leftovers ? keptFor(recipe.title) : null }
         })
     // Leftovers are cooked the day before: nothing to take out for them.
     const names = on(tomorrow).filter((m) => !m.line.leftovers).flatMap((m) => m.frozen)
@@ -50,7 +54,7 @@ export function TodayMeals() {
         </Link>
       </div>
       <ul className={meals.length > 0 ? 'flex flex-col gap-2' : 'hidden'}>
-        {meals.map(({ line, recipe, frozen }) => {
+        {meals.map(({ line, recipe, frozen, leftovers }) => {
           if (!recipe) return <MealOut key={line.id} line={line} />
           const missing = missingCount(recipe)
           return (
@@ -60,9 +64,16 @@ export function TodayMeals() {
                   {t(`recipes.meal.${line.meal}`) + (line.leftovers ? ` · ${t('plan.leftovers')}` : '')}
                 </span>{' '}
                 <span className="font-semibold wrap-anywhere">{recipe.title}</span>{' '}
-                <span className={`text-sm ${missing === 0 ? 'text-ok' : 'text-muted'}`}>
-                  {missing === 0 ? t('favorites.haveAll') : t('favorites.missing', { count: missing })}
-                </span>
+                {line.leftovers ? (
+                  // Nothing to buy for leftovers: are they in the fridge?
+                  <span className={`text-sm ${leftovers ? 'text-ok' : 'text-muted'}`}>
+                    {leftovers ? t('home.leftoversKept', { count: leftovers.quantity ?? 1 }) : t('home.noLeftovers')}
+                  </span>
+                ) : (
+                  <span className={`text-sm ${missing === 0 ? 'text-ok' : 'text-muted'}`}>
+                    {missing === 0 ? t('favorites.haveAll') : t('favorites.missing', { count: missing })}
+                  </span>
+                )}
                 {frozen.length > 0 && !line.leftovers && (
                   <>
                     {' '}

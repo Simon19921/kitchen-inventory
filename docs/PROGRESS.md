@@ -1073,7 +1073,7 @@ The owner's answers: leftovers keep 3 days in the fridge and their reminder goes
 - [ ] Add an item, tap **These are leftovers**: the category, portions and Fridge are filled in.
 - [ ] The morning before leftovers' last day, the alert lists them ("eat by tomorrow").
 
-## Leftovers, part 3: restaurant mode (owner answers 2026-12-20, branch `restaurant-mode`)
+## Leftovers, part 3: restaurant mode (owner answers 2026-12-20, branch `restaurant-mode`, merged 2026-12-20)
 
 **Built**
 - **Week plan → Eating out**: any meal (breakfast, lunch or supper) of any day can be a restaurant or takeout instead of a recipe, with an optional name ("Sushi place", at most 60 characters). The form now also asks which meal for a recipe (it was always supper). With no saved recipe, the form offers the meal out only.
@@ -1091,4 +1091,26 @@ The owner's answers: leftovers keep 3 days in the fridge and their reminder goes
 **Owner checks**
 - [ ] Week plan → **Eating out**, name "Pizza", today’s supper: it shows under Today; **Add missing** doesn’t count it.
 - [ ] Home → **We’re back: any leftovers?** → 2 portions → Add: they show under **Leftovers to eat**. Reopen Home: no question.
+
+## Leftovers, part 4: lunches with leftovers or no cooking (owner answers 2026-12-20, branch `no-cook-lunches`)
+
+**Built**
+- **Recipes → Filters → No cooking** (remembered with the other filters): no stove, oven or barbecue; the microwave and the toaster are fine (owner answer). It asks the AI again with the rule, and **Leftovers to reheat** comes first: the leftovers in the fridge, with no AI request, "Reheat 2 to 3 minutes in the microwave … until steaming hot (74 °C)", **Ate a portion** and **Freeze**.
+- New quick idea **Lunch with no cooking** / « Dîner sans cuisson ».
+- **Checked in code, not trusted:** a "no cooking" answer drops any recipe whose steps bake, fry, boil, roast, simmer, sauté, grill (not in the toaster), use a skillet, an oven or a stove, in English or French; "reheat", the microwave, the toaster, "roasted peppers" and « pain grillé » are fine.
+- **Plan with the AI → Workday lunches with no cooking:** workday lunches the leftovers don't cover are asked with the rule (their own request); weekend lunches as usual.
+- **Home:** a "Leftovers from the day before" lunch says "2 portions in the fridge" when that supper's leftovers were kept, or "No leftovers kept from last night: see Leftovers to eat".
+- Recipe prompt **r6**: the no-cook rule is added only to "no cooking" requests; every other request sends the same text as r5. Two AI eval cases (English filter, French quick idea) check that no step cooks.
+
+**Not done (on purpose)**
+- Recipes opening on lunch before 14:00 on weekdays (in the plan): the owner chose "always supper, not based on time" on 2026-12-19, so it stays supper until the owner says otherwise.
+- "Use other leftovers" and "Remove this lunch" buttons on the lunch line: Home's **Leftovers to eat** is just below, and the week plan removes it.
+
+**Verified here**
+- Function tests: the heat check on 30 English and French steps (cooking and not), the no-cook answer drops a cooking recipe, the rule is sent for the filter and the quick idea and kept apart for the day. App tests: the filter (asks again, remembered, cleared), Leftovers to reheat (English and French), the quick idea, the plan option (workday lunches apart), Home's kept portions. App 506, functions 203. Accessibility check (local): Recipes with No cooking, both languages, no problems.
+- **AI eval:** waits for January 1 (the private repo's Actions minutes): run the recipe part (`nocook-lunch-en`, `nocook-prompt-fr`).
+
+**Owner checks**
+- [ ] Recipes → Filters → **No cooking**: the ideas need only the microwave; leftovers in the fridge show first under **Leftovers to reheat**.
+- [ ] Week plan → Plan with the AI with Lunch and **Workday lunches with no cooking**: the weekday lunches need no stove.
 

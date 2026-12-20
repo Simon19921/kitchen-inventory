@@ -32,9 +32,10 @@ export const isWorkday = (day: string) => {
 }
 
 /** What the week plan generator is asked for (remembered on the phone, owner choice 2026-12-19). */
-export type PlanChoice = { days: string[]; meals: PlanMeal[]; leftovers: boolean }
+/** noCookLunches: workday lunches the leftovers don't cover are asked with no cooking (2026-12-20). */
+export type PlanChoice = { days: string[]; meals: PlanMeal[]; leftovers: boolean; noCookLunches?: boolean }
 /** One AI request per meal (at most 7 days each), and the leftovers lunches that follow suppers. */
-export type PlanWork = { requests: { meal: PlanMeal; days: string[] }[]; leftovers: { supper: string; lunch: string }[] }
+export type PlanWork = { requests: { meal: PlanMeal; days: string[]; noCook?: boolean }[]; leftovers: { supper: string; lunch: string }[] }
 
 /**
  * The empty slots to fill: each chosen meal on each chosen day that has nothing planned for it.
@@ -51,7 +52,12 @@ export function planWork(choice: PlanChoice, planned: { day: string; meal: PlanM
     : []
   const fed = new Set(leftovers.map((l) => l.lunch))
   const requests = PLAN_MEALS.filter((m) => choice.meals.includes(m))
-    .map((meal) => ({ meal, days: meal === 'supper' ? suppers : free(meal).filter((d) => meal !== 'lunch' || !fed.has(d)) }))
+    .flatMap((meal): PlanWork['requests'] => {
+      const days = meal === 'supper' ? suppers : free(meal).filter((d) => meal !== 'lunch' || !fed.has(d))
+      // Workday lunches with no cooking: their own request; weekend lunches as usual.
+      if (meal !== 'lunch' || !choice.noCookLunches) return [{ meal, days }]
+      return [{ meal, days: days.filter(isWorkday), noCook: true }, { meal, days: days.filter((d) => !isWorkday(d)) }]
+    })
     .filter((r) => r.days.length > 0)
   return { requests, leftovers }
 }

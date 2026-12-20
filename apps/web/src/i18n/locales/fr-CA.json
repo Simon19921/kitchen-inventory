@@ -42,7 +42,11 @@
     "today": "Au menu aujourd’hui",
     "weekPlan": "Plan de la semaine",
     "thawTomorrow": "Pour demain, à sortir du congélateur ce soir : {{list}}",
-    "tomorrow": "Pour demain"
+    "tomorrow": "Pour demain",
+    "leftoversKept_one": "{{count}} portion au frigo",
+    "leftoversKept_other": "{{count}} portions au frigo",
+    "noLeftovers": "Aucun reste gardé hier soir : voyez les Restes à manger",
+    "leftoversKept_many": "{{count}} portions au frigo"
   },
   "sync": {
     "label": "État de la synchronisation",
@@ -621,7 +625,8 @@
       "expiring": "Utiliser ce qui expire bientôt",
       "quick": "Repas rapide en moins de 30 min",
       "freezer": "Quelque chose du congélateur",
-      "leftovers": "Un repas avec les restes"
+      "leftovers": "Un repas avec les restes",
+      "nocook": "Dîner sans cuisson"
     },
     "occasionsLabel": "Saisons et fêtes",
     "occasion": {
@@ -660,7 +665,9 @@
     "inSeasonShort": "(de saison)",
     "inSeasonNow": "De saison en ce moment",
     "more": "Plus de suggestions",
-    "noMore": "Aucune autre idée pour l’instant. Essayez un autre repas, un filtre ou une idée plus haut."
+    "noMore": "Aucune autre idée pour l’instant. Essayez un autre repas, un filtre ou une idée plus haut.",
+    "noCook": "Sans cuisson",
+    "noCookHint": "Ni cuisinière ni four : le micro-ondes et le grille-pain sont permis."
   },
   "recipe": {
     "minutes": "{{count}} min",
@@ -1109,7 +1116,8 @@
       "done_one": "{{count}} repas prévu. Les nouvelles recettes quittent la liste des recettes enregistrées après leur jour ; ajoutez-en une aux favoris pour la garder.",
       "done_other": "{{count}} repas prévus. Les nouvelles recettes quittent la liste des recettes enregistrées après leur jour ; ajoutez-en une aux favoris pour la garder.",
       "fewer_one": "L’IA a donné moins de recettes que demandé : {{count}} repas est encore vide.",
-      "fewer_other": "L’IA a donné moins de recettes que demandé : {{count}} repas sont encore vides."
+      "fewer_other": "L’IA a donné moins de recettes que demandé : {{count}} repas sont encore vides.",
+      "noCookLunches": "Dîners de semaine sans cuisson (le micro-ondes est permis)"
     },
     "leftovers": "Restes de la veille",
     "forWeek": "Pour la semaine",
@@ -1225,6 +1233,8 @@
     "dish": "Qu’est-ce que c’est ?",
     "dishHint": "Facultatif, par exemple Pad thaï.",
     "restaurant": "Restes du resto",
-    "noneBrought": "Pas de restes"
+    "noneBrought": "Pas de restes",
+    "reheatTitle": "Restes à réchauffer",
+    "reheatNote": "Réchauffez 2 à 3 minutes au micro-ondes en brassant une fois, jusqu’à ce que ce soit fumant (74 °C)."
   }
 }

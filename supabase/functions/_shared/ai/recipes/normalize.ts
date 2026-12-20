@@ -42,6 +42,35 @@ export type RecipeFilters = {
   mustUse?: string[]
   /** Title keys of the favorites: pinned already, never suggested again in the sections. */
   favoriteKeys?: Set<string>
+  /** No cooking: recipes whose steps use heat (other than the microwave or toaster) are dropped. */
+  noCook?: boolean
+}
+
+// Whole words only, accents included (\b in JavaScript knows only a to z).
+const words = (alternatives: string) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${alternatives})(?![\\p{L}\\p{N}])`, 'iu')
+
+// What the microwave and the toaster may do: taken out of a step before it is checked.
+const ALLOWED_HEAT = new RegExp(words('toaster ovens?|fours? (?:à|a) micro-?ondes|fours? grille-pain').source, 'giu')
+// Heat that is cooking, in English and French (owner answers 2026-12-20: the microwave is not
+// cooking). Adjectives for food made already ("roasted peppers", "pain grillé") are not verbs here.
+const COOKING = [
+  words(
+    'bake|baking|preheat\\p{L}*|oven|ovens|broil\\p{L}*|roasting|roast (?:in|for|at|until|the|it|them)|barbecue|bbq|air[- ]fry(?:er)?|deep[- ]fr\\p{L}*|pan[- ]fr\\p{L}*|fry|frying|stir[- ]fry|sauté|saute|sautéing|sauteing|sear|searing|simmer\\p{L}*|boil|boiling|bring to (?:a|the) boil|poach\\p{L}*|steam (?:the|it|them|for|until)|skillet|frying pan|saucepan|stovetop|stove|wok|braise\\p{L}*',
+  ),
+  words(
+    'préchauff\\p{L}*|(?:au|du|le|un) four|four (?:à|a) (?:\\d|convection|gaz)|frire|friture|friteuse|poêle|poêles|poêlez|poêler|mijot\\p{L}*|rôtir|rôtissez|bouillir|bouillez|bouillante?s?|ébullition|faire sauter|sautez|saisir|saisissez|barbecue|bbq|braiser|braisez|pocher|pochez|casserole|cuisinière|plaque de cuisson',
+  ),
+]
+// "Cook", "cuire", "grill": cooking unless the step names the microwave or the toaster.
+const COOK = words('cook|cooking|cuire|cuisson|faites cuire|grill (?:the|it|them|for|until|over|on)|grilling|griller|grillez')
+const MICROWAVE = words('microwave\\p{L}*|micro-?ondes?|toaster|grille-pain|toast')
+
+/** True when a step needs heat other than the microwave or the toaster. */
+export function usesHeat(step: string): boolean {
+  const s = step.replace(ALLOWED_HEAT, ' microwave ')
+  if (COOKING.some((re) => re.test(s))) return true
+  // Reheating with no appliance named is taken as the microwave; cooking needs one named.
+  return COOK.test(s) && !MICROWAVE.test(s)
 }
 
 const STAPLES = new Set(['water', 'eau', 'salt', 'sel', 'pepper', 'poivre', 'oil', 'huile', 'cooking oil', 'huile vegetale', 'huile d olive', 'olive oil', 'sel et poivre', 'salt and pepper'])
@@ -84,6 +113,7 @@ export function keep(r: Recipe, f: RecipeFilters): boolean {
   if (f.mealFixed && r.mealType !== f.mealType) return false
   if (f.maxMinutes !== undefined && r.minutes > f.maxMinutes) return false
   if (f.difficulties?.length && !f.difficulties.includes(r.difficulty)) return false
+  if (f.noCook && r.steps.some(usesHeat)) return false
   if (f.mustUse?.length) {
     const used = new Set(r.ingredients.map((g) => g.itemId))
     if (!f.mustUse.every((id) => used.has(id))) return false

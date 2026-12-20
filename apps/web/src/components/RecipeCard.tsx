@@ -5,6 +5,7 @@ import { ServiceError, type Recipe } from '../services/types'
 import { Button, Segmented } from './ui'
 import { AskRecipe } from './AskRecipe'
 import { CookedReview } from './CookedReview'
+import { EatOffer } from './EatReminder'
 import { LeftoversPrompt } from './LeftoversPrompt'
 import { CookingMode } from './CookingMode'
 import { PlanButton } from './PlanButton'
@@ -281,6 +282,7 @@ export function RecipeCard({
             {cooked > 0 ? t('cooked.saved', { count: cooked }) : t('cooked.savedNothing')}
           </p>
           <LeftoversPrompt title={recipe.title} servings={recipe.servings} />
+          <EatOffer />
           {starred ? (
             <p className="text-sm">{t('cooked.inFavorites')}</p>
           ) : (

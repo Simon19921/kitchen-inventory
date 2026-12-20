@@ -37,9 +37,13 @@ export type Profile = {
   notifyTime: string
   /** Alert for food expiring from today to this many days ahead (0 to 14). */
   notifyDaysBefore: number
+  /** The evening "did you eat anything from the inventory?" reminder (off by default). */
+  eatReminder: boolean
+  /** Its local time, HH:MM, 12:00 to 23:00. */
+  eatReminderTime: string
 }
 
-export type ProfilePatch = Partial<Pick<Profile, 'preferredLanguage' | 'units' | 'timeZone' | 'notifyTime' | 'notifyDaysBefore'>>
+export type ProfilePatch = Partial<Pick<Profile, 'preferredLanguage' | 'units' | 'timeZone' | 'notifyTime' | 'notifyDaysBefore' | 'eatReminder' | 'eatReminderTime'>>
 
 /** One of the households the person belongs to (M10: up to 5). */
 export type HouseholdSummary = { id: string; name: string; role: Role }

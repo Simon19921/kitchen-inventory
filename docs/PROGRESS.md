@@ -1092,7 +1092,7 @@ The owner's answers: leftovers keep 3 days in the fridge and their reminder goes
 - [ ] Week plan → **Eating out**, name "Pizza", today’s supper: it shows under Today; **Add missing** doesn’t count it.
 - [ ] Home → **We’re back: any leftovers?** → 2 portions → Add: they show under **Leftovers to eat**. Reopen Home: no question.
 
-## Leftovers, part 4: lunches with leftovers or no cooking (owner answers 2026-12-20, branch `no-cook-lunches`)
+## Leftovers, part 4: lunches with leftovers or no cooking (owner answers 2026-12-20, branch `no-cook-lunches`, merged 2026-12-20)
 
 **Built**
 - **Recipes → Filters → No cooking** (remembered with the other filters): no stove, oven or barbecue; the microwave and the toaster are fine (owner answer). It asks the AI again with the rule, and **Leftovers to reheat** comes first: the leftovers in the fridge, with no AI request, "Reheat 2 to 3 minutes in the microwave … until steaming hot (74 °C)", **Ate a portion** and **Freeze**.
@@ -1114,3 +1114,26 @@ The owner's answers: leftovers keep 3 days in the fridge and their reminder goes
 - [ ] Recipes → Filters → **No cooking**: the ideas need only the microwave; leftovers in the fridge show first under **Leftovers to reheat**.
 - [ ] Week plan → Plan with the AI with Lunch and **Workday lunches with no cooking**: the weekday lunches need no stove.
 
+## Leftovers, part 2: the evening reminder (owner answer 2026-12-20, branch `eat-reminder`)
+
+The owner's answer: "It should just ask if you've eaten anything from the inventory, so if it should be updated." One question a day; no meal picker.
+
+**Built**
+- **More → Expiry alerts → Evening reminder** (shown when this phone's alerts are on): **Ask me in the evening if we ate anything from the inventory**, off by default, and **Reminder time** (16:00 to 23:00, default 19:30). Saved on the person's profile, for all their phones.
+- **Offered once:** after **I made it** → **Update the inventory**, a phone with alerts on asks **Want a reminder in the evening to update what you ate?** (**Turn on the reminder** / **No thanks**), once.
+- **The notification:** "Did you eat anything from the inventory today? Tap to update it." / « Avez-vous mangé quelque chose de l’inventaire aujourd’hui ? Touchez pour le mettre à jour. » Sent by the same hourly job as the morning alert (web push), once a day in the person's time zone. The Android app plans it on the phone like its morning alerts; with the next Android build it has its own notification and never replaces an unread morning alert.
+- **Anything to update?** (`/eaten`): **Type it** (opens Type a change: the AI reads it, as before), **Pick from the inventory** (leftovers first, then the fridge, then the rest; a search; each ticked food is **All of it**, counted as used up, or **Some of it** with the amount left; nothing changes before **Update the inventory**), or **Nothing to update**.
+- **Home:** after the reminder time, "Anything eaten from the inventory today? Update" until the screen is opened that day (remembered on the phone).
+- **Fixed on the way:** a morning alert time of 21:00 never came (the check's 3-hour window wrapped past midnight). Both checks now count the time since the chosen time.
+- Database: `profiles.eat_reminder`, `eat_reminder_time` (12:00 to 23:00, whole minutes) and `last_eat_reminder` (server only); `due_eat_reminders()` for the server only.
+
+**Not done (on purpose)**
+- The "Restaurant or takeout" answer planned with the earlier meal-picker design: the owner's simpler question replaces it, and restaurant leftovers are asked on Home (part 3).
+
+**Verified here**
+- Database tests: the setting (time range, whole minutes, the server's date column closed, not someone else's), off by default, needs a phone with alerts, once a day at the time in the person's language, not before or 3 hours later, 23:00 doesn't run past midnight, signed-in users can't call the function; the 21:00 morning alert now comes. Function tests: the run sends the reminder to each phone and forgets dead phones; the wording in English and French. App tests: order and saves, the Home line rule, the Android plan, the setting, the offer (once, not without alerts), the screen (three answers, pick with All of it and an amount, a bad amount refused, search, French). App 519, functions 205, database 188 passed (12 skipped), lint and types. Accessibility check (local, both languages): the setting, the screen and the pick list, no problems.
+
+**Owner checks**
+- [ ] More → Expiry alerts → tick **Evening reminder** and pick the next half hour: within the hour after that time (the job runs once an hour) the notification comes; tapping it opens **Anything to update?**.
+- [ ] **Pick from the inventory** → tick a yogurt → **All of it** → **Update the inventory**: it leaves the inventory.
+- [ ] After the reminder time, Home shows "Anything eaten from the inventory today?" until the screen is opened.

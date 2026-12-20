@@ -683,3 +683,9 @@ On the four cases where the second look ran, it found much more with right still
 - **Conflict flagged:** the plan says Recipes opens on lunch before 14:00 on weekdays; the owner's 2026-12-19 choice is "always supper, not based on time". The owner's choice stays until they say otherwise.
 - **Eval:** the two no-cook cases run from January 1. Merged before, since only no-cook requests see the new text.
 
+## Evening reminder (owner answer 2026-12-20)
+- **Choice:** one question a day, per person, off by default (`profiles.eat_reminder`, `eat_reminder_time`), sent by the hourly job that sends the morning alerts (`due_eat_reminders()`, server only, marks the day like the morning check). It needs a phone with alerts on; the Android app plans it on the phone. The app offers it once after I made it, on a phone with alerts on.
+- **The screen** reuses what exists: Type a change for typing, and the same saves as I made it for picking (all of it is used up; an amount left updates the item). No new table.
+- **Times:** the database takes 12:00 to 23:00; the app offers 16:00 to 23:00 every half hour. The checks compare the time elapsed since the chosen time (from 0 to 3 hours), so a late time never wraps past midnight; this also fixed a 21:00 morning alert that never came.
+- **Home line:** shown from the reminder time until midnight, until the screen is opened that day; remembered on the phone (`eat:seen`), not in the database.
+

@@ -78,6 +78,18 @@ describe('alert settings', () => {
     expect((await ann.client.from('profiles').update({ notify_time: '23:00' }).eq('id', ann.id)).error?.code).toBe('23514')
     expect((await ann.client.from('profiles').update({ last_expiry_check: '2026-01-01' }).eq('id', ann.id)).error?.code).toBe('42501')
   })
+
+  it('a person turns the evening reminder on and sets its time; the server marks the day', async () => {
+    const ok = await ann.client.from('profiles').update({ eat_reminder: true, eat_reminder_time: '20:00' }).eq('id', ann.id)
+    expect(ok.error).toBeNull()
+    expect((await ann.client.from('profiles').update({ eat_reminder_time: '08:00' }).eq('id', ann.id)).error?.code).toBe('23514')
+    expect((await ann.client.from('profiles').update({ eat_reminder_time: '20:00:30' }).eq('id', ann.id)).error?.code).toBe('23514')
+    expect((await ann.client.from('profiles').update({ last_eat_reminder: '2026-01-01' }).eq('id', ann.id)).error?.code).toBe('42501')
+    // Nobody changes someone else's reminder.
+    const other = await ben.client.from('profiles').update({ eat_reminder: false }).eq('id', ann.id).select('id')
+    expect(other.data).toEqual([])
+    await ann.client.from('profiles').update({ eat_reminder: false }).eq('id', ann.id)
+  })
 })
 
 describe('server-only functions', () => {
@@ -88,6 +100,7 @@ describe('server-only functions', () => {
       ['check_expiry_cron_secret', { p_secret: 'x' }],
       ['save_expiry_function_url', { p_url: 'https://evil.test/functions/v1/send-expiry-push' }],
       ['due_expiry_alerts', {}],
+      ['due_eat_reminders', {}],
       ['vault_read', { p_name: 'expiry_cron_secret' }],
       ['vault_write', { p_name: 'expiry_cron_secret', p_value: 'x' }],
     ] as const) {
@@ -202,6 +215,15 @@ describe('the morning check', () => {
     expect(next[0].items.map((i: { name: string }) => i.name)).toEqual(['Milk', 'Cheese'])
   })
 
+  it('a late time still comes (the window does not wrap past midnight)', async () => {
+    await ann.client.from('profiles').update({ notify_time: '21:00' }).eq('id', ann.id)
+    // 02:07 UTC on the 21st is 21:07 on the 20th in Toronto.
+    expect(mine((await at('2026-12-21T02:07:00Z')).data)).toHaveLength(1)
+    // Just after midnight is the next day, before its time.
+    expect(mine((await at('2026-12-21T05:07:00Z')).data)).toEqual([])
+    await ann.client.from('profiles').update({ notify_time: '08:00' }).eq('id', ann.id)
+  })
+
   it('only people with alerts on, and only their own household\'s food', async () => {
     const rows = (await adminClient().rpc('due_expiry_alerts', { p_now: '2026-12-20T13:07:00Z', p_user: ben.id })).data
     expect(rows).toEqual([]) // Ben has no phone with alerts on
@@ -230,6 +252,40 @@ describe('the morning check', () => {
       ['Leftovers: Soup', 1, true],
     ])
     await ann.client.from('profiles').update({ notify_days_before: 2 }).eq('id', ann.id)
+  })
+})
+
+describe('the evening reminder', () => {
+  const at = async (iso: string) => ((await adminClient().rpc('due_eat_reminders', { p_now: iso })).data ?? []).filter((r: { user_id: string }) => r.user_id === ben.id || r.user_id === olga.id)
+
+  beforeAll(async () => {
+    await ben.client.from('profiles').update({ time_zone: 'America/Toronto', eat_reminder_time: '19:30', preferred_language: 'fr-CA' }).eq('id', ben.id)
+    await olga.client.from('profiles').update({ time_zone: 'America/Toronto', eat_reminder: true, eat_reminder_time: '19:30' }).eq('id', olga.id)
+  })
+
+  it('off by default; on, it needs a phone with alerts', async () => {
+    // 00:37 UTC is 19:37 in Toronto. Ben: off. Olga: on, with a phone (saved above).
+    await ben.client.rpc('save_push_subscription', sub('ben-evening'))
+    const rows = await at('2026-12-22T00:37:00Z')
+    expect(rows).toEqual([{ user_id: olga.id, language: expect.any(String) }])
+  })
+
+  it('at the time, once a day, in the person\'s language; not before, not 3 hours later', async () => {
+    await ben.client.from('profiles').update({ eat_reminder: true }).eq('id', ben.id)
+    expect(await at('2026-12-23T00:07:00Z')).toEqual([]) // 19:07
+    const first = await at('2026-12-23T00:37:00Z') // 19:37
+    expect(first).toContainEqual({ user_id: ben.id, language: 'fr-CA' })
+    expect(first).toContainEqual({ user_id: olga.id, language: expect.any(String) })
+    expect(await at('2026-12-23T01:37:00Z')).toEqual([]) // already reminded today
+    expect(await at('2026-12-24T03:37:00Z')).toEqual([]) // 22:37 the next day: too late
+  })
+
+  it('a reminder at 23:00 comes at 23:07, not after midnight', async () => {
+    await ben.client.from('profiles').update({ eat_reminder_time: '23:00' }).eq('id', ben.id)
+    expect((await at('2026-12-25T05:07:00Z')).map((r: { user_id: string }) => r.user_id)).not.toContain(ben.id) // 00:07 local
+    expect((await at('2026-12-26T04:07:00Z')).map((r: { user_id: string }) => r.user_id)).toContain(ben.id) // 23:07 local
+    await ben.client.from('profiles').update({ eat_reminder: false, eat_reminder_time: '19:30' }).eq('id', ben.id)
+    await olga.client.from('profiles').update({ eat_reminder: false }).eq('id', olga.id)
   })
 })
 

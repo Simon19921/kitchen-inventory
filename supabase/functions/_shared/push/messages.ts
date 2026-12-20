@@ -55,3 +55,10 @@ export function testNotice(lang: Language, daysBefore: number): Notice {
     ? { title: 'Les alertes fonctionnent', body: cap(`rien n’expire ${span}.`), url: '/inventory', tag: 'expiry-test' }
     : { title: 'Expiry alerts work', body: cap(`nothing expires ${span}.`), url: '/inventory', tag: 'expiry-test' }
 }
+
+/** The evening reminder (owner request 2026-12-19): opens the "Anything to update?" screen. */
+export function eatNotice(lang: Language): Notice {
+  return lang === 'fr-CA'
+    ? { title: 'Avez-vous mangé quelque chose de l’inventaire aujourd’hui\u00a0?', body: 'Touchez pour le mettre à jour.', url: '/eaten', tag: 'eat' }
+    : { title: 'Did you eat anything from the inventory today?', body: 'Tap to update it.', url: '/eaten', tag: 'eat' }
+}

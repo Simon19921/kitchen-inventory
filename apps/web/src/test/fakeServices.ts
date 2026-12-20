@@ -108,6 +108,8 @@ export function createFakeServices(opts: FakeOptions = {}) {
       timeZone: 'America/Toronto',
       notifyTime: '08:00',
       notifyDaysBefore: 2,
+      eatReminder: false,
+      eatReminderTime: '19:30',
     } as Omit<Profile, 'id' | 'displayName'>,
     /** Phones saved for alerts (push addresses). */
     pushAddresses: [] as PushAddress[],

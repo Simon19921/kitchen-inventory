@@ -105,7 +105,7 @@ const RULES: [picture: string, words: string[]][] = [
   ['fried_shrimp', ['tempura', 'fish and chips', 'fish n chips', 'nugget', 'croquette', 'pane']],
   ['pancakes', ['pancake', 'crepe', 'crêpe', 'blini']],
   ['waffle', ['waffle', 'gaufre']],
-  ['takeout_box', ['takeout', 'take out', 'leftover', 'reste', 'restes', 'plat prepare', 'meal prep']],
+  ['takeout_box', ['takeout', 'take out', 'plat prepare', 'meal prep']],
   // Sweets and snacks
   ['cookie', ['cookie', 'biscuit', 'galette', 'brownie', 'carre']],
   ['chocolate_bar', ['chocolate', 'chocolat', 'cocoa', 'cacao']],

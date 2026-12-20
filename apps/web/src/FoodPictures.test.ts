@@ -20,6 +20,8 @@ describe('food pictures', () => {
     expect(pictureFor(null, 'Black pepper')).toBe('salt')
     expect(pictureFor(null, 'Red pepper')).toBe('bell_pepper')
     expect(recipePictureUrl('Stuffed peppers')).toContain('bell_pepper')
+    expect(foodPictureUrl({ category: 'leftovers', name: 'Leftover chili' })).toContain('pot_of_food')
+    expect(foodPictureUrl({ category: 'leftovers', name: 'Restes' })).toContain('takeout_box')
     expect(pictureFor(null, 'Beurre d’arachide')).toBe('peanuts')
     expect(pictureFor(null, 'Beurre')).toBe('butter')
     expect(pictureFor(null, 'Tomatoes')).toBe('tomato')

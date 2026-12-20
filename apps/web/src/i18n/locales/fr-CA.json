@@ -1237,7 +1237,10 @@
     "restaurant": "Restes du resto",
     "noneBrought": "Pas de restes",
     "reheatTitle": "Restes à réchauffer",
-    "reheatNote": "Réchauffez 2 à 3 minutes au micro-ondes en brassant une fois, jusqu’à ce que ce soit fumant (74 °C)."
+    "reheatNote": "Réchauffez 2 à 3 minutes au micro-ondes en brassant une fois, jusqu’à ce que ce soit fumant (74 °C).",
+    "foldSummary_one": "{{count}} : {{names}}",
+    "foldSummary_other": "{{count}} : {{names}}",
+    "foldSummary_many": "{{count}} : {{names}}"
   },
   "eaten": {
     "title": "Quelque chose à mettre à jour ?",

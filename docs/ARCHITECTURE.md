@@ -48,7 +48,7 @@ There are five tabs at the bottom, and each one opens other screens.
 
 | Tab | What is there |
 | --- | --- |
-| **Home** | Today's menu (from the week plan, checked against the inventory), with **We’re back: any leftovers?** after a meal out. What to take out of the freezer tonight for tomorrow. **Leftovers to eat** (Ate a portion, Freeze). After the evening reminder's time, "Anything eaten from the inventory today?". Food expiring soon. "This month": food used up and food thrown out. Items running low |
+| **Home** | Today's menu (from the week plan, checked against the inventory), with **We’re back: any leftovers?** after a meal out. What to take out of the freezer tonight for tomorrow. **Leftovers to eat**, folded to one row (Ate a portion, Freeze). After the evening reminder's time, "Anything eaten from the inventory today?". Food expiring soon. "This month": food used up and food thrown out. Items running low |
 | **Inventory** | The food by place (Fridge, Freezer, Pantry), folded by type, with search and filters. Several ways to add food (listed below this table). Every AI answer is reviewed before anything is saved. Clear a place, with Undo |
 | **Recipes** | Recipe suggestions, saved recipes, the week plan and tools on each recipe card (listed below this table) |
 | **List** | The shared shopping list, by store aisle. Your usual items, one tap away. Share the list as text. Lines are ticked off automatically after a groceries photo. **Price Check**: the best price per item and store, from prices you type and free online chain prices |

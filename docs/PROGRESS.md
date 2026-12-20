@@ -1137,3 +1137,16 @@ The owner's answer: "It should just ask if you've eaten anything from the invent
 - [ ] More → Expiry alerts → tick **Evening reminder** and pick the next half hour: within the hour after that time (the job runs once an hour) the notification comes; tapping it opens **Anything to update?**.
 - [ ] **Pick from the inventory** → tick a yogurt → **All of it** → **Update the inventory**: it leaves the inventory.
 - [ ] After the reminder time, Home shows "Anything eaten from the inventory today?" until the screen is opened.
+
+## Leftovers folded (owner request 2026-12-20, branch `leftovers-fold`)
+
+The owner: "Leftovers should be in a collapsed list."
+
+**Built**
+- Home → **Leftovers to eat** and Recipes → **Leftovers to reheat** (No cooking) are one folded row: the title, then how many and which ("2: Leftovers: Chili, Leftovers: Soup"), and an arrow. Tap to open the list (Ate a portion, Freeze). Folded at first; open or closed is remembered on the phone, apart for Home and Recipes.
+
+**Verified here**
+- App tests: folded at first with the count and names, opening remembered, the French row; the existing leftovers and reheat tests open the row first. App 522, functions 205, lint and types. Accessibility check (local, both languages): both rows folded and open, no problems.
+
+**Owner checks**
+- [ ] Home with leftovers in the fridge: **Leftovers to eat** is one row with the count and names; tap it to see **Ate a portion** and **Freeze**. Leave it open, reopen the app: still open.

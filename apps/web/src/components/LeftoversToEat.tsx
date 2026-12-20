@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { ExpiryLabel } from './ExpiryLabel'
 import { FoodIcon } from './FoodIcon'
 import { Button } from './ui'
+import { ChevronRightIcon } from './icons'
 import { leftoversToEat } from '../lib/leftovers'
 import { formatQuantity } from '../lib/inventory'
 import { ServiceError, type InventoryItem } from '../services/types'
@@ -14,6 +15,8 @@ import { useInventory } from '../state/inventory'
  * docs/PLANS-LEFTOVERS.md, part 1). "Ate a portion" takes one off (the last one counts as used up
  * for This month); "Freeze" moves them to the freezer, where they keep about 2 months.
  * `reheat`: the same list in Recipes when No cooking is on (part 4), with how to reheat them.
+ * Folded by default (owner request 2026-12-20): the row shows how many and which; open or folded
+ * is remembered on the phone.
  */
 export function LeftoversToEat({ reheat = false }: { reheat?: boolean }) {
   const { t, i18n } = useTranslation()
@@ -22,8 +25,19 @@ export function LeftoversToEat({ reheat = false }: { reheat?: boolean }) {
   const [busy, setBusy] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const openKey = `leftovers:open:${reheat ? 'reheat' : 'home'}`
+  const [open, setOpen] = useState(() => readOpen(openKey))
   if (leftovers.length === 0 && !message) return null
   const titleId = reheat ? 'leftovers-reheat-title' : 'leftovers-home-title'
+  const listId = `${titleId}-list`
+  const toggle = () => {
+    setOpen(!open)
+    try {
+      localStorage.setItem(openKey, open ? '0' : '1')
+    } catch {
+      // Private mode: folded again next time.
+    }
+  }
 
   const run = async (item: InventoryItem, work: () => Promise<void>, done: string) => {
     setBusy(item.id)
@@ -49,59 +63,89 @@ export function LeftoversToEat({ reheat = false }: { reheat?: boolean }) {
   }
 
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-2">
-      <h2 id={titleId} className="text-lg font-semibold">
-        {t(reheat ? 'leftovers.reheatTitle' : 'leftovers.homeTitle')}
+    <section aria-labelledby={titleId} className="flex flex-col gap-2 rounded-card bg-card px-4">
+      <h2 className="text-lg font-semibold">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={listId}
+          onClick={toggle}
+          className="flex min-h-touch w-full items-center justify-between gap-2 py-2 text-left"
+        >
+          <span className="min-w-0">
+            <span id={titleId} className="block">
+              {t(reheat ? 'leftovers.reheatTitle' : 'leftovers.homeTitle')}
+            </span>
+            {leftovers.length > 0 && (
+              <span className="block truncate text-sm font-normal text-muted">
+                {t('leftovers.foldSummary', { count: leftovers.length, names: leftovers.map((i) => i.name).join(', ') })}
+              </span>
+            )}
+          </span>
+          <ChevronRightIcon width={20} height={20} className={`shrink-0 text-accent transition-transform ${open ? 'rotate-90' : ''}`} />
+        </button>
       </h2>
-      {reheat && <p className="text-sm text-muted">{t('leftovers.reheatNote')}</p>}
-      {leftovers.length > 0 && (
-        <ul className="flex flex-col gap-2">
-          {leftovers.map((item) => (
-            <li key={item.id} className="flex flex-col gap-2 rounded-card bg-card p-3">
-              <Link to={`/inventory/${item.id}`} className="flex items-center gap-3">
-                <FoodIcon category={item.category} size={32} />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-medium">{item.name}</span>
-                  <span className="block text-sm">
-                    {item.quantity !== null && <span className="text-muted">{formatQuantity(item, i18n.resolvedLanguage ?? 'en')} · </span>}
-                    <ExpiryLabel expiresOn={item.expiresOn} />
-                  </span>
-                </span>
-              </Link>
-              <div className="flex gap-2">
-                <Button
-                  className="flex-1 px-3"
-                  busy={busy === item.id}
-                  disabled={!canEdit || (busy !== null && busy !== item.id)}
-                  onClick={() => void ate(item)}
-                  aria-label={t('leftovers.ateLabel', { name: item.name })}
-                >
-                  {t('leftovers.ate')}
-                </Button>
-                <Button
-                  variant="secondary"
-                  className="flex-1 px-3"
-                  disabled={!canEdit || busy !== null}
-                  onClick={() => void run(item, () => update(item.id, { location: 'freezer' }).then(() => undefined), t('leftovers.frozen', { name: item.name }))}
-                  aria-label={t('leftovers.freezeLabel', { name: item.name })}
-                >
-                  {t('leftovers.freeze')}
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ul>
+      {open && (
+        <div id={listId} className="flex flex-col gap-2 pb-3">
+          {reheat && <p className="text-sm text-muted">{t('leftovers.reheatNote')}</p>}
+          {leftovers.length > 0 && (
+            <ul className="flex flex-col gap-2">
+              {leftovers.map((item) => (
+                <li key={item.id} className="flex flex-col gap-2 rounded-card bg-card-raised p-3">
+                  <Link to={`/inventory/${item.id}`} className="flex items-center gap-3">
+                    <FoodIcon category={item.category} size={32} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium">{item.name}</span>
+                      <span className="block text-sm">
+                        {item.quantity !== null && <span className="text-muted">{formatQuantity(item, i18n.resolvedLanguage ?? 'en')} · </span>}
+                        <ExpiryLabel expiresOn={item.expiresOn} />
+                      </span>
+                    </span>
+                  </Link>
+                  <div className="flex gap-2">
+                    <Button
+                      className="flex-1 px-3"
+                      busy={busy === item.id}
+                      disabled={!canEdit || (busy !== null && busy !== item.id)}
+                      onClick={() => void ate(item)}
+                      aria-label={t('leftovers.ateLabel', { name: item.name })}
+                    >
+                      {t('leftovers.ate')}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      className="flex-1 px-3"
+                      disabled={!canEdit || busy !== null}
+                      onClick={() => void run(item, () => update(item.id, { location: 'freezer' }).then(() => undefined), t('leftovers.frozen', { name: item.name }))}
+                      aria-label={t('leftovers.freezeLabel', { name: item.name })}
+                    >
+                      {t('leftovers.freeze')}
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
       {message && (
-        <p role="status" className="text-sm">
+        <p role="status" className="pb-3 text-sm">
           {message}
         </p>
       )}
       {error && (
-        <p role="alert" className="text-sm text-warn">
+        <p role="alert" className="pb-3 text-sm text-warn">
           {error}
         </p>
       )}
     </section>
   )
+}
+
+function readOpen(key: string): boolean {
+  try {
+    return localStorage.getItem(key) === '1'
+  } catch {
+    return false
+  }
 }

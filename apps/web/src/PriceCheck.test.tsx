@@ -207,6 +207,29 @@ describe('Price Check', () => {
     await waitFor(() => expect(screen.getByText(/Magasin le moins cher pour tout : Maxi, 3,50/)).toBeInTheDocument())
   })
 
+  it('shows the usual price, the saving and the last price paid, from this phone’s history', async () => {
+    const fake = withList(line('e', 'Eggs'))
+    const ago = (days: number) => new Date(Date.now() - days * 86_400_000)
+    setManualPrice('h1', 'st-metro', 'Eggs', { price: 4.49, size: null, onSale: false }, ago(21))
+    setManualPrice('h1', 'st-metro', 'Eggs', { price: 4.29, size: null, onSale: false }, ago(14))
+    setManualPrice('h1', 'st-metro', 'Eggs', { price: 4.99, size: null, onSale: false, from: 'receipt' }, ago(7))
+    setManualPrice('h1', 'st-metro', 'Eggs', { price: 3.49, size: null, onSale: true })
+    renderApp(fake.services, '/prices')
+    const metro = await within(await screen.findByRole('region', { name: 'Eggs' })).findByRole('button', { name: /Metro/ })
+    expect(metro).toHaveTextContent('22% less than usual ($4.49)')
+    expect(metro).toHaveTextContent(/Last paid \$4\.99 on /)
+  })
+
+  it('says where a kept price came from: a receipt, or a flyer until its last day', async () => {
+    const fake = withList(line('e', 'Eggs'), line('b', 'Butter'))
+    setManualPrice('h1', 'st-metro', 'Eggs', { price: 4.99, size: null, onSale: false, from: 'receipt' })
+    const until = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10)
+    setManualPrice('h1', 'st-maxi', 'Butter', { price: 4.44, size: '454 g', onSale: true, from: 'flyer', until })
+    renderApp(fake.services, '/prices')
+    expect(await within(await screen.findByRole('region', { name: 'Eggs' })).findByRole('button', { name: /Metro/ })).toHaveTextContent(/From a receipt, /)
+    expect(within(screen.getByRole('region', { name: 'Butter' })).getByRole('button', { name: /Maxi/ })).toHaveTextContent(/Flyer price until /)
+  })
+
   it('an empty list points back to it', async () => {
     renderApp(withList(line('x', 'Bread', true)).services, '/prices')
     expect(await screen.findByText(/Your shopping list is empty/)).toBeInTheDocument()

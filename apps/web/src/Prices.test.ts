@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { buyingPlan, compare, isStale, manualPrice, manualSource, parsePrice, priceSource, quotesFor, setManualPrice, unitPrice, type PriceQuote, type Quotes } from './lib/prices'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { buyingPlan, compare, HISTORY_MAX, isStale, manualPrice, manualSource, parsePrice, priceHistory, priceInsight, priceSource, quoteStale, quotesFor, setManualPrice, unitPrice, type PricePoint, type PriceQuote, type Quotes } from './lib/prices'
 import type { ShoppingItem, Store } from './services/types'
 
 beforeEach(() => localStorage.clear())
@@ -32,6 +32,64 @@ describe('reading prices and sizes', () => {
     expect(unitPrice(4.536, '2 livres')?.value).toBeCloseTo(5)
     expect(unitPrice(4.536, '2 lbs')?.value).toBeCloseTo(5)
     for (const bad of [null, '', 'big bag', '0 g', '3 cups']) expect(unitPrice(3, bad), String(bad)).toBeNull()
+  })
+})
+
+describe('price history on this phone', () => {
+  const D = (iso: string) => new Date(iso)
+  const regular = (price: number, at: string, from: PricePoint['from'] = 'typed'): PricePoint => ({ price, size: null, onSale: false, at, from })
+
+  it('keeps one price per day, the last 8, for a year; a same-day removal takes it out', () => {
+    setManualPrice('h1', 's', 'Eggs', { price: 4.29, size: null, onSale: false }, D('2026-12-01T15:00:00Z'))
+    setManualPrice('h1', 's', 'Eggs', { price: 4.49, size: null, onSale: false }, D('2026-12-08T15:00:00Z'))
+    // Corrected the same day: only the last one stays.
+    setManualPrice('h1', 's', 'Eggs', { price: 4.59, size: null, onSale: false }, D('2026-12-08T16:00:00Z'))
+    expect(priceHistory('h1', 's', 'eggs', Date.parse('2026-12-09T00:00:00Z')).map((p) => p.price)).toEqual([4.29, 4.59])
+    // Removed the same day (a mistake): out of the history; older prices stay.
+    setManualPrice('h1', 's', 'Eggs', null, D('2026-12-08T17:00:00Z'))
+    expect(priceHistory('h1', 's', 'Eggs', Date.parse('2026-12-09T00:00:00Z')).map((p) => p.price)).toEqual([4.29])
+
+    for (let i = 0; i < 12; i++) setManualPrice('h1', 's', 'Milk', { price: 5 + i / 100, size: '4 L', onSale: false }, D(`2027-01-${String(i + 1).padStart(2, '0')}T15:00:00Z`))
+    const milk = priceHistory('h1', 's', 'Milk', Date.parse('2027-01-20T00:00:00Z'))
+    expect(milk).toHaveLength(HISTORY_MAX)
+    expect(milk[0].price).toBe(5.04)
+    expect(priceHistory('h1', 's', 'Milk', Date.parse('2028-02-01T00:00:00Z'))).toEqual([])
+  })
+
+  it('the days are Québec days: 22:00 and 23:30 the same evening are one day', () => {
+    setManualPrice('h1', 's', 'Eggs', { price: 4, size: null, onSale: false }, D('2026-12-09T03:00:00Z')) // 22:00 on the 8th
+    setManualPrice('h1', 's', 'Eggs', { price: 5, size: null, onSale: false }, D('2026-12-09T04:30:00Z')) // 23:30 on the 8th
+    expect(priceHistory('h1', 's', 'Eggs', Date.parse('2026-12-10T00:00:00Z')).map((p) => p.price)).toEqual([5])
+  })
+
+  it('the usual price is the middle regular price of the same size, from 2 days or more', () => {
+    const q = { price: 3.49, size: null, at: '2026-12-20T15:00:00Z' }
+    expect(priceInsight([regular(4.49, '2026-11-01T00:00:00Z')], q).usual).toBeNull()
+    const points = [regular(4.49, '2026-11-01'), regular(4.29, '2026-11-08'), regular(4.99, '2026-11-15'), { ...regular(2.99, '2026-11-22'), onSale: true }, { ...regular(9.99, '2026-11-29'), size: '1 dozen' }]
+    expect(priceInsight(points, q)).toEqual({ usual: 4.49, below: 22, paid: null })
+    // Less than 10% under: no saving shown.
+    expect(priceInsight(points, { ...q, price: 4.19 }).below).toBeNull()
+    expect(priceInsight([regular(4, 'a'), regular(5, 'b')], q).usual).toBe(4.5)
+  })
+
+  it('the last price paid comes from a receipt, unless it is the price shown', () => {
+    const points = [regular(4.29, '2026-12-01T15:00:00Z', 'receipt'), regular(4.49, '2026-12-08T15:00:00Z')]
+    expect(priceInsight(points, { price: 4.49, size: null, at: '2026-12-08T15:00:00Z' }).paid).toEqual({ price: 4.29, at: '2026-12-01T15:00:00Z' })
+    expect(priceInsight(points, { price: 4.29, size: null, at: '2026-12-01T15:00:00Z' }).paid).toBeNull()
+  })
+
+  it('a flyer price lasts until its last day, then goes', async () => {
+    setManualPrice('h1', 's', 'Butter', { price: 4.44, size: '454 g', onSale: true, from: 'flyer', until: '2026-12-24' }, D('2026-12-18T15:00:00Z'))
+    const [quote] = await manualSource('h1', 's').findProducts('Butter')
+    expect(quote).toMatchObject({ from: 'flyer', until: '2026-12-24', onSale: true })
+    // A sale price is usually checked after 7 days, but the flyer said until when.
+    expect(quoteStale(quote, Date.parse('2026-12-24T20:00:00Z'))).toBe(false)
+    vi.useFakeTimers({ now: Date.parse('2026-12-25T15:00:00Z'), toFake: ['Date'] })
+    try {
+      expect(manualPrice('h1', 's', 'Butter')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

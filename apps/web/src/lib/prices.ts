@@ -6,6 +6,7 @@ import { readCache, writeCache } from './cache'
 import { normalizeFoodName } from './shelfLife'
 import type { Banner, ShoppingItem, Store } from '../services/types'
 import { onlinePrice, savedCity, type City } from './grocerypulse'
+import { quebecDay } from './week'
 
 export const GROCERYPULSE = 'https://grocerypulse.ca'
 
@@ -24,6 +25,10 @@ export type PriceQuote = {
   source: 'manual' | string
   /** When it was typed or read (ISO). */
   at: string
+  /** Where a price kept on this phone came from (typed, a receipt or a flyer). */
+  from?: PriceFrom
+  /** A flyer price's last day (yyyy-mm-dd, Québec), when the flyer says it. */
+  until?: string | null
 }
 
 export interface PriceSource {
@@ -35,7 +40,17 @@ export interface PriceSource {
 
 // ---- Prices typed on this phone ----------------------------------------------------------
 
-export type ManualPrice = { price: number; size: string | null; onSale: boolean; at: string }
+export type PriceFrom = 'typed' | 'receipt' | 'flyer'
+export type ManualPrice = {
+  price: number
+  size: string | null
+  onSale: boolean
+  at: string
+  /** Missing on prices saved before 2026-12-20: typed. */
+  from?: PriceFrom
+  /** A flyer price's last day (yyyy-mm-dd): the price is dropped the day after. */
+  until?: string | null
+}
 /** By store id, then by item name key. */
 type PriceBook = Record<string, Record<string, ManualPrice>>
 
@@ -52,29 +67,112 @@ const bookKey = (householdId: string) => `prices:${householdId}`
 
 function readBook(householdId: string, now = Date.now()): PriceBook {
   const book = readCache<PriceBook>(bookKey(householdId)) ?? {}
+  const today = quebecDay(new Date(now))
   const fresh: PriceBook = {}
   for (const [store, items] of Object.entries(book)) {
     for (const [key, p] of Object.entries(items ?? {})) {
       if (typeof p?.price !== 'number' || !(now - Date.parse(p.at) < KEEP_DAYS * DAY)) continue
+      // A flyer price ends with its flyer.
+      if (p.until && p.until < today) continue
       ;(fresh[store] ??= {})[key] = p
     }
   }
   return fresh
 }
 
-/** The price typed for an item at a store, if any. */
+/** The price kept for an item at a store, if any. */
 export function manualPrice(householdId: string, storeId: string, itemName: string): ManualPrice | null {
   return readBook(householdId)[storeId]?.[itemKey(itemName)] ?? null
 }
 
-/** Saves (or with null, forgets) the price of an item at a store, on this phone only. */
-export function setManualPrice(householdId: string, storeId: string, itemName: string, price: Omit<ManualPrice, 'at'> | null, now = new Date()) {
+/**
+ * Saves (or with null, forgets) the price of an item at a store, on this phone only. The price
+ * also goes in the item's price history; forgetting it the day it was saved takes it out again
+ * (a typo fixed), while older history stays.
+ */
+export function setManualPrice(
+  householdId: string,
+  storeId: string,
+  itemName: string,
+  price: (Omit<ManualPrice, 'at' | 'from'> & { from?: PriceFrom }) | null,
+  now = new Date(),
+) {
   const book = readBook(householdId, now.getTime())
   const key = itemKey(itemName)
   if (!key) return
-  if (price) (book[storeId] ??= {})[key] = { ...price, at: now.toISOString() }
-  else if (book[storeId]) delete book[storeId][key]
+  if (price) {
+    const saved: ManualPrice = { price: price.price, size: price.size, onSale: price.onSale, at: now.toISOString(), from: price.from ?? 'typed' }
+    if (price.until) saved.until = price.until
+    ;(book[storeId] ??= {})[key] = saved
+  } else if (book[storeId]) delete book[storeId][key]
   writeCache(bookKey(householdId), book)
+  recordHistory(householdId, storeId, key, price && book[storeId][key], now)
+}
+
+// ---- Price history on this phone (A2, 2026-12-20) ----------------------------------------
+
+/** One price seen for an item at a store: the usual price and the last one paid come from these. */
+export type PricePoint = { price: number; size: string | null; onSale: boolean; at: string; from: PriceFrom }
+type History = Record<string, Record<string, PricePoint[]>>
+
+/** At most this many prices per item and store, for at most a year. */
+export const HISTORY_MAX = 8
+const HISTORY_DAYS = 365
+
+const historyKey = (householdId: string) => `pricehist:${householdId}`
+
+function readHistory(householdId: string, now = Date.now()): History {
+  const raw = readCache<History>(historyKey(householdId)) ?? {}
+  const kept: History = {}
+  for (const [store, items] of Object.entries(raw)) {
+    for (const [key, points] of Object.entries(items ?? {})) {
+      const recent = (Array.isArray(points) ? points : []).filter((p) => typeof p?.price === 'number' && now - Date.parse(p.at) < HISTORY_DAYS * DAY)
+      if (recent.length) (kept[store] ??= {})[key] = recent.slice(-HISTORY_MAX)
+    }
+  }
+  return kept
+}
+
+function recordHistory(householdId: string, storeId: string, key: string, price: ManualPrice | null | undefined, now: Date) {
+  const history = readHistory(householdId, now.getTime())
+  const today = quebecDay(now)
+  // One price per day: the day's last one counts.
+  const points = (history[storeId]?.[key] ?? []).filter((p) => quebecDay(new Date(p.at)) !== today)
+  if (price) points.push({ price: price.price, size: price.size, onSale: price.onSale, at: price.at, from: price.from ?? 'typed' })
+  if (points.length) (history[storeId] ??= {})[key] = points.slice(-HISTORY_MAX)
+  else if (history[storeId]) delete history[storeId][key]
+  writeCache(historyKey(householdId), history)
+}
+
+/** The prices kept for an item at a store, oldest first. */
+export function priceHistory(householdId: string, storeId: string, itemName: string, now = Date.now()): PricePoint[] {
+  return readHistory(householdId, now)[storeId]?.[itemKey(itemName)] ?? []
+}
+
+/** Everything kept on this phone, for Export data. */
+export const priceHistoryForExport = (householdId: string) => readHistory(householdId)
+
+export type PriceInsight = {
+  /** The middle regular price of the same size, from at least two days. */
+  usual: number | null
+  /** How much less than usual the price is, in %, when it is at least 10% less. */
+  below: number | null
+  /** The last price paid (from a receipt), unless it is the price shown. */
+  paid: { price: number; at: string } | null
+}
+
+/** What the history says about a price: its usual price, the saving, the last price paid. */
+export function priceInsight(points: PricePoint[], quote: Pick<PriceQuote, 'price' | 'size' | 'at'>): PriceInsight {
+  const sameSize = (p: PricePoint) => (p.size ?? '').toLowerCase().replace(/\s+/g, '') === (quote.size ?? '').toLowerCase().replace(/\s+/g, '')
+  const regular = points.filter((p) => !p.onSale && sameSize(p)).map((p) => p.price).sort((a, b) => a - b)
+  const usual = regular.length >= 2 ? (regular.length % 2 ? regular[(regular.length - 1) / 2] : (regular[regular.length / 2 - 1] + regular[regular.length / 2]) / 2) : null
+  const pct = usual ? Math.round((1 - quote.price / usual) * 100) : 0
+  const receipt = [...points].reverse().find((p) => p.from === 'receipt')
+  return {
+    usual,
+    below: usual && pct >= 10 ? pct : null,
+    paid: receipt && receipt.at !== quote.at ? { price: receipt.price, at: receipt.at } : null,
+  }
 }
 
 export function manualSource(householdId: string, storeId: string): PriceSource {
@@ -82,7 +180,9 @@ export function manualSource(householdId: string, storeId: string): PriceSource 
     kind: 'manual',
     async findProducts(query) {
       const p = manualPrice(householdId, storeId, query)
-      return p ? [{ name: query, size: p.size, price: p.price, unitPrice: unitPrice(p.price, p.size), onSale: p.onSale, source: 'manual', at: p.at }] : []
+      return p
+        ? [{ name: query, size: p.size, price: p.price, unitPrice: unitPrice(p.price, p.size), onSale: p.onSale, source: 'manual', at: p.at, from: p.from ?? 'typed', until: p.until ?? null }]
+        : []
     },
   }
 }
@@ -289,4 +389,6 @@ export const SALE_DAYS = 7
 export const isStale = (at: string, now = Date.now(), onSale = false) => now - Date.parse(at) > (onSale ? SALE_DAYS : STALE_DAYS) * DAY
 
 /** True when a quote's typed price is old enough to check again. */
-export const quoteStale = (quote: Pick<PriceQuote, 'at' | 'onSale'>, now = Date.now()) => isStale(quote.at, now, quote.onSale)
+export const quoteStale = (quote: Pick<PriceQuote, 'at' | 'onSale' | 'until'>, now = Date.now()) =>
+  // A flyer price with its last day is good until then (it is dropped after).
+  quote.until ? false : isStale(quote.at, now, quote.onSale)

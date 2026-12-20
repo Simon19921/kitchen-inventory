@@ -18,3 +18,6 @@ __pycache__/
 
 # The golden photos (the owner's fridge and pantry) live in a private repo, never here.
 ai/golden/
+
+# Local AI eval output (the workflow keeps its own copy)
+ai-eval-report.md

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { looksLike, scoreRecipes, type RecipeCase } from './recipes.ts'
+import { droppedRecipes, looksLike, scoreRecipes, type RecipeCase } from './recipes.ts'
 import type { Recipe } from '../supabase/functions/_shared/ai/recipes/normalize.ts'
 
 const recipe = (p: Partial<Recipe> = {}): Recipe => ({
@@ -90,5 +90,12 @@ describe('recipe eval scoring', () => {
     const three = ['have', 'like', 'new'].map((section, i) => recipe({ title: `Dish ${i}`, section: section as Recipe['section'] }))
     expect(scoreRecipes(c, { recipes: three }, undefined)).toEqual([])
     expect(scoreRecipes(c, { recipes: [three[0], recipe({ title: 'Pate chinois!', section: 'like' })] }, undefined).join(' ')).toMatch(/no “new”.*favorite “Pate chinois!” suggested again/)
+  })
+
+  it('lists the recipes the app did not show, with the filter that dropped them', () => {
+    const raw = (title: string, steps: string[], total_minutes = 10) => ({ title, total_minutes, steps })
+    const c: RecipeCase = { id: 't', request: { language: 'en', no_cook: true, max_minutes: 15 }, expect: {} }
+    const out = droppedRecipes(c, [raw('Chicken wrap', ['Roll it up.']), raw('Grilled cheese', ['Fry the sandwich in a pan.'], 20)], [recipe({ title: 'Chicken Wrap' })])
+    expect(out).toEqual(['Grilled cheese (20 min, cooks: “Fry the sandwich in a pan.”)'])
   })
 })

@@ -3,7 +3,7 @@
 import type { Language } from '../schemas.ts'
 import type { Difficulty, MealType, Occasion, PromptKey } from './schemas.ts'
 
-export const RECIPE_PROMPT_VERSION = 'r6'
+export const RECIPE_PROMPT_VERSION = 'r7'
 
 const LANGUAGE_NAME: Record<Language, string> = { en: 'English', 'fr-CA': 'Canadian French (Québec)' }
 
@@ -185,7 +185,7 @@ export function recipeUserText(opts: {
   }
   if (opts.mustUse?.length) parts.push(`Each recipe must use all of these items: ${opts.mustUse.map((i) => `${i.name} (id=${i.id})`).join(', ')}.`)
   if (opts.promptKey) parts.push(`The user tapped "${READY_PROMPTS[opts.promptKey][opts.language]}". ${READY_DETAIL[opts.promptKey]}`)
-  if (opts.occasion) parts.push(`The user asked for recipes for this season or occasion. ${OCCASION_DETAIL[opts.occasion]} Every recipe must clearly belong to it: a typical dish, or its key ingredient (for example maple syrup for the sugar shack season), even if that ingredient is missing and must be bought. Use the inventory for the rest.`)
+  if (opts.occasion) parts.push(`The user asked for recipes for this season or occasion. ${OCCASION_DETAIL[opts.occasion]} Every recipe must clearly belong to it: a typical dish, or its key ingredient (for example maple syrup for the sugar shack season), even if that ingredient is missing and must be bought. Its title names that dish or ingredient, so the household sees why it fits. Use the inventory for the rest.`)
   if (opts.ask) parts.push(`The user wrote:\n"""${opts.ask}"""`)
   if (!opts.ask && !opts.promptKey && !opts.occasion && !opts.mustUse?.length) parts.push('Suggest recipes for this meal from what the household has.')
   return parts.join('\n\n')

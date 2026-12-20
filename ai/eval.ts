@@ -17,7 +17,7 @@ import { scoreAnswer, scorePhotos, scoreText, type AskCase, type PhotoCase, type
 import type { AskedRecipe } from '../supabase/functions/_shared/ai/recipes/ask.ts'
 import type { RecipeInventoryItem } from '../supabase/functions/_shared/ai/recipes/prompts.ts'
 import { quebecToday } from '../supabase/functions/_shared/recipes/handler.ts'
-import { recording, runRecipeCase, scoreRecipes, type CaseItem, type RecipeCase } from './recipes.ts'
+import { droppedRecipes, recording, runRecipeCase, scoreRecipes, type CaseItem, type RecipeCase } from './recipes.ts'
 import type { RecipeSite } from '../supabase/functions/_shared/ai/recipes/sites.ts'
 
 const TEXT_TARGET = 0.9
@@ -94,6 +94,26 @@ function pauseMs(model: string): number {
 }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
+/** Google sometimes times out or answers busy (the app then moves to the second AI). Ask once
+ *  more after a pause, so a score is about the answers and not about that minute's load. */
+const BUSY_PAUSE_MS = 20_000
+let busyRetries = 0
+async function retryBusy<T>(fn: () => Promise<T>, busy: (r: T) => boolean = () => false): Promise<T> {
+  let first: T
+  try {
+    first = await fn()
+  } catch (e) {
+    if (!(e instanceof AIError && e.code === 'ai_unavailable')) throw e
+    busyRetries++
+    await sleep(BUSY_PAUSE_MS)
+    return fn()
+  }
+  if (!busy(first)) return first
+  busyRetries++
+  await sleep(BUSY_PAUSE_MS)
+  return fn()
+}
+
 async function listModels(): Promise<string[]> {
   const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000', {
     headers: { 'x-goog-api-key': apiKey! },
@@ -119,7 +139,7 @@ async function evalText(model: string, inventory: InventoryContextItem[], cases:
   const rows: string[] = []
   for (const c of cases) {
     try {
-      const raw = await provider.parseInventoryText(c.text, { language: c.language, foodLanguage: c.foodLanguage, inventory })
+      const raw = await retryBusy(() => provider.parseInventoryText(c.text, { language: c.language, foodLanguage: c.foodLanguage, inventory }))
       const result = scoreText(c.expect, normalizeChanges(raw.value, inventory, c.language))
       if (result.pass) passed++
       rows.push(`| ${c.id} | ${result.pass ? '✓' : '✗'} | ${result.problems.join('; ').replace(/\|/g, '/')} |`)
@@ -158,7 +178,7 @@ async function evalPhotos(model: string, cases: PhotoCase[], variant: PhotoVaria
         if (i > 0) await sleep(pauseMs(model))
         // One photo per request: point each item at its photo in the case, as the app does.
         const offset = args.together ? 0 : i
-        raw.push(...(await provider.detectItems(group, ctx)).value.map((it) => ({ ...it, photo: it.photo + offset })))
+        raw.push(...(await retryBusy(() => provider.detectItems(group, ctx))).value.map((it) => ({ ...it, photo: it.photo + offset })))
       }
       const proposed = normalizeDetected(raw, [], 'en', photos.map((p) => p.location))
       const s = scorePhotos(c.items, proposed)
@@ -216,8 +236,10 @@ async function evalRecipes(model: string, searchModels: string[], items: CaseIte
     try {
       // Without a search model, a "from <site>" case must open the browser search instead.
       const asked = searchModels.length === 0 && c.expect.source ? { ...c, expect: { browserSearch: c.expect.source } } : c
-      const answer = await runRecipeCase(provider, asked, items, sites, today)
+      const answer = await retryBusy(() => runRecipeCase(provider, asked, items, sites, today), (a) => a.error === 'ai_unavailable')
       const problems = scoreRecipes(asked, answer, seen.grounding)
+      const dropped = problems.length ? droppedRecipes(asked, seen.raw, answer.recipes ?? []) : []
+      if (dropped.length) problems.push(`not shown: ${dropped.join('; ')}`)
       if (problems.length === 0) passed++
       const shown = (answer.recipes ?? []).map((r) => `${r.title} (${r.minutes} min, ${r.difficulty}${r.source ? `, ${r.source.site}` : ''})`).join('; ')
       rows.push(`| ${c.id} | ${problems.length ? '✗' : '✓'} | ${((Date.now() - started) / 1000).toFixed(1)} s | ${shown.replace(/\|/g, '/')} | ${problems.join('; ').replace(/\|/g, '/')} |`)
@@ -337,7 +359,7 @@ if (only.has('check')) {
     const rows: string[] = []
     for (const c of cases) {
       try {
-        const s = normalizeCheck((await provider.checkItem(c.item, c.language)).value, c.item)
+        const s = normalizeCheck((await retryBusy(() => provider.checkItem(c.item, c.language))).value, c.item)
         const problems: string[] = []
         if ((s?.category ?? null) !== c.expect.category) problems.push(`category ${s?.category ?? 'unchanged'}, expected ${c.expect.category ?? 'unchanged'}`)
         const changed = s?.quantity !== undefined
@@ -374,7 +396,7 @@ if (only.has('ask')) {
     const rows: string[] = []
     for (const c of cases) {
       try {
-        const answer = (await provider.askRecipe({ question: c.question, recipe: recipes[c.recipe], language: c.language, dietaryPreference: c.diet ?? null, inventory, today: '2026-12-19' })).value
+        const answer = (await retryBusy(() => provider.askRecipe({ question: c.question, recipe: recipes[c.recipe], language: c.language, dietaryPreference: c.diet ?? null, inventory, today: '2026-12-19' }))).value
         const problems = scoreAnswer(c.expect, c.language, answer)
         if (problems.length === 0) passed++
         rows.push(`| ${c.id} | ${problems.length ? '✗' : '✓'} | ${answer.replace(/\|/g, '/').replace(/\n/g, ' ⏎ ')} | ${problems.join('; ')} |`)
@@ -398,5 +420,9 @@ say()
 say('| Test | Model | Score |')
 say('|---|---|---|')
 summary.forEach((r) => say(r))
+if (busyRetries) {
+  say()
+  say(`Google was busy or timed out ${busyRetries} time(s); each of those requests was asked once more after ${BUSY_PAUSE_MS / 1000} s.`)
+}
 
 writeFileSync(args.out!, lines.join('\n') + '\n')

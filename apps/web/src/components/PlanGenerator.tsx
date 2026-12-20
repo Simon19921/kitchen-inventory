@@ -65,7 +65,7 @@ export function PlanGenerator({ onMessage, onError }: { onMessage: (text: string
     const suppers = new Map<string, Recipe>()
     // What the week has already, and what each request brings, so the week doesn't repeat a recipe.
     const titleOf = new Map((saved ?? []).map((s) => [s.id, s.recipe.title]))
-    const planned = new Set((plan.plan ?? []).map((p) => titleOf.get(p.savedId)).filter((x): x is string => !!x))
+    const planned = new Set((plan.plan ?? []).map((p) => p.savedId && titleOf.get(p.savedId)).filter((x): x is string => !!x))
     try {
       for (const r of work.requests) {
         const answer = await recipes.suggest(

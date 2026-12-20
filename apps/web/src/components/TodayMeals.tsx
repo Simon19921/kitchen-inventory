@@ -1,17 +1,21 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ChevronRightIcon } from './icons'
+import { LeftoversPrompt } from './LeftoversPrompt'
+import { Button } from './ui'
+import { readCache, writeCache } from '../lib/cache'
 import { frozenIngredients, missingCount, withInventory } from '../lib/recipes'
 import { nextDays } from '../lib/week'
-import { PLAN_MEALS } from '../services/types'
+import { PLAN_MEALS, type PlannedMeal } from '../services/types'
 import { useInventory } from '../state/inventory'
 import { usePlan } from '../state/plan'
 import { useSavedRecipes } from '../state/saved'
 
 /** Home: today's meals from the week plan, checked against the inventory as it is now, with what
  *  comes from the freezer; and what to take out of the freezer tonight for tomorrow's meals
- *  (owner request 2026-12-19). Nothing when neither applies. Each opens the week plan. */
+ *  (owner request 2026-12-19). Nothing when neither applies. Each opens the week plan.
+ *  A meal out today (owner answers 2026-12-20) has We're back: did you bring leftovers home? */
 export function TodayMeals() {
   const { t } = useTranslation()
   const { plan } = usePlan()
@@ -22,9 +26,10 @@ export function TodayMeals() {
     const byId = new Map((saved ?? []).map((s) => [s.id, s]))
     const on = (day: string) =>
       (plan ?? [])
-        .filter((p) => p.day === day && byId.has(p.savedId))
+        .filter((p) => p.day === day && (p.restaurant || (p.savedId !== null && byId.has(p.savedId))))
         .sort((a, b) => PLAN_MEALS.indexOf(a.meal) - PLAN_MEALS.indexOf(b.meal))
         .map((p) => {
+          if (!p.savedId) return { line: p, recipe: null, frozen: [] }
           const recipe = withInventory(byId.get(p.savedId)!.recipe, items ?? [])
           return { line: p, recipe, frozen: frozenIngredients(recipe, items ?? []) }
         })
@@ -46,6 +51,7 @@ export function TodayMeals() {
       </div>
       <ul className={meals.length > 0 ? 'flex flex-col gap-2' : 'hidden'}>
         {meals.map(({ line, recipe, frozen }) => {
+          if (!recipe) return <MealOut key={line.id} line={line} />
           const missing = missingCount(recipe)
           return (
             <li key={line.id}>
@@ -74,5 +80,45 @@ export function TodayMeals() {
         </p>
       )}
     </section>
+  )
+}
+
+/** The plan lines answered after a meal out, on this phone (the most recent 20). */
+const BACK_KEY = 'plan:restaurantBack'
+
+function MealOut({ line }: { line: PlannedMeal }) {
+  const { t } = useTranslation()
+  const [answered, setAnswered] = useState(() => (readCache<string[]>(BACK_KEY) ?? []).includes(line.id))
+  const [open, setOpen] = useState(false)
+  const mark = (yes: boolean) => {
+    const rest = (readCache<string[]>(BACK_KEY) ?? []).filter((id) => id !== line.id)
+    writeCache(BACK_KEY, yes ? [...rest, line.id].slice(-20) : rest)
+    setAnswered(yes)
+  }
+  return (
+    <li className="flex flex-col gap-2 rounded-card bg-card px-4 py-2">
+      <div className="flex flex-col">
+        <span className="text-sm font-medium text-accent">{`${t(`recipes.meal.${line.meal}`)} · ${t('plan.outShort')}`}</span>
+        <span className="font-semibold wrap-anywhere">{line.name || t('plan.out')}</span>
+      </div>
+      {open ? (
+        <LeftoversPrompt
+          title={line.name ?? ''}
+          restaurant={{
+            onAnswered: (answer) => {
+              mark(answer !== 'undone')
+              // No leftovers: the question closes. Added ones stay shown, with Undo.
+              if (answer === 'none') setOpen(false)
+            },
+          }}
+        />
+      ) : (
+        !answered && (
+          <Button variant="secondary" onClick={() => setOpen(true)}>
+            {t('plan.back')}
+          </Button>
+        )
+      )}
+    </li>
   )
 }

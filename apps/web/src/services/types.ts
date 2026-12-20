@@ -435,8 +435,11 @@ export type SavedRecipe = {
 /** Week plan: a saved recipe planned for a day (yyyy-mm-dd, Québec time). */
 export type PlanMeal = 'breakfast' | 'lunch' | 'supper'
 export const PLAN_MEALS: readonly PlanMeal[] = ['breakfast', 'lunch', 'supper']
-/** leftovers: the supper's extra portions, eaten at this (lunch) meal (2026-12-19). */
-export type PlannedMeal = { id: string; day: string; savedId: string; meal: PlanMeal; leftovers: boolean }
+/** leftovers: the supper's extra portions, eaten at this (lunch) meal (2026-12-19).
+ *  restaurant: a meal out or takeout instead of a recipe (no savedId), with an optional name (2026-12-20). */
+export type PlannedMeal = { id: string; day: string; savedId: string | null; meal: PlanMeal; leftovers: boolean; restaurant?: boolean; name?: string | null }
+/** The most characters in a restaurant meal's name (the database refuses more). */
+export const RESTAURANT_NAME_MAX = 60
 export type RecipeSite = { id: string; name: string; domain: string }
 
 export interface RecipeService {
@@ -474,6 +477,8 @@ export interface RecipeService {
   plan(householdId: string): Promise<PlannedMeal[]>
   /** Plans a saved recipe for a day (once per day). ServiceError 'plan_full' past 40, 'plan_day' outside two weeks. */
   planMeal(householdId: string, savedId: string, day: string, meal?: PlanMeal, leftovers?: boolean): Promise<PlannedMeal>
+  /** Plans a restaurant or takeout meal (once per day and meal), with an optional name. Same errors as planMeal. */
+  planRestaurant(householdId: string, day: string, meal: PlanMeal, name: string | null): Promise<PlannedMeal>
   unplanMeal(id: string): Promise<void>
 }
 

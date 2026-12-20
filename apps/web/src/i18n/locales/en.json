@@ -1099,7 +1099,17 @@
     },
     "leftovers": "Leftovers from the day before",
     "forWeek": "For the week",
-    "forWeekNote": "Made for the week plan: each leaves after its day unless you star it."
+    "forWeekNote": "Made for the week plan: each leaves after its day unless you star it.",
+    "kind": "What to plan",
+    "kindRecipe": "A recipe",
+    "out": "Restaurant or takeout",
+    "outShort": "Restaurant",
+    "outName": "Name (optional)",
+    "outHint": "For example, Sushi place or Pizza night. Nothing to cook, nothing to buy.",
+    "meal": "Which meal",
+    "addOut": "Plan the meal out",
+    "back": "We’re back: any leftovers?",
+    "kindOut": "Eating out"
   },
   "editRecipe": {
     "title": "Edit the recipe",
@@ -1191,6 +1201,11 @@
     "ateSome_other": "{{name}}: {{count}} portions left.",
     "ateAll": "{{name}}: all eaten.",
     "frozen": "{{name}} moved to the freezer: they keep about 2 months.",
-    "formButton": "These are leftovers"
+    "formButton": "These are leftovers",
+    "broughtHome": "Did you bring leftovers home?",
+    "dish": "What is it?",
+    "dishHint": "Optional, for example Pad thai.",
+    "restaurant": "Restaurant leftovers",
+    "noneBrought": "No leftovers"
   }
 }

@@ -392,9 +392,22 @@ async function run(lang) {
   await page.getByRole('button', { name: t('plan.gen.make') }).click()
   await page.getByText(new RegExp(t('plan.gen.done_other', { count: 99 }).split('99')[1].split('.')[0])).waitFor()
   await audit(page, lang, 'week plan: made by the AI')
+  // A meal out (2026-12-20): today's lunch, from the form; then We're back on Home.
+  await page.getByRole('radio', { name: t('plan.kindOut') }).click()
+  await page.getByLabel(t('plan.outName'), { exact: true }).fill('Sushi')
+  await page.getByRole('combobox', { name: t('plan.meal') }).selectOption('lunch')
+  await page.getByRole('button', { name: t('plan.addOut') }).click()
+  await page.getByRole('region', { name: t('plan.today') }).getByText('Sushi', { exact: true }).waitFor()
+  await audit(page, lang, 'week plan: a meal out')
   await page.goto(APP + '/')
-  await page.getByRole('region', { name: t('home.today') }).waitFor()
+  const todayMeals = page.getByRole('region', { name: t('home.today') })
+  await todayMeals.waitFor()
   await audit(page, lang, 'home: on the menu today')
+  await todayMeals.getByRole('button', { name: t('plan.back') }).click()
+  await todayMeals.getByRole('region', { name: t('leftovers.broughtHome') }).waitFor()
+  await audit(page, lang, 'home: back from a meal out')
+  await todayMeals.getByRole('button', { name: t('leftovers.noneBrought') }).click()
+  await todayMeals.getByRole('button', { name: t('plan.back') }).waitFor({ state: 'detached' })
 
   // A meal without a recipe (2026-12-19): the form, then its card.
   await page.goto(APP + '/recipes/saved')

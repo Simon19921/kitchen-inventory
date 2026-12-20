@@ -1057,7 +1057,7 @@ From `docs/PLANS-LEFTOVERS.md`, part 1, without what waits for the owner's answe
 - [ ] Make a recipe for more people than usual, **I made it** → **Update the inventory**: **Any leftovers?** suggests the extra portions; add them. They show on Home under **Leftovers to eat** with a date 3 days ahead.
 - [ ] On Home, **Ate a portion**, then **Freeze**: the portions go down, then the leftovers leave the card and show in the Freezer.
 
-## Leftovers, first part continued: reminders and "These are leftovers" (owner answers 2026-12-20, branch `leftovers-alerts`)
+## Leftovers, first part continued: reminders and "These are leftovers" (owner answers 2026-12-20, branch `leftovers-alerts`, merged 2026-12-20)
 
 The owner's answers: leftovers keep 3 days in the fridge and their reminder goes inside the morning expiry alert (no separate setting).
 
@@ -1072,3 +1072,23 @@ The owner's answers: leftovers keep 3 days in the fridge and their reminder goes
 **Owner checks**
 - [ ] Add an item, tap **These are leftovers**: the category, portions and Fridge are filled in.
 - [ ] The morning before leftovers' last day, the alert lists them ("eat by tomorrow").
+
+## Leftovers, part 3: restaurant mode (owner answers 2026-12-20, branch `restaurant-mode`)
+
+**Built**
+- **Week plan → Eating out**: any meal (breakfast, lunch or supper) of any day can be a restaurant or takeout instead of a recipe, with an optional name ("Sushi place", at most 60 characters). The form now also asks which meal for a recipe (it was always supper). With no saved recipe, the form offers the meal out only.
+- A meal out needs nothing from the shopping list, gets no thaw reminder, and **Plan with the AI** counts it as planned: no recipe for it and no leftovers lunch from it.
+- **Home → On the menu today**: "Supper · Restaurant: Sushi place" with **We’re back: any leftovers?** → **Did you bring leftovers home?**: what it is (starts with the planned name), portions (1 to 6), Fridge or Freezer, **Add**, or **No leftovers**. The leftovers become an item like the ones after I made it ("Restes : Pad thai", or "Restes du resto" with no name; 3 days in the fridge), with Undo. Once answered, this phone doesn’t ask again for that meal.
+- Database: a plan line may have no recipe when it is a restaurant (`restaurant`, `name`), once per day and meal; never leftovers. Export data includes it.
+
+**Not done (on purpose)**
+- The Recipes tab still suggests supper on a restaurant night: its suggestions are kept for the day and may be for another day; Home already says what tonight is.
+- The "Restaurant or takeout" answer of the evening reminder comes with part 2.
+
+**Verified here**
+- Database test: a meal out with and without a name, once per day and meal, beside a recipe; refused with a recipe, as leftovers, a recipe line with a name, a blank or 61-character name, another household. App tests: the form (named lunch out, nothing to buy, taken off), no saved recipe, the AI plan leaves it alone, Home (We’re back, typed name, 2 portions, not asked again), No leftovers, blank name in French. All app tests and function tests pass, lint and types. Accessibility check (local, both languages): the week plan with a meal out and Home’s question, no problems.
+
+**Owner checks**
+- [ ] Week plan → **Eating out**, name "Pizza", today’s supper: it shows under Today; **Add missing** doesn’t count it.
+- [ ] Home → **We’re back: any leftovers?** → 2 portions → Add: they show under **Leftovers to eat**. Reopen Home: no question.
+

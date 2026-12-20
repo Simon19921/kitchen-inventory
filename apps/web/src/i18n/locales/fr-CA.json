@@ -1113,7 +1113,17 @@
     },
     "leftovers": "Restes de la veille",
     "forWeek": "Pour la semaine",
-    "forWeekNote": "Créées pour le plan de la semaine : chacune part après son jour, sauf si vous l’ajoutez aux favoris."
+    "forWeekNote": "Créées pour le plan de la semaine : chacune part après son jour, sauf si vous l’ajoutez aux favoris.",
+    "kind": "Quoi planifier",
+    "kindRecipe": "Une recette",
+    "out": "Resto ou pour emporter",
+    "outShort": "Resto",
+    "outName": "Nom (facultatif)",
+    "outHint": "Par exemple, Sushis ou Soirée pizza. Rien à cuisiner, rien à acheter.",
+    "meal": "Quel repas",
+    "addOut": "Planifier le repas au resto",
+    "back": "De retour : des restes ?",
+    "kindOut": "Au resto"
   },
   "editRecipe": {
     "title": "Modifier la recette",
@@ -1210,6 +1220,11 @@
     "addedFridge_many": "Ajouté au frigo : {{name}}, {{count}} portions. L’accueil vous rappellera de les manger.",
     "addedFreezer_many": "Ajouté au congélateur : {{name}}, {{count}} portions.",
     "ateSome_many": "{{name}} : il reste {{count}} portions.",
-    "formButton": "Ce sont des restes"
+    "formButton": "Ce sont des restes",
+    "broughtHome": "Avez-vous rapporté des restes ?",
+    "dish": "Qu’est-ce que c’est ?",
+    "dishHint": "Facultatif, par exemple Pad thaï.",
+    "restaurant": "Restes du resto",
+    "noneBrought": "Pas de restes"
   }
 }

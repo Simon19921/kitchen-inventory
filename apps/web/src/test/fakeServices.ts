@@ -1,6 +1,7 @@
 import type { FoundProduct } from '../lib/barcode'
 import type { ErrorLine } from '../lib/errorLog'
 import {
+  CHAIN_SITES,
   ServiceError,
   type Store,
   type FeedStatus,
@@ -188,10 +189,10 @@ export function createFakeServices(opts: FakeOptions = {}) {
     /** This month's counts (used up, thrown out). */
     outcomes: { used: 0, thrown: 0 },
     stores: [
-      { id: 'st-metro', banner: 'metro', name: 'Metro', address: '100, rue Principale', website: 'https://www.metro.ca' },
-      { id: 'st-superc', banner: 'superc', name: 'Super C', address: null, website: 'https://www.superc.ca' },
-      { id: 'st-maxi', banner: 'maxi', name: 'Maxi', address: null, website: 'https://www.maxi.ca' },
-      { id: 'st-iga', banner: 'iga', name: 'IGA', address: null, website: 'https://www.iga.net' },
+      { id: 'st-metro', banner: 'metro', name: 'Metro', website: 'https://www.metro.ca' },
+      { id: 'st-superc', banner: 'superc', name: 'Super C', website: 'https://www.superc.ca' },
+      { id: 'st-maxi', banner: 'maxi', name: 'Maxi', website: 'https://www.maxi.ca' },
+      { id: 'st-iga', banner: 'iga', name: 'IGA', website: 'https://www.iga.net' },
     ] as Store[],
   }
   const emit = () => listeners.forEach((l) => l(state.session))
@@ -565,20 +566,11 @@ export function createFakeServices(opts: FakeOptions = {}) {
       online()
       return state.stores.map((x) => ({ ...x }))
     },
-    add: async (_h, fields) => {
+    add: async (_h, banner, name) => {
       online()
-      if (state.stores.some((x) => x.name === fields.name)) throw new ServiceError('store_exists')
-      if (state.stores.length >= 10) throw new ServiceError('too_many_stores')
-      const store: Store = { id: `st-new-${++storeIds}`, ...fields }
+      if (state.stores.some((x) => x.banner === banner)) throw new ServiceError('store_exists')
+      const store: Store = { id: `st-new-${++storeIds}`, banner, name, website: CHAIN_SITES[banner] }
       state.stores = [...state.stores, store]
-      return { ...store }
-    },
-    update: async (id, fields) => {
-      online()
-      if (state.stores.some((x) => x.name === fields.name && x.id !== id)) throw new ServiceError('store_exists')
-      state.stores = state.stores.map((x) => (x.id === id ? { ...x, ...fields } : x))
-      const store = state.stores.find((x) => x.id === id)
-      if (!store) throw new ServiceError('not_in_household')
       return { ...store }
     },
     remove: async (id) => {

@@ -1,85 +1,85 @@
-// M8: the household's stores (names, addresses, websites; never prices).
-// Run: npm run test:rls (local Supabase stack).
+// The chains a household compares in Price Check (M8; chains only since 2026-12-20: no
+// addresses, no other stores, never prices). Run: npm run test:rls (local Supabase stack).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createHousehold, createTestUser, deleteTestUsers, type TestUser } from './helpers'
 
 let ann: TestUser // owner
-let ben: TestUser // same household
+let ben: TestUser // manager in the same household
+let cal: TestUser // plain member in the same household
 let olga: TestUser // other household
 let lone: TestUser // no household
 let home: string
 
 beforeAll(async () => {
-  ;[ann, ben, olga, lone] = await Promise.all([createTestUser('Ann'), createTestUser('Ben'), createTestUser('Olga'), createTestUser('Lone')])
+  ;[ann, ben, cal, olga, lone] = await Promise.all(['Ann', 'Ben', 'Cal', 'Olga', 'Lone'].map((n) => createTestUser(n)))
   home = (await createHousehold(ann, 'Maison A')).data.id
-  const invite = await ann.client.rpc('create_invite')
-  await ben.client.rpc('join_household', { p_code: invite.data.code })
+  for (const u of [ben, cal]) {
+    const invite = await ann.client.rpc('create_invite')
+    await u.client.rpc('join_household', { p_code: invite.data.code })
+  }
   await ann.client.rpc('set_member_role', { p_household_id: home, p_user_id: ben.id, p_role: 'manager' })
   await createHousehold(olga, 'Maison O')
 })
 
 afterAll(async () => {
-  await deleteTestUsers([ann, ben, olga, lone].filter(Boolean))
+  await deleteTestUsers([ann, ben, cal, olga, lone].filter(Boolean))
 })
 
-describe('stores', () => {
-  it('a new household starts with Metro, Super C, Maxi and IGA', async () => {
-    const { data } = await ann.client.from('stores').select('banner, name, address, website').eq('household_id', home).order('name')
+const chains = async () =>
+  (await ann.client.from('stores').select('banner').eq('household_id', home).order('banner')).data?.map((s) => s.banner)
+
+describe('stores (chains)', () => {
+  it('a new household starts with Metro, Super C, Maxi and IGA; no address column', async () => {
+    const { data } = await ann.client.from('stores').select('banner, name, website').eq('household_id', home).order('name')
     expect(data).toEqual([
-      { banner: 'iga', name: 'IGA', address: null, website: 'https://www.iga.net' },
-      { banner: 'maxi', name: 'Maxi', address: null, website: 'https://www.maxi.ca' },
-      { banner: 'metro', name: 'Metro', address: null, website: 'https://www.metro.ca' },
-      { banner: 'superc', name: 'Super C', address: null, website: 'https://www.superc.ca' },
+      { banner: 'iga', name: 'IGA', website: 'https://www.iga.net' },
+      { banner: 'maxi', name: 'Maxi', website: 'https://www.maxi.ca' },
+      { banner: 'metro', name: 'Metro', website: 'https://www.metro.ca' },
+      { banner: 'superc', name: 'Super C', website: 'https://www.superc.ca' },
     ])
+    expect((await ann.client.from('stores').select('address').limit(1)).error).not.toBeNull()
   })
 
-  it('members add, edit and remove stores; others see nothing and change nothing', async () => {
-    const added = await ben.client.from('stores').insert({ household_id: home, name: 'Avril', address: '123 rue X' }).select('id, banner').single()
+  it('a manager ticks a chain; its name and website come from the chain, whatever is sent', async () => {
+    const added = await ben.client
+      .from('stores')
+      .insert({ household_id: home, banner: 'gianttiger', name: 'Mon Tigre', website: 'https://evil.example' })
+      .select('id, name, website')
+      .single()
     expect(added.error).toBeNull()
-    expect(added.data?.banner).toBe('other')
-
-    const edited = await ann.client.from('stores').update({ address: '100, rue Principale' }).eq('id', added.data!.id).select('address')
-    expect(edited.data).toEqual([{ address: '100, rue Principale' }])
-    // The chain can be changed later (2026-12-20), only to a known one.
-    expect((await ann.client.from('stores').update({ banner: 'maxi' }).eq('id', added.data!.id)).error).toBeNull()
-    expect((await ann.client.from('stores').update({ banner: 'nope' }).eq('id', added.data!.id)).error).not.toBeNull()
-
-    for (const u of [olga, lone]) {
-      expect((await u.client.from('stores').select('id').eq('household_id', home)).data).toEqual([])
-      expect((await u.client.from('stores').insert({ household_id: home, name: 'X' })).error).not.toBeNull()
-      expect((await u.client.from('stores').update({ name: 'Hacked' }).eq('id', added.data!.id).select('id')).data).toEqual([])
-      await u.client.from('stores').delete().eq('id', added.data!.id)
-    }
-    expect((await ann.client.from('stores').select('name').eq('id', added.data!.id)).data).toEqual([{ name: 'Avril' }])
-
-    await ann.client.from('stores').delete().eq('id', added.data!.id)
-    expect((await ann.client.from('stores').select('id').eq('id', added.data!.id)).data).toEqual([])
+    expect(added.data).toMatchObject({ name: 'Giant Tiger', website: 'https://www.gianttiger.com' })
+    // Ticked twice: refused (the app shows "already on the list").
+    expect((await ann.client.from('stores').insert({ household_id: home, banner: 'gianttiger', name: 'Giant Tiger' })).error?.code).toBe('23505')
+    await ben.client.from('stores').delete().eq('id', added.data!.id)
+    expect(await chains()).toEqual(['iga', 'maxi', 'metro', 'superc'])
   })
 
-  it('the chain can be one GroceryPulse follows, set when adding and changed later; not by outsiders', async () => {
-    const added = await ann.client.from('stores').insert({ household_id: home, name: 'Provigo Test', banner: 'provigo' }).select('id, banner').single()
-    expect(added.error).toBeNull()
-    expect(added.data?.banner).toBe('provigo')
-    const id = added.data!.id
-    for (const banner of ['gianttiger', 'wholesaleclub', 'voila', 'other']) {
-      const r = await ben.client.from('stores').update({ banner }).eq('id', id).select('banner').single()
-      expect(r.error, banner).toBeNull()
-      expect(r.data?.banner).toBe(banner)
+  it('only the chains the app has prices for; no other store', async () => {
+    for (const banner of ['other', 'costco', null]) {
+      expect((await ann.client.from('stores').insert({ household_id: home, banner, name: 'Avril' })).error, String(banner)).not.toBeNull()
     }
-    expect((await ann.client.from('stores').update({ banner: 'costco' }).eq('id', id)).error?.code).toBe('23514')
-    const outsider = await olga.client.from('stores').update({ banner: 'maxi' }).eq('id', id).select('id')
-    expect(outsider.data).toEqual([])
-    await ann.client.from('stores').delete().eq('id', id)
+    for (const banner of ['provigo', 'wholesaleclub', 'voila']) {
+      expect((await ann.client.from('stores').insert({ household_id: home, banner, name: banner })).error, banner).toBeNull()
+    }
+    expect(await chains()).toEqual(['iga', 'maxi', 'metro', 'provigo', 'superc', 'voila', 'wholesaleclub'])
+    await ann.client.from('stores').delete().eq('household_id', home).in('banner', ['provigo', 'wholesaleclub', 'voila'])
   })
 
-  it('refuses a website that is not https, a duplicate name, and more than 10 stores', async () => {
-    for (const website of ['http://x.com', 'javascript:alert(1)', 'https://a b.com']) {
-      expect((await ann.client.from('stores').insert({ household_id: home, name: `Bad ${website}`, website })).error, website).not.toBeNull()
-    }
-    expect((await ann.client.from('stores').insert({ household_id: home, name: 'Maxi' })).error).not.toBeNull()
+  it('a chain is never edited, not even by the owner: untick and tick again', async () => {
+    const r = await ann.client.from('stores').update({ banner: 'provigo' }).eq('household_id', home).eq('banner', 'maxi').select('id')
+    expect(r.error ?? r.data).toBeTruthy()
+    if (!r.error) expect(r.data).toEqual([])
+    expect(await chains()).toEqual(['iga', 'maxi', 'metro', 'superc'])
+  })
 
-    for (let i = 5; i <= 10; i++) expect((await ann.client.from('stores').insert({ household_id: home, name: `Store ${i}` })).error).toBeNull()
-    const eleventh = await ann.client.from('stores').insert({ household_id: home, name: 'Store 11' })
-    expect(eleventh.error?.message).toContain('too_many_stores')
+  it('a plain member and outsiders change nothing; outsiders see nothing', async () => {
+    const maxi = (await ann.client.from('stores').select('id').eq('household_id', home).eq('banner', 'maxi').single()).data!.id
+    expect((await cal.client.from('stores').select('banner').eq('household_id', home)).data).toHaveLength(4)
+    for (const u of [cal, olga, lone]) {
+      if (u !== cal) expect((await u.client.from('stores').select('id').eq('household_id', home)).data).toEqual([])
+      expect((await u.client.from('stores').insert({ household_id: home, banner: 'provigo', name: 'Provigo' })).error).not.toBeNull()
+      await u.client.from('stores').delete().eq('id', maxi)
+    }
+    expect(await chains()).toEqual(['iga', 'maxi', 'metro', 'superc'])
   })
 })

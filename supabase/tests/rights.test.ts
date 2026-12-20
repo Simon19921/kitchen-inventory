@@ -72,7 +72,7 @@ describe('member levels', () => {
     const renamed = await member.client.from('households').update({ name: 'Mine now' }).eq('id', home).select('id')
     expect(renamed.data).toEqual([])
     expect((await member.client.from('recipe_sites').insert({ household_id: home, name: 'X', domain: 'x.com' })).error?.code).toBe('42501')
-    expect((await member.client.from('stores').insert({ household_id: home, name: 'X' })).error?.code).toBe('42501')
+    expect((await member.client.from('stores').insert({ household_id: home, banner: 'provigo', name: 'Provigo' })).error?.code).toBe('42501')
     expect((await member.client.rpc('create_invite', { p_household_id: home })).error?.message).toBe('not_allowed')
     expect((await member.client.rpc('create_app_invite', { p_household_id: home })).error?.message).toBe('not_allowed')
     expect((await member.client.rpc('remove_member', { p_user_id: reader.id, p_household_id: home })).error?.message).toBe('not_owner')
@@ -81,7 +81,7 @@ describe('member levels', () => {
   it('managers change the settings and invite, but can’t remove the owner or delete the household', async () => {
     const renamed = await manager.client.from('households').update({ name: 'Rights home!' }).eq('id', home).select('name')
     expect(renamed.data).toEqual([{ name: 'Rights home!' }])
-    expect((await manager.client.from('stores').insert({ household_id: home, name: 'Corner store' })).error).toBeNull()
+    expect((await manager.client.from('stores').insert({ household_id: home, banner: 'provigo', name: 'Provigo' })).error).toBeNull()
     expect((await manager.client.rpc('create_invite', { p_household_id: home })).error).toBeNull()
     expect((await manager.client.rpc('remove_member', { p_user_id: owner.id, p_household_id: home })).error?.message).toBe('not_allowed')
     expect((await manager.client.rpc('delete_household', { p_confirm_name: 'Rights home!', p_household_id: home })).error?.message).toBe('not_owner')

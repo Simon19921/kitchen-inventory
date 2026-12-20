@@ -1,10 +1,15 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useServices } from '../services/ServicesContext'
-import type { Store } from '../services/types'
+import { BANNERS, type Store } from '../services/types'
 import { readCache, writeCache } from '../lib/cache'
 import { useOnline } from '../lib/online'
 
-/** The household's stores (M8), from the server when online, else the copy kept on this phone. */
+/**
+ * The chains the household compares (M8; chains only since 2026-12-20), from the server when
+ * online, else the copy kept on this phone. In the chains' order, named in the app's language
+ * ("Tigre Géant" in French).
+ */
 export function useStores(householdId: string) {
   const { stores: service } = useServices()
   const online = useOnline()
@@ -32,5 +37,15 @@ export function useStores(householdId: string) {
     }
   }, [service, householdId, online, setStores])
 
-  return { stores, setStores, failed }
+  const { t, i18n } = useTranslation()
+  const named = useMemo(
+    () =>
+      stores
+        ?.filter((s) => BANNERS.includes(s.banner))
+        .map((s) => ({ ...s, name: t(`stores.chain.${s.banner}`) }))
+        .sort((a, b) => BANNERS.indexOf(a.banner) - BANNERS.indexOf(b.banner)) ?? null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- names follow the language
+    [stores, t, i18n.language],
+  )
+  return { stores: named, rawStores: stores, setStores, failed }
 }

@@ -4,7 +4,7 @@ import type { ShoppingItem, Store } from './services/types'
 
 beforeEach(() => localStorage.clear())
 
-const store = (id: string, banner: Store['banner'] = 'other'): Store => ({ id, banner, name: id, address: null, website: null })
+const store = (id: string, banner: Store['banner'] = 'metro'): Store => ({ id, banner, name: id, website: null })
 const item = (id: string, name = id): ShoppingItem => ({ id, name, quantity: null, recipeTitle: null, checked: false, createdAt: '2026-12-18T00:00:00Z' })
 const q = (price: number): PriceQuote => ({ name: 'x', size: null, price, unitPrice: null, onSale: false, source: 'manual', at: '2026-12-18T00:00:00Z' })
 const quotes = (table: Record<string, Record<string, number | null>>): Quotes =>

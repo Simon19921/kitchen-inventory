@@ -8,7 +8,6 @@ import type { Banner, ShoppingItem, Store } from '../services/types'
 import { onlinePrice, savedCity, type City } from './grocerypulse'
 
 export const GROCERYPULSE = 'https://grocerypulse.ca'
-const ONLINE_BANNERS: Banner[] = ['metro', 'superc', 'maxi', 'iga', 'provigo', 'gianttiger', 'wholesaleclub', 'voila']
 
 export type UnitPrice = { value: number; per: 'kg' | 'L' | 'unit' }
 
@@ -108,7 +107,8 @@ export function onlineSource(householdId: string, storeId: string, banner: Banne
 /** The price source for a store: online where GroceryPulse has the chain and a city is chosen. */
 export function priceSource(householdId: string, store: Pick<Store, 'id' | 'banner'>): PriceSource {
   const city = savedCity()
-  return city && ONLINE_BANNERS.includes(store.banner) ? onlineSource(householdId, store.id, store.banner, city) : manualSource(householdId, store.id)
+  // Every chain asks GroceryPulse: Metro and Super C show up by themselves the day it includes them.
+  return city ? onlineSource(householdId, store.id, store.banner, city) : manualSource(householdId, store.id)
 }
 
 /** Asks every store at once; a store that fails or takes over 8 s gives no prices, the others still do. */

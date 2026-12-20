@@ -31,8 +31,8 @@ export const CITIES = [
 ] as const
 export type City = (typeof CITIES)[number][0]
 
-/** The household's store banners as GroceryPulse names them ('other' has no online prices). */
-const STORE_KEY: Partial<Record<Banner, string>> = {
+/** The chains as GroceryPulse names them (it answers nothing for Metro and Super C in Québec for now). */
+const STORE_KEY: Record<Banner, string> = {
   metro: 'metro',
   superc: 'superc',
   maxi: 'maxi',

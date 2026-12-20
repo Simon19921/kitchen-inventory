@@ -57,10 +57,9 @@ describe('online prices', () => {
     expect(f.mock.calls[0][0]).toBe('https://grocerypulse.ca/api/shopper/compare?city=montreal&items=7')
   })
 
-  it('a chain without the price, an "other" store or an unknown food has none', async () => {
+  it('a chain without the price or an unknown food has none', async () => {
     const f = fakeFetch(answer(7, [{ key: 'maxi', price: 11 }]))
     expect(await onlinePrice('montreal', 'superc', 'Poulet', f)).toBeNull()
-    expect(await onlinePrice('montreal', 'other', 'Poulet', f)).toBeNull()
     expect(await onlinePrice('montreal', 'maxi', 'Saffron', f)).toBeNull()
   })
 

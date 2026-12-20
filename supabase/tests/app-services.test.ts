@@ -206,12 +206,11 @@ describe('the app’s database code, against the real database', () => {
     await expect(app.recipes.planMeal(h, saved.id, day)).rejects.toMatchObject({ code: 'saved_gone' })
   })
 
-  it('stores: defaults, add, the same name twice, update, remove', async () => {
+  it('stores: tick a chain, the same chain twice, untick', async () => {
     const before = await app.stores.list(h)
-    const store = await app.stores.add(h, { name: 'Marché Jean-Talon', address: null, website: null })
-    expect(await code(app.stores.add(h, { name: 'Marché Jean-Talon', address: null, website: null }))).toBe('store_exists')
-    const moved = await app.stores.update(store.id, { name: 'Marché Jean-Talon', address: '7070 avenue Henri-Julien', website: null })
-    expect(moved.address).toBe('7070 avenue Henri-Julien')
+    const store = await app.stores.add(h, 'voila', 'Voilà')
+    expect(store).toMatchObject({ banner: 'voila', name: 'Voilà', website: 'https://voila.ca' })
+    expect(await code(app.stores.add(h, 'voila', 'Voilà'))).toBe('store_exists')
     await app.stores.remove(store.id)
     expect((await app.stores.list(h)).length).toBe(before.length)
   })

@@ -157,3 +157,24 @@ describe('leftovers: Home', () => {
     expect(within(card).getByRole('button', { name: 'Congeler : Restes : Soupe' })).toBeInTheDocument()
   })
 })
+
+describe('leftovers: added by hand', () => {
+  it('These are leftovers fills the category, portions and fridge; they keep 3 days whatever the dish', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    renderApp(fake.services, '/inventory/new?in=pantry')
+    fireEvent.click(await screen.findByRole('button', { name: 'These are leftovers' }))
+    await waitFor(() => expect(screen.getByLabelText('Name')).toHaveFocus())
+    expect(screen.getByLabelText('Category')).toHaveValue('leftovers')
+    expect(screen.getByLabelText('Unit')).toHaveValue('portion')
+    expect(screen.queryByRole('button', { name: 'These are leftovers' })).not.toBeInTheDocument()
+    // Typing a meat dish doesn't change the category back.
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Pulled pork' } })
+    expect(screen.getByLabelText('Category')).toHaveValue('leftovers')
+    expect(screen.getByText(/Keeps about 3 days in the fridge/)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '3' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add to inventory' }))
+    await waitFor(() => expect(fake.state.items).toHaveLength(1))
+    expect(fake.state.items[0]).toMatchObject({ name: 'Pulled pork', category: 'leftovers', quantity: 3, unit: 'portion', location: 'fridge', expiresOn: addDays(3) })
+  })
+})
+

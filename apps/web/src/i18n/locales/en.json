@@ -568,7 +568,10 @@
     "testNothingDays_one": "Nothing expires in the next {{count}} day.",
     "testNothingDays_other": "Nothing expires in the next {{count}} days.",
     "androidNote": "The Android app plans the alerts from the food it saw when it was last open. Changes made on another phone count once you open the app again.",
-    "itemWhereWhen": "{{name}} ({{household}}, {{when}})"
+    "itemWhereWhen": "{{name}} ({{household}}, {{when}})",
+    "leftoversTomorrow": "{{name}}: eat by tomorrow",
+    "leftoversLastDay": "{{name}}: last day",
+    "leftoversFreeze": "Or freeze them: they keep about 2 months."
   },
   "recipes": {
     "mealLabel": "Meal",
@@ -1187,6 +1190,7 @@
     "ateSome_one": "{{name}}: {{count}} portion left.",
     "ateSome_other": "{{name}}: {{count}} portions left.",
     "ateAll": "{{name}}: all eaten.",
-    "frozen": "{{name}} moved to the freezer: they keep about 2 months."
+    "frozen": "{{name}} moved to the freezer: they keep about 2 months.",
+    "formButton": "These are leftovers"
   }
 }

@@ -6,7 +6,7 @@ Owner request, 2026-12-19. The four points from the owner's note:
 3. Restaurant mode, with leftovers
 4. Leftovers for lunch, no cooking
 
-**Status:** owner answers 2026-12-20: parts 1, 3 and 4 as described, part 2 simplified (below), every open question as suggested. Build order 1 → 3 → 4 → 2. Part 1 (Any leftovers? and Leftovers to eat) merged 2026-12-20; the rest is being built.
+**Status:** owner answers 2026-12-20: parts 1, 3 and 4 as described, part 2 simplified (below), every open question as suggested. Build order 1 → 3 → 4 → 2. Part 1 built 2026-12-20 (Any leftovers?, Leftovers to eat, the morning alert, These are leftovers); parts 3, 4 and 2 are being built in that order.
 
 The four features share one idea: **leftovers become real food in the inventory**, with their own short keeping time, so the app can remind you, plan with them and count them. Section 0 describes that shared base. Sections 1 to 4 describe each feature.
 

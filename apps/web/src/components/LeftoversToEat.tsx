@@ -93,7 +93,7 @@ export function LeftoversToEat({ reheat = false }: { reheat?: boolean }) {
               {leftovers.map((item) => (
                 <li key={item.id} className="flex flex-col gap-2 rounded-card bg-card-raised p-3">
                   <Link to={`/inventory/${item.id}`} className="flex items-center gap-3">
-                    <FoodIcon category={item.category} size={32} />
+                    <FoodIcon category={item.category} name={item.name} canonicalName={item.canonicalName} size={32} />
                     <span className="min-w-0 flex-1">
                       <span className="block font-medium">{item.name}</span>
                       <span className="block text-sm">

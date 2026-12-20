@@ -161,7 +161,7 @@ function PickEaten({ onSaved, onBack }: { onSaved: (count: number) => void; onBa
                     onChange={(e) => set(item.id, e.target.checked ? { all: true, leftText: '' } : null)}
                     className="size-6 shrink-0 accent-[var(--color-accent)]"
                   />
-                  <FoodIcon category={item.category} size={28} />
+                  <FoodIcon category={item.category} name={item.name} canonicalName={item.canonicalName} size={28} />
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium wrap-anywhere">{item.name}</span>
                     <span className="block text-sm text-muted">

@@ -97,7 +97,7 @@ export default defineConfig(({ mode }) => ({
       manifest,
       workbox: {
         // Precache the app shell so it opens offline; SPA routes fall back to index.html.
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
         navigateFallback: 'index.html',
         // The Search Suggestions frame is its own page with its own headers, never the app shell.
         navigateFallbackDenylist: [/^\/search-suggestions\//],

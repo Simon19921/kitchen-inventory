@@ -251,7 +251,7 @@ function ReviewRow({ item, photoUrl, sizes, onChange }: { item: ReviewItem; phot
           className="size-6 shrink-0 accent-[var(--color-accent)]"
         />
         <span className={item.include ? '' : 'opacity-50'}>
-          <FoodIcon category={item.category} size={28} />
+          <FoodIcon category={item.category} name={item.name} canonicalName={item.canonicalName} size={28} />
         </span>
         <div className="min-w-0 flex-1">
           <p id={nameId} className={`font-semibold wrap-anywhere ${item.include ? '' : 'text-muted line-through'}`}>

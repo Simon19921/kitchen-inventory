@@ -391,6 +391,12 @@ that size. Foods counted as "1 bottle" or "1 carton" don't ask.
 
 **You should see:** the chili as **eaten or used up** and the yogurt as **thrown out**; after Confirm, Home → **This month** counts both. Then **A recipe like “butter chicken”**, saved (Recipes → Saved recipes), with the other ideas folded under it.
 
+### E11. Food pictures (1 minute)
+
+1. Open Inventory, then the shopping list, then Recipes.
+
+**You should see:** each food with its own 3D picture (a glass of milk, an egg, a carrot…), names in French too (“Pommes de terre” is a potato). Each recipe card opens with a picture of the dish. Turn on airplane mode and reopen the app: the pictures still show.
+
 ---
 
 ## When something goes wrong

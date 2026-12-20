@@ -48,14 +48,14 @@ There are five tabs at the bottom, and each one opens other screens.
 
 | Tab | What is there |
 | --- | --- |
-| **Home** | Today's menu (from the week plan, checked against the inventory). What to take out of the freezer tonight for tomorrow. Food expiring soon. "This month": food used up and food thrown out. Items running low |
+| **Home** | Today's menu (from the week plan, checked against the inventory), with **We’re back: any leftovers?** after a meal out. What to take out of the freezer tonight for tomorrow. **Leftovers to eat** (Ate a portion, Freeze). After the evening reminder's time, "Anything eaten from the inventory today?". Food expiring soon. "This month": food used up and food thrown out. Items running low |
 | **Inventory** | The food by place (Fridge, Freezer, Pantry), folded by type, with search and filters. Several ways to add food (listed below this table). Every AI answer is reviewed before anything is saved. Clear a place, with Undo |
 | **Recipes** | Recipe suggestions, saved recipes, the week plan and tools on each recipe card (listed below this table) |
 | **List** | The shared shopping list, by store aisle. Your usual items, one tap away. Share the list as text. Lines are ticked off automatically after a groceries photo. **Price Check**: the best price per item and store, from prices you type and free online chain prices |
-| **More** | Settings in 7 sections: household (members and their levels, invitations, name, language of food names, usual portions, diet), food and recipes (recipe sites, hidden recipes), expiry alerts, stores, color, language (English or French), privacy and your data (export, delete) |
+| **More** | Settings in 7 sections: household (members and their levels, invitations, name, language of food names, usual portions, diet), food and recipes (recipe sites, hidden recipes), expiry alerts (morning time, days before, the evening reminder), stores, color, language (English or French), privacy and your data (export, delete) |
 
 **Adding food to the Inventory:**
-- by hand;
+- by hand (**These are leftovers** fills in leftovers: category, portions, fridge);
 - **Scan**: up to 20 photos of a place, or of groceries to add after shopping;
 - **Type a change**;
 - **barcode**;
@@ -63,16 +63,16 @@ There are five tabs at the bottom, and each one opens other screens.
 
 **The Recipes tab:**
 - Suggestions for the next meal from what you have: breakfast, lunch, supper, starter, dessert or snack.
-- Filters (time, difficulty, just suggestions), remembered from the last visit.
+- Filters (time, difficulty, just suggestions, no cooking), remembered from the last visit. With **No cooking**, the fridge's **Leftovers to reheat** come first.
 - Ready-made prompts, a chat, Choose ingredients, and seasonal and holiday ideas.
 - Add a recipe: a link, pasted text, or up to 3 photos.
 - One row opens **Saved recipes and favorites**: search, filters, meal types, and meals without a recipe (a fondue, for example).
-- The **Week plan**: filled by hand, or by the AI.
+- The **Week plan**: filled by hand (a recipe, or **Eating out** for a restaurant or takeout), or by the AI (optionally with leftovers lunches, or workday lunches with no cooking).
 - On each recipe card:
   - change the servings;
   - metric units or as written;
   - cooking mode with step timers;
-  - I made it (takes the food out of the inventory);
+  - I made it (takes the food out of the inventory, then asks about leftovers);
   - ask a question;
   - add the missing items to the list.
 
@@ -153,18 +153,18 @@ Dashboards and links for each service are in the README's **Services and dashboa
 
 | Table | One row per | Holds |
 | --- | --- | --- |
-| `profiles` | person | Name, app language, alert settings (time, days ahead), time zone |
+| `profiles` | person | Name, app language, alert settings (morning time, days ahead, evening reminder on or off and its time), time zone |
 | `households` | household | Name, diet, language of food names, usual portions |
 | `household_members` | person in a household | Level (owner, manager, member, recipes), the name shown in that household |
 | `invite_codes` | invitation | The code, its kind, its expiry |
-| `inventory_items` | food item | Name, place, category, amount and unit, expiry date (estimated or chosen), opened, notes |
+| `inventory_items` | food item | Name, place, category, amount and unit, expiry date (estimated or chosen), opened, notes. Leftovers are items in the Leftovers category, counted in portions (3 days in the fridge) |
 | `shopping_list_items` | list line | Name, amount, ticked |
 | `regular_items` | usual item | Items bought often, for the List's one-tap add |
 | `food_outcomes` | household, month, kind | How many foods were used up or thrown out, for "This month" on Home |
 | `recipe_sites` | site | The household's recipe sites (four to start) |
 | `hidden_recipes` | title | Recipes the household asked not to see again |
 | `saved_recipes` | saved recipe or meal | The whole card (ingredients, steps, servings, meal type), favorite or not, a note, last made, until when it is planned |
-| `meal_plan` | day and meal | The week plan (breakfast, lunch, supper), leftovers |
+| `meal_plan` | day and meal | The week plan (breakfast, lunch, supper): a saved recipe, its leftovers, or a meal out (restaurant, with an optional name) |
 | `recipe_suggestions` | household, kind of request | The day's suggestions, shared by the household so nobody asks twice (kept 7 days) |
 | `stores` | store | Store names and addresses. **Never prices** |
 | `push_subscriptions` | phone with alerts on | The address the browser's push service gave |
@@ -181,7 +181,8 @@ Two more places in Supabase:
 - A copy of the household's lists, so the app opens without a connection (read-only offline).
 - **Prices:** those typed by hand, and the online prices read that day. CLAUDE.md forbids prices in the shared database.
 - Choices: the color, the recipe and saved-recipe filters, the week-plan generator's choices, the Price Check city, a pending invitation.
-- In the Android app only: the alerts planned for the next two weeks.
+- Answers already given: the meals out asked about ("We’re back"), the day "Anything to update?" was opened, and whether the evening reminder was offered.
+- In the Android app only: the alerts (and evening reminders) planned for the next two weeks.
 
 ### Never anywhere
 
@@ -280,7 +281,7 @@ Photos are resized on the phone (`lib/photos.ts`) and sent to `analyze-photo`. T
 | `suggest-recipes` | Suggestions, ready-made prompts, chat, chosen ingredients, seasonal ideas and the week-plan generator. Checks every ingredient against the real inventory |
 | `read-recipe-link` | Reads a recipe page with Gemini's URL context (Google fetches the page; this server never does), or reads the text the Android app sends |
 | `ask-recipe` | Answers one question about a recipe card, with the household's food |
-| `send-expiry-push` | Sends the morning alerts and the test alert (Web Push) |
+| `send-expiry-push` | Sends the morning alerts, the evening reminders and the test alert (Web Push) |
 
 ### Scheduled jobs (Supabase Cron, created by migrations)
 
@@ -288,7 +289,7 @@ Times are UTC.
 
 | Job | When | What |
 | --- | --- | --- |
-| `expiry-alerts` | Every hour at :07 | Finds the people whose alert time it is and calls `send-expiry-push` |
+| `expiry-alerts` | Every hour at :07 | Calls `send-expiry-push`, which sends the morning alerts (`due_expiry_alerts`) and the evening reminders (`due_eat_reminders`) that are due |
 | `purge-old-rows` | Daily, 08:41 | Deletes: removed items and list lines after 7 days; suggestions after 7 days; AI counts after 90 days; invitations 30 days after they expire |
 | `purge-meal-plan` | Daily, 08:43 | Deletes week-plan days more than 7 days past |
 | `purge-planned-recipes` | Daily, 08:44 | Deletes recipes the week-plan generator added, once their day has passed, unless they were starred |

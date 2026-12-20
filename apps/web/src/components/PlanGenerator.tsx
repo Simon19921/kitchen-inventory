@@ -45,7 +45,6 @@ export function PlanGenerator({ onMessage, onError }: { onMessage: (text: string
   const week = nextDays()
   const [choice, setChoice] = useState<PlanChoice>(() => loadChoice(week))
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
-  const words = { today: t('plan.today'), tomorrow: t('plan.tomorrow') }
 
   const work = planWork(choice, plan.plan ?? [])
   const recipeCount = work.requests.reduce((n, r) => n + r.days.length, 0)
@@ -127,7 +126,7 @@ export function PlanGenerator({ onMessage, onError }: { onMessage: (text: string
                 onClick={() => change({ ...choice, days: toggle(choice.days, d) })}
                 className={`${CHIP} ${on ? CHIP_ON : CHIP_OFF}`}
               >
-                {dayLabel(d, i18n.language, words, new Date(), true)}
+                {dayLabel(d, i18n.language, true)}
               </button>
             )
           })}

@@ -689,3 +689,6 @@ On the four cases where the second look ran, it found much more with right still
 - **Times:** the database takes 12:00 to 23:00; the app offers 16:00 to 23:00 every half hour. The checks compare the time elapsed since the chosen time (from 0 to 3 hours), so a late time never wraps past midnight; this also fixed a 21:00 morning alert that never came.
 - **Home line:** shown from the reminder time until midnight, until the screen is opened that day; remembered on the phone (`eat:seen`), not in the database.
 
+
+## 2026-12-20: week plan days as dates (owner request)
+- **Choice:** every day in the week plan (page, Plan it picker, generator) shows the weekday and date, today and tomorrow included. Home's "On the menu today" and "For tomorrow" stay as they are: they aren't the plan.

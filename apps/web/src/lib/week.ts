@@ -12,11 +12,9 @@ export function nextDays(count = 7, now: Date = new Date()): string[] {
   return Array.from({ length: count }, (_, i) => new Date(Date.UTC(y, m - 1, d + i, 12)).toISOString().slice(0, 10))
 }
 
-/** "Today", "Tomorrow", else the weekday and date ("Monday, Dec 21" / "lundi 21 déc."); short: "Mon, Dec 21" / "lun. 21 déc.". */
-export function dayLabel(day: string, locale: string, words: { today: string; tomorrow: string }, now: Date = new Date(), short = false): string {
-  const [today, tomorrow] = nextDays(2, now)
-  if (day === today) return words.today
-  if (day === tomorrow) return words.tomorrow
+/** Always the weekday and date, never "Today" or "Tomorrow" (owner request 2026-12-20):
+ *  "Monday, Dec 21" / "lundi 21 déc."; short: "Mon, Dec 21" / "lun. 21 déc.". */
+export function dayLabel(day: string, locale: string, short = false): string {
   const [y, m, d] = day.split('-').map(Number)
   return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString(locale, { weekday: short ? 'short' : 'long', month: 'short', day: 'numeric', timeZone: 'UTC' })
 }

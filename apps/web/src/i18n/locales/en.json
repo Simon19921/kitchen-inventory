@@ -1071,8 +1071,6 @@
     "linkEmpty": "Plan the week",
     "button": "Plan it",
     "pickDay": "Which day?",
-    "today": "Today",
-    "tomorrow": "Tomorrow",
     "done": "Planned: {{day}}.",
     "nothing": "Nothing planned.",
     "remove": "Take {{title}} off the plan ({{day}})",

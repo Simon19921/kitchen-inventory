@@ -32,8 +32,7 @@ export function WeekPlanPage() {
   const shopping = useShopping()
   const { saved } = useSavedRecipes()
   const plan = usePlan()
-  const words = { today: t('plan.today'), tomorrow: t('plan.tomorrow') }
-  const label = (day: string) => dayLabel(day, i18n.language, words)
+  const label = (day: string) => dayLabel(day, i18n.language)
 
   const week = nextDays()
   const [recipeId, setRecipeId] = useState('')

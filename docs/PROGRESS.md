@@ -1202,5 +1202,5 @@ The owner: "Do A1, A2 and A3." and "Remove the addresses of grocery stores. Just
 
 **Owner checks**
 - [ ] More → Stores: 8 chains, Metro, Super C, Maxi and IGA ticked. Tick Provigo: it appears in Price Check.
-- [ ] Price Check → Scan a flyer → Maxi → a screenshot of this week's Maxi flyer (from maxi.ca or the Flipp-free store site): the deals for your list come back with prices and sizes; keep some; Price Check shows "Flyer price until …".
+- [ ] Price Check → Scan a flyer → Maxi → a screenshot of this week's Maxi flyer (from maxi.ca): the deals for your list come back with prices and sizes; keep some; Price Check shows "Flyer price until …".
 - [ ] Type a price for an item twice on different days, then a lower one: Price Check shows the usual price and "% less than usual".

@@ -11,7 +11,7 @@ import {
 import { checkItemSystemPrompt, checkItemUserText, detectSystemPrompt, detectUserText, textSystemPrompt, textUserText, translateSystemPrompt, translateUserText } from './prompts.ts'
 import {
   checkItemJsonSchema, checkItemOut, detectJsonSchema, detectOut, textJsonSchema, textOut, translateJsonSchema, translateOut,
-  type ChangeOut, type DetectedItemOut, type ItemCheck, type ItemToCheck, type Language, type TranslatedName,
+  type TextOut, type DetectedItemOut, type ItemCheck, type ItemToCheck, type Language, type TranslatedName,
 } from './schemas.ts'
 import type { GroundingMetadata } from './recipes/grounding.ts'
 import { flyerJsonSchema, flyerOut, flyerSystemPrompt, flyerUserText, type FlyerContext, type FlyerDealOut } from './flyer.ts'
@@ -152,10 +152,10 @@ export class GeminiProvider implements AIProvider {
     }
   }
 
-  async parseInventoryText(sentence: string, ctx: TextContext): Promise<AIResult<ChangeOut[]>> {
+  async parseInventoryText(sentence: string, ctx: TextContext): Promise<AIResult<TextOut>> {
     const parts: Part[] = [{ text: textUserText(sentence, ctx.inventory) }]
     const r = await this.run(this.cfg.textModels, textSystemPrompt(ctx.language, ctx.foodLanguage), parts, textJsonSchema, textOut, false)
-    return { value: r.value.changes, model: r.model }
+    return { value: r.value, model: r.model }
   }
 
   async translateNames(names: string[], to: Language): Promise<AIResult<TranslatedName[]>> {

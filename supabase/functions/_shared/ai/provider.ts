@@ -1,6 +1,6 @@
 // The AI behind one interface (Development Plan section 5), so the provider can be swapped.
 // Only food photos, inventory text and the user's sentence are sent. Nothing is stored.
-import type { Category, ChangeOut, DetectedItemOut, ItemCheck, ItemToCheck, Language, Location, PhotoSource, TranslatedName } from './schemas.ts'
+import type { Category, TextOut, DetectedItemOut, ItemCheck, ItemToCheck, Language, Location, PhotoSource, TranslatedName } from './schemas.ts'
 import type { FlyerContext, FlyerDealOut } from './flyer.ts'
 import type { GroundingMetadata } from './recipes/grounding.ts'
 import type { RecipeQuestion } from './recipes/ask.ts'
@@ -57,7 +57,7 @@ export type CopiedRecipe = { text: string } | { photos: string[] }
 
 export interface AIProvider {
   detectItems(photos: PhotoInput[], context: DetectContext): Promise<AIResult<DetectedItemOut[]>>
-  parseInventoryText(text: string, context: TextContext): Promise<AIResult<ChangeOut[]>>
+  parseInventoryText(text: string, context: TextContext): Promise<AIResult<TextOut>>
   /** Recipes the AI writes itself from the inventory (no web search). */
   suggestRecipes(input: RecipeInput): Promise<AIResult<RecipeOut[]>>
   /** False when no search model is set: "from <site>" then opens a browser search at once. */

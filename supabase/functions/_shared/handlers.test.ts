@@ -92,6 +92,25 @@ describe('AI functions: the household’s language', () => {
   })
 })
 
+describe('parse-text-update: tell the app (2026-12-20)', () => {
+  it('returns why food was removed and a recipe like a dish eaten out', async () => {
+    const { d } = deps()
+    const r = await read(
+      await handleParseText(post({ text: 'We ate poutine at a restaurant and threw out the milk, save a recipe like it', language: 'en' }), d),
+    )
+    expect(r.status).toBe(200)
+    expect(r.body.recipe).toEqual({ dish: 'poutine', save: true })
+    expect(r.body.changes).toHaveLength(1)
+    expect(r.body.changes[0]).toMatchObject({ action: 'remove', removedAs: 'thrown' })
+  })
+
+  it('no recipe asked: recipe is null', async () => {
+    const r = await read(await handleParseText(post({ text: 'we finished the milk', language: 'en' }), deps().d))
+    expect(r.body.recipe).toBeNull()
+    expect(r.body.changes[0]).toMatchObject({ action: 'remove', removedAs: 'used' })
+  })
+})
+
 describe('AI functions: one person in several households', () => {
   const H2 = '33333333-3333-4333-8333-333333333333'
   it('counts and reads the household named in the request', async () => {

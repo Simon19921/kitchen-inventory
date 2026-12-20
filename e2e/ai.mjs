@@ -67,8 +67,8 @@ async function mockText(route) {
   const rows = await fetch(`${SUPABASE}/rest/v1/inventory_items?select=id,canonical_name&deleted_at=is.null`, { headers }).then((r) => r.json())
   const milk = rows.find((r) => r.canonical_name === 'milk')
   const change = { action: 'remove', itemId: milk?.id ?? null, candidateIds: [], name: 'milk', canonicalName: 'milk', category: 'other',
-    quantity: null, unit: null, location: null, confidence: 0.9, question: milk ? null : '“milk” is not in the inventory.', unmatched: !milk }
-  return { changes: [change], model: 'mock', used: 1, limit: 60 }
+    quantity: null, unit: null, location: null, confidence: 0.9, question: milk ? null : '“milk” is not in the inventory.', unmatched: !milk, removedAs: 'used' }
+  return { changes: [change], recipe: null, model: 'mock', used: 1, limit: 60 }
 }
 
 // With HEADERS_FILE the test rewrites page responses, and Chrome then treats the page as coming
@@ -210,12 +210,13 @@ await other.getByRole('group', { name: 'Items', exact: true }).getByText('Chili'
 check(true, 'the other screen got the items by live sync')
 if (shots) await page.screenshot({ path: `${shots}/3-inventory.png` })
 
-// Typed change: "We finished the milk" finds "Milk 2%" through its saved simple name.
-await page.getByRole('link', { name: /Type a change/ }).click()
-await page.getByLabel('What changed? (English or French)').fill('We finished the milk')
-await page.getByRole('button', { name: 'Read my change' }).click()
-await page.getByText('Remove Milk 2% (finished)').waitFor({ timeout: 30_000 })
-check(true, '"We finished the milk" proposes removing Milk 2%')
+// Typed change from Home's bar (2026-12-20): "We finished the milk" finds "Milk 2%" through its
+// saved simple name, read at once, and counts it as eaten.
+await page.getByRole('link', { name: 'Home' }).click()
+await page.getByRole('textbox', { name: 'Tell the app what you ate, threw out or bought' }).fill('We finished the milk')
+await page.getByRole('button', { name: 'Send' }).click()
+await page.getByText('Milk 2%: eaten or used up').waitFor({ timeout: 30_000 })
+check(true, '"We finished the milk" proposes removing Milk 2%, eaten')
 if (shots) await page.screenshot({ path: `${shots}/4-typed.png` })
 await page.getByRole('button', { name: 'Confirm 1 change' }).click()
 await page.waitForURL('**/inventory')

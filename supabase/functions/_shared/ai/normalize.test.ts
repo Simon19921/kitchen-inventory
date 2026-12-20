@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { normalizeChanges, normalizeCheck, normalizeDetected } from './normalize.ts'
 import type { InventoryContextItem } from './provider.ts'
-import { changeOut, detectedItemOut } from './schemas.ts'
+import { changeOut, detectedItemOut, textOut } from './schemas.ts'
 
 const inv = (p: Partial<InventoryContextItem> & { id: string; name: string }): InventoryContextItem => ({
   canonicalName: null, category: 'other', quantity: null, unit: null, location: 'fridge', ...p,
@@ -157,6 +157,28 @@ describe('where an asked-about item is in its photo', () => {
 })
 
 describe('typed changes', () => {
+  it('keeps why food was removed, only on a remove (2026-12-20)', () => {
+    const [eaten, thrown, moved] = normalizeChanges(
+      [
+        chg({ action: 'remove', name: 'milk', item_id: 'milk', removed_as: 'used' }),
+        chg({ action: 'remove', name: 'peas', item_id: 'peas', removed_as: 'thrown' }),
+        chg({ action: 'move', name: 'milk', item_id: 'milk', location: 'freezer', removed_as: 'thrown' }),
+      ],
+      inventory,
+      'en',
+    )
+    expect([eaten.removedAs, thrown.removedAs, moved.removedAs]).toEqual(['used', 'thrown', null])
+  })
+
+  it('a recipe wish the model gets wrong is dropped, the changes still come back', () => {
+    const base = { changes: [{ action: 'remove', name: 'milk', canonical_name: 'milk', category: 'dairy', confidence: 0.9 }] }
+    expect(textOut.parse({ ...base, recipe: { dish: '  ' } }).recipe).toBeNull()
+    expect(textOut.parse({ ...base, recipe: 'butter chicken' }).recipe).toBeNull()
+    expect(textOut.parse({ ...base, changes: [{ ...base.changes[0], removed_as: 'eaten' }] }).changes[0].removed_as).toBeUndefined()
+    expect(textOut.parse({ ...base, recipe: { dish: 'Poutine' } }).recipe).toEqual({ dish: 'Poutine', save: false })
+    expect(textOut.parse(base).recipe).toBeNull()
+  })
+
   it('asks which one when two items could match ("we finished the chicken")', () => {
     const [c] = normalizeChanges([chg({ action: 'remove', name: 'chicken', canonical_name: 'chicken' })], inventory, 'en')
     expect(c).toMatchObject({ itemId: null, candidateIds: ['chk1', 'chk2'], question: 'Which “chicken” do you mean?', unmatched: false })

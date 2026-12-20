@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { ProposedChange, ProposedItem } from '../supabase/functions/_shared/ai/normalize.ts'
-import { ASK_MAX_CHARS, scoreAnswer, scorePhotos, scoreText } from './score.ts'
+import { ASK_MAX_CHARS, recipeMismatch, scoreAnswer, scorePhotos, scoreText } from './score.ts'
 
 const change = (p: Partial<ProposedChange>): ProposedChange => ({
   action: 'add', itemId: null, candidateIds: [], name: 'x', canonicalName: 'x', category: 'other',
-  quantity: null, unit: null, location: null, confidence: 0.9, question: null, unmatched: false, ...p,
+  quantity: null, unit: null, location: null, confidence: 0.9, question: null, unmatched: false, removedAs: null, ...p,
 })
 const item = (p: Partial<ProposedItem>): ProposedItem => ({
   name: 'x', canonicalName: 'x', category: 'other', quantity: null, unit: null, location: 'fridge', confidence: 0.9,
@@ -49,6 +49,24 @@ describe('typed update scoring', () => {
     expect(scoreText(want, [change({ name: 'Chickpeas', canonicalName: 'chickpea' })]).problems).toEqual([
       'name “Chickpeas”, wanted it in the household’s language: pois chiche',
     ])
+  })
+})
+
+describe('tell the app scoring (2026-12-20)', () => {
+  it('checks eaten or thrown out when the case says', () => {
+    expect(scoreText([{ action: 'remove', item: 'c', as: 'thrown' }], [change({ action: 'remove', itemId: 'c', removedAs: 'used' })]).problems).toEqual([
+      'removed as used, wanted thrown',
+    ])
+    expect(scoreText([{ action: 'remove', item: 'c' }], [change({ action: 'remove', itemId: 'c', removedAs: 'thrown' })]).pass).toBe(true)
+  })
+
+  it('a recipe only when asked, naming the dish, saved when asked', () => {
+    expect(recipeMismatch(undefined, null)).toBeNull()
+    expect(recipeMismatch(undefined, { dish: 'Soup', save: false })).toBe('extra recipe “Soup”')
+    expect(recipeMismatch({ dish: ['butter chicken'] }, null)).toBe('missing recipe butter chicken')
+    expect(recipeMismatch({ dish: ['butter chicken'], save: true }, { dish: 'Butter chicken like at the Indian restaurant', save: true })).toBeNull()
+    expect(recipeMismatch({ dish: ['pâté chinois'] }, { dish: 'Pate chinois', save: true })).toBe('recipe save true, wanted false')
+    expect(recipeMismatch({ dish: ['poutine'] }, { dish: 'Tacos', save: false })).toMatch(/^recipe “Tacos”/)
   })
 })
 

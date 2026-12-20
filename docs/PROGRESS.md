@@ -1256,3 +1256,27 @@ The flyer scan had no AI eval: there were no flyer pictures to test with, and re
 - Eval tests pass; types.
 - AI eval run from this session and in the public repo (run 50647635770), 3.1 Flash-Lite: **25/25 checks (100%)** both times: every price right (11,00 $/kg read, 0,69 $/lb → 1.52/kg, 2/7,00 $ → 3.50, 2 for $6 → 3.00), last days right (2027-01-01 across New Year), dish soap and paper towels left out, bread and butter left unmatched, French names for the French household reading the English flyer. Real flyers are busier; this is a baseline that catches a change in the flyer instructions that breaks them.
 
+
+## Tell the app from Home, and a lighter Home (owner request 2026-12-20, branch `tell-the-app`)
+
+Owner: "There should be a way to just send a prompt like 'We ate X today and threw away Y because they were expired' … 'We bought X today' or 'We ate X at a friend's house/a restaurant, find me a similar recipe and save it'. It should be on the main page, but not be too invading … Maybe look at improving the design at the same time?"
+
+**Built**
+- **Home:** one line under the welcome, "Ate, threw out or bought something?", with a send button. Sending opens **Tell the app** (was "Update by text"), which reads the sentence at once. Nothing changes until Confirm, as before. Members who can only see recipes don't get the line.
+- **Eaten or thrown out:** the AI now says, for each removed food, whether it was eaten or used up, or thrown out (expired, moldy, gone bad). The row says "Yogurt: thrown out", with two buttons to change it (tap the chosen one again for neither). Confirm counts it in Home → **This month**, like the evening "Anything to update?" screen.
+- **Food eaten away from home** is not taken out of the inventory.
+- **A recipe like a dish eaten out:** when the sentence asks for one, the page shows **A recipe like "butter chicken"**, found with one recipe request (Recipes chat). When the sentence says to save it, the first one is saved at once ("“Butter chicken” is saved in your recipes", with a link). The other ideas are folded under it. With a recipe on the page, Confirm stays on the page ("Inventory updated.").
+- **Home is lighter:** the "signed in as" card became the person button at the top right, as in the mockup. The tiles are a little shorter.
+- Typed-update prompt v7: `removed_as` per removal and an optional `recipe` (dish, save). A function deployed before this answers as before: the app treats both as missing.
+
+**Verified here**
+- App 553 tests (7 new in `Tell.test.tsx`, including French), functions and eval 222, database 190; lint, types.
+- Browser: `e2e/ai.mjs` (MOCK_AI) now sends "We finished the milk" from Home's line and checks "Milk 2%: eaten or used up". `e2e/a11y.mjs` covers Home with the line and Tell the app with a recipe, in English and French: no accessibility problems.
+- AI eval, typed updates (20 sentences, 4 new: eaten plus thrown out, thrown out in French, a restaurant dish to find and save, a dish at friends' plus milk bought): **3.1 Flash-Lite 20/20 (100%)**; 3.5 Flash-Lite 18/20 (one busy answer, one old "Patates" miss), both above the 90% target.
+- Recipe eval, 2 new cases (a recipe like butter chicken, like pâté chinois): 2/2, the first recipe is the dish.
+
+**Owner checks**
+- [ ] Home: type "We ate the leftovers and threw out the yogurt, it was expired" and send. The review shows the leftovers as eaten and the yogurt as thrown out; Confirm, then Home → This month counts both.
+- [ ] Type "We bought 2 liters of milk today": the milk is added (or added to the milk you have).
+- [ ] Type "We ate butter chicken at a restaurant, find a similar recipe and save it": a butter chicken recipe shows and is in Recipes → Saved recipes.
+- [ ] Home still reads well on the phone, and the person button at the top right opens your household.

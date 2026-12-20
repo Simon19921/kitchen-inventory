@@ -496,12 +496,12 @@
     "sizesLabel": "Package sizes for {{name}}"
   },
   "textUpdate": {
-    "title": "Update by text",
-    "label": "What changed? (English or French)",
+    "title": "Tell the app",
+    "label": "What did you eat, throw out or buy?",
     "examples": "Examples",
-    "example1": "We finished the chicken",
-    "example2": "Add two liters of milk",
-    "example3": "Move the peas to the freezer",
+    "example1": "We ate the chicken and threw out the yogurt, it was expired",
+    "example2": "We bought 2 liters of milk today",
+    "example3": "We ate butter chicken at a restaurant, find a similar recipe and save it",
     "read": "Read my change",
     "proposed": "Proposed changes",
     "nothing": "No inventory change found in that sentence.",
@@ -517,7 +517,18 @@
       "units": "These units don't add up (bags and grams, for example). It is left out: change the amount on the inventory page.",
       "noPlace": "No place was given, so it can't be moved. It is left out.",
       "gone": "This item is no longer in the inventory. It is left out."
-    }
+    },
+    "hint": "Write it the way you would say it, in English or French. You can also ask for a recipe like a dish you ate out.",
+    "removed": {
+      "used": "{{name}}: eaten or used up",
+      "thrown": "{{name}}: thrown out"
+    },
+    "why": "What happened to {{name}}?",
+    "as": {
+      "used": "Eaten or used",
+      "thrown": "Thrown out"
+    },
+    "updated": "Inventory updated."
   },
   "alerts": {
     "title": "Expiry alerts",
@@ -1285,5 +1296,18 @@
     "save_one": "Keep {{count}} price",
     "save_other": "Keep {{count}} prices",
     "another": "Scan another page"
+  },
+  "tell": {
+    "recipeAsk": "A homemade version of {{dish}}, as close as possible to the original",
+    "recipesLike": "A recipe like “{{dish}}”",
+    "finding": "Looking for recipes…",
+    "saved": "“{{title}}” is saved in your recipes.",
+    "savedLink": "See saved recipes",
+    "noRecipe": "No recipe came back. Try again with a few more words about the dish.",
+    "label": "Tell the app what you ate, threw out or bought",
+    "placeholder": "Ate, threw out or bought something?",
+    "send": "Send",
+    "otherIdeas_one": "{{count}} other idea",
+    "otherIdeas_other": "{{count}} other ideas"
   }
 }

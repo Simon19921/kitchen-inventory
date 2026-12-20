@@ -383,6 +383,16 @@ that size. Foods counted as "1 bottle" or "1 carton" don't ask.
 
 ---
 
+### E10. Tell the app from Home (2 minutes)
+
+1. Home → the line under the welcome → type “We ate the chili and threw out the yogurt, it was expired” (use foods you have) → send.
+2. Check the two rows, then **Confirm**.
+3. Back on Home, type “We ate butter chicken at a restaurant, find a similar recipe and save it” → send.
+
+**You should see:** the chili as **eaten or used up** and the yogurt as **thrown out**; after Confirm, Home → **This month** counts both. Then **A recipe like “butter chicken”**, saved (Recipes → Saved recipes), with the other ideas folded under it.
+
+---
+
 ## When something goes wrong
 
 - "The free AI is busy": wait a minute and try again (the free Gemini service has a per-minute limit).

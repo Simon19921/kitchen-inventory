@@ -729,3 +729,11 @@ On the four cases where the second look ran, it found much more with right still
 - **Limits of the check:** it knows the sizes a product is sold in, not how much is left in an opened package; the wording says so. Open Food Facts' data is volunteer-made and can be wrong or missing; then no hint is shown.
 - **AI eval:** the prompt changed (two optional fields). The golden-photo eval runs in the private repository, whose Actions minutes are used up until January 1, so the branch waits for that run before merging unless the owner says otherwise.
 
+
+## Tell the app from Home (owner request 2026-12-20)
+
+- **Ask:** one prompt on Home for "we ate X and threw away Y because they were expired", "we bought X", "we ate X at a restaurant, find a similar recipe and save it", without crowding Home, and a look at Home's design.
+- **One sentence, one typed request:** the existing typed-update request now also says why food was removed (`removed_as`: used or thrown) and whether the sentence asks for a recipe (`recipe`: dish, save). No new function and no new limit. The recipe is then found with the Recipes chat, one recipe request, as if typed in Recipes.
+- **Saved without a second tap only when the sentence says "save":** the first recipe, which the eval checks is the dish. The others stay folded under it and can be saved from their cards. Nothing in the inventory changes before Confirm.
+- **Food eaten out is never taken from the inventory.**
+- **Home:** the line sits under the welcome and opens the review page, so Home gains one row. To make room, the "signed in as" card became the person button at the top right, as in the mockup, and the tiles are a little shorter. No new color or font: the line uses the card color, the accent for its icon and send button.

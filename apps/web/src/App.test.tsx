@@ -60,10 +60,8 @@ describe('app shell (signed in, with a household)', () => {
 describe('home: who is signed in', () => {
   it('shows my name and household, and opens More', async () => {
     renderApp(createFakeServices({ signedIn: true, household: true }).services)
-    // The visible text is the link's name (voice control), after "Signed in as" for screen readers.
-    const card = await screen.findByRole('link', { name: /^Signed in as\s*sasha\s*,\s*Chez nous · 1 member/ })
-    expect(within(card).getByText('sasha')).toBeInTheDocument()
-    expect(within(card).getByText('Chez nous · 1 member')).toBeInTheDocument()
+    // The person button at the top of Home (2026-12-20), named for screen readers.
+    const card = await screen.findByRole('link', { name: 'Signed in as sasha, Chez nous · 1 member' })
     expect(screen.getByRole('heading', { name: 'Welcome, sasha!' })).toBeInTheDocument()
     fireEvent.click(card)
     expect(await screen.findByRole('heading', { level: 1, name: 'Household' })).toBeInTheDocument()

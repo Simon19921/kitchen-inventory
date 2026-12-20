@@ -736,7 +736,7 @@ describe('typed updates', () => {
     fake.state.aiChanges = [proposedChange({ action: 'remove', name: 'chicken', candidateIds: ['c1', 'c2'], question: 'Which chicken do you mean?' })]
     renderApp(fake.services, '/inventory')
     fireEvent.click(await screen.findByRole('link', { name: /Type a change/ }))
-    fireEvent.click(await screen.findByRole('button', { name: 'We finished the chicken' }))
+    fireEvent.change(await screen.findByLabelText('What did you eat, throw out or buy?'), { target: { value: 'We finished the chicken' } })
     fireEvent.click(screen.getByRole('button', { name: 'Read my change' }))
 
     expect(await screen.findByText('Which chicken do you mean?')).toBeInTheDocument()
@@ -758,7 +758,7 @@ describe('typed updates', () => {
       proposedChange({ action: 'add', name: 'Milk', quantity: 2, unit: 'L', location: 'fridge', category: 'dairy' }),
     ]
     renderApp(fake.services, '/inventory/update')
-    fireEvent.change(await screen.findByLabelText('What changed? (English or French)'), { target: { value: 'no more caviar, add 2 L milk' } })
+    fireEvent.change(await screen.findByLabelText('What did you eat, throw out or buy?'), { target: { value: 'no more caviar, add 2 L milk' } })
     fireEvent.click(screen.getByRole('button', { name: 'Read my change' }))
     expect(await screen.findByText('“caviar” is not in the inventory. Check the name.')).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: 'Remove caviar (finished)' })).toBeDisabled()
@@ -775,7 +775,7 @@ describe('typed updates', () => {
       proposedChange({ action: 'add', name: 'Milk', quantity: 2, unit: 'L', location: 'fridge', category: 'dairy' }),
     ]
     renderApp(fake.services, '/inventory/update')
-    fireEvent.change(await screen.findByLabelText('What changed? (English or French)'), { target: { value: 'two cans of chips and 2 L milk' } })
+    fireEvent.change(await screen.findByLabelText('What did you eat, throw out or buy?'), { target: { value: 'two cans of chips and 2 L milk' } })
     fireEvent.click(screen.getByRole('button', { name: 'Read my change' }))
     expect(await screen.findByText(/These units don't add up/)).toBeInTheDocument()
     const blocked = screen.getByRole('checkbox', { name: 'Add 2 cans to Chips' })
@@ -796,7 +796,7 @@ describe('typed updates', () => {
       proposedChange({ action: 'add', name: 'Bread', category: 'bakery', location: 'pantry' }),
     ]
     renderApp(fake.services, '/inventory/update')
-    fireEvent.change(await screen.findByLabelText('What changed? (English or French)'), { target: { value: 'bought 2 L milk and bread' } })
+    fireEvent.change(await screen.findByLabelText('What did you eat, throw out or buy?'), { target: { value: 'bought 2 L milk and bread' } })
     fireEvent.click(screen.getByRole('button', { name: 'Read my change' }))
     await screen.findByRole('button', { name: 'Confirm 2 changes' })
     fake.state.writesBeforeFailure = 1

@@ -248,7 +248,7 @@ export function planText(changes: ReviewChange[], inventory: InventoryItem[]): {
       })
     } else if (c.action === 'remove') {
       state.delete(c.itemId!)
-      ops.push({ kind: 'remove', source: c.key, id: c.itemId! })
+      ops.push({ kind: 'remove', source: c.key, id: c.itemId!, ...(c.removedAs ? { as: c.removedAs } : {}) })
     } else if (c.action === 'move') {
       if (!c.location) problems.set(c.key, 'noPlace')
       else ops.push({ kind: 'update', source: c.key, id: c.itemId!, patch: { location: c.location } })

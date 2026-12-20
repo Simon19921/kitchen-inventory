@@ -13,7 +13,7 @@ import { DEFAULT_WORKERS_VISION_MODELS, WorkersAIProvider } from '../supabase/fu
 import { DEFAULT_SEARCH_MODELS, DEFAULT_TEXT_MODELS, DEFAULT_VISION_MODELS, GeminiProvider, modelList, type GeminiConfig } from '../supabase/functions/_shared/ai/gemini.ts'
 import { normalizeChanges, normalizeCheck, normalizeDetected } from '../supabase/functions/_shared/ai/normalize.ts'
 import { MAX_PHOTOS_PER_REQUEST, type Category, type ItemToCheck, type Language } from '../supabase/functions/_shared/ai/schemas.ts'
-import { scoreAnswer, scorePhotos, scoreText, type AskCase, type PhotoCase, type TextCase } from './score.ts'
+import { recipeMismatch, scoreAnswer, scorePhotos, scoreText, type AskCase, type PhotoCase, type TextCase } from './score.ts'
 import type { AskedRecipe } from '../supabase/functions/_shared/ai/recipes/ask.ts'
 import type { RecipeInventoryItem } from '../supabase/functions/_shared/ai/recipes/prompts.ts'
 import { quebecToday } from '../supabase/functions/_shared/recipes/handler.ts'
@@ -143,8 +143,10 @@ async function evalText(model: string, inventory: InventoryContextItem[], cases:
   for (const c of cases) {
     try {
       const raw = await retryBusy(() => provider.parseInventoryText(c.text, { language: c.language, foodLanguage: c.foodLanguage, inventory }))
-      const result = scoreText(c.expect, normalizeChanges(raw.value, inventory, c.language))
-      if (result.pass) passed++
+      const result = scoreText(c.expect, normalizeChanges(raw.value.changes, inventory, c.language))
+      const wish = recipeMismatch(c.recipe, raw.value.recipe)
+      if (wish) result.problems.push(wish)
+      if (result.pass && !wish) passed++
       rows.push(`| ${c.id} | ${result.pass ? '✓' : '✗'} | ${result.problems.join('; ').replace(/\|/g, '/')} |`)
     } catch (e) {
       rows.push(`| ${c.id} | error | ${errorText(e)} |`)

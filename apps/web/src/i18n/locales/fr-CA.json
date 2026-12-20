@@ -504,12 +504,12 @@
     "sizesLabel": "Formats pour {{name}}"
   },
   "textUpdate": {
-    "title": "Mise à jour par écrit",
-    "label": "Qu’est-ce qui a changé? (français ou anglais)",
+    "title": "Dites-le à l’appli",
+    "label": "Qu’avez-vous mangé, jeté ou acheté ?",
     "examples": "Exemples",
-    "example1": "On a fini le poulet",
-    "example2": "Ajoute deux litres de lait",
-    "example3": "Mets les petits pois au congélateur",
+    "example1": "On a mangé le poulet et jeté le yogourt, il était périmé",
+    "example2": "On a acheté 2 litres de lait aujourd’hui",
+    "example3": "On a mangé un pâté chinois chez des amis, trouve une recette pareille et garde-la",
     "read": "Lire mon changement",
     "proposed": "Changements proposés",
     "nothing": "Aucun changement d’inventaire trouvé dans cette phrase.",
@@ -526,7 +526,18 @@
       "units": "Ces unités ne s’additionnent pas (des sacs et des grammes, par exemple). Ce changement est mis de côté : modifiez la quantité dans l’inventaire.",
       "noPlace": "Aucun endroit indiqué : impossible de le déplacer. Ce changement est mis de côté.",
       "gone": "Cet article n’est plus dans l’inventaire. Ce changement est mis de côté."
-    }
+    },
+    "hint": "Écrivez-le comme vous le diriez, en français ou en anglais. Vous pouvez aussi demander une recette comme un plat mangé ailleurs.",
+    "removed": {
+      "used": "{{name}} : mangé ou utilisé",
+      "thrown": "{{name}} : jeté"
+    },
+    "why": "Qu’est-il arrivé à « {{name}} » ?",
+    "as": {
+      "used": "Mangé ou utilisé",
+      "thrown": "Jeté"
+    },
+    "updated": "Inventaire mis à jour."
   },
   "alerts": {
     "title": "Alertes d’expiration",
@@ -1308,5 +1319,19 @@
     "another": "Numériser une autre page",
     "others_many": "{{count}} autres soldes sur cette page",
     "save_many": "Garder {{count}} prix"
+  },
+  "tell": {
+    "recipeAsk": "Une version maison de {{dish}}, la plus proche possible de l’original",
+    "recipesLike": "Une recette comme « {{dish}} »",
+    "finding": "Recherche de recettes…",
+    "saved": "« {{title}} » est enregistrée dans vos recettes.",
+    "savedLink": "Voir les recettes enregistrées",
+    "noRecipe": "Aucune recette trouvée. Réessayez avec quelques mots de plus sur le plat.",
+    "label": "Dites à l’appli ce que vous avez mangé, jeté ou acheté",
+    "placeholder": "Mangé, jeté ou acheté quelque chose ?",
+    "send": "Envoyer",
+    "otherIdeas_one": "{{count}} autre idée",
+    "otherIdeas_many": "{{count}} autres idées",
+    "otherIdeas_other": "{{count}} autres idées"
   }
 }

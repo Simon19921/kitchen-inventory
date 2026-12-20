@@ -120,13 +120,21 @@ function linkAnswer(body) {
   if (/paywall/.test(url)) return { recipe: null, reason: 'paywall', site, used: 2, limit: 40 }
   return { recipe: { ...recipe('Pâté chinois', 60, 'easy', { site, url }), mealType: 'supper' }, site, used: 2, limit: 40 }
 }
-const change = { itemId: null, candidateIds: [], quantity: null, unit: null, location: null, confidence: 0.9, question: null, unmatched: false }
+const change = { itemId: null, candidateIds: [], quantity: null, unit: null, location: null, confidence: 0.9, question: null, unmatched: false, removedAs: null }
 const textAnswer = {
   changes: [
     { ...change, action: 'add', name: 'Bread', canonicalName: 'bread', category: 'bakery', quantity: 1, unit: 'loaf', location: 'pantry' },
     { ...change, action: 'remove', name: 'caviar', canonicalName: 'caviar', category: 'other', question: '“caviar” is not in the inventory.', unmatched: true },
   ],
+  recipe: null,
   model: 'stand-in', used: 1, limit: 60,
+}
+/** Tell the app from Home (2026-12-20): bread thrown out, and a recipe like a dish eaten out. */
+const tellAnswer = {
+  changes: [{ ...change, action: 'remove', name: 'Bread', canonicalName: 'bread', category: 'bakery', question: '“Bread” is not in the inventory.', unmatched: true, removedAs: 'thrown' }],
+  // Not saved: the later screens expect no saved recipe yet.
+  recipe: { dish: 'butter chicken', save: false },
+  model: 'stand-in', used: 2, limit: 60,
 }
 
 const problems = []
@@ -169,7 +177,9 @@ async function run(lang) {
   await page.route('**/functions/v1/analyze-photo', async (route) =>
     route.fulfill({ json: (await { groceries: () => groceriesAnswer(route), receipt: () => receiptAnswer(route) }[route.request().postDataJSON().photos[0].location]?.()) ?? photoAnswer }),
   )
-  await page.route('**/functions/v1/parse-text-update', (route) => route.fulfill({ json: textAnswer }))
+  await page.route('**/functions/v1/parse-text-update', (route) =>
+    route.fulfill({ json: /restaurant/.test(route.request().postDataJSON().text) ? tellAnswer : textAnswer }),
+  )
   await page.route('**/functions/v1/check-item', (route) => {
     if (route.request().method() !== 'POST') return route.fallback()
     const why = lang === 'en' ? 'Eggs are counted one by one.' : 'Les œufs se comptent à l’unité.'
@@ -295,6 +305,14 @@ async function run(lang) {
   await page.getByRole('button', { name: t('textUpdate.read') }).click()
   await page.getByText('“caviar” is not in the inventory.').waitFor({ timeout: 20_000 })
   await audit(page, lang, 'typed change')
+
+  await page.goto(APP)
+  await page.getByRole('textbox', { name: t('tell.label') }).fill('We ate butter chicken at a restaurant, find a recipe like it and save it')
+  await audit(page, lang, 'home with the tell bar')
+  await page.getByRole('button', { name: t('tell.send') }).click()
+  await page.getByRole('heading', { name: t('tell.recipesLike', { dish: 'butter chicken' }) }).waitFor({ timeout: 20_000 })
+  await page.getByRole('article').first().waitFor({ timeout: 20_000 })
+  await audit(page, lang, 'tell the app: a recipe like a dish eaten out')
 
   // Recipes (the inventory now has food), then the shopping list it fills.
   await page.goto(APP + '/recipes')

@@ -13,10 +13,13 @@ export const CATEGORIES = [
   'canned', 'condiments', 'snacks', 'beverages', 'frozen', 'leftovers', 'other',
 ] as const
 export const ACTIONS = ['add', 'remove', 'move', 'update'] as const
+/** Why food left (counted for the month): eaten or used up, or thrown out. */
+export const REMOVED_AS = ['used', 'thrown'] as const
 
 export type Location = (typeof LOCATIONS)[number]
 export type Category = (typeof CATEGORIES)[number]
 export type Action = (typeof ACTIONS)[number]
+export type RemovedAs = (typeof REMOVED_AS)[number]
 
 // ---- Photo analysis -------------------------------------------------------
 
@@ -116,9 +119,23 @@ export const textJsonSchema = {
           location: { type: 'string', enum: [...LOCATIONS], description: 'For add: where it goes. For move: the destination.' },
           confidence: { type: 'number' },
           question: { type: 'string', description: "A short question in the user's language when unsure which item is meant." },
+          removed_as: {
+            type: 'string',
+            enum: [...REMOVED_AS],
+            description: 'For remove only. used: eaten, finished, cooked with. thrown: thrown out, gone bad, expired, moldy.',
+          },
         },
         required: ['action', 'name', 'canonical_name', 'category', 'confidence'],
       },
+    },
+    recipe: {
+      type: 'object',
+      description: 'Only when the user asks for a recipe (often one like a dish eaten at a restaurant or at someone\'s home). Leave out otherwise.',
+      properties: {
+        dish: { type: 'string', description: "The dish to find a recipe for, in a few words in the user's language, with what made it special." },
+        save: { type: 'boolean', description: 'True when the user asks to save or keep the recipe.' },
+      },
+      required: ['dish'],
     },
   },
   required: ['changes'],
@@ -136,8 +153,16 @@ export const changeOut = z.object({
   location: z.enum(LOCATIONS).nullish().transform((v) => v ?? undefined),
   confidence: z.number().min(0).max(1),
   question: optText(200),
+  removed_as: z.enum(REMOVED_AS).nullish().catch(undefined).transform((v) => v ?? undefined),
 })
-export const textOut = z.object({ changes: z.array(changeOut).max(50) })
+export const recipeWishOut = z.object({ dish: z.string().trim().min(1).transform((d) => d.slice(0, 120)), save: z.boolean().nullish().transform((v) => v ?? false) })
+export const textOut = z.object({
+  changes: z.array(changeOut).max(50),
+  // A recipe wish the model can't give cleanly is dropped, not a failure: the changes still count.
+  recipe: recipeWishOut.nullish().catch(undefined).transform((v) => v ?? null),
+})
+export type TextOut = z.infer<typeof textOut>
+export type RecipeWish = z.infer<typeof recipeWishOut>
 export type ChangeOut = z.infer<typeof changeOut>
 
 // ---- Requests from the app ------------------------------------------------

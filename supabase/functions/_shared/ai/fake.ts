@@ -2,7 +2,7 @@
 // Selected only with the AI_PROVIDER=fake secret; never the default.
 import type { AIProvider, AIResult, CopiedRecipe, DetectContext, PageResult, PhotoInput, RecipeInput, SearchResult, TextContext } from './provider.ts'
 import { flyerOut, type FlyerContext, type FlyerDealOut } from './flyer.ts'
-import { checkItemOut, detectOut, textOut, translateOut, type ChangeOut, type DetectedItemOut, type ItemCheck, type ItemToCheck, type Language, type Location, type TranslatedName } from './schemas.ts'
+import { checkItemOut, detectOut, textOut, translateOut, type ChangeOut, type RecipeWish, type TextOut, type DetectedItemOut, type ItemCheck, type ItemToCheck, type Language, type Location, type TranslatedName } from './schemas.ts'
 import { byExpiry } from './recipes/prompts.ts'
 import { askOut, type RecipeQuestion } from './recipes/ask.ts'
 import { recipesOut, type RecipeOut } from './recipes/schemas.ts'
@@ -64,8 +64,20 @@ export class FakeProvider implements AIProvider {
     return { value: detectOut.parse({ items }).items, model: 'fake' }
   }
 
-  async parseInventoryText(text: string, _ctx: TextContext): Promise<AIResult<ChangeOut[]>> {
-    const t = text.trim().toLowerCase()
+  /** Clauses joined by "and", "et", commas or full stops; "ate X at a restaurant" asks for a recipe like X. */
+  async parseInventoryText(text: string, _ctx: TextContext): Promise<AIResult<TextOut>> {
+    const all = text.trim().toLowerCase()
+    let recipe: RecipeWish | null = null
+    const away = all.match(/(?:ate|eaten|mangé)\s+(?:a |an |the |un |une |des |du |de la |le |la )?(.+?)\s+(?:at a restaurant|at the restaurant|at a friend's|at friends'|au restaurant|chez des amis|chez un ami|chez une amie)/)
+    if (away) recipe = { dish: away[1], save: /\b(save|keep|garde|enregistre|sauvegarde)/.test(all) }
+    const clauses = all
+      .split(/\s*(?:[,.;](?=\s|$)|\band\b|\bet\b)\s*/)
+      .filter((c) => c && !(away && c.includes(away[1])) && !/recipe|recette/.test(c))
+    const changes = clauses.map((c) => this.oneChange(c)).filter((c): c is ChangeOut => c !== null)
+    return { value: { changes, recipe }, model: 'fake' }
+  }
+
+  private oneChange(t: string): ChangeOut | null {
     let m: RegExpMatchArray | null
     const change = (c: Partial<RawChange> & Pick<RawChange, 'action' | 'name'>): ChangeOut => textOut.parse({ changes: [{
       candidate_ids: [],
@@ -75,21 +87,24 @@ export class FakeProvider implements AIProvider {
       ...c,
     }] }).changes[0]
     if ((m = t.match(/^(?:move|mets?|déplace)\s+(?:the |le |la |les |l')?(.+?)\s+(?:to the|in the|au|dans le)\s+(\S+)$/))) {
-      return { value: [change({ action: 'move', name: m[1], location: PLACES[m[2]] ?? 'fridge' })], model: 'fake' }
+      return change({ action: 'move', name: m[1], location: PLACES[m[2]] ?? 'fridge' })
     }
-    if ((m = t.match(/^(?:we )?(?:finished|ate|threw out|on a fini|plus de)\s+(?:the |le |la |les |l')?(.+)$/))) {
-      return { value: [change({ action: 'remove', name: m[1] })], model: 'fake' }
+    if ((m = t.match(/^(?:we )?(?:threw out|threw away|thrown out|on a jeté|jeté)\s+(?:the |le |la |les |l')?(.+?)(?:\s+(?:because|parce).*)?$/))) {
+      return change({ action: 'remove', name: m[1], removed_as: 'thrown' })
+    }
+    if ((m = t.match(/^(?:we )?(?:finished|ate|on a fini|on a mangé|plus de)\s+(?:the |le |la |les |l')?(.+?)(?:\s+today|\s+aujourd'hui)?$/))) {
+      return change({ action: 'remove', name: m[1], removed_as: 'used' })
+    }
+    if ((m = t.match(/^(?:we )?(?:bought|on a acheté)\s+(?:some |the |du |de la |des |le |la |les )?(.+?)(?:\s+today|\s+aujourd'hui)?$/))) {
+      return change({ action: 'add', name: m[1], location: 'fridge' })
     }
     if ((m = t.match(/^(?:add|ajoute[rz]?)\s+(\S+)\s+(?:(liters?|litres?|kg|g)\s+(?:of |de |d')?)?(.+)$/))) {
       const qty = NUMBERS[m[1]] ?? Number(m[1].replace(',', '.'))
       const unit = m[2] ? (m[2].startsWith('l') ? 'L' : m[2]) : undefined
       const name = Number.isNaN(qty) ? `${m[1]} ${m[3]}` : m[3]
-      return {
-        value: [change({ action: 'add', name, quantity: Number.isNaN(qty) ? undefined : qty, unit, location: 'fridge' })],
-        model: 'fake',
-      }
+      return change({ action: 'add', name, quantity: Number.isNaN(qty) ? undefined : qty, unit, location: 'fridge' })
     }
-    return { value: [], model: 'fake' }
+    return null
   }
 
   /** One recipe per inventory item, closest to expiry first, following the requested meal and

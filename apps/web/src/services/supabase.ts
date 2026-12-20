@@ -22,6 +22,7 @@ import {
   type InventoryService,
   type AIService,
   type ProposedChange,
+  type RecipeWish,
   type TranslatedName,
   type ItemSuggestion,
   type FlyerDeal,
@@ -614,12 +615,17 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       return { items: r.items, usage: { used: r.used, limit: r.limit } }
     },
     async parseText(householdId, text, language) {
-      const r = await callFunction<{ changes: ProposedChange[]; used: number; limit: number }>('parse-text-update', {
+      const r = await callFunction<{ changes: ProposedChange[]; recipe?: RecipeWish | null; used: number; limit: number }>('parse-text-update', {
         text,
         language,
         household_id: householdId,
       })
-      return { changes: r.changes, usage: { used: r.used, limit: r.limit } }
+      // removedAs and recipe are missing from a function deployed before 2026-12-20.
+      return {
+        changes: r.changes.map((c) => ({ ...c, removedAs: c.removedAs ?? null })),
+        recipe: r.recipe ?? null,
+        usage: { used: r.used, limit: r.limit },
+      }
     },
     async translateNames(householdId, names) {
       const r = await callFunction<{ language: Language; names: TranslatedName[]; used: number; limit: number }>('translate-names', {

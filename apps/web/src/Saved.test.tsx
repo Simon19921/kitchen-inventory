@@ -134,6 +134,9 @@ describe('saved recipes: on the Recipes tab', () => {
     expect(texts.slice(0, 2).sort()).toEqual([expect.stringMatching(/^Chicken bowl.*You have everything/), expect.stringMatching(/^Rice salad.*You have everything/)])
     expect(texts[2]).toMatch(/^Leek pie.*2 to buy/)
     expect(texts[3]).toMatch(/^Fish tacos.*3 to buy/)
+    // Each row shows the dish's picture (decorative): tacos for Fish tacos, the main food for the bowl.
+    expect(rows[3].querySelector('img')?.getAttribute('src')).toContain('taco')
+    expect(rows.find((r) => r.textContent?.startsWith('Chicken bowl'))!.querySelector('img')?.getAttribute('alt')).toBe('')
     fireEvent.click(rows.find((r) => r.textContent?.startsWith('Chicken bowl'))!)
     const card = within(favorites).getByRole('article', { name: 'Chicken bowl' })
     expect(within(card).getByRole('button', { name: 'Favorite' })).toHaveAttribute('aria-pressed', 'true')

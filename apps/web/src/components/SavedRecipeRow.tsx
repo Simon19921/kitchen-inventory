@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RecipeCard } from './RecipeCard'
+import { RecipeIcon } from './FoodIcon'
 import { ChevronRightIcon, StarIcon } from './icons'
 import { frozenIngredients, madeAgo, missingCount, withInventory } from '../lib/recipes'
 import type { Recipe, SavedRecipe } from '../services/types'
@@ -47,7 +48,11 @@ export function SavedRecipeRow({
         onClick={() => setOpen((v) => !v)}
         className="flex min-h-touch min-w-0 flex-1 items-center gap-3 rounded-card bg-card px-4 py-2 text-left active:bg-card-raised"
       >
-        {saved.starred && <StarIcon filled width={20} height={20} className="shrink-0 text-accent" />}
+        <RecipeIcon
+          title={recipe.title}
+          ingredients={recipe.ingredients.map((g) => g.name)}
+          badge={saved.starred && <StarIcon filled width={20} height={20} className="text-accent drop-shadow" />}
+        />
         <span className="min-w-0 flex-1">
           {label && <span className="block text-sm font-medium text-accent">{label}</span>}
           {label && ' '}

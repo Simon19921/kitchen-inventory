@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ChevronRightIcon } from './icons'
+import { RecipeIcon } from './FoodIcon'
 import { LeftoversPrompt } from './LeftoversPrompt'
 import { Button } from './ui'
 import { readCache, writeCache } from '../lib/cache'
@@ -59,7 +60,9 @@ export function TodayMeals() {
           const missing = missingCount(recipe)
           return (
             <li key={line.id}>
-              <Link to="/recipes/week" className="flex min-h-touch flex-col rounded-card bg-card px-4 py-2 active:bg-card-raised">
+              <Link to="/recipes/week" className="flex min-h-touch items-center gap-3 rounded-card bg-card px-4 py-2 active:bg-card-raised">
+                <RecipeIcon title={recipe.title} ingredients={recipe.ingredients.map((g) => g.name)} />
+                <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-sm font-medium text-accent">
                   {t(`recipes.meal.${line.meal}`) + (line.leftovers ? ` · ${t('plan.leftovers')}` : '')}
                 </span>{' '}
@@ -80,6 +83,7 @@ export function TodayMeals() {
                     <span className="text-sm text-warn">{t('recipe.thawTitle', { list: frozen.join(', ') })}</span>
                   </>
                 )}
+                </span>
               </Link>
             </li>
           )
@@ -108,9 +112,12 @@ function MealOut({ line }: { line: PlannedMeal }) {
   }
   return (
     <li className="flex flex-col gap-2 rounded-card bg-card px-4 py-2">
-      <div className="flex flex-col">
-        <span className="text-sm font-medium text-accent">{`${t(`recipes.meal.${line.meal}`)} · ${t('plan.outShort')}`}</span>
-        <span className="font-semibold wrap-anywhere">{line.name || t('plan.out')}</span>
+      <div className="flex items-center gap-3">
+        <RecipeIcon title={line.name ?? ''} />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-sm font-medium text-accent">{`${t(`recipes.meal.${line.meal}`)} · ${t('plan.outShort')}`}</span>
+          <span className="font-semibold wrap-anywhere">{line.name || t('plan.out')}</span>
+        </span>
       </div>
       {open ? (
         <LeftoversPrompt

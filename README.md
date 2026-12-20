@@ -190,7 +190,7 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | Restaurant mode (2026-12-20) | Week plan: a meal out instead of a recipe (optional name); Home: We’re back asks for leftovers | Live since 2026-12-20 |
 | No-cooking lunches (2026-12-20) | Recipes: No cooking filter (microwave OK) with Leftovers to reheat first, Lunch with no cooking idea; AI plan: workday lunches with no cooking; Home: leftovers kept for a leftovers lunch | Live since 2026-12-20 |
 | Evening reminder (2026-12-20) | “Did you eat anything from the inventory today?” once a day at a chosen time (off by default; More → Expiry alerts, offered once after I made it); **Anything to update?**: type it, pick from the inventory, or nothing; a Home line after the time | Live since 2026-12-20 |
-| Price Check sources (2026-12-20) | More → Stores: tick chains (8 chains with prices, no addresses); Provigo, Giant Tiger, Wholesale Club and Voilà online prices; scan a flyer page into sale prices until the flyer ends; price history (usual price, % less, last paid) | Branch `price-sources`, waiting for the owner's OK to merge |
+| Price Check sources (2026-12-20) | More → Stores: tick chains (8 chains with prices, no addresses); Provigo, Giant Tiger, Wholesale Club and Voilà online prices; scan a flyer page into sale prices until the flyer ends; price history (usual price, % less, last paid) | Live since 2026-12-20 |
 
 ### Expiry dates and morning alerts (from M4)
 

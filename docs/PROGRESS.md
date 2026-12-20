@@ -1179,7 +1179,7 @@ The owner: "For the week planning, the days should always be shown with the date
 **Owner checks**
 - [ ] Recipes → **Plan the week**: each day reads as a date, today included.
 
-## Price Check sources: chains to tick, flyer scan, price history (owner requests 2026-12-20, branch `price-sources`)
+## Price Check sources: chains to tick, flyer scan, price history (owner requests 2026-12-20, merged 2026-12-20)
 
 The owner: "Do A1, A2 and A3." and "Remove the addresses of grocery stores. Just allow to choose which brand to check from the ones that we have prices from".
 
@@ -1199,6 +1199,7 @@ The owner: "Do A1, A2 and A3." and "Remove the addresses of grocery stores. Just
 **On merge**
 - The hosted database loses any "other" store (a store added by hand that isn't a chain) and any second copy of a chain, with the addresses. Prices typed for those stores on a phone are no longer shown.
 - Deploy Supabase deploys the new `read-flyer` function.
+- Done 2026-12-20: CI run 50635702330 and Deploy Supabase run 50635702224 succeeded; the live app serves the flyer scan.
 
 **Owner checks**
 - [ ] More → Stores: 8 chains, Metro, Super C, Maxi and IGA ticked. Tick Provigo: it appears in Price Check.

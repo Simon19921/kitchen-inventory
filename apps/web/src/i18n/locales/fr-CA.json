@@ -934,7 +934,7 @@
   "privacy": {
     "title": "Confidentialité et vos données",
     "savedTitle": "Ce que l’application conserve",
-    "saved": "Les données de votre foyer sont conservées sur le serveur de l’application (Supabase, au Canada) : le nom, le régime et la langue du foyer, l’inventaire, la liste d’épicerie et ses habituels, le nombre d’aliments utilisés ou jetés chaque mois, les recettes enregistrées et masquées, le plan de la semaine, les sites de recettes et les magasins, le nom de chaque membre et son courriel s’il en a ajouté un, le nombre de demandes à l’IA de la journée et, si les alertes sont activées, l’adresse que votre téléphone fournit pour les notifications. Seuls les membres de votre foyer peuvent les voir. Les aliments et les articles de liste retirés sont supprimés pour de bon après 7 jours.",
+    "saved": "Les données de votre foyer sont conservées sur le serveur de l’application (Supabase, au Canada) : le nom, le régime et la langue du foyer, l’inventaire, la liste d’épicerie et ses habituels, le nombre d’aliments utilisés ou jetés chaque mois, les recettes enregistrées et masquées, le plan de la semaine, les sites de recettes et les magasins, le nom de chaque membre et son courriel s’il en a ajouté un, le nombre de demandes à l’IA de la journée et, si les alertes sont activées, l’adresse que votre téléphone fournit pour les notifications et vos heures d’alerte et de rappel du soir. Seuls les membres de votre foyer peuvent les voir. Les aliments et les articles de liste retirés sont supprimés pour de bon après 7 jours.",
     "aiTitle": "Ce qui est envoyé à l’IA de Google",
     "ai": "Les photos d’aliments, les photos de reçus (seulement la liste des articles : pliez le numéro de carte et ce qui est personnel), les photos de recettes, les changements tapés, le nom des aliments de votre inventaire et de votre liste (pour reconnaître les articles, suggérer des recettes, vérifier la catégorie et la quantité d’un aliment renommé et traduire les noms quand vous changez la langue du foyer), le régime du foyer et les liens et les textes de recettes que vous partagez ou collez sont envoyés à l’IA Gemini de Google pour obtenir une réponse (quand Gemini est occupée, à l’IA de Cloudflare, qui ne s’en sert pas pour s’entraîner). Les photos ne sont jamais conservées. Avec le service gratuit, Google peut utiliser ce qui est envoyé pour améliorer ses produits : photographiez seulement des aliments et des recettes. Les noms et les courriels ne sont jamais envoyés.",
     "phoneTitle": "Ce qui reste sur ce téléphone",
@@ -1004,7 +1004,9 @@
     "imperial": "Impérial",
     "alertsOn": "Activées sur ce téléphone",
     "alertsOff": "Désactivées sur ce téléphone",
-    "guest": "Invité, sans courriel"
+    "guest": "Invité, sans courriel",
+    "morningAt": "Matin {{time}}",
+    "eveningAt": "Soir {{time}}"
   },
   "cooking": {
     "open": "Mode cuisine",

@@ -118,6 +118,14 @@ describe('eaten: the setting and the offer', () => {
     await waitFor(() => expect(fake.state.profile.eatReminderTime).toBe('20:30'))
   })
 
+  it('More shows the morning and evening times beside Expiry alerts', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.pushAddresses = [PHONE]
+    fake.state.profile = { ...fake.state.profile, eatReminder: true, eatReminderTime: '20:00' }
+    renderApp(fake.services, '/more', alertsOn)
+    expect(await screen.findByText(/^On for this phone · Morning 8:00\sAM · Evening 8:00\sPM$/)).toBeInTheDocument()
+  })
+
   const cook = (device: PushDevice) => {
     const fake = createFakeServices({ signedIn: true, household: true, items: [{ id: 'rice', name: 'Rice', quantity: 2, unit: 'kg', location: 'pantry' }] })
     fake.state.pushAddresses = [PHONE]

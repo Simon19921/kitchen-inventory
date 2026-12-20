@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { formatTime } from '../lib/eaten'
 import { PageHeader } from '../components/PageHeader'
 import { HouseholdCard } from '../components/HouseholdCard'
 import { HouseholdsCard } from '../components/HouseholdsCard'
@@ -86,7 +87,18 @@ function useSummaries(): Partial<Record<SectionId, string>> {
       .join(' · '),
     stores: stores === null ? undefined : stores.length ? t('more.storeCount', { count: stores.length }) : t('more.noStores'),
     look: [language(i18n.language), preset ? t(`theme.${preset.id}`) : t('more.ownColor'), t(profile?.units === 'imperial' ? 'more.imperial' : 'more.metric')].join(' · '),
-    alerts: alerts.status === 'on' ? t('more.alertsOn') : alerts.status === 'off' ? t('more.alertsOff') : undefined,
+    alerts:
+      alerts.status === 'on'
+        ? [
+            t('more.alertsOn'),
+            profile ? t('more.morningAt', { time: formatTime(profile.notifyTime, i18n.language) }) : null,
+            profile?.eatReminder ? t('more.eveningAt', { time: formatTime(profile.eatReminderTime, i18n.language) }) : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')
+        : alerts.status === 'off'
+          ? t('more.alertsOff')
+          : undefined,
     account: session.anonymous || !session.email ? t('more.guest') : session.email,
   }
 }

@@ -2,11 +2,11 @@
 
 Owner request, 2026-12-19. The four points from the owner's note:
 1. Leftovers reminder
-2. What you ate reminder
+2. Anything eaten from the inventory? (evening reminder)
 3. Restaurant mode, with leftovers
 4. Leftovers for lunch, no cooking
 
-**Status:** described here. Built on the branch `leftovers-base` (2026-12-20, not merged): **Any leftovers?** after I made it (1a, without the Leftovers shortcut in Add item) and **Leftovers to eat** on Home (1b, without the extra notifications). The rest is not built. The open questions at the end each have a suggested answer. The build waits for the owner's go-ahead.
+**Status:** owner answers 2026-12-20: parts 1, 3 and 4 as described, part 2 simplified (below), every open question as suggested. Build order 1 → 3 → 4 → 2. Part 1 (Any leftovers? and Leftovers to eat) merged 2026-12-20; the rest is being built.
 
 The four features share one idea: **leftovers become real food in the inventory**, with their own short keeping time, so the app can remind you, plan with them and count them. Section 0 describes that shared base. Sections 1 to 4 describe each feature.
 
@@ -88,52 +88,34 @@ Leftovers keep only about 3 days, so they get their own reminders, on top of the
 
 ---
 
-## 2. What you ate reminder
+## 2. Anything eaten from the inventory? (evening reminder)
 
-**Goal:** keep the inventory right without thinking about it. Today, the inventory is only right if someone taps **I made it**. This reminder asks once a day, at supper time, and takes 10 seconds to answer.
+**Owner, 2026-12-20:** "It should just ask if you've eaten anything from the inventory, so if it should be updated." This replaces the earlier design with a meal picker: one simple question, once a day.
+
+**Goal:** keep the inventory right without thinking about it. Food eaten without **I made it** (a snack, a sandwich, the last yogurt) otherwise stays in the inventory.
 
 ### The reminder
-- **When:** once a day at a time the person picks (default 19:30), only on days the person turns on (default: every day).
-- **Who:** one person per household is enough. The setting is per person, and the setting shows which other members of the household are also asked, so nobody answers twice.
-- **Notification:** "What was for supper tonight?" If something was planned: "Was it the beef tacos tonight?"
-- **When someone already answered today** (I made it, Restaurant, Leftovers, from any phone of the household), nobody is reminded. The server checks at sending time.
+- **When:** once a day, at a time the person picks (default 19:30).
+- **Who:** each person who turns it on. It is **off by default**: the first **I made it** after this ships offers to turn it on, once. It is also in More → Expiry alerts.
+- **Notification:** "Did you eat anything from the inventory today? Tap to update it." / « Avez-vous mangé quelque chose de l’inventaire aujourd’hui ? Touchez pour le mettre à jour. »
+- Same phone and same permission as the expiry alerts. No AI and no daily limit to send it.
 
-### The screen it opens: "What did you eat?"
-A short screen with big buttons, one meal at a time. Supper by default; lunch and breakfast are optional (setting).
+### The screen it opens: "Anything to update?"
+One question, three answers:
 
-| Button | What happens |
+| Answer | What happens |
 | --- | --- |
-| **The planned meal** ("Beef tacos", when the week plan has one) | Opens its **I made it** review, as today, then **Any leftovers?** (section 1) |
-| **Something we saved** | A search over the saved recipes and meals, then **I made it** |
-| **Something else** | Type it ("spaghetti with meat sauce"). The AI turns it into an **I made it** review, like a typed change today ("we used 500 g of ground beef and a jar of sauce"). It counts as one of the day's typed changes |
-| **Leftovers** | Lists the leftovers in the inventory; tap the ones eaten (one portion off each) |
-| **Restaurant or takeout** | Opens section 3 |
-| **Didn't eat at home / skip** | Nothing changes. The day counts as answered |
+| **Type it** | Opens **Type a change**, as today ("we finished the milk and ate half the chicken"). The AI reads it, counted as one of the day's typed changes, and everything is reviewed before saving |
+| **Pick from the inventory** | The inventory as a list to tick, the leftovers and the fridge first, with a search box. Each ticked item has **All of it** (removed, counted as used up) or an amount left. One **Update the inventory** at the end; nothing changes before |
+| **Nothing to update** | Closes the screen |
 
-- Every path ends on the usual review: nothing changes in the inventory before **Confirm**.
-- **The planned meal didn't happen:** when supper was something else, the screen offers to move the planned recipe to another day of the week ("Move Beef tacos to Thursday?"). Its freezer reminder moves with it.
-- Afterwards, the saved recipe's **Last made** is set, as with **I made it** today.
-
-### Also on Home
-Until the evening's question is answered, Home shows a small line after the reminder time: "What was for supper? Answer". It disappears once answered, or at midnight.
-
-### Settings (More → Food and recipes → **What you ate**)
-- Remind me: on/off. Time. Days of the week. Meals to ask about (supper; lunch; breakfast).
-- Off by default, because it's a new notification. The first **I made it** after this ships offers to turn it on, once.
+Home also shows a small line after the reminder time until midnight: "Anything eaten from the inventory today? Update". It disappears when the screen is opened.
 
 ### How it is sent
-Same as section 1: the hourly job checks who asked for a reminder at this hour, and the Android app plans it on the phone. Answering is recorded as a "meal log" line (see below), so every phone knows the day is answered.
+- **Installed web app:** the hourly job that sends the morning alerts also sends this reminder to the people whose reminder time it is.
+- **Android app:** it plans the reminder on the phone, like its expiry alerts.
 
-**Database change:** a small `meal_log` table, one row per household, day and meal:
-- what it was: planned recipe, saved recipe, typed, leftovers, restaurant or skipped;
-- the saved recipe, if any;
-- who answered.
-
-It is kept 60 days, then deleted by the daily clean-up. Members of the household can read and write it; nobody else can. It never holds what was typed: only the kind and the saved recipe.
-
-Later, this log can feed "This month" on Home ("12 suppers at home, 2 restaurants, 5 leftovers meals") and help the AI avoid suggesting what was eaten two days ago. That later part is not in this plan.
-
----
+**Database change:** two settings on `profiles`: the reminder on or off, and its time. No other table: what was eaten is saved as ordinary inventory changes.
 
 ## 3. Restaurant mode, with leftovers
 
@@ -199,7 +181,7 @@ The AI planner already has **Cook extra at supper for the next workday's lunch**
 ## How the four fit together: one evening and the next day
 
 1. **Monday, 18:30:** you cook the planned chili (6 servings). **I made it** → the ingredients come out → **Any leftovers? 4 portions, fridge.** They keep until Thursday.
-2. **Monday, 19:30:** the "what did you eat" reminder doesn't come: the chili already answered it.
+2. **Monday, 19:30:** the evening reminder asks whether anything else was eaten from the inventory; **Nothing to update**.
 3. **Tuesday, 11:45:** Home shows "Lunch: Beef chili leftovers (4 portions, eat by Thursday)." **Eat it now** → 3 left.
 4. **Wednesday morning alert:** "Beef chili leftovers: last day tomorrow. Freeze them?" → **Freeze it**: they keep 2 months.
 5. **Wednesday evening:** the plan says **Restaurant**, and Home says "Tonight: restaurant". Back home, **We're back** → **Leftovers: Pad thai, 1 portion.**
@@ -222,11 +204,22 @@ The AI planner already has **Cook extra at supper for the next workday's lunch**
 1. The base and **1. Leftovers reminder**. The most useful, and everything else builds on it.
 2. **3. Restaurant mode.** Small, it reuses the base.
 3. **4. Leftovers for lunch, no cooking.** It needs a prompt change, so the AI eval should run after January 1.
-4. **2. What you ate reminder.** The biggest, and the one that most needs a try on the phone.
+4. **2. Anything eaten from the inventory?** The evening reminder.
 
 ---
 
-## Open questions for the owner
+## Owner answers (2026-12-20)
+
+All "as suggested":
+1. Leftovers keep **3 days** in the fridge.
+2. Leftovers reminders go **inside the morning alert** (one notification).
+3. The evening reminder is **off by default**, offered once.
+4. (Replaced by the simpler part 2: one question a day.)
+5. Restaurant leftovers: **an optional name**.
+6. Reheating in the microwave **counts as no cooking**.
+7. Build 1 and 3 first, then 4 and 2.
+
+## The questions as they were asked
 
 Each has a suggested answer; one word ("as suggested") is enough to go.
 

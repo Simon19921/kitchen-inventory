@@ -1,4 +1,5 @@
 import type { Category } from '../services/types'
+import { aisleOf, type Aisle } from './shelfLife'
 
 /**
  * A picture for each food (owner request 2026-12-20, "really nice images" as in the mockup):
@@ -222,3 +223,20 @@ export function foodPictureUrl(food: { category: Category; name?: string | null;
 
 /** Every picture key the rules use (checked against the pictures made, in tests). */
 export const PICTURE_KEYS = [...new Set([...RULES.map(([p]) => p), ...Object.values(BY_CATEGORY)])]
+
+/** A shopping line has no category: when its name has no picture, it shows its store aisle's. */
+const AISLE_CATEGORY: Record<Aisle, Category> = {
+  produce: 'produce',
+  dairy: 'dairy',
+  meat: 'meat',
+  bakery: 'bakery',
+  pantry: 'condiments',
+  frozen: 'frozen',
+  beverages: 'beverages',
+  other: 'other',
+}
+
+/** The picture of a food known only by its name (shopping list, regulars, Price Check). */
+export function shoppingPictureUrl(name: string): string {
+  return foodPictureUrl({ name, category: AISLE_CATEGORY[aisleOf(name)] })
+}

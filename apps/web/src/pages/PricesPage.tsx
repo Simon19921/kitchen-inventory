@@ -8,6 +8,7 @@ import { Button, Spinner, TextField } from '../components/ui'
 import type { ShoppingItem, Store } from '../services/types'
 import { buyingPlan, compare, GROCERYPULSE, manualPrice, parsePrice, priceHistory, priceInsight, quoteStale, quotesFor, setManualPrice, type PriceInsight, type PriceQuote, type Quotes, type UnitPrice } from '../lib/prices'
 import { shareText } from '../lib/share'
+import { shoppingPictureUrl } from '../lib/foodPictures'
 import { CITIES, savedCity, saveCity, type City } from '../lib/grocerypulse'
 import { useCan, useMyHousehold } from '../state/household'
 import { useShopping } from '../state/shopping'
@@ -242,10 +243,15 @@ export function PricesPage() {
           )}
           {!bulk && toBuy.map((item) => (
             <section key={item.id} aria-labelledby={`price-item-${item.id}`} className="flex flex-col gap-2 rounded-card bg-card p-4">
-              <h3 id={`price-item-${item.id}`} className="font-semibold">
-                {item.name}
-                {item.quantity && <span className="font-normal text-muted"> · {item.quantity}</span>}
-              </h3>
+              <div className="flex items-center gap-3">
+                <span className="flex size-14 shrink-0 items-center justify-center rounded-card bg-card-raised">
+                  <img src={shoppingPictureUrl(item.name)} alt="" width={44} height={44} draggable={false} loading="lazy" decoding="async" />
+                </span>
+                <h3 id={`price-item-${item.id}`} className="min-w-0 font-semibold wrap-anywhere">
+                  {item.name}
+                  {item.quantity && <span className="font-normal text-muted"> · {item.quantity}</span>}
+                </h3>
+              </div>
               <ul className="flex flex-col gap-1">
                 {stores.map((store) => {
                   const quote = quotes?.get(store.id)?.get(item.id) ?? null

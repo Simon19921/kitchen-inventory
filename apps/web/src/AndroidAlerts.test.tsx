@@ -65,6 +65,18 @@ describe('Android app alerts: the plan', () => {
     ])
   })
 
+  it('leftovers in the fridge come the day before and on their last day, even with alerts "on the day"', () => {
+    const chili = fakeItem({ id: 'c', name: 'Restes : Chili', category: 'leftovers', location: 'fridge', expiresOn: '2026-12-21' })
+    const stew = fakeItem({ id: 's', name: 'Restes : Ragoût', category: 'leftovers', location: 'freezer', expiresOn: '2026-12-21' })
+    const plan = planAlerts(fr(), [chili, stew], '08:00', 0, now)
+    expect(plan).toEqual([
+      { at: new Date(2026, 11, 20, 8, 0).getTime(), title: 'Restes : Chili : à manger d’ici demain', body: 'Ou congelez-les : ils se gardent environ 2 mois.', url: '/alert?items=c' },
+      // The frozen stew is ordinary food: on its own day, with the chili's last day.
+      { at: new Date(2026, 11, 21, 8, 0).getTime(), title: '2 aliments expirent bientôt', body: expect.stringContaining('Restes : Chili'), url: '/alert?items=c,s' },
+    ])
+    expect(planAlerts(en(), [chili], '08:00', 0, now).map((a) => a.title)).toEqual(['Restes : Chili: eat by tomorrow', 'Restes : Chili: last day'])
+  })
+
   it('skips a morning already past, food used up and food without a date', () => {
     const later = new Date(2026, 11, 19, 9, 0)
     const items = [item('m', 'Milk', '2026-12-19'), { ...item('u', 'Used', '2026-12-20'), status: 'used_up' as const }, { ...item('n', 'Salt', '2026-12-20'), expiresOn: null }]
@@ -149,8 +161,9 @@ describe('Android app alerts: settings', () => {
     act(() => {
       window.dispatchEvent(new Event('kitchen-android-ready'))
     })
-    expect(await screen.findByText(/^On\./)).toBeInTheDocument()
-    await waitFor(() => expect(lastPlan(app)?.length).toBeGreaterThan(0))
+    // Longer waits: under a full parallel run the page can take more than a second to settle.
+    expect(await screen.findByText(/^On\./, undefined, { timeout: 5000 })).toBeInTheDocument()
+    await waitFor(() => expect(lastPlan(app)?.length).toBeGreaterThan(0), { timeout: 5000 })
     expect(app.keysSeen.has('')).toBe(false)
   })
 

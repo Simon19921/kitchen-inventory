@@ -1039,7 +1039,7 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 **Owner checks**
 - [ ] Leave the app open in the background. After the next merge (a few minutes after the deploy), come back to it and tap another tab: the screen reloads once, on the new version (the version number at the bottom of More changes).
 
-## Leftovers, first part: Any leftovers? and Leftovers to eat (owner request 2026-12-19, branch `leftovers-base`, not merged)
+## Leftovers, first part: Any leftovers? and Leftovers to eat (owner request 2026-12-19, branch `leftovers-base`, merged 2026-12-20)
 
 From `docs/PLANS-LEFTOVERS.md`, part 1, without what waits for the owner's answers (the leftovers inside the morning alert, the database columns, the other three features).
 
@@ -1057,3 +1057,18 @@ From `docs/PLANS-LEFTOVERS.md`, part 1, without what waits for the owner's answe
 - [ ] Make a recipe for more people than usual, **I made it** → **Update the inventory**: **Any leftovers?** suggests the extra portions; add them. They show on Home under **Leftovers to eat** with a date 3 days ahead.
 - [ ] On Home, **Ate a portion**, then **Freeze**: the portions go down, then the leftovers leave the card and show in the Freezer.
 
+## Leftovers, first part continued: reminders and "These are leftovers" (owner answers 2026-12-20, branch `leftovers-alerts`)
+
+The owner's answers: leftovers keep 3 days in the fridge and their reminder goes inside the morning expiry alert (no separate setting).
+
+**Built**
+- **Morning alert:** leftovers in the fridge come the day before their last day and on the last day, even when the household's "days before" is 0. The alert for a single leftovers item says "Leftovers: Beef chili: eat by tomorrow" (or "last day") and "Or freeze them: they keep about 2 months." Leftovers in the freezer are ordinary food. The same rule in the Android app's alerts planned on the phone.
+- **Add an item → These are leftovers:** one tap sets the Leftovers category, portions and the fridge, then puts the cursor in the name; the item keeps like leftovers whatever it is called.
+- No new database column: a leftover is an inventory item in the Leftovers category (database function `due_expiry_alerts` changed only).
+
+**Verified here**
+- Database test: leftovers in the fridge the day before and on their last day with "days before" at 0, the frozen ones only on their own day. Push wording test (English and French), the Android planner rule, the form button (focus on the name). All app tests (498), function tests (200), database tests (182 passed, 12 skipped), lint and types.
+
+**Owner checks**
+- [ ] Add an item, tap **These are leftovers**: the category, portions and Fridge are filled in.
+- [ ] The morning before leftovers' last day, the alert lists them ("eat by tomorrow").

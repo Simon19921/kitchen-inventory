@@ -209,6 +209,28 @@ describe('the morning check', () => {
     const olgaRows = (await adminClient().rpc('due_expiry_alerts', { p_now: '2026-12-18T13:07:00Z', p_user: olga.id })).data
     expect(olgaRows![0].items).toEqual([])
   })
+  it('leftovers in the fridge come the day before and on their last day, whatever "days before" says', async () => {
+    await ann.client.from('profiles').update({ notify_days_before: 0 }).eq('id', ann.id)
+    await ann.client.from('inventory_items').insert([
+      { household_id: householdId, name: 'Leftovers: Chili', category: 'leftovers', location: 'fridge', expires_on: '2026-12-21' },
+      { household_id: householdId, name: 'Leftovers: Soup', category: 'leftovers', location: 'fridge', expires_on: '2026-12-22' },
+      { household_id: householdId, name: 'Leftovers: Stew', category: 'leftovers', location: 'freezer', expires_on: '2026-12-21' },
+      { household_id: householdId, name: 'Cream', category: 'dairy', location: 'fridge', expires_on: '2026-12-21' },
+    ])
+    const items = (d: string) => async () =>
+      (await adminClient().rpc('due_expiry_alerts', { p_now: d, p_user: ann.id })).data![0].items.map((i: { name: string; daysLeft: number; leftovers: boolean }) => [i.name, i.daysLeft, i.leftovers])
+    // "On the day" only: the cream waits for its day, the chili leftovers come a day early.
+    expect(await items('2026-12-20T13:07:00Z')()).toEqual([['Leftovers: Chili', 1, true]])
+    expect(await items('2026-12-21T13:07:00Z')()).toEqual([
+      ['Cheese', 0, false],
+      ['Cream', 0, false],
+      ['Leftovers: Chili', 0, true],
+      // Frozen leftovers are ordinary food: on their own day only.
+      ['Leftovers: Stew', 0, false],
+      ['Leftovers: Soup', 1, true],
+    ])
+    await ann.client.from('profiles').update({ notify_days_before: 2 }).eq('id', ann.id)
+  })
 })
 
 // The send-expiry-push function in the edge runtime. Locally it is skipped when the runtime is

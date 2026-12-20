@@ -93,7 +93,7 @@ function when(t: TFunction, days: number): string {
 
 /** household: its name, when the person is in several households (the alert says where the food is). */
 export type AlertFood = InventoryItem & { household?: string }
-type Expiring = { id: string; name: string; daysLeft: number; household?: string }
+type Expiring = { id: string; name: string; daysLeft: number; household?: string; leftovers?: boolean }
 
 /** One notification for the morning (the same words as the web push alert). */
 export function expiryNotice(t: TFunction, items: Expiring[]): Notice | null {
@@ -101,6 +101,8 @@ export function expiryNotice(t: TFunction, items: Expiring[]): Notice | null {
   const url = `/alert?items=${items.slice(0, MAX_IDS).map((i) => i.id).join(',')}`
   if (items.length === 1) {
     const [i] = items
+    // Leftovers (2026-12-20): eat them, or freeze them while there is time.
+    if (i.leftovers) return { title: t(i.daysLeft <= 0 ? 'alerts.leftoversLastDay' : 'alerts.leftoversTomorrow', { name: i.name }), body: t('alerts.leftoversFreeze'), url }
     return { title: t('alerts.alertOne', { name: i.name }), body: t('alerts.expiresWhen', { when: when(t, i.daysLeft) }), url }
   }
   // Food from more than one household: each names its household.
@@ -121,12 +123,19 @@ export function expiryNotice(t: TFunction, items: Expiring[]): Notice | null {
   }
 }
 
-/** Food expiring from `day` to `day + daysBefore`, soonest first. */
+/** Food expiring from `day` to `day + daysBefore`, soonest first. Leftovers in the fridge come
+ *  the day before and on their last day whatever `daysBefore` is (like the web push alert). */
 function expiringOn(items: readonly AlertFood[], day: number, daysBefore: number): Expiring[] {
   return items
     .filter((i) => i.status !== 'used_up' && i.expiresOn)
-    .map((i) => ({ id: i.id, name: i.name, daysLeft: dayOf(i.expiresOn as string) - day, household: i.household }))
-    .filter((i) => i.daysLeft >= 0 && i.daysLeft <= daysBefore)
+    .map((i) => ({
+      id: i.id,
+      name: i.name,
+      daysLeft: dayOf(i.expiresOn as string) - day,
+      household: i.household,
+      leftovers: i.category === 'leftovers' && i.location === 'fridge',
+    }))
+    .filter((i) => i.daysLeft >= 0 && i.daysLeft <= (i.leftovers ? Math.max(daysBefore, 1) : daysBefore))
     .sort((a, b) => a.daysLeft - b.daysLeft || a.name.localeCompare(b.name))
 }
 

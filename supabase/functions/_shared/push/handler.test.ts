@@ -159,6 +159,22 @@ describe('expiry messages', () => {
     expect(expiryNotice('fr-CA', [{ id: 'a', name: 'Lait', daysLeft: 1 }])?.body).toBe('Expire demain.')
   })
 
+  it('leftovers: eat them by tomorrow or on their last day, or freeze them', () => {
+    expect(expiryNotice('en', [{ id: 'a', name: 'Leftovers: Chili', daysLeft: 1, leftovers: true }])).toEqual({
+      title: 'Leftovers: Chili: eat by tomorrow',
+      body: 'Or freeze them: they keep about 2 months.',
+      url: '/alert?items=a',
+      tag: 'expiry',
+    })
+    expect(expiryNotice('en', [{ id: 'a', name: 'Leftovers: Chili', daysLeft: 0, leftovers: true }])?.title).toBe('Leftovers: Chili: last day')
+    expect(expiryNotice('fr-CA', [{ id: 'a', name: 'Restes : Chili', daysLeft: 0, leftovers: true }])).toMatchObject({
+      title: 'Restes : Chili : dernier jour',
+      body: 'Ou congelez-les : ils se gardent environ 2 mois.',
+    })
+    // With other food, the usual list.
+    expect(expiryNotice('en', [{ id: 'a', name: 'Leftovers: Chili', daysLeft: 1, leftovers: true }, { id: 'b', name: 'Milk', daysLeft: 1 }])?.title).toBe('2 items expire soon')
+  })
+
   it('several items: a count, the first four and how many more', () => {
     const items = ['A', 'B', 'C', 'D', 'E', 'F'].map((n, i) => ({ id: n.toLowerCase(), name: n, daysLeft: i % 3 }))
     const en = expiryNotice('en', items)!

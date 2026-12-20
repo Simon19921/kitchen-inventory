@@ -577,7 +577,10 @@
     "testNothingDays_one": "Rien n’expire d’ici {{count}} jour.",
     "testNothingDays_other": "Rien n’expire d’ici {{count}} jours.",
     "androidNote": "L’application Android prévoit les alertes selon les aliments vus à sa dernière ouverture. Les changements faits sur un autre téléphone comptent dès que vous rouvrez l’application.",
-    "itemWhereWhen": "{{name}} ({{household}}, {{when}})"
+    "itemWhereWhen": "{{name}} ({{household}}, {{when}})",
+    "leftoversTomorrow": "{{name}} : à manger d’ici demain",
+    "leftoversLastDay": "{{name}} : dernier jour",
+    "leftoversFreeze": "Ou congelez-les : ils se gardent environ 2 mois."
   },
   "recipes": {
     "mealLabel": "Repas",
@@ -1206,6 +1209,7 @@
     "add_many": "Ajouter {{count}} portions de restes",
     "addedFridge_many": "Ajouté au frigo : {{name}}, {{count}} portions. L’accueil vous rappellera de les manger.",
     "addedFreezer_many": "Ajouté au congélateur : {{name}}, {{count}} portions.",
-    "ateSome_many": "{{name}} : il reste {{count}} portions."
+    "ateSome_many": "{{name}} : il reste {{count}} portions.",
+    "formButton": "Ce sont des restes"
   }
 }

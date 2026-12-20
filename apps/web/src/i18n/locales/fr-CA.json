@@ -1180,5 +1180,32 @@
     "count_one": "{{count}} sur {{total}} affichée",
     "count_other": "{{count}} sur {{total}} affichées",
     "count_many": "{{count}} sur {{total}} affichées"
+  },
+  "leftovers": {
+    "question": "Il en reste ?",
+    "portions": "Portions restantes",
+    "none": "Aucune",
+    "place": "Les garder au",
+    "add_one": "Ajouter {{count}} portion de restes",
+    "add_other": "Ajouter {{count}} portions de restes",
+    "name": "Restes : {{title}}",
+    "addedFridge_one": "Ajouté au frigo : {{name}}, {{count}} portion. L’accueil vous rappellera de la manger.",
+    "addedFridge_other": "Ajouté au frigo : {{name}}, {{count}} portions. L’accueil vous rappellera de les manger.",
+    "addedFreezer_one": "Ajouté au congélateur : {{name}}, {{count}} portion.",
+    "addedFreezer_other": "Ajouté au congélateur : {{name}}, {{count}} portions.",
+    "undo": "Annuler",
+    "homeTitle": "Restes à manger",
+    "ate": "Portion mangée",
+    "ateLabel": "Portion mangée : {{name}}",
+    "freeze": "Congeler",
+    "freezeLabel": "Congeler : {{name}}",
+    "ateSome_one": "{{name}} : il reste {{count}} portion.",
+    "ateSome_other": "{{name}} : il reste {{count}} portions.",
+    "ateAll": "{{name}} : tout est mangé.",
+    "frozen": "{{name}} au congélateur : ils se gardent environ 2 mois.",
+    "add_many": "Ajouter {{count}} portions de restes",
+    "addedFridge_many": "Ajouté au frigo : {{name}}, {{count}} portions. L’accueil vous rappellera de les manger.",
+    "addedFreezer_many": "Ajouté au congélateur : {{name}}, {{count}} portions.",
+    "ateSome_many": "{{name}} : il reste {{count}} portions."
   }
 }

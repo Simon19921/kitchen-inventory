@@ -1165,5 +1165,28 @@
     "none": "No saved recipe matches these filters.",
     "count_one": "{{count}} of {{total}} shown",
     "count_other": "{{count}} of {{total}} shown"
+  },
+  "leftovers": {
+    "question": "Any leftovers?",
+    "portions": "Portions left",
+    "none": "None",
+    "place": "Keep them in",
+    "add_one": "Add {{count}} portion of leftovers",
+    "add_other": "Add {{count}} portions of leftovers",
+    "name": "Leftovers: {{title}}",
+    "addedFridge_one": "Added to the fridge: {{name}}, {{count}} portion. Home will remind you to eat it.",
+    "addedFridge_other": "Added to the fridge: {{name}}, {{count}} portions. Home will remind you to eat them.",
+    "addedFreezer_one": "Added to the freezer: {{name}}, {{count}} portion.",
+    "addedFreezer_other": "Added to the freezer: {{name}}, {{count}} portions.",
+    "undo": "Undo",
+    "homeTitle": "Leftovers to eat",
+    "ate": "Ate a portion",
+    "ateLabel": "Ate a portion: {{name}}",
+    "freeze": "Freeze",
+    "freezeLabel": "Freeze: {{name}}",
+    "ateSome_one": "{{name}}: {{count}} portion left.",
+    "ateSome_other": "{{name}}: {{count}} portions left.",
+    "ateAll": "{{name}}: all eaten.",
+    "frozen": "{{name}} moved to the freezer: they keep about 2 months."
   }
 }

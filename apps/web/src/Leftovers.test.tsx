@@ -1,0 +1,159 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import i18n from './i18n'
+import { leftoverItem, leftoversToEat, suggestedPortions } from './lib/leftovers'
+import { estimateExpiry } from './lib/shelfLife'
+import { formatQuantity } from './lib/inventory'
+import { createFakeServices, fakeItem, fakeRecipe } from './test/fakeServices'
+import { renderApp } from './test/render'
+
+beforeEach(async () => {
+  localStorage.clear()
+  await act(() => i18n.changeLanguage('en'))
+})
+
+const addDays = (n: number) => {
+  const d = new Date()
+  d.setDate(d.getDate() + n)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+describe('leftovers: helpers', () => {
+  it('suggests the portions made beyond the usual ones', () => {
+    expect(suggestedPortions(6, 2)).toBe(4)
+    expect(suggestedPortions(2, 2)).toBe(0)
+    expect(suggestedPortions(4, null)).toBe(0)
+    expect(suggestedPortions(40, 2)).toBe(12)
+  })
+
+  it('a leftover keeps like leftovers whatever the dish is called, not like its raw meat or dry rice', () => {
+    for (const name of ['Leftovers: Beef chili', 'Restes : Chili au bœuf', 'Leftovers: Salmon with rice']) {
+      const item = leftoverItem(name, 2, 'fridge')
+      expect(estimateExpiry(item, 'fridge', '2026-12-20')).toBe('2026-12-23')
+      expect(estimateExpiry(item, 'freezer', '2026-12-20')).toBe('2027-02-18')
+    }
+  })
+
+  it('portions read as portions in both languages', () => {
+    expect(formatQuantity({ quantity: 2, unit: 'portion' }, 'en')).toBe('2 portions')
+    expect(formatQuantity({ quantity: 1, unit: 'portion' }, 'fr-CA')).toBe('1 portion')
+  })
+
+  it('lists the leftovers in the fridge, the ones going bad first first', () => {
+    const items = [
+      fakeItem({ id: 'a', name: 'Restes : Lasagne', category: 'leftovers', location: 'fridge', expiresOn: '2026-12-23' }),
+      fakeItem({ id: 'b', name: 'Restes : Chili', category: 'leftovers', location: 'fridge', expiresOn: '2026-12-21' }),
+      fakeItem({ id: 'c', name: 'Restes : Soupe', category: 'leftovers', location: 'freezer', expiresOn: '2027-02-01' }),
+      fakeItem({ id: 'd', name: 'Milk', category: 'dairy', location: 'fridge', expiresOn: '2026-12-21' }),
+    ]
+    expect(leftoversToEat(items).map((i) => i.id)).toEqual(['b', 'a'])
+  })
+})
+
+describe('leftovers: after I made it', () => {
+  const recipe = fakeRecipe({
+    title: 'Beef chili',
+    servings: 6,
+    ingredients: [{ name: 'Ground beef', quantity: '500 g', status: 'have', itemId: 'beef' }],
+  })
+
+  it('offers to keep the leftovers in portions, suggests what goes beyond the usual portions, and can undo', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: [{ id: 'beef', name: 'Ground beef', quantity: 1, unit: 'kg', location: 'fridge' }] })
+    fake.state.recipeAnswers = [[recipe]]
+    renderApp(fake.services, '/recipes')
+    const card = await screen.findByRole('article', { name: 'Beef chili' })
+    fireEvent.click(within(card).getByRole('button', { name: 'I made it' }))
+    fireEvent.click(within(card).getByRole('button', { name: 'Update the inventory' }))
+
+    const ask = await within(card).findByRole('region', { name: 'Any leftovers?' })
+    // No usual portions set: nothing is suggested, and nothing is added without a tap.
+    expect(within(ask).getByRole('radio', { name: 'None' })).toBeChecked()
+    expect(within(ask).queryByRole('button', { name: /Add/ })).not.toBeInTheDocument()
+
+    fireEvent.click(within(ask).getByRole('radio', { name: '2' }))
+    fireEvent.click(within(ask).getByRole('button', { name: 'Add 2 portions of leftovers' }))
+
+    expect(await within(card).findByText('Added to the fridge: Restes : Beef chili, 2 portions. Home will remind you to eat them.')).toBeInTheDocument()
+    const added = fake.state.items.find((i) => i.category === 'leftovers')!
+    // The name is in the household's language (French here); the leftovers keeping time.
+    expect(added).toMatchObject({ name: 'Restes : Beef chili', quantity: 2, unit: 'portion', location: 'fridge', expiresOn: addDays(3) })
+
+    fireEvent.click(within(card).getByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(fake.state.items.some((i) => i.category === 'leftovers')).toBe(false))
+    expect(within(card).getByRole('region', { name: 'Any leftovers?' })).toBeInTheDocument()
+  })
+
+  it('suggests the extra portions when the recipe makes more than the household eats', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: [{ id: 'beef', name: 'Ground beef', quantity: 1, unit: 'kg', location: 'fridge' }] })
+    fake.state.mine!.household.defaultServings = 2
+    fake.state.recipeAnswers = [[recipe]]
+    renderApp(fake.services, '/recipes')
+    const card = await screen.findByRole('article', { name: 'Beef chili' })
+    // The card opens at the usual 2 portions; cooking for 6 leaves 4.
+    fireEvent.click(within(card).getByRole('button', { name: /more servings/i }))
+    fireEvent.click(within(card).getByRole('button', { name: /more servings/i }))
+    fireEvent.click(within(card).getByRole('button', { name: /more servings/i }))
+    fireEvent.click(within(card).getByRole('button', { name: /more servings/i }))
+    fireEvent.click(within(card).getByRole('button', { name: 'I made it' }))
+    fireEvent.click(within(card).getByRole('button', { name: 'Update the inventory' }))
+    const ask = await within(card).findByRole('region', { name: 'Any leftovers?' })
+    expect(within(ask).getByRole('radio', { name: '4' })).toBeChecked()
+    fireEvent.click(within(ask).getByRole('radio', { name: 'Freezer' }))
+    fireEvent.click(within(ask).getByRole('button', { name: 'Add 4 portions of leftovers' }))
+    expect(await within(card).findByText('Added to the freezer: Restes : Beef chili, 4 portions.')).toBeInTheDocument()
+    expect(fake.state.items.find((i) => i.category === 'leftovers')).toMatchObject({ quantity: 4, location: 'freezer' })
+  })
+})
+
+describe('leftovers: Home', () => {
+  const open = () => {
+    const fake = createFakeServices({
+      signedIn: true,
+      household: true,
+      items: [
+        { id: 'chili', name: 'Restes : Chili', category: 'leftovers', quantity: 2, unit: 'portion', location: 'fridge', expiresOn: addDays(1) },
+        { id: 'soup', name: 'Restes : Soupe', category: 'leftovers', quantity: 1, unit: 'portion', location: 'fridge', expiresOn: addDays(2) },
+        { id: 'frozen', name: 'Restes : Lasagne', category: 'leftovers', quantity: 3, unit: 'portion', location: 'freezer', expiresOn: addDays(50) },
+      ],
+    })
+    renderApp(fake.services, '/')
+    return fake
+  }
+
+  it('lists the leftovers in the fridge with their portions and date', async () => {
+    open()
+    const card = await screen.findByRole('region', { name: 'Leftovers to eat' })
+    const rows = within(card).getAllByRole('listitem')
+    expect(rows.map((r) => within(r).getByRole('link').textContent)).toEqual(['Restes : Chili2 portions · Expires tomorrow', 'Restes : Soupe1 portion · Expires in 2 days'])
+  })
+
+  it('Ate a portion takes one off; the last one counts as used up', async () => {
+    const fake = open()
+    const card = await screen.findByRole('region', { name: 'Leftovers to eat' })
+    fireEvent.click(within(card).getByRole('button', { name: 'Ate a portion: Restes : Chili' }))
+    expect(await within(card).findByText('Restes : Chili: 1 portion left.')).toBeInTheDocument()
+    expect(fake.state.items.find((i) => i.id === 'chili')?.quantity).toBe(1)
+
+    fireEvent.click(within(card).getByRole('button', { name: 'Ate a portion: Restes : Soupe' }))
+    expect(await within(card).findByText('Restes : Soupe: all eaten.')).toBeInTheDocument()
+    expect(fake.state.items.some((i) => i.id === 'soup')).toBe(false)
+    expect(fake.state.outcomes).toEqual({ used: 1, thrown: 0 })
+  })
+
+  it('Freeze moves them to the freezer, off the card, with a new date', async () => {
+    const fake = open()
+    const card = await screen.findByRole('region', { name: 'Leftovers to eat' })
+    fireEvent.click(within(card).getByRole('button', { name: 'Freeze: Restes : Chili' }))
+    expect(await within(card).findByText('Restes : Chili moved to the freezer: they keep about 2 months.')).toBeInTheDocument()
+    expect(within(card).getAllByRole('listitem')).toHaveLength(1)
+    expect(fake.state.items.find((i) => i.id === 'chili')?.location).toBe('freezer')
+  })
+
+  it('in French', async () => {
+    await act(() => i18n.changeLanguage('fr-CA'))
+    open()
+    const card = await screen.findByRole('region', { name: 'Restes à manger' })
+    expect(within(card).getByRole('button', { name: 'Portion mangée : Restes : Chili' })).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Congeler : Restes : Soupe' })).toBeInTheDocument()
+  })
+})

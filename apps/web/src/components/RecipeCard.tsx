@@ -5,6 +5,7 @@ import { ServiceError, type Recipe } from '../services/types'
 import { Button, Segmented } from './ui'
 import { AskRecipe } from './AskRecipe'
 import { CookedReview } from './CookedReview'
+import { LeftoversPrompt } from './LeftoversPrompt'
 import { CookingMode } from './CookingMode'
 import { PlanButton } from './PlanButton'
 import { MinusIcon, PlusIcon, PotIcon, StarIcon } from './icons'
@@ -279,6 +280,7 @@ export function RecipeCard({
           <p role="status" className="font-medium">
             {cooked > 0 ? t('cooked.saved', { count: cooked }) : t('cooked.savedNothing')}
           </p>
+          <LeftoversPrompt title={recipe.title} servings={recipe.servings} />
           {starred ? (
             <p className="text-sm">{t('cooked.inFavorites')}</p>
           ) : (

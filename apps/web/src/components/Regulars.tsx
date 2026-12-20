@@ -7,6 +7,7 @@ import { useShopping } from '../state/shopping'
 import { normalizeFoodName } from '../lib/shelfLife'
 import { Button, TextField } from './ui'
 import { CloseIcon } from './icons'
+import { foodPictureUrl } from '../lib/foodPictures'
 
 /**
  * Regulars (owner idea, 2026-12-18): the household's weekly basics (milk, bread, eggs), shared,
@@ -94,6 +95,7 @@ export function Regulars() {
                   <ul className="flex flex-col" aria-label={t('regulars.title')}>
                     {regulars.map((r) => (
                       <li key={r.id} className="flex items-center gap-2 border-b border-border last:border-b-0">
+                        <img src={foodPictureUrl({ name: r.name, category: 'other' })} alt="" width={24} height={24} draggable={false} loading="lazy" decoding="async" className="shrink-0" />
                         <span className="flex-1">
                           {r.name}
                           {r.quantity && <span className="text-muted"> ({r.quantity})</span>}

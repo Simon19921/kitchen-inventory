@@ -84,6 +84,7 @@ The installed app updates itself, without closing it: while it is open (and onli
 - **This month** on Home: how many foods were used up and thrown out (from the removals that said why, and from I made it).
 - **Leftovers** (2026-12-20): after **I made it** → **Update the inventory**, **Any leftovers?** adds the portions to the fridge or freezer (they keep 3 days in the fridge). Home → **Leftovers to eat**: **Ate a portion**, **Freeze**. The morning alert warns the day before their last day. Add an item → **These are leftovers** fills in the category, portions and fridge.
 - **Eating out** (2026-12-20): in the week plan, any meal can be a restaurant or takeout, with an optional name; the AI plan leaves it alone. On Home, **We’re back: any leftovers?** adds the doggy bag to the fridge or freezer.
+- **No cooking** (2026-12-20): Recipes → Filters → **No cooking** (the microwave and toaster are fine) asks for ideas with no stove or oven and lists the **Leftovers to reheat** first; also the quick idea **Lunch with no cooking**, and **Workday lunches with no cooking** in Plan with the AI.
 - **Week plan** (Recipes → **Plan the week**): put saved recipes on the next 7 days; **Add missing to the list** adds what every planned recipe lacks at once. **Plan with the AI** (2026-12-19): choose the days and the meals (breakfast, lunch, supper; remembered on this phone), tap **Make the plan**: the AI fills the empty ones from what you have, the food that expires soonest first (one recipe request per meal, up to 7 days). With **Cook extra at supper for the next workday’s lunch**, a weekday lunch shows **Leftovers from the day before**. The new recipes are in Saved under **For the week** and leave after their day; star one to keep it.
 - **Regulars** on the shopping list: the weekly basics (milk, bread, eggs), shared by the household; one tap on **Add … to the list** (shown without opening the folded card) adds those not already on the list.
 - **After a groceries photo**, the list lines for the food just bought are ticked off, and the inventory says which.
@@ -182,8 +183,9 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | A recipe on two pages (2026-12-19) | Up to 3 photos read together as one recipe | Live since 2026-12-19 |
 | Android app (2026-12-19) | A free APK around the web app: **Use this recipe** on any page opened inside it, Share → Kitchen, camera and photo picker | Merged 2026-12-19. The APK builds (test build green 2026-12-19); publishing waits for the signing key secrets (`android/README.md`, owner, on a computer); then the install and phone check (`docs/PHONE-TESTS.md` Part D) |
 | Owner requests (2026-12-19, afternoon) | Inventory categories fold (kept on the phone, with what to use soon); a food typed by hand gets its category from its name; recipe suggestions checked against the inventory as it is now (the "Riz" report); a search box in Choose ingredients | Live 2026-12-19, the server half of the "Riz" fix included (Deploy Supabase run 50498459465) |
-| Leftovers (2026-12-20) | After I made it, **Any leftovers?** adds portions to the fridge or freezer; Home → **Leftovers to eat** (Ate a portion, Freeze); the morning alert warns the day before leftovers’ last day; **These are leftovers** on Add an item | Built; live once merged |
-| Restaurant mode (2026-12-20) | Week plan: a meal out instead of a recipe (optional name); Home: We’re back asks for leftovers | Built; live once merged |
+| Leftovers (2026-12-20) | After I made it, **Any leftovers?** adds portions to the fridge or freezer; Home → **Leftovers to eat** (Ate a portion, Freeze); the morning alert warns the day before leftovers’ last day; **These are leftovers** on Add an item | Live since 2026-12-20 |
+| Restaurant mode (2026-12-20) | Week plan: a meal out instead of a recipe (optional name); Home: We’re back asks for leftovers | Live since 2026-12-20 |
+| No-cooking lunches (2026-12-20) | Recipes: No cooking filter (microwave OK) with Leftovers to reheat first, Lunch with no cooking idea; AI plan: workday lunches with no cooking; Home: leftovers kept for a leftovers lunch | Built; live once merged |
 
 ### Expiry dates and morning alerts (from M4)
 
@@ -339,7 +341,7 @@ wrangler.jsonc         Cloudflare deploy config
 | [`docs/SERVICES.md`](docs/SERVICES.md) | Free-tier limits of every service, with dates checked |
 | [`docs/PRICES.md`](docs/PRICES.md) | Where store prices come from (GroceryPulse online prices, prices typed by hand), each source's rules |
 | [`docs/PLANS-M10.md`](docs/PLANS-M10.md) | Plans for the bigger features after the MVP (iPhone, several households, AI on the PC, opening to everyone, backups, barcodes), with the suggested order |
-| [`docs/PLANS-LEFTOVERS.md`](docs/PLANS-LEFTOVERS.md) | Four leftovers features with the owner's answers: leftovers reminders (built), what you ate reminder, restaurant mode with leftovers (built), leftovers or no-cooking lunches |
+| [`docs/PLANS-LEFTOVERS.md`](docs/PLANS-LEFTOVERS.md) | Four leftovers features with the owner's answers: leftovers reminders (built), what you ate reminder, restaurant mode with leftovers (built), leftovers or no-cooking lunches (built) |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | **The complete guide**: what the app does, the tech stack and why, what is hosted where and what it holds, the data model, frontend and backend, the AI, deployment, secrets, backups, costs and risks, and how to add a feature |
 | [`docs/ui/mockup.png`](docs/ui/mockup.png) | Visual reference |
 | [`CLAUDE.md`](CLAUDE.md) | Working rules for the coding agent |

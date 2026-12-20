@@ -84,6 +84,7 @@ export function quebecToday(now = new Date()): string {
  *  household's food language counts when it is not the person's (ingredient names follow it). */
 export function keptKey(b: SuggestRecipesRequest, sections = false, foodLanguage: Language = b.language): string {
   let key = [b.mode, b.prompt_key ?? b.occasion ?? '', b.meal_type, b.max_minutes ?? '', [...(b.difficulties ?? [])].sort().join('+'), b.language].join(':')
+  if (b.no_cook) key += ':nocook'
   if (foodLanguage !== b.language) key += `:food-${foodLanguage}`
   return sections ? `${key}:sections` : key
 }
@@ -120,6 +121,8 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
     if (b.mode === 'ingredients' && !mustUse?.length) return fail(400, 'bad_request')
 
     const maxMinutes = b.prompt_key === 'quick' ? Math.min(30, b.max_minutes ?? 30) : b.max_minutes
+    // No cooking (2026-12-20): asked as a filter, a ready-made prompt or by the week plan.
+    const noCook = b.no_cook === true || b.prompt_key === 'nocook'
     // Default suggestions come in three sections once the household has favorites (M7).
     const sections = b.mode === 'suggest' && ctx.favorites.length > 0
     // More suggestions: what is on screen already is left out like a hidden recipe (same prompt
@@ -130,6 +133,7 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
       mealFixed: b.mode !== 'chat',
       maxMinutes,
       difficulties: b.difficulties,
+      noCook,
       hiddenKeys: new Set(avoid.map(titleKey)),
       mustUse: mustUse?.map((i) => i.id),
       favoriteKeys: sections ? new Set(ctx.favorites.map((f) => titleKey(f.title))) : undefined,
@@ -143,6 +147,7 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
         mealFixed: filters.mealFixed,
         maxMinutes,
         difficulties: b.difficulties,
+        noCook,
         dietaryPreference: ctx.dietaryPreference,
         hiddenTitles: avoid,
         favorites: sections ? ctx.favorites : undefined,

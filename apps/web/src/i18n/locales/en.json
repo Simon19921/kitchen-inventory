@@ -42,7 +42,10 @@
     "today": "On the menu today",
     "weekPlan": "Week plan",
     "thawTomorrow": "For tomorrow, take out of the freezer tonight: {{list}}",
-    "tomorrow": "For tomorrow"
+    "tomorrow": "For tomorrow",
+    "leftoversKept_one": "{{count}} portion in the fridge",
+    "leftoversKept_other": "{{count}} portions in the fridge",
+    "noLeftovers": "No leftovers kept from last night: see Leftovers to eat"
   },
   "sync": {
     "label": "Sync status",
@@ -612,7 +615,8 @@
       "expiring": "Use what expires soon",
       "quick": "Quick meal under 30 min",
       "freezer": "Something from the freezer",
-      "leftovers": "A meal with the leftovers"
+      "leftovers": "A meal with the leftovers",
+      "nocook": "Lunch with no cooking"
     },
     "occasionsLabel": "Seasons and holidays",
     "occasion": {
@@ -651,7 +655,9 @@
     "inSeasonShort": "(in season)",
     "inSeasonNow": "In season now",
     "more": "More suggestions",
-    "noMore": "No other ideas right now. Try another meal, a filter or an idea above."
+    "noMore": "No other ideas right now. Try another meal, a filter or an idea above.",
+    "noCook": "No cooking",
+    "noCookHint": "No stove or oven: the microwave and the toaster are fine."
   },
   "recipe": {
     "minutes": "{{count}} min",
@@ -1095,7 +1101,8 @@
       "done_one": "{{count}} meal planned. The new recipes leave the saved list after their day; star one to keep it.",
       "done_other": "{{count}} meals planned. The new recipes leave the saved list after their day; star one to keep it.",
       "fewer_one": "The AI gave fewer recipes than asked: {{count}} meal is still empty.",
-      "fewer_other": "The AI gave fewer recipes than asked: {{count}} meals are still empty."
+      "fewer_other": "The AI gave fewer recipes than asked: {{count}} meals are still empty.",
+      "noCookLunches": "Workday lunches with no cooking (the microwave is fine)"
     },
     "leftovers": "Leftovers from the day before",
     "forWeek": "For the week",
@@ -1206,6 +1213,8 @@
     "dish": "What is it?",
     "dishHint": "Optional, for example Pad thai.",
     "restaurant": "Restaurant leftovers",
-    "noneBrought": "No leftovers"
+    "noneBrought": "No leftovers",
+    "reheatTitle": "Leftovers to reheat",
+    "reheatNote": "Reheat 2 to 3 minutes in the microwave, stirring once, until steaming hot (74 °C)."
   }
 }

@@ -316,6 +316,13 @@ async function run(lang) {
   await page.getByRole('heading', { name: t('recipes.occasion.christmas') }).waitFor()
   await page.getByRole('article').first().waitFor()
   await audit(page, lang, 'recipes: a holiday')
+  // No cooking (2026-12-20): the leftovers to reheat come first; then off again.
+  await page.getByRole('button', { name: t('recipes.noCook'), exact: true }).click()
+  await page.getByRole('region', { name: t('leftovers.reheatTitle') }).waitFor()
+  await page.getByRole('article').first().waitFor()
+  await audit(page, lang, 'recipes: no cooking')
+  await page.getByRole('button', { name: t('recipes.noCook'), exact: true }).click()
+  await page.getByRole('region', { name: t('leftovers.reheatTitle') }).waitFor({ state: 'detached' })
   await page.getByLabel(t('recipes.askLabel')).fill('A supper recipe from Ricardo')
   await page.getByRole('button', { name: t('recipes.ask'), exact: true }).click()
   await page.getByTitle(t('recipe.searchSuggestions')).waitFor()

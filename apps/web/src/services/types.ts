@@ -327,7 +327,7 @@ export type MealType = (typeof MEAL_TYPES)[number]
 export const DIFFICULTIES = ['easy', 'medium', 'hard'] as const
 export type Difficulty = (typeof DIFFICULTIES)[number]
 /** The ready-made prompt buttons. */
-export const PROMPT_KEYS = ['expiring', 'quick', 'freezer', 'leftovers'] as const
+export const PROMPT_KEYS = ['expiring', 'quick', 'freezer', 'leftovers', 'nocook'] as const
 export type PromptKey = (typeof PROMPT_KEYS)[number]
 /** Seasons and Québec holidays (M10); the order shown comes from lib/occasions.ts. */
 export const OCCASIONS = ['winter', 'spring', 'summer', 'fall', 'christmas', 'newyear', 'valentine', 'sugar', 'easter', 'stjean', 'bbq', 'thanksgiving', 'halloween'] as const
@@ -383,6 +383,8 @@ export type RecipeRequest = {
   site?: string
   maxMinutes?: number
   difficulties?: Difficulty[]
+  /** No cooking (2026-12-20): the microwave or toaster only; checked on the server. */
+  noCook?: boolean
   /** Make new ones even if some are kept for today. */
   refresh?: boolean
   /** More suggestions: the titles already shown, to get different ones (not kept for the day). */

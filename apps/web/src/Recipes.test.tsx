@@ -274,6 +274,46 @@ describe('Recipes tab', () => {
     await waitFor(() => expect(cleared.state.recipeCalls[0]).toMatchObject({ mode: 'suggest', mealType: 'supper' }))
   })
 
+  it('No cooking (2026-12-20): asks again with it, shows the leftovers to reheat first, and is remembered', async () => {
+    const leftovers = { id: 'chili', name: 'Leftovers: Chili', canonicalName: 'leftovers', category: 'leftovers' as const, quantity: 2, unit: 'portion', location: 'fridge' as const, expiresOn: isoIn(2) }
+    const fake = openRecipes({ items: [...food, leftovers] })
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    expect(screen.queryByRole('region', { name: 'Leftovers to reheat' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'No cooking' }))
+    await waitFor(() => expect(fake.state.recipeCalls.at(-1)).toMatchObject({ mode: 'suggest', noCook: true }))
+    expect(screen.getByRole('button', { name: /^Filters.*No cooking/ })).toBeInTheDocument()
+    const reheat = screen.getByRole('region', { name: 'Leftovers to reheat' })
+    expect(within(reheat).getByText('Leftovers: Chili')).toBeInTheDocument()
+    expect(within(reheat).getByText(/^Reheat 2 to 3 minutes in the microwave/)).toBeInTheDocument()
+    expect(JSON.parse(localStorage.getItem('recipeFilters')!)).toMatchObject({ noCook: true })
+    // The ready-made prompts carry it too.
+    fireEvent.click(screen.getByRole('button', { name: /^Quick ideas, seasons and holidays/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Use what expires soon' }))
+    await waitFor(() => expect(fake.state.recipeCalls.at(-1)).toMatchObject({ mode: 'prompt', promptKey: 'expiring', noCook: true }))
+    cleanup()
+
+    const again = openRecipes({ items: [...food, leftovers] })
+    await waitFor(() => expect(again.state.recipeCalls[0]).toMatchObject({ mode: 'suggest', noCook: true }))
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    await waitFor(() => expect(again.state.recipeCalls.at(-1)).toMatchObject({ mode: 'suggest', mealType: 'supper' }))
+    expect(again.state.recipeCalls.at(-1)!.noCook).toBeUndefined()
+    expect(screen.queryByRole('region', { name: 'Leftovers to reheat' })).not.toBeInTheDocument()
+  })
+
+  it('the Lunch with no cooking idea shows the leftovers to reheat, in French', async () => {
+    await act(() => i18n.changeLanguage('fr-CA'))
+    const leftovers = { id: 'soupe', name: 'Restes : Soupe', canonicalName: 'leftovers', category: 'leftovers' as const, quantity: 1, unit: 'portion', location: 'fridge' as const, expiresOn: isoIn(1) }
+    openRecipes({ items: [...food, leftovers] })
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    fireEvent.click(screen.getByRole('button', { name: /^Idées rapides/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Dîner sans cuisson' }))
+    const reheat = await screen.findByRole('region', { name: 'Restes à réchauffer' })
+    expect(within(reheat).getByText('Restes : Soupe')).toBeInTheDocument()
+    expect(within(reheat).getByText(/^Réchauffez 2 à 3 minutes au micro-ondes/)).toBeInTheDocument()
+  })
+
   it('saved filters that make no sense are ignored', async () => {
     localStorage.setItem('recipeFilters', JSON.stringify({ meal: 'brunch', time: 7, difficulties: ['hard', 'nope'] }))
     const fake = openRecipes()
@@ -291,6 +331,7 @@ describe('Recipes tab', () => {
       ['Quick meal under 30 min', 'quick'],
       ['Something from the freezer', 'freezer'],
       ['A meal with the leftovers', 'leftovers'],
+      ['Lunch with no cooking', 'nocook'],
     ] as const) {
       fireEvent.click(screen.getByRole('button', { name: label }))
       await screen.findByRole('heading', { name: label })

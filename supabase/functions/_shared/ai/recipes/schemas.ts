@@ -8,7 +8,7 @@ export type MealType = (typeof MEAL_TYPES)[number]
 export const DIFFICULTIES = ['easy', 'medium', 'hard'] as const
 export type Difficulty = (typeof DIFFICULTIES)[number]
 /** The ready-made prompt buttons (Spec 5, owner addition 2026-12-18). */
-export const PROMPT_KEYS = ['expiring', 'quick', 'freezer', 'leftovers'] as const
+export const PROMPT_KEYS = ['expiring', 'quick', 'freezer', 'leftovers', 'nocook'] as const
 export type PromptKey = (typeof PROMPT_KEYS)[number]
 /** Seasons and Québec holidays (M10, owner request 2026-12-17). The app offers the current
  *  season and the holidays in date order; the season comes from the app, not the server. */
@@ -113,6 +113,8 @@ export const suggestRecipesRequest = z
     count: z.number().int().min(1).max(7).optional(),
     /** plan: each supper makes extra portions for the next workday's lunch. */
     leftovers: z.boolean().optional(),
+    /** No cooking (2026-12-20): no stove, oven or barbecue; the microwave or toaster only. */
+    no_cook: z.boolean().optional(),
   })
   .refine((r) => (r.mode === 'plan') === (r.count !== undefined), { path: ['count'] })
   .refine((r) => r.mode !== 'prompt' || r.prompt_key !== undefined, { path: ['prompt_key'] })

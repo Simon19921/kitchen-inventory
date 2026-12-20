@@ -214,6 +214,25 @@ describe('week plan: made by the AI (owner request, 2026-12-19)', () => {
     expect(fake.state.mealPlan.filter((p) => p.day === week[2] && p.meal === 'lunch')).toEqual([])
   })
 
+  it('workday lunches with no cooking: asked apart from weekend lunches; the choice is remembered', async () => {
+    localStorage.setItem('plan:generator', JSON.stringify({ weekdays: [0, 1, 2, 3, 4, 5, 6], meals: ['lunch'], leftovers: true }))
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    renderApp(fake.services, '/recipes/week')
+    const gen = await screen.findByRole('region', { name: 'Plan with the AI' })
+    // Only for lunch; the leftovers choice is about suppers.
+    expect(within(gen).queryByRole('checkbox', { name: 'Cook extra at supper for the next workday’s lunch' })).not.toBeInTheDocument()
+    fireEvent.click(within(gen).getByRole('checkbox', { name: 'Workday lunches with no cooking (the microwave is fine)' }))
+    expect(JSON.parse(localStorage.getItem('plan:generator')!)).toMatchObject({ noCookLunches: true })
+    fireEvent.click(within(gen).getByRole('button', { name: 'Make the plan' }))
+    await screen.findByText(/meals? planned\./)
+    const week = nextDays()
+    const workdays = week.filter(isWorkday).length
+    expect(fake.state.recipeCalls.map((r) => [r.mealType, r.count, r.noCook ?? false])).toEqual([
+      ['lunch', workdays, true],
+      ['lunch', 7 - workdays, false],
+    ])
+  })
+
   it('lunch and supper: workday lunches come from leftovers, the others in their own request', async () => {
     localStorage.setItem('plan:generator', JSON.stringify({ weekdays: [0, 1, 2, 3, 4, 5, 6], meals: ['lunch', 'supper'], leftovers: true }))
     const fake = createFakeServices({ signedIn: true, household: true, items: food })
@@ -261,11 +280,21 @@ describe('home: on the menu today', () => {
     const section = await screen.findByRole('region', { name: 'On the menu today' })
     const links = within(section).getAllByRole('link').filter((l) => l.textContent !== 'Week plan')
     expect(links.map((l) => l.textContent)).toEqual([
-      'Lunch · Leftovers from the day before Plain chicken You have everything',
+      'Lunch · Leftovers from the day before Plain chicken No leftovers kept from last night: see Leftovers to eat',
       'Supper Leek pie 1 to buy',
     ])
     fireEvent.click(links[1])
     expect(await screen.findByRole('heading', { name: 'Week plan' })).toBeInTheDocument()
+  })
+
+  it('a leftovers lunch says how many portions were kept from that supper', async () => {
+    const kept = { id: 'pc', name: 'Restes : Plain chicken', canonicalName: 'leftovers', category: 'leftovers' as const, quantity: 2, unit: 'portion', location: 'fridge' as const }
+    const fake = createFakeServices({ signedIn: true, household: true, items: [...food, kept] })
+    fake.state.savedRecipes = [saved('Plain chicken', [have])]
+    fake.state.mealPlan = [{ id: 'p2', day: nextDays(1)[0], savedId: 's-Plain chicken', meal: 'lunch', leftovers: true }]
+    renderApp(fake.services, '/')
+    const section = await screen.findByRole('region', { name: 'On the menu today' })
+    expect(within(section).getByText('2 portions in the fridge')).toBeInTheDocument()
   })
 
   it('a meal out: We’re back asks for leftovers, named as typed, then the question is gone', async () => {

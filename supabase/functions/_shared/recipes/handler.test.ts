@@ -195,6 +195,26 @@ describe('suggest-recipes: suggestions kept for the day', () => {
     expect(keptKey(ask({ difficulties: ['hard', 'easy'] }) as never)).toBe('suggest::supper::easy+hard:en')
   })
 
+  it('no cooking (filter or ready-made prompt): the rule is sent, cooking recipes are dropped, kept apart', async () => {
+    const s = setup()
+    const sent: boolean[] = []
+    const suggest = s.deps.provider!.suggestRecipes
+    s.deps.provider!.suggestRecipes = (i) => {
+      sent.push(i.ask.noCook === true)
+      return suggest(i)
+    }
+    const r = await call(s, { meal_type: 'lunch', no_cook: true })
+    expect(r.status).toBe(200)
+    expect(r.body.recipes.length).toBeGreaterThan(0)
+    expect(r.body.recipes.every((x: { steps: string[] }) => x.steps.every((t) => !/cook/i.test(t)))).toBe(true)
+    // The fake's every 4th recipe cooks: it is dropped.
+    expect(r.body.recipes.some((x: { title: string }) => x.title.startsWith('Bake'))).toBe(false)
+    await call(s, { mode: 'prompt', prompt_key: 'nocook', meal_type: 'lunch' })
+    await call(s, { meal_type: 'lunch' })
+    expect(sent).toEqual([true, true, false])
+    expect([...s.kept.keys()].sort()).toEqual(['prompt:nocook:lunch:::en', 'suggest::lunch:::en', 'suggest::lunch:::en:nocook'])
+  })
+
   it('more suggestions leave out what is on screen, and the day’s kept answer stays', async () => {
     const s = setup()
     const first = await call(s)

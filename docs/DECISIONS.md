@@ -676,3 +676,10 @@ On the four cases where the second look ran, it found much more with right still
 - **We’re back** is remembered on the phone (the last 20 answered meals), not in the database: asking twice on two phones is harmless, and no new column is needed.
 - **Not done:** Recipes doesn’t skip a restaurant meal (its suggestions are kept for the day and may be for another day).
 
+## No-cooking lunches (owner answers 2026-12-20)
+- **Choice:** "no cooking" is a request field (`no_cook`) and a quick idea (`nocook`). The rule goes in the system prompt only for those requests (prompt r6; other requests unchanged), and the server drops any recipe whose steps use heat other than the microwave or toaster (word lists in English and French, whole words with accents, adjectives like "roasted peppers" allowed). Kept answers are kept apart (`:nocook`).
+- **Leftovers to reheat** are the fridge leftovers shown without AI, above the ideas, whenever No cooking is on.
+- **Plan with the AI:** "Workday lunches with no cooking" makes the workday lunches one request with the rule and the weekend lunches another.
+- **Conflict flagged:** the plan says Recipes opens on lunch before 14:00 on weekdays; the owner's 2026-12-19 choice is "always supper, not based on time". The owner's choice stays until they say otherwise.
+- **Eval:** the two no-cook cases run from January 1. Merged before, since only no-cook requests see the new text.
+

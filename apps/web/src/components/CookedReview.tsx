@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, TextField } from './ui'
+import { FoodIcon } from './FoodIcon'
 import { cookedOperations, planCooked, type CookedChoice } from '../lib/cooked'
 import { formatQuantity, parseQuantity } from '../lib/inventory'
 import { ServiceError, type Recipe } from '../services/types'
@@ -78,6 +79,7 @@ export function CookedReview({ recipe, onDone, onCancel }: { recipe: Recipe; onD
                       onChange={(e) => set(r.item.id, { include: e.target.checked })}
                       className="size-6 shrink-0 accent-[var(--color-accent)]"
                     />
+                    <FoodIcon category={r.item.category} name={r.item.name} canonicalName={r.item.canonicalName} size={28} />
                     <span className="min-w-0 flex-1">
                       <span className={`block font-medium wrap-anywhere ${r.include ? '' : 'text-muted line-through'}`}>{r.item.name}</span>
                       <span className="block text-sm text-muted">

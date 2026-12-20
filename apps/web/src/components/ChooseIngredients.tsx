@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, SelectField } from './ui'
 import { ExpiryLabel } from './ExpiryLabel'
+import { FoodIcon } from './FoodIcon'
 import { browserSearchLink } from '../lib/recipes'
 import { matchesSearch, sortBySoonestExpiry } from '../lib/inventory'
 import { SearchIcon } from './icons'
@@ -80,6 +81,7 @@ export function ChooseIngredients({
                 onChange={() => toggle(item.id)}
                 className="size-5 shrink-0 accent-[var(--color-accent)]"
               />
+              <FoodIcon category={item.category} name={item.name} canonicalName={item.canonicalName} size={28} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{item.name}</span>
                 <span className="block text-sm">

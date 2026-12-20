@@ -197,6 +197,7 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | Tell the app (2026-12-20) | Home: one line for what you ate, threw out or bought (eaten or thrown out is counted in This month); “we ate butter chicken at a restaurant, find a recipe like it and save it” finds and saves one; the signed-in card became the person button at the top | Live since 2026-12-20 |
 | Food pictures (2026-12-20) | Each food shows its own 3D picture (milk, eggs, carrots, chicken…, in English or French names) in the inventory, Home, the shopping list and the reviews; each recipe card opens with a picture of the dish | Live since 2026-12-20 |
 | Recipe pictures on lists (2026-12-20) | Saved recipes, favorites, the week plan and Home's “On the menu today” show the dish's picture beside each recipe | Live since 2026-12-20 |
+| Food pictures on the last lists (2026-12-20) | Choose ingredients, “I made it” and the shopping list's regulars show each food's picture | Branch `more-food-pictures`, waiting for the merge |
 
 ### Expiry dates and morning alerts (from M4)
 

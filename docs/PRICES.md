@@ -129,3 +129,11 @@ Checked on 2026-12-20:
 | `Wingjam/metro-inc-mcp` (MIT) | A tool for your own Super C or Metro online cart. It passes Cloudflare by imitating a Chrome browser (`curl_cffi` impersonation), needs your Moi ID login cookies, and says datacenter networks get challenged. | No: it gets past the sites' bot protection (against the owner's rule to follow each site's rules), and the app's server runs in a datacenter. |
 | Flipp endpoints (`dam.flippenterprise.net`, `backflipp.wishabi.com`) | Flyer deals for all four chains. | No: owner decision 2026-12-18, "Leave Flipp out." |
 | `pcexpress-mcp-server`, `voila-sdk` | Unofficial clients of the Maxi (PC Express) and Voilà site APIs. | No: `api.pcexpress.ca/robots.txt` disallows every robot; Maxi, IGA and Voilà prices already come from GroceryPulse. |
+
+### The suggested `pricingMatcher.ts` and local proxy (same answer, 2026-12-20)
+
+It merges flyer deals with store shelf prices and compares them by unit price. The app has no flyer or Metro, Super C shelf feed to merge (see above), and a phone app has no "local proxy": a proxy on the app's server would be the same robot the sites turn away. What it does that the app already does: Price Check's `unitPrice` reads "4 L", "500 g", "6 x 355 mL", "1,5 kg", "2 unités" and compares stores by price per kg, litre or unit, only when every store's size is of the same kind. Taken from it: spelled-out units (litre, livre, lbs, gr, kilo, gram…). Not taken, with the reasons:
+- Its final sort mixes $/100 g, $/100 mL, $/unit and plain prices in one list, so a 1 L carton and a 454 g block are ranked against each other.
+- Its "today" is the UTC date, so after 19:00 in Québec a flyer ending that day already counts as expired.
+- A shelf price without a fetch time counts as fresh forever.
+- Name matching ignores numbers under two digits: "Lait 2 %" and "Lait 3,25 %" both reduce to "lait" and match.

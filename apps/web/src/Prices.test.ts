@@ -25,6 +25,12 @@ describe('reading prices and sizes', () => {
     expect(unitPrice(3, '12')).toEqual({ value: 0.25, per: 'unit' })
     expect(unitPrice(3, '1,5 kg')).toEqual({ value: 2, per: 'kg' })
     expect(unitPrice(3, '2 unités')).toEqual({ value: 1.5, per: 'unit' })
+    // Spelled-out units, as people type them.
+    expect(unitPrice(4, '2 litres')).toEqual({ value: 2, per: 'L' })
+    expect(unitPrice(5, '500 gr')).toEqual({ value: 10, per: 'kg' })
+    expect(unitPrice(3, '1 kilo')).toEqual({ value: 3, per: 'kg' })
+    expect(unitPrice(4.536, '2 livres')?.value).toBeCloseTo(5)
+    expect(unitPrice(4.536, '2 lbs')?.value).toBeCloseTo(5)
     for (const bad of [null, '', 'big bag', '0 g', '3 cups']) expect(unitPrice(3, bad), String(bad)).toBeNull()
   })
 })

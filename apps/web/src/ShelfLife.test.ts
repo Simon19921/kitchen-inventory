@@ -54,7 +54,9 @@ describe('shelf-life table', () => {
   })
 
   it('falls back to the category when the food or the place is not in the table', () => {
-    expect(shelfLifeDays({ name: 'Mystery stew', category: 'leftovers' }, 'fridge')).toBe(3)
+    expect(shelfLifeDays({ name: 'Mystery stew', category: 'leftovers' }, 'fridge')).toBe(7)
+    // Leftovers keep a week (owner decision 2026-12-20); plain cooked meat keeps Health Canada's 3 days.
+    expect(shelfLifeDays({ name: 'Cooked meat', category: 'leftovers' }, 'fridge')).toBe(3)
     // Lettuce has no freezer time: the produce default is used.
     expect(shelfLifeDays({ name: 'lettuce', category: 'produce' }, 'freezer')).toBe(table.categories.produce.freezer)
     expect(shelfLifeDays({ name: 'Salt', category: 'condiments' }, 'pantry')).toBe('never')

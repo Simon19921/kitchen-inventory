@@ -1,6 +1,6 @@
 // Leftovers (owner request 2026-12-19, docs/PLANS-LEFTOVERS.md): a leftover is an ordinary
 // inventory item in the Leftovers category, counted in portions. Its keeping time is the
-// leftovers one (3 days in the fridge, 2 months in the freezer), whatever the dish is called:
+// leftovers one (a week in the fridge, owner decision 2026-12-20; 2 months in the freezer), whatever the dish is called:
 // "Leftovers: Beef chili" must not get raw beef's time.
 import type { InventoryItem, ItemLocation, NewItem } from '../services/types'
 

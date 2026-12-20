@@ -1137,3 +1137,17 @@ The owner's answer: "It should just ask if you've eaten anything from the invent
 - [ ] More → Expiry alerts → tick **Evening reminder** and pick the next half hour: within the hour after that time (the job runs once an hour) the notification comes; tapping it opens **Anything to update?**.
 - [ ] **Pick from the inventory** → tick a yogurt → **All of it** → **Update the inventory**: it leaves the inventory.
 - [ ] After the reminder time, Home shows "Anything eaten from the inventory today?" until the screen is opened.
+
+## Leftovers keep a week (owner request 2026-12-20, branch `leftovers-week`)
+
+The owner: "The default conservation time for leftovers should be a week."
+
+**Built**
+- Leftovers and cooked dishes (chili, stew, lasagna, casserole, pâté chinois…) get an estimated date 7 days ahead in the fridge (was 3). The freezer stays at 2 months. Plain "cooked meat" keeps Health Canada's 3 days. Leftovers already in the inventory keep their date; anyone can still change a date.
+- The morning alert still warns the day before their last day.
+
+**Verified here**
+- App and function tests pass (the leftovers and shelf-life tests now expect 7 days). The shelf-life table was regenerated with its script; only these entries changed.
+
+**Owner checks**
+- [ ] I made it → Any leftovers? → add them: Home → **Leftovers to eat** shows a date a week ahead.

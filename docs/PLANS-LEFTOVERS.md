@@ -211,7 +211,7 @@ The AI planner already has **Cook extra at supper for the next workday's lunch**
 ## Owner answers (2026-12-20)
 
 All "as suggested":
-1. Leftovers keep **3 days** in the fridge.
+1. Leftovers keep **3 days** in the fridge. *Changed 2026-12-20 by the owner: a week (7 days).*
 2. Leftovers reminders go **inside the morning alert** (one notification).
 3. The evening reminder is **off by default**, offered once.
 4. (Replaced by the simpler part 2: one question a day.)

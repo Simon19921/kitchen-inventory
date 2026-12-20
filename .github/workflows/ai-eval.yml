@@ -1,5 +1,5 @@
 # AI eval, public part (owner question 2026-12-20): scores the typed sentences, the recipe cases,
-# the rename check and "Ask about the recipe" on the real Gemini models. Their cases are already
+# the rename check, "Ask about the recipe" and made-up flyer pages on the real Gemini models. Their cases are already
 # in this repo (ai/*.json, made-up sentences and recipes), so the report holds nothing private;
 # Actions minutes are free here. The golden photos (the owner's fridge and pantry) and Workers AI
 # stay in the private repo's AI eval (README "AI eval").
@@ -15,7 +15,7 @@ on:
       only:
         description: What to test (the photos are in the private repo's AI eval)
         type: choice
-        options: [text, recipes, check, ask, all]
+        options: [text, recipes, check, ask, flyer, all]
         default: all
       text_models:
         description: Text models, comma-separated (empty = the Flash-Lite defaults)
@@ -69,7 +69,7 @@ jobs:
           SEARCH_MODELS: ${{ inputs.search_models }}
         run: |
           ONLY="$ONLY_INPUT"
-          [ "$ONLY" = all ] && ONLY=text,recipes,check,ask
+          [ "$ONLY" = all ] && ONLY=text,recipes,check,ask,flyer
           echo "Running: $ONLY"
           # shellcheck disable=SC2086 # the flag is one word or empty
           node ai/eval.ts --only "$ONLY" --text-models "$TEXT_MODELS" --recipe-models "$RECIPE_MODELS" --search-models "$SEARCH_MODELS" --cases "$RECIPE_CASES" $NO_SEARCH --out ai-eval-report.md

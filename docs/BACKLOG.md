@@ -86,3 +86,5 @@ After a groceries scan, items on the shopping list with the same name could be o
 
 Google lists May 7, 2027 as the earliest shutdown of `gemini-3.1-flash-lite`, the first model for photos and typed changes. The app already falls back to `gemini-3.5-flash-lite` (second in both lists) when a model is gone. Before that date: run the AI eval with 3.5 Flash-Lite first and move it to the top if it scores as well (`docs/SERVICES.md`, "Model retirements").
 
+- **Checked 2026-12-20** (photos, from the cloud session): 3.5 Flash-Lite **81% right but 39% found**, against 85% / 75% for 3.1 Flash-Lite the same day. Google answered busy or timed out 4 times, and one pantry photo failed twice (503). Typed changes are 100% on both (public AI eval, run 50635683215). Not ready to come first for photos; check again in the spring, with the newer models the key lists then.
+

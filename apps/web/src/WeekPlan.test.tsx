@@ -209,7 +209,8 @@ describe('week plan: made by the AI (owner request, 2026-12-19)', () => {
     fireEvent.click(within(gen).getByRole('button', { name: 'Make the plan' }))
     await screen.findByText(/meals planned\./)
     expect(fake.state.recipeCalls).toEqual([expect.objectContaining({ mode: 'plan', mealType: 'supper', count: 6 })])
-    expect(fake.state.mealPlan.filter((p) => p.day === week[1]).map((p) => [p.meal, p.restaurant ?? false])).toEqual([['supper', true]])
+    // Only the meal out at that supper (a leftovers lunch from the day before can come that day).
+    expect(fake.state.mealPlan.filter((p) => p.day === week[1] && p.meal === 'supper').map((p) => p.restaurant ?? false)).toEqual([true])
     // The day after the meal out has no leftovers lunch.
     expect(fake.state.mealPlan.filter((p) => p.day === week[2] && p.meal === 'lunch')).toEqual([])
   })

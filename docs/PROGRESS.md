@@ -1281,7 +1281,7 @@ Owner: "There should be a way to just send a prompt like 'We ate X today and thr
 - [ ] Type "We ate butter chicken at a restaurant, find a similar recipe and save it": a butter chicken recipe shows and is in Recipes → Saved recipes.
 - [ ] Home still reads well on the phone, and the person button at the top right opens your household.
 
-## Food pictures like the mockup (owner request 2026-12-20, branch `food-pictures`)
+## Food pictures like the mockup (owner request 2026-12-20, merged 2026-12-20: CI 50681741145)
 
 Owner: "In this mock-up you have really nice images, I want that kind of images too."
 

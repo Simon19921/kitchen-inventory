@@ -195,7 +195,7 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | Package sizes (2026-12-20) | Photo review: a branded food whose amount the AI estimated or left out shows the sizes it is sold in (Open Food Facts), one tap sets the amount (photo prompt v6: 88% right, 73% found) | Live since 2026-12-20 |
 | Flyer scan in the AI eval (2026-12-20) | Made-up flyer pages test the flyer scan's prices, per-kg conversion, multi-buy, last day and list matching (25/25); 3.5 Flash-Lite checked as the next photo model (not ready) | Merged 2026-12-20 (tests and eval only) |
 | Tell the app (2026-12-20) | Home: one line for what you ate, threw out or bought (eaten or thrown out is counted in This month); “we ate butter chicken at a restaurant, find a recipe like it and save it” finds and saves one; the signed-in card became the person button at the top | Live since 2026-12-20 |
-| Food pictures (2026-12-20) | Each food shows its own 3D picture (milk, eggs, carrots, chicken…, in English or French names) in the inventory, Home, the shopping list and the reviews; each recipe card opens with a picture of the dish | Branch `food-pictures`, waiting for the merge |
+| Food pictures (2026-12-20) | Each food shows its own 3D picture (milk, eggs, carrots, chicken…, in English or French names) in the inventory, Home, the shopping list and the reviews; each recipe card opens with a picture of the dish | Live since 2026-12-20 |
 
 ### Expiry dates and morning alerts (from M4)
 

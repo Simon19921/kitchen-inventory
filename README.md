@@ -192,6 +192,7 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | Evening reminder (2026-12-20) | “Did you eat anything from the inventory today?” once a day at a chosen time (off by default; More → Expiry alerts, offered once after I made it); **Anything to update?**: type it, pick from the inventory, or nothing; a Home line after the time | Live since 2026-12-20 |
 | Price Check sources (2026-12-20) | More → Stores: tick chains (8 chains with prices, no addresses); Provigo, Giant Tiger, Wholesale Club and Voilà online prices; scan a flyer page into sale prices until the flyer ends; price history (usual price, % less, last paid) | Live since 2026-12-20 |
 | AI eval fixes (2026-12-20) | First AI eval in the public repo; the eval asks again when Google is busy; Valentine's Day recipes always have chocolate, red fruit, steak or salmon (prompt r7). Recipes 35/35, recipe questions 9/9 | Live since 2026-12-20 |
+| Package sizes (2026-12-20) | Photo review: a branded food whose amount the AI estimated or left out shows the sizes it is sold in (Open Food Facts), one tap sets the amount (photo prompt v6: 88% right, 73% found) | Live since 2026-12-20 |
 
 ### Expiry dates and morning alerts (from M4)
 

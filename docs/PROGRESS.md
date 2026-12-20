@@ -1012,7 +1012,7 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 **Owner checks**
 - [ ] On Recipes, pick another meal and a difficulty, leave, come back (or reopen the app): the same filters are set.
 
-## Package sizes checked on Open Food Facts (owner request 2026-12-19, branch `package-sizes`, up to date with main 2026-12-20)
+## Package sizes checked on Open Food Facts (owner request 2026-12-19, merged 2026-12-20: CI 50646150361, Deploy Supabase 50646150369; the live app shows the sizes)
 
 **Built**
 - The photo AI also returns the brand it reads and whether the amount was read on the package or estimated (prompt v6).

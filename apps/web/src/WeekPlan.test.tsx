@@ -11,6 +11,11 @@ beforeEach(async () => {
   await act(() => i18n.changeLanguage('en'))
 })
 
+// Week plan days always show the date (owner request 2026-12-20), never "Today" or "Tomorrow".
+const [todayDay, tomorrowDay] = nextDays(2)
+const TODAY = dayLabel(todayDay, 'en')
+const TOMORROW = dayLabel(tomorrowDay, 'en')
+
 const food = [{ id: 'chicken', name: 'Chicken', location: 'fridge' as const }]
 const have = { name: 'Chicken', quantity: '500 g', status: 'have' as const, itemId: 'chicken' }
 const leek = { name: 'Leek', quantity: '1', status: 'missing' as const, itemId: null }
@@ -30,13 +35,12 @@ describe('week plan: days', () => {
     expect(nextDays(2, new Date('2026-12-31T15:00:00Z'))).toEqual(['2026-12-31', '2027-01-01'])
   })
 
-  it('names today, tomorrow, then the weekday, in English and French', () => {
-    const now = new Date('2026-12-19T15:00:00Z') // a Saturday
-    const words = { today: 'Today', tomorrow: 'Tomorrow' }
-    expect(dayLabel('2026-12-19', 'en', words, now)).toBe('Today')
-    expect(dayLabel('2026-12-20', 'en', words, now)).toBe('Tomorrow')
-    expect(dayLabel('2026-12-21', 'en', words, now)).toBe('Monday, Dec 21')
-    expect(dayLabel('2026-12-21', 'fr-CA', words, now)).toBe('lundi 21 déc.')
+  it('always names the weekday and date, today and tomorrow too, in English and French', () => {
+    expect(dayLabel('2026-12-19', 'en')).toBe('Saturday, Dec 19')
+    expect(dayLabel('2026-12-21', 'en')).toBe('Monday, Dec 21')
+    expect(dayLabel('2026-12-21', 'fr-CA')).toBe('lundi 21 déc.')
+    expect(dayLabel('2026-12-21', 'en', true)).toBe('Mon, Dec 21')
+    expect(dayLabel(todayDay, 'en')).not.toMatch(/today/i)
   })
 })
 
@@ -52,9 +56,9 @@ describe('week plan: on a recipe card', () => {
     fireEvent.click(within(first).getByRole('button', { name: 'Plan it' }))
     const days = within(first).getByRole('group', { name: 'Which day?' })
     expect(within(days).getAllByRole('button')).toHaveLength(8) // 7 days and Cancel
-    fireEvent.click(within(days).getByRole('button', { name: 'Tomorrow' }))
+    fireEvent.click(within(days).getByRole('button', { name: dayLabel(tomorrowDay, 'en', true) }))
 
-    expect(await within(first).findByText('Planned: Tomorrow.')).toBeInTheDocument()
+    expect(await within(first).findByText(`Planned: ${TOMORROW}.`)).toBeInTheDocument()
     expect(fake.state.savedRecipes.map((s) => [s.recipe.title, s.starred])).toEqual([[title, false]])
     expect(fake.state.mealPlan.map((p) => [p.day, p.savedId])).toEqual([[nextDays(2)[1], fake.state.savedRecipes[0].id]])
     expect(screen.getByRole('link', { name: 'Week plan: 1 meal planned' })).toBeInTheDocument()
@@ -72,9 +76,9 @@ describe('week plan: the page', () => {
     ]
     renderApp(fake.services, '/recipes/week')
 
-    const todaySection = await screen.findByRole('region', { name: 'Today' })
+    const todaySection = await screen.findByRole('region', { name: TODAY })
     expect(within(todaySection).getByRole('button', { name: /^Supper Leek pie/ })).toBeInTheDocument()
-    expect(within(screen.getByRole('region', { name: 'Tomorrow' })).getByRole('button', { name: /^Supper Lime chicken/ })).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: TOMORROW })).getByRole('button', { name: /^Supper Lime chicken/ })).toBeInTheDocument()
     expect(screen.getAllByText('Nothing planned.')).toHaveLength(5)
 
     // Lime is in both recipes: it goes to the list once.
@@ -82,7 +86,7 @@ describe('week plan: the page', () => {
     expect(await screen.findByText('Added to the shopping list.')).toBeInTheDocument()
     expect(fake.state.shoppingItems.map((i) => i.name).sort()).toEqual(['Leek', 'Lime'])
 
-    fireEvent.click(within(todaySection).getByRole('button', { name: 'Take Leek pie off the plan (Today)' }))
+    fireEvent.click(within(todaySection).getByRole('button', { name: `Take Leek pie off the plan (${TODAY})` }))
     expect(await screen.findByText('Leek pie is off the plan.')).toBeInTheDocument()
     expect(fake.state.mealPlan.map((p) => p.id)).toEqual(['p2'])
     expect(within(todaySection).getByText('Nothing planned.')).toBeInTheDocument()
@@ -110,9 +114,9 @@ describe('week plan: the page', () => {
     expect(screen.queryByRole('combobox', { name: 'Recipe' })).not.toBeInTheDocument()
     expect(screen.queryByRole('radiogroup', { name: 'What to plan' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Plan the meal out' }))
-    expect(await screen.findByText('Planned: Today.')).toBeInTheDocument()
+    expect(await screen.findByText(`Planned: ${TODAY}.`)).toBeInTheDocument()
     expect(fake.state.mealPlan).toEqual([expect.objectContaining({ day: nextDays(1)[0], meal: 'supper', savedId: null, restaurant: true, name: null })])
-    expect(within(screen.getByRole('region', { name: 'Today' })).getByText('Restaurant or takeout')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: TODAY })).getByText('Restaurant or takeout')).toBeInTheDocument()
   })
 
   it('restaurant or takeout: a named meal out on any meal, nothing to buy for it, taken off like a recipe', async () => {
@@ -125,10 +129,10 @@ describe('week plan: the page', () => {
     fireEvent.change(screen.getByRole('combobox', { name: 'Day' }), { target: { value: nextDays(2)[1] } })
     fireEvent.change(screen.getByRole('combobox', { name: 'Which meal' }), { target: { value: 'lunch' } })
     fireEvent.click(screen.getByRole('button', { name: 'Plan the meal out' }))
-    expect(await screen.findByText('Planned: Tomorrow.')).toBeInTheDocument()
+    expect(await screen.findByText(`Planned: ${TOMORROW}.`)).toBeInTheDocument()
     expect(fake.state.mealPlan).toEqual([expect.objectContaining({ day: nextDays(2)[1], meal: 'lunch', restaurant: true, name: 'Sushi place' })])
     expect(screen.getByRole('textbox', { name: 'Name (optional)' })).toHaveValue('')
-    const tomorrow = screen.getByRole('region', { name: 'Tomorrow' })
+    const tomorrow = screen.getByRole('region', { name: TOMORROW })
     expect(within(tomorrow).getByText('Lunch · Restaurant')).toBeInTheDocument()
     expect(within(tomorrow).getByText('Sushi place')).toBeInTheDocument()
     // A meal out needs nothing from the list.
@@ -142,7 +146,7 @@ describe('week plan: the page', () => {
     expect(await screen.findByRole('button', { name: 'Add 1 missing item for the week' })).toBeInTheDocument()
     expect(fake.state.mealPlan.map((p) => [p.meal, p.savedId])).toEqual([['lunch', null], ['supper', 's-Leek pie']])
 
-    fireEvent.click(within(tomorrow).getByRole('button', { name: `Take Sushi place off the plan (Tomorrow)` }))
+    fireEvent.click(within(tomorrow).getByRole('button', { name: `Take Sushi place off the plan (${TOMORROW})` }))
     expect(await screen.findByText('Sushi place is off the plan.')).toBeInTheDocument()
     expect(fake.state.mealPlan.map((p) => p.savedId)).toEqual(['s-Leek pie'])
   })
@@ -154,7 +158,7 @@ describe('week plan: the page', () => {
     fake.state.mealPlan = [{ id: 'p1', day: nextDays(1)[0], savedId: 's-Tarte aux poireaux', meal: 'supper', leftovers: false }]
     renderApp(fake.services, '/recipes/week')
     expect(await screen.findByRole('heading', { name: 'Plan de la semaine' })).toBeInTheDocument()
-    expect(await screen.findByRole('region', { name: 'Aujourd’hui' })).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: dayLabel(todayDay, 'fr-CA') })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Ajouter 1 aliment manquant pour la semaine' })).toBeInTheDocument()
   })
 })
@@ -191,7 +195,7 @@ describe('week plan: made by the AI (owner request, 2026-12-19)', () => {
     expect(within(gen).getByText('Every chosen meal is planned already.')).toBeInTheDocument()
 
     // The day shows the meal; leftovers say so.
-    const tomorrow = screen.getByRole('region', { name: 'Tomorrow' })
+    const tomorrow = screen.getByRole('region', { name: TOMORROW })
     expect(within(tomorrow).getAllByText(/^Supper/).length).toBe(1)
 
     // The choice is remembered on this phone.

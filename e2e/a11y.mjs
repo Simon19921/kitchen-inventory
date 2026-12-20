@@ -146,6 +146,12 @@ async function audit(page, lang, screen) {
   }
 }
 
+// Week plan days always show the weekday and date (owner request 2026-12-20), like lib/week.ts dayLabel.
+function planDay(offset, lang, short = false) {
+  const [y, m, d] = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }).split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d + offset, 12)).toLocaleDateString(lang, { weekday: short ? 'short' : 'long', month: 'short', day: 'numeric', timeZone: 'UTC' })
+}
+
 async function run(lang) {
   const t = translator(strings(lang))
   const ctx = await browser.newContext({ ...devices['Pixel 7'], locale: lang })
@@ -403,10 +409,10 @@ async function run(lang) {
   await page.getByRole('button', { name: t('plan.button') }).first().click()
   await page.getByRole('group', { name: t('plan.pickDay') }).waitFor()
   await audit(page, lang, 'week plan: which day')
-  await page.getByRole('group', { name: t('plan.pickDay') }).getByRole('button', { name: t('plan.tomorrow') }).click()
-  await page.getByText(t('plan.done', { day: t('plan.tomorrow') })).waitFor()
+  await page.getByRole('group', { name: t('plan.pickDay') }).getByRole('button', { name: planDay(1, lang, true) }).click()
+  await page.getByText(t('plan.done', { day: planDay(1, lang) })).waitFor()
   await page.goto(APP + '/recipes/week')
-  await page.getByRole('region', { name: t('plan.tomorrow') }).getByRole('button', { expanded: false }).waitFor()
+  await page.getByRole('region', { name: planDay(1, lang) }).getByRole('button', { expanded: false }).waitFor()
   await audit(page, lang, 'week plan')
   // The week plan generator (2026-12-19): suppers for the week, with leftovers.
   await page.getByRole('button', { name: t('plan.gen.make') }).click()
@@ -417,7 +423,7 @@ async function run(lang) {
   await page.getByLabel(t('plan.outName'), { exact: true }).fill('Sushi')
   await page.getByRole('combobox', { name: t('plan.meal') }).selectOption('lunch')
   await page.getByRole('button', { name: t('plan.addOut') }).click()
-  await page.getByRole('region', { name: t('plan.today') }).getByText('Sushi', { exact: true }).waitFor()
+  await page.getByRole('region', { name: planDay(0, lang) }).getByText('Sushi', { exact: true }).waitFor()
   await audit(page, lang, 'week plan: a meal out')
   await page.goto(APP + '/')
   const todayMeals = page.getByRole('region', { name: t('home.today') })

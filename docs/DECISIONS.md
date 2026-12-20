@@ -695,3 +695,6 @@ On the four cases where the second look ran, it found much more with right still
 
 ## 2026-12-20: leftovers keep a week (owner decision)
 - **Choice:** leftovers and cooked dishes get 7 days in the fridge (was 3, the short end of Health Canada's 3 to 4 days). The owner chose it; the date stays an estimate anyone can change. Plain cooked meat keeps Health Canada's 3 days; the freezer stays at 60 days.
+
+## 2026-12-20: week plan days as dates (owner request)
+- **Choice:** every day in the week plan (page, Plan it picker, generator) shows the weekday and date, today and tomorrow included. Home's "On the menu today" and "For tomorrow" stay as they are: they aren't the plan.

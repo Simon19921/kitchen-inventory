@@ -1086,8 +1086,6 @@
     "linkEmpty": "Planifier la semaine",
     "button": "Planifier",
     "pickDay": "Quel jour ?",
-    "today": "Aujourd’hui",
-    "tomorrow": "Demain",
     "done": "Prévue : {{day}}.",
     "nothing": "Rien de prévu.",
     "remove": "Retirer {{title}} du plan ({{day}})",

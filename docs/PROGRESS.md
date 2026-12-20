@@ -1165,3 +1165,16 @@ The owner: "The default conservation time for leftovers should be a week."
 
 **Owner checks**
 - [ ] I made it → Any leftovers? → add them: Home → **Leftovers to eat** shows a date a week ahead.
+
+## Week plan days show the date (owner request 2026-12-20, branch `weekplan-dates`)
+
+The owner: "For the week planning, the days should always be shown with the date format, not today and tomorrow."
+
+**Built**
+- The week plan page, the **Plan it** day picker on recipe cards and the generator's day choice always show the weekday and date ("Sunday, Dec 20" / « dimanche 20 déc. »; short in the pickers: "Sun, Dec 20"), never "Today" or "Tomorrow". Home's **On the menu today** is unchanged.
+
+**Verified here**
+- App tests: the day label in English and French, the picker and the page sections by date. App 521, lint and types.
+
+**Owner checks**
+- [ ] Recipes → **Plan the week**: each day reads as a date, today included.

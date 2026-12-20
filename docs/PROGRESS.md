@@ -1316,7 +1316,7 @@ Follow-up to the food pictures: the one-line recipe rows now show the dish's pic
 **Owner checks**
 - [ ] Recipes → Saved recipes and favorites, and the week plan: each recipe shows a picture of the dish.
 
-## Food pictures on the last lists (2026-12-20, branch `more-food-pictures`)
+## Food pictures on the last lists (2026-12-20, merged 2026-12-20: CI 50692419911)
 
 **Built**
 - Choose ingredients, the "I made it" review (what is left after cooking) and the shopping list's regulars show each food's picture.

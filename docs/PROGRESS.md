@@ -1243,7 +1243,7 @@ The two real misses: Valentine's Day gave four banana desserts with nothing of t
 **Owner checks**
 - [ ] Recipes → Seasons and holidays → Valentine's Day: each dessert has chocolate or red fruit, named in its title.
 
-## Flyer scan in the AI eval (2026-12-20, branch `flyer-eval`)
+## Flyer scan in the AI eval (2026-12-20, merged 2026-12-20: CI 50648239640)
 
 The flyer scan had no AI eval: there were no flyer pictures to test with, and real flyers can't be copied into a public repo.
 

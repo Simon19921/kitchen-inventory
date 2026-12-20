@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, TextField } from './ui'
+import { Button, Card, SelectField, TextField } from './ui'
 import { TrashIcon } from './icons'
 import { useServices } from '../services/ServicesContext'
-import { ServiceError, type Store, type StoreFields } from '../services/types'
+import { BANNERS, ServiceError, type Banner, type Store, type StoreFields } from '../services/types'
 import { useMyHousehold, useCan } from '../state/household'
 import { useStores } from '../state/stores'
 import { useOnline } from '../lib/online'
@@ -18,6 +18,25 @@ function cleanWebsite(text: string): string | null | false {
   } catch {
     return false
   }
+}
+
+/** The chain a store's name points to ("Super C Laval" → Super C), for a new store whose chain
+ *  wasn't picked. English and French names; accents and case ignored. */
+const CHAIN_NAMES: [string, Banner][] = [
+  ['super c', 'superc'],
+  ['metro', 'metro'],
+  ['maxi', 'maxi'],
+  ['iga', 'iga'],
+  ['provigo', 'provigo'],
+  ['giant tiger', 'gianttiger'],
+  ['tigre geant', 'gianttiger'],
+  ['wholesale club', 'wholesaleclub'],
+  ['club entrepot', 'wholesaleclub'],
+  ['voila', 'voila'],
+]
+export function guessChain(name: string): Banner {
+  const n = name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim()
+  return CHAIN_NAMES.find(([key]) => n === key || n.startsWith(`${key} `))?.[1] ?? 'other'
 }
 
 /** More → Stores (Spec section 11, Settings): the household's stores for Price Check. No prices. */
@@ -131,6 +150,9 @@ function StoreForm({
   const [name, setName] = useState(initial?.name ?? '')
   const [address, setAddress] = useState(initial?.address ?? '')
   const [website, setWebsite] = useState(initial?.website ?? '')
+  const [banner, setBanner] = useState<Banner>(initial?.banner ?? 'other')
+  // A new store's chain follows its name until the chain is picked by hand.
+  const [bannerPicked, setBannerPicked] = useState(!!initial)
   const [websiteError, setWebsiteError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -146,11 +168,13 @@ function StoreForm({
     setWebsiteError(null)
     setBusy(true)
     try {
-      await onSubmit({ name: name.trim(), address: address.trim() || null, website: site })
+      await onSubmit({ name: name.trim(), address: address.trim() || null, website: site, banner })
       if (!initial) {
         setName('')
         setAddress('')
         setWebsite('')
+        setBanner('other')
+        setBannerPicked(false)
       }
     } catch (err) {
       setError(t(`errors.${err instanceof ServiceError ? err.code : 'unknown'}`))
@@ -161,7 +185,20 @@ function StoreForm({
 
   return (
     <form onSubmit={(e) => void submit(e)} className={`flex flex-col gap-3 ${initial ? 'rounded-card border border-border p-3' : ''}`}>
-      <TextField id={`${id}-name`} label={t('stores.nameLabel')} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} autoFocus={!!initial} />
+      <TextField id={`${id}-name`} label={t('stores.nameLabel')} value={name} maxLength={60} onChange={(e) => {
+          setName(e.target.value)
+          if (!bannerPicked) setBanner(guessChain(e.target.value))
+        }} autoFocus={!!initial} />
+      <SelectField
+        id={`${id}-chain`}
+        label={t('stores.chainLabel')}
+        value={banner}
+        onChange={(e) => {
+          setBanner(e.target.value as Banner)
+          setBannerPicked(true)
+        }}
+        options={BANNERS.map((b) => ({ value: b, label: t(`stores.chain.${b}`) }))}
+      />
       <TextField id={`${id}-address`} label={t('stores.addressLabel')} value={address} maxLength={200} onChange={(e) => setAddress(e.target.value)} />
       <TextField
         id={`${id}-website`}

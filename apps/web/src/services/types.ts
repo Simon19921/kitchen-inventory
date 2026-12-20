@@ -521,11 +521,12 @@ export interface ShoppingService {
 }
 
 /** The chains Price Check knows (M8); 'other' for any other store. */
-export const BANNERS = ['metro', 'superc', 'maxi', 'iga', 'other'] as const
+/** Store chains (2026-12-20: Provigo, Giant Tiger, Wholesale Club and Voilà, for their GroceryPulse prices). */
+export const BANNERS = ['metro', 'superc', 'maxi', 'iga', 'provigo', 'gianttiger', 'wholesaleclub', 'voila', 'other'] as const
 export type Banner = (typeof BANNERS)[number]
 /** One of the household's stores (shared). Never holds prices: those stay on the phone. */
 export type Store = { id: string; banner: Banner; name: string; address: string | null; website: string | null }
-export type StoreFields = { name: string; address: string | null; website: string | null }
+export type StoreFields = { name: string; address: string | null; website: string | null; banner: Banner }
 
 export interface StoreService {
   list(householdId: string): Promise<Store[]>

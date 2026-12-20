@@ -893,7 +893,7 @@
     "listLink": "Comparer les prix",
     "addStores": "Ajouter vos magasins",
     "sourceTitle": "D’où viennent les prix",
-    "onlineNote": "GroceryPulse lit le prix d’environ 90 aliments courants sur les sites de Maxi, IGA, Provigo et d’autres chaînes. Il n’a pas de prix pour Metro ni Super C au Québec pour l’instant : entrez-les à la main. Choisissez votre ville pour les voir. C’est le prix habituel de la chaîne dans cette ville : votre magasin peut différer.",
+    "onlineNote": "GroceryPulse lit le prix d’environ 90 aliments courants sur les sites de Maxi, IGA, Provigo, Tigre Géant, Club Entrepôt et Voilà (un magasin les reçoit quand sa chaîne est choisie dans Plus → Magasins). Il n’a pas de prix pour Metro ni Super C au Québec pour l’instant : entrez-les à la main ou numérisez la circulaire. Choisissez votre ville pour les voir. C’est le prix habituel de la chaîne dans cette ville : votre magasin peut différer.",
     "cityLabel": "Ville pour les prix en ligne",
     "noCity": "Aucun prix en ligne",
     "privacyNote": "Seuls les numéros de produits et la ville vont à GroceryPulse, jamais votre liste. Prix de",
@@ -929,7 +929,19 @@
     "add": "Ajouter le magasin",
     "edit": "Modifier",
     "remove": "Retirer {{name}}",
-    "noAddress": "Pas encore d’adresse"
+    "noAddress": "Pas encore d’adresse",
+    "chainLabel": "Chaîne (pour les prix en ligne)",
+    "chain": {
+      "metro": "Metro",
+      "superc": "Super C",
+      "maxi": "Maxi",
+      "iga": "IGA",
+      "provigo": "Provigo",
+      "gianttiger": "Tigre Géant",
+      "wholesaleclub": "Club Entrepôt",
+      "voila": "Voilà (IGA en ligne)",
+      "other": "Autre magasin"
+    }
   },
   "privacy": {
     "title": "Confidentialité et vos données",

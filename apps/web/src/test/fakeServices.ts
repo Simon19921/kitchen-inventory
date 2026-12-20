@@ -569,7 +569,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
       online()
       if (state.stores.some((x) => x.name === fields.name)) throw new ServiceError('store_exists')
       if (state.stores.length >= 10) throw new ServiceError('too_many_stores')
-      const store: Store = { id: `st-new-${++storeIds}`, banner: 'other', ...fields }
+      const store: Store = { id: `st-new-${++storeIds}`, ...fields }
       state.stores = [...state.stores, store]
       return { ...store }
     },

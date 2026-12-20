@@ -40,8 +40,9 @@ describe('stores', () => {
 
     const edited = await ann.client.from('stores').update({ address: '100, rue Principale' }).eq('id', added.data!.id).select('address')
     expect(edited.data).toEqual([{ address: '100, rue Principale' }])
-    // The chain can't be changed after the fact (it picks the price source).
-    expect((await ann.client.from('stores').update({ banner: 'maxi' }).eq('id', added.data!.id)).error).not.toBeNull()
+    // The chain can be changed later (2026-12-20), only to a known one.
+    expect((await ann.client.from('stores').update({ banner: 'maxi' }).eq('id', added.data!.id)).error).toBeNull()
+    expect((await ann.client.from('stores').update({ banner: 'nope' }).eq('id', added.data!.id)).error).not.toBeNull()
 
     for (const u of [olga, lone]) {
       expect((await u.client.from('stores').select('id').eq('household_id', home)).data).toEqual([])
@@ -53,6 +54,22 @@ describe('stores', () => {
 
     await ann.client.from('stores').delete().eq('id', added.data!.id)
     expect((await ann.client.from('stores').select('id').eq('id', added.data!.id)).data).toEqual([])
+  })
+
+  it('the chain can be one GroceryPulse follows, set when adding and changed later; not by outsiders', async () => {
+    const added = await ann.client.from('stores').insert({ household_id: home, name: 'Provigo Test', banner: 'provigo' }).select('id, banner').single()
+    expect(added.error).toBeNull()
+    expect(added.data?.banner).toBe('provigo')
+    const id = added.data!.id
+    for (const banner of ['gianttiger', 'wholesaleclub', 'voila', 'other']) {
+      const r = await ben.client.from('stores').update({ banner }).eq('id', id).select('banner').single()
+      expect(r.error, banner).toBeNull()
+      expect(r.data?.banner).toBe(banner)
+    }
+    expect((await ann.client.from('stores').update({ banner: 'costco' }).eq('id', id)).error?.code).toBe('23514')
+    const outsider = await olga.client.from('stores').update({ banner: 'maxi' }).eq('id', id).select('id')
+    expect(outsider.data).toEqual([])
+    await ann.client.from('stores').delete().eq('id', id)
   })
 
   it('refuses a website that is not https, a duplicate name, and more than 10 stores', async () => {

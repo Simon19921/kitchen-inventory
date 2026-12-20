@@ -8,7 +8,7 @@ import type { Banner, ShoppingItem, Store } from '../services/types'
 import { onlinePrice, savedCity, type City } from './grocerypulse'
 
 export const GROCERYPULSE = 'https://grocerypulse.ca'
-const ONLINE_BANNERS: Banner[] = ['metro', 'superc', 'maxi', 'iga']
+const ONLINE_BANNERS: Banner[] = ['metro', 'superc', 'maxi', 'iga', 'provigo', 'gianttiger', 'wholesaleclub', 'voila']
 
 export type UnitPrice = { value: number; per: 'kg' | 'L' | 'unit' }
 

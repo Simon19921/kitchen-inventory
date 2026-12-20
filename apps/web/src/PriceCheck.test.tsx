@@ -245,5 +245,31 @@ describe('More → Stores', () => {
     fireEvent.click(within(list).getByRole('button', { name: 'Remove IGA' }))
     await waitFor(() => expect(within(list).queryByRole('button', { name: /^Edit IGA/ })).not.toBeInTheDocument())
     expect(fake.state.stores.map((s) => s.name)).toEqual(['Metro', 'Super C', 'Maxi', 'Avril'])
+    expect(fake.state.stores.find((s) => s.name === 'Avril')?.banner).toBe('other')
+  })
+
+  it('a new store’s chain follows its name until picked, and can be changed later', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    renderApp(fake.services, '/more/stores')
+    const name = await screen.findByLabelText('Name', { selector: '#store-new-name' })
+    const chain = screen.getByLabelText('Chain (for online prices)', { selector: '#store-new-chain' })
+    fireEvent.change(name, { target: { value: 'Provigo Laval' } })
+    expect(chain).toHaveValue('provigo')
+    fireEvent.change(name, { target: { value: 'Tigre Géant' } })
+    expect(chain).toHaveValue('gianttiger')
+    fireEvent.click(screen.getByRole('button', { name: 'Add store' }))
+    await waitFor(() => expect(fake.state.stores.find((s) => s.name === 'Tigre Géant')?.banner).toBe('gianttiger'))
+
+    // Picked by hand: the name no longer changes it.
+    fireEvent.change(chain, { target: { value: 'wholesaleclub' } })
+    fireEvent.change(name, { target: { value: 'Maxi Est' } })
+    expect(chain).toHaveValue('wholesaleclub')
+
+    // An existing store's chain can be changed.
+    const list = screen.getByRole('list', { name: 'Stores' })
+    fireEvent.click(within(list).getByRole('button', { name: /^Edit Super C/ }))
+    fireEvent.change(screen.getByLabelText('Chain (for online prices)', { selector: '#store-st-superc-chain' }), { target: { value: 'voila' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(fake.state.stores.find((s) => s.id === 'st-superc')?.banner).toBe('voila'))
   })
 })

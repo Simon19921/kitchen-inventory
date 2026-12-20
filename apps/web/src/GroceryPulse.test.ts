@@ -64,6 +64,14 @@ describe('online prices', () => {
     expect(await onlinePrice('montreal', 'maxi', 'Saffron', f)).toBeNull()
   })
 
+  it('reads the other chains GroceryPulse follows in Québec (Provigo, Giant Tiger, Wholesale Club, Voilà)', async () => {
+    const f = fakeFetch(answer(7, [{ key: 'provigo', price: 14 }, { key: 'gianttiger', price: 12 }, { key: 'wholesaleclub', price: 10.5 }, { key: 'voila', price: 16 }]))
+    expect((await onlinePrice('montreal', 'provigo', 'Poulet', f))?.price).toBe(14)
+    expect((await onlinePrice('montreal', 'gianttiger', 'Poulet', f))?.price).toBe(12)
+    expect((await onlinePrice('montreal', 'wholesaleclub', 'Poulet', f))?.price).toBe(10.5)
+    expect((await onlinePrice('montreal', 'voila', 'Poulet', f))?.price).toBe(16)
+  })
+
   it('a refused or failed request gives no prices and is asked again later', async () => {
     expect(await onlinePrices('montreal', 7, fakeFetch({}, false))).toBeNull()
     const broken = vi.fn(async () => Promise.reject(new Error('offline'))) as unknown as typeof fetch

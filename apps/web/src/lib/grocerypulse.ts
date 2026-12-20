@@ -32,7 +32,16 @@ export const CITIES = [
 export type City = (typeof CITIES)[number][0]
 
 /** The household's store banners as GroceryPulse names them ('other' has no online prices). */
-const STORE_KEY: Partial<Record<Banner, string>> = { metro: 'metro', superc: 'superc', maxi: 'maxi', iga: 'iga' }
+const STORE_KEY: Partial<Record<Banner, string>> = {
+  metro: 'metro',
+  superc: 'superc',
+  maxi: 'maxi',
+  iga: 'iga',
+  provigo: 'provigo',
+  gianttiger: 'gianttiger',
+  wholesaleclub: 'wholesaleclub',
+  voila: 'voila',
+}
 
 /**
  * GroceryPulse's products: id, the size its price is for, and names in English and French

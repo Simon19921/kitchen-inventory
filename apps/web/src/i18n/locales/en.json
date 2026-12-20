@@ -919,7 +919,7 @@
   "privacy": {
     "title": "Privacy and your data",
     "savedTitle": "What the app keeps",
-    "saved": "Your household’s data is kept on the app’s server (Supabase, in Canada): the household’s name, diet and language, the inventory, the shopping list and its regulars, how many foods were used up or thrown out each month, saved and hidden recipes, the week plan, recipe sites and stores, each member’s name and email if one was added, each day’s AI request count, and, if alerts are on, the address your phone gives for notifications. Only members of your household can see it. Removed food and list items are deleted for good after 7 days.",
+    "saved": "Your household’s data is kept on the app’s server (Supabase, in Canada): the household’s name, diet and language, the inventory, the shopping list and its regulars, how many foods were used up or thrown out each month, saved and hidden recipes, the week plan, recipe sites and stores, each member’s name and email if one was added, each day’s AI request count, and, if alerts are on, the address your phone gives for notifications and your alert and evening reminder times. Only members of your household can see it. Removed food and list items are deleted for good after 7 days.",
     "aiTitle": "What goes to Google’s AI",
     "ai": "Food photos, receipt photos (only the list of items: fold away the card number and anything personal), photos of recipes, typed changes, the names of the food in your inventory and on your list (to match items, suggest recipes, check the category and amount of a food you rename, and translate names when you change the household’s language), the household’s diet, and the recipe links and recipe text you share or paste are sent to Google’s Gemini AI to get an answer (when Gemini is busy, to Cloudflare’s AI instead, which doesn’t use them for training). Photos are never saved. On the free service, Google may use what is sent to improve its products, so photograph only food and recipes. Names and emails are never sent.",
     "phoneTitle": "What stays on this phone",
@@ -989,7 +989,9 @@
     "imperial": "Imperial",
     "alertsOn": "On for this phone",
     "alertsOff": "Off on this phone",
-    "guest": "Guest, no email"
+    "guest": "Guest, no email",
+    "morningAt": "Morning {{time}}",
+    "eveningAt": "Evening {{time}}"
   },
   "cooking": {
     "open": "Cooking mode",

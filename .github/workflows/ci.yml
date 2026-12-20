@@ -40,6 +40,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      # The stack listens on 54320-54329; outgoing connections on the runner take their port from
+      # 32768-60999 and sometimes hold one of those ("address already in use"). Move them higher
+      # before anything connects.
+      - name: Keep the stack's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_port_range="60000 65000"
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
@@ -67,6 +72,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      # The stack listens on 54320-54329; outgoing connections on the runner take their port from
+      # 32768-60999 and sometimes hold one of those ("address already in use"). Move them higher
+      # before anything connects.
+      - name: Keep the stack's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_port_range="60000 65000"
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:

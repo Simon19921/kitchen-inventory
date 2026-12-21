@@ -39,6 +39,8 @@
     "used_other": "{{count}} items used up",
     "thrown_one": "{{count}} thrown out",
     "thrown_other": "{{count}} thrown out",
+    "eatenShare": "{{percent}}% eaten rather than thrown out",
+    "eatenShareLast": "{{percent}}% eaten rather than thrown out (last month: {{last}}%)",
     "today": "On the menu today",
     "weekPlan": "Week plan",
     "thawTomorrow": "For tomorrow, take out of the freezer tonight: {{list}}",

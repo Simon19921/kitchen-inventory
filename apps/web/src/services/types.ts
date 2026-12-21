@@ -219,7 +219,8 @@ export interface ProfileService {
 
 /** Why an item left the inventory (counted per month for "what we threw away"). */
 export type RemovedAs = 'used' | 'thrown'
-export type FoodOutcomes = { used: number; thrown: number }
+/** Items used up and thrown out this month; `lastMonth` when last month counted any (2026-12-21). */
+export type FoodOutcomes = { used: number; thrown: number; lastMonth?: { used: number; thrown: number } }
 
 export interface InventoryService {
   /** Current (not removed) items of the household. */

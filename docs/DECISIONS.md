@@ -785,3 +785,7 @@ On the four cases where the second look ran, it found much more with right still
 - **Built:** a one-sentence tip on each recipe, written in the same AI answer as the recipe (no extra request; prompt r9), and the Ask box renamed after the chef. Picture: the Fluent Emoji 3D cook (MIT), no new library.
 - **Not built:** a signature on push notifications (the Spec fixes their wording); a weekly "fridge rescue" challenge and a "Chef's pick of the day" on Home (the second would cost an AI request each time Home opens). Both stay ideas for the owner.
 
+## Food saved, without money (2026-12-21)
+- **What:** This month on Home shows the share of removed food that was eaten rather than thrown out, and last month's share.
+- **Why no money saved (Kitche shows one):** prices are kept only on the phone (Spec: no prices in the shared database) and the monthly counts hold no food names, so a dollar amount could only be a guess. It can come back if the owner wants an estimate (an average price per item, clearly labelled).
+

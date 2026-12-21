@@ -10,6 +10,8 @@ import { useInventory } from '../state/inventory'
  * the app's goal (waste less) at work. Counted when an item is removed with a reason. Hidden when
  * nothing is counted yet or the count can't be read (offline).
  */
+const percent = (c: { used: number; thrown: number }) => Math.round((100 * c.used) / (c.used + c.thrown))
+
 export function ThisMonth() {
   const { t } = useTranslation()
   const { inventory } = useServices()
@@ -31,6 +33,11 @@ export function ThisMonth() {
   }, [inventory, household.id, size])
 
   if (!counts || counts.used + counts.thrown === 0) return null
+  // Food saved (2026-12-21, after Kitche's "this month"): the share eaten rather than thrown out.
+  // A share, not a count, so a new month compares fairly with all of last month. No money: prices
+  // stay on the phone and the counts don't say which food it was.
+  const share = percent(counts)
+  const last = counts.lastMonth ? percent(counts.lastMonth) : null
   return (
     <section aria-labelledby="this-month" className="rounded-card bg-card p-4">
       <h2 id="this-month" className="font-semibold">
@@ -40,6 +47,9 @@ export function ThisMonth() {
         {t('home.used', { count: counts.used })}
         {', '}
         {t('home.thrown', { count: counts.thrown })}
+      </p>
+      <p className="text-muted">
+        {last === null ? t('home.eatenShare', { percent: share }) : t('home.eatenShareLast', { percent: share, last })}
       </p>
     </section>
   )

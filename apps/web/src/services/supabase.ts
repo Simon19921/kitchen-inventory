@@ -100,6 +100,12 @@ export function quebecMonth(now = new Date()): string {
   return `${y}-${m}-01`
 }
 
+/** The first day of the month before `month` (a YYYY-MM-01 date). */
+export function previousMonth(month: string): string {
+  const [y, m] = month.split('-').map(Number)
+  return m === 1 ? `${y - 1}-12-01` : `${y}-${String(m - 1).padStart(2, '0')}-01`
+}
+
 /** Last signed-in identity, so the app can open offline after the access token expired. */
 const LAST_SESSION_KEY = 'lastSession'
 
@@ -478,14 +484,21 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       if (error) throw toServiceError(error)
     },
     async outcomes(householdId) {
+      const now = quebecMonth()
+      const last = previousMonth(now)
       const { data, error } = await sb
         .from('food_outcomes')
-        .select('used, thrown')
+        .select('month, used, thrown')
         .eq('household_id', householdId)
-        .eq('month', quebecMonth())
-        .maybeSingle()
+        .in('month', [now, last])
       if (error) throw toServiceError(error)
-      return { used: data?.used ?? 0, thrown: data?.thrown ?? 0 }
+      const row = (m: string) => data?.find((r) => r.month === m)
+      const was = row(last)
+      return {
+        used: row(now)?.used ?? 0,
+        thrown: row(now)?.thrown ?? 0,
+        ...(was && was.used + was.thrown > 0 ? { lastMonth: { used: was.used, thrown: was.thrown } } : {}),
+      }
     },
     async clearLocation(householdId, location) {
       // One soft-delete UPDATE: all or nothing. RLS limits it to the user's own household.

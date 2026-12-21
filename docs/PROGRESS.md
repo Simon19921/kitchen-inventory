@@ -1379,7 +1379,7 @@ GroceryPulse answered the owner's report (Metro and Super C missing).
 - [ ] Price Check with a city chosen: the online prices say “City estimate for the chain”, and the Summary links to GroceryPulse.ca.
 - [ ] After a Super C receipt scan (or 3 Super C prices typed for milk, eggs, butter…), with a city chosen: a list food with a Maxi or IGA price but none at Super C shows “≈” and how it was estimated.
 
-## Recipe filters like recipe sites: cuisine, main ingredient, kind of dish, equipment, meatless (2026-12-21)
+## Recipe filters like recipe sites: cuisine, main ingredient, kind of dish, equipment, meatless (2026-12-21, merged 2026-12-21: CI 50736992069)
 
 Owner request: filters like Italian, Mexican, Thai, sorted the way cooking sites and apps sort recipes. Recipe sites (Ricardo: meal, time, diet, cuisine; Allrecipes and BBC Good Food: dish, ingredient, cuisine, method, diet) sort by meal, time, difficulty, cuisine, main ingredient, kind of dish, cooking method and diet. The app already had meal, time, difficulty and no cooking.
 
@@ -1390,12 +1390,12 @@ Owner request: filters like Italian, Mexican, Thai, sorted the way cooking sites
 - A filter chosen while an answer was loading now still asks again (before, only the first change counted).
 
 **Verified here**
-- App 568 tests, functions 230 tests (tags, each filter, the meat check in both languages, the prompt rules, kept answers per filter), lint, types. Two new AI eval cases (Thai and meatless; soup or stew in the slow cooker, in French).
+- App 568 tests, functions 230 tests (tags, each filter, the meat check in both languages, the prompt rules, kept answers per filter), lint, types. Two new AI eval cases (Thai and meatless; soup or stew in the slow cooker, in French): AI eval run 50736353185, 3.1 Flash-Lite 5/5 (the new cases and the Spec cases).
 
 **Owner checks**
 - [ ] PHONE-TESTS R11: Recipes → Filters → Italian (or Thai): the cards say the cuisine; add Meatless and check no card has meat.
 
-## Ideas from other apps: read steps aloud, at most 1 thing to buy (2026-12-21)
+## Ideas from other apps: read steps aloud, at most 1 thing to buy (2026-12-21, merged 2026-12-21: CI 50738412625)
 
 From the similar apps in `docs/PLAN-PUBLIC.md` §10 (Paprika reads steps aloud; SuperCook's "missing one ingredient").
 

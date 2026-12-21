@@ -48,11 +48,15 @@ export function PricesPage() {
 
   const result = useMemo(() => (stores && quotes ? compare(toBuy, stores, quotes) : null), [toBuy, stores, quotes])
   const plan = useMemo(() => (stores && quotes && result ? buyingPlan(toBuy, stores, quotes, result.best) : null), [toBuy, stores, quotes, result])
+  // A price read online is shown: say what such prices are and where they come from (GroceryPulse's request, 2026-12-21).
+  const online = Boolean(quotes && [...quotes.values()].some((byItem) => [...byItem.values()].some((q) => q && q.source !== 'manual')))
 
   async function sharePlan() {
     if (!plan) return
-    const lines = plan.stops.map((stop) => [`${stop.store.name} (${money.format(stop.total)})`, ...stop.items.map((l) => `- ${l.item.name}${l.item.quantity ? ` (${l.item.quantity})` : ''}: ${money.format(l.price)}`)].join('\n'))
+    // GroceryPulse's prices are marked and credited, with a link (its request, 2026-12-21).
+    const lines = plan.stops.map((stop) => [`${stop.store.name} (${money.format(stop.total)})`, ...stop.items.map((l) => `- ${l.item.name}${l.item.quantity ? ` (${l.item.quantity})` : ''}: ${money.format(l.price)}${l.estimate ? ' *' : ''}`)].join('\n'))
     if (plan.unpriced.length) lines.push(t('prices.planUnpriced', { items: plan.unpriced.map((i) => i.name).join(', ') }))
+    if (plan.stops.some((s) => s.items.some((l) => l.estimate))) lines.push(t('prices.planEstimates', { url: GROCERYPULSE }))
     const title = t('prices.planTitle')
     const got = await shareText(title, `${title}\n\n${lines.join('\n\n')}`)
     setShared(got === 'copied' || got === 'failed' ? got : null)
@@ -168,6 +172,14 @@ export function PricesPage() {
                 </li>
               ))}
             </ul>
+            {online && (
+              <p className="text-xs text-muted">
+                {t('prices.estimates')}{' '}
+                <a href={GROCERYPULSE} target="_blank" rel="noopener noreferrer" className="text-accent underline">
+                  GroceryPulse.ca
+                </a>
+              </p>
+            )}
           </section>
 
           {plan && plan.stops.length > 1 && (

@@ -351,7 +351,8 @@ function bestByUnit(units: (readonly [string, UnitPrice | null])[], priced: numb
   return { stores: known.filter((u) => tenths(u[1].value) === low).map((u) => u[0]), per: known[0][1].per }
 }
 
-export type Stop = { store: Store; items: { item: ShoppingItem; price: number }[]; total: number }
+/** `estimate`: an online price, GroceryPulse's city-level estimate for the chain (not a price seen at the store). */
+export type Stop = { store: Store; items: { item: ShoppingItem; price: number; estimate: boolean }[]; total: number }
 
 /**
  * Where to buy each item to pay the least: each item at a store with its lowest price. On a tie,
@@ -370,8 +371,8 @@ export function buyingPlan(items: ShoppingItem[], stores: Store[], quotes: Quote
       continue
     }
     const at = ids.reduce((a, b) => ((wins.get(b) ?? 0) > (wins.get(a) ?? 0) ? b : a))
-    const price = quotes.get(at)?.get(item.id)?.price ?? 0
-    byStore.set(at, [...(byStore.get(at) ?? []), { item, price }])
+    const quote = quotes.get(at)?.get(item.id)
+    byStore.set(at, [...(byStore.get(at) ?? []), { item, price: quote?.price ?? 0, estimate: Boolean(quote && quote.source !== 'manual') }])
   }
   const stops = stores
     .filter((s) => byStore.has(s.id))

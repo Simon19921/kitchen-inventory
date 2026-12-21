@@ -747,3 +747,8 @@ On the four cases where the second look ran, it found much more with right still
 - **Not photos:** the mockup's dish photos would need generated pictures (paid, see 2026-12-19 "Generated pictures for recipes: not now") or stock photos (licence terms and pictures that don't match the recipe). The 3D illustrations are free, licensed for this use and always match.
 - **Not inlined:** the pictures are imported with `?url&no-inline`, so each is a file the service worker caches; inlined, they doubled the main script.
 
+
+## GroceryPulse's answer about Metro and Super C (2026-12-21)
+
+- **Their answer:** Metro is left out in Montréal and Québec City (`uncertain_location`), Super C is not covered (`store_not_in_city`), no date for either. Their advice (omit `stores`, filter chains in the app) is what the app already does, so a chain they add later shows up with no change.
+- **Their request, done:** online prices are labelled “city estimate for the chain” with their date, the Summary says so with a link to GroceryPulse.ca, and a shared plan marks those prices with * and credits GroceryPulse.ca. No new request is made and nothing else is sent.

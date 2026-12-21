@@ -1339,3 +1339,19 @@ Follow-up to the food pictures: the one-line recipe rows now show the dish's pic
 **Owner checks**
 - [ ] Price Check: each item in "Prices by item" shows its picture.
 
+
+## GroceryPulse: prices labelled as city estimates (2026-12-21, branch `grocerypulse-estimates`)
+
+GroceryPulse answered the owner's report (Metro and Super C missing).
+
+**Built**
+- Each online price reads “City estimate for the chain, read on <date> (GroceryPulse)”.
+- Price Check → Summary: a line saying online prices are city-level estimates for each chain (dates under each price, “—” for no price), with a link to GroceryPulse.ca.
+- Share the plan: GroceryPulse's prices are marked with * and a last line credits GroceryPulse.ca with its link.
+- The Metro and Super C notes (the city card, README, docs/PRICES.md, the code) now give GroceryPulse's reasons: Metro can't be tied to the city, Super C isn't followed, no date for either; they will show on their own if added.
+
+**Verified here**
+- App 560 tests (Price Check: the estimate label, the Summary note and link, typed-only plans not credited; the plan marks online prices), lint, types; `e2e/a11y.mjs` Price Check with a city in English and French.
+
+**Owner checks**
+- [ ] Price Check with a city chosen: the online prices say “City estimate for the chain”, and the Summary links to GroceryPulse.ca.

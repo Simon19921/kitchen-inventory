@@ -69,6 +69,8 @@ describe('Price Check', () => {
     await waitFor(() => expect(shared).toHaveLength(1))
     expect(shared[0]).toContain('Maxi ($5.99)\n- Milk 2%: $5.99')
     expect(shared[0]).toContain('IGA ($3.79)\n- Eggs: $3.79')
+    // Typed prices only: no estimate mark or GroceryPulse credit.
+    expect(shared[0]).not.toContain('GroceryPulse')
     Reflect.deleteProperty(navigator, 'share')
   })
 
@@ -179,7 +181,11 @@ describe('Price Check', () => {
     const chicken = await screen.findByRole('region', { name: 'Chicken breasts' })
     expect(await within(chicken).findByRole('button', { name: /^Change the price at Maxi .*\$11\.50.*Best price/ })).toBeInTheDocument()
     expect(within(chicken).getByRole('button', { name: /^Change the price at IGA .*\$13\.00/ })).toBeInTheDocument()
-    expect(within(chicken).getAllByText(/^Chain price read on .+ \(GroceryPulse\)$/)).toHaveLength(3)
+    expect(within(chicken).getAllByText(/^City estimate for the chain, read on .+ \(GroceryPulse\)$/)).toHaveLength(3)
+    // GroceryPulse's prices are called estimates where the totals are, with a link to it.
+    const summary = screen.getByRole('region', { name: 'Summary' })
+    expect(within(summary).getByText(/^Online prices are city-level estimates/)).toBeInTheDocument()
+    expect(within(summary).getByRole('link', { name: 'GroceryPulse.ca' })).toHaveAttribute('href', 'https://grocerypulse.ca')
     const saffron = screen.getByRole('region', { name: 'Saffron' })
     expect(within(saffron).getByRole('button', { name: /^Add the price at Maxi/ })).toBeInTheDocument()
     expect(fetcher).toHaveBeenCalledTimes(1)

@@ -211,4 +211,12 @@ describe('where to buy each item', () => {
     const plan = buyingPlan(items, stores, table, compare(items, stores, table).best)
     expect(plan.stops.map((s) => [s.store.id, s.items.length])).toEqual([['maxi', 3]])
   })
+
+  it('marks the prices read online as estimates (GroceryPulse, 2026-12-21)', () => {
+    const items = [item('milk'), item('eggs')]
+    const table = quotes({ maxi: { milk: 5, eggs: 4 } })
+    table.get('maxi')!.set('eggs', { ...table.get('maxi')!.get('eggs')!, source: 'https://grocerypulse.ca' })
+    const plan = buyingPlan(items, stores, table, compare(items, stores, table).best)
+    expect(plan.stops[0].items.map((l) => [l.item.id, l.estimate])).toEqual([['milk', false], ['eggs', true]])
+  })
 })

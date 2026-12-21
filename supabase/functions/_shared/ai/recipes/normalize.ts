@@ -31,6 +31,8 @@ export type Recipe = {
   /** How recipe sites sort recipes (2026-12-21), as the AI tagged it; meatless is also checked
    *  against the ingredient names. Missing on answers made before. */
   tags?: RecipeTags
+  /** Chef Popote's tip (2026-12-21). */
+  tip?: string
 }
 
 export type RecipeTags = { cuisine?: Cuisine; main?: Main; dish?: Dish; methods: Method[]; meatless: boolean }
@@ -136,6 +138,7 @@ export function toRecipe(r: RecipeOut, inventory: RecipeInventoryItem[]): Recipe
       // Meatless only when the AI says so and no ingredient is meat.
       meatless: r.meatless === true && !r.ingredients.some((g) => isMeat(g.name)),
     },
+    ...(r.tip ? { tip: r.tip } : {}),
   }
 }
 

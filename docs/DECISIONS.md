@@ -779,3 +779,9 @@ On the four cases where the second look ran, it found much more with right still
 - **Rows:** cuisine, main ingredient, kind of dish, equipment ("Cooked in") and Meatless, after the sorting used by Ricardo (meal, time, diet, cuisine), Allrecipes and BBC Good Food (dish, ingredient, cuisine, method, diet). Sushi is under Japanese; Québécoise is first.
 - **How:** the AI tags each recipe (fixed lists in the schema, prompt r8) and the code keeps only matching ones; Meatless is also checked against ingredient names, since a wrong "meatless" matters more than a wrong cuisine. Several choices in a row mean "any of them". "Other" is a tag only.
 - **Not added:** gluten-free and dairy-free. They are allergy-like (the Spec leaves allergies out); they wait for the owner's decision on allergies (`docs/PLAN-PUBLIC.md` §13).
+
+## Chef Popote, a named chef (owner decision 2026-12-21)
+- **Name:** the owner chose **Chef Popote** ("popote" is Québec slang for home cooking; the same name in English and French).
+- **Built:** a one-sentence tip on each recipe, written in the same AI answer as the recipe (no extra request; prompt r9), and the Ask box renamed after the chef. Picture: the Fluent Emoji 3D cook (MIT), no new library.
+- **Not built:** a signature on push notifications (the Spec fixes their wording); a weekly "fridge rescue" challenge and a "Chef's pick of the day" on Home (the second would cost an AI request each time Home opens). Both stay ideas for the owner.
+

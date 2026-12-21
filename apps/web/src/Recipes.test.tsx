@@ -130,6 +130,15 @@ describe('Recipes tab', () => {
     expect(within(card).getByRole('button', { name: /Add 1 missing item to the list/ })).toBeInTheDocument()
   })
 
+  it("shows Chef Popote's tip with the chef's picture when the recipe has one (2026-12-21)", async () => {
+    openRecipes()
+    const tip = await screen.findByText('Cook the onion slowly for more flavour.')
+    const row = tip.closest('div')!
+    expect(within(row).getByText('Chef Popote’s tip:')).toBeInTheDocument()
+    expect(row.querySelector('img')).toHaveAttribute('alt', '')
+    expect(screen.getAllByText('Chef Popote’s tip:')).toHaveLength(1)
+  })
+
   it('opens on supper late at night too', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(at(23))

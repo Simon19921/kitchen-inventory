@@ -104,7 +104,7 @@ describe('no cooking (2026-12-20)', () => {
 
   it('a no-cook answer drops recipes whose steps cook; the prompt says the rule', () => {
     const f: RecipeFilters = { mealType: 'lunch', mealFixed: false, hiddenKeys: new Set(), noCook: true }
-    const base: Omit<RecipeOut, 'title' | 'steps'> = { meal_type: 'lunch', total_minutes: 10, difficulty: 'easy', servings: 2, ingredients: [], section: undefined, cuisine: undefined, main: undefined, dish: undefined, methods: [], meatless: undefined }
+    const base: Omit<RecipeOut, 'title' | 'steps'> = { meal_type: 'lunch', total_minutes: 10, difficulty: 'easy', servings: 2, ingredients: [], section: undefined, cuisine: undefined, main: undefined, dish: undefined, methods: [], meatless: undefined, tip: undefined }
     const out = normalizeRecipes(
       [
         { ...base, title: 'Wrap au poulet', steps: ['Réchauffer le poulet 1 minute au micro-ondes.', 'Rouler dans la tortilla.'] },
@@ -400,7 +400,7 @@ describe('Gemini recipes', () => {
     const base: Omit<RecipeOut, 'title'> = {
       meal_type: 'supper', total_minutes: 30, difficulty: 'easy', servings: 4, steps: ['Cook.'], section: undefined,
       ingredients: [{ name: 'Lentilles', quantity: '1 tasse', item_id: undefined, staple: false, substitute: undefined, substitute_item_id: undefined }],
-      cuisine: 'indian', main: 'legumes', dish: 'stew', methods: ['one_pot'], meatless: true,
+      cuisine: 'indian', main: 'legumes', dish: 'stew', methods: ['one_pot'], meatless: true, tip: undefined,
     }
     const out: RecipeOut[] = [
       { ...base, title: 'Dhal' },
@@ -466,5 +466,16 @@ describe('Gemini recipes', () => {
     expect(r.main).toBe('fish')
     expect(r.methods).toEqual(['oven'])
     expect(r.meatless).toBeUndefined()
+  })
+
+  it("keeps Chef Popote's tip when there is one, and asks for it (2026-12-21)", () => {
+    const one = (tip: unknown) =>
+      recipesOut.parse({ recipes: [{ title: 'T', meal_type: 'supper', total_minutes: 10, difficulty: 'easy', servings: 2, ingredients: [{ name: 'x' }], steps: ['s'], tip }] }).recipes[0]
+    expect(one('  Toast the rice first. ').tip).toBe('Toast the rice first.')
+    expect(one('').tip).toBeUndefined()
+    expect(one('x'.repeat(300)).tip).toBeUndefined()
+    expect(normalizeRecipes([one('Toast the rice first.')], [], { mealType: 'supper', mealFixed: false, hiddenKeys: new Set() })[0].tip).toBe('Toast the rice first.')
+    const ask: RecipeAsk = { language: 'en', count: 3, mealType: 'supper', mealFixed: true, dietaryPreference: null, hiddenTitles: [] }
+    expect(recipeSystemPrompt(ask)).toContain('a tip from Chef Popote')
   })
 })

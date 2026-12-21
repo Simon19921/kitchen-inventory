@@ -1408,3 +1408,19 @@ From the similar apps in `docs/PLAN-PUBLIC.md` §10 (Paprika reads steps aloud; 
 
 **Owner checks**
 - [ ] PHONE-TESTS R12: Cooking mode → Read aloud on a step: the phone reads it in French (or English).
+
+## Chef Popote, the app's chef (owner request 2026-12-21)
+
+The owner chose the name **Chef Popote** from the proposed ideas.
+
+**Built**
+- Every suggested recipe card shows **Chef Popote’s tip** with the chef's picture (Fluent Emoji 3D cook, MIT, like the food pictures): one short, practical sentence for that dish (a technique, a timing, a swap; never a health claim), in the household's language. The AI writes it with the recipe (prompt r9), so it costs no extra request. Saved recipes keep their tip, also after editing.
+- The question box on cards and in cooking mode is now **Ask Chef Popote** / **Demander à Chef Popote**.
+- Push notifications are not signed: their wording is set in the Spec.
+
+**Verified here**
+- App 571 tests, functions 231 tests, recipe eval scoring 11 (a suggested recipe without a tip fails the eval case), lint, types.
+
+**Owner checks**
+- [ ] PHONE-TESTS R13: a recipe card shows Chef Popote's tip under the steps; the Ask button says **Ask Chef Popote**.
+

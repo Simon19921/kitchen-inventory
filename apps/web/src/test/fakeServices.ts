@@ -335,6 +335,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
           methods: r.methods ?? ['one_pot'],
           meatless: r.meatless === true || n % 2 === 0,
         },
+        ...(n === 0 ? { tip: 'Cook the onion slowly for more flavour.' } : {}),
         ingredients: [
           ...used.map((i) => ({ name: i.name, quantity: '1', status: 'have' as const, itemId: i.id })),
           ...(/fish|poisson/i.test(r.text ?? '') ? [{ name: 'Cod fillet', quantity: '400 g', status: 'missing' as const, itemId: null }] : []),

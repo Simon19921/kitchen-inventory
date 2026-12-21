@@ -119,6 +119,8 @@ Today the photos, typed changes and recipe ideas go to Google's Gemini. This fea
 
 ## 4. Opening the app to everyone
 
+> **Updated 2026-12-21:** the full public-release plan (costs by number of households, paid AI, making money, stores, marketing, similar apps, laws) is in [`docs/PLAN-PUBLIC.md`](PLAN-PUBLIC.md). This section stays as the short version.
+
 ### What it means
 Today the app is **invitation only**: only people the owner (or a member) invites can create or join a household. "Opening it" means anyone with the link could sign up and create a household. This turns a family app into a **public product**, with obligations and costs that don't exist today.
 

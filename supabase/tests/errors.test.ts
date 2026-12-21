@@ -27,7 +27,20 @@ describe('error log', () => {
       'crash recipes 0.1.0+abc1234 TypeError at index-Ab12.js:1:2345',
     )
     const columns = psql(`select string_agg(column_name, ',' order by ordinal_position) from information_schema.columns where table_schema = 'diagnostics' and table_name = 'app_errors'`).out
-    expect(columns).toBe('id,at,kind,code,screen,version,detail')
+    expect(columns).toBe('id,at,kind,code,screen,version,detail,platform')
+  })
+
+  it('says which kind of app it came from, and takes the Android app's own crashes (2026-12-21)', async () => {
+    const r = await ann.client.rpc('log_app_error', {
+      p_kind: 'native', p_code: `${code}-native`, p_screen: '', p_version: '1.42', p_detail: 'NullPointerException at MainActivity.java:120', p_platform: 'android-app',
+    })
+    expect(r.error).toBeNull()
+    expect(psql(`select kind || ' ' || platform from diagnostics.app_errors where code = '${code}-native'`).out).toBe('native android-app')
+    // An app still open on the old version sends five arguments: still accepted, platform empty.
+    expect((await ann.client.rpc('log_app_error', { p_kind: 'request', p_code: `${code}-old-app`, p_screen: 'home', p_version: '1' })).error).toBeNull()
+    expect(psql(`select coalesce(platform, 'none') from diagnostics.app_errors where code = '${code}-old-app'`).out).toBe('none')
+    expect((await ann.client.rpc('log_app_error', { p_kind: 'crash', p_code: `${code}-bad`, p_screen: '', p_version: '1', p_platform: 'Ann’s phone' })).error).not.toBeNull()
+    psql(`delete from diagnostics.app_errors where code in ('${code}-native', '${code}-old-app')`)
   })
 
   it('refuses free text: a food name with spaces in the code, an email, an unknown kind', async () => {

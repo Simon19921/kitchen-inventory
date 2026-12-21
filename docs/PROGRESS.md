@@ -1424,7 +1424,7 @@ The owner chose the name **Chef Popote** from the proposed ideas.
 **Owner checks**
 - [ ] PHONE-TESTS R13: a recipe card shows Chef Popote's tip under the steps; the Ask button says **Ask Chef Popote**.
 
-## Food saved this month (2026-12-21, merged 2026-12-21)
+## Food saved this month (2026-12-21, merged 2026-12-21: CI 50813144435)
 
 From the similar apps in `docs/PLAN-PUBLIC.md` §10 (Kitche shows the food and money saved).
 

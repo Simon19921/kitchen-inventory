@@ -1340,7 +1340,7 @@ Follow-up to the food pictures: the one-line recipe rows now show the dish's pic
 - [ ] Price Check: each item in "Prices by item" shows its picture.
 
 
-## Dishes cooked at home, from Tell the app (2026-12-21, branch `cooked-dishes`)
+## Dishes cooked at home, from Tell the app (2026-12-21, merged 2026-12-21: CI 50712983795)
 
 Owner report: “Nous avons mangé un potage aux carottes pour souper avec une pizza au fromage congelé…” gave different answers each time (pizza kept, pizza dough taken instead, the soup's leftovers missing, carrots and onions never taken off).
 
@@ -1357,7 +1357,7 @@ Owner report: “Nous avons mangé un potage aux carottes pour souper avec une p
 **Owner checks**
 - [ ] PHONE-TESTS E12: type the carrot soup sentence again (with food you have) and check the pizza, the tomatoes, the leftovers and the soup's ingredients.
 
-## GroceryPulse: prices labelled as city estimates (2026-12-21, branch `grocerypulse-estimates`)
+## GroceryPulse: prices labelled as city estimates, and estimates from your own prices (2026-12-21, merged 2026-12-21: CI 50712983795)
 
 GroceryPulse answered the owner's report (Metro and Super C missing).
 

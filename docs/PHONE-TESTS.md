@@ -1,409 +1,439 @@
-# Phone tests
+# Your checklist
 
-Step-by-step checks for the Android phone. Only you can do these (CLAUDE.md: "testing on the owner's
-Android phone"). Each one says what to do, what you should see, and what to try if you don't see it.
-Tick the matching box in `docs/PROGRESS.md` when a check passes, or tell me what you saw.
+Everything only you can do (CLAUDE.md: accounts, keys, and "testing on the owner's Android phone"),
+in one list. Since 2026-12-21 this is the only list: the "Owner checks" in `docs/PROGRESS.md` are the
+history of what each change asked for, and every check still worth doing is here.
+
+**How to use it:** tick a box here (`- [x]`), or just tell me "R4 works" or "P2: the photo was wrong"
+with a screenshot. A check you do as part of normal use counts: no need to do it again on purpose.
 
 **Before you start**
-
 - Open the app from its home-screen icon (installed), not from a Chrome tab, unless a step says otherwise.
-- Everything below is live (Part B since the `m10-next` merge, Part C since the night of 2026-12-19,
-  Part E since 2026-12-20).
-- Some checks need a second person in the household (member levels). Two phones, or a second Chrome
-  profile on a computer signed in as the other person, both work.
-- Every check works in French too: More → Language, color and units → Français switches the app.
+- Everything in parts 1 to 10 is live. Part 11 needs the Android app, which isn't published yet (part 12).
+- Every check works in French too: More → **Language, color and units** → Français switches the app.
+- Checks marked **two people** need a second person in the household: two phones, or a second Chrome
+  profile on a computer signed in as the other person.
+- Use foods you really have: a sentence or a recipe about food that isn't in the inventory has nothing to change.
+
+**Already done (from your earlier answers):** the app opens and installs from Chrome, works offline and
+in French (M0); sign-in with the emailed code and your household (M1); the Gemini key and the AI tests
+(M3); the test notification (M4); the repo made public, its old runs and the `public-repo` and
+`deploy-check` branches deleted; the new Supabase token.
 
 ---
 
-## Part A: already live
+## 1. Household, sign-in and settings
 
-### A1. Photo zoom on a question (2 minutes)
+- [ ] **H1. A second person joins with the code alone** (5 minutes, two people)
+  1. More → **Household** → **Invite someone**, send the code. On their phone: open the link, install,
+     tap **Continue with my invitation**, type a name, **Join household** (no email needed).
+  2. On their phone: More → **Account** → add an email and type the code it receives.
+  3. Sign out on their phone, sign in again with that email.
 
-1. Tap **Scan** (the camera button), pick **Fridge**, take a photo of a shelf with an unlabelled
-   container (leftovers in a tub, a jar without a label).
-2. Tap **Analyze 1 photo** and wait for **Detected items**.
-3. An item with a question shows a small photo. Tap it (**Enlarge the photo of …**).
+  **You should see:** both phones show 2 members; after step 2, "Signed in as …"; after step 3, the household is still there.
 
-**You should see:** the photo full screen with an outline around the item the question is about, and the
-text "Outlined: the item the question is about." Pinch to zoom works; **Close the photo** returns to the list.
-**If not:** if there is no question, the AI was sure of everything: try a less clear container.
+- [ ] **H2. Live changes between two phones** (3 minutes, two people)
+  1. Add an item on one phone, then move it, then remove it.
+  2. Both add, tick and remove items on the shopping list at the same time.
 
-### A2. App icon in the chosen color (5 minutes, plus a few minutes of waiting)
+  **You should see:** each change on the other phone within 2 seconds; nothing lost on the list, grouped by store aisle.
 
-1. More → **Language, color and units** → pick a color other than orange (for example **Blue**).
-   Buttons and the selected tab change at once.
-2. Close the app fully: open Android's recent apps and swipe the app away.
-3. Open the app again from its home-screen icon.
-4. Chrome now offers the new icon. It shows a message, or the offer waits in Chrome's **⋮** menu as
-   **Review app update**. Accept it.
-5. Wait a few minutes, then look at the home screen.
+- [ ] **H3. Member levels and names** (5 minutes, two people)
+  1. More → **Household** → **Manage** next to their name. Change **Name in this household**, save.
+     Open **What can each level do?**.
+  2. Set their level to **Recipes and list**. On their phone, open Inventory and Recipes.
 
-**You should see:** the home-screen icon in the new color.
-**Why it isn't instant:** since early 2026 Chrome never changes an installed app's icon without asking
-you, and it checks only when the app is opened. That part is Chrome's, not the app's.
-**If the offer never comes after a day:** long-press the icon → **Uninstall** (or remove it), open the live
-site in Chrome, and install it again (**⋮** → **Add to home screen** → **Install**). You stay signed in
-and nothing is lost: the inventory is on the server, and prices typed by hand stay unless Android is
-told to delete the app's data.
+  **You should see:** the new name on both phones. With **Recipes and list**: Inventory shows the food
+  without **Add item** or **Scan**, Recipes has no **I made it**, More has no invite. Set them back to
+  **Member** after. Only the **Owner** and **Managers** change shared settings; others see "managers only".
 
-### A3. Food names in the household's language (3 minutes)
+- [ ] **H4. Invitation only** (2 minutes, a second phone or browser)
+  1. More → **Share the app**: open the link on another phone, **Continue with my invitation**, a name,
+     **Create household**.
+  2. On a phone or browser that has no invitation, sign in with a new email.
 
-1. More → **Food and recipes** → **Language of food names**: pick **Français**.
-2. More → **Language, color and units**: set the app to **English**.
-3. Scan a fridge photo with milk in it.
+  **You should see:** step 1 creates a new household; step 2 shows **You need an invitation**.
 
-**You should see:** the app speaks English (buttons, the question), but the food is named in French
-("Lait 2 %"). Questions about a container are in English; their answer choices are food names in French.
+- [ ] **H5. A second household** (3 minutes)
+  1. More → **Your households** → **Start another household** ("Le chalet"). Add an item there.
+  2. Switch back to your household with the button on Home, then leave the chalet.
 
-### A4. 20 photos in one scan (5 minutes)
+  **You should see:** the chalet opens empty; its item never shows in your household (nor on the other
+  member's phone); after leaving, the app opens your household.
 
-1. Tap **Scan**. Take or choose 20 photos (you can mix Fridge, Freezer and Pantry; pick the place
-   before each photo).
-2. Tap **Analyze 20 photos**.
+- [ ] **H6. Settings in sections** (1 minute)
+  1. Tap **More**, open a section, then use the back arrow or the phone's back gesture.
 
-**You should see:** "Looking at your photos… (3 of 20)" counting up; after 15 photos, the line "The free AI
-reads 15 photos a minute: the rest start in a moment." Then one review list for all of them.
-A 21st photo can't be added. If a photo fails, the review says how many could not be read.
+  **You should see:** **Shared with your household** (Household, Food and recipes, Stores), **Just for
+  you** (Language, color and units; Expiry alerts) and **You and your data** (Privacy and your data;
+  Account), all on one screen, each row saying what is set; back returns to More.
+
+- [ ] **H7. Color and app icon** (5 minutes, plus a few minutes of waiting)
+  1. More → **Language, color and units** → pick a color other than orange (for example **Blue**).
+  2. Close the app fully (recent apps, swipe it away), open it again from its icon.
+  3. Accept Chrome's offer to update the icon (a message, or **⋮** → **Review app update**). Wait a few minutes.
+
+  **You should see:** buttons and the selected tab change at once and stay after reopening; then the
+  home-screen icon in that color.
+  **If the offer never comes after a day:** since 2026 Chrome only changes an installed app's icon when
+  you accept it. Uninstall the icon, open the site in Chrome and install it again: you stay signed in
+  and nothing is lost.
+
+- [ ] **H8. Offline** (1 minute)
+  1. Airplane mode on, open the app.
+
+  **You should see:** the inventory and the pictures; changes are disabled until the connection is back.
+
+- [ ] **H9. The open app updates itself** (after any merge)
+  1. Leave the app open in the background. After the next merge (a few minutes after the deploy), come
+     back and tap another tab.
+
+  **You should see:** the screen reloads once, on the new version.
+
+- [ ] **H10. The French reads naturally** (as you use it)
+  Read the app in French as you go and tell me anything that sounds odd.
+
+## 2. Inventory
+
+- [ ] **I1. Dates, categories and folding** (3 minutes)
+  1. Add "Milk" in the fridge by hand, without a date.
+  2. Add item: type "Riz", then "Bananes", and look at the category.
+  3. Inventory: tap a category's name to fold it, close and reopen the app.
+  4. Tap **Edit** on any item.
+
+  **You should see:** milk gets a date about a week ahead and the form says it was estimated; "Riz" goes
+  to Grains and pasta, "Bananes" to Fruit; the folded category stays folded; the place filters aren't
+  squeezed and the list is grouped by type; **Edit** opens the keyboard with the name selected.
+
+- [ ] **I2. Renaming a food** (2 minutes)
+  1. Open an item (say Apples, 2 kg), rename it **Eggs**, tap elsewhere. Tap **Use the suggestion**, then Save.
+  2. Rename another slightly (Lait 2 % → Lait 1 %).
+
+  **You should see:** a suggestion like **Category: Eggs · Amount: 1 doz**, saved with the item; no
+  suggestion for the small rename.
+
+- [ ] **I3. Running low, used up, thrown out, This month** (4 minutes)
+  1. Open an item, **Running low? Add to the shopping list**.
+  2. Open another, **Remove from inventory** → **Threw it out**. Go to **Home**.
+
+  **You should see:** "On the shopping list."; the removal asks why (**Used it all**, **Threw it out**,
+  **Added by mistake**, with **Add it to the shopping list too**); Home → **This month** says "1 item
+  thrown out". **Added by mistake** isn't counted; **Undo** takes it off the count.
+
+- [ ] **I4. Clear a place** (1 minute)
+  1. Inventory → **Freezer** → scroll down → **Clear the freezer…**.
+
+  **You should see:** locked until you type "Freezer" ("Congélateur" in French); after clearing, **Undo** puts everything back.
+
+- [ ] **I5. Leftovers** (5 minutes)
+  1. Open a recipe for more people than you usually cook for, **I made it**, **Update the inventory**.
+  2. Open **Home**, tap **Leftovers to eat**, then **Ate a portion**, then **Freeze**.
+  3. Add an item by hand and tap **These are leftovers**.
+
+  **You should see:** **Any leftovers?** with the extra portions filled in; on Home one folded row with
+  the count and names, a date **a week** ahead; the portions go down, then the leftovers move to the
+  Freezer; step 3 fills in the category, portions and Fridge. The morning before leftovers' last day, the
+  alert says "eat by tomorrow".
+
+- [ ] **I6. Barcode** (2 minutes)
+  1. Add an item → **Scan a barcode**, allow the camera, point at a packaged food.
+  2. Try a product Open Food Facts won't know (a store-made item).
+
+  **You should see:** the name and size filled in; for the unknown one, a message to type its name.
+
+## 3. Photo scans
+
+- [ ] **P1. A fridge photo, its questions and the zoom** (4 minutes)
+  1. **Scan** → **Fridge**: read the **Tips for good photos**, then photograph a shelf with an unlabelled
+     container (leftovers in a tub). **Analyze 1 photo**.
+  2. Tap the small photo on a question (**Enlarge the photo of …**). Tap **Next to check** if there are several.
+  3. On an item the AI isn't sure about, tap **Something else**, erase the name, type a new one.
+  4. **Confirm**.
+
+  **You should see:** nothing in the inventory before **Confirm**; each food says "AI …% sure", one under
+  80% asks **Check this one** before Confirm; the photo opens full screen with the item outlined, pinch to
+  zoom; the photo stays while you type in step 3.
+  **If there is no question:** the AI was sure of everything; try a less clear container.
+
+- [ ] **P2. Places, overlaps and 20 photos** (6 minutes)
+  1. Take a photo with **Fridge** picked, then change the list under the photo to **Freezer**.
+  2. Take two overlapping photos of one shelf.
+  3. Take or choose 20 photos (mixing places), **Analyze 20 photos**.
+
+  **You should see:** step 1's food goes to the freezer; a jar seen in both photos shows once; "Looking
+  at your photos… (3 of 20)", after 15 a line that the rest start in a moment, then one review. A 21st
+  photo can't be added.
+
+- [ ] **P3. Groceries photo ticks off the list** (3 minutes)
+  1. Put **Milk** on the shopping list. **Scan** → **Groceries** → a photo of a milk carton on the
+     counter, labels up → **Confirm**.
+
+  **You should see:** the places proposed for each food, "Adds to …" for food you have; then "Ticked off
+  on the shopping list: Milk." and the milk line ticked (tap it to undo).
+
+- [ ] **P4. A grocery receipt** (4 minutes)
+  1. **Scan** → **Receipt**: read the reminder, photograph only the item lines (fold the bottom). Check
+     the names, amounts and prices, pick the store, **Confirm**.
+  2. Open **Price Check**.
+
+  **You should see:** that store shows the receipt's prices for the matching list items, with **Last paid … on …**.
+
+- [ ] **P5. Package sizes** (3 minutes)
+  1. **Scan** a pantry shelf with branded packages (flour, rice, crackers…), some with the size hidden.
+
+  **You should see:** on a branded food whose amount the AI guessed, "**Brand** is sold in these sizes
+  (Open Food Facts)" with buttons; tapping one sets the amount. Foods counted as "1 bottle" don't ask.
+
+- [ ] **P6. Food names in the household's language** (3 minutes)
+  1. More → **Food and recipes** → **Language of food names**: **Français**. App in **English**.
+  2. Scan a fridge photo with milk.
+
+  **You should see:** the app in English, the food named "Lait 2 %"; questions in English, their choices in French.
+
+## 4. Tell the app (the line on Home)
+
+- [ ] **T1. Eaten, thrown out, bought** (2 minutes)
+  1. Home → the line under the welcome → "We ate the chili and threw out the yogurt, it was expired" → send. **Confirm**.
+  2. Then "We bought 2 liters of milk today".
+
+  **You should see:** the chili as **eaten or used up**, the yogurt as **thrown out**, both counted in
+  **This month**; the milk added (or added to the milk you have).
+
+- [ ] **T2. A dish eaten out** (2 minutes)
+  1. "We ate butter chicken at a restaurant, find a similar recipe and save it" → send.
+
+  **You should see:** **A recipe like “butter chicken”**, saved (Recipes → Saved recipes), other ideas folded under it.
+
+- [ ] **T3. A dish cooked at home** (3 minutes)
+  1. Type, with foods you have: “Nous avons mangé un potage aux carottes pour souper avec une pizza au
+     fromage congelé. Nous avons jeté toutes les tomates cerises. Il y a une portion de potage aux
+     carottes.” → send. Check the rows, **Confirm**.
+  2. Under **Ce que vous avez cuisiné**, pick the closest recipe, set **Portions préparées**, fix what is
+     left of each ingredient (add one with **Autre chose d’utilisé ?**) → **Mettre à jour l’inventaire**.
+
+  **You should see:** the frozen pizza taken off (not pizza dough), the cherry tomatoes **thrown out**,
+  “Restes : Potage aux carottes” added (1 portion); recipes for the soup (your saved one first); after the
+  update, the carrots and onions down by what you used.
+
+## 5. Alerts
+
+- [ ] **A1. The morning alert** (overnight)
+  1. Set an item's date to tomorrow.
+
+  **You should see:** the next morning at the chosen time (8:00 by default) one notification listing it;
+  tapping it opens the alert screen.
+
+- [ ] **A2. The evening reminder** (5 minutes, then up to an hour)
+  1. More → **Expiry alerts** → tick **Evening reminder**, pick the next half hour.
+  2. Tap the notification → **Pick from the inventory** → a yogurt → **All of it** → **Update the inventory**.
+
+  **You should see:** "Did you eat anything from the inventory today?" within the hour after that time;
+  the yogurt leaves the inventory. Until you open that screen, Home asks too.
+
+## 6. Recipes
+
+- [ ] **R1. Suggestions and filters** (4 minutes)
+  1. Open **Recipes**, close and reopen it.
+  2. Tap **Under 20 min** and **Easy**; open the filters and pick **Starter**, then **No cooking**.
+  3. Leave Recipes and come back.
+
+  **You should see:** ideas for the next meal (supper in the morning too) without typing, "Kept from
+  earlier today" on reopening; only matching recipes; starters; with **No cooking**, microwave or
+  toaster only and **Leftovers to reheat** first; the filters still set when you come back.
+
+- [ ] **R2. Quick ideas, holidays and the chat** (3 minutes)
+  1. Tap a **Quick ideas** button, then pick a holiday (Valentine's Day), then **Just suggestions**.
+  2. Ask something in the chat, in French. Then **More suggestions** at the bottom.
+
+  **You should see:** the chosen button marked; Valentine's desserts with chocolate or red fruit in their
+  title; the answer in French; more suggestions added.
+
+- [ ] **R3. Recipes from the web** (5 minutes)
+  1. Type "a lunch recipe from Ricardo": tap the button, pick a recipe, copy its link, come back, **Paste the copied link**.
+  2. **Choose ingredients**: type "riz" in the search box, tick two items, **Search the web**.
+  3. In Chrome on a recipe page: **⋮ → Share → Kitchen Inventory**. Then share the same page again.
+
+  **You should see:** the recipe card with its site and link; rice found by "riz", Google opening with
+  those items; the shared page read into a card, and opening at once the second time.
+
+- [ ] **R4. A recipe from text, a photo, two pages, cups** (5 minutes)
+  1. Add a recipe → paste a recipe's text from an email → **Read this recipe**.
+  2. **Take a photo of a recipe** from a cookbook; then two photos of a recipe over two pages.
+  3. Add an Allrecipes or Budget Bytes recipe (in cups and °F).
+
+  **You should see:** cards with the right ingredients; one card for both pages, "2 of 100 photos used
+  today"; mL, g and °C, with **As written** showing the cups again (More → Language, color and units
+  must say Metric).
+
+- [ ] **R5. Servings, cooking mode and timers** (5 minutes)
+  1. Open a recipe card, **More servings** twice, **Fewer servings** once. Set More → Food and recipes →
+     **Usual portions** to 2 and open a new card.
+  2. **Cooking mode**: tick an ingredient and a step, **Start a 20 min timer**, lock the phone a minute.
+
+  **You should see:** every amount follows the servings; new cards at 2 portions; full screen, the next
+  step marked **now**, the screen stays on, the time is right after unlocking, a beep and vibration at the end.
+
+- [ ] **R6. I made it, favorites, Last made** (4 minutes)
+  1. On a saved recipe: **I made it**, fix one amount, **All used** on another, **Update the inventory**.
+  2. **Did you like it?** → **Yes, add to favorites**.
+
+  **You should see:** the inventory updated; the recipe in favorites, its row saying "Last made today",
+  moved down the favorites when others are ready. **Don’t suggest again** on a suggestion puts it in
+  More → Hidden recipes, where **Suggest again** brings it back.
+
+- [ ] **R7. Ask about the recipe** (3 minutes)
+  1. On a card, **Ask about this recipe** → "Can I replace the cream?". Then in French: "Puis-je congeler les restes ?".
+
+  **You should see:** an answer naming something you have, never expired, with "N of 40 recipe requests
+  used today"; the French question answered in French; the same box in Cooking mode, after the steps.
+
+- [ ] **R8. Saved recipes, editing and meals without a recipe** (5 minutes)
+  1. Star a suggestion and save another: both under **Saved recipes and favorites** (the other phone too).
+  2. **Edit the recipe**: change an amount, add a note "less salt", change its meal to lunch.
+  3. **New meal without a recipe**: a raclette with its cheese and potatoes.
+  4. Search a word from an ingredient; try **Favorites**, **You have everything**, **Without a recipe**, a meal.
+
+  **You should see:** the new amount and "Your note: less salt" (on the other phone after reopening); the
+  **Lunch** filter shows it; the raclette under favorites with what is missing; the filters stay when
+  you leave and come back. With a favorite, pulling down shows **You might like these** and **Something new to explore**.
+
+- [ ] **R9. Freezer food in recipes** (overnight)
+  1. Ask for supper ideas with meat in the freezer; plan one using it for tomorrow.
+
+  **You should see:** the recipe starts with thawing it; that evening Home says to take it out.
+
+- [ ] **R10. Ingredients and names in the household's language** (4 minutes)
+  1. Household language **Français**, app in **English**: a suggestion → **Add N missing items to the list**.
+  2. More → **Food and recipes** → switch the language of food names → **Translate names**, uncheck one, **Rename N names**.
+
+  **You should see:** French ingredients and French lines on the list; "N names renamed." in the
+  inventory, the list and the regulars, the unchecked one unchanged.
+
+## 7. Week plan and Home
+
+- [ ] **W1. Plan the week** (5 minutes)
+  1. On a recipe card, **Plan it** on a day. Then **Plan the week** → **Plan with the AI**: suppers every
+     day, **Make the plan**; then again with Lunch and **Workday lunches with no cooking**.
+  2. **Eating out** for today's supper, "Pizza". **Add N missing items for the week**.
+  3. Reopen the generator.
+
+  **You should see:** each day as a date; 7 different suppers; weekday lunches with no stove and
+  **Leftovers from the day before**; Pizza under today, not counted in the missing items; each missing
+  food once on the list; the other phone sees the plan; your last choices kept.
+
+- [ ] **W2. Home** (2 minutes)
+  1. Open **Home** on a day with a planned supper. After the Pizza supper, open Home again.
+
+  **You should see:** "On the menu today" saying whether you have everything (tap: the week plan);
+  **We're back: any leftovers?** → 2 portions → **Add**, then under **Leftovers to eat**, not asked
+  again. Home reads well and the person button at the top right opens your household.
+
+## 8. Shopping list
+
+- [ ] **L1. Regulars and sharing** (3 minutes)
+  1. **Regulars** → add **Milk** and **Bread** → **Add 2 regulars to the list** (the button also shows
+     without opening Regulars).
+  2. **Share the list**.
+
+  **You should see:** both on the list (again says they're there already); the other phone sees the
+  regulars; the share sheet with the list grouped by aisle.
+
+## 9. Price Check
+
+- [ ] **$1. Typed prices** (5 minutes)
+  1. With about 10 items on the list: **Compare prices**, type prices from three stores (one store at a
+     time: tap its name under **Prices by item**, **Save the prices**).
+  2. Open it again the next day, and on the other phone.
+
+  **You should see:** the best price per item, the cheapest store and the saving; **Where to buy each
+  item** when two stores win, with **Share the plan**; the same prices the next day; the other phone has
+  its own (prices stay on each phone).
+
+- [ ] **$2. Online prices** (3 minutes)
+  1. Put chicken, milk and eggs on the list. **Where the prices come from** → choose your city.
+  2. **Add the price at** one store for milk. Add **saffron** to the list.
+
+  **You should see:** prices at Maxi, IGA and the other ticked chains GroceryPulse follows (none at Metro
+  or Super C), each "City estimate for the chain, read on <date> (GroceryPulse)", and a line under the
+  totals linking to GroceryPulse.ca; the card folds to one line with the city; your milk price replaces
+  the online one; saffron asks you to type its price.
+
+- [ ] **$3. Super C and Metro estimated from your prices** (after a Super C receipt scan, P4)
+  1. With a city chosen and Super C prices on this phone for at least 3 common foods (milk, eggs,
+     butter…), put a food on the list that has a Maxi or IGA price but none at Super C.
+
+  **You should see:** "≈ $…" at Super C with "Estimate: your prices here run about N % under Maxi’s
+  (3 foods compared)"; **Add the price at Super C** opens empty.
+
+- [ ] **$4. Chains, flyers and price history** (8 minutes, over two days)
+  1. More → **Stores**: tick **Provigo**.
+  2. **Price Check** → **Scan a flyer** → **Maxi** → a screenshot of this week's maxi.ca flyer → **Keep N prices**.
+  3. Type a price for an item one day, another the next day, then a lower one.
+
+  **You should see:** 8 chains with no addresses, each saying if it has online prices, and a Provigo
+  column; the flyer's deals for your list with "Until …", gone after that day; **Usual price $X** and
+  **N% less than usual**.
+
+## 10. Pictures and data
+
+- [ ] **D1. Food pictures** (1 minute)
+  Open Inventory, the shopping list (and Regulars), Recipes (saved recipes, the week plan, Choose
+  ingredients) and Price Check.
+
+  **You should see:** each food with its 3D picture (French names too: “Pommes de terre” is a potato),
+  each recipe with a picture of the dish, also in airplane mode.
+
+- [ ] **D2. Export data** (1 minute)
+  More → **Privacy and your data** → **Export data**.
+
+  **You should see:** a file saved on the phone that opens, with your household's food and recipes.
+
+## 11. The Android app (once it is published, see part 12)
+
+Install it from the repo's Releases page → **Android app** (`android/README.md`, "Install on the phone").
+
+- [ ] **N1. Same app, Use this recipe** (6 minutes)
+  1. Open **Kitchen Inventory**, sign in. Look at Home, Inventory, Recipes.
+  2. Open a Ricardo recipe from the app (a search or a link) → **Use this recipe**; save it, then again.
+  3. On a page full of ads, select only the recipe's text, then **Use this recipe**.
+
+  **You should see:** your household, nothing under the status or navigation bar, the keyboard never
+  covering the box; the card with "Open the recipe on ricardocuisine.com", then "You saved this recipe
+  already"; only the selected text read.
+
+- [ ] **N2. Camera, sharing, files and alerts** (8 minutes)
+  1. Scan → **Take a photo** and **Choose photos**; Add food → barcode.
+  2. Shopping list → **Share the list**; in Chrome, **⋮ → Share → Kitchen Inventory** on a recipe page;
+     **⋮ → Share → Copy**, then **Paste the copied link** in the app.
+  3. More → Privacy → **Export data** → save in Downloads.
+  4. More → **Expiry alerts** → **Turn on alerts**, **Send a test now**; the next morning with food expiring.
+  5. Cooking mode: start a short timer and leave the phone. First opening in airplane mode: **Try again** once back online.
+
+  **You should see:** the camera, the photo picker and the barcode camera; the share sheet; the app opening
+  on the recipe; **Saved.**; an alert in seconds and in the morning even with the app closed (for a person
+  in two households, other households' food too); the screen stays on and the timer beeps; **No connection** then the app.
 
 ---
 
-## Part B: live since the `m10-next` merge
-
-### B1. Settings in sections (1 minute)
-
-1. Tap **More**.
-
-**You should see:** three groups: **Shared with your household** (Household, Food and recipes, Stores),
-**Just for you** (Language, color and units; Expiry alerts) and **You and your data** (Privacy and your
-data; Account). Each row shows what is set now. Tapping a row opens its own page; the phone's back gesture
-returns to More.
-
-### B2. Member levels and names (5 minutes, needs a second person)
-
-1. More → **Household** → **Invite someone**, send the code to the other person; they install the app and
-   enter it.
-2. Back in **Household**, tap **Manage** next to their name.
-3. Change **Name in this household** and save. Open **What can each level do?** and read it.
-4. Set their level to **Recipes and list**.
-5. On their phone: open an inventory item, then Scan.
-
-**You should see:** the new name everywhere on both phones. With **Recipes and list**, they can use
-Recipes and the shopping list but can't change the inventory (no Scan, no editing items). Set them back to
-**Member** afterwards. Only the **Owner** and **Managers** can change shared settings; others see
-"managers only" notes.
-
-### B3. Online prices (3 minutes)
-
-1. Put **chicken**, **milk** and **eggs** on the shopping list.
-2. Open **Price Check**. Under **Where the prices come from**, choose your city in **City for online prices**.
-
-**You should see:** a price at each ticked chain GroceryPulse follows (Maxi, IGA, and Provigo, Giant Tiger, Wholesale Club or Voilà if ticked in More → Stores) for each of the three (none at Metro or Super C: GroceryPulse doesn't follow them in Québec for now), with the size and
-"Chain price read on <date> (GroceryPulse)".
-
-3. Tap **Add the price at** one store for milk and type a price.
-
-**You should see:** your price replaces the online one for that store.
-
-4. Add **saffron** to the list.
-
-**You should see:** it asks you to type its price (GroceryPulse follows about 95 common foods).
-
-### B4. Servings and cooking mode (4 minutes)
-
-1. Open **Recipes**, open a suggestion's card.
-2. Tap **More servings** (+) twice, then **Fewer servings** (−) once.
-
-**You should see:** the number of servings and every amount change (fractions for cups and spoons,
-rounded grams). **Add N missing items to the list** and **I made it** use the new amounts.
-
-3. Tap **Cooking mode**.
-
-**You should see:** full screen, big text, the ingredients for N servings, then every step on the same page
-("Step 2 of 6"), the current one outlined and marked **now**. Tick an ingredient and a step: they fade, and
-the next step becomes **now**. A step with a time ("simmer 20 minutes") has **Start a 20 min timer**; the
-timer stays at the bottom while you scroll. Leave the phone on the page longer than its usual screen
-timeout: **the screen stays on**. At the bottom, **I made it** opens the "What's left after cooking?" review.
-
-### B5. Running low, used up, thrown out, This month (4 minutes)
-
-1. Open an item (for example the milk). Tap **Running low? Add to the shopping list**.
-
-**You should see:** "On the shopping list." and the milk on the list.
-
-2. Open another item, tap **Remove from inventory**.
-
-**You should see:** "Why is "…" leaving the inventory?" with **Used it all**, **Threw it out**,
-**Added by mistake**, and a box **Add it to the shopping list too**.
-
-3. Tap **Threw it out**. Go to **Home**.
-
-**You should see:** a **This month** section: "1 item thrown out". **Added by mistake** is not counted;
-**Undo** after a removal takes it off the count.
-
-### B6. Regulars (2 minutes)
-
-1. Open the shopping list, open **Regulars** (bottom of the list).
-2. In **Add a regular**, add **Milk**, then **Bread** (**Add to regulars** each time).
-3. Tap **Add 2 regulars to the list**.
-
-**You should see:** Milk and Bread on the list. Tapping it again with both still unticked on the list says
-they are all there already. The other phone sees the same regulars.
-
-### B7. List ticked off after a groceries photo (3 minutes)
-
-1. Put **Milk** on the shopping list (not ticked).
-2. Tap **Scan**, pick **Groceries**, take a photo of a milk carton on the counter, analyze, then
-   **Confirm**.
-
-**You should see:** the Inventory opens with "Ticked off on the shopping list: Milk." and **Open the
-shopping list**; the milk line is ticked. A wrong tick is undone by tapping the line.
-
-### B8. Recipe ingredients in the household's language (3 minutes)
-
-1. Household language **Français** (More → **Food and recipes**), app in **English**.
-2. Recipes → a suggestion with something missing → **Add N missing items to the list**.
-
-**You should see:** the recipe's title and steps in English, its ingredients in French, and French lines
-on the shopping list (the same language as the inventory).
-
-### B9. Translate saved names after a language change (3 minutes)
-
-1. More → **Food and recipes** → **Language of food names**: switch to the other language.
-
-**You should see:** "Translate the saved names into …?" with the number of names saved in the inventory, the
-list and the regulars, **Translate names** and **Not now**.
-
-2. Tap **Translate names**. Uncheck one name, tap **Rename N names**.
-
-**You should see:** "N names renamed."; the inventory, the list and the regulars show the new names; the
-unchecked one is unchanged. It counts as one typed change of the day. Switch the language back if you like
-(the offer comes again the other way).
-
----
-
-## Part C: new on the night of 2026-12-19
-
-### C1. On the menu today (2 minutes)
-
-1. Recipes → **Plan the week**: put a saved recipe on today's supper (or use **Plan with the AI**).
-2. Open **Home**.
-
-**You should see:** "On the menu today" with today's supper, saying whether you have everything. Tapping it
-opens the week plan. A day with nothing planned shows no such section.
-
-### C2. Edit a saved recipe (3 minutes)
-
-1. Recipes → **Saved recipes**, open a recipe, tap **Edit the recipe**.
-2. Change an amount, add a note ("less salt"), tap **Save the changes**.
-
-**You should see:** the card with the new amount and "Your note: less salt". On the other phone, reopening
-Saved recipes shows the change. Giving it the name of another saved recipe says "Another saved recipe already has this name."
-
-### C3. Metric or as written (2 minutes)
-
-1. Add a recipe in cups and °F (an Allrecipes or Budget Bytes page: Share it to the app, or paste its text).
-
-**You should see:** the card in mL, g and °C (1 cup = 250 mL, 350 °F = 180 °C), with **Measures: Metric /
-As written**. **As written** shows the cups again. **If not:** More → Language, color and units must say
-Metric.
-
-### C4. A recipe on two pages (3 minutes)
-
-1. Recipes → add a recipe → **Take a photo of a recipe**, choose two photos of a recipe that runs over two
-   pages (or both sides of a recipe card).
-
-**You should see:** one card with every ingredient and step from both photos, and "2 of 100 photos used
-today". Choosing 4 photos says only the first 3 are read.
-
-### C5. Renaming a food (2 minutes)
-
-1. Open an item (say Apples, 2 kg), rename it **Eggs**, tap elsewhere.
-
-**You should see:** a suggestion like **Category: Eggs · Amount: 1 doz** with **Use the suggestion** and
-**Keep as is**. A small rename (Lait 2 % → Lait 1 %) suggests nothing.
-
-### C6. Ask about the recipe (3 minutes)
-
-1. On any recipe card, tap **Ask about this recipe**, type "Can I replace the cream?", tap **Ask**.
-
-**You should see:** a few lines naming something you have (milk, yogurt…), never something expired, and
-"N of 40 recipe requests used today by your household." under it. Ask another question; **Close** folds it.
-2. Switch the app to French and ask "Puis-je congeler les restes ?": the answer is in French.
-3. Open **Cooking mode** on the same recipe: the same **Ask about this recipe** is after the steps.
-
-**If not:** "The free AI is busy" means wait a minute; a used-up day says so and keeps your question.
-
----
-
-## Part D: the Android app (after the `android-app` merge)
-
-Install it first: [`android/README.md`](../android/README.md), "Install on the phone".
-
-### D1. It is the same app (2 minutes)
-
-1. Open **Kitchen Inventory** (the new icon) and sign in with your email code.
-2. Look at Home, Inventory and Recipes.
-
-**You should see:** your household, the same screens as the app from Chrome, nothing under the status bar or
-the navigation bar, and the keyboard never covering the box you type in.
-
-### D2. Use this recipe (4 minutes)
-
-1. Recipes → **Choose ingredients** or a "from Ricardo" search → **Search** (or any recipe link in the app).
-2. The page opens in the app's browser, with **Close**, the site's name and **Browser** at the top. Open a
-   recipe.
-3. Tap **Use this recipe**.
-
-**You should see:** Add a recipe opens and, after a few seconds, the recipe's card with its ingredients and
-steps, "Open the recipe on ricardocuisine.com" under it, and one more recipe request used. Save it, then do
-steps 1 to 3 again on the same page: it opens at once with "You saved this recipe already".
-
-4. On a page full of ads, select the recipe's text (long press, then drag), then tap **Use this recipe**:
-   only the selected recipe is read.
-
-### D3. Photos, barcode and sharing (5 minutes)
-
-1. Scan → **Take a photo**: the camera opens (allow it the first time); the photo shows in the scan.
-2. Scan → **Choose photos**: the phone's photo picker; choose two.
-3. Add food → barcode: the camera preview shows and a product's barcode is read.
-4. Shopping list → **Share the list**: the phone's share sheet opens.
-5. In Chrome, on a recipe page: **⋮ → Share → Kitchen Inventory**: the app opens on Add a recipe with it.
-6. More → Privacy → **Export data**: the phone's **Save to** screen opens; save in Downloads; the app says **Saved.** and the file opens.
-7. In Chrome, on a recipe page: **⋮ → Share → Copy** (copies the link). In the app: Recipes → **Add a recipe: link, text or photo** → **Paste the copied link**: the app reads that recipe.
-8. More → **Expiry alerts** → **Turn on alerts**: allow notifications; **Send a test now**: an alert shows in a few seconds, and tapping it opens the app. The next morning (with food expiring soon), the alert comes at the chosen time even with the app closed.
-
-**If not:** a screenshot and the step number are the best report.
-
----
-
-## Part E: new on 2026-12-20
-
-### E1. Leftovers (5 minutes)
-
-1. Open a recipe for more people than you usually cook for, tap **I made it**, then **Update the inventory**.
-
-**You should see:** **Any leftovers?** with the extra portions filled in. Add them.
-
-2. Open **Home**.
-
-**You should see:** one folded row **Leftovers to eat** with the count and names. Tap it: the leftovers
-show with a date **a week** ahead, **Ate a portion** and **Freeze**. Tap **Ate a portion**, then **Freeze**:
-the portions go down, then the leftovers leave the row and show in the Freezer.
-
-3. Add an item by hand and tap **These are leftovers**.
-
-**You should see:** the category, the portions and Fridge filled in.
-
-**If not:** pull down on Home to refresh; a screenshot of **Any leftovers?** helps.
-
-### E2. Eating out (2 minutes)
-
-1. Recipes → **Plan the week** → **Eating out** for today's supper, name "Pizza".
-
-**You should see:** each day reads as a date (today too), and Pizza shows under today. **Add N missing items for the week**
-doesn't count it.
-
-2. After that supper, open **Home**: **We're back: any leftovers?** → 2 portions → **Add**.
-
-**You should see:** them under **Leftovers to eat**; reopening Home doesn't ask again.
-
-### E3. Lunches with no cooking (3 minutes)
-
-1. Recipes → **Filters** → **No cooking**.
-
-**You should see:** ideas that need only the microwave or the toaster; leftovers in the fridge come first
-under **Leftovers to reheat**.
-
-2. Recipes → **Plan the week** → **Plan with the AI**, tick Lunch and **Workday lunches with no cooking**.
-
-**You should see:** weekday lunches with no stove or oven.
-
-### E4. The evening reminder (5 minutes, then an hour of waiting)
-
-1. More → **Expiry alerts** → tick **Evening reminder** and pick the next half hour.
-
-**You should see:** within the hour after that time, a notification "Did you eat anything from the
-inventory today?". Tapping it opens **Anything to update?**.
-
-2. **Pick from the inventory** → tick a yogurt → **All of it** → **Update the inventory**.
-
-**You should see:** the yogurt leaves the inventory. After the reminder time, Home also asks until you
-open that screen.
-
-**If not:** the job runs once an hour, so the notification can come up to an hour late.
-
-### E5. Chains to tick (1 minute)
-
-1. More → **Stores**.
-
-**You should see:** 8 chains with a tick box, no addresses: Metro, Super C, Maxi, IGA, Provigo, Giant Tiger
-(Tigre Géant), Wholesale Club (Club Entrepôt) and Voilà. Under each: whether it has online prices too.
-
-2. Tick **Provigo**, open **Price Check**.
-
-**You should see:** a Provigo column with prices for common foods (with a city chosen for online prices).
-
-**Note:** a store you had added by hand (not one of the 8 chains), and its prices on this phone, are gone.
-
-### E6. Scan a flyer (5 minutes)
-
-1. In Chrome, open this week's flyer on maxi.ca and take a screenshot of a page with food on your list.
-2. **Price Check** → **Scan a flyer** → **Maxi** → **Choose screenshots** → the screenshot (up to 4 pages).
-
-**You should see:** the deals for your list ticked, each with its price, size and "Until …"; other deals
-folded under **N other deals on this page**. Tap **Keep N prices**.
-
-**You should see:** Price Check shows those prices at Maxi as **Flyer price until …**. After that day they
-disappear by themselves.
-
-**If not:** "None of these deals is on your shopping list" means no deal matched: try a page with food that is on your list.
-
-### E7. Price history (2 minutes, over two days or more)
-
-1. Type a price for an item at one store; another day, type a different price; then a lower one.
-
-**You should see:** the price's details say **Usual price $X** and, from 10% off, **N% less than usual**.
-A price from a receipt scan shows **Last paid … on …**.
-
-### E8. Package sizes on the photo review (3 minutes)
-
-1. **Scan** a pantry shelf with branded packages (flour, rice, couscous, crackers…).
-
-**You should see:** on a branded food whose amount the AI guessed or left out, "**Brand** is sold in these
-sizes (Open Food Facts)" with buttons. Tap one: the amount changes and the row says Open Food Facts lists
-that size. Foods counted as "1 bottle" or "1 carton" don't ask.
-
-**If not:** nothing shows when Open Food Facts doesn't know the product or the phone is offline.
-
-### E9. Valentine's Day recipes (1 minute)
-
-1. Recipes → **Seasons and holidays** → **Valentine's Day**.
-
-**You should see:** every dessert has chocolate or red fruit, named in its title (bought if you have none).
-
----
-
-### E10. Tell the app from Home (2 minutes)
-
-1. Home → the line under the welcome → type “We ate the chili and threw out the yogurt, it was expired” (use foods you have) → send.
-2. Check the two rows, then **Confirm**.
-3. Back on Home, type “We ate butter chicken at a restaurant, find a similar recipe and save it” → send.
-
-**You should see:** the chili as **eaten or used up** and the yogurt as **thrown out**; after Confirm, Home → **This month** counts both. Then **A recipe like “butter chicken”**, saved (Recipes → Saved recipes), with the other ideas folded under it.
-
-### E11. Food pictures (1 minute)
-
-1. Open Inventory, then the shopping list, then Recipes.
-
-**You should see:** each food with its own 3D picture (a glass of milk, an egg, a carrot…), names in French too (“Pommes de terre” is a potato). Each recipe card opens with a picture of the dish. Turn on airplane mode and reopen the app: the pictures still show.
-
-### E12. A dish cooked at home (3 minutes)
-
-1. Home → the line under the welcome → type, with foods you have: “Nous avons mangé un potage aux carottes pour souper avec une pizza au fromage congelé. Nous avons jeté toutes les tomates cerises. Il y a une portion de potage aux carottes.” → send.
-2. Check the rows, then **Confirm**.
-3. Under **Ce que vous avez cuisiné**, pick the recipe closest to yours, set **Portions préparées**, fix what is left of each ingredient (add one with **Autre chose d’utilisé ?** if needed) → **Mettre à jour l’inventaire**.
-
-**You should see:** the frozen pizza taken off (not the pizza dough), the cherry tomatoes as **thrown out**, “Restes : Potage aux carottes” added (1 portion). Then recipes for the soup (your saved one first, if you have one); after the update, the carrots and onions are down by what you used.
+## 12. Not on the phone
+
+- [ ] **Android app signing key** (a computer, 10 minutes): make the key and add the two secrets
+  (`android/README.md`, "Signing key"). Then the next build publishes the app (part 11).
+- [ ] **Public repo secrets** (Settings → Secrets and variables → Actions): delete the three no longer
+  used here, `BACKUP_PASSPHRASE`, `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. Keep
+  `GEMINI_API_KEY` (the AI tests run here by hand use it) and the `SUPABASE_*` ones.
+- [ ] **Private backup repo, after January 1** (its free minutes are used up until then): add
+  the secrets `GEMINI_API_KEY`, `BACKUP_PASSPHRASE`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` and
+  the variable `SUPABASE_PROJECT_REF` (its README lists them), then Actions → **Backup** → **Run
+  workflow**: a backup file appears on the run.
+- [ ] **Keep `BACKUP_PASSPHRASE` in your password manager**: without it no backup can be opened.
+- [ ] *Optional:* ask GitHub Support (support.github.com → "Remove sensitive data") to clear the old,
+  replaced commits from their storage.
+- [ ] *Optional:* send me one receipt photo with only the item lines (no card number, no name), so the AI
+  tests measure receipts too.
+
+**Waiting on others, nothing to do:** the iPhone version (M10), YouTube recipes (until that feature
+leaves preview), and the spring check of the AI models.
 
 ---
 
@@ -411,4 +441,4 @@ that size. Foods counted as "1 bottle" or "1 carton" don't ask.
 
 - "The free AI is busy": wait a minute and try again (the free Gemini service has a per-minute limit).
 - "Your household has used today's AI requests": the daily limits reset at midnight.
-- A screen looks wrong: a screenshot and the steps that led there are the best report.
+- A screen looks wrong: a screenshot and the check's number (like "R4") are the best report.

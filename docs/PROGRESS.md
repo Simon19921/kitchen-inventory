@@ -1,5 +1,9 @@
 # Progress
 
+> **Owner checks:** since 2026-12-21 the checks still worth doing are all in one list,
+> [`docs/PHONE-TESTS.md`](PHONE-TESTS.md). The "Owner checks" below are the history of what each change
+> asked for; their open boxes are not ticked here any more.
+
 ## M0. Setup and verification — 2026-12-17
 
 **Built**

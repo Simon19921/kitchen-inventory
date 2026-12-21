@@ -433,7 +433,9 @@ Install it from the repo's Releases page → **Android app** (`android/README.md
 ## 12. Not on the phone
 
 - [ ] **Android app signing key** (a computer, 10 minutes): make the key and add the two secrets
-  (`android/README.md`, "Signing key"). Then the next build publishes the app (part 11).
+  (`android/README.md`, "Signing key"). Then the next build publishes the app (part 11). Before
+  that, choose the app's permanent ID, and before January 2027 register it with Google for free:
+  `docs/PLAN-ANDROID-RELEASE.md`, stages 0 and 1.
 - [ ] **Public repo secrets** (Settings → Secrets and variables → Actions): delete the three no longer
   used here, `BACKUP_PASSPHRASE`, `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. Keep
   `GEMINI_API_KEY` (the AI tests run here by hand use it) and the `SUPABASE_*` ones.

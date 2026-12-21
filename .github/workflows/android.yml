@@ -63,6 +63,10 @@ jobs:
           apk=android/app/build/outputs/apk/release/app-release.apk
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$tools/apksigner" verify --print-certs "$apk" | grep -v -i "^warning" | head -5
+          # The certificate's SHA-256, as Google's developer registration asks for it (AA:BB:…).
+          "$tools/apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' \
+            | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//' > signing-certificate.sha256
+          echo "Signing certificate SHA-256: $(cat signing-certificate.sha256)"
           cp "$apk" kitchen-inventory.apk
           sha256sum kitchen-inventory.apk | tee kitchen-inventory.apk.sha256
           rm -f "$RUNNER_TEMP/kitchen.jks"
@@ -79,7 +83,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BUILD: ${{ github.run_number }}
         run: |
-          notes="Kitchen Inventory for Android, version 1.${BUILD} ($(date -u +%Y-%m-%d)). SHA-256: $(cut -d' ' -f1 kitchen-inventory.apk.sha256). Install steps: android/README.md."
+          notes="Kitchen Inventory for Android, version 1.${BUILD} ($(date -u +%Y-%m-%d)). SHA-256: $(cut -d' ' -f1 kitchen-inventory.apk.sha256). Signing certificate SHA-256 (for Google's developer registration): $(cat signing-certificate.sha256). Install steps: android/README.md."
           if gh release view android >/dev/null 2>&1; then
             gh release upload android kitchen-inventory.apk --clobber
             gh release edit android --notes "$notes"

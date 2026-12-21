@@ -326,6 +326,7 @@ wrangler.jsonc         Cloudflare deploy config
 | --- | --- |
 | [`docs/SPEC.md`](docs/SPEC.md) | Product spec and development plan (milestones M0–M10) |
 | [`docs/PROGRESS.md`](docs/PROGRESS.md) | What each milestone built and how it was tested |
+| [`docs/PLAN-ANDROID-RELEASE.md`](docs/PLAN-ANDROID-RELEASE.md) | The Android app from private to the Play Store: the permanent app ID, Google's free registration before 2027, what the store needs, the closed test |
 | [`docs/PHONE-TESTS.md`](docs/PHONE-TESTS.md) | The owner's one checklist: phone checks with steps and what you should see, and the GitHub and Android tasks |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Technical choices and why |
 | [`docs/BACKLOG.md`](docs/BACKLOG.md) | Ideas on hold until the owner asks for them |

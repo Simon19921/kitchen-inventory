@@ -124,6 +124,9 @@ page.on('pageerror', (e) => console.log('PAGE ERROR', e.message))
 process.on('uncaughtException', async (e) => {
   console.error(e)
   if (cspViolations.length) console.error('Security-policy violations:', cspViolations)
+  // What the screen said (test data only), so a failure in CI can be read from the log.
+  const text = await page.locator('body').innerText({ timeout: 2_000 }).catch(() => '(no page text)')
+  console.error(`Page ${page.url()} showed:\n${text.slice(0, 1500)}`)
   if (shots) {
     await mkdir(shots, { recursive: true })
     await page.screenshot({ path: `${shots}/failure.png` }).catch(() => {})

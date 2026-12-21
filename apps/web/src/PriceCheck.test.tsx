@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
-import { savedCity } from './lib/grocerypulse'
+import { saveCity, savedCity } from './lib/grocerypulse'
 import { setManualPrice } from './lib/prices'
 import type { ShoppingItem } from './services/types'
 import { createFakeServices } from './test/fakeServices'
@@ -190,6 +190,50 @@ describe('Price Check', () => {
     expect(within(saffron).getByRole('button', { name: /^Add the price at Maxi/ })).toBeInTheDocument()
     expect(fetcher).toHaveBeenCalledTimes(1)
     expect(savedCity()).toBe('montreal')
+  })
+
+  it('estimates a missing price at a store GroceryPulse doesn’t follow, from that store’s own prices (2026-12-21)', async () => {
+    // GroceryPulse prices Maxi only; this phone has regular Super C prices for milk, butter and eggs.
+    const maxi: Record<number, number> = { 1: 5.49, 2: 4.79, 3: 3.79, 7: 11.5 }
+    const fetcher = vi.fn(async (url: string) => {
+      const id = Number(new URL(url).searchParams.get('items'))
+      const rows = maxi[id] ? [{ key: 'maxi', totalCad: maxi[id], pricedItemIds: [id], onSaleItemIds: [], itemObservationDates: [{ itemId: id, observedAt: '2026-12-20' }], storeLinks: [] }] : []
+      return { ok: true, json: async () => ({ stores: rows }) } as Response
+    })
+    vi.stubGlobal('fetch', fetcher)
+    saveCity('montreal')
+    price('st-superc', 'Milk', 5.2)
+    price('st-superc', 'Butter', 4.5)
+    price('st-superc', 'Eggs', 3.6)
+    const fake = withList(line('c', 'Chicken breasts'))
+    renderApp(fake.services, '/prices')
+
+    const chicken = await screen.findByRole('region', { name: 'Chicken breasts' })
+    // 5.20/5.49, 4.50/4.79 and 3.60/3.79 agree: Super C runs about 5 % under Maxi; 11.50 × 0.947 = 10.89.
+    const superC = await within(chicken).findByRole('button', { name: /^Add the price at Super C .*≈ \$10\.89/ })
+    expect(within(superC).getByText('Estimate: your prices here run about 5 % under Maxi’s (3 foods compared)')).toBeInTheDocument()
+    // Metro has no prices of its own on this phone: nothing to estimate from.
+    expect(within(chicken).getByRole('button', { name: /^Add the price at Metro .*No price/ })).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Summary' })).getByText(/^≈ An estimate/)).toBeInTheDocument()
+  })
+
+  it('makes no estimate when the store’s prices don’t follow the chain’s', async () => {
+    const maxi: Record<number, number> = { 1: 5.49, 2: 4.79, 3: 3.79, 7: 11.5 }
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const id = Number(new URL(url).searchParams.get('items'))
+      const rows = maxi[id] ? [{ key: 'maxi', totalCad: maxi[id], pricedItemIds: [id], onSaleItemIds: [], itemObservationDates: [{ itemId: id, observedAt: '2026-12-20' }], storeLinks: [] }] : []
+      return { ok: true, json: async () => ({ stores: rows }) } as Response
+    }))
+    saveCity('montreal')
+    // Milk much cheaper, butter much dearer: the foods don't agree.
+    price('st-superc', 'Milk', 3.5)
+    price('st-superc', 'Butter', 6.9)
+    price('st-superc', 'Eggs', 3.6)
+    renderApp(withList(line('c', 'Chicken breasts')).services, '/prices')
+    const chicken = await screen.findByRole('region', { name: 'Chicken breasts' })
+    await within(chicken).findByRole('button', { name: /^Change the price at Maxi/ })
+    await act(() => new Promise((r) => setTimeout(r, 50)))
+    expect(within(chicken).getByRole('button', { name: /^Add the price at Super C .*No price/ })).toBeInTheDocument()
   })
 
   it('marks a price typed more than 14 days ago', async () => {

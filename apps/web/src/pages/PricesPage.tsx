@@ -6,6 +6,7 @@ import { EmptyState } from '../components/EmptyState'
 import { CameraIcon, ChevronRightIcon, TagIcon } from '../components/icons'
 import { Button, Spinner, TextField } from '../components/ui'
 import type { ShoppingItem, Store } from '../services/types'
+import { withEstimates } from '../lib/priceEstimates'
 import { buyingPlan, compare, GROCERYPULSE, manualPrice, parsePrice, priceHistory, priceInsight, quoteStale, quotesFor, setManualPrice, type PriceInsight, type PriceQuote, type Quotes, type UnitPrice } from '../lib/prices'
 import { shareText } from '../lib/share'
 import { shoppingPictureUrl } from '../lib/foodPictures'
@@ -40,7 +41,13 @@ export function PricesPage() {
   useEffect(() => {
     if (!stores) return
     let live = true
-    void quotesFor(household.id, stores, toBuy).then((q) => live && setQuotes(q))
+    // Prices first, then the estimates for stores GroceryPulse doesn't follow (2026-12-21).
+    void quotesFor(household.id, stores, toBuy)
+      .then((q) => {
+        if (live) setQuotes(q)
+        return withEstimates(household.id, stores, toBuy, q, savedCity())
+      })
+      .then((q) => live && setQuotes(q))
     return () => {
       live = false
     }
@@ -49,14 +56,16 @@ export function PricesPage() {
   const result = useMemo(() => (stores && quotes ? compare(toBuy, stores, quotes) : null), [toBuy, stores, quotes])
   const plan = useMemo(() => (stores && quotes && result ? buyingPlan(toBuy, stores, quotes, result.best) : null), [toBuy, stores, quotes, result])
   // A price read online is shown: say what such prices are and where they come from (GroceryPulse's request, 2026-12-21).
-  const online = Boolean(quotes && [...quotes.values()].some((byItem) => [...byItem.values()].some((q) => q && q.source !== 'manual')))
+  const online = Boolean(quotes && [...quotes.values()].some((byItem) => [...byItem.values()].some((q) => q && q.source !== 'manual' && !q.estimate)))
+  const estimated = Boolean(quotes && [...quotes.values()].some((byItem) => [...byItem.values()].some((q) => q?.estimate)))
 
   async function sharePlan() {
     if (!plan) return
     // GroceryPulse's prices are marked and credited, with a link (its request, 2026-12-21).
-    const lines = plan.stops.map((stop) => [`${stop.store.name} (${money.format(stop.total)})`, ...stop.items.map((l) => `- ${l.item.name}${l.item.quantity ? ` (${l.item.quantity})` : ''}: ${money.format(l.price)}${l.estimate ? ' *' : ''}`)].join('\n'))
+    const lines = plan.stops.map((stop) => [`${stop.store.name} (${money.format(stop.total)})`, ...stop.items.map((l) => `- ${l.item.name}${l.item.quantity ? ` (${l.item.quantity})` : ''}: ${money.format(l.price)}${l.derived ? ' ≈' : l.estimate ? ' *' : ''}`)].join('\n'))
     if (plan.unpriced.length) lines.push(t('prices.planUnpriced', { items: plan.unpriced.map((i) => i.name).join(', ') }))
-    if (plan.stops.some((s) => s.items.some((l) => l.estimate))) lines.push(t('prices.planEstimates', { url: GROCERYPULSE }))
+    if (plan.stops.some((s) => s.items.some((l) => l.estimate && !l.derived))) lines.push(t('prices.planEstimates', { url: GROCERYPULSE }))
+    if (plan.stops.some((s) => s.items.some((l) => l.derived))) lines.push(t('prices.planDerived'))
     const title = t('prices.planTitle')
     const got = await shareText(title, `${title}\n\n${lines.join('\n\n')}`)
     setShared(got === 'copied' || got === 'failed' ? got : null)
@@ -172,6 +181,7 @@ export function PricesPage() {
                 </li>
               ))}
             </ul>
+            {estimated && <p className="text-xs text-muted">{t('prices.estimatedNote')}</p>}
             {online && (
               <p className="text-xs text-muted">
                 {t('prices.estimates')}{' '}
@@ -281,7 +291,7 @@ export function PricesPage() {
                       >
                         <span className="min-w-0 flex-1">
                           {/* Spoken as "Change the price at Metro, …, $3.99, Best price": the visible text stays part of the name. */}
-                          <span className="sr-only">{t(quote ? 'prices.changePrice' : 'prices.addPrice')}</span>{' '}
+                          <span className="sr-only">{t(quote && !quote.estimate ? 'prices.changePrice' : 'prices.addPrice')}</span>{' '}
                           <span className="block font-medium">{store.name}</span>{' '}
                           {quote && (
                             <QuoteDetails
@@ -294,7 +304,7 @@ export function PricesPage() {
                           )}
                         </span>{' '}
                         <span className="flex flex-col items-end">
-                          <span className={quote ? 'font-semibold' : 'text-sm text-muted'}>{quote ? money.format(quote.price) : t('prices.noPrice')}</span>{' '}
+                          <span className={quote ? 'font-semibold' : 'text-sm text-muted'}>{quote ? (quote.estimate ? `≈ ${money.format(quote.price)}` : money.format(quote.price)) : t('prices.noPrice')}</span>{' '}
                           {best && <span className="rounded-pill bg-accent px-2 text-xs font-semibold text-on-accent">{t('prices.best')}</span>}{' '}
                           {bestValue && <span className="rounded-pill border border-accent px-2 text-xs font-semibold text-accent">{t(`prices.bestPer.${bestValue}`)}</span>}
                         </span>
@@ -305,7 +315,7 @@ export function PricesPage() {
                           householdId={household.id}
                           item={item}
                           store={store}
-                          quote={quote}
+                          quote={quote?.estimate ? null : quote}
                           onDone={() => {
                             setEditing(null)
                             setVersion((v) => v + 1)
@@ -364,8 +374,13 @@ function QuoteDetails({
   const date = day.format(new Date(quote.at))
   const stale = quoteStale(quote)
   const parts = [quote.size, quote.unitPrice && perUnit(quote.unitPrice), quote.onSale && t('prices.onSale')].filter(Boolean)
-  const when =
-    quote.source !== 'manual'
+  const when = quote.estimate
+    ? t(quote.estimate.percent === 0 ? 'prices.estimatedSame' : quote.estimate.percent < 0 ? 'prices.estimatedLess' : 'prices.estimatedMore', {
+        percent: Math.abs(quote.estimate.percent),
+        chain: quote.estimate.reference,
+        count: quote.estimate.foods,
+      })
+    : quote.source !== 'manual'
       ? t('prices.online', { date })
       : quote.from === 'flyer' && quote.until
         ? t('prices.flyerUntil', { date: day.format(new Date(`${quote.until}T12:00:00`)) })
@@ -491,7 +506,7 @@ function StorePriceForm({ householdId, store, items, quotes, money, onDone }: { 
                 {r.item.name}
                 {r.item.quantity && <span className="font-normal text-muted"> · {r.item.quantity}</span>}
               </label>
-              {online && online.source !== 'manual' && <span className="text-xs text-muted">{t('prices.onlineNow', { price: money.format(online.price) })}</span>}
+              {online && online.source !== 'manual' && <span className="text-xs text-muted">{t(online.estimate ? 'prices.estimateNow' : 'prices.onlineNow', { price: money.format(online.price) })}</span>}
               <div className="flex items-center gap-3">
                 <input
                   id={id}

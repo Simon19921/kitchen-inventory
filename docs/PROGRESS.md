@@ -1349,9 +1349,11 @@ GroceryPulse answered the owner's report (Metro and Super C missing).
 - Price Check → Summary: a line saying online prices are city-level estimates for each chain (dates under each price, “—” for no price), with a link to GroceryPulse.ca.
 - Share the plan: GroceryPulse's prices are marked with * and a last line credits GroceryPulse.ca with its link.
 - The Metro and Super C notes (the city card, README, docs/PRICES.md, the code) now give GroceryPulse's reasons: Metro can't be tied to the city, Super C isn't followed, no date for either; they will show on their own if added.
+- Owner idea, estimates: GroceryPulse has no Metro or Super C prices in any of its 16 cities (checked), so they can't come from another city. Instead, a missing Super C or Metro price is estimated from that store's own regular prices on this phone (typed or receipts) compared with another chain's online prices for the same foods, only when at least 3 foods agree within 20 %. Shown as “≈ price” with how the estimate was made; marked ≈ in a shared plan; the price form opens empty for it.
 
 **Verified here**
-- App 560 tests (Price Check: the estimate label, the Summary note and link, typed-only plans not credited; the plan marks online prices), lint, types; `e2e/a11y.mjs` Price Check with a city in English and French.
+- App 563 tests (Price Check: the estimate label, the Summary note and link, typed-only plans not credited; the plan marks online prices; an estimate from 3 agreeing foods, none when they don't agree; the agreement rule), lint, types; `e2e/a11y.mjs` Price Check with a city in English and French.
 
 **Owner checks**
 - [ ] Price Check with a city chosen: the online prices say “City estimate for the chain”, and the Summary links to GroceryPulse.ca.
+- [ ] After a Super C receipt scan (or 3 Super C prices typed for milk, eggs, butter…), with a city chosen: a list food with a Maxi or IGA price but none at Super C shows “≈” and how it was estimated.

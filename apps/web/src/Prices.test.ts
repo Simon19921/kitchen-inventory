@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { agreedRatio } from './lib/priceEstimates'
 import { buyingPlan, compare, HISTORY_MAX, isStale, manualPrice, manualSource, parsePrice, priceHistory, priceInsight, priceSource, quoteStale, quotesFor, setManualPrice, unitPrice, type PricePoint, type PriceQuote, type Quotes } from './lib/prices'
 import type { ShoppingItem, Store } from './services/types'
 
@@ -218,5 +219,16 @@ describe('where to buy each item', () => {
     table.get('maxi')!.set('eggs', { ...table.get('maxi')!.get('eggs')!, source: 'https://grocerypulse.ca' })
     const plan = buyingPlan(items, stores, table, compare(items, stores, table).best)
     expect(plan.stops[0].items.map((l) => [l.item.id, l.estimate])).toEqual([['milk', false], ['eggs', true]])
+  })
+})
+
+describe('estimates from a store’s own prices (2026-12-21)', () => {
+  it('needs 3 foods that agree, most of them, and takes their middle ratio', () => {
+    expect(agreedRatio([0.95, 0.94])).toBeNull()
+    expect(agreedRatio([0.95, 0.94, 0.96])).toEqual({ ratio: 0.95, foods: 3 })
+    // One odd food (another size, a sale) is left out.
+    expect(agreedRatio([0.95, 0.94, 0.96, 2.1])).toEqual({ ratio: 0.95, foods: 3 })
+    // Foods all over the place: no estimate.
+    expect(agreedRatio([0.6, 0.95, 1.4, 1.9, 0.94])).toBeNull()
   })
 })

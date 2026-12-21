@@ -4,7 +4,8 @@ A small Android app around the live web app (https://kitchen-inventory.simon-cha
 It shows the same app, so every web update reaches it without reinstalling. It adds one thing
 the web app can't do: **Use this recipe** on any page opened from the app.
 
-Free: it is installed from a download (no Google Play listing, which costs 25 USD once).
+Free: it is installed from a download (no Google Play listing, which costs 25 USD once). The
+steps toward Google's 2027 developer registration and the Play Store: `docs/PLAN-ANDROID-RELEASE.md`.
 
 ## What it does
 

@@ -30,7 +30,7 @@ describe('error log', () => {
     expect(columns).toBe('id,at,kind,code,screen,version,detail,platform')
   })
 
-  it('says which kind of app it came from, and takes the Android app's own crashes (2026-12-21)', async () => {
+  it('says which kind of app it came from, and takes the Android app’s own crashes (2026-12-21)', async () => {
     const r = await ann.client.rpc('log_app_error', {
       p_kind: 'native', p_code: `${code}-native`, p_screen: '', p_version: '1.42', p_detail: 'NullPointerException at MainActivity.java:120', p_platform: 'android-app',
     })

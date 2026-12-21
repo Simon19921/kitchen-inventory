@@ -64,7 +64,7 @@ jobs:
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$tools/apksigner" verify --print-certs "$apk" | grep -v -i "^warning" | head -5
           # The certificate's SHA-256, as Google's developer registration asks for it (AA:BB:…).
-          "$tools/apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' \
+          "$tools/apksigner" verify --print-certs "$apk" | sed -n 's/^.*Signer[^:]*: certificate SHA-256 digest: //p' | head -1 \
             | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//' > signing-certificate.sha256
           echo "Signing certificate SHA-256: $(cat signing-certificate.sha256)"
           cp "$apk" kitchen-inventory.apk

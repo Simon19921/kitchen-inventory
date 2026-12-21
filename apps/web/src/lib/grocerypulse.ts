@@ -31,7 +31,12 @@ export const CITIES = [
 ] as const
 export type City = (typeof CITIES)[number][0]
 
-/** The chains as GroceryPulse names them (it answers nothing for Metro and Super C in Québec for now). */
+/**
+ * The chains as GroceryPulse names them. Its answer (2026-12-21): in Montréal and Québec City it
+ * leaves Metro out (`uncertain_location`: it can't tie Metro's prices to the city) and doesn't
+ * follow Super C (`store_not_in_city`), with no date for either. The request names no store and
+ * the app keeps the chains it knows, so a chain it adds later shows up on its own.
+ */
 const STORE_KEY: Record<Banner, string> = {
   metro: 'metro',
   superc: 'superc',

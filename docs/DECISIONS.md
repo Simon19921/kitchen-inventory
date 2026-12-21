@@ -758,3 +758,9 @@ On the four cases where the second look ran, it found much more with right still
 - **Ready-made food heated as it is** (frozen pizza, frozen lasagna) is removed itself, never matched to an ingredient like pizza dough.
 - **Leftovers made** are a new item “Restes : <le plat>” / “Leftovers: <the dish>” in portions (the household's food language), never added to another dish's leftovers; **leftovers eaten** go down to the portions left.
 - **Eval:** 3 new text cases (23 in all). 3.1 Flash-Lite 23/23; 3.5 Flash-Lite 21/23, so the model order stays as it is.
+
+## GroceryPulse's answer about Metro and Super C (2026-12-21)
+
+- **Their answer:** Metro is left out in Montréal and Québec City (`uncertain_location`), Super C is not covered (`store_not_in_city`), no date for either. Their advice (omit `stores`, filter chains in the app) is what the app already does, so a chain they add later shows up with no change.
+- **Their request, done:** online prices are labelled “city estimate for the chain” with their date, the Summary says so with a link to GroceryPulse.ca, and a shared plan marks those prices with * and credits GroceryPulse.ca. No new request is made and nothing else is sent.
+- **Estimates (owner idea, same day):** “estimate Metro and Super C from other cities, keeping their gap with Maxi and IGA”. GroceryPulse has no Metro or Super C prices in any city, so the gap is measured on the household's own prices instead: this store's regular prices on the phone versus a followed chain's online prices for the same foods. Used only when at least 3 foods agree within 20 % of their middle ratio (and most foods agree), shown as an estimate (≈) with the chain and the number of foods, counted in the totals and the plan. The thresholds are a first guess, easy to change in `lib/priceEstimates.ts`.

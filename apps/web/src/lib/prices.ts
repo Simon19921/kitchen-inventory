@@ -29,6 +29,11 @@ export type PriceQuote = {
   from?: PriceFrom
   /** A flyer price's last day (yyyy-mm-dd, Québec), when the flyer says it. */
   until?: string | null
+  /**
+   * An estimate made on this phone (source 'estimate', lib/priceEstimates.ts): the reference
+   * chain's online price, moved by how this store's own prices compare with that chain's.
+   */
+  estimate?: { reference: string; percent: number; foods: number }
 }
 
 export interface PriceSource {
@@ -147,6 +152,20 @@ function recordHistory(householdId: string, storeId: string, key: string, price:
 /** The prices kept for an item at a store, oldest first. */
 export function priceHistory(householdId: string, storeId: string, itemName: string, now = Date.now()): PricePoint[] {
   return readHistory(householdId, now)[storeId]?.[itemKey(itemName)] ?? []
+}
+
+/**
+ * The latest regular price kept for each food at a store (typed or from a receipt, not on sale,
+ * not from a flyer), newest first: what the store's prices are compared on (lib/priceEstimates.ts).
+ */
+export function regularPrices(householdId: string, storeId: string, now = Date.now()): (PricePoint & { key: string })[] {
+  const byKey = readHistory(householdId, now)[storeId] ?? {}
+  return Object.entries(byKey)
+    .flatMap(([key, points]) => {
+      const last = [...points].reverse().find((p) => !p.onSale && p.from !== 'flyer')
+      return last ? [{ ...last, key }] : []
+    })
+    .sort((a, b) => b.at.localeCompare(a.at))
 }
 
 /** Everything kept on this phone, for Export data. */
@@ -351,7 +370,8 @@ function bestByUnit(units: (readonly [string, UnitPrice | null])[], priced: numb
   return { stores: known.filter((u) => tenths(u[1].value) === low).map((u) => u[0]), per: known[0][1].per }
 }
 
-export type Stop = { store: Store; items: { item: ShoppingItem; price: number }[]; total: number }
+/** `estimate`: not a price seen at the store: GroceryPulse's city-level chain price, or (`derived`) the app's estimate. */
+export type Stop = { store: Store; items: { item: ShoppingItem; price: number; estimate: boolean; derived: boolean }[]; total: number }
 
 /**
  * Where to buy each item to pay the least: each item at a store with its lowest price. On a tie,
@@ -370,8 +390,8 @@ export function buyingPlan(items: ShoppingItem[], stores: Store[], quotes: Quote
       continue
     }
     const at = ids.reduce((a, b) => ((wins.get(b) ?? 0) > (wins.get(a) ?? 0) ? b : a))
-    const price = quotes.get(at)?.get(item.id)?.price ?? 0
-    byStore.set(at, [...(byStore.get(at) ?? []), { item, price }])
+    const quote = quotes.get(at)?.get(item.id)
+    byStore.set(at, [...(byStore.get(at) ?? []), { item, price: quote?.price ?? 0, estimate: Boolean(quote && quote.source !== 'manual'), derived: Boolean(quote?.estimate) }])
   }
   const stops = stores
     .filter((s) => byStore.has(s.id))

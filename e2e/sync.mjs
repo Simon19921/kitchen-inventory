@@ -4,7 +4,7 @@
 // (Playwright must be installed: it is preinstalled in the cloud dev container.)
 
 import { createRequire } from 'node:module'
-import { startHousehold } from './invite.mjs'
+import { fillName, startHousehold } from './invite.mjs'
 const { chromium, devices } = createRequire(import.meta.url)('playwright')
 const APP = process.env.APP_URL ?? 'http://localhost:5173'
 const MAILPIT = 'http://127.0.0.1:54324'
@@ -39,7 +39,7 @@ const b = await ctxB.newPage()
 for (const p of [a, b]) p.on('pageerror', (e) => console.log('PAGE ERROR', e.message))
 
 await signIn(a, `alice-${rand}@test.local`)
-await a.getByLabel('Your name').fill('Alice')
+await fillName(a, 'Alice')
 await startHousehold(a)
 await a.getByRole('heading', { name: 'Welcome, Alice!' }).waitFor()
 await a.getByRole('link', { name: 'More' }).click()
@@ -48,7 +48,7 @@ await a.getByRole('button', { name: 'Create an invite' }).click()
 const code = (await a.locator('p.font-mono').textContent()).replace('-', '')
 
 await signIn(b, `bob-${rand}@test.local`)
-await b.getByLabel('Your name').fill('Bob')
+await fillName(b, 'Bob')
 await b.getByLabel('Invitation code').fill(code)
 await b.getByRole('button', { name: 'Join household' }).click()
 await b.getByRole('heading', { name: 'Welcome, Bob!' }).waitFor()
@@ -104,7 +104,7 @@ await timed('catch-up after reconnect (Bob)', () => ctxB.setOffline(false), () =
 // 4. Alice removes the milk; Bob sees it disappear.
 await a.getByRole('link', { name: /Milk 2%/ }).click()
 await a.getByRole('button', { name: 'Remove from inventory' }).click()
-await timed('remove (Alice → Bob)', () => a.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click(), () =>
+await timed('remove (Alice → Bob)', () => a.getByRole('group', { name: 'Remove from inventory' }).getByRole('button', { name: 'Used it all' }).click(), () =>
   b.getByRole('group', { name: 'Items' }).getByText('Milk 2%').waitFor({ state: 'detached', timeout: 5000 }))
 
 if (shots) {

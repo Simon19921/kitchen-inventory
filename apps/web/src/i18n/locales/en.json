@@ -767,6 +767,7 @@
     "fromText": "Read by the AI from the recipe you pasted",
     "fromPhoto": "Read by the AI from your photo",
     "edit": "Edit the recipe",
+    "chefTip": "Chef Popote’s tip:",
     "note": "Your note:",
     "unitsLabel": "Measures",
     "metric": "Metric",
@@ -1245,8 +1246,8 @@
     "save": "Save the changes"
   },
   "ask": {
-    "open": "Ask about this recipe",
-    "title": "A question about this recipe",
+    "open": "Ask Chef Popote",
+    "title": "A question for Chef Popote",
     "label": "Your question",
     "another": "Another question",
     "placeholder": "e.g. Can I replace the cream?",

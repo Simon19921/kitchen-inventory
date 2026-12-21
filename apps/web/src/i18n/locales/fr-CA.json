@@ -777,6 +777,7 @@
     "fromText": "Lue par l’IA à partir de la recette collée",
     "fromPhoto": "Lue par l’IA à partir de votre photo",
     "edit": "Modifier la recette",
+    "chefTip": "Le conseil de Chef Popote :",
     "note": "Votre note :",
     "unitsLabel": "Mesures",
     "metric": "Métriques",
@@ -1263,8 +1264,8 @@
     "save": "Enregistrer les changements"
   },
   "ask": {
-    "open": "Poser une question sur la recette",
-    "title": "Une question sur la recette",
+    "open": "Demander à Chef Popote",
+    "title": "Une question pour Chef Popote",
     "label": "Votre question",
     "another": "Une autre question",
     "placeholder": "ex. Puis-je remplacer la crème ?",

@@ -160,6 +160,7 @@ export class FakeProvider implements AIProvider {
         main: mainOf(n),
         dish: input.ask.dishes?.[0] ?? (['stir_fry', 'soup', 'salad', 'casserole'] as const)[n % 4],
         methods: input.ask.methods ?? (n % 4 === 3 ? ['oven'] : ['one_pot']),
+        tip: fr ? 'Faites revenir l’oignon doucement pour plus de goût.' : 'Cook the onion slowly for more flavour.',
         meatless: input.ask.meatless === true || ['vegetables', 'legumes', 'eggs'].includes(mainOf(n)),
       })
     }

@@ -116,7 +116,9 @@ export function scoreRecipes(c: RecipeCase, a: RecipeAnswer, grounding: Groundin
   for (const r of list) {
     const name = `“${r.title}”`
     if (!r.title.trim() || r.minutes <= 0 || r.servings <= 0 || r.steps.length === 0 || r.ingredients.length === 0) p.push(`${name} incomplete`)
-    if (!looksLike(c.request.language, [r.title, ...r.steps].join(' '))) p.push(`${name} not in ${c.request.language}`)
+    if (!looksLike(c.request.language, [r.title, ...r.steps, r.tip ?? ''].join(' '))) p.push(`${name} not in ${c.request.language}`)
+    // Chef Popote's tip (prompt r9, 2026-12-21): every suggested recipe has one; a shared page may not.
+    if (!c.link && !r.tip) p.push(`${name} has no tip from Chef Popote`)
     if (c.foodLanguage && c.foodLanguage !== c.request.language) {
       const other = FOOD_WORDS[c.request.language]
       // Items the household has keep their inventory name: only missing and staple ones are checked.

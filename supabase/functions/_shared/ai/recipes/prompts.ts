@@ -3,7 +3,7 @@
 import type { Language } from '../schemas.ts'
 import type { Cuisine, Difficulty, Dish, Main, MealType, Method, Occasion, PromptKey } from './schemas.ts'
 
-export const RECIPE_PROMPT_VERSION = 'r8'
+export const RECIPE_PROMPT_VERSION = 'r9'
 
 const LANGUAGE_NAME: Record<Language, string> = { en: 'English', 'fr-CA': 'Canadian French (Québec)' }
 
@@ -107,6 +107,7 @@ ${limits.join('\n')}
 - For a missing ingredient, give one common substitute when there is a good one, preferably an inventory item (then give its substitute_item_id). Leave it out otherwise.
 - Quantities in metric units (g, kg, mL, L) or pieces, spoons and cups.
 - Steps: short and clear, at most 10.
+- Give every recipe a tip from Chef Popote, the app's chef: one short, practical sentence that makes this dish better or easier (a technique, a timing, a swap), never a health claim.
 - Tag every recipe honestly: its cuisine, main ingredient, kind of dish, the equipment it needs (methods) and whether it is meatless.
 - An inventory item in the freezer needs thawing: when a recipe uses one, its first step says so (in the fridge the day before, or the same day in cold water or the microwave), unless it is cooked from frozen (frozen vegetables, for example). A night in the fridge is not part of the total time.
 - Write the titles, ingredients and steps in ${LANGUAGE_NAME[a.language]}, unless the user writes in another language: then use theirs.${foodNames(a)}
@@ -218,7 +219,7 @@ This time, find the recipe on the web instead of writing your own:
 - Mark ingredients with item_id when the household has them, as above.
 - If no page from ${site.domain} fits, answer {"recipes": []}.
 - Answer with JSON only, no other text, in this exact shape:
-{"recipes":[{"title":"...","meal_type":"breakfast|lunch|supper|starter|dessert|snack","total_minutes":30,"difficulty":"easy|medium|hard","servings":4,"ingredients":[{"name":"...","quantity":"...","item_id":"...","staple":false}],"steps":["..."],"cuisine":"italian","main":"poultry","dish":"pasta","methods":["one_pot"],"meatless":false}]}`
+{"recipes":[{"title":"...","meal_type":"breakfast|lunch|supper|starter|dessert|snack","total_minutes":30,"difficulty":"easy|medium|hard","servings":4,"ingredients":[{"name":"...","quantity":"...","item_id":"...","staple":false}],"steps":["..."],"cuisine":"italian","main":"poultry","dish":"pasta","methods":["one_pot"],"meatless":false,"tip":"..."}]}`
 }
 
 /** A recipe page the user shared (M7), read with Gemini's URL context tool: Google fetches the
@@ -235,7 +236,7 @@ Rules:
 - Write in ${LANGUAGE_NAME[a.language]}. Translate the title, ingredients and steps when the page is in another language.${foodNames(a)}
 - If the page could not be read, or it is not a recipe, answer {"recipes": []}.
 - Answer with JSON only, in this exact shape:
-{"recipes":[{"title":"...","meal_type":"breakfast|lunch|supper|starter|dessert|snack","total_minutes":30,"difficulty":"easy|medium|hard","servings":4,"ingredients":[{"name":"...","quantity":"...","item_id":"...","staple":false}],"steps":["..."],"cuisine":"italian","main":"poultry","dish":"pasta","methods":["one_pot"],"meatless":false}]}`
+{"recipes":[{"title":"...","meal_type":"breakfast|lunch|supper|starter|dessert|snack","total_minutes":30,"difficulty":"easy|medium|hard","servings":4,"ingredients":[{"name":"...","quantity":"...","item_id":"...","staple":false}],"steps":["..."],"cuisine":"italian","main":"poultry","dish":"pasta","methods":["one_pot"],"meatless":false,"tip":"..."}]}`
 }
 
 export function linkUserText(url: string, inventory: RecipeInventoryItem[], today: string): string {
@@ -256,7 +257,7 @@ Rules:
 - Write in ${LANGUAGE_NAME[a.language]}. Translate the title, ingredients and steps when the recipe is in another language.${foodNames(a)}
 - If there is no recipe${kind === 'photo' ? ' or the photo can\'t be read' : ''}, answer {"recipes": []}.
 - Answer with JSON only, in this exact shape:
-{"recipes":[{"title":"...","meal_type":"breakfast|lunch|supper|starter|dessert|snack","total_minutes":30,"difficulty":"easy|medium|hard","servings":4,"ingredients":[{"name":"...","quantity":"...","item_id":"...","staple":false}],"steps":["..."],"cuisine":"italian","main":"poultry","dish":"pasta","methods":["one_pot"],"meatless":false}]}`
+{"recipes":[{"title":"...","meal_type":"breakfast|lunch|supper|starter|dessert|snack","total_minutes":30,"difficulty":"easy|medium|hard","servings":4,"ingredients":[{"name":"...","quantity":"...","item_id":"...","staple":false}],"steps":["..."],"cuisine":"italian","main":"poultry","dish":"pasta","methods":["one_pot"],"meatless":false,"tip":"..."}]}`
 }
 
 export function copiedUserText(text: string | null, inventory: RecipeInventoryItem[], today: string, photos = 1): string {

@@ -63,6 +63,7 @@ export const recipesJsonSchema = {
           main: { type: 'string', enum: [...MAINS], description: 'The main ingredient. poultry: chicken, turkey, duck; fish: fish and seafood; legumes: tofu, beans, lentils, chickpeas; vegetables: vegetables, grains or cheese without the others; other: none of these.' },
           dish: { type: 'string', enum: [...DISHES], description: 'The kind of dish. sandwich: sandwiches and wraps; stew: stews, curries and chilis; casserole: gratins and baked dishes; pie: pies, tourtières and quiches; plate: meat, fish or tofu served with sides; baking: cakes, muffins, cookies and breads; other: none of these.' },
           methods: { type: 'array', items: { type: 'string', enum: [...METHODS] }, description: 'The equipment it needs, any that apply: one_pot (everything in one pot, pan or sheet), oven, slow_cooker, pressure_cooker (Instant Pot), air_fryer, bbq. Empty when none apply.' },
+          tip: { type: 'string', description: "Chef Popote's tip: one short, practical cooking tip for this recipe (one sentence), in the user's language." },
           meatless: { type: 'boolean', description: 'True when it has no meat, poultry, fish or seafood, and no broth or sauce made from them.' },
         },
         required: ['title', 'meal_type', 'total_minutes', 'difficulty', 'servings', 'ingredients', 'steps', 'cuisine', 'main', 'dish', 'meatless'],
@@ -100,6 +101,8 @@ export const recipeOut = z.object({
   methods: z.array(z.string()).nullish().catch(undefined)
     .transform((v) => (v ?? []).filter((m): m is Method => (METHODS as readonly string[]).includes(m)).filter((m, i, a) => a.indexOf(m) === i)),
   meatless: z.boolean().nullish().catch(undefined).transform((v) => v ?? undefined),
+  // Chef Popote's tip (2026-12-21): dropped when missing or too long, never an error.
+  tip: z.string().trim().max(240).nullish().catch(undefined).transform((v) => v || undefined),
 })
 export const recipesOut = z.object({ recipes: z.array(recipeOut).max(10) })
 export type RecipeOut = z.infer<typeof recipeOut>

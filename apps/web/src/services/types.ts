@@ -412,6 +412,8 @@ export type Recipe = {
   /** Cuisine, main ingredient, kind of dish, equipment, meatless (2026-12-21). Missing on older
    *  answers, saved recipes from before, and meals typed by the household. */
   tags?: RecipeTags
+  /** Chef Popote's tip (prompt r9, 2026-12-21): one short cooking tip, in the household's language. */
+  tip?: string
   /** The household's own note on a saved recipe ("less salt"), added when editing it. */
   note?: string
   /** meal: a meal put together rather than cooked from a recipe (a fondue, a raclette), made by

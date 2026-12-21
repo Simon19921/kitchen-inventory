@@ -774,3 +774,8 @@ On the four cases where the second look ran, it found much more with right still
 ## The code is all rights reserved (owner decision 2026-12-21)
 - **Why:** the repo is public (2026-12-19, for free Actions minutes) and the owner asked what stops a copy (`docs/PLAN-PUBLIC.md` §11).
 - **Choice:** a `LICENSE` file saying all rights reserved, with the parts made by others (Fluent Emoji MIT, the Supabase and Anthropic skills, FoodKeeper and Health Canada data, npm libraries) listed under their own licences; `"license": "UNLICENSED"` in package.json (npm's word for "no licence granted"). The repo stays public. Before a public launch: a distinctive name with a trademark search, and the choice of keeping the repo public or private (owner's decisions, PLAN-PUBLIC §13).
+
+## Recipe filters like recipe sites (owner request 2026-12-21)
+- **Rows:** cuisine, main ingredient, kind of dish, equipment ("Cooked in") and Meatless, after the sorting used by Ricardo (meal, time, diet, cuisine), Allrecipes and BBC Good Food (dish, ingredient, cuisine, method, diet). Sushi is under Japanese; Québécoise is first.
+- **How:** the AI tags each recipe (fixed lists in the schema, prompt r8) and the code keeps only matching ones; Meatless is also checked against ingredient names, since a wrong "meatless" matters more than a wrong cuisine. Several choices in a row mean "any of them". "Other" is a tag only.
+- **Not added:** gluten-free and dairy-free. They are allergy-like (the Spec leaves allergies out); they wait for the owner's decision on allergies (`docs/PLAN-PUBLIC.md` §13).

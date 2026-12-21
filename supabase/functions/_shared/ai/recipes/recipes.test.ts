@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { GeminiProvider } from '../gemini.ts'
 import type { RecipeInput } from '../provider.ts'
 import { pickSource, sameSite, searchSuggestions } from './grounding.ts'
-import { inventoryChanged, keep, normalizeRecipes, usesHeat, type RecipeFilters } from './normalize.ts'
-import { inventoryLines, linkSystemPrompt, NO_COOK_RULE, OCCASION_DETAIL, READY_PROMPTS, recipeSystemPrompt, recipeUserText, searchSystemPrompt, type RecipeAsk, type RecipeInventoryItem } from './prompts.ts'
+import { inventoryChanged, isMeat, keep, normalizeRecipes, usesHeat, type RecipeFilters } from './normalize.ts'
+import { inventoryLines, linkSystemPrompt, MEATLESS_RULE, NO_COOK_RULE, OCCASION_DETAIL, READY_PROMPTS, recipeSystemPrompt, recipeUserText, searchSystemPrompt, type RecipeAsk, type RecipeInventoryItem } from './prompts.ts'
 import { OCCASIONS, recipesOut, suggestRecipesRequest, type RecipeOut } from './schemas.ts'
 import { findSite, searchLink, searchWords, titleKey } from './sites.ts'
+import { keptKey } from '../../recipes/handler.ts'
 
 const SITES = [
   { name: 'Ricardo', domain: 'ricardocuisine.com' },
@@ -103,7 +104,7 @@ describe('no cooking (2026-12-20)', () => {
 
   it('a no-cook answer drops recipes whose steps cook; the prompt says the rule', () => {
     const f: RecipeFilters = { mealType: 'lunch', mealFixed: false, hiddenKeys: new Set(), noCook: true }
-    const base: Omit<RecipeOut, 'title' | 'steps'> = { meal_type: 'lunch', total_minutes: 10, difficulty: 'easy', servings: 2, ingredients: [], section: undefined }
+    const base: Omit<RecipeOut, 'title' | 'steps'> = { meal_type: 'lunch', total_minutes: 10, difficulty: 'easy', servings: 2, ingredients: [], section: undefined, cuisine: undefined, main: undefined, dish: undefined, methods: [], meatless: undefined }
     const out = normalizeRecipes(
       [
         { ...base, title: 'Wrap au poulet', steps: ['Réchauffer le poulet 1 minute au micro-ondes.', 'Rouler dans la tortilla.'] },
@@ -393,5 +394,77 @@ describe('Gemini recipes', () => {
     })
     await expect(gemini.searchRecipe(input, SITES[0])).rejects.toMatchObject({ code: 'ai_bad_output' })
     expect(calls).toBe(1)
+  })
+
+  it('tags each recipe the way recipe sites sort them, and keeps only what the filters ask for (2026-12-21)', () => {
+    const base: Omit<RecipeOut, 'title'> = {
+      meal_type: 'supper', total_minutes: 30, difficulty: 'easy', servings: 4, steps: ['Cook.'], section: undefined,
+      ingredients: [{ name: 'Lentilles', quantity: '1 tasse', item_id: undefined, staple: false, substitute: undefined, substitute_item_id: undefined }],
+      cuisine: 'indian', main: 'legumes', dish: 'stew', methods: ['one_pot'], meatless: true,
+    }
+    const out: RecipeOut[] = [
+      { ...base, title: 'Dhal' },
+      { ...base, title: 'Pad thaï', cuisine: 'thai', main: 'poultry', dish: 'stir_fry', meatless: false },
+      // Says meatless, but the broth is chicken: not meatless.
+      { ...base, title: 'Soupe minestrone', cuisine: 'italian', dish: 'soup', ingredients: [{ ...base.ingredients[0], name: 'Bouillon de poulet' }] },
+      { ...base, title: 'Lasagne végé', cuisine: 'italian', main: 'vegetables', dish: 'casserole', methods: ['oven'], ingredients: [{ ...base.ingredients[0], name: 'Saucisse végétalienne' }] },
+      // No tags at all (an older answer, or a model that forgot): dropped once a filter is set.
+      { ...base, title: 'Mystère', cuisine: undefined, main: undefined, dish: undefined, methods: [], meatless: undefined },
+    ]
+    const f: RecipeFilters = { mealType: 'supper', mealFixed: true, hiddenKeys: new Set() }
+    const titles = (g: Partial<RecipeFilters>) => normalizeRecipes(out, [], { ...f, ...g }).map((r) => r.title)
+    expect(titles({})).toHaveLength(5)
+    expect(titles({ cuisines: ['italian', 'thai'] })).toEqual(['Pad thaï', 'Soupe minestrone', 'Lasagne végé'])
+    expect(titles({ mains: ['legumes'] })).toEqual(['Dhal', 'Soupe minestrone'])
+    expect(titles({ dishes: ['soup', 'stew'] })).toEqual(['Dhal', 'Soupe minestrone'])
+    expect(titles({ methods: ['oven'] })).toEqual(['Lasagne végé'])
+    expect(titles({ meatless: true })).toEqual(['Dhal', 'Lasagne végé'])
+    expect(titles({ cuisines: ['italian'], meatless: true })).toEqual(['Lasagne végé'])
+    const dhal = normalizeRecipes(out, [], f)[0]
+    expect(dhal.tags).toEqual({ cuisine: 'indian', main: 'legumes', dish: 'stew', methods: ['one_pot'], meatless: true })
+    expect(normalizeRecipes(out, [], f)[2].tags?.meatless).toBe(false)
+  })
+
+  it('knows meat, poultry and fish by name in English and French, and stand-ins are not meat', () => {
+    for (const n of ['Chicken thighs', 'ground beef', 'Bacon', 'fish sauce', 'Crevettes', 'Bœuf haché', 'Lardons', 'cuisses de poulet', 'Fruits de mer', 'Smoked meat', 'Bouillon de bœuf', 'Anchovies'])
+      expect(isMeat(n), n).toBe(true)
+    for (const n of ['Hamburger buns', 'Eggplant', 'Tofu', 'Pois chiches', 'Vegan sausage', 'Saucisse végé', 'Œufs', 'Fromage', 'Coconut milk', 'Bouillon de légumes'])
+      expect(isMeat(n), n).toBe(false)
+  })
+
+  it('says the asked kinds in the prompt, and every one is part of the kept answer\'s key', () => {
+    const ask: RecipeAsk = { language: 'en', count: 4, mealType: 'supper', mealFixed: true, dietaryPreference: null, hiddenTitles: [] }
+    const p = recipeSystemPrompt({ ...ask, cuisines: ['italian', 'thai'], mains: ['fish'], dishes: ['pasta'], methods: ['slow_cooker'], meatless: true })
+    expect(p).toContain('these cuisines (its cuisine field): italian, thai')
+    expect(p).toContain('main ingredient (its main field) must be one of: fish')
+    expect(p).toContain('kinds of dish (its dish field): pasta')
+    expect(p).toContain('use one of these (its methods field): slow_cooker')
+    expect(p).toContain(MEATLESS_RULE)
+    expect(recipeSystemPrompt(ask)).not.toContain('Meatless:')
+    expect(recipeSystemPrompt(ask)).toContain('Tag every recipe')
+    const req = { language: 'en', mode: 'suggest', meal_type: 'supper' } as const
+    expect(suggestRecipesRequest.safeParse({ ...req, cuisines: ['italian'], mains: ['fish'], dishes: ['pasta'], methods: ['bbq'], meatless: true }).success).toBe(true)
+    expect(suggestRecipesRequest.safeParse({ ...req, cuisines: ['klingon'] }).success).toBe(false)
+    expect(suggestRecipesRequest.safeParse({ ...req, cuisines: [] }).success).toBe(false)
+    const parse = (b: object) => suggestRecipesRequest.parse({ ...req, ...b })
+    const plain = keptKey(parse({}))
+    const keys = [
+      keptKey(parse({ cuisines: ['thai', 'italian'] })),
+      keptKey(parse({ mains: ['fish'] })),
+      keptKey(parse({ dishes: ['soup'] })),
+      keptKey(parse({ methods: ['bbq'] })),
+      keptKey(parse({ meatless: true })),
+    ]
+    expect(new Set([plain, ...keys]).size).toBe(6)
+    // The order chosen doesn't matter.
+    expect(keptKey(parse({ cuisines: ['italian', 'thai'] }))).toBe(keys[0])
+  })
+
+  it('takes tags from the AI, cleaning what it got wrong', () => {
+    const r = recipesOut.parse({ recipes: [{ title: 'T', meal_type: 'supper', total_minutes: 10, difficulty: 'easy', servings: 2, ingredients: [{ name: 'x' }], steps: ['s'], cuisine: 'martian', main: 'fish', dish: 'soup', methods: ['oven', 'microwave', 'oven'], meatless: 'yes' }] }).recipes[0]
+    expect(r.cuisine).toBeUndefined()
+    expect(r.main).toBe('fish')
+    expect(r.methods).toEqual(['oven'])
+    expect(r.meatless).toBeUndefined()
   })
 })

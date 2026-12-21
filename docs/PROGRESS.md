@@ -1378,3 +1378,19 @@ GroceryPulse answered the owner's report (Metro and Super C missing).
 **Owner checks**
 - [ ] Price Check with a city chosen: the online prices say “City estimate for the chain”, and the Summary links to GroceryPulse.ca.
 - [ ] After a Super C receipt scan (or 3 Super C prices typed for milk, eggs, butter…), with a city chosen: a list food with a Maxi or IGA price but none at Super C shows “≈” and how it was estimated.
+
+## Recipe filters like recipe sites: cuisine, main ingredient, kind of dish, equipment, meatless (2026-12-21)
+
+Owner request: filters like Italian, Mexican, Thai, sorted the way cooking sites and apps sort recipes. Recipe sites (Ricardo: meal, time, diet, cuisine; Allrecipes and BBC Good Food: dish, ingredient, cuisine, method, diet) sort by meal, time, difficulty, cuisine, main ingredient, kind of dish, cooking method and diet. The app already had meal, time, difficulty and no cooking.
+
+**Built**
+- Recipes → Filters: **Cuisine** (Québécoise, French, Italian, Mediterranean, Middle Eastern, Mexican, Caribbean, American, Indian, Chinese, Japanese, Korean, Thai, Vietnamese), **Main ingredient** (chicken and poultry, beef, pork, fish and seafood, eggs, tofu and legumes, vegetables), **Kind of dish** (soups, salads, pasta, pizza, sandwiches and wraps, bowls, stir-fries, stews and curries, gratins, pies and quiches, tacos, meat or fish with sides, cakes and cookies), **Cooked in** (one pot or pan, oven, slow cooker, pressure cooker, air fryer, barbecue) and **Meatless**. Choose as many as you like; a recipe matches one choice in each row.
+- Like time and difficulty, they first narrow the recipes on screen, then ask again with them when fewer than 2 are left. They come back as they were left (saved on the phone) and in the Filters summary; Clear filters clears them.
+- The AI tags every recipe (prompt r8); the function keeps only the recipes that match, and **Meatless** is also checked against the ingredient names in English and French (chicken broth or fish sauce is not meatless; "vegan sausage" is). Each card shows its cuisine. Saved recipes keep their tags.
+- A filter chosen while an answer was loading now still asks again (before, only the first change counted).
+
+**Verified here**
+- App 568 tests, functions 230 tests (tags, each filter, the meat check in both languages, the prompt rules, kept answers per filter), lint, types. Two new AI eval cases (Thai and meatless; soup or stew in the slow cooker, in French).
+
+**Owner checks**
+- [ ] PHONE-TESTS R11: Recipes → Filters → Italian (or Thai): the cards say the cuisine; add Meatless and check no card has meat.

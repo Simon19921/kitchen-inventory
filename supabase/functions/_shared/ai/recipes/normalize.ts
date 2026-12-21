@@ -1,7 +1,7 @@
 // Checks the AI's recipes in code before the app sees them: ingredients marked "have" must be
 // real inventory items, filters and hidden recipes are enforced, and duplicates are dropped.
 import type { RecipeInventoryItem } from './prompts.ts'
-import type { Difficulty, MealType, RecipeOut, Section } from './schemas.ts'
+import type { Cuisine, Difficulty, Dish, Main, MealType, Method, RecipeOut, Section } from './schemas.ts'
 import { titleKey } from './sites.ts'
 
 export type IngredientStatus = 'have' | 'missing' | 'staple'
@@ -28,7 +28,12 @@ export type Recipe = {
   source: { site: string; url: string } | null
   /** A recipe the user copied (text) or photographed, read by the AI (2026-12-19). */
   copied?: 'text' | 'photo'
+  /** How recipe sites sort recipes (2026-12-21), as the AI tagged it; meatless is also checked
+   *  against the ingredient names. Missing on answers made before. */
+  tags?: RecipeTags
 }
+
+export type RecipeTags = { cuisine?: Cuisine; main?: Main; dish?: Dish; methods: Method[]; meatless: boolean }
 
 export type RecipeFilters = {
   mealType: MealType
@@ -44,6 +49,13 @@ export type RecipeFilters = {
   favoriteKeys?: Set<string>
   /** No cooking: recipes whose steps use heat (other than the microwave or toaster) are dropped. */
   noCook?: boolean
+  /** Any of these (2026-12-21); a recipe without the tag is dropped when the filter is set. */
+  cuisines?: Cuisine[]
+  mains?: Main[]
+  dishes?: Dish[]
+  methods?: Method[]
+  /** No meat, poultry or fish: the tag and the ingredient names. */
+  meatless?: boolean
 }
 
 // Whole words only, accents included (\b in JavaScript knows only a to z).
@@ -71,6 +83,19 @@ export function usesHeat(step: string): boolean {
   if (COOKING.some((re) => re.test(s))) return true
   // Reheating with no appliance named is taken as the microwave; cooking needs one named.
   return COOK.test(s) && !MICROWAVE.test(s)
+}
+
+// Meat, poultry, fish and seafood in English and French, and what is made from them (broth, fish
+// sauce). "Veggie", "vegan" or "plant-based" in the same name is a stand-in ("vegan sausage").
+const MEAT = words(
+  'meat|meats|beef|steak|veal|pork|ham|bacon|pancetta|prosciutto|salami|pepperoni|chorizo|sausages?|hot dogs?|lamb|chicken|turkey|duck|goose|fish|salmon|tuna|cod|haddock|tilapia|trout|halibut|sole|pollock|sardines?|anchov\\p{L}*|shrimps?|prawns?|crab|lobster|scallops?|mussels?|clams?|oysters?|squid|calamari|seafood|gelatin|' +
+    'viandes?|bœuf|boeuf|steak|veau|porc|jambon|lardons?|pancetta|saucisses?|saucissons?|chorizo|agneau|poulet|dinde|canard|oie|poissons?|saumon|thon|morue|aiglefin|truite|flétan|sardines?|anchois|crevettes?|crabe|homard|pétoncles?|moules?|palourdes?|huîtres?|calmars?|fruits de mer|cretons|smoked meat|gélatine',
+)
+const STAND_IN = words('veggie|vegan|vegetarian|plant[- ]based|végé|végétarien\\p{L}*|végétalien\\p{L}*|végane|vegane|sans viande|meatless|imitation')
+
+/** True when an ingredient name is meat, poultry, fish or seafood (or made from them). */
+export function isMeat(name: string): boolean {
+  return MEAT.test(name) && !STAND_IN.test(name)
 }
 
 const STAPLES = new Set(['water', 'eau', 'salt', 'sel', 'pepper', 'poivre', 'oil', 'huile', 'cooking oil', 'huile vegetale', 'huile d olive', 'olive oil', 'sel et poivre', 'salt and pepper'])
@@ -103,6 +128,14 @@ export function toRecipe(r: RecipeOut, inventory: RecipeInventoryItem[]): Recipe
     steps: r.steps,
     source: null,
     ...(r.section ? { section: r.section } : {}),
+    tags: {
+      ...(r.cuisine ? { cuisine: r.cuisine } : {}),
+      ...(r.main ? { main: r.main } : {}),
+      ...(r.dish ? { dish: r.dish } : {}),
+      methods: r.methods,
+      // Meatless only when the AI says so and no ingredient is meat.
+      meatless: r.meatless === true && !r.ingredients.some((g) => isMeat(g.name)),
+    },
   }
 }
 
@@ -114,6 +147,11 @@ export function keep(r: Recipe, f: RecipeFilters): boolean {
   if (f.maxMinutes !== undefined && r.minutes > f.maxMinutes) return false
   if (f.difficulties?.length && !f.difficulties.includes(r.difficulty)) return false
   if (f.noCook && r.steps.some(usesHeat)) return false
+  if (f.cuisines?.length && !(r.tags?.cuisine && f.cuisines.includes(r.tags.cuisine))) return false
+  if (f.mains?.length && !(r.tags?.main && f.mains.includes(r.tags.main))) return false
+  if (f.dishes?.length && !(r.tags?.dish && f.dishes.includes(r.tags.dish))) return false
+  if (f.methods?.length && !r.tags?.methods.some((m) => f.methods!.includes(m))) return false
+  if (f.meatless && !(r.tags?.meatless && !r.ingredients.some((g) => isMeat(g.name)))) return false
   if (f.mustUse?.length) {
     const used = new Set(r.ingredients.map((g) => g.itemId))
     if (!f.mustUse.every((id) => used.has(id))) return false

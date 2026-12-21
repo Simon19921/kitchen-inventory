@@ -339,6 +339,10 @@ wrangler.jsonc         Cloudflare deploy config
 | [`docs/ui/mockup.png`](docs/ui/mockup.png) | Visual reference |
 | [`CLAUDE.md`](CLAUDE.md) | Working rules for the coding agent |
 
+### Licence
+
+The code is **all rights reserved** ([`LICENSE`](LICENSE)): the repository is public so it can be read, but it may not be copied, run or sold without permission. Parts made by others keep their own licences (listed in `LICENSE` and below).
+
 ### Credits
 
 Food pictures: [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) 3D by Microsoft, MIT License (`apps/web/src/assets/food3d/LICENSE`).

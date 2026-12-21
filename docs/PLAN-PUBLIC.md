@@ -27,7 +27,7 @@ Prices and rules change often. Every figure has a source and a date (end of this
 | Stores? | Android: free and private now (50 phones). Play Store: US$25 once, plus a closed test with 12 testers for 14 days. iPhone: US$99 a year, and Apple may refuse an app that is "only a website" (§4). |
 | Marketing? | Free channels first: Québec communities, local press and short French videos. Then a small paid test (about $100) once we know what a paying household is worth (§9). |
 | Similar apps? | Many exist, from about 100,000 to several million downloads (§10). None found combines Québec French, shelf photos, shared households, leftovers and Québec grocery prices. |
-| Can someone copy the public code? | Legally no: with no licence the code is "all rights reserved". In practice it's possible, so the real protection is the brand, the users and what stays private. Add a clear licence now; decide on a private repo and a trademark before launch (§11). |
+| Can someone copy the public code? | Legally no: the code is "all rights reserved" (`LICENSE`, added 2026-12-21). In practice it's possible, so the real protection is the brand, the users and what stays private. The licence is added; decide on a private repo and a trademark before launch (§11). |
 | Biggest risks | Law 25 (privacy in Québec), Apple's "website wrapper" rule, AI costs from abuse, and the owner's time for support. |
 
 **My recommendation:** don't open it yet. Do steps A and B of the roadmap (§12). They are useful even for a private app: account deletion, privacy page, crash reports, feedback, store registration. Then decide with real numbers from 20–50 invited households.
@@ -387,7 +387,7 @@ Another new wave turns **a TikTok, Instagram Reel or YouTube Short into a recipe
 The code is in a public GitHub repo (owner decision 2026-12-19, for free Actions minutes). What stops someone from copying it?
 
 **What the law already gives (and its limits):**
-- **The repo has no licence file.** With no licence, the code is "all rights reserved": copyright is automatic in Canada, with no registration.
+- **The repo had no licence file**, and with no licence the code is "all rights reserved": copyright is automatic in Canada, with no registration. Since 2026-12-21 a `LICENSE` file says so plainly (owner decision).
 - GitHub's terms let anyone **view and fork** a public repo on GitHub. They do **not** give anyone the right to copy, run, change or sell the code elsewhere.
 - **Copyright covers the code, not the idea.** Anyone may legally build their own fridge-inventory app with the same features; §10 shows many already do. Copying the files themselves is what's forbidden.
 - **The law doesn't enforce itself.** Against a copy you can:
@@ -414,7 +414,7 @@ The code is in a public GitHub repo (owner decision 2026-12-19, for free Actions
 | Register the name as a trademark | Protects the brand in stores and ads, which matters most against copycats | A CIPO fee per class, plus a new distinctive name |
 
 **My recommendation:**
-1. **Now:** add an "All rights reserved" `LICENSE` (free, no downside).
+1. **Now:** add an "All rights reserved" `LICENSE` (free, no downside). *Done 2026-12-21.*
 2. **Before a public launch:** choose a distinctive name and check the trademark, and decide whether to make the repo private. If it stays public, make sure the valuable parts stay outside it, as they are today (photos, data, partnerships).
 
 ---
@@ -428,7 +428,7 @@ The code is in a public GitHub repo (owner decision 2026-12-19, for free Actions
 4. **Store-ready Android work** (`docs/PLAN-ANDROID-RELEASE.md` stage 2): the AAB file, target API 36, the listing drafts and the Data safety answers.
 5. **A weekly active-household count** for the owner, with no tracking of people.
 6. Features from §10: money saved, "missing only one", voice button, read steps aloud.
-7. An "All rights reserved" `LICENSE` file (§11, protecting the app), once the owner agrees.
+7. An "All rights reserved" `LICENSE` file (§11, protecting the app). *Done 2026-12-21.*
 
 ### B. Owner tasks, free
 1. The Android signing key, then the free limited-distribution registration before January 2027 (`docs/PHONE-TESTS.md` part 12).
@@ -458,7 +458,7 @@ The code is in a public GitHub repo (owner decision 2026-12-19, for free Actions
 4. **Allergies and foods to avoid:** add them (a Spec change) with a code check and a warning?
 5. **Crash tool:** the app's own log only, or add Sentry later?
 6. **A domain name** (about C$20 a year) instead of the `workers.dev` address. Recommended before the stores, because changing it later breaks installed web apps.
-7. **The code's licence:** "All rights reserved" (recommended now), source-available, or AGPL. And at launch: keep the repo public or make it private (§11).
+7. **At launch:** keep the repo public or make it private (§11). The licence is "All rights reserved" since 2026-12-21 (owner decision); a source-available or AGPL licence stays possible later.
 
 ---
 

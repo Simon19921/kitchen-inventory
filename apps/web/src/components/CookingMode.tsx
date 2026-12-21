@@ -126,9 +126,23 @@ function ring() {
  * ("20 minutes") start timers in a bar at the bottom. Close, Escape or Done leaves it; "I made it"
  * opens the review on the card.
  */
+/** Reads a step aloud with the phone's own voice (other apps' idea, 2026-12-21): hands-free
+ *  cooking. Hidden where the browser has no voice. */
+const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function'
+function speak(text: string, lang: string) {
+  if (!canSpeak()) return
+  window.speechSynthesis.cancel()
+  const u = new SpeechSynthesisUtterance(text)
+  u.lang = lang
+  window.speechSynthesis.speak(u)
+}
+
 export function CookingMode({ recipe, onClose, onCooked }: { recipe: Recipe; onClose: () => void; onCooked?: () => void }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const awake = useWakeLock(true)
+  const [speaks] = useState(canSpeak)
+  // Closing cooking mode stops the voice.
+  useEffect(() => () => { if (canSpeak()) window.speechSynthesis.cancel() }, [])
   // No new version of the app while cooking: its reload would stop the timers.
   useEffect(() => holdUpdates(), [])
   const box = useRef<HTMLDivElement>(null)
@@ -301,8 +315,18 @@ export function CookingMode({ recipe, onClose, onCooked }: { recipe: Recipe; onC
                       {stepIngredients[i].map((g) => (g.quantity ? `${g.name} · ${g.quantity}` : g.name)).join(', ')}
                     </p>
                   )}
-                  {stepTimers[i].length > 0 && !done && (
+                  {!done && (stepTimers[i].length > 0 || speaks) && (
                     <div className="flex flex-wrap gap-2 pl-9">
+                      {speaks && (
+                        <button
+                          type="button"
+                          aria-label={t('cooking.readAloudStep', { n: i + 1 })}
+                          onClick={() => speak(step, i18n.resolvedLanguage === 'fr-CA' ? 'fr-CA' : 'en-CA')}
+                          className="min-h-touch rounded-pill border border-border px-4 font-medium text-text"
+                        >
+                          {t('cooking.readAloud')}
+                        </button>
+                      )}
                       {stepTimers[i].map((timer) => (
                         <button
                           key={timer.seconds}

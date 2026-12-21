@@ -95,6 +95,37 @@ describe('household usual portions', () => {
 })
 
 describe('cooking mode', () => {
+  it('reads a step aloud with the phone’s voice, in the app’s language, and stops on close (2026-12-21)', async () => {
+    const spoken: { text: string; lang: string }[] = []
+    let cancelled = 0
+    const w = window as unknown as { speechSynthesis?: object; SpeechSynthesisUtterance?: unknown }
+    w.SpeechSynthesisUtterance = class { lang = ''; constructor(public text: string) {} }
+    w.speechSynthesis = { speak: (u: { text: string; lang: string }) => spoken.push({ text: u.text, lang: u.lang }), cancel: () => cancelled++ }
+    try {
+      open()
+      const card = await screen.findByRole('article', { name: 'Chicken soup' })
+      fireEvent.click(within(card).getByRole('button', { name: 'Cooking mode' }))
+      const dialog = screen.getByRole('dialog', { name: 'Cooking mode: Chicken soup' })
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Read step 1 aloud' }))
+      expect(spoken).toHaveLength(1)
+      expect(spoken[0].lang).toBe('en-CA')
+      expect(spoken[0].text.length).toBeGreaterThan(0)
+      const before = cancelled
+      fireEvent.click(within(dialog).getByRole('button', { name: /Close/ }))
+      await waitFor(() => expect(cancelled).toBeGreaterThan(before))
+    } finally {
+      delete w.speechSynthesis
+      delete w.SpeechSynthesisUtterance
+    }
+  })
+
+  it('has no Read aloud where the browser has no voice', async () => {
+    open()
+    const card = await screen.findByRole('article', { name: 'Chicken soup' })
+    fireEvent.click(within(card).getByRole('button', { name: 'Cooking mode' }))
+    expect(within(screen.getByRole('dialog')).queryByRole('button', { name: /aloud/ })).toBeNull()
+  })
+
   it('in the Android app, asks the app to keep the screen on, and lets go on close', async () => {
     const calls: [string, boolean][] = []
     const app = window as { KitchenAndroid?: object; KitchenAndroidKey?: string }

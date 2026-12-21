@@ -34,7 +34,7 @@ export function browserSearchLink(names: string[], language: Language, meal: Mea
 export type TimeFilter = 'any' | 20 | 45
 export const TIME_FILTERS: TimeFilter[] = ['any', 20, 45]
 
-export type ShownFilters = { time: TimeFilter; difficulties: Difficulty[]; kinds?: RecipeKinds }
+export type ShownFilters = { time: TimeFilter; difficulties: Difficulty[]; kinds?: RecipeKinds; /** At most 1 ingredient to buy (2026-12-21). */ oneToBuy?: boolean }
 
 /** True when a recipe fits the chosen kinds (a recipe without tags fits only when none is chosen). */
 export function fitsKinds(r: Recipe, k: RecipeKinds): boolean {
@@ -68,6 +68,7 @@ export function filterRecipes(recipes: Recipe[], f: ShownFilters, hidden: Set<st
       (f.time === 'any' || r.minutes <= f.time) &&
       (f.difficulties.length === 0 || f.difficulties.includes(r.difficulty)) &&
       (!f.kinds || fitsKinds(r, f.kinds)) &&
+      (!f.oneToBuy || missingCount(r) <= 1) &&
       !hidden.has(titleKey(r.title)),
   )
 }

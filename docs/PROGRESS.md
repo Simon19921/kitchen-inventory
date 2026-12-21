@@ -1394,3 +1394,17 @@ Owner request: filters like Italian, Mexican, Thai, sorted the way cooking sites
 
 **Owner checks**
 - [ ] PHONE-TESTS R11: Recipes → Filters → Italian (or Thai): the cards say the cuisine; add Meatless and check no card has meat.
+
+## Ideas from other apps: read steps aloud, at most 1 thing to buy (2026-12-21)
+
+From the similar apps in `docs/PLAN-PUBLIC.md` §10 (Paprika reads steps aloud; SuperCook's "missing one ingredient").
+
+**Built**
+- Cooking mode: **Read aloud** on each step not done yet, with the phone's own voice in the app's language. Closing cooking mode stops it. Hidden where the browser has no voice.
+- Recipes → Filters: **At most 1 thing to buy** keeps the recipes you can make now or with a single purchase (staples don't count). It only narrows what is shown, no AI request; it comes back as left, and Clear filters clears it.
+
+**Verified here**
+- App tests: reading aloud (language, stop on close, hidden without a voice), the filter; lint, types.
+
+**Owner checks**
+- [ ] PHONE-TESTS R12: Cooking mode → Read aloud on a step: the phone reads it in French (or English).

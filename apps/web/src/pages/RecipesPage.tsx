@@ -50,7 +50,7 @@ const DEFAULT_MEAL: MealType = 'supper'
  * saved on this phone. The first time, or after Clear filters: supper, any time, any difficulty.
  */
 const FILTERS_KEY = 'recipeFilters'
-type SavedFilters = { meal: MealType; time: TimeFilter; difficulties: Difficulty[]; noCook: boolean; kinds: RecipeKinds }
+type SavedFilters = { meal: MealType; time: TimeFilter; difficulties: Difficulty[]; noCook: boolean; kinds: RecipeKinds; oneToBuy: boolean }
 /** The kinds offered as filters ("other" is only a tag). */
 const KIND_ROWS = [
   { key: 'cuisines', label: 'recipes.cuisineLabel', prefix: 'recipes.cuisine', options: CUISINES.filter((c) => c !== 'other') },
@@ -72,7 +72,7 @@ function readKinds(raw: unknown): RecipeKinds {
   }
 }
 function readRecipeFilters(): SavedFilters {
-  const plain: SavedFilters = { meal: DEFAULT_MEAL, time: 'any', difficulties: [], noCook: false, kinds: NO_KINDS }
+  const plain: SavedFilters = { meal: DEFAULT_MEAL, time: 'any', difficulties: [], noCook: false, kinds: NO_KINDS, oneToBuy: false }
   try {
     const raw = JSON.parse(localStorage.getItem(FILTERS_KEY) ?? 'null') as Partial<SavedFilters> | null
     if (!raw || typeof raw !== 'object') return plain
@@ -82,6 +82,7 @@ function readRecipeFilters(): SavedFilters {
       difficulties: Array.isArray(raw.difficulties) ? DIFFICULTIES.filter((d) => raw.difficulties!.includes(d)) : plain.difficulties,
       noCook: raw.noCook === true,
       kinds: readKinds(raw.kinds),
+      oneToBuy: raw.oneToBuy === true,
     }
   } catch {
     return plain
@@ -130,7 +131,9 @@ export function RecipesPage() {
   // Cuisine, main ingredient, kind of dish, equipment, meatless (2026-12-21): they narrow what is
   // shown, then ask again with them, like time and difficulty.
   const [kinds, setKinds] = useState<RecipeKinds>(saved.kinds)
-  useEffect(() => saveRecipeFilters({ meal, time, difficulties, noCook, kinds }), [meal, time, difficulties, noCook, kinds])
+  // At most 1 ingredient to buy (SuperCook's idea, 2026-12-21): only narrows what is shown.
+  const [oneToBuy, setOneToBuy] = useState(saved.oneToBuy)
+  useEffect(() => saveRecipeFilters({ meal, time, difficulties, noCook, kinds, oneToBuy }), [meal, time, difficulties, noCook, kinds, oneToBuy])
   const forMeal = useMemo(() => ({ mealType: meal, ...(noCook ? { noCook: true } : {}) }), [meal, noCook])
   const [text, setText] = useState('')
   const [choosing, setChoosing] = useState(false)
@@ -190,8 +193,8 @@ export function RecipesPage() {
 
   const visible = useMemo(
     // Checked against the inventory as it is now: food added since (or that the AI missed) counts.
-    () => (shown ? filterRecipes(items ? shown.answer.recipes.map((r) => withInventory(r, items)) : shown.answer.recipes, { time, difficulties, kinds }, hidden) : []),
-    [shown, time, difficulties, kinds, hidden, items],
+    () => (shown ? filterRecipes(items ? shown.answer.recipes.map((r) => withInventory(r, items)) : shown.answer.recipes, { time, difficulties, kinds, oneToBuy }, hidden) : []),
+    [shown, time, difficulties, kinds, oneToBuy, hidden, items],
   )
 
   // The filters narrow what is shown; with too few left, ask again with the filters (once).
@@ -245,7 +248,7 @@ export function RecipesPage() {
     }
   }
 
-  const filtersSet = time !== 'any' || difficulties.length > 0 || meal !== DEFAULT_MEAL || noCook || hasKinds(kinds)
+  const filtersSet = time !== 'any' || difficulties.length > 0 || meal !== DEFAULT_MEAL || noCook || hasKinds(kinds) || oneToBuy
   function toggleKind(list: KindList, value: string) {
     changeFilter(() =>
       setKinds((k) => {
@@ -256,6 +259,7 @@ export function RecipesPage() {
   }
   function resetFilters() {
     changeFilter(() => setKinds(NO_KINDS))
+    setOneToBuy(false)
     setTime('any')
     setDifficulties([])
     setNoCook(false)
@@ -356,6 +360,7 @@ export function RecipesPage() {
           ...(noCook ? [t('recipes.noCook')] : []),
           ...KIND_ROWS.flatMap((row) => (kinds[row.key] as string[]).map((v) => t(`${row.prefix}.${v}`))),
           ...(kinds.meatless ? [t('recipes.meatless')] : []),
+          ...(oneToBuy ? [t('recipes.oneToBuy')] : []),
         ].join(' · ')}
         open={filtersOpen}
         onToggle={() => setFiltersOpen((o) => !o)}
@@ -424,6 +429,20 @@ export function RecipesPage() {
           </button>
           <p id="recipe-meatless-hint" className="text-sm text-muted">
             {t('recipes.meatlessHint')}
+          </p>
+        </div>
+        <div className="flex flex-col gap-1">
+          <button
+            type="button"
+            aria-pressed={oneToBuy}
+            aria-describedby="recipe-onetobuy-hint"
+            onClick={() => setOneToBuy((v) => !v)}
+            className={`min-h-touch self-start rounded-pill border px-5 font-medium ${oneToBuy ? 'border-accent bg-accent text-on-accent' : 'border-border text-text'}`}
+          >
+            {t('recipes.oneToBuy')}
+          </button>
+          <p id="recipe-onetobuy-hint" className="text-sm text-muted">
+            {t('recipes.oneToBuyHint')}
           </p>
         </div>
         <p className="text-sm text-muted">{t('recipes.kindsHint')}</p>

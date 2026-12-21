@@ -729,7 +729,9 @@
     },
     "meatless": "Meatless",
     "meatlessHint": "No meat, poultry or fish. Eggs and dairy are fine.",
-    "kindsHint": "Choose as many as you like: a recipe needs to match one in each row."
+    "kindsHint": "Choose as many as you like: a recipe needs to match one in each row.",
+    "oneToBuy": "At most 1 thing to buy",
+    "oneToBuyHint": "Only recipes you can make now, or with a single purchase."
   },
   "recipe": {
     "minutes": "{{count}} min",
@@ -1113,7 +1115,9 @@
     "timerRemove": "Remove the {{label}} timer, step {{n}}",
     "pause": "Pause",
     "resume": "Resume",
-    "timersNote": "Timers ring while the app is open, and stop if you close cooking mode."
+    "timersNote": "Timers ring while the app is open, and stop if you close cooking mode.",
+    "readAloud": "Read aloud",
+    "readAloudStep": "Read step {{n}} aloud"
   },
   "regulars": {
     "title": "Regulars",

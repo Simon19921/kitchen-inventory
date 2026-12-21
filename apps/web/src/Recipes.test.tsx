@@ -71,6 +71,11 @@ describe('recipe helpers', () => {
     expect(filterRecipes(list, { time: 20, difficulties: [] }).map((r) => r.title)).toEqual(['A', 'Pâté chinois'])
     expect(filterRecipes(list, { time: 'any', difficulties: ['hard'] }).map((r) => r.title)).toEqual(['B'])
     expect(filterRecipes(list, { time: 'any', difficulties: [] }, new Set([titleKey('PATE CHINOIS!')])).map((r) => r.title)).toEqual(['A', 'B'])
+    // At most 1 thing to buy (2026-12-21).
+    const two = { ...list[0], title: 'Two to buy', ingredients: [{ name: 'a', quantity: null, status: 'missing' as const, itemId: null }, { name: 'b', quantity: null, status: 'missing' as const, itemId: null }] }
+    const one = { ...list[0], title: 'One to buy', ingredients: [{ name: 'a', quantity: null, status: 'missing' as const, itemId: null }, { name: 's', quantity: null, status: 'staple' as const, itemId: null }] }
+    expect(filterRecipes([two, one], { time: 'any', difficulties: [], oneToBuy: true }).map((r) => r.title)).toEqual(['One to buy'])
+    expect(filterRecipes([two, one], { time: 'any', difficulties: [] })).toHaveLength(2)
   })
 
   it('cleans a typed site address', () => {

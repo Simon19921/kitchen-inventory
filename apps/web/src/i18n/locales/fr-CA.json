@@ -739,7 +739,9 @@
     },
     "meatless": "Sans viande",
     "meatlessHint": "Ni viande, ni volaille, ni poisson. Les œufs et les produits laitiers sont permis.",
-    "kindsHint": "Choisissez-en autant que vous voulez : une recette doit correspondre à un choix par rangée."
+    "kindsHint": "Choisissez-en autant que vous voulez : une recette doit correspondre à un choix par rangée.",
+    "oneToBuy": "Au plus 1 chose à acheter",
+    "oneToBuyHint": "Seulement les recettes faisables maintenant, ou avec un seul achat."
   },
   "recipe": {
     "minutes": "{{count}} min",
@@ -1131,7 +1133,9 @@
     "timerRemove": "Retirer la minuterie de {{label}}, étape {{n}}",
     "pause": "Pause",
     "resume": "Reprendre",
-    "timersNote": "Les minuteries sonnent tant que l’app est ouverte, et s’arrêtent si vous fermez le mode cuisine."
+    "timersNote": "Les minuteries sonnent tant que l’app est ouverte, et s’arrêtent si vous fermez le mode cuisine.",
+    "readAloud": "Lire à voix haute",
+    "readAloudStep": "Lire l’étape {{n}} à voix haute"
   },
   "regulars": {
     "title": "Habituels",

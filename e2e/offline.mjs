@@ -5,7 +5,7 @@
 // Rebuild afterwards (npm run build) so dist/ points at the hosted project again.
 import os from 'node:os'
 import { createRequire } from 'node:module'
-import { startHousehold } from './invite.mjs'
+import { fillName, startHousehold } from './invite.mjs'
 const { chromium, devices } = createRequire(import.meta.url)('playwright')
 const APP = process.env.APP_URL ?? 'http://localhost:4173'
 const MAILPIT = 'http://127.0.0.1:54324'
@@ -26,7 +26,7 @@ await p.getByLabel('Email').fill(email)
 await p.getByRole('button', { name: 'Send me a code' }).click()
 await p.getByLabel('6-digit code').fill(await codeFor(email))
 await p.getByRole('button', { name: 'Sign in' }).click()
-await p.getByLabel('Your name').fill('Carol')
+await fillName(p, 'Carol')
 await startHousehold(p)
 await p.getByRole('link', { name: 'Inventory' }).first().click()
 await p.getByRole('link', { name: 'Add item' }).click()

@@ -6,7 +6,7 @@
 //   APP_URL (default http://localhost:5173), SUPABASE_URL (default http://127.0.0.1:54321)
 
 import { createRequire } from 'node:module'
-import { startHousehold } from './invite.mjs'
+import { fillName, startHousehold } from './invite.mjs'
 import { readFileSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 const { chromium, devices } = createRequire(import.meta.url)('playwright')
@@ -169,7 +169,7 @@ await page.getByLabel('Email').fill(email)
 await page.getByRole('button', { name: 'Send me a code' }).click()
 await page.getByLabel('6-digit code').fill(await codeFor(email))
 await page.getByRole('button', { name: 'Sign in' }).click()
-await page.getByLabel('Your name').fill('Sam')
+await fillName(page, 'Sam')
 await startHousehold(page)
 await page.getByRole('heading', { name: 'Welcome, Sam!' }).waitFor()
 

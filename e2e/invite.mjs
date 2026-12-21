@@ -24,6 +24,21 @@ export async function appInviteCode() {
   return (await r.json()).code
 }
 
+/**
+ * On the setup screen: type the person's name. The screen fills the field from the profile when
+ * that answer arrives, and it can land in the middle of the typing ("scan-m3gj5pSam"), so type
+ * again until the field holds just the name.
+ */
+export async function fillName(page, name) {
+  const field = page.getByLabel('Your name')
+  for (let i = 0; i < 5; i++) {
+    await field.fill(name)
+    await page.waitForTimeout(300)
+    if ((await field.inputValue()) === name) return
+  }
+  throw new Error(`the name field kept "${await field.inputValue()}"`)
+}
+
 /** On the setup screen: enter a "Share the app" code and create the household. */
 export async function startHousehold(page) {
   await page.getByLabel('Invitation code').fill(await appInviteCode())

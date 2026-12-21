@@ -3,6 +3,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
+import { dishMatches } from './lib/recipes'
+import type { InventoryItem } from './services/types'
 import { createFakeServices, fakeRecipe, proposedChange } from './test/fakeServices'
 import { renderApp } from './test/render'
 
@@ -131,5 +133,127 @@ describe('tell the app in French', () => {
     expect(await screen.findByText('Yogourt : jeté')).toBeInTheDocument()
     expect(screen.getByRole('group', { name: /^Qu’est-il arrivé à «\sYogourt\s»\s\?$/ })).toBeInTheDocument()
     await waitFor(() => expect(fake.state.aiTextCalls).toEqual(['On a jeté le yogourt']))
+  })
+})
+
+// A dish cooked at home (owner request 2026-12-21): the recipes that could be it, the closest
+// one picked, and what is left of each ingredient fixed before the inventory changes.
+describe('tell the app: a dish cooked at home', () => {
+  const soupItems: Partial<InventoryItem>[] = [
+    { id: 'pizza', name: 'Frozen cheese pizza', category: 'frozen', location: 'freezer', quantity: 1, unit: 'pcs' },
+    { id: 'car', name: 'Carrots', category: 'produce', quantity: 6, unit: 'pcs' },
+    { id: 'oni', name: 'Onions', category: 'produce', quantity: 3, unit: 'pcs' },
+    { id: 'bro', name: 'Chicken broth', category: 'canned', quantity: 1, unit: 'L' },
+    { id: 'gar', name: 'Garlic', category: 'produce', quantity: 1, unit: 'head' },
+  ]
+  const soup = (title: string, carrots = '4') =>
+    fakeRecipe({
+      title,
+      servings: 4,
+      ingredients: [
+        { name: 'Carrots', quantity: carrots, status: 'have', itemId: 'car' },
+        { name: 'Onion', quantity: '1', status: 'have', itemId: 'oni' },
+        { name: 'Chicken broth', quantity: '1 L', status: 'have', itemId: 'bro' },
+        { name: 'Salt', quantity: null, status: 'staple', itemId: null },
+      ],
+    })
+  const row = (name: string) => screen.getByText(name, { selector: 'span.block' }).closest('li') as HTMLElement
+
+  it('finds recipes for the dish, the closest is picked and its ingredients come off with the sentence’s changes', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: soupItems })
+    fake.state.aiChanges = [proposedChange({ action: 'remove', itemId: 'pizza', name: 'frozen cheese pizza', removedAs: 'used' })]
+    fake.state.aiCooked = ['carrot soup']
+    fake.state.recipeAnswers = [[soup('Carrot soup'), soup('Carrot and ginger soup', '6')]]
+    renderApp(fake.services)
+    await send('We made a carrot soup for supper with a frozen cheese pizza')
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'What you cooked' })).toBeInTheDocument()
+    const dish = screen.getByRole('region', { name: 'You cooked: carrot soup' })
+    // No saved recipe for it: recipes are looked for at once, for this dish.
+    const closest = await within(dish).findByRole('radio', { name: /^Carrot soup/ })
+    expect(fake.state.recipeCalls.at(-1)).toMatchObject({ mode: 'chat', text: expect.stringContaining('carrot soup') })
+    expect(within(dish).getByRole('radio', { name: /^Carrot and ginger soup/ })).toBeInTheDocument()
+
+    // The pizza is in the sentence's changes, saved on its own.
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 change' }))
+    expect(await screen.findByText('Inventory updated.', { exact: false })).toBeInTheDocument()
+    expect(fake.state.items.map((i) => i.id)).not.toContain('pizza')
+
+    fireEvent.click(closest)
+    expect(within(dish).getByRole('textbox', { name: /Portions made/ })).toHaveValue('4')
+    expect(within(row('Carrots')).getByRole('textbox', { name: 'Left (pcs)' })).toHaveValue('2')
+    expect(within(row('Onions')).getByRole('textbox', { name: 'Left (pcs)' })).toHaveValue('2')
+    expect(within(row('Chicken broth')).getByRole('textbox', { name: 'Left (L)' })).toHaveValue('0')
+    // Food the recipe didn't list can be added: the garlic went in too.
+    fireEvent.change(within(dish).getByRole('combobox', { name: 'Also used something else?' }), { target: { value: 'gar' } })
+    expect(within(row('Garlic')).getByText('Had 1 head')).toBeInTheDocument()
+    fireEvent.click(within(dish).getByRole('button', { name: 'All used: Garlic' }))
+
+    fireEvent.click(within(dish).getByRole('button', { name: 'Update the inventory' }))
+    expect(await within(dish).findByText('Inventory updated: 4 items.')).toBeInTheDocument()
+    expect(fake.state.items.map((i) => [i.id, i.quantity])).toEqual([['car', 2], ['oni', 2]])
+    // A recipe that was not saved can be kept for next time.
+    fireEvent.click(within(dish).getByRole('button', { name: 'Save this recipe' }))
+    await waitFor(() => expect(fake.state.savedRecipes.map((s) => s.recipe.title)).toEqual(['Carrot soup']))
+  })
+
+  it('more portions take more off; an item the sentence already took care of is left out', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: soupItems })
+    // The AI also took the onions off: the cooked dish must not take them off twice.
+    fake.state.aiChanges = [proposedChange({ action: 'remove', itemId: 'oni', name: 'onions', removedAs: 'used' })]
+    fake.state.aiCooked = ['carrot soup']
+    fake.state.recipeAnswers = [[soup('Carrot soup')]]
+    renderApp(fake.services)
+    await send('We made a carrot soup with the onions')
+    const dish = await screen.findByRole('region', { name: 'You cooked: carrot soup' })
+    fireEvent.click(await within(dish).findByRole('radio', { name: /^Carrot soup/ }))
+    expect(screen.queryByText('Onions', { selector: 'span.block' })).not.toBeInTheDocument()
+
+    const portions = within(dish).getByRole('textbox', { name: /Portions made/ })
+    fireEvent.change(portions, { target: { value: '6' } })
+    expect(within(row('Carrots')).getByRole('textbox', { name: 'Left (pcs)' })).toHaveValue('0')
+    fireEvent.change(portions, { target: { value: '0' } })
+    expect(within(dish).getByText(/^From 1 to/)).toBeInTheDocument()
+    fireEvent.change(portions, { target: { value: '2' } })
+    expect(within(row('Carrots')).getByRole('textbox', { name: 'Left (pcs)' })).toHaveValue('4')
+  })
+
+  it('a saved recipe for the dish comes first and nothing is asked of the AI; skipping takes nothing off (French)', async () => {
+    await act(() => i18n.changeLanguage('fr-CA'))
+    const fake = createFakeServices({ signedIn: true, household: true, items: soupItems })
+    fake.state.savedRecipes = [
+      { id: 's1', recipe: soup('Potage de carottes et gingembre'), starred: false, createdAt: '2026-12-01T00:00:00Z' },
+      { id: 's2', recipe: soup('Gâteau aux carottes'), starred: false, createdAt: '2026-12-01T00:00:00Z' },
+    ]
+    fake.state.aiChanges = []
+    fake.state.aiCooked = ['potage aux carottes']
+    renderApp(fake.services)
+    fireEvent.change(await screen.findByRole('textbox', { name: /Dites à l’app/ }), { target: { value: 'On a fait un potage aux carottes' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Envoyer' }))
+
+    const dish = await screen.findByRole('region', { name: 'Vous avez cuisiné\u00a0: potage aux carottes' })
+    expect(within(dish).getByRole('radio', { name: /^Potage de carottes et gingembre/ })).toBeInTheDocument()
+    expect(within(dish).getByText('Recette enregistrée')).toBeInTheDocument()
+    expect(within(dish).queryByRole('radio', { name: /Gâteau/ })).not.toBeInTheDocument()
+    expect(within(dish).getByRole('button', { name: 'Trouver d’autres recettes' })).toBeInTheDocument()
+    expect(fake.state.recipeCalls).toEqual([])
+    // Nothing else in the sentence: no list of changes, no Confirm button.
+    expect(screen.queryByRole('button', { name: /Confirmer/ })).not.toBeInTheDocument()
+
+    fireEvent.click(within(dish).getByRole('button', { name: 'Passer\u00a0: ne rien retirer' }))
+    expect(within(dish).getByRole('status')).toHaveTextContent('Rien à changer dans l’inventaire.')
+    expect(fake.state.items).toHaveLength(soupItems.length)
+  })
+})
+
+describe('dishMatches', () => {
+  it('matches a dish to recipe titles, plural and accents aside', () => {
+    expect(dishMatches('Potage de carottes et gingembre', 'potage aux carottes')).toBe(true)
+    expect(dishMatches('Cream of carrot soup', 'carrot soup')).toBe(true)
+    expect(dishMatches('Roasted tomatoes', 'roasted tomato')).toBe(true)
+    expect(dishMatches('Pâtes au pesto', 'pates pesto')).toBe(true)
+    expect(dishMatches('Carrot cake', 'carrot soup')).toBe(false)
+    expect(dishMatches('Potage aux carottes', 'soupe')).toBe(false)
+    expect(dishMatches('Anything', 'the')).toBe(false)
   })
 })

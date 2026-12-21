@@ -144,6 +144,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
     writesBeforeFailure: null as number | null,
     aiChanges: [] as ProposedChange[],
     aiRecipeWish: null as RecipeWish | null,
+    aiCooked: [] as string[],
     aiError: null as ServiceError | null,
     aiPhotoCalls: [] as PreparedPhoto[][],
     /** Most photo requests that were waiting for an answer at the same time. */
@@ -274,7 +275,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
       state.aiHouseholds.push(householdId)
       state.aiTextCalls.push(text)
       if (state.aiError) throw state.aiError
-      return { changes: state.aiChanges, recipe: state.aiRecipeWish, usage: { used: state.aiTextCalls.length, limit: 60 } }
+      return { changes: state.aiChanges, recipe: state.aiRecipeWish, cooked: state.aiCooked, usage: { used: state.aiTextCalls.length, limit: 60 } }
     },
     translateNames: async (householdId, names) => {
       online()

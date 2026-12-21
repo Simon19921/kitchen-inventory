@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { AIErrorMessage } from '../components/AIErrorMessage'
 import { FoodIcon } from '../components/FoodIcon'
+import { CookedDish } from '../components/CookedDish'
 import { RecipeCard } from '../components/RecipeCard'
 import { ChevronRightIcon } from '../components/icons'
 import { Button, Spinner } from '../components/ui'
@@ -46,6 +47,9 @@ export function TextUpdatePage() {
   const [updated, setUpdated] = useState(false)
   const [error, setError] = useState<ServiceError | null>(null)
   const [wish, setWish] = useState<RecipeWish | null>(null)
+  const [cooked, setCooked] = useState<string[]>([])
+  // Item ids the changes take care of, fixed at Confirm so the recipe step doesn't take them off again.
+  const [handled, setHandled] = useState<string[]>([])
   const [found, setFound] = useState<{ recipes: Recipe[]; usage: AIUsage | null } | null>(null)
   const [finding, setFinding] = useState(false)
   const [findError, setFindError] = useState<ServiceError | null>(null)
@@ -80,6 +84,8 @@ export function TextUpdatePage() {
     setChanges(null)
     setUpdated(false)
     setWish(null)
+    setCooked([])
+    setHandled([])
     setFound(null)
     setFindError(null)
     setSavedTitle(null)
@@ -88,6 +94,7 @@ export function TextUpdatePage() {
       const r = await ai.parseText(householdId, text.trim(), language)
       setChanges(r.changes.map((c, i) => ({ ...c, key: `c${i}`, include: !c.unmatched })))
       setWish(r.recipe)
+      setCooked(r.cooked)
       if (r.recipe) void findRecipe(r.recipe)
     } catch (err) {
       setError(err instanceof ServiceError ? err : new ServiceError('unknown'))
@@ -112,8 +119,9 @@ export function TextUpdatePage() {
     setError(null)
     try {
       await apply(planText(changes, inventory ?? []).ops)
-      // With a recipe on the page, stay: the person may still want it.
-      if (wish) {
+      // With a recipe or a cooked dish on the page, stay: the person may still want it.
+      if (wish || cooked.length > 0) {
+        setHandled(itemsInChanges(changes))
         setChanges(null)
         setUpdated(true)
         setSaving(false)
@@ -156,8 +164,10 @@ export function TextUpdatePage() {
   const included = changes?.filter((c) => c.include && !problems.has(c.key)) ?? []
   const open = changes?.filter(needsChoice).length ?? 0
   const examples = [t('textUpdate.example1'), t('textUpdate.example2'), t('textUpdate.example3')]
-  // A sentence that only asks for a recipe has no inventory change to show.
-  const showChanges = changes && (changes.length > 0 || !wish)
+  // A sentence that only asks for a recipe or names a cooked dish has no other change to show.
+  const showChanges = changes && (changes.length > 0 || (!wish && cooked.length === 0))
+  // What the changes on the page take care of: the cooked dish leaves those items alone.
+  const covered = [...new Set([...handled, ...itemsInChanges(changes ?? [])])]
 
   return (
     <div className="flex flex-col gap-4">
@@ -223,12 +233,23 @@ export function TextUpdatePage() {
               {t('review.answerFirst', { count: open })}
             </p>
           )}
-          {/* With a recipe below, nothing to save means no button. */}
-          {changes.length > 0 && (!wish || included.length > 0 || open > 0) && (
+          {/* With a recipe or a cooked dish below, nothing to save means no button. */}
+          {changes.length > 0 && ((!wish && cooked.length === 0) || included.length > 0 || open > 0) && (
             <Button busy={saving} disabled={!canEdit || open > 0 || included.length === 0} onClick={() => void confirm()}>
               {t('textUpdate.confirm', { count: included.length })}
             </Button>
           )}
+        </section>
+      )}
+
+      {cooked.length > 0 && (
+        <section className="flex flex-col gap-3" aria-labelledby="tell-cooked">
+          <h2 id="tell-cooked" className="text-lg font-bold">
+            {t('tell.cookedHeading', { count: cooked.length })}
+          </h2>
+          {cooked.map((dish) => (
+            <CookedDish key={dish} dish={dish} exclude={covered} />
+          ))}
         </section>
       )}
 
@@ -380,4 +401,9 @@ function WhyGone({ value, name, onChange }: { value: RemovedAs | null; name: str
       ))}
     </div>
   )
+}
+
+/** The inventory items changes point to (included, or still to be answered). */
+function itemsInChanges(changes: ReviewChange[]): string[] {
+  return changes.filter((c) => c.include && c.itemId).map((c) => c.itemId!)
 }

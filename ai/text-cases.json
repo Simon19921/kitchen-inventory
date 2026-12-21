@@ -10,7 +10,14 @@
     { "id": "cheddar", "name": "Cheddar", "canonicalName": "cheddar", "category": "dairy", "quantity": 400, "unit": "g", "location": "fridge" },
     { "id": "beef", "name": "Ground beef", "canonicalName": "ground beef", "category": "meat", "quantity": 450, "unit": "g", "location": "fridge" },
     { "id": "bread", "name": "Sourdough bread", "canonicalName": "bread", "category": "bakery", "quantity": 1, "unit": null, "location": "pantry" },
-    { "id": "apples", "name": "Apples", "canonicalName": "apple", "category": "fruit", "quantity": 6, "unit": null, "location": "fridge" }
+    { "id": "apples", "name": "Apples", "canonicalName": "apple", "category": "fruit", "quantity": 6, "unit": null, "location": "fridge" },
+    { "id": "carrots", "name": "Carrots", "canonicalName": "carrot", "category": "produce", "quantity": 1, "unit": "kg", "location": "fridge" },
+    { "id": "onions", "name": "Yellow onions", "canonicalName": "onion", "category": "produce", "quantity": 4, "unit": null, "location": "pantry" },
+    { "id": "broth", "name": "Chicken broth", "canonicalName": "chicken broth", "category": "canned", "quantity": 900, "unit": "mL", "location": "pantry" },
+    { "id": "pizza", "name": "Frozen cheese pizza", "canonicalName": "frozen pizza", "category": "frozen", "quantity": 1, "unit": null, "location": "freezer" },
+    { "id": "dough", "name": "Pizza dough", "canonicalName": "pizza dough", "category": "frozen", "quantity": 1, "unit": null, "location": "freezer" },
+    { "id": "cherry-tomatoes", "name": "Cherry tomatoes", "canonicalName": "cherry tomato", "category": "produce", "quantity": 1, "unit": null, "location": "fridge" },
+    { "id": "pesto-pasta", "name": "Leftovers: Pesto pasta", "canonicalName": "leftovers", "category": "leftovers", "quantity": 2, "unit": "portion", "location": "fridge" }
   ],
   "cases": [
     { "id": "en-finished", "language": "en", "text": "We finished the milk",
@@ -50,6 +57,14 @@
     { "id": "en-restaurant-recipe", "language": "en", "text": "We ate butter chicken at an Indian restaurant tonight, find me a similar recipe and save it",
       "expect": [], "recipe": { "dish": ["butter chicken"], "save": true } },
     { "id": "fr-friends-recipe", "language": "fr-CA", "text": "On a mangé un pâté chinois chez des amis, trouve-moi une recette pareille. On a aussi acheté 2 litres de lait.",
-      "expect": [{ "action": "add", "item": "milk", "quantity": 2 }], "recipe": { "dish": ["pâté chinois", "pate chinois"], "save": false } }
+      "expect": [{ "action": "add", "item": "milk", "quantity": 2 }], "recipe": { "dish": ["pâté chinois", "pate chinois"], "save": false } },
+    { "id": "fr-cooked-dinner", "language": "fr-CA", "text": "Nous avons mangé un potage aux carottes pour souper avec une pizza au fromage congelé. Nous avons jeté toutes les tomates cerises. Il y a une portion de potage aux carottes. Une portion de restant de pâtes au pesto a été mangé.",
+      "expect": [{ "action": "remove", "item": "pizza", "as": "used" }, { "action": "remove", "item": "cherry-tomatoes", "as": "thrown" }, { "action": "add", "name": ["potage"], "quantity": 1, "unit": "portion", "location": "fridge" }, { "action": "update", "item": "pesto-pasta", "quantity": 1 }],
+      "cooked": [["potage aux carottes", "potage de carottes", "soupe aux carottes"]] },
+    { "id": "en-cooked-stew", "language": "en", "text": "I made a beef stew tonight with the ground beef, there are 3 portions left for later",
+      "expect": [{ "action": "add", "name": ["stew"], "quantity": 3, "unit": "portion", "location": "fridge" }],
+      "cooked": [["stew"]] },
+    { "id": "en-heated-pizza", "language": "en", "text": "We heated up the frozen pizza for lunch",
+      "expect": [{ "action": "remove", "item": "pizza", "as": "used" }] }
   ]
 }

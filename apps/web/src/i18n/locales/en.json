@@ -737,7 +737,11 @@
     "star": "Yes, add to favorites",
     "inFavorites": "It’s in your favorites.",
     "skip": "Skip",
-    "close": "Close"
+    "close": "Close",
+    "hadOnly": "Had {{qty}}",
+    "addedByYou": "Added by you",
+    "alsoUsed": "Also used something else?",
+    "alsoUsedPick": "Pick from the inventory"
   },
   "favorites": {
     "title": "Your favorites",
@@ -1308,6 +1312,20 @@
     "placeholder": "Ate, threw out or bought something?",
     "send": "Send",
     "otherIdeas_one": "{{count}} other idea",
-    "otherIdeas_other": "{{count}} other ideas"
+    "otherIdeas_other": "{{count}} other ideas",
+    "cookedTitle": "You cooked: {{dish}}",
+    "cookedIntro": "Pick the recipe closest to what you made: its ingredients come off the inventory, and you can fix each amount first.",
+    "cookedWhich": "Which recipe is closest?",
+    "cookedSaved": "Saved recipe",
+    "cookedFinding": "Looking for recipes for this dish…",
+    "cookedFind": "Find recipes for this dish",
+    "cookedMore": "Find other recipes",
+    "cookedAsk": "Recipes for {{dish}}, the usual way to make it at home, with what we have",
+    "cookedPortions": "Portions made",
+    "cookedPortionsHint": "The amounts follow.",
+    "cookedSkip": "Skip: take nothing off",
+    "cookedSave": "Save this recipe",
+    "cookedHeading_one": "What you cooked",
+    "cookedHeading_other": "What you cooked"
   }
 }

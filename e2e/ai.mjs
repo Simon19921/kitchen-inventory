@@ -65,10 +65,22 @@ function mockPhotos(photos) {
 async function mockText(route) {
   const headers = { apikey: route.request().headers()['apikey'], authorization: route.request().headers()['authorization'] }
   const rows = await fetch(`${SUPABASE}/rest/v1/inventory_items?select=id,canonical_name&deleted_at=is.null`, { headers }).then((r) => r.json())
+  // A dish cooked at home: no change, the dish for the app to find recipes for.
+  if (/pea soup/.test(route.request().postDataJSON().text)) return { changes: [], recipe: null, cooked: ['pea soup'], model: 'mock', used: 2, limit: 60 }
   const milk = rows.find((r) => r.canonical_name === 'milk')
   const change = { action: 'remove', itemId: milk?.id ?? null, candidateIds: [], name: 'milk', canonicalName: 'milk', category: 'other',
     quantity: null, unit: null, location: null, confidence: 0.9, question: milk ? null : '“milk” is not in the inventory.', unmatched: !milk, removedAs: 'used' }
-  return { changes: [change], recipe: null, model: 'mock', used: 1, limit: 60 }
+  return { changes: [change], recipe: null, cooked: [], model: 'mock', used: 1, limit: 60 }
+}
+
+/** Recipes for the cooked dish: one uses the frozen peas (as the fake AI would). */
+async function mockRecipes(route) {
+  const headers = { apikey: route.request().headers()['apikey'], authorization: route.request().headers()['authorization'] }
+  const rows = await fetch(`${SUPABASE}/rest/v1/inventory_items?select=id,name&deleted_at=is.null`, { headers }).then((r) => r.json())
+  const peas = rows.find((r) => r.name === 'Frozen peas')
+  const recipe = { title: 'Pea soup', mealType: 'supper', minutes: 30, difficulty: 'easy', servings: 4, steps: ['Cook.'], source: null,
+    ingredients: [{ name: 'Frozen peas', quantity: '500 g', status: 'have', itemId: peas?.id ?? null }, { name: 'Salt', quantity: null, status: 'staple', itemId: null }] }
+  return { recipes: [recipe], cached: false, model: 'mock', used: 1, limit: 40 }
 }
 
 // With HEADERS_FILE the test rewrites page responses, and Chrome then treats the page as coming
@@ -129,6 +141,10 @@ await page.route('**/functions/v1/analyze-photo', async (route) => {
 })
 await page.route('**/functions/v1/parse-text-update', async (route) => {
   if (MOCK) await route.fulfill({ json: await mockText(route) })
+  else await route.continue()
+})
+await page.route('**/functions/v1/suggest-recipes', async (route) => {
+  if (MOCK && route.request().method() === 'POST') await route.fulfill({ json: await mockRecipes(route) })
   else await route.continue()
 })
 const flyerRequests = []
@@ -223,6 +239,24 @@ await page.waitForURL('**/inventory')
 await page.getByRole('group', { name: 'Items', exact: true }).getByText('Chili', { exact: true }).waitFor({ timeout: 10_000 })
 await page.getByRole('group', { name: 'Items', exact: true }).getByText('Milk 2%', { exact: true }).waitFor({ state: 'detached', timeout: 10_000 })
 check(!(await names(page)).includes('Milk 2%'), 'Milk 2% removed after Confirm')
+
+// A dish cooked at home (2026-12-21): recipes for it are looked for at once; the closest is
+// picked and what it used comes off (the peas here, all used).
+await page.getByRole('link', { name: 'Home' }).click()
+await page.getByRole('textbox', { name: 'Tell the app what you ate, threw out or bought' }).fill('We made a pea soup for supper')
+await page.getByRole('button', { name: 'Send' }).click()
+const dish = page.getByRole('region', { name: 'You cooked: pea soup' })
+await dish.getByRole('radio').first().waitFor({ timeout: 30_000 })
+check(true, '"We made a pea soup" looks for recipes for it')
+const peaRecipe = dish.getByRole('radio', { name: /Frozen peas/ }).first()
+await peaRecipe.check()
+await dish.getByRole('button', { name: 'All used: Frozen peas' }).click()
+if (shots) await page.screenshot({ path: `${shots}/4b-cooked.png`, fullPage: true })
+await dish.getByRole('button', { name: 'Update the inventory' }).click()
+await dish.getByText(/Inventory updated/).waitFor({ timeout: 10_000 })
+await page.goto(`${APP}/inventory`)
+await page.getByRole('group', { name: 'Items', exact: true }).getByText('Chili', { exact: true }).waitFor({ timeout: 10_000 })
+check(!(await names(page)).includes('Frozen peas'), 'the cooked dish took the peas off')
 
 // Rename check: renaming Chili to Eggs suggests the Eggs category (the check-item function).
 await page.getByRole('group', { name: 'Items', exact: true }).getByText('Chili', { exact: true }).click()

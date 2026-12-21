@@ -300,7 +300,8 @@ export type PreparedPhoto = { jpegBase64: string; location: PhotoSource }
 export interface AIService {
   /** Up to 4 photos per call. */
   analyzePhotos(householdId: string, photos: PreparedPhoto[], language: Language): Promise<{ items: ProposedItem[]; usage: AIUsage }>
-  parseText(householdId: string, text: string, language: Language): Promise<{ changes: ProposedChange[]; recipe: RecipeWish | null; usage: AIUsage }>
+  /** cooked: dishes cooked at home (2026-12-21), whose recipe the app asks for. */
+  parseText(householdId: string, text: string, language: Language): Promise<{ changes: ProposedChange[]; recipe: RecipeWish | null; cooked: string[]; usage: AIUsage }>
   /** Saved names into the household's language (after it changed), at most MAX_TRANSLATE_NAMES.
    *  Only the names to change come back, by their place in `names`. One typed request. */
   translateNames(householdId: string, names: string[]): Promise<{ language: Language; names: TranslatedName[]; usage: AIUsage }>

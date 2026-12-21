@@ -228,3 +228,25 @@ export function frozenIngredients(recipe: Recipe, items: InventoryItem[]): strin
   const inFreezer = new Set(items.filter((i) => i.location === 'freezer').map((i) => i.id))
   return recipe.ingredients.filter((g) => g.status === 'have' && g.itemId && inFreezer.has(g.itemId)).map((g) => g.name)
 }
+
+/** Little words that say nothing about a dish, in English and French. */
+const DISH_FILLER = new Set(['a', 'an', 'the', 'of', 'with', 'and', 'my', 'our', 'homemade', 'de', 'du', 'des', 'la', 'le', 'les', 'l', 'd', 'au', 'aux', 'a', 'et', 'en', 'un', 'une', 'maison'])
+const dishWords = (s: string) =>
+  titleKey(s)
+    .split(' ')
+    .filter((w) => w.length > 1 && !DISH_FILLER.has(w))
+    .map((w) => w.replace(/oes$/, 'o').replace(/(s|x)$/, ''))
+
+/**
+ * Whether a recipe title is the dish someone says they cooked (2026-12-21): about two thirds of
+ * the dish's words are in the title, plural and accents aside. "Potage aux carottes" is "Potage
+ * de carottes et gingembre"; "soupe" alone is not "potage aux carottes", and a carrot cake is not
+ * a carrot soup.
+ */
+export function dishMatches(title: string, dish: string): boolean {
+  const want = dishWords(dish)
+  if (want.length === 0) return false
+  const have = new Set(dishWords(title))
+  const hits = want.filter((w) => have.has(w)).length
+  return hits >= Math.ceil((want.length * 2) / 3)
+}

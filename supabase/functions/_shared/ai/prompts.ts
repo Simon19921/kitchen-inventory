@@ -3,7 +3,7 @@
 import type { InventoryContextItem } from './provider.ts'
 import type { ItemToCheck, Language, PhotoSource } from './schemas.ts'
 
-export const PROMPT_VERSION = 'v7'
+export const PROMPT_VERSION = 'v8'
 
 const LANGUAGE_NAME: Record<Language, string> = { en: 'English', 'fr-CA': 'Canadian French (Québec)' }
 
@@ -95,6 +95,10 @@ Rules:
 - confidence: 0 to 1, how sure you are the change is right.
 - Only output changes the sentence asks for. If the sentence is not about food or the inventory, return no changes.
 - Food eaten at a restaurant, at a friend's or anywhere else away from home did not come from the inventory: no change for it.
+- A dish cooked at home from several ingredients (a soup, a stew, a sauce, a cake): put it in cooked. Do not remove or update its ingredients (carrots, onions, broth…): the app asks which recipe was used and takes them off itself.
+- A ready-made food from the inventory heated or served as it is (a frozen pizza, a store-bought lasagna, a bag of chips): remove that item. Match it to the same food, never to an ingredient for making it (pizza dough is not a pizza).
+- Leftovers made ("there is one portion left", "il en reste deux portions"): add one item for them, name "${foodLanguage === 'fr-CA' ? 'Restes : <le plat>' : 'Leftovers: <the dish>'}", canonical_name "leftovers", category leftovers, quantity in portions, unit "portion", location fridge unless the user says freezer.
+- Leftovers eaten that are in the inventory: update that item to the portions left, or remove it (used) when none are left.
 - recipe: only when the user asks for a recipe, for example one like a dish they ate at a restaurant or at a friend's. dish: that dish in a few words, in the language the user wrote in, with what made it special ("butter chicken like at the Indian restaurant"). save: true when they ask to save or keep it. Never add that dish to the inventory.`
 }
 

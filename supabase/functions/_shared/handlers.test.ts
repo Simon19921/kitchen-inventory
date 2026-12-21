@@ -104,8 +104,16 @@ describe('parse-text-update: tell the app (2026-12-20)', () => {
     expect(r.body.changes[0]).toMatchObject({ action: 'remove', removedAs: 'thrown' })
   })
 
+  it('returns the dishes cooked at home, apart from the changes (2026-12-21)', async () => {
+    const r = await read(await handleParseText(post({ text: 'We made a carrot soup for supper and threw out the milk', language: 'en' }), deps().d))
+    expect(r.body.cooked).toEqual(['carrot soup'])
+    expect(r.body.changes).toHaveLength(1)
+    expect(r.body.changes[0]).toMatchObject({ action: 'remove', removedAs: 'thrown' })
+  })
+
   it('no recipe asked: recipe is null', async () => {
     const r = await read(await handleParseText(post({ text: 'we finished the milk', language: 'en' }), deps().d))
+    expect(r.body.cooked).toEqual([])
     expect(r.body.recipe).toBeNull()
     expect(r.body.changes[0]).toMatchObject({ action: 'remove', removedAs: 'used' })
   })

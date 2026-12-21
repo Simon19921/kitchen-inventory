@@ -148,7 +148,7 @@ export async function handleParseText(req: Request, deps: Deps): Promise<Respons
       const r = await deps.provider!.parseInventoryText(p.body.text, { language: p.body.language, foodLanguage, inventory })
       const changes = normalizeChanges(r.value.changes, inventory, p.body.language)
       // A recipe like a dish eaten out (2026-12-20): the app finds it with a recipe request.
-      return json(200, { changes, recipe: r.value.recipe, model: r.model, used: p.used, limit: p.limit })
+      return json(200, { changes, recipe: r.value.recipe, cooked: r.value.cooked, model: r.model, used: p.used, limit: p.limit })
     } catch (e) {
       return await refundThenFail(e, p, 'text', deps, 'parse-text-update')
     }

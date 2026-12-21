@@ -136,6 +136,8 @@ const tellAnswer = {
   recipe: { dish: 'butter chicken', save: false },
   model: 'stand-in', used: 2, limit: 60,
 }
+/** A dish cooked at home (2026-12-21): its recipes are looked for, one is picked and its amounts fixed. */
+const cookedAnswer = { changes: [], recipe: null, cooked: ['carrot soup'], model: 'stand-in', used: 3, limit: 60 }
 
 const problems = []
 const browser = await chromium.launch()
@@ -178,7 +180,7 @@ async function run(lang) {
     route.fulfill({ json: (await { groceries: () => groceriesAnswer(route), receipt: () => receiptAnswer(route) }[route.request().postDataJSON().photos[0].location]?.()) ?? photoAnswer }),
   )
   await page.route('**/functions/v1/parse-text-update', (route) =>
-    route.fulfill({ json: /restaurant/.test(route.request().postDataJSON().text) ? tellAnswer : textAnswer }),
+    route.fulfill({ json: ((text) => (/restaurant/.test(text) ? tellAnswer : /carrot soup/.test(text) ? cookedAnswer : textAnswer))(route.request().postDataJSON().text) }),
   )
   await page.route('**/functions/v1/check-item', (route) => {
     if (route.request().method() !== 'POST') return route.fallback()
@@ -313,6 +315,14 @@ async function run(lang) {
   await page.getByRole('heading', { name: t('tell.recipesLike', { dish: 'butter chicken' }) }).waitFor({ timeout: 20_000 })
   await page.getByRole('article').first().waitFor({ timeout: 20_000 })
   await audit(page, lang, 'tell the app: a recipe like a dish eaten out')
+
+  await page.goto(APP)
+  await page.getByRole('textbox', { name: t('tell.label') }).fill('We made a carrot soup for supper')
+  await page.getByRole('button', { name: t('tell.send') }).click()
+  const dish = page.getByRole('region', { name: t('tell.cookedTitle', { dish: 'carrot soup' }) })
+  await dish.getByRole('radio').first().check({ timeout: 20_000 })
+  await dish.getByRole('textbox', { name: t('tell.cookedPortions') }).waitFor()
+  await audit(page, lang, 'tell the app: a dish cooked at home')
 
   // Recipes (the inventory now has food), then the shopping list it fills.
   await page.goto(APP + '/recipes')

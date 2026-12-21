@@ -144,7 +144,9 @@ export function normalizeChanges(raw: ChangeOut[], inventory: InventoryContextIt
       itemId = candidateIds[0]
       candidateIds = []
     }
-    if (!itemId && candidateIds.length === 0) {
+    // Every leftover shares the "leftovers" key: one is never another dish's leftovers.
+    const newLeftovers = r.action === 'add' && r.category === 'leftovers'
+    if (!itemId && candidateIds.length === 0 && !newLeftovers) {
       const same = sameFood(inventory, r.canonical_name, r.name)
       if (same.length === 1 && (needsItem || same[0].location === (r.location ?? same[0].location))) itemId = same[0].id
       else if (same.length > 1 && needsItem) candidateIds = same.map((i) => i.id)
@@ -159,15 +161,18 @@ export function normalizeChanges(raw: ChangeOut[], inventory: InventoryContextIt
     // A question the user has nothing to answer about is noise once the item is resolved.
     if (itemId && r.confidence >= QUESTION_BELOW) question = null
 
+    // New leftovers (2026-12-21) get the leftovers keeping time and are counted in portions, as
+    // the app's own leftovers are, whatever the dish is called.
+    const leftovers = r.action === 'add' && !itemId && r.category === 'leftovers'
     return {
       action: r.action,
       itemId,
       candidateIds,
       name: r.name,
-      canonicalName: key(r.canonical_name),
+      canonicalName: leftovers ? 'leftovers' : key(r.canonical_name),
       category: r.category,
       quantity: r.quantity ?? null,
-      unit: r.unit ?? null,
+      unit: leftovers && (!r.unit || /^(portions?|pcs?|servings?)$/i.test(r.unit)) ? 'portion' : (r.unit ?? null),
       location: r.location ?? null,
       confidence: r.confidence,
       question,

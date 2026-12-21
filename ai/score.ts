@@ -32,6 +32,8 @@ export type TextCase = {
   text: string
   expect: ExpectedChange[]
   recipe?: ExpectedRecipe
+  /** Dishes cooked at home (2026-12-21): each is a list of words, any of which names it. */
+  cooked?: string[][]
 }
 
 const fold = (s: string | null | undefined) => (s ?? '').trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
@@ -73,6 +75,19 @@ export function recipeMismatch(want: ExpectedRecipe | undefined, got: RecipeWish
   if (!nameMatches(want.dish, got.dish)) return `recipe “${got.dish}”, wanted ${want.dish.join(' / ')}`
   if ((want.save ?? false) !== got.save) return `recipe save ${got.save}, wanted ${want.save ?? false}`
   return null
+}
+
+/** Each cooked dish named once, and no other (2026-12-21). */
+export function cookedMismatch(want: string[][] | undefined, got: string[]): string | null {
+  const left = [...got]
+  const problems: string[] = []
+  for (const words of want ?? []) {
+    const i = left.findIndex((d) => nameMatches(words, d))
+    if (i >= 0) left.splice(i, 1)
+    else problems.push(`missing cooked ${words[0]}`)
+  }
+  for (const extra of left) problems.push(`extra cooked “${extra}”`)
+  return problems.length ? problems.join('; ') : null
 }
 
 /** A sentence passes when every expected change is proposed and nothing else is. */

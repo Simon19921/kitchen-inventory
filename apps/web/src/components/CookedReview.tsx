@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, TextField } from './ui'
+import { Button, SelectField, TextField } from './ui'
 import { FoodIcon } from './FoodIcon'
 import { cookedOperations, planCooked, type CookedChoice } from '../lib/cooked'
 import { formatQuantity, parseQuantity } from '../lib/inventory'
@@ -21,21 +21,46 @@ const amountText = (n: number | null, locale: string) =>
 /**
  * "I made it": what is left of each ingredient the recipe took from the inventory, worked out
  * from the recipe's amounts and editable. 0 removes the item. Nothing is saved until Confirm
- * (Spec: deductions are approximate and editable).
+ * (Spec: deductions are approximate and editable). Tell the app (2026-12-21) leaves out the items
+ * its own changes already cover (`exclude`) and lets the person add food the recipe didn't list.
  */
-export function CookedReview({ recipe, onDone, onCancel }: { recipe: Recipe; onDone: (saved: number) => void; onCancel: () => void }) {
+export function CookedReview({
+  recipe,
+  onDone,
+  onCancel,
+  exclude = [],
+  allowAdd = false,
+}: {
+  recipe: Recipe
+  onDone: (saved: number) => void
+  onCancel: () => void
+  exclude?: string[]
+  allowAdd?: boolean
+}) {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? 'en'
   const { items: inventory, canEdit } = useInventory()
   const apply = useApplyOperations()
   // The plan is made once, when the panel opens: later changes on another phone don't reset what is typed.
   const [rows, setRows] = useState(() =>
-    planCooked(recipe, inventory ?? []).map((r) => {
-      const shown = r.left ?? r.item.quantity
-      const text = amountText(shown, locale)
-      return { ...r, include: true, leftText: text, shownText: text, shown }
-    }),
+    planCooked(recipe, inventory ?? [])
+      .filter((r) => !exclude.includes(r.item.id))
+      .map((r) => {
+        const shown = r.left ?? r.item.quantity
+        const text = amountText(shown, locale)
+        return { ...r, include: true, leftText: text, shownText: text, shown }
+      }),
   )
+  // Food the recipe didn't list, to add by hand ("we also put an onion").
+  const addable = allowAdd
+    ? (inventory ?? []).filter((i) => !exclude.includes(i.id) && !rows.some((r) => r.item.id === i.id)).sort((a, b) => a.name.localeCompare(b.name, locale))
+    : []
+  function addRow(id: string) {
+    const item = addable.find((i) => i.id === id)
+    if (!item) return
+    const text = amountText(item.quantity, locale)
+    setRows((prev) => [...prev, { item, uses: [], left: null, include: true, leftText: text, shownText: text, shown: item.quantity }])
+  }
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const set = (id: string, patch: Partial<CookedChoice>) => setRows((prev) => prev.map((r) => (r.item.id === id ? { ...r, ...patch } : r)))
@@ -83,9 +108,13 @@ export function CookedReview({ recipe, onDone, onCancel }: { recipe: Recipe; onD
                     <span className="min-w-0 flex-1">
                       <span className={`block font-medium wrap-anywhere ${r.include ? '' : 'text-muted line-through'}`}>{r.item.name}</span>
                       <span className="block text-sm text-muted">
-                        {r.item.quantity === null
-                          ? t('cooked.uses', { uses: r.uses.join(' + ') })
-                          : t('cooked.had', { qty: formatQuantity(r.item, locale), uses: r.uses.join(' + ') })}
+                        {r.uses.length === 0
+                          ? r.item.quantity === null
+                            ? t('cooked.addedByYou')
+                            : t('cooked.hadOnly', { qty: formatQuantity(r.item, locale) })
+                          : r.item.quantity === null
+                            ? t('cooked.uses', { uses: r.uses.join(' + ') })
+                            : t('cooked.had', { qty: formatQuantity(r.item, locale), uses: r.uses.join(' + ') })}
                       </span>
                     </span>
                   </label>
@@ -129,6 +158,15 @@ export function CookedReview({ recipe, onDone, onCancel }: { recipe: Recipe; onD
             })}
           </ul>
         </>
+      )}
+      {addable.length > 0 && (
+        <SelectField
+          id={`${titleId}-add`}
+          label={t('cooked.alsoUsed')}
+          value=""
+          onChange={(e) => addRow(e.target.value)}
+          options={[{ value: '', label: t('cooked.alsoUsedPick') }, ...addable.map((i) => ({ value: i.id, label: i.name }))]}
+        />
       )}
       {error && (
         <p role="alert" className="text-sm text-warn">

@@ -15,8 +15,13 @@ import { ChevronRightIcon, PotIcon } from '../components/icons'
 import { Button, Card, Fold, Segmented, Spinner } from '../components/ui'
 import { useServices } from '../services/ServicesContext'
 import {
+  CUISINES,
   DIFFICULTIES,
+  DISHES,
+  MAINS,
   MEAL_TYPES,
+  METHODS,
+  NO_KINDS,
   PROMPT_KEYS,
   RECIPE_SECTIONS,
   ServiceError,
@@ -25,10 +30,11 @@ import {
   type MealType,
   type Recipe,
   type RecipeAnswer,
+  type RecipeKinds,
   type RecipeRequest,
   type RecipeSite,
 } from '../services/types'
-import { filterRecipes, missingForList, TIME_FILTERS, titleKey, withInventory, type TimeFilter } from '../lib/recipes'
+import { filterRecipes, hasKinds, kindsRequest, missingForList, TIME_FILTERS, titleKey, withInventory, type TimeFilter } from '../lib/recipes'
 import { occasionsFor } from '../lib/occasions'
 import { aiLanguage } from '../lib/aiLanguage'
 import { useInventory } from '../state/inventory'
@@ -44,9 +50,29 @@ const DEFAULT_MEAL: MealType = 'supper'
  * saved on this phone. The first time, or after Clear filters: supper, any time, any difficulty.
  */
 const FILTERS_KEY = 'recipeFilters'
-type SavedFilters = { meal: MealType; time: TimeFilter; difficulties: Difficulty[]; noCook: boolean }
+type SavedFilters = { meal: MealType; time: TimeFilter; difficulties: Difficulty[]; noCook: boolean; kinds: RecipeKinds }
+/** The kinds offered as filters ("other" is only a tag). */
+const KIND_ROWS = [
+  { key: 'cuisines', label: 'recipes.cuisineLabel', prefix: 'recipes.cuisine', options: CUISINES.filter((c) => c !== 'other') },
+  { key: 'mains', label: 'recipes.mainLabel', prefix: 'recipes.main', options: MAINS.filter((m) => m !== 'other') },
+  { key: 'dishes', label: 'recipes.dishLabel', prefix: 'recipes.dish', options: DISHES.filter((d) => d !== 'other') },
+  { key: 'methods', label: 'recipes.methodLabel', prefix: 'recipes.method', options: [...METHODS] },
+] as const
+type KindList = (typeof KIND_ROWS)[number]['key']
+/** Only known values, from what this phone saved. */
+function readKinds(raw: unknown): RecipeKinds {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  const pick = <T extends string>(all: readonly T[], v: unknown): T[] => (Array.isArray(v) ? all.filter((x) => v.includes(x)) : [])
+  return {
+    cuisines: pick(CUISINES, r.cuisines).filter((c) => c !== 'other'),
+    mains: pick(MAINS, r.mains).filter((m) => m !== 'other'),
+    dishes: pick(DISHES, r.dishes).filter((d) => d !== 'other'),
+    methods: pick(METHODS, r.methods),
+    meatless: r.meatless === true,
+  }
+}
 function readRecipeFilters(): SavedFilters {
-  const plain: SavedFilters = { meal: DEFAULT_MEAL, time: 'any', difficulties: [], noCook: false }
+  const plain: SavedFilters = { meal: DEFAULT_MEAL, time: 'any', difficulties: [], noCook: false, kinds: NO_KINDS }
   try {
     const raw = JSON.parse(localStorage.getItem(FILTERS_KEY) ?? 'null') as Partial<SavedFilters> | null
     if (!raw || typeof raw !== 'object') return plain
@@ -55,6 +81,7 @@ function readRecipeFilters(): SavedFilters {
       time: TIME_FILTERS.includes(raw.time as TimeFilter) ? (raw.time as TimeFilter) : plain.time,
       difficulties: Array.isArray(raw.difficulties) ? DIFFICULTIES.filter((d) => raw.difficulties!.includes(d)) : plain.difficulties,
       noCook: raw.noCook === true,
+      kinds: readKinds(raw.kinds),
     }
   } catch {
     return plain
@@ -66,6 +93,10 @@ function saveRecipeFilters(f: SavedFilters) {
   } catch {
     // Private mode or full: the filters just won't come back.
   }
+}
+/** The filters a request was asked with, to compare with the ones chosen now. */
+function filterKey(r: Pick<RecipeRequest, 'maxMinutes' | 'difficulties' | 'cuisines' | 'mains' | 'dishes' | 'methods' | 'meatless'>): string {
+  return JSON.stringify([r.maxMinutes ?? null, r.difficulties?.length ? r.difficulties : null, r.cuisines ?? null, r.mains ?? null, r.dishes ?? null, r.methods ?? null, r.meatless ?? null])
 }
 // Idea chips: filled when chosen (like the filters), outlined otherwise.
 const CHIP = 'min-h-touch rounded-pill border px-4 text-left font-medium disabled:opacity-50'
@@ -96,7 +127,10 @@ export function RecipesPage() {
   const [difficulties, setDifficulties] = useState<Difficulty[]>(saved.difficulties)
   // No cooking (2026-12-20): asked of the AI (the server checks the steps), so it asks again.
   const [noCook, setNoCook] = useState(saved.noCook)
-  useEffect(() => saveRecipeFilters({ meal, time, difficulties, noCook }), [meal, time, difficulties, noCook])
+  // Cuisine, main ingredient, kind of dish, equipment, meatless (2026-12-21): they narrow what is
+  // shown, then ask again with them, like time and difficulty.
+  const [kinds, setKinds] = useState<RecipeKinds>(saved.kinds)
+  useEffect(() => saveRecipeFilters({ meal, time, difficulties, noCook, kinds }), [meal, time, difficulties, noCook, kinds])
   const forMeal = useMemo(() => ({ mealType: meal, ...(noCook ? { noCook: true } : {}) }), [meal, noCook])
   const [text, setText] = useState('')
   const [choosing, setChoosing] = useState(false)
@@ -156,18 +190,21 @@ export function RecipesPage() {
 
   const visible = useMemo(
     // Checked against the inventory as it is now: food added since (or that the AI missed) counts.
-    () => (shown ? filterRecipes(items ? shown.answer.recipes.map((r) => withInventory(r, items)) : shown.answer.recipes, time, difficulties, hidden) : []),
-    [shown, time, difficulties, hidden, items],
+    () => (shown ? filterRecipes(items ? shown.answer.recipes.map((r) => withInventory(r, items)) : shown.answer.recipes, { time, difficulties, kinds }, hidden) : []),
+    [shown, time, difficulties, kinds, hidden, items],
   )
 
   // The filters narrow what is shown; with too few left, ask again with the filters (once).
-  const narrowed = time !== 'any' || difficulties.length > 0
+  const narrowed = time !== 'any' || difficulties.length > 0 || hasKinds(kinds)
   const fromSearch = Boolean(shown?.answer.searchSuggestionsHtml || shown?.answer.fallback)
   useEffect(() => {
-    if (!shown || loading || !narrowed || fromSearch || shown.filtered || visible.length >= TOO_FEW) return
+    // Asked once with these very filters already: no more. (A filter chosen while that answer was
+    // on its way still asks.)
+    const current = filterKey({ maxMinutes: time === 'any' ? undefined : time, difficulties, ...kindsRequest(kinds) })
+    if (!shown || loading || !narrowed || fromSearch || (shown.filtered && filterKey(shown.request) === current) || visible.length >= TOO_FEW) return
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    void ask({ ...shown.request, maxMinutes: time === 'any' ? undefined : time, difficulties, refresh: undefined }, true)
-  }, [shown, loading, narrowed, fromSearch, visible.length, time, difficulties, ask])
+    void ask({ ...shown.request, maxMinutes: time === 'any' ? undefined : time, difficulties, ...kindsRequest(kinds), refresh: undefined }, true)
+  }, [shown, loading, narrowed, fromSearch, visible.length, time, difficulties, kinds, ask])
 
   function changeFilter(apply: () => void) {
     apply()
@@ -192,6 +229,7 @@ export function RecipesPage() {
         refresh: undefined,
         maxMinutes: time === 'any' ? undefined : time,
         difficulties: difficulties.length ? difficulties : undefined,
+        ...kindsRequest(kinds),
         shownTitles: base.answer.recipes.map((r) => r.title),
       }
       const answer = await recipes.suggest(householdId, request, language)
@@ -207,8 +245,17 @@ export function RecipesPage() {
     }
   }
 
-  const filtersSet = time !== 'any' || difficulties.length > 0 || meal !== DEFAULT_MEAL || noCook
+  const filtersSet = time !== 'any' || difficulties.length > 0 || meal !== DEFAULT_MEAL || noCook || hasKinds(kinds)
+  function toggleKind(list: KindList, value: string) {
+    changeFilter(() =>
+      setKinds((k) => {
+        const now = k[list] as string[]
+        return { ...k, [list]: now.includes(value) ? now.filter((x) => x !== value) : [...now, value] }
+      }),
+    )
+  }
   function resetFilters() {
+    changeFilter(() => setKinds(NO_KINDS))
     setTime('any')
     setDifficulties([])
     setNoCook(false)
@@ -307,6 +354,8 @@ export function RecipesPage() {
           t(`recipes.time.${time}`),
           difficulties.length ? difficulties.map((d) => t(`recipes.difficulty.${d}`)).join(', ') : t('recipes.anyDifficulty'),
           ...(noCook ? [t('recipes.noCook')] : []),
+          ...KIND_ROWS.flatMap((row) => (kinds[row.key] as string[]).map((v) => t(`${row.prefix}.${v}`))),
+          ...(kinds.meatless ? [t('recipes.meatless')] : []),
         ].join(' · ')}
         open={filtersOpen}
         onToggle={() => setFiltersOpen((o) => !o)}
@@ -363,6 +412,44 @@ export function RecipesPage() {
             {t('recipes.noCookHint')}
           </p>
         </div>
+        <div className="flex flex-col gap-1">
+          <button
+            type="button"
+            aria-pressed={kinds.meatless}
+            aria-describedby="recipe-meatless-hint"
+            onClick={() => changeFilter(() => setKinds((k) => ({ ...k, meatless: !k.meatless })))}
+            className={`min-h-touch self-start rounded-pill border px-5 font-medium ${kinds.meatless ? 'border-accent bg-accent text-on-accent' : 'border-border text-text'}`}
+          >
+            {t('recipes.meatless')}
+          </button>
+          <p id="recipe-meatless-hint" className="text-sm text-muted">
+            {t('recipes.meatlessHint')}
+          </p>
+        </div>
+        <p className="text-sm text-muted">{t('recipes.kindsHint')}</p>
+        {KIND_ROWS.map((row) => (
+          <div key={row.key} className="flex flex-col gap-2">
+            <span className="text-sm font-medium text-muted" aria-hidden="true">
+              {t(row.label)}
+            </span>
+            <div role="group" aria-label={t(row.label)} className="flex flex-wrap gap-2">
+              {row.options.map((v) => {
+                const on = (kinds[row.key] as string[]).includes(v)
+                return (
+                  <button
+                    key={v}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => toggleKind(row.key, v)}
+                    className={`min-h-touch shrink-0 rounded-pill border px-4 font-medium ${on ? 'border-accent bg-accent text-on-accent' : 'border-border text-text'}`}
+                  >
+                    {t(`${row.prefix}.${v}`)}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        ))}
         {filtersSet && (
           <Button variant="ghost" onClick={resetFilters} className="self-start">
             {t('recipes.resetFilters')}

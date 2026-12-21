@@ -136,6 +136,12 @@ export function RecipeCard({
             <span>{t('recipe.minutes', { count: recipe.minutes })}</span>
             <span aria-hidden="true">·</span>
             <span>{t(`recipes.difficulty.${recipe.difficulty}`)}</span>
+            {recipe.tags?.cuisine && recipe.tags.cuisine !== 'other' && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{t(`recipes.cuisine.${recipe.tags.cuisine}`)}</span>
+              </>
+            )}
           </>
         )}
       </p>

@@ -698,6 +698,11 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
         max_minutes: r.maxMinutes,
         difficulties: r.difficulties,
         no_cook: r.noCook || undefined,
+        cuisines: r.cuisines?.length ? r.cuisines : undefined,
+        mains: r.mains?.length ? r.mains : undefined,
+        dishes: r.dishes?.length ? r.dishes : undefined,
+        methods: r.methods?.length ? r.methods : undefined,
+        meatless: r.meatless || undefined,
         refresh: r.refresh,
         shown_titles: r.shownTitles?.length ? r.shownTitles.slice(-30) : undefined,
       })

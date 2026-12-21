@@ -7,6 +7,16 @@ export const MEAL_TYPES = ['breakfast', 'lunch', 'supper', 'starter', 'dessert',
 export type MealType = (typeof MEAL_TYPES)[number]
 export const DIFFICULTIES = ['easy', 'medium', 'hard'] as const
 export type Difficulty = (typeof DIFFICULTIES)[number]
+/** How recipe sites sort recipes (owner request 2026-12-21): cuisine, main ingredient, kind of
+ *  dish and equipment. The AI tags every recipe; the filters keep the ones that match. */
+export const CUISINES = ['quebec', 'french', 'italian', 'mediterranean', 'middle_eastern', 'mexican', 'caribbean', 'american', 'indian', 'chinese', 'japanese', 'korean', 'thai', 'vietnamese', 'other'] as const
+export type Cuisine = (typeof CUISINES)[number]
+export const MAINS = ['poultry', 'beef', 'pork', 'fish', 'eggs', 'legumes', 'vegetables', 'other'] as const
+export type Main = (typeof MAINS)[number]
+export const DISHES = ['soup', 'salad', 'pasta', 'pizza', 'sandwich', 'bowl', 'stir_fry', 'stew', 'casserole', 'pie', 'tacos', 'plate', 'baking', 'other'] as const
+export type Dish = (typeof DISHES)[number]
+export const METHODS = ['one_pot', 'oven', 'slow_cooker', 'pressure_cooker', 'air_fryer', 'bbq'] as const
+export type Method = (typeof METHODS)[number]
 /** The ready-made prompt buttons (Spec 5, owner addition 2026-12-18). */
 export const PROMPT_KEYS = ['expiring', 'quick', 'freezer', 'leftovers', 'nocook'] as const
 export type PromptKey = (typeof PROMPT_KEYS)[number]
@@ -49,8 +59,13 @@ export const recipesJsonSchema = {
           },
           steps: { type: 'array', items: { type: 'string' }, description: "Short steps in the user's language." },
           section: { type: 'string', enum: [...SECTIONS], description: 'Only when sections are asked for.' },
+          cuisine: { type: 'string', enum: [...CUISINES], description: 'The cuisine it comes from. quebec: Québec and French-Canadian home cooking; mediterranean: Greek, Spanish and the like; other: none of these or a mix.' },
+          main: { type: 'string', enum: [...MAINS], description: 'The main ingredient. poultry: chicken, turkey, duck; fish: fish and seafood; legumes: tofu, beans, lentils, chickpeas; vegetables: vegetables, grains or cheese without the others; other: none of these.' },
+          dish: { type: 'string', enum: [...DISHES], description: 'The kind of dish. sandwich: sandwiches and wraps; stew: stews, curries and chilis; casserole: gratins and baked dishes; pie: pies, tourtières and quiches; plate: meat, fish or tofu served with sides; baking: cakes, muffins, cookies and breads; other: none of these.' },
+          methods: { type: 'array', items: { type: 'string', enum: [...METHODS] }, description: 'The equipment it needs, any that apply: one_pot (everything in one pot, pan or sheet), oven, slow_cooker, pressure_cooker (Instant Pot), air_fryer, bbq. Empty when none apply.' },
+          meatless: { type: 'boolean', description: 'True when it has no meat, poultry, fish or seafood, and no broth or sauce made from them.' },
         },
-        required: ['title', 'meal_type', 'total_minutes', 'difficulty', 'servings', 'ingredients', 'steps'],
+        required: ['title', 'meal_type', 'total_minutes', 'difficulty', 'servings', 'ingredients', 'steps', 'cuisine', 'main', 'dish', 'meatless'],
       },
     },
   },
@@ -78,6 +93,13 @@ export const recipeOut = z.object({
   ingredients: z.array(ingredientOut).min(1).max(40),
   steps: z.array(text(600)).min(1).max(25),
   section: z.enum(SECTIONS).nullish().catch(undefined).transform((v) => v ?? undefined),
+  // Tags (2026-12-21): optional, so an answer without them still works (the filters then drop it).
+  cuisine: z.enum(CUISINES).nullish().catch(undefined).transform((v) => v ?? undefined),
+  main: z.enum(MAINS).nullish().catch(undefined).transform((v) => v ?? undefined),
+  dish: z.enum(DISHES).nullish().catch(undefined).transform((v) => v ?? undefined),
+  methods: z.array(z.string()).nullish().catch(undefined)
+    .transform((v) => (v ?? []).filter((m): m is Method => (METHODS as readonly string[]).includes(m)).filter((m, i, a) => a.indexOf(m) === i)),
+  meatless: z.boolean().nullish().catch(undefined).transform((v) => v ?? undefined),
 })
 export const recipesOut = z.object({ recipes: z.array(recipeOut).max(10) })
 export type RecipeOut = z.infer<typeof recipeOut>
@@ -115,6 +137,13 @@ export const suggestRecipesRequest = z
     leftovers: z.boolean().optional(),
     /** No cooking (2026-12-20): no stove, oven or barbecue; the microwave or toaster only. */
     no_cook: z.boolean().optional(),
+    /** How recipe sites sort recipes (2026-12-21): any of these cuisines, main ingredients, kinds
+     *  of dish or equipment; meatless: no meat, poultry or fish. */
+    cuisines: z.array(z.enum(CUISINES)).min(1).max(CUISINES.length).optional(),
+    mains: z.array(z.enum(MAINS)).min(1).max(MAINS.length).optional(),
+    dishes: z.array(z.enum(DISHES)).min(1).max(DISHES.length).optional(),
+    methods: z.array(z.enum(METHODS)).min(1).max(METHODS.length).optional(),
+    meatless: z.boolean().optional(),
   })
   .refine((r) => (r.mode === 'plan') === (r.count !== undefined), { path: ['count'] })
   .refine((r) => r.mode !== 'prompt' || r.prompt_key !== undefined, { path: ['prompt_key'] })

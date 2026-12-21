@@ -1,6 +1,6 @@
 // Recipe helpers for the app. titleKey and the search link match the function's copies
 // (supabase/functions/_shared/ai/recipes/sites.ts) and are tested with the same cases.
-import type { Difficulty, InventoryItem, Language, MealType, NewShoppingItem, Recipe, SavedRecipe } from '../services/types'
+import type { Difficulty, InventoryItem, Language, MealType, NewShoppingItem, Recipe, RecipeKinds, RecipeRequest, SavedRecipe } from '../services/types'
 import { findFood, normalizeFoodName } from './shelfLife'
 
 /** Lowercase, no accents, no punctuation, single spaces: "Pâté chinois!" → "pate chinois". */
@@ -34,12 +34,40 @@ export function browserSearchLink(names: string[], language: Language, meal: Mea
 export type TimeFilter = 'any' | 20 | 45
 export const TIME_FILTERS: TimeFilter[] = ['any', 20, 45]
 
+export type ShownFilters = { time: TimeFilter; difficulties: Difficulty[]; kinds?: RecipeKinds }
+
+/** True when a recipe fits the chosen kinds (a recipe without tags fits only when none is chosen). */
+export function fitsKinds(r: Recipe, k: RecipeKinds): boolean {
+  const t = r.tags
+  if (k.cuisines.length && !(t?.cuisine && k.cuisines.includes(t.cuisine))) return false
+  if (k.mains.length && !(t?.main && k.mains.includes(t.main))) return false
+  if (k.dishes.length && !(t?.dish && k.dishes.includes(t.dish))) return false
+  if (k.methods.length && !t?.methods.some((m) => k.methods.includes(m))) return false
+  if (k.meatless && !t?.meatless) return false
+  return true
+}
+
+/** True when any kind is chosen. */
+export const hasKinds = (k: RecipeKinds) => k.cuisines.length + k.mains.length + k.dishes.length + k.methods.length > 0 || k.meatless
+
+/** The kinds as a request asks for them (none left out). */
+export function kindsRequest(k: RecipeKinds): Pick<RecipeRequest, 'cuisines' | 'mains' | 'dishes' | 'methods' | 'meatless'> {
+  return {
+    ...(k.cuisines.length ? { cuisines: k.cuisines } : {}),
+    ...(k.mains.length ? { mains: k.mains } : {}),
+    ...(k.dishes.length ? { dishes: k.dishes } : {}),
+    ...(k.methods.length ? { methods: k.methods } : {}),
+    ...(k.meatless ? { meatless: true } : {}),
+  }
+}
+
 /** The filters applied to what is already shown (no new request). */
-export function filterRecipes(recipes: Recipe[], time: TimeFilter, difficulties: Difficulty[], hidden: Set<string> = new Set()): Recipe[] {
+export function filterRecipes(recipes: Recipe[], f: ShownFilters, hidden: Set<string> = new Set()): Recipe[] {
   return recipes.filter(
     (r) =>
-      (time === 'any' || r.minutes <= time) &&
-      (difficulties.length === 0 || difficulties.includes(r.difficulty)) &&
+      (f.time === 'any' || r.minutes <= f.time) &&
+      (f.difficulties.length === 0 || f.difficulties.includes(r.difficulty)) &&
+      (!f.kinds || fitsKinds(r, f.kinds)) &&
       !hidden.has(titleKey(r.title)),
   )
 }

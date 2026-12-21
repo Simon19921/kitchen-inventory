@@ -327,6 +327,14 @@ export function createFakeServices(opts: FakeOptions = {}) {
         mealType: r.mealType,
         minutes: Math.min(r.maxMinutes ?? 40, r.promptKey === 'quick' ? 25 : [15, 30, 40, 60][n % 4]),
         difficulty: r.difficulties?.[0] ?? (['easy', 'medium', 'easy', 'hard'] as const)[n % 4],
+        // Tags (2026-12-21): what was asked for, otherwise one cuisine per recipe.
+        tags: {
+          cuisine: r.cuisines?.[0] ?? (['italian', 'mexican', 'quebec', 'thai'] as const)[n % 4],
+          main: r.mains?.[0] ?? 'vegetables',
+          dish: r.dishes?.[0] ?? (['stir_fry', 'soup', 'salad', 'casserole'] as const)[n % 4],
+          methods: r.methods ?? ['one_pot'],
+          meatless: r.meatless === true || n % 2 === 0,
+        },
         ingredients: [
           ...used.map((i) => ({ name: i.name, quantity: '1', status: 'have' as const, itemId: i.id })),
           ...(/fish|poisson/i.test(r.text ?? '') ? [{ name: 'Cod fillet', quantity: '400 g', status: 'missing' as const, itemId: null }] : []),
@@ -360,7 +368,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
       }
       // With a favorite, the default suggestions come in three sections (as the function does).
       const sections = r.mode === 'suggest' && state.savedRecipes.some((x) => x.starred)
-      const key = [r.mode, r.promptKey ?? r.occasion ?? '', r.mealType, r.maxMinutes ?? '', [...(r.difficulties ?? [])].sort().join('+'), language].join(':') + (sections ? ':sections' : '')
+      const key = [r.mode, r.promptKey ?? r.occasion ?? '', r.mealType, r.maxMinutes ?? '', [...(r.difficulties ?? [])].sort().join('+'), language].join(':') + (sections ? ':sections' : '') + JSON.stringify([r.cuisines, r.mains, r.dishes, r.methods, r.meatless])
       const keepable = r.mode === 'suggest' || r.mode === 'prompt' || r.mode === 'occasion'
       const more = (r.shownTitles?.length ?? 0) > 0
       const kept = keepable && !r.refresh && !more ? state.keptRecipes.get(key) : undefined

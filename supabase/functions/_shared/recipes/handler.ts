@@ -85,6 +85,11 @@ export function quebecToday(now = new Date()): string {
 export function keptKey(b: SuggestRecipesRequest, sections = false, foodLanguage: Language = b.language): string {
   let key = [b.mode, b.prompt_key ?? b.occasion ?? '', b.meal_type, b.max_minutes ?? '', [...(b.difficulties ?? [])].sort().join('+'), b.language].join(':')
   if (b.no_cook) key += ':nocook'
+  // How recipe sites sort recipes (2026-12-21).
+  for (const [name, list] of [['cuisine', b.cuisines], ['main', b.mains], ['dish', b.dishes], ['method', b.methods]] as const) {
+    if (list?.length) key += `:${name}-${[...list].sort().join('+')}`
+  }
+  if (b.meatless) key += ':meatless'
   if (foodLanguage !== b.language) key += `:food-${foodLanguage}`
   return sections ? `${key}:sections` : key
 }
@@ -128,12 +133,14 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
     // More suggestions: what is on screen already is left out like a hidden recipe (same prompt
     // line, so no prompt change), and listed first so it fits in the titles sent.
     const avoid = [...(b.shown_titles ?? []), ...ctx.hiddenTitles]
+    const kinds = { cuisines: b.cuisines, mains: b.mains, dishes: b.dishes, methods: b.methods, meatless: b.meatless || undefined }
     const filters: RecipeFilters = {
       mealType: b.meal_type,
       mealFixed: b.mode !== 'chat',
       maxMinutes,
       difficulties: b.difficulties,
       noCook,
+      ...kinds,
       hiddenKeys: new Set(avoid.map(titleKey)),
       mustUse: mustUse?.map((i) => i.id),
       favoriteKeys: sections ? new Set(ctx.favorites.map((f) => titleKey(f.title))) : undefined,
@@ -148,6 +155,7 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
         maxMinutes,
         difficulties: b.difficulties,
         noCook,
+        ...kinds,
         dietaryPreference: ctx.dietaryPreference,
         hiddenTitles: avoid,
         favorites: sections ? ctx.favorites : undefined,

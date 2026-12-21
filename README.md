@@ -327,6 +327,7 @@ wrangler.jsonc         Cloudflare deploy config
 | [`docs/SPEC.md`](docs/SPEC.md) | Product spec and development plan (milestones M0–M10) |
 | [`docs/PROGRESS.md`](docs/PROGRESS.md) | What each milestone built and how it was tested |
 | [`docs/PLAN-ANDROID-RELEASE.md`](docs/PLAN-ANDROID-RELEASE.md) | The Android app from private to the Play Store: the permanent app ID, Google's free registration before 2027, what the store needs, the closed test |
+| [`docs/PLAN-PUBLIC.md`](docs/PLAN-PUBLIC.md) | Draft plan for a public release: phases, stores, costs by number of households, paid AI, making money, crash reports and feedback, marketing, similar apps and features worth adding, laws, protecting the code |
 | [`docs/PHONE-TESTS.md`](docs/PHONE-TESTS.md) | The owner's one checklist: phone checks with steps and what you should see, and the GitHub and Android tasks |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Technical choices and why |
 | [`docs/BACKLOG.md`](docs/BACKLOG.md) | Ideas on hold until the owner asks for them |
@@ -337,6 +338,10 @@ wrangler.jsonc         Cloudflare deploy config
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | **The complete guide**: what the app does, the tech stack and why, what is hosted where and what it holds, the data model, frontend and backend, the AI, deployment, secrets, backups, costs and risks, and how to add a feature |
 | [`docs/ui/mockup.png`](docs/ui/mockup.png) | Visual reference |
 | [`CLAUDE.md`](CLAUDE.md) | Working rules for the coding agent |
+
+### Licence
+
+The code is **all rights reserved** ([`LICENSE`](LICENSE)): the repository is public so it can be read, but it may not be copied, run or sold without permission. Parts made by others keep their own licences (listed in `LICENSE` and below).
 
 ### Credits
 

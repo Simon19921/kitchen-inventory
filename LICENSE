@@ -1,0 +1,20 @@
+Copyright (c) 2026 Simon19921 (https://github.com/Simon19921). All rights reserved.
+
+This repository is public so that its code can be read. No licence is granted:
+you may not copy, modify, distribute, sublicense, sell, host or run this
+software, or any part of it, without the copyright holder's written permission.
+GitHub's Terms of Service still let GitHub users view and fork the repository
+on GitHub; that does not give permission to use the code anywhere else.
+
+Parts made by others keep their own licences and are not covered by the notice
+above:
+- Food pictures in apps/web/src/assets/food3d/: Microsoft Fluent Emoji, MIT
+  License (see the LICENSE file in that folder).
+- Skills in .claude/skills/supabase/ and .claude/skills/supabase-postgres-best-practices/:
+  MIT License, (c) Supabase; .claude/skills/frontend-design/: Apache License 2.0,
+  (c) Anthropic (see .claude/skills/THIRD_PARTY.md).
+- Shelf-life data derived from the USDA FoodKeeper (public domain, U.S.
+  government work) and Health Canada's published storage times.
+- Open-source libraries installed through package.json, under their own licences.
+
+For permission requests, open an issue on the repository.

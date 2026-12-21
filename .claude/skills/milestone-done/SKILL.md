@@ -37,8 +37,10 @@ floating "Add item" button or the bottom navigation, and that French text fits.
 ## 3. Update the docs (the owner reads these, in plain words)
 
 - `docs/PROGRESS.md`: a section with **Built**, **Verified here** (test counts, eval results
-  with run ids) and **Owner checks** (phone steps as `- [ ]` boxes). Never tick an owner box.
-- `README.md`: status table row, the phone checklist, and anything that changed among: live
+  with run ids) and **Owner checks** (what the owner should check, in a few words). Add each new check to the
+  one checklist `docs/PHONE-TESTS.md` (`- [ ]` box with steps and "You should see"), and remove
+  the ones a change makes out of date. Never tick an owner box.
+- `README.md`: status table row, and anything that changed among: live
   URL, install and testing steps, service dashboards and links, where secrets live, deploy
   steps, dev commands, repo layout.
 - `docs/DECISIONS.md`: choices not fixed by the plan, owner decisions with their date (newest last).

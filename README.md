@@ -184,7 +184,7 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | Metric or as written (2026-12-19) | Cups, ounces and °F on recipe cards shown in mL, g and °C, with a switch back | Live since 2026-12-19 |
 | Improvements (2026-12-19) | The open app updates itself without closing it; Price Check: where to buy each item (shareable), type all prices at one store, best per litre, sale prices dated a week; Android app: offline page, screen kept on in cooking mode | Live since 2026-12-19. Owner phone checks: `docs/PROGRESS.md` |
 | A recipe on two pages (2026-12-19) | Up to 3 photos read together as one recipe | Live since 2026-12-19 |
-| Android app (2026-12-19) | A free APK around the web app: **Use this recipe** on any page opened inside it, Share → Kitchen, camera and photo picker | Merged 2026-12-19. The APK builds (test build green 2026-12-19); publishing waits for the signing key secrets (`android/README.md`, owner, on a computer); then the install and phone check (`docs/PHONE-TESTS.md` Part D) |
+| Android app (2026-12-19) | A free APK around the web app: **Use this recipe** on any page opened inside it, Share → Kitchen, camera and photo picker | Merged 2026-12-19. The APK builds (test build green 2026-12-19); publishing waits for the signing key secrets (`android/README.md`, owner, on a computer); then the install and phone check (`docs/PHONE-TESTS.md` part 11) |
 | Owner requests (2026-12-19, afternoon) | Inventory categories fold (kept on the phone, with what to use soon); a food typed by hand gets its category from its name; recipe suggestions checked against the inventory as it is now (the "Riz" report); a search box in Choose ingredients | Live 2026-12-19, the server half of the "Riz" fix included (Deploy Supabase run 50498459465) |
 | Leftovers (2026-12-20) | After I made it, **Any leftovers?** adds portions to the fridge or freezer; Home → **Leftovers to eat** (Ate a portion, Freeze); the morning alert warns the day before leftovers’ last day; **These are leftovers** on Add an item | Live since 2026-12-20 |
 | Restaurant mode (2026-12-20) | Week plan: a meal out instead of a recipe (optional name); Home: We’re back asks for leftovers | Live since 2026-12-20 |
@@ -213,32 +213,7 @@ Details and test results: [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
 ### Phone checks for the owner
 
-All the checks that need a real phone, in one place. Tick them in [`docs/PROGRESS.md`](docs/PROGRESS.md) (or tell Claude). **Step-by-step instructions, with what you should see and what to try when you don't: [`docs/PHONE-TESTS.md`](docs/PHONE-TESTS.md).**
-
-**Now, alone (live app)**
-- [ ] More → Color: pick a color; buttons, tabs and icons change, and the color stays after closing and reopening the app.
-- [ ] Pick a color, close the app fully and reopen it: the home screen icon takes that color (accept Chrome's "update the app icon" or ⋮ → Review app update if offered).
-- [ ] Airplane mode: the installed app opens and shows the inventory; changes are disabled until the connection is back.
-
-**Now, with a second person (live app)**
-- [ ] Send them your invite (More → Share the invite). They install, tap **Continue with my invitation**, type their name and **Join household**, with no email; both see 2 members.
-- [ ] Add an item on one phone: it appears on the other within 2 seconds. Same for moving and removing it.
-
-**M3 + M3b (live since 2026-12-18)**
-- [ ] Inventory → Scan: photograph the fridge, answer the questions, confirm. Nothing appears in the inventory before Confirm.
-- [ ] Inventory → Type a change: "We finished the milk", confirm; the milk is removed.
-- [ ] More → Share the app: the message has a link with a code; on another phone, open it, tap **Continue with my invitation**, type a name and tap **Create household**.
-- [ ] Sign in with a new email and no code: the app shows **You need an invitation**.
-
-**M4, expiry alerts (live since 2026-12-18; on the Android phone, in the installed app)**
-- [ ] Add an item by hand without a date (for example "Milk" in the fridge): it gets a date about a week ahead, and the form says it was estimated.
-- [ ] Inventory: the **Get a heads-up before food goes bad?** card shows; tap **Turn on alerts** and allow notifications.
-- [ ] More → Expiry alerts → **Send a test now**: a notification arrives within a few seconds; tapping it opens the alert screen. (This is the M4 "done when" test.)
-- [ ] Set an item's date to tomorrow; the next morning at the chosen time (8:00 by default) one notification lists it.
-
-**Photo tips and clear a place (live since 2026-12-18)**
-- [ ] Inventory → Scan: the **Tips for good photos** list is shown.
-- [ ] Inventory → tap **Freezer** → scroll down → **Clear the freezer…**: locked until you type "Freezer"; then **Undo** puts everything back.
+Everything only the owner can do (phone checks, GitHub settings, the Android signing key) is in one checklist, with steps and what you should see: **[`docs/PHONE-TESTS.md`](docs/PHONE-TESTS.md)**. Tick the boxes there, or tell Claude the check's number ("R4 works"). The "Owner checks" in `docs/PROGRESS.md` are the history of what each change asked for.
 
 ---
 
@@ -351,7 +326,7 @@ wrangler.jsonc         Cloudflare deploy config
 | --- | --- |
 | [`docs/SPEC.md`](docs/SPEC.md) | Product spec and development plan (milestones M0–M10) |
 | [`docs/PROGRESS.md`](docs/PROGRESS.md) | What each milestone built and how it was tested |
-| [`docs/PHONE-TESTS.md`](docs/PHONE-TESTS.md) | Step-by-step phone checks for the owner, with what you should see |
+| [`docs/PHONE-TESTS.md`](docs/PHONE-TESTS.md) | The owner's one checklist: phone checks with steps and what you should see, and the GitHub and Android tasks |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Technical choices and why |
 | [`docs/BACKLOG.md`](docs/BACKLOG.md) | Ideas on hold until the owner asks for them |
 | [`docs/SERVICES.md`](docs/SERVICES.md) | Free-tier limits of every service, with dates checked |

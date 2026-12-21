@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import type { ShoppingItem } from './services/types'
+import { previousMonth, quebecMonth } from './services/supabase'
 import { createFakeServices } from './test/fakeServices'
 import { renderApp } from './test/render'
 
@@ -70,6 +71,18 @@ describe('this month on Home', () => {
     renderApp(fake.services, '/')
     const month = await screen.findByRole('region', { name: 'This month' })
     expect(month).toHaveTextContent('21 items used up, 1 thrown out')
+    expect(month).toHaveTextContent('95% eaten rather than thrown out')
+    expect(month).not.toHaveTextContent('last month')
+  })
+
+  it('compares the share eaten with last month, in French too (2026-12-21)', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.outcomes = { used: 3, thrown: 1, lastMonth: { used: 6, thrown: 4 } }
+    renderApp(fake.services, '/')
+    const month = await screen.findByRole('region', { name: 'This month' })
+    expect(month).toHaveTextContent('75% eaten rather than thrown out (last month: 60%)')
+    await act(() => i18n.changeLanguage('fr-CA'))
+    expect(screen.getByRole('region', { name: 'Ce mois-ci' })).toHaveTextContent('75 % mangé plutôt que jeté (mois dernier : 60 %)')
   })
 
   it('stays hidden while nothing is counted', async () => {
@@ -78,3 +91,12 @@ describe('this month on Home', () => {
     expect(screen.queryByRole('region', { name: 'This month' })).not.toBeInTheDocument()
   })
 })
+
+describe('months as the database counts them', () => {
+  it('this month is in Québec time; the month before wraps to December', () => {
+    expect(quebecMonth(new Date('2027-01-01T03:00:00Z'))).toBe('2026-12-01')
+    expect(previousMonth('2027-01-01')).toBe('2026-12-01')
+    expect(previousMonth('2026-11-01')).toBe('2026-10-01')
+  })
+})
+

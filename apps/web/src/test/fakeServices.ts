@@ -33,6 +33,7 @@ import {
   type ShoppingChange,
   type ShoppingItem,
   type RegularItem,
+  type FoodOutcomes,
 } from '../services/types'
 import { findLink, titleKey } from '../lib/recipes'
 
@@ -196,8 +197,8 @@ export function createFakeServices(opts: FakeOptions = {}) {
     productLookups: [] as string[],
     /** Milliseconds each product lookup takes (a real network answer arrives after React re-renders). */
     productDelayMs: 0,
-    /** This month's counts (used up, thrown out). */
-    outcomes: { used: 0, thrown: 0 },
+    /** This month's counts (used up, thrown out), and last month's when set. */
+    outcomes: { used: 0, thrown: 0 } as FoodOutcomes,
     stores: [
       { id: 'st-metro', banner: 'metro', name: 'Metro', website: 'https://www.metro.ca' },
       { id: 'st-superc', banner: 'superc', name: 'Super C', website: 'https://www.superc.ca' },

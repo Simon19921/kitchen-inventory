@@ -39,6 +39,8 @@
     "used_other": "{{count}} aliments utilisés au complet",
     "thrown_one": "{{count}} jeté",
     "thrown_other": "{{count}} jetés",
+    "eatenShare": "{{percent}} % mangé plutôt que jeté",
+    "eatenShareLast": "{{percent}} % mangé plutôt que jeté (mois dernier : {{last}} %)",
     "today": "Au menu aujourd’hui",
     "weekPlan": "Plan de la semaine",
     "thawTomorrow": "Pour demain, à sortir du congélateur ce soir : {{list}}",

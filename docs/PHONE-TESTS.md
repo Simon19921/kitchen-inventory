@@ -107,6 +107,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 
 - [ ] **H10. The French reads naturally** (as you use it)
   Read the app in French as you go and tell me anything that sounds odd.
+- [ ] **H11. Food saved this month (2026-12-21).** After removing a few items as eaten or thrown out, Home → **This month** shows the share eaten, like "75% eaten rather than thrown out" (with last month's share from February on).
 
 ## 2. Inventory
 

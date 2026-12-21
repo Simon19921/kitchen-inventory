@@ -1408,3 +1408,18 @@ From the similar apps in `docs/PLAN-PUBLIC.md` §10 (Paprika reads steps aloud; 
 
 **Owner checks**
 - [ ] PHONE-TESTS R12: Cooking mode → Read aloud on a step: the phone reads it in French (or English).
+
+## Food saved this month (2026-12-21)
+
+From the similar apps in `docs/PLAN-PUBLIC.md` §10 (Kitche shows the food and money saved).
+
+**Built**
+- Home → **This month** adds a line: **90% eaten rather than thrown out**, with last month's share when last month counted anything (**(last month: 85%)**). A share, not a count, so the second day of a month compares fairly with a whole month. No database change: the same monthly counts, read for two months.
+- **No money amount:** prices stay on the phone and the monthly counts don't say which food was eaten, so any dollar figure would be made up.
+
+**Verified here**
+- App 572 tests (the share, last month in English and French, the month before January), functions 230, lint, types.
+
+**Owner checks**
+- [ ] PHONE-TESTS H11: after removing a few items as eaten or thrown out, Home → This month shows the share eaten.
+

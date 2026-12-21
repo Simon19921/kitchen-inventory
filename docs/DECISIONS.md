@@ -779,3 +779,8 @@ On the four cases where the second look ran, it found much more with right still
 - **Rows:** cuisine, main ingredient, kind of dish, equipment ("Cooked in") and Meatless, after the sorting used by Ricardo (meal, time, diet, cuisine), Allrecipes and BBC Good Food (dish, ingredient, cuisine, method, diet). Sushi is under Japanese; Québécoise is first.
 - **How:** the AI tags each recipe (fixed lists in the schema, prompt r8) and the code keeps only matching ones; Meatless is also checked against ingredient names, since a wrong "meatless" matters more than a wrong cuisine. Several choices in a row mean "any of them". "Other" is a tag only.
 - **Not added:** gluten-free and dairy-free. They are allergy-like (the Spec leaves allergies out); they wait for the owner's decision on allergies (`docs/PLAN-PUBLIC.md` §13).
+
+## Food saved, without money (2026-12-21)
+- **What:** This month on Home shows the share of removed food that was eaten rather than thrown out, and last month's share.
+- **Why no money saved (Kitche shows one):** prices are kept only on the phone (Spec: no prices in the shared database) and the monthly counts hold no food names, so a dollar amount could only be a guess. It can come back if the owner wants an estimate (an average price per item, clearly labelled).
+

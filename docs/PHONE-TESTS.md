@@ -397,6 +397,14 @@ that size. Foods counted as "1 bottle" or "1 carton" don't ask.
 
 **You should see:** each food with its own 3D picture (a glass of milk, an egg, a carrot…), names in French too (“Pommes de terre” is a potato). Each recipe card opens with a picture of the dish. Turn on airplane mode and reopen the app: the pictures still show.
 
+### E12. A dish cooked at home (3 minutes)
+
+1. Home → the line under the welcome → type, with foods you have: “Nous avons mangé un potage aux carottes pour souper avec une pizza au fromage congelé. Nous avons jeté toutes les tomates cerises. Il y a une portion de potage aux carottes.” → send.
+2. Check the rows, then **Confirm**.
+3. Under **Ce que vous avez cuisiné**, pick the recipe closest to yours, set **Portions préparées**, fix what is left of each ingredient (add one with **Autre chose d’utilisé ?** if needed) → **Mettre à jour l’inventaire**.
+
+**You should see:** the frozen pizza taken off (not the pizza dough), the cherry tomatoes as **thrown out**, “Restes : Potage aux carottes” added (1 portion). Then recipes for the soup (your saved one first, if you have one); after the update, the carrots and onions are down by what you used.
+
 ---
 
 ## When something goes wrong

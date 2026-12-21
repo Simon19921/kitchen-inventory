@@ -64,7 +64,8 @@ export class FakeProvider implements AIProvider {
     return { value: detectOut.parse({ items }).items, model: 'fake' }
   }
 
-  /** Clauses joined by "and", "et", commas or full stops; "ate X at a restaurant" asks for a recipe like X. */
+  /** Clauses joined by "and", "et", commas or full stops; "ate X at a restaurant" asks for a recipe like X;
+   *  "made X" is a cooked dish. */
   async parseInventoryText(text: string, _ctx: TextContext): Promise<AIResult<TextOut>> {
     const all = text.trim().toLowerCase()
     let recipe: RecipeWish | null = null
@@ -73,8 +74,11 @@ export class FakeProvider implements AIProvider {
     const clauses = all
       .split(/\s*(?:[,.;](?=\s|$)|\band\b|\bet\b)\s*/)
       .filter((c) => c && !(away && c.includes(away[1])) && !/recipe|recette/.test(c))
-    const changes = clauses.map((c) => this.oneChange(c)).filter((c): c is ChangeOut => c !== null)
-    return { value: { changes, recipe }, model: 'fake' }
+    // "We made a carrot soup for supper": a cooked dish, its ingredients are chosen in the app.
+    const made = /^(?:we )?(?:made|cooked|on a fait|on a cuisiné|nous avons fait|nous avons cuisiné)\s+(?:a |an |the |some |un |une |des |du |de la |le |la )?(.+?)(?:\s+(?:for|pour)\s+(?:the )?(?:supper|dinner|lunch|breakfast|souper|dîner|déjeuner))?$/
+    const cooked = [...new Set(clauses.flatMap((c) => c.match(made)?.[1] ?? []))].slice(0, 3)
+    const changes = clauses.filter((c) => !made.test(c)).map((c) => this.oneChange(c)).filter((c): c is ChangeOut => c !== null)
+    return { value: { changes, recipe, cooked }, model: 'fake' }
   }
 
   private oneChange(t: string): ChangeOut | null {

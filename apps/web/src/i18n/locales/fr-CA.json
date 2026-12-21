@@ -748,7 +748,11 @@
     "star": "Oui, l’ajouter aux favoris",
     "inFavorites": "Elle est dans vos favoris.",
     "skip": "Passer",
-    "close": "Fermer"
+    "close": "Fermer",
+    "hadOnly": "Vous aviez {{qty}}",
+    "addedByYou": "Ajouté par vous",
+    "alsoUsed": "Autre chose d’utilisé ?",
+    "alsoUsedPick": "Choisir dans l’inventaire"
   },
   "favorites": {
     "title": "Vos favoris",
@@ -1332,6 +1336,21 @@
     "send": "Envoyer",
     "otherIdeas_one": "{{count}} autre idée",
     "otherIdeas_many": "{{count}} autres idées",
-    "otherIdeas_other": "{{count}} autres idées"
+    "otherIdeas_other": "{{count}} autres idées",
+    "cookedTitle": "Vous avez cuisiné : {{dish}}",
+    "cookedIntro": "Choisissez la recette la plus proche de ce que vous avez fait : ses ingrédients sont retirés de l’inventaire, et vous pouvez d’abord corriger chaque quantité.",
+    "cookedWhich": "Quelle recette est la plus proche ?",
+    "cookedSaved": "Recette enregistrée",
+    "cookedFinding": "Recherche de recettes pour ce plat…",
+    "cookedFind": "Trouver des recettes pour ce plat",
+    "cookedMore": "Trouver d’autres recettes",
+    "cookedAsk": "Des recettes de {{dish}}, la façon habituelle de le faire à la maison, avec ce qu’on a",
+    "cookedPortions": "Portions préparées",
+    "cookedPortionsHint": "Les quantités suivent.",
+    "cookedSkip": "Passer : ne rien retirer",
+    "cookedSave": "Enregistrer cette recette",
+    "cookedHeading_one": "Ce que vous avez cuisiné",
+    "cookedHeading_other": "Ce que vous avez cuisiné",
+    "cookedHeading_many": "Ce que vous avez cuisiné"
   }
 }

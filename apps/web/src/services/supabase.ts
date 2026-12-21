@@ -615,15 +615,17 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       return { items: r.items, usage: { used: r.used, limit: r.limit } }
     },
     async parseText(householdId, text, language) {
-      const r = await callFunction<{ changes: ProposedChange[]; recipe?: RecipeWish | null; used: number; limit: number }>('parse-text-update', {
+      const r = await callFunction<{ changes: ProposedChange[]; recipe?: RecipeWish | null; cooked?: string[]; used: number; limit: number }>('parse-text-update', {
         text,
         language,
         household_id: householdId,
       })
-      // removedAs and recipe are missing from a function deployed before 2026-12-20.
+      // removedAs and recipe are missing from a function deployed before 2026-12-20, cooked
+      // before 2026-12-21.
       return {
         changes: r.changes.map((c) => ({ ...c, removedAs: c.removedAs ?? null })),
         recipe: r.recipe ?? null,
+        cooked: r.cooked ?? [],
         usage: { used: r.used, limit: r.limit },
       }
     },

@@ -1339,3 +1339,20 @@ Follow-up to the food pictures: the one-line recipe rows now show the dish's pic
 **Owner checks**
 - [ ] Price Check: each item in "Prices by item" shows its picture.
 
+
+## Dishes cooked at home, from Tell the app (2026-12-21, branch `cooked-dishes`)
+
+Owner report: “Nous avons mangé un potage aux carottes pour souper avec une pizza au fromage congelé…” gave different answers each time (pizza kept, pizza dough taken instead, the soup's leftovers missing, carrots and onions never taken off).
+
+**Built**
+- Typed-update prompt v8: a dish cooked at home goes in a new `cooked` list and its ingredients are not guessed; a ready-made food heated as it is (frozen pizza) is removed itself and never matched to an ingredient (pizza dough); leftovers made are added as “Restes : <le plat>” / “Leftovers: <the dish>” in portions; leftovers eaten go down to the portions left, or are removed when none is left.
+- New leftovers are never added to another dish's leftovers (each dish its own item).
+- Tell the app → **What you cooked**: for each dish, the saved recipes that match it come first; with none, the app looks for recipes at once (one recipe request). Pick the closest, say how many portions were made (the amounts follow), then fix what is left of each ingredient, add food the recipe didn't list (**Also used something else?**), and **Update the inventory**. Food the sentence's own changes already took care of is left out, so nothing comes off twice. **Skip** takes nothing off; a recipe found this way can be saved.
+
+**Verified here**
+- AI eval, text (23 sentences, 3 new: the owner's sentence in French, a stew, a heated pizza): 3.1 Flash-Lite 23/23 (100 %), 3.5 Flash-Lite 21/23 (it once took the pasta leftovers off instead of down to 1 portion, and once took the beef off on top of the stew). The owner's sentence on 3.1 Flash-Lite gave the same right answer 6 times out of 6 (before: carrots taken off 5 times out of 6, onions never, leftovers without “Restes”).
+- App 563 tests (cooked dish: recipes found, picked, portions, added food, items left out, saved recipes first in French, skip; dish matching), functions 226 tests, lint, types.
+- `e2e/ai.mjs` (MOCK_AI): “We made a pea soup” finds recipes and takes the peas off. `e2e/a11y.mjs`: no accessibility problems in English and French; the new screen checked in a French screenshot.
+
+**Owner checks**
+- [ ] PHONE-TESTS E12: type the carrot soup sentence again (with food you have) and check the pizza, the tomatoes, the leftovers and the soup's ingredients.

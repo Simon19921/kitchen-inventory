@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ProposedChange, ProposedItem } from '../supabase/functions/_shared/ai/normalize.ts'
-import { ASK_MAX_CHARS, recipeMismatch, scoreAnswer, scorePhotos, scoreText } from './score.ts'
+import { ASK_MAX_CHARS, cookedMismatch, recipeMismatch, scoreAnswer, scorePhotos, scoreText } from './score.ts'
 
 const change = (p: Partial<ProposedChange>): ProposedChange => ({
   action: 'add', itemId: null, candidateIds: [], name: 'x', canonicalName: 'x', category: 'other',
@@ -67,6 +67,13 @@ describe('tell the app scoring (2026-12-20)', () => {
     expect(recipeMismatch({ dish: ['butter chicken'], save: true }, { dish: 'Butter chicken like at the Indian restaurant', save: true })).toBeNull()
     expect(recipeMismatch({ dish: ['pâté chinois'] }, { dish: 'Pate chinois', save: true })).toBe('recipe save true, wanted false')
     expect(recipeMismatch({ dish: ['poutine'] }, { dish: 'Tacos', save: false })).toMatch(/^recipe “Tacos”/)
+  })
+
+  it('each cooked dish once, and no other', () => {
+    expect(cookedMismatch(undefined, [])).toBeNull()
+    expect(cookedMismatch([['potage aux carottes', 'carrot soup']], ['Potage aux carottes'])).toBeNull()
+    expect(cookedMismatch([['potage aux carottes']], [])).toBe('missing cooked potage aux carottes')
+    expect(cookedMismatch(undefined, ['Pizza'])).toBe('extra cooked “Pizza”')
   })
 })
 

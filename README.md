@@ -199,6 +199,7 @@ On iPhone, the installed app doesn't share Safari's storage: someone who continu
 | Recipe pictures on lists (2026-12-20) | Saved recipes, favorites, the week plan and Home's “On the menu today” show the dish's picture beside each recipe | Live since 2026-12-20 |
 | Food pictures on the last lists (2026-12-20) | Choose ingredients, “I made it” and the shopping list's regulars show each food's picture | Live since 2026-12-20 |
 | Price Check pictures (2026-12-20) | Each item in Price Check's “Prices by item” shows its picture, as in the mockup | Live since 2026-12-20 |
+| Dishes cooked at home (2026-12-21) | “We had a carrot soup for supper with a frozen pizza…”: the pizza comes off, leftovers are added as “Leftovers: …”, and for the soup the app finds recipes (saved ones first), you pick the closest, say how many portions, and fix what is left of each ingredient (the carrots and onions too) | On branch `cooked-dishes`, waiting for the owner |
 
 ### Expiry dates and morning alerts (from M4)
 

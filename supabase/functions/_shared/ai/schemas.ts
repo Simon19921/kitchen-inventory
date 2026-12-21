@@ -137,6 +137,16 @@ export const textJsonSchema = {
       },
       required: ['dish'],
     },
+    cooked: {
+      type: 'array',
+      description:
+        'Dishes the household cooked at home from several ingredients (a soup, a stew, a cake), one entry per dish. Not food heated up ready-made (a frozen pizza), not leftovers eaten, not food eaten away from home.',
+      items: {
+        type: 'object',
+        properties: { dish: { type: 'string', description: "The dish in a few words, in the user's language." } },
+        required: ['dish'],
+      },
+    },
   },
   required: ['changes'],
 } as const
@@ -156,10 +166,24 @@ export const changeOut = z.object({
   removed_as: z.enum(REMOVED_AS).nullish().catch(undefined).transform((v) => v ?? undefined),
 })
 export const recipeWishOut = z.object({ dish: z.string().trim().min(1).transform((d) => d.slice(0, 120)), save: z.boolean().nullish().transform((v) => v ?? false) })
+const cookedDishOut = z.object({ dish: z.string().trim().min(1).transform((d) => d.slice(0, 120)) })
 export const textOut = z.object({
   changes: z.array(changeOut).max(50),
   // A recipe wish the model can't give cleanly is dropped, not a failure: the changes still count.
   recipe: recipeWishOut.nullish().catch(undefined).transform((v) => v ?? null),
+  // Dishes cooked at home (owner request 2026-12-21): the app finds the recipe and takes its
+  // ingredients off. A malformed list is dropped, as for the recipe wish.
+  cooked: z
+    .array(z.unknown())
+    .nullish()
+    .catch(undefined)
+    .transform((v) => {
+      const dishes = (v ?? []).flatMap((c) => {
+        const r = cookedDishOut.safeParse(c)
+        return r.success ? [r.data.dish] : []
+      })
+      return [...new Set(dishes)].slice(0, 3)
+    }),
 })
 export type TextOut = z.infer<typeof textOut>
 export type RecipeWish = z.infer<typeof recipeWishOut>

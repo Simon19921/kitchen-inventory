@@ -197,6 +197,29 @@ describe('typed changes', () => {
     expect(c).toMatchObject({ itemId: null, unmatched: true, question: '« caviar » n’est pas dans l’inventaire. Vérifiez le nom.' })
   })
 
+  it('cooked dishes come back once each, at most 3; a malformed list is dropped (2026-12-21)', () => {
+    const base = { changes: [] }
+    expect(textOut.parse({ ...base, cooked: [{ dish: ' Potage aux carottes ' }, { dish: 'Potage aux carottes' }, { dish: '' }] }).cooked).toEqual(['Potage aux carottes'])
+    expect(textOut.parse({ ...base, cooked: [{ dish: 'a' }, { dish: 'b' }, { dish: 'c' }, { dish: 'd' }] }).cooked).toEqual(['a', 'b', 'c'])
+    expect(textOut.parse({ ...base, cooked: 'soup' }).cooked).toEqual([])
+    expect(textOut.parse(base).cooked).toEqual([])
+  })
+
+  it('new leftovers are counted in portions with the leftovers key, never added to another dish’s leftovers', () => {
+    const withPasta = [...inventory, inv({ id: 'pasta', name: 'Restes : Pâtes au pesto', canonicalName: 'leftovers', category: 'leftovers', quantity: 2, unit: 'portion' })]
+    const [soup] = normalizeChanges(
+      [chg({ name: 'Restes : Potage aux carottes', canonical_name: 'leftovers', category: 'leftovers', quantity: 1, unit: 'portions', location: 'fridge' })],
+      withPasta,
+      'fr-CA',
+    )
+    expect(soup).toMatchObject({ itemId: null, canonicalName: 'leftovers', unit: 'portion', quantity: 1 })
+    const [named] = normalizeChanges([chg({ name: 'Leftover soup', canonical_name: 'carrot soup', category: 'leftovers', quantity: 2 })], withPasta, 'en')
+    expect(named).toMatchObject({ canonicalName: 'leftovers', unit: 'portion' })
+    // Eating some of the pesto pasta still points to it.
+    const [ate] = normalizeChanges([chg({ action: 'update', name: 'Restes : Pâtes au pesto', canonical_name: 'leftovers', category: 'leftovers', item_id: 'pasta', quantity: 1 })], withPasta, 'fr-CA')
+    expect(ate).toMatchObject({ itemId: 'pasta', quantity: 1 })
+  })
+
   it('adds to an existing item only in the same place', () => {
     const [same] = normalizeChanges([chg({ name: 'milk', canonical_name: 'milk', location: 'fridge', quantity: 2 })], inventory, 'en')
     const [other] = normalizeChanges([chg({ name: 'milk', canonical_name: 'milk', location: 'pantry' })], inventory, 'en')

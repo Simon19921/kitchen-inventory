@@ -747,3 +747,14 @@ On the four cases where the second look ran, it found much more with right still
 - **Not photos:** the mockup's dish photos would need generated pictures (paid, see 2026-12-19 "Generated pictures for recipes: not now") or stock photos (licence terms and pictures that don't match the recipe). The 3D illustrations are free, licensed for this use and always match.
 - **Not inlined:** the pictures are imported with `?url&no-inline`, so each is a file the service worker caches; inlined, they doubled the main script.
 
+
+## Dishes cooked at home (owner request 2026-12-21)
+
+- **Ask:** “It should look for recipes that could match and look at updating the inventory according to that. If multiple recipes come up, let the user choose which one is closest and modify it if needed.”
+- **The AI names the dish, the person picks the recipe.** Guessing a dish's ingredients in the sentence's answer was the cause of the different answers (carrots taken off all at once, onions never). The prompt (v8) now only names the dish in `cooked`; the app shows recipes for it and the person chooses, so the amounts come from a real recipe and can be fixed.
+- **Saved recipes first, the AI after:** a saved recipe whose title has about two thirds of the dish's words (plural and accents aside) is shown without asking the AI; with none, one recipe request is made at once (it counts in the household's recipe requests). “Find other recipes” asks when saved ones were found.
+- **Portions made scale the recipe;** what is left of each ingredient uses the “I made it” review, with food added by hand.
+- **Nothing comes off twice:** an item the sentence's own changes already remove or update is left out of the cooked dish (the second model sometimes still removes an ingredient).
+- **Ready-made food heated as it is** (frozen pizza, frozen lasagna) is removed itself, never matched to an ingredient like pizza dough.
+- **Leftovers made** are a new item “Restes : <le plat>” / “Leftovers: <the dish>” in portions (the household's food language), never added to another dish's leftovers; **leftovers eaten** go down to the portions left.
+- **Eval:** 3 new text cases (23 in all). 3.1 Flash-Lite 23/23; 3.5 Flash-Lite 21/23, so the model order stays as it is.

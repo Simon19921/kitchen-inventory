@@ -13,7 +13,10 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "app.kitcheninventory.android"
+        // The app's permanent ID on phones and with Google (owner's choice, 2026-12-21: based on the
+        // GitHub account, so no other developer has it). Changing it means uninstalling the app.
+        // The code's namespace stays: it only names the Java package inside the app.
+        applicationId = "io.github.simon19921.kitcheninventory"
         minSdk = 26
         targetSdk = 35
         versionCode = build

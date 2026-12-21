@@ -432,10 +432,20 @@ Install it from the repo's Releases page → **Android app** (`android/README.md
 
 ## 12. Not on the phone
 
-- [ ] **Android app signing key** (a computer, 10 minutes): make the key and add the two secrets
-  (`android/README.md`, "Signing key"). Then the next build publishes the app (part 11). Before
-  that, choose the app's permanent ID, and before January 2027 register it with Google for free:
-  `docs/PLAN-ANDROID-RELEASE.md`, stages 0 and 1.
+- [ ] **Android app: signing key** (a computer, 10 minutes): make the key and add the two GitHub
+  secrets (`android/README.md`, "Signing key"). Then tell me: I start the build, which publishes
+  the APK on the repo's Releases page with the key's **signing certificate SHA-256** in its notes.
+- [ ] **Android app: free registration with Google, before January 2027** (20 minutes, after the key):
+  1. developer.android.com/developer-verification → **Android Developer Console** → create a
+     **limited distribution** account (free, no ID: a Google account with 2-Step Verification, a
+     Google payments profile for your name and address, nothing charged, and a contact email).
+  2. **Package names** → register `io.github.simon19921.kitcheninventory` and paste the signing
+     certificate SHA-256 from the release notes. If Google asks for proof with a file to put in
+     the app, send me the file.
+  3. Invite each phone (a QR code or a link it accepts), up to 50.
+
+  **You should see:** the package name marked **Registered** (Google also sends an email). Details
+  and what comes after: `docs/PLAN-ANDROID-RELEASE.md`, stage 1.
 - [ ] **Public repo secrets** (Settings → Secrets and variables → Actions): delete the three no longer
   used here, `BACKUP_PASSPHRASE`, `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. Keep
   `GEMINI_API_KEY` (the AI tests run here by hand use it) and the `SUPABASE_*` ones.

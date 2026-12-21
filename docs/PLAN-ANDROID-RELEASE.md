@@ -31,7 +31,9 @@ it once. Registering the app avoids all of it, and the free account is enough fo
 
 ## Stage 0. The permanent ID (decision for the owner)
 
-Every Android app has a package name that can never change without uninstalling it. Today it is
+**Done 2026-12-21** (owner's choice): the app's ID is `io.github.simon19921.kitcheninventory`.
+
+Every Android app has a package name that can never change without uninstalling it. It was
 `app.kitcheninventory.android`, a made-up name. Google gives a package name to the first developer
 who registers it (or to the one whose key has most of its installs); another developer could
 already use this one, and the Play Store refuses names already taken.

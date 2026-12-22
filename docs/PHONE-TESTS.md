@@ -160,7 +160,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 ## 3. Photo scans
 
 - [ ] **P1. A fridge photo, its questions and the zoom** (4 minutes)
-  1. **Scan** → **Fridge**: read the **Tips for good photos**, then photograph a shelf with an unlabelled
+  1. **Scan** → **Fridge**: open **Tips for good photos**, then photograph a shelf with an unlabelled
      container (leftovers in a tub). **Analyze 1 photo**.
   2. Tap the small photo on a question (**Enlarge the photo of …**). Tap **Next to check** if there are several.
   3. On an item the AI isn't sure about, tap **Something else**, erase the name, type a new one.
@@ -370,11 +370,19 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
   **You should see:** both on the list (again says they're there already); the other phone sees the
   regulars; the share sheet with the list grouped by aisle.
 
+- [ ] **L2. Shopping with the list in hand** (5 minutes, at the store)
+  1. Put 5 or 6 items on the list, open **List** and leave the phone alone for two minutes.
+  2. Tick what you put in the cart. Remove one line by mistake, then tap **Undo**.
+  3. Start typing the name of something you bought before.
+
+  **You should see:** the screen stays on by itself; ticked items move to **In the cart** at the bottom;
+  Undo brings the line back; up to five names suggested under the box.
+
 ## 9. Price Check
 
 - [ ] **$1. Typed prices** (5 minutes; *already tested automatically*)
   1. With about 10 items on the list: **Compare prices**, type prices from three stores (one store at a
-     time: tap its name under **Prices by item**, **Save the prices**).
+     time: **Add or update prices** at the bottom, tap its name, **Save the prices**).
   2. Open it again the next day, and on the other phone.
 
   **You should see:** the best price per item, the cheapest store and the saving; **Where to buy each
@@ -382,12 +390,12 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
   its own (prices stay on each phone).
 
 - [ ] **$2. Online prices** (3 minutes)
-  1. Put chicken, milk and eggs on the list. **Where the prices come from** → choose your city.
-  2. **Add the price at** one store for milk. Add **saffron** to the list.
+  1. Put chicken, milk and eggs on the list. **City for online prices** → choose your city.
+  2. Open milk, then **Add the price at** one store. Add **saffron** to the list.
 
   **You should see:** prices at Maxi, IGA and the other ticked chains GroceryPulse follows (none at Metro
   or Super C), each "City estimate for the chain, read on <date> (GroceryPulse)", and a line under the
-  totals linking to GroceryPulse.ca; the card folds to one line with the city; your milk price replaces
+  totals linking to GroceryPulse.ca; the next time, the city is in one row at the bottom; your milk price replaces
   the online one; saffron asks you to type its price.
 
 - [ ] **$3. Super C and Metro estimated from your prices** (after a Super C receipt scan, P4; *already tested automatically*)
@@ -399,7 +407,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 
 - [ ] **$4. Chains, flyers and price history** (8 minutes, over two days)
   1. More → **Stores**: tick **Provigo**.
-  2. **Price Check** → **Scan a flyer** → **Maxi** → a screenshot of this week's maxi.ca flyer → **Keep N prices**.
+  2. **Price Check** → **Add or update prices** → **Scan a flyer** → **Maxi** → a screenshot of this week's maxi.ca flyer → **Keep N prices**.
   3. Type a price for an item one day, another the next day, then a lower one.
 
   **You should see:** 8 chains with no addresses, each saying if it has online prices, and a Provigo

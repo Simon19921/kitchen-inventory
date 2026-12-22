@@ -239,7 +239,8 @@
     "item_gone": "This item was removed, maybe on another phone. The list is up to date now.",
     "plan_full": "The week plan is full (40 recipes). Remove a few first.",
     "plan_day": "Pick a day in the next two weeks.",
-    "saved_exists": "Another saved recipe already has this name."
+    "saved_exists": "Another saved recipe already has this name.",
+    "feedback_limit": "You have already sent 5 messages in the last day, the most allowed. Try again later."
   },
   "shareApp": {
     "title": "Share the app",
@@ -1026,7 +1027,7 @@
     "ai": "Food photos, receipt photos (only the list of items: fold away the card number and anything personal), photos of recipes, flyer pages and screenshots, typed changes, the names of the food in your inventory and on your list (to match items, suggest recipes, check the category and amount of a food you rename, find flyer deals for your list, and translate names when you change the household’s language), the household’s diet, and the recipe links and recipe text you share or paste are sent to Google’s Gemini AI to get an answer (when Gemini is busy, to Cloudflare’s AI instead, which doesn’t use them for training). Photos are never saved. On the free service, Google may use what is sent to improve its products, so photograph only food, flyers and recipes. Names and emails are never sent.",
     "phoneTitle": "What stays on this phone",
     "phone": "The prices you type or scan in Price Check and their history (the last 8 per item and store, for a year), and a copy of your lists so the app opens without a connection. Signing out clears them.",
-    "never": "No ads and no tracking. When a screen crashes or a request fails, the app records an error code, the screen and the app version to fix the problem: never what you typed, names, food, photos or who you are. These are deleted after 30 days. Sign-in emails are sent through Brevo.",
+    "never": "No ads and no tracking. When a screen crashes, the Android app crashes or a request fails, the app records an error code, the screen, the app version and the kind of app (the Android app, the installed app or a browser, on Android, iPhone or a computer) to fix the problem. For a crash it also notes the type of error and where it happened in the app’s code. Never what you typed, names, food, photos or who you are. These are deleted after 30 days. Sign-in emails are sent through Brevo.",
     "exportTitle": "Export your data",
     "exportIntro": "Saves a file (JSON) with everything of your household in the app, and the prices kept on this phone with their history. Keep it as a backup.",
     "export": "Export data",
@@ -1042,7 +1043,51 @@
     "prices": "Only if you choose a city in Price Check: the city and the numbers of the products on your list that GroceryPulse follows (like “chicken”), never your list, your household or your account. Its prices are kept on this phone for the day.",
     "barcodeTitle": "What goes to Open Food Facts",
     "barcode": "If you scan a barcode: its number, to get the product’s name and size. When the AI reads a brand but has to guess the amount: the brand and the food’s name (like “Five Roses flour”), to find the sizes it is sold in. Never a photo; the camera picture is never saved or sent.",
-    "exportedChoose": "Choose where to save {{file}}."
+    "exportedChoose": "Choose where to save {{file}}.",
+    "feedbackTitle": "Feedback you send",
+    "feedback": "Your message, the kind you chose and your language, plus the technical details shown under the box if you leave them ticked. Your email goes with it only if you tick “{{reply}}”. Only the person who makes the app reads it. It is deleted after 180 days, and right away if your account is deleted."
+  },
+  "help": {
+    "title": "Help and feedback",
+    "faqTitle": "Common questions",
+    "q": {
+      "scan": "The photo missed a food, or got one wrong",
+      "expiry": "How does the app know when food expires?",
+      "invite": "How do I invite someone to my household?",
+      "alerts": "My expiry alerts don’t arrive",
+      "limit": "Why does the app say my household used its AI requests?",
+      "offline": "Can I use the app without a connection?",
+      "prices": "Where do the prices come from?",
+      "privacy": "What does the app keep about me?"
+    },
+    "a": {
+      "scan": "Nothing is saved before you check it. On the “{{review}}” screen, untick what is wrong and tap “{{edit}}” to fix a name or an amount. For a food the photo missed, tap “{{add}}” on the Inventory page, or “{{text}}” to write it in a sentence.",
+      "expiry": "If you leave the date empty, the app estimates it from the kind of food and where you keep it (fridge, freezer or pantry), using public food storage guides. It is only a guess, and food can be unsafe without smelling or looking bad: when in doubt, throw it out. The date changes by itself if you move or rename the food. Type your own date and the app keeps it. “{{clear}}” takes a date away.",
+      "invite": "Open “{{more}}”, then “{{household}}”, and tap “{{create}}”, then “{{share}}” to send it by text, email or any messaging app. The person opens the link, installs the app, taps “{{next}}” and types their name. No email or password is needed. The invite works once and expires after 3 days. Only the owner and managers can invite.",
+      "alerts": "Alerts are set for each phone. Open “{{more}}”, then “{{alerts}}”, and check that they are on for this phone (tap “{{turnOn}}” if not). If the phone says they are blocked, open the phone’s Settings, then Apps, then Kitchen (or Chrome), then Notifications, and turn them on. Tap “{{test}}” to get one right away. On iPhone, alerts only work in the app installed from Safari’s Share menu, not in a browser tab. You get one alert in the morning, and only when food is about to expire.",
+      "limit": "The free AI service is shared, so each household can make a limited number of requests a day: 100 photos, 60 typed changes and 40 recipe requests. The count starts again at midnight, Montréal time. Until then you can still add and change food by hand. The AI can also be busy for a while: wait a minute and try again.",
+      "offline": "Partly. The app opens with a copy of your lists saved on the phone, so you can look at them. Changes are paused until the connection is back, and the AI needs a connection too.",
+      "prices": "Prices you type, or read from a receipt or a flyer, stay on your phone only. If you choose a city under “{{city}}” in “{{prices}}”, the app also shows online prices from GroceryPulse for about 90 common foods at some chains. They are estimates for the city, not your store’s shelf price, and a few chains have none. Type the price you see when it is different.",
+      "privacy": "Your household’s food, lists and recipes, your name, and your email if you added one. Photos are never saved, and there are no ads and no tracking. “{{privacy}}” in More tells it all, and “{{export}}” there gives you a copy of everything."
+    },
+    "formTitle": "Send feedback",
+    "kindLabel": "What is it about?",
+    "kind": {
+      "problem": "A problem",
+      "idea": "An idea",
+      "other": "Something else"
+    },
+    "messageLabel": "Your message",
+    "messageHint": "It goes to the person who makes the app and is kept 180 days. Please don’t write passwords or other secrets.",
+    "charsLeft_one": "{{count}} character left",
+    "charsLeft_other": "{{count}} characters left",
+    "replyLabel": "You may answer me by email",
+    "replyAt": "Your address: {{email}}",
+    "detailsLabel": "Include technical details",
+    "detailsHint": "The app version, the kind of app and recent error codes. No name, food or photo. This is what will be sent:",
+    "offline": "You are offline. You can send it once the connection is back.",
+    "send": "Send",
+    "thanks": "Thank you! Your message was sent."
   },
   "crash": {
     "title": "Something went wrong",

@@ -170,7 +170,8 @@ Dashboards and links for each service are in the README's **Services and dashboa
 | `push_subscriptions` | phone with alerts on | The address the browser's push service gave |
 | `ai_usage` | household, day, kind | The daily AI counts (kept 90 days) |
 | `private.web_search_usage` | day | Web-search counts (the feature is off) |
-| `diagnostics.app_errors` | error | Kind, code, screen, app version and, for a crash, where in the code. **Never** what was typed, names, food, photos or who it was. Kept 30 days; the app can't read it |
+| `diagnostics.app_errors` | error | Kind (a screen's crash, a failed request, or a crash of the Android app itself), code, screen, app version, kind of app and, for a crash, where in the code. **Never** what was typed, names, food, photos or who it was. Kept 30 days; the app can't read it |
+| `support.feedback` | message | What a person sends from More → Help and feedback: kind, message, language, technical details if left ticked, and their email **only** if they asked for an answer. Kept 180 days, deleted with the account. The app can only add to it (`send_feedback`, 5 a day); the owner reads it in the Supabase dashboard |
 
 Two more places in Supabase:
 - **Auth** keeps the sign-in accounts (email or guest).
@@ -377,7 +378,7 @@ The restore steps are in the README, under **How deployment works**.
 
 ### Error log
 
-When a screen crashes or a request fails unexpectedly, the app writes one line with codes only (section 6). The **Error log** workflow summarizes them: the most frequent errors and the latest 100.
+When a screen crashes or a request fails unexpectedly, the app writes one line with codes only (section 6). Errors outside a screen (background work, unhandled promises) count too. When the Android app's own Java code crashes, or the web page's process dies, the app keeps one line on the phone and the page sends it the next time it opens with someone signed in. The **Error log** workflow summarizes them: the most frequent errors and the latest 100.
 
 ### Usage
 

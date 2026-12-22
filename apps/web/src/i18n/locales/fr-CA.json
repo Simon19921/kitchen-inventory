@@ -241,7 +241,8 @@
     "item_gone": "Cet aliment a été retiré, peut-être sur un autre téléphone. La liste est maintenant à jour.",
     "plan_full": "Le plan de la semaine est plein (40 recettes). Retirez-en quelques-unes d’abord.",
     "plan_day": "Choisissez un jour dans les deux prochaines semaines.",
-    "saved_exists": "Une autre recette enregistrée porte déjà ce nom."
+    "saved_exists": "Une autre recette enregistrée porte déjà ce nom.",
+    "feedback_limit": "Vous avez déjà envoyé 5 messages dans la dernière journée, le maximum. Réessayez plus tard."
   },
   "shareApp": {
     "title": "Partager l’application",
@@ -1044,7 +1045,7 @@
     "ai": "Les photos d’aliments, les photos de reçus (seulement la liste des articles : pliez le numéro de carte et ce qui est personnel), les photos de recettes, les pages et les captures de circulaires, les changements tapés, le nom des aliments de votre inventaire et de votre liste (pour reconnaître les articles, suggérer des recettes, vérifier la catégorie et la quantité d’un aliment renommé, trouver les soldes de votre liste dans une circulaire et traduire les noms quand vous changez la langue du foyer), le régime du foyer et les liens et les textes de recettes que vous partagez ou collez sont envoyés à l’IA Gemini de Google pour obtenir une réponse (quand Gemini est occupée, à l’IA de Cloudflare, qui ne s’en sert pas pour s’entraîner). Les photos ne sont jamais conservées. Avec le service gratuit, Google peut utiliser ce qui est envoyé pour améliorer ses produits : photographiez seulement des aliments, des circulaires et des recettes. Les noms et les courriels ne sont jamais envoyés.",
     "phoneTitle": "Ce qui reste sur ce téléphone",
     "phone": "Les prix entrés ou numérisés dans Comparer les prix et leur historique (les 8 derniers par aliment et magasin, pendant un an), et une copie de vos listes pour que l’application s’ouvre sans connexion. La déconnexion les efface.",
-    "never": "Aucune publicité et aucun pistage. Quand un écran plante ou qu’une demande échoue, l’app note un code d’erreur, l’écran et la version de l’app pour corriger le problème : jamais ce que vous avez tapé, des noms, des aliments, des photos ni qui vous êtes. Ces notes sont effacées après 30 jours. Les courriels de connexion sont envoyés par Brevo.",
+    "never": "Aucune publicité et aucun pistage. Quand un écran plante, que l’app Android plante ou qu’une demande échoue, l’app note un code d’erreur, l’écran, la version de l’app et le type d’app (l’app Android, l’app installée ou un navigateur, sur Android, iPhone ou ordinateur) pour corriger le problème. Pour un plantage, elle note aussi le type d’erreur et l’endroit où l’erreur s’est produite dans le code de l’app. Jamais ce que vous avez tapé, des noms, des aliments, des photos ni qui vous êtes. Ces notes sont effacées après 30 jours. Les courriels de connexion sont envoyés par Brevo.",
     "exportTitle": "Exporter vos données",
     "exportIntro": "Enregistre un fichier (JSON) avec toutes les données de votre foyer dans l’application, et les prix gardés sur ce téléphone avec leur historique. Gardez-le comme copie de sauvegarde.",
     "export": "Exporter les données",
@@ -1060,7 +1061,51 @@
     "prices": "Seulement si vous choisissez une ville dans Comparer les prix : la ville et les numéros des produits de votre liste que GroceryPulse suit (comme « poulet »), jamais votre liste, votre foyer ni votre compte. Ses prix sont gardés sur ce téléphone pour la journée.",
     "barcodeTitle": "Ce qui va à Open Food Facts",
     "barcode": "Si vous scannez un code-barres : son numéro, pour obtenir le nom et le format du produit. Quand l’IA lit une marque mais doit deviner la quantité : la marque et le nom de l’aliment (comme « farine Five Roses »), pour trouver les formats vendus. Jamais une photo ; l’image de l’appareil photo n’est jamais enregistrée ni envoyée.",
-    "exportedChoose": "Choisissez où enregistrer {{file}}."
+    "exportedChoose": "Choisissez où enregistrer {{file}}.",
+    "feedbackTitle": "Les commentaires que vous envoyez",
+    "feedback": "Votre message, le type choisi et votre langue, plus les détails techniques affichés sous la case si vous les laissez cochés. Votre courriel les accompagne seulement si vous cochez « {{reply}} ». Seule la personne qui conçoit l’app les lit. Ils sont effacés après 180 jours, et tout de suite si votre compte est supprimé."
+  },
+  "help": {
+    "title": "Aide et commentaires",
+    "faqTitle": "Questions courantes",
+    "q": {
+      "scan": "La photo a manqué un aliment ou s’est trompée",
+      "expiry": "Comment l’app sait-elle quand un aliment expire ?",
+      "invite": "Comment inviter quelqu’un dans mon foyer ?",
+      "alerts": "Mes alertes d’expiration n’arrivent pas",
+      "limit": "Pourquoi l’app dit-elle que mon foyer a utilisé ses demandes d’IA ?",
+      "offline": "Puis-je utiliser l’app sans connexion ?",
+      "prices": "D’où viennent les prix ?",
+      "privacy": "Que garde l’app à mon sujet ?"
+    },
+    "a": {
+      "scan": "Rien n’est enregistré avant votre vérification. Sur l’écran « {{review}} », décochez ce qui est faux et touchez « {{edit}} » pour corriger un nom ou une quantité. Pour un aliment que la photo a manqué, touchez « {{add}} » dans l’inventaire, ou « {{text}} » pour l’écrire en une phrase.",
+      "expiry": "Si vous laissez la date vide, l’app l’estime selon le type d’aliment et l’endroit où vous le gardez (frigo, congélateur ou garde-manger), à partir de guides publics sur la conservation des aliments. Ce n’est qu’une estimation, et un aliment peut être dangereux sans que son odeur ou son apparence change : dans le doute, jetez-le. La date change d’elle-même si vous déplacez ou renommez l’aliment. Entrez votre propre date et l’app la garde. « {{clear}} » enlève une date.",
+      "invite": "Ouvrez « {{more}} », puis « {{household}} », et touchez « {{create}} », puis « {{share}} » pour l’envoyer par texto, par courriel ou dans une application de messagerie. La personne ouvre le lien, installe l’app, touche « {{next}} » et écrit son nom. Aucun courriel ni mot de passe requis. L’invitation ne fonctionne qu’une fois et expire après 3 jours. Seuls le propriétaire et les gestionnaires peuvent inviter.",
+      "alerts": "Les alertes se règlent pour chaque téléphone. Ouvrez « {{more}} », puis « {{alerts}} », et vérifiez qu’elles sont activées sur ce téléphone (touchez « {{turnOn}} » sinon). Si le téléphone dit qu’elles sont bloquées, ouvrez les Paramètres du téléphone, puis Applications, puis Kitchen (ou Chrome), puis Notifications, et activez-les. Touchez « {{test}} » pour en recevoir une tout de suite. Sur iPhone, les alertes fonctionnent seulement dans l’app installée avec le menu Partager de Safari, pas dans un onglet du navigateur. Vous recevez une alerte le matin, et seulement quand un aliment est près d’expirer.",
+      "limit": "Le service d’IA gratuit est partagé : chaque foyer peut faire un nombre limité de demandes par jour, soit 100 photos, 60 changements écrits et 40 demandes de recettes. Le compte repart à zéro à minuit, heure de Montréal. D’ici là, vous pouvez toujours ajouter et modifier les aliments à la main. L’IA peut aussi être occupée un moment : attendez une minute et réessayez.",
+      "offline": "En partie. L’app s’ouvre avec une copie de vos listes gardée sur le téléphone, donc vous pouvez les consulter. Les modifications sont en pause jusqu’au retour de la connexion, et l’IA a aussi besoin d’une connexion.",
+      "prices": "Les prix que vous entrez, ou lus sur un reçu ou une circulaire, restent sur votre téléphone seulement. Si vous choisissez une ville sous « {{city}} » dans « {{prices}} », l’app montre aussi les prix en ligne de GroceryPulse pour environ 90 aliments courants dans certaines chaînes. Ce sont des estimations pour la ville, pas le prix en tablette de votre magasin, et quelques chaînes n’en ont pas. Entrez le prix que vous voyez quand il est différent.",
+      "privacy": "La nourriture, les listes et les recettes de votre foyer, votre nom et votre courriel si vous en avez ajouté un. Les photos ne sont jamais conservées, et il n’y a ni publicité ni pistage. « {{privacy}} » dans Plus dit tout, et « {{export}} » vous y donne une copie de tout."
+    },
+    "formTitle": "Envoyer un commentaire",
+    "kindLabel": "De quoi s’agit-il ?",
+    "kind": {
+      "problem": "Un problème",
+      "idea": "Une idée",
+      "other": "Autre chose"
+    },
+    "messageLabel": "Votre message",
+    "messageHint": "Il est transmis à la personne qui conçoit l’app et conservé 180 jours. N’écrivez ni mot de passe ni autre secret.",
+    "charsLeft_one": "{{count}} caractère restant",
+    "charsLeft_other": "{{count}} caractères restants",
+    "replyLabel": "Vous pouvez me répondre par courriel",
+    "replyAt": "Votre adresse : {{email}}",
+    "detailsLabel": "Joindre les détails techniques",
+    "detailsHint": "La version de l’app, le type d’app et les codes d’erreur récents. Aucun nom, aliment ni photo. Voici ce qui sera envoyé :",
+    "offline": "Vous êtes hors ligne. Vous pourrez l’envoyer au retour de la connexion.",
+    "send": "Envoyer",
+    "thanks": "Merci ! Votre message a été envoyé."
   },
   "crash": {
     "title": "Un problème est survenu",

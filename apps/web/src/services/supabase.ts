@@ -89,7 +89,7 @@ const ITEM_COLUMNS =
   'id, household_id, name, canonical_name, category, quantity, unit, location, added_at, expires_on, expiry_estimated, status, confirmed, updated_at, deleted_at'
 
 const KNOWN_DB_ERRORS = [
-  'already_in_household', 'already_member', 'too_many_households', 'choose_household', 'invalid_invite', 'not_in_household', 'not_owner', 'not_allowed', 'too_many_invites', 'too_many_sites', 'list_full', 'saved_full', 'too_many_stores', 'wrong_name', 'regulars_full', 'plan_full', 'plan_day',
+  'already_in_household', 'already_member', 'too_many_households', 'choose_household', 'invalid_invite', 'not_in_household', 'not_owner', 'not_allowed', 'too_many_invites', 'too_many_sites', 'list_full', 'saved_full', 'too_many_stores', 'wrong_name', 'regulars_full', 'plan_full', 'plan_day', 'feedback_limit',
 ] as const
 
 /** The first day of this month in Québec time, as the database counts months (food_outcomes). */
@@ -1029,11 +1029,23 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
   const diagnostics: Services['diagnostics'] = {
     async logError(line) {
       const { data } = await sb.auth.getSession()
-      if (!data.session) return
-      await sb.rpc('log_app_error', { p_kind: line.kind, p_code: line.code, p_screen: line.screen, p_version: line.version, p_detail: line.detail ?? null })
+      if (!data.session) return false
+      const { error } = await sb.rpc('log_app_error', {
+        p_kind: line.kind, p_code: line.code, p_screen: line.screen, p_version: line.version, p_detail: line.detail ?? null, p_platform: line.platform ?? null,
+      })
+      return !error
     },
   }
 
-  return { diagnostics, products: openFoodFacts(), auth, households, profiles, inventory, ai, push, recipes, shopping, stores }
+  const feedback: Services['feedback'] = {
+    async send(f) {
+      const { error } = await sb.rpc('send_feedback', {
+        p_kind: f.kind, p_message: f.message, p_language: f.language === 'fr-CA' ? 'fr' : 'en', p_reply: f.reply, p_details: f.details,
+      })
+      if (error) throw toServiceError(error)
+    },
+  }
+
+  return { diagnostics, feedback, products: openFoodFacts(), auth, households, profiles, inventory, ai, push, recipes, shopping, stores }
 }
 

@@ -5,6 +5,8 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -66,6 +68,19 @@ public class BrowserActivity extends Activity {
                 return true;
             }
 
+            /** The render process died: drop the dead WebView and close this screen (back to the app, no loop). */
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                Crashes.saveRenderer(BrowserActivity.this, detail.didCrash());
+                if (view == web) {
+                    ((ViewGroup) view.getParent()).removeView(view);
+                    view.destroy();
+                    web = null;
+                    finish();
+                }
+                return true;
+            }
+
             @Override
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
                 showSite(url);
@@ -81,7 +96,7 @@ public class BrowserActivity extends Activity {
 
         findViewById(R.id.close).setOnClickListener(v -> finish());
         findViewById(R.id.browser).setOnClickListener(v -> {
-            String url = web.getUrl();
+            String url = web == null ? null : web.getUrl();
             if (url != null) Screens.openOutside(this, Uri.parse(url));
         });
         use.setOnClickListener(v -> useRecipe());
@@ -98,7 +113,7 @@ public class BrowserActivity extends Activity {
 
     private void useRecipe() {
         String reader = reader();
-        String url = web.getUrl();
+        String url = web == null ? null : web.getUrl();
         if (reader == null || url == null) return;
         use.setEnabled(false);
         web.evaluateJavascript(reader, value -> {
@@ -132,13 +147,13 @@ public class BrowserActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (web.canGoBack()) web.goBack();
+        if (web != null && web.canGoBack()) web.goBack();
         else super.onBackPressed();
     }
 
     @Override
     protected void onDestroy() {
-        web.destroy();
+        if (web != null) web.destroy();
         super.onDestroy();
     }
 }

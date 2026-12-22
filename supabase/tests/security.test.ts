@@ -33,6 +33,7 @@ const CALLABLE = [
   'log_app_error',
   'remove_member',
   'save_push_subscription',
+  'send_feedback',
   'set_member_name',
   'set_member_role',
   'shares_household_with',

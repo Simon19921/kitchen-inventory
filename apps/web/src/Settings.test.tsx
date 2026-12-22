@@ -19,7 +19,7 @@ describe('Settings menu (More)', () => {
     const yours = screen.getByRole('navigation', { name: 'Just for you' })
     expect(within(yours).getByRole('link', { name: /Language, color and units English · Orange · Metric/ })).toBeInTheDocument()
     const you = screen.getByRole('navigation', { name: 'You and your data' })
-    expect(within(you).getAllByRole('link')).toHaveLength(2)
+    expect(within(you).getAllByRole('link').map((l) => l.querySelector('.font-medium')?.textContent)).toEqual(['Help and feedback', 'Privacy and your data', 'Account'])
   })
 
   it('opens a section on its own page; the back arrow returns to the menu', async () => {

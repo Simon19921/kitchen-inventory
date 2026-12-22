@@ -10,7 +10,7 @@ import sys
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 
-COLUMNS = ["id", "at", "kind", "code", "screen", "version", "detail"]
+COLUMNS = ["id", "at", "kind", "code", "screen", "version", "detail", "platform"]
 
 
 def unescape(value: str) -> str:
@@ -58,14 +58,15 @@ def main() -> None:
         return
     counts = Counter((r["kind"], r["code"], r["screen"]) for r in recent)
     if counts:
-        print("| Times | Kind | Code | Screen | Last seen (UTC) | Versions |\n|---:|---|---|---|---|---|")
+        print("| Times | Kind | Code | Screen | Last seen (UTC) | Versions | Platforms |\n|---:|---|---|---|---|---|---|")
         for (kind, code, screen), n in counts.most_common(30):
             same = [r for r in recent if (r["kind"], r["code"], r["screen"]) == (kind, code, screen)]
             versions = ", ".join(sorted({r["version"] for r in same}))
-            print(f"| {n} | {kind} | {cell(code)} | {cell(screen)} | {when(same[0]):%Y-%m-%d %H:%M} | {cell(versions)} |")
-    print("\n### Latest 100\n\n| When (UTC) | Kind | Code | Screen | Version | Detail |\n|---|---|---|---|---|---|")
+            platforms = ", ".join(sorted({r.get("platform", "") for r in same} - {""}))
+            print(f"| {n} | {kind} | {cell(code)} | {cell(screen)} | {when(same[0]):%Y-%m-%d %H:%M} | {cell(versions)} | {cell(platforms)} |")
+    print("\n### Latest 100\n\n| When (UTC) | Kind | Code | Screen | Version | Platform | Detail |\n|---|---|---|---|---|---|---|")
     for r in rows[:100]:
-        print(f"| {when(r):%Y-%m-%d %H:%M} | {r['kind']} | {cell(r['code'])} | {cell(r['screen'])} | {cell(r['version'])} | {cell(r['detail'])} |")
+        print(f"| {when(r):%Y-%m-%d %H:%M} | {r['kind']} | {cell(r['code'])} | {cell(r['screen'])} | {cell(r['version'])} | {cell(r.get('platform', ''))} | {cell(r.get('detail', ''))} |")
 
 
 if __name__ == "__main__":

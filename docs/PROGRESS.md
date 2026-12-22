@@ -1438,3 +1438,17 @@ From the similar apps in `docs/PLAN-PUBLIC.md` §10 (Kitche shows the food and m
 **Owner checks**
 - [ ] PHONE-TESTS H11: after removing a few items as eaten or thrown out, Home → This month shows the share eaten.
 
+## Help and feedback, better crash reports (owner request 2026-12-21, built 2026-12-22)
+
+**Built**
+- **More → Help and feedback:** 8 common questions, and **Send feedback** (a problem, an idea, something else). The technical details that go with it are shown and can be left out; an answer by email only if ticked. 5 messages a day per person, kept 180 days. The owner reads them in the Supabase dashboard (schema `support`).
+- **Error log:** each line says which kind of app it came from. Errors outside a screen are logged too. Still no message, name, food or person.
+- **Android app:** its own crashes are saved on the phone (error type, code lines, version; never the message) and sent at the next opening. If the page's process dies, the app opens its screen again instead of closing.
+- The privacy notice (More → Privacy and your data) says all of this.
+- The first feature built by Sonnet subagents and reviewed by the main session (`CLAUDE.md`, "Models and subagents"). The review changed an unsafe food tip, one French sentence, when a crash is sent after signing in, and the database guard's list.
+
+**Verified here**
+- App 601 tests, functions 234 (one ties the daily limits in the help text to the real ones), database 198, lint, types. The Android code compiles against Android 15; its crash capture has not run on a phone.
+
+**Owner checks**
+- [ ] PHONE-TESTS D3 (help and feedback) and, with the Android app, N3.

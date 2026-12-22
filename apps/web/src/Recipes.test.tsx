@@ -68,9 +68,14 @@ describe('recipe helpers', () => {
       fakeRecipe({ title: 'B', minutes: 40, difficulty: 'hard' }),
       fakeRecipe({ title: 'Pâté chinois', minutes: 20, difficulty: 'medium' }),
     ]
-    expect(filterRecipes(list, 20, []).map((r) => r.title)).toEqual(['A', 'Pâté chinois'])
-    expect(filterRecipes(list, 'any', ['hard']).map((r) => r.title)).toEqual(['B'])
-    expect(filterRecipes(list, 'any', [], new Set([titleKey('PATE CHINOIS!')])).map((r) => r.title)).toEqual(['A', 'B'])
+    expect(filterRecipes(list, { time: 20, difficulties: [] }).map((r) => r.title)).toEqual(['A', 'Pâté chinois'])
+    expect(filterRecipes(list, { time: 'any', difficulties: ['hard'] }).map((r) => r.title)).toEqual(['B'])
+    expect(filterRecipes(list, { time: 'any', difficulties: [] }, new Set([titleKey('PATE CHINOIS!')])).map((r) => r.title)).toEqual(['A', 'B'])
+    // At most 1 thing to buy (2026-12-21).
+    const two = { ...list[0], title: 'Two to buy', ingredients: [{ name: 'a', quantity: null, status: 'missing' as const, itemId: null }, { name: 'b', quantity: null, status: 'missing' as const, itemId: null }] }
+    const one = { ...list[0], title: 'One to buy', ingredients: [{ name: 'a', quantity: null, status: 'missing' as const, itemId: null }, { name: 's', quantity: null, status: 'staple' as const, itemId: null }] }
+    expect(filterRecipes([two, one], { time: 'any', difficulties: [], oneToBuy: true }).map((r) => r.title)).toEqual(['One to buy'])
+    expect(filterRecipes([two, one], { time: 'any', difficulties: [] })).toHaveLength(2)
   })
 
   it('cleans a typed site address', () => {
@@ -123,6 +128,15 @@ describe('Recipes tab', () => {
     expect(within(card).getByText('Riz (250 g)')).toBeInTheDocument()
     expect(within(card).queryByText(/Riz blanc/)).not.toBeInTheDocument()
     expect(within(card).getByRole('button', { name: /Add 1 missing item to the list/ })).toBeInTheDocument()
+  })
+
+  it("shows Chef Popote's tip with the chef's picture when the recipe has one (2026-12-21)", async () => {
+    openRecipes()
+    const tip = await screen.findByText('Cook the onion slowly for more flavour.')
+    const row = tip.closest('div')!
+    expect(within(row).getByText('Chef Popote’s tip:')).toBeInTheDocument()
+    expect(row.querySelector('img')).toHaveAttribute('alt', '')
+    expect(screen.getAllByText('Chef Popote’s tip:')).toHaveLength(1)
   })
 
   it('opens on supper late at night too', async () => {
@@ -195,6 +209,30 @@ describe('Recipes tab', () => {
     await waitFor(() => expect(fake.state.recipeCalls.at(-1)).toMatchObject({ difficulties: ['hard'] }))
     await waitFor(() => expect(cards().length).toBeGreaterThanOrEqual(2))
     for (const c of cards()) expect(c).toHaveTextContent('Hard')
+  })
+
+  it('cuisine, main ingredient, kind of dish, equipment and meatless filters narrow, then ask with them (2026-12-21)', async () => {
+    const fake = openRecipes()
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    // Each card says its cuisine.
+    expect(cards()[0]).toHaveTextContent('Italian')
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
+    const cuisine = screen.getByRole('group', { name: 'Cuisine' })
+    expect(within(cuisine).queryByRole('button', { name: 'Other' })).toBeNull()
+    fireEvent.click(within(cuisine).getByRole('button', { name: 'Thai' }))
+    // One Thai card is shown: too few, so it asks again with the cuisine.
+    await waitFor(() => expect(fake.state.recipeCalls.at(-1)).toMatchObject({ cuisines: ['thai'] }))
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    for (const c of cards()) expect(c).toHaveTextContent('Thai')
+    fireEvent.click(within(screen.getByRole('group', { name: 'Kind of dish' })).getByRole('button', { name: 'Soups' }))
+    fireEvent.click(within(screen.getByRole('group', { name: 'Cooked in' })).getByRole('button', { name: 'Slow cooker' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Meatless' }))
+    await waitFor(() => expect(fake.state.recipeCalls.at(-1)).toMatchObject({ cuisines: ['thai'], dishes: ['soup'], methods: ['slow_cooker'], meatless: true }))
+    expect(screen.getByRole('button', { name: /^Filters/ })).toHaveAccessibleName(/Thai · Soups · Slow cooker · Meatless/)
+    expect(JSON.parse(localStorage.getItem('recipeFilters')!).kinds).toEqual({ cuisines: ['thai'], mains: [], dishes: ['soup'], methods: ['slow_cooker'], meatless: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(within(screen.getByRole('group', { name: 'Cuisine' })).getByRole('button', { name: 'Thai' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: 'Meatless' })).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('seasons and holidays: the season first, every holiday offered, kept for the day', async () => {

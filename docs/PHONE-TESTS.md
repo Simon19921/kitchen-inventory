@@ -107,6 +107,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 
 - [ ] **H10. The French reads naturally** (as you use it)
   Read the app in French as you go and tell me anything that sounds odd.
+- [ ] **H11. Food saved this month (2026-12-21).** After removing a few items as eaten or thrown out, Home → **This month** shows the share eaten, like "75% eaten rather than thrown out" (with last month's share from February on).
 
 ## 2. Inventory
 
@@ -324,6 +325,9 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
   **You should see:** French ingredients and French lines on the list; "N names renamed." in the
   inventory, the list and the regulars, the unchecked one unchanged.
 
+- [ ] **R11. Recipe filters like recipe sites (2026-12-21).** Recipes → Filters → choose **Italian** (or Thai). You should see: recipes of that cuisine, the cuisine written on each card. Add **Meatless**: no card has meat, chicken broth or fish sauce. Clear filters puts everything back.
+- [ ] **R12. Read aloud and 1 thing to buy (2026-12-21).** Open a recipe's Cooking mode and tap **Read aloud** on a step. You should hear it in the app's language; closing cooking mode stops the voice. In Recipes → Filters, **At most 1 thing to buy** leaves only recipes with 0 or 1 missing ingredient.
+- [ ] **R13. Chef Popote (2026-12-21).** Open Recipes: each new suggestion shows **Chef Popote’s tip** (the chef's picture and one sentence) under the steps, in the app's language. The question button says **Ask Chef Popote** (**Demander à Chef Popote** in French).
 ## 7. Week plan and Home
 
 - [ ] **W1. Plan the week** (5 minutes; *already tested automatically*)

@@ -11,6 +11,7 @@ const recipe = (p: Partial<Recipe> = {}): Recipe => ({
   ingredients: [{ name: 'Chicken', quantity: '400 g', status: 'have', itemId: 'c1' }],
   steps: ['Cook the rice in the pot until tender.', 'Add the chicken and stir.'],
   source: null,
+  tip: 'Rinse the rice first.',
   ...p,
 })
 const ask = (expect: RecipeCase['expect'], language: 'en' | 'fr-CA' = 'en'): RecipeCase => ({ id: 't', request: { language }, expect })
@@ -97,5 +98,9 @@ describe('recipe eval scoring', () => {
     const c: RecipeCase = { id: 't', request: { language: 'en', no_cook: true, max_minutes: 15 }, expect: {} }
     const out = droppedRecipes(c, [raw('Chicken wrap', ['Roll it up.']), raw('Grilled cheese', ['Fry the sandwich in a pan.'], 20)], [recipe({ title: 'Chicken Wrap' })])
     expect(out).toEqual(['Grilled cheese (20 min, cooks: “Fry the sandwich in a pan.”)'])
+  })
+
+  it("needs Chef Popote's tip on suggested recipes, not on a shared page (2026-12-21)", () => {
+    expect(scoreRecipes(ask({}), { recipes: [recipe({ tip: undefined })] }, undefined)).toEqual(['“Chicken and rice” has no tip from Chef Popote'])
   })
 })

@@ -123,6 +123,7 @@ export class FakeProvider implements AIProvider {
     // With favorites: 3 from what you have, 2 close to the first favorite, 2 new (M7 sections).
     const favorite = input.ask.favorites?.[0]?.title
     const sectionOf = (n: number) => (!favorite ? undefined : n < 3 ? 'have' : n < 5 ? 'like' : 'new') as 'have' | 'like' | 'new' | undefined
+    const mainOf = (n: number) => input.ask.mains?.[0] ?? (wantsFish ? 'fish' : (['vegetables', 'poultry', 'beef', 'legumes'] as const)[n % 4])
     for (let n = 0; n < input.ask.count; n++) {
       const main = pool[n % Math.max(pool.length, 1)]
       const section = sectionOf(n)
@@ -153,6 +154,14 @@ export class FakeProvider implements AIProvider {
           input.ask.noCook && n % 4 !== 3
             ? fr ? ['Préparer les ingrédients.', 'Réchauffer 2 minutes au micro-ondes.', 'Servir.'] : ['Prepare the ingredients.', 'Warm 2 minutes in the microwave.', 'Serve.']
             : fr ? ['Préparer les ingrédients.', 'Cuire 20 minutes.', 'Servir.'] : ['Prepare the ingredients.', 'Cook for 20 minutes.', 'Serve.'],
+        // Tags (2026-12-21): what was asked for, otherwise a different one per recipe. Meatless
+        // follows the main ingredient; the code still drops it when an ingredient is meat.
+        cuisine: input.ask.cuisines?.[0] ?? (['quebec', 'italian', 'mexican', 'thai'] as const)[n % 4],
+        main: mainOf(n),
+        dish: input.ask.dishes?.[0] ?? (['stir_fry', 'soup', 'salad', 'casserole'] as const)[n % 4],
+        methods: input.ask.methods ?? (n % 4 === 3 ? ['oven'] : ['one_pot']),
+        tip: fr ? 'Faites revenir l’oignon doucement pour plus de goût.' : 'Cook the onion slowly for more flavour.',
+        meatless: input.ask.meatless === true || ['vegetables', 'legumes', 'eggs'].includes(mainOf(n)),
       })
     }
     return { value: recipesOut.parse({ recipes }).recipes, model: 'fake' }

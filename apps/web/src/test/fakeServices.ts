@@ -33,6 +33,7 @@ import {
   type ShoppingChange,
   type ShoppingItem,
   type RegularItem,
+  type FoodOutcomes,
 } from '../services/types'
 import { findLink, titleKey } from '../lib/recipes'
 
@@ -196,8 +197,8 @@ export function createFakeServices(opts: FakeOptions = {}) {
     productLookups: [] as string[],
     /** Milliseconds each product lookup takes (a real network answer arrives after React re-renders). */
     productDelayMs: 0,
-    /** This month's counts (used up, thrown out). */
-    outcomes: { used: 0, thrown: 0 },
+    /** This month's counts (used up, thrown out), and last month's when set. */
+    outcomes: { used: 0, thrown: 0 } as FoodOutcomes,
     stores: [
       { id: 'st-metro', banner: 'metro', name: 'Metro', website: 'https://www.metro.ca' },
       { id: 'st-superc', banner: 'superc', name: 'Super C', website: 'https://www.superc.ca' },
@@ -327,6 +328,15 @@ export function createFakeServices(opts: FakeOptions = {}) {
         mealType: r.mealType,
         minutes: Math.min(r.maxMinutes ?? 40, r.promptKey === 'quick' ? 25 : [15, 30, 40, 60][n % 4]),
         difficulty: r.difficulties?.[0] ?? (['easy', 'medium', 'easy', 'hard'] as const)[n % 4],
+        // Tags (2026-12-21): what was asked for, otherwise one cuisine per recipe.
+        tags: {
+          cuisine: r.cuisines?.[0] ?? (['italian', 'mexican', 'quebec', 'thai'] as const)[n % 4],
+          main: r.mains?.[0] ?? 'vegetables',
+          dish: r.dishes?.[0] ?? (['stir_fry', 'soup', 'salad', 'casserole'] as const)[n % 4],
+          methods: r.methods ?? ['one_pot'],
+          meatless: r.meatless === true || n % 2 === 0,
+        },
+        ...(n === 0 ? { tip: 'Cook the onion slowly for more flavour.' } : {}),
         ingredients: [
           ...used.map((i) => ({ name: i.name, quantity: '1', status: 'have' as const, itemId: i.id })),
           ...(/fish|poisson/i.test(r.text ?? '') ? [{ name: 'Cod fillet', quantity: '400 g', status: 'missing' as const, itemId: null }] : []),
@@ -360,7 +370,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
       }
       // With a favorite, the default suggestions come in three sections (as the function does).
       const sections = r.mode === 'suggest' && state.savedRecipes.some((x) => x.starred)
-      const key = [r.mode, r.promptKey ?? r.occasion ?? '', r.mealType, r.maxMinutes ?? '', [...(r.difficulties ?? [])].sort().join('+'), language].join(':') + (sections ? ':sections' : '')
+      const key = [r.mode, r.promptKey ?? r.occasion ?? '', r.mealType, r.maxMinutes ?? '', [...(r.difficulties ?? [])].sort().join('+'), language].join(':') + (sections ? ':sections' : '') + JSON.stringify([r.cuisines, r.mains, r.dishes, r.methods, r.meatless])
       const keepable = r.mode === 'suggest' || r.mode === 'prompt' || r.mode === 'occasion'
       const more = (r.shownTitles?.length ?? 0) > 0
       const kept = keepable && !r.refresh && !more ? state.keptRecipes.get(key) : undefined

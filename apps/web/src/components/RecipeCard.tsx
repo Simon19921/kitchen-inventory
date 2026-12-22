@@ -1,4 +1,4 @@
-import { recipePictureUrl } from '../lib/foodPictures'
+import { pictureUrl, recipePictureUrl } from '../lib/foodPictures'
 import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -136,6 +136,12 @@ export function RecipeCard({
             <span>{t('recipe.minutes', { count: recipe.minutes })}</span>
             <span aria-hidden="true">·</span>
             <span>{t(`recipes.difficulty.${recipe.difficulty}`)}</span>
+            {recipe.tags?.cuisine && recipe.tags.cuisine !== 'other' && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{t(`recipes.cuisine.${recipe.tags.cuisine}`)}</span>
+              </>
+            )}
           </>
         )}
       </p>
@@ -179,6 +185,14 @@ export function RecipeCard({
           ]}
           onChange={(v) => setAsWritten(v === 'written')}
         />
+      )}
+      {recipe.tip && (
+        <div className="flex items-start gap-3 rounded-card bg-card-raised p-3 text-sm">
+          <img src={pictureUrl('chef')} alt="" width={40} height={40} className="size-10 shrink-0" />
+          <p className="wrap-anywhere">
+            <span className="font-semibold">{t('recipe.chefTip')}</span> {recipe.tip}
+          </p>
+        </div>
       )}
       {recipe.note && (
         <p className="rounded-card bg-card-raised p-3 text-sm whitespace-pre-line wrap-anywhere">

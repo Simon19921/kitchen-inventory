@@ -56,6 +56,10 @@ def main() -> None:
         path = OUT / f'{snake}.webp'
         img.save(path, 'WEBP', quality=82, method=6)
         total += path.stat().st_size
+    # Chef Popote (2026-12-21): the Cook emoji has skin tones; the default one.
+    with urllib.request.urlopen(f'{BASE}/Cook/Default/3D/cook_3d_default.png', timeout=30) as r:
+        img = Image.open(io.BytesIO(r.read())).convert('RGBA').resize((SIZE, SIZE), Image.LANCZOS)
+    img.save(OUT / 'chef.webp', 'WEBP', quality=82, method=6)
     print(f'{len(PICTURES)} pictures, {total // 1024} KB in {OUT}')
 
 

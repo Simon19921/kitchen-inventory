@@ -39,6 +39,8 @@
     "used_other": "{{count}} items used up",
     "thrown_one": "{{count}} thrown out",
     "thrown_other": "{{count}} thrown out",
+    "eatenShare": "{{percent}}% eaten rather than thrown out",
+    "eatenShareLast": "{{percent}}% eaten rather than thrown out (last month: {{last}}%)",
     "today": "On the menu today",
     "weekPlan": "Week plan",
     "thawTomorrow": "For tomorrow, take out of the freezer tonight: {{list}}",
@@ -671,7 +673,67 @@
     "more": "More suggestions",
     "noMore": "No other ideas right now. Try another meal, a filter or an idea above.",
     "noCook": "No cooking",
-    "noCookHint": "No stove or oven: the microwave and the toaster are fine."
+    "noCookHint": "No stove or oven: the microwave and the toaster are fine.",
+    "cuisineLabel": "Cuisine",
+    "mainLabel": "Main ingredient",
+    "dishLabel": "Kind of dish",
+    "methodLabel": "Cooked in",
+    "cuisine": {
+      "quebec": "Québécois",
+      "french": "French",
+      "italian": "Italian",
+      "mediterranean": "Mediterranean",
+      "middle_eastern": "Middle Eastern",
+      "mexican": "Mexican",
+      "caribbean": "Caribbean",
+      "american": "American",
+      "indian": "Indian",
+      "chinese": "Chinese",
+      "japanese": "Japanese",
+      "korean": "Korean",
+      "thai": "Thai",
+      "vietnamese": "Vietnamese",
+      "other": "Other"
+    },
+    "main": {
+      "poultry": "Chicken and poultry",
+      "beef": "Beef",
+      "pork": "Pork",
+      "fish": "Fish and seafood",
+      "eggs": "Eggs",
+      "legumes": "Tofu and legumes",
+      "vegetables": "Vegetables",
+      "other": "Other"
+    },
+    "dish": {
+      "soup": "Soups",
+      "salad": "Salads",
+      "pasta": "Pasta",
+      "pizza": "Pizza",
+      "sandwich": "Sandwiches and wraps",
+      "bowl": "Bowls",
+      "stir_fry": "Stir-fries",
+      "stew": "Stews and curries",
+      "casserole": "Gratins and bakes",
+      "pie": "Pies and quiches",
+      "tacos": "Tacos and burritos",
+      "plate": "Meat or fish with sides",
+      "baking": "Cakes, muffins and cookies",
+      "other": "Other"
+    },
+    "method": {
+      "one_pot": "One pot or pan",
+      "oven": "Oven",
+      "slow_cooker": "Slow cooker",
+      "pressure_cooker": "Pressure cooker (Instant Pot)",
+      "air_fryer": "Air fryer",
+      "bbq": "Barbecue"
+    },
+    "meatless": "Meatless",
+    "meatlessHint": "No meat, poultry or fish. Eggs and dairy are fine.",
+    "kindsHint": "Choose as many as you like: a recipe needs to match one in each row.",
+    "oneToBuy": "At most 1 thing to buy",
+    "oneToBuyHint": "Only recipes you can make now, or with a single purchase."
   },
   "recipe": {
     "minutes": "{{count}} min",
@@ -707,6 +769,7 @@
     "fromText": "Read by the AI from the recipe you pasted",
     "fromPhoto": "Read by the AI from your photo",
     "edit": "Edit the recipe",
+    "chefTip": "Chef Popote’s tip:",
     "note": "Your note:",
     "unitsLabel": "Measures",
     "metric": "Metric",
@@ -1055,7 +1118,9 @@
     "timerRemove": "Remove the {{label}} timer, step {{n}}",
     "pause": "Pause",
     "resume": "Resume",
-    "timersNote": "Timers ring while the app is open, and stop if you close cooking mode."
+    "timersNote": "Timers ring while the app is open, and stop if you close cooking mode.",
+    "readAloud": "Read aloud",
+    "readAloudStep": "Read step {{n}} aloud"
   },
   "regulars": {
     "title": "Regulars",
@@ -1183,8 +1248,8 @@
     "save": "Save the changes"
   },
   "ask": {
-    "open": "Ask about this recipe",
-    "title": "A question about this recipe",
+    "open": "Ask Chef Popote",
+    "title": "A question for Chef Popote",
     "label": "Your question",
     "another": "Another question",
     "placeholder": "e.g. Can I replace the cream?",

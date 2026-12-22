@@ -1,6 +1,7 @@
 {
   "name": "kitchen-inventory",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "workspaces": [
     "apps/*"

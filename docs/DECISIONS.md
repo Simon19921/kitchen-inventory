@@ -770,3 +770,25 @@ On the four cases where the second look ran, it found much more with right still
 - **Owner's choice:** the APK stays private and free (installed from the repo's Releases page, invitation-only as today). No store for now: Play's private testing needs the 25 USD account, the App Store 99 USD a year. Plan and later stages: `docs/PLAN-ANDROID-RELEASE.md`.
 - **Permanent app ID:** `io.github.simon19921.kitcheninventory` (was `app.kitcheninventory.android`, made up and possibly taken). Based on the owner's GitHub account. Changed before any APK was published, so nobody reinstalls.
 - **Google's developer registration (worldwide in 2027):** the free "limited distribution" account (no ID, up to 50 phones) registers the ID and the signing key, so the app installs normally without Android's advanced flow. Owner steps in `docs/PHONE-TESTS.md` part 12; each release shows the key's SHA-256 for it.
+
+## The code is all rights reserved (owner decision 2026-12-21)
+- **Why:** the repo is public (2026-12-19, for free Actions minutes) and the owner asked what stops a copy (`docs/PLAN-PUBLIC.md` §11).
+- **Choice:** a `LICENSE` file saying all rights reserved, with the parts made by others (Fluent Emoji MIT, the Supabase and Anthropic skills, FoodKeeper and Health Canada data, npm libraries) listed under their own licences; `"license": "UNLICENSED"` in package.json (npm's word for "no licence granted"). The repo stays public. Before a public launch: a distinctive name with a trademark search, and the choice of keeping the repo public or private (owner's decisions, PLAN-PUBLIC §13).
+
+## Recipe filters like recipe sites (owner request 2026-12-21)
+- **Rows:** cuisine, main ingredient, kind of dish, equipment ("Cooked in") and Meatless, after the sorting used by Ricardo (meal, time, diet, cuisine), Allrecipes and BBC Good Food (dish, ingredient, cuisine, method, diet). Sushi is under Japanese; Québécoise is first.
+- **How:** the AI tags each recipe (fixed lists in the schema, prompt r8) and the code keeps only matching ones; Meatless is also checked against ingredient names, since a wrong "meatless" matters more than a wrong cuisine. Several choices in a row mean "any of them". "Other" is a tag only.
+- **Not added:** gluten-free and dairy-free. They are allergy-like (the Spec leaves allergies out); they wait for the owner's decision on allergies (`docs/PLAN-PUBLIC.md` §13).
+
+## Chef Popote, a named chef (owner decision 2026-12-21)
+- **Name:** the owner chose **Chef Popote** ("popote" is Québec slang for home cooking; the same name in English and French).
+- **Built:** a one-sentence tip on each recipe, written in the same AI answer as the recipe (no extra request; prompt r9), and the Ask box renamed after the chef. Picture: the Fluent Emoji 3D cook (MIT), no new library.
+- **Not built:** a signature on push notifications (the Spec fixes their wording); a weekly "fridge rescue" challenge and a "Chef's pick of the day" on Home (the second would cost an AI request each time Home opens). Both stay ideas for the owner.
+
+## Food saved, without money (2026-12-21)
+- **What:** This month on Home shows the share of removed food that was eaten rather than thrown out, and last month's share.
+- **Why no money saved (Kitche shows one):** prices are kept only on the phone (Spec: no prices in the shared database) and the monthly counts hold no food names, so a dollar amount could only be a guess. It can come back if the owner wants an estimate (an average price per item, clearly labelled).
+
+## Opus plans and reviews, Sonnet subagents do the work (owner decision 2026-12-22)
+- **What:** the rules are in `CLAUDE.md`, "Models and subagents". Small tasks stay in the main session: a subagent starts with no context, so briefing it would cost more than the work.
+- **Why the model is named on each call** and not set with `CLAUDE_CODE_SUBAGENT_MODEL`: that variable would also move the code review helpers to Sonnet, and it doesn't change the built-in Explore and Plan agents (Claude Code docs, read 2026-12-22).

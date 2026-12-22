@@ -39,6 +39,8 @@
     "used_other": "{{count}} aliments utilisés au complet",
     "thrown_one": "{{count}} jeté",
     "thrown_other": "{{count}} jetés",
+    "eatenShare": "{{percent}} % mangé plutôt que jeté",
+    "eatenShareLast": "{{percent}} % mangé plutôt que jeté (mois dernier : {{last}} %)",
     "today": "Au menu aujourd’hui",
     "weekPlan": "Plan de la semaine",
     "thawTomorrow": "Pour demain, à sortir du congélateur ce soir : {{list}}",
@@ -681,7 +683,67 @@
     "more": "Plus de suggestions",
     "noMore": "Aucune autre idée pour l’instant. Essayez un autre repas, un filtre ou une idée plus haut.",
     "noCook": "Sans cuisson",
-    "noCookHint": "Ni cuisinière ni four : le micro-ondes et le grille-pain sont permis."
+    "noCookHint": "Ni cuisinière ni four : le micro-ondes et le grille-pain sont permis.",
+    "cuisineLabel": "Cuisine",
+    "mainLabel": "Ingrédient principal",
+    "dishLabel": "Type de plat",
+    "methodLabel": "Cuit dans",
+    "cuisine": {
+      "quebec": "Québécoise",
+      "french": "Française",
+      "italian": "Italienne",
+      "mediterranean": "Méditerranéenne",
+      "middle_eastern": "Moyen-Orient",
+      "mexican": "Mexicaine",
+      "caribbean": "Antillaise",
+      "american": "Américaine",
+      "indian": "Indienne",
+      "chinese": "Chinoise",
+      "japanese": "Japonaise",
+      "korean": "Coréenne",
+      "thai": "Thaïlandaise",
+      "vietnamese": "Vietnamienne",
+      "other": "Autre"
+    },
+    "main": {
+      "poultry": "Poulet et volaille",
+      "beef": "Bœuf",
+      "pork": "Porc",
+      "fish": "Poisson et fruits de mer",
+      "eggs": "Œufs",
+      "legumes": "Tofu et légumineuses",
+      "vegetables": "Légumes",
+      "other": "Autre"
+    },
+    "dish": {
+      "soup": "Soupes",
+      "salad": "Salades",
+      "pasta": "Pâtes",
+      "pizza": "Pizzas",
+      "sandwich": "Sandwichs et wraps",
+      "bowl": "Bols",
+      "stir_fry": "Sautés",
+      "stew": "Mijotés et caris",
+      "casserole": "Gratins et plats au four",
+      "pie": "Tartes, pâtés et quiches",
+      "tacos": "Tacos et burritos",
+      "plate": "Viande ou poisson et accompagnements",
+      "baking": "Gâteaux, muffins et biscuits",
+      "other": "Autre"
+    },
+    "method": {
+      "one_pot": "Un seul chaudron ou poêle",
+      "oven": "Four",
+      "slow_cooker": "Mijoteuse",
+      "pressure_cooker": "Autocuiseur (Instant Pot)",
+      "air_fryer": "Friteuse à air",
+      "bbq": "BBQ"
+    },
+    "meatless": "Sans viande",
+    "meatlessHint": "Ni viande, ni volaille, ni poisson. Les œufs et les produits laitiers sont permis.",
+    "kindsHint": "Choisissez-en autant que vous voulez : une recette doit correspondre à un choix par rangée.",
+    "oneToBuy": "Au plus 1 chose à acheter",
+    "oneToBuyHint": "Seulement les recettes faisables maintenant, ou avec un seul achat."
   },
   "recipe": {
     "minutes": "{{count}} min",
@@ -717,6 +779,7 @@
     "fromText": "Lue par l’IA à partir de la recette collée",
     "fromPhoto": "Lue par l’IA à partir de votre photo",
     "edit": "Modifier la recette",
+    "chefTip": "Le conseil de Chef Popote :",
     "note": "Votre note :",
     "unitsLabel": "Mesures",
     "metric": "Métriques",
@@ -1073,7 +1136,9 @@
     "timerRemove": "Retirer la minuterie de {{label}}, étape {{n}}",
     "pause": "Pause",
     "resume": "Reprendre",
-    "timersNote": "Les minuteries sonnent tant que l’app est ouverte, et s’arrêtent si vous fermez le mode cuisine."
+    "timersNote": "Les minuteries sonnent tant que l’app est ouverte, et s’arrêtent si vous fermez le mode cuisine.",
+    "readAloud": "Lire à voix haute",
+    "readAloudStep": "Lire l’étape {{n}} à voix haute"
   },
   "regulars": {
     "title": "Habituels",
@@ -1201,8 +1266,8 @@
     "save": "Enregistrer les changements"
   },
   "ask": {
-    "open": "Poser une question sur la recette",
-    "title": "Une question sur la recette",
+    "open": "Demander à Chef Popote",
+    "title": "Une question pour Chef Popote",
     "label": "Votre question",
     "another": "Une autre question",
     "placeholder": "ex. Puis-je remplacer la crème ?",

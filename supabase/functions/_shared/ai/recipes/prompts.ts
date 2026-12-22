@@ -1,9 +1,9 @@
 // Recipe prompts, versioned like the photo and typed-change prompts. Bump RECIPE_PROMPT_VERSION
 // with any wording change and re-run the recipe eval (ai/README.md).
 import type { Language } from '../schemas.ts'
-import type { Difficulty, MealType, Occasion, PromptKey } from './schemas.ts'
+import type { Cuisine, Difficulty, Dish, Main, MealType, Method, Occasion, PromptKey } from './schemas.ts'
 
-export const RECIPE_PROMPT_VERSION = 'r7'
+export const RECIPE_PROMPT_VERSION = 'r9'
 
 const LANGUAGE_NAME: Record<Language, string> = { en: 'English', 'fr-CA': 'Canadian French (Québec)' }
 
@@ -65,6 +65,12 @@ export type RecipeAsk = {
   difficulties?: Difficulty[]
   /** No cooking (2026-12-20): only the microwave or the toaster. */
   noCook?: boolean
+  /** How recipe sites sort recipes (2026-12-21): any of these. */
+  cuisines?: Cuisine[]
+  mains?: Main[]
+  dishes?: Dish[]
+  methods?: Method[]
+  meatless?: boolean
   dietaryPreference: string | null
   /** The household's hidden recipes, most recent first (at most 50 are sent). */
   hiddenTitles: string[]
@@ -81,6 +87,11 @@ export function recipeSystemPrompt(a: RecipeAsk, fromWeb = false): string {
   if (a.maxMinutes) limits.push(`- Every recipe must take at most ${a.maxMinutes} minutes in total (preparation plus cooking).`)
   if (a.difficulties?.length) limits.push(`- Difficulty must be one of: ${a.difficulties.join(', ')}.`)
   if (a.noCook) limits.push(NO_COOK_RULE)
+  if (a.cuisines?.length) limits.push(`- Every recipe must be from one of these cuisines (its cuisine field): ${a.cuisines.join(', ')}. Make it the real thing, not just a name.`)
+  if (a.mains?.length) limits.push(`- Every recipe's main ingredient (its main field) must be one of: ${a.mains.join(', ')}.`)
+  if (a.dishes?.length) limits.push(`- Every recipe must be one of these kinds of dish (its dish field): ${a.dishes.join(', ')}.`)
+  if (a.methods?.length) limits.push(`- Every recipe must use one of these (its methods field): ${a.methods.join(', ')}.`)
+  if (a.meatless) limits.push(MEATLESS_RULE)
   if (a.dietaryPreference) limits.push(`- The household's diet: ${a.dietaryPreference}. Every recipe must respect it.`)
   const hidden = a.hiddenTitles.slice(0, MAX_HIDDEN)
   return `You suggest home recipes to a household in Québec, Canada, from the food it already has.
@@ -96,6 +107,8 @@ ${limits.join('\n')}
 - For a missing ingredient, give one common substitute when there is a good one, preferably an inventory item (then give its substitute_item_id). Leave it out otherwise.
 - Quantities in metric units (g, kg, mL, L) or pieces, spoons and cups.
 - Steps: short and clear, at most 10.
+- Give every recipe a tip from Chef Popote, the app's chef: one short, practical sentence that makes this dish better or easier (a technique, a timing, a swap), never a health claim.
+- Tag every recipe honestly: its cuisine, main ingredient, kind of dish, the equipment it needs (methods) and whether it is meatless.
 - An inventory item in the freezer needs thawing: when a recipe uses one, its first step says so (in the fridge the day before, or the same day in cold water or the microwave), unless it is cooked from frozen (frozen vegetables, for example). A night in the fridge is not part of the total time.
 - Write the titles, ingredients and steps in ${LANGUAGE_NAME[a.language]}, unless the user writes in another language: then use theirs.${foodNames(a)}
 ${fromWeb ? '' : '- Never claim a recipe comes from a website, a cookbook or a chef. These are your own suggestions.'}${
@@ -125,6 +138,10 @@ Give the recipes in three sections (the section field), still built around the i
 /** No cooking (owner answers 2026-12-20): the microwave counts as no cooking. */
 export const NO_COOK_RULE =
   '- No cooking: no stove, oven, barbecue, air fryer or deep fryer, and no boiling water. Only the microwave or the toaster, to reheat or warm. At most 10 minutes of work. Good fits: leftovers to reheat, sandwiches, wraps, salads, bowls, cold plates, overnight oats, yogurt bowls. Leftovers in the inventory (category leftovers, or cooked dishes) come first: name them as leftovers in the title.'
+
+/** Meatless (2026-12-21): the code also checks the ingredient names. */
+export const MEATLESS_RULE =
+  '- Meatless: no meat, poultry, fish or seafood, and no broth, stock, fat or sauce made from them (fish sauce, chicken broth, bacon fat). Eggs and dairy are fine.'
 
 const MAX_HIDDEN = 50
 const MAX_FAVORITES = 20
@@ -202,7 +219,7 @@ This time, find the recipe on the web instead of writing your own:
 - Mark ingredients with item_id when the household has them, as above.
 - If no page from ${site.domain} fits, answer {"recipes": []}.
 - Answer with JSON only, no other text, in this exact shape:
-{"recipes":[{"title":"...","meal_type":"breakfast|lunch|supper|starter|dessert|snack","total_minutes":30,"difficulty":"easy|medium|hard","servings":4,"ingredients":[{"name":"...","quantity":"...","item_id":"...","staple":false}],"steps":["..."]}]}`
+{"recipes":[{"title":"...","meal_type":"breakfast|lunch|supper|starter|dessert|snack","total_minutes":30,"difficulty":"easy|medium|hard","servings":4,"ingredients":[{"name":"...","quantity":"...","item_id":"...","staple":false}],"steps":["..."],"cuisine":"italian","main":"poultry","dish":"pasta","methods":["one_pot"],"meatless":false,"tip":"..."}]}`
 }
 
 /** A recipe page the user shared (M7), read with Gemini's URL context tool: Google fetches the
@@ -219,7 +236,7 @@ Rules:
 - Write in ${LANGUAGE_NAME[a.language]}. Translate the title, ingredients and steps when the page is in another language.${foodNames(a)}
 - If the page could not be read, or it is not a recipe, answer {"recipes": []}.
 - Answer with JSON only, in this exact shape:
-{"recipes":[{"title":"...","meal_type":"breakfast|lunch|supper|starter|dessert|snack","total_minutes":30,"difficulty":"easy|medium|hard","servings":4,"ingredients":[{"name":"...","quantity":"...","item_id":"...","staple":false}],"steps":["..."]}]}`
+{"recipes":[{"title":"...","meal_type":"breakfast|lunch|supper|starter|dessert|snack","total_minutes":30,"difficulty":"easy|medium|hard","servings":4,"ingredients":[{"name":"...","quantity":"...","item_id":"...","staple":false}],"steps":["..."],"cuisine":"italian","main":"poultry","dish":"pasta","methods":["one_pot"],"meatless":false,"tip":"..."}]}`
 }
 
 export function linkUserText(url: string, inventory: RecipeInventoryItem[], today: string): string {
@@ -240,7 +257,7 @@ Rules:
 - Write in ${LANGUAGE_NAME[a.language]}. Translate the title, ingredients and steps when the recipe is in another language.${foodNames(a)}
 - If there is no recipe${kind === 'photo' ? ' or the photo can\'t be read' : ''}, answer {"recipes": []}.
 - Answer with JSON only, in this exact shape:
-{"recipes":[{"title":"...","meal_type":"breakfast|lunch|supper|starter|dessert|snack","total_minutes":30,"difficulty":"easy|medium|hard","servings":4,"ingredients":[{"name":"...","quantity":"...","item_id":"...","staple":false}],"steps":["..."]}]}`
+{"recipes":[{"title":"...","meal_type":"breakfast|lunch|supper|starter|dessert|snack","total_minutes":30,"difficulty":"easy|medium|hard","servings":4,"ingredients":[{"name":"...","quantity":"...","item_id":"...","staple":false}],"steps":["..."],"cuisine":"italian","main":"poultry","dish":"pasta","methods":["one_pot"],"meatless":false,"tip":"..."}]}`
 }
 
 export function copiedUserText(text: string | null, inventory: RecipeInventoryItem[], today: string, photos = 1): string {

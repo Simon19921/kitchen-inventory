@@ -219,7 +219,8 @@ export interface ProfileService {
 
 /** Why an item left the inventory (counted per month for "what we threw away"). */
 export type RemovedAs = 'used' | 'thrown'
-export type FoodOutcomes = { used: number; thrown: number }
+/** Items used up and thrown out this month; `lastMonth` when last month counted any (2026-12-21). */
+export type FoodOutcomes = { used: number; thrown: number; lastMonth?: { used: number; thrown: number } }
 
 export interface InventoryService {
   /** Current (not removed) items of the household. */
@@ -360,6 +361,21 @@ export const MEAL_TYPES = ['breakfast', 'lunch', 'supper', 'starter', 'dessert',
 export type MealType = (typeof MEAL_TYPES)[number]
 export const DIFFICULTIES = ['easy', 'medium', 'hard'] as const
 export type Difficulty = (typeof DIFFICULTIES)[number]
+/** How recipe sites sort recipes (owner request 2026-12-21). The same lists as the function's
+ *  (supabase/functions/_shared/ai/recipes/schemas.ts); "other" is a tag, never a filter. */
+export const CUISINES = ['quebec', 'french', 'italian', 'mediterranean', 'middle_eastern', 'mexican', 'caribbean', 'american', 'indian', 'chinese', 'japanese', 'korean', 'thai', 'vietnamese', 'other'] as const
+export type Cuisine = (typeof CUISINES)[number]
+export const MAINS = ['poultry', 'beef', 'pork', 'fish', 'eggs', 'legumes', 'vegetables', 'other'] as const
+export type Main = (typeof MAINS)[number]
+export const DISHES = ['soup', 'salad', 'pasta', 'pizza', 'sandwich', 'bowl', 'stir_fry', 'stew', 'casserole', 'pie', 'tacos', 'plate', 'baking', 'other'] as const
+export type Dish = (typeof DISHES)[number]
+export const METHODS = ['one_pot', 'oven', 'slow_cooker', 'pressure_cooker', 'air_fryer', 'bbq'] as const
+export type Method = (typeof METHODS)[number]
+/** A recipe's tags, given by the AI (meatless also checked against the ingredient names). */
+export type RecipeTags = { cuisine?: Cuisine; main?: Main; dish?: Dish; methods: Method[]; meatless: boolean }
+/** The kinds chosen in the filters: any of each list, and meatless. Empty lists: no filter. */
+export type RecipeKinds = { cuisines: Cuisine[]; mains: Main[]; dishes: Dish[]; methods: Method[]; meatless: boolean }
+export const NO_KINDS: RecipeKinds = { cuisines: [], mains: [], dishes: [], methods: [], meatless: false }
 /** The ready-made prompt buttons. */
 export const PROMPT_KEYS = ['expiring', 'quick', 'freezer', 'leftovers', 'nocook'] as const
 export type PromptKey = (typeof PROMPT_KEYS)[number]
@@ -394,6 +410,11 @@ export type Recipe = {
   /** A recipe the user copied (text) or photographed, read by the AI (owner request 2026-12-19). */
   copied?: 'text' | 'photo'
   section?: RecipeSection
+  /** Cuisine, main ingredient, kind of dish, equipment, meatless (2026-12-21). Missing on older
+   *  answers, saved recipes from before, and meals typed by the household. */
+  tags?: RecipeTags
+  /** Chef Popote's tip (prompt r9, 2026-12-21): one short cooking tip, in the household's language. */
+  tip?: string
   /** The household's own note on a saved recipe ("less salt"), added when editing it. */
   note?: string
   /** meal: a meal put together rather than cooked from a recipe (a fondue, a raclette), made by
@@ -419,6 +440,12 @@ export type RecipeRequest = {
   difficulties?: Difficulty[]
   /** No cooking (2026-12-20): the microwave or toaster only; checked on the server. */
   noCook?: boolean
+  /** How recipe sites sort recipes (2026-12-21): any of each, checked on the server. */
+  cuisines?: Cuisine[]
+  mains?: Main[]
+  dishes?: Dish[]
+  methods?: Method[]
+  meatless?: boolean
   /** Make new ones even if some are kept for today. */
   refresh?: boolean
   /** More suggestions: the titles already shown, to get different ones (not kept for the day). */

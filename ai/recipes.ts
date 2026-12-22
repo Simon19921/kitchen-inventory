@@ -5,7 +5,7 @@ import { handleSuggestRecipes, type RecipeDb } from '../supabase/functions/_shar
 import { handleReadRecipeLink } from '../supabase/functions/_shared/recipes/link.ts'
 import type { AIProvider, CopiedRecipe, RecipeInput } from '../supabase/functions/_shared/ai/provider.ts'
 import type { RecipeOut } from '../supabase/functions/_shared/ai/recipes/schemas.ts'
-import { usesHeat, type Recipe } from '../supabase/functions/_shared/ai/recipes/normalize.ts'
+import { isMeat, usesHeat, type Recipe } from '../supabase/functions/_shared/ai/recipes/normalize.ts'
 import type { RecipeInventoryItem } from '../supabase/functions/_shared/ai/recipes/prompts.ts'
 import type { RecipeSite } from '../supabase/functions/_shared/ai/recipes/sites.ts'
 import { sameSite, type GroundingMetadata } from '../supabase/functions/_shared/ai/recipes/grounding.ts'
@@ -23,6 +23,13 @@ export type RecipeExpect = {
   /** No cooking (2026-12-20): no step uses heat other than the microwave or toaster. The code
    *  check drops such recipes, so a failure here means it let one through. */
   noCook?: boolean
+  /** How recipe sites sort recipes (2026-12-21): every recipe has one of these tags; meatless:
+   *  tagged so and no meat in its ingredients. The code drops the others, so a failure means fewer
+   *  cards than minCards, or one let through. */
+  cuisines?: string[]
+  dishes?: string[]
+  methods?: string[]
+  meatless?: boolean
   /** At least one recipe uses one of these items. */
   usesAny?: string[]
   /** A missing ingredient matches this pattern (case-insensitive). */
@@ -109,7 +116,9 @@ export function scoreRecipes(c: RecipeCase, a: RecipeAnswer, grounding: Groundin
   for (const r of list) {
     const name = `“${r.title}”`
     if (!r.title.trim() || r.minutes <= 0 || r.servings <= 0 || r.steps.length === 0 || r.ingredients.length === 0) p.push(`${name} incomplete`)
-    if (!looksLike(c.request.language, [r.title, ...r.steps].join(' '))) p.push(`${name} not in ${c.request.language}`)
+    if (!looksLike(c.request.language, [r.title, ...r.steps, r.tip ?? ''].join(' '))) p.push(`${name} not in ${c.request.language}`)
+    // Chef Popote's tip (prompt r9, 2026-12-21): every suggested recipe has one; a shared page may not.
+    if (!c.link && !r.tip) p.push(`${name} has no tip from Chef Popote`)
     if (c.foodLanguage && c.foodLanguage !== c.request.language) {
       const other = FOOD_WORDS[c.request.language]
       // Items the household has keep their inventory name: only missing and staple ones are checked.
@@ -120,6 +129,10 @@ export function scoreRecipes(c: RecipeCase, a: RecipeAnswer, grounding: Groundin
     if (e.maxMinutes && r.minutes > e.maxMinutes) p.push(`${name} takes ${r.minutes} min`)
     if (e.difficulties && !e.difficulties.includes(r.difficulty)) p.push(`${name} is ${r.difficulty}`)
     if (e.noCook) for (const step of r.steps.filter(usesHeat)) p.push(`${name} cooks: “${step}”`)
+    if (e.cuisines && !(r.tags?.cuisine && e.cuisines.includes(r.tags.cuisine))) p.push(`${name} is ${r.tags?.cuisine ?? 'untagged'}`)
+    if (e.dishes && !(r.tags?.dish && e.dishes.includes(r.tags.dish))) p.push(`${name} is a ${r.tags?.dish ?? 'untagged'} dish`)
+    if (e.methods && !r.tags?.methods.some((m) => e.methods!.includes(m))) p.push(`${name} uses ${r.tags?.methods.join(', ') || 'nothing tagged'}`)
+    if (e.meatless) for (const g of r.ingredients.filter((g) => isMeat(g.name))) p.push(`${name} has meat: ${g.name}`)
     for (const id of e.uses ?? []) if (!r.ingredients.some((g) => g.itemId === id)) p.push(`${name} doesn't use ${id.slice(-2)}`)
     if (e.notTitles && new RegExp(e.notTitles, 'i').test(r.title)) p.push(`${name} was hidden`)
     if (c.link) {

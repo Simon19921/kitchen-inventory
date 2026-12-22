@@ -1378,3 +1378,63 @@ GroceryPulse answered the owner's report (Metro and Super C missing).
 **Owner checks**
 - [ ] Price Check with a city chosen: the online prices say “City estimate for the chain”, and the Summary links to GroceryPulse.ca.
 - [ ] After a Super C receipt scan (or 3 Super C prices typed for milk, eggs, butter…), with a city chosen: a list food with a Maxi or IGA price but none at Super C shows “≈” and how it was estimated.
+
+## Recipe filters like recipe sites: cuisine, main ingredient, kind of dish, equipment, meatless (2026-12-21, merged 2026-12-21: CI 50736992069)
+
+Owner request: filters like Italian, Mexican, Thai, sorted the way cooking sites and apps sort recipes. Recipe sites (Ricardo: meal, time, diet, cuisine; Allrecipes and BBC Good Food: dish, ingredient, cuisine, method, diet) sort by meal, time, difficulty, cuisine, main ingredient, kind of dish, cooking method and diet. The app already had meal, time, difficulty and no cooking.
+
+**Built**
+- Recipes → Filters: **Cuisine** (Québécoise, French, Italian, Mediterranean, Middle Eastern, Mexican, Caribbean, American, Indian, Chinese, Japanese, Korean, Thai, Vietnamese), **Main ingredient** (chicken and poultry, beef, pork, fish and seafood, eggs, tofu and legumes, vegetables), **Kind of dish** (soups, salads, pasta, pizza, sandwiches and wraps, bowls, stir-fries, stews and curries, gratins, pies and quiches, tacos, meat or fish with sides, cakes and cookies), **Cooked in** (one pot or pan, oven, slow cooker, pressure cooker, air fryer, barbecue) and **Meatless**. Choose as many as you like; a recipe matches one choice in each row.
+- Like time and difficulty, they first narrow the recipes on screen, then ask again with them when fewer than 2 are left. They come back as they were left (saved on the phone) and in the Filters summary; Clear filters clears them.
+- The AI tags every recipe (prompt r8); the function keeps only the recipes that match, and **Meatless** is also checked against the ingredient names in English and French (chicken broth or fish sauce is not meatless; "vegan sausage" is). Each card shows its cuisine. Saved recipes keep their tags.
+- A filter chosen while an answer was loading now still asks again (before, only the first change counted).
+
+**Verified here**
+- App 568 tests, functions 230 tests (tags, each filter, the meat check in both languages, the prompt rules, kept answers per filter), lint, types. Two new AI eval cases (Thai and meatless; soup or stew in the slow cooker, in French): AI eval run 50736353185, 3.1 Flash-Lite 5/5 (the new cases and the Spec cases).
+
+**Owner checks**
+- [ ] PHONE-TESTS R11: Recipes → Filters → Italian (or Thai): the cards say the cuisine; add Meatless and check no card has meat.
+
+## Ideas from other apps: read steps aloud, at most 1 thing to buy (2026-12-21, merged 2026-12-21: CI 50738412625)
+
+From the similar apps in `docs/PLAN-PUBLIC.md` §10 (Paprika reads steps aloud; SuperCook's "missing one ingredient").
+
+**Built**
+- Cooking mode: **Read aloud** on each step not done yet, with the phone's own voice in the app's language. Closing cooking mode stops it. Hidden where the browser has no voice.
+- Recipes → Filters: **At most 1 thing to buy** keeps the recipes you can make now or with a single purchase (staples don't count). It only narrows what is shown, no AI request; it comes back as left, and Clear filters clears it.
+
+**Verified here**
+- App tests: reading aloud (language, stop on close, hidden without a voice), the filter; lint, types.
+
+**Owner checks**
+- [ ] PHONE-TESTS R12: Cooking mode → Read aloud on a step: the phone reads it in French (or English).
+
+## Chef Popote, the app’s chef (owner request 2026-12-21, merged 2026-12-21: CI 50812096658)
+
+The owner chose the name **Chef Popote** from the proposed ideas.
+
+**Built**
+- Every suggested recipe card shows **Chef Popote’s tip** with the chef's picture (Fluent Emoji 3D cook, MIT, like the food pictures): one short, practical sentence for that dish (a technique, a timing, a swap; never a health claim), in the household's language. The AI writes it with the recipe (prompt r9), so it costs no extra request. Saved recipes keep their tip, also after editing.
+- The question box on cards and in cooking mode is now **Ask Chef Popote** / **Demander à Chef Popote**.
+- Push notifications are not signed: their wording is set in the Spec.
+
+**Verified here**
+- App 571 tests, functions 231 tests, recipe eval scoring 11 (a suggested recipe without a tip fails the eval case), lint, types.
+
+**Owner checks**
+- [ ] PHONE-TESTS R13: a recipe card shows Chef Popote's tip under the steps; the Ask button says **Ask Chef Popote**.
+
+## Food saved this month (2026-12-21, merged 2026-12-21: CI 50813144435)
+
+From the similar apps in `docs/PLAN-PUBLIC.md` §10 (Kitche shows the food and money saved).
+
+**Built**
+- Home → **This month** adds a line: **90% eaten rather than thrown out**, with last month's share when last month counted anything (**(last month: 85%)**). A share, not a count, so the second day of a month compares fairly with a whole month. No database change: the same monthly counts, read for two months.
+- **No money amount:** prices stay on the phone and the monthly counts don't say which food was eaten, so any dollar figure would be made up.
+
+**Verified here**
+- App 572 tests (the share, last month in English and French, the month before January), functions 230, lint, types.
+
+**Owner checks**
+- [ ] PHONE-TESTS H11: after removing a few items as eaten or thrown out, Home → This month shows the share eaten.
+

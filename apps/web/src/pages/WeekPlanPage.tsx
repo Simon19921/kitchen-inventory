@@ -11,11 +11,12 @@ import { PLAN_MEALS, RESTAURANT_NAME_MAX, ServiceError, type NewShoppingItem, ty
 import { useServices } from '../services/ServicesContext'
 import { useMyHousehold } from '../state/household'
 import { useInventory } from '../state/inventory'
-import { usePlan } from '../state/plan'
+import { usePlan, usePlanRun } from '../state/plan'
 import { useSavedRecipes } from '../state/saved'
 import { useShopping } from '../state/shopping'
 import { missingForList, withInventory } from '../lib/recipes'
 import { dayLabel, nextDays } from '../lib/week'
+import { normalizeFoodName } from '../lib/shelfLife'
 import { forHousehold } from '../lib/scale'
 
 type Place = 'days' | 'ai' | 'add'
@@ -53,7 +54,8 @@ export function WeekPlanPage() {
   // The AI fold starts open when nothing is planned; decided once, when the plan is known.
   const [aiOpen, setAiOpen] = useState<boolean | null>(null)
   const [addOpen, setAddOpen] = useState(false)
-  const [generating, setGenerating] = useState(false)
+  // A plan being made, also one started before the person left the page.
+  const generating = usePlanRun(household.id) !== null
 
   // Changes made on the other phone show when the page opens.
   const { reload } = plan
@@ -92,7 +94,7 @@ export function WeekPlanPage() {
       const s = byId.get(p.savedId)
       if (!s) continue
       for (const line of missingForList(withInventory(forHousehold(s.recipe, household.defaultServings), items ?? []))) {
-        const key = line.name.trim().toLowerCase()
+        const key = normalizeFoodName(line.name)
         if (seen.has(key)) continue
         seen.add(key)
         out.push(line)
@@ -100,6 +102,9 @@ export function WeekPlanPage() {
     }
     return out
   }, [upcoming, byId, items, household.defaultServings])
+  // Not what is on the list already (unticked), so a second tap adds nothing twice.
+  const listed = new Set((shopping.items ?? []).filter((l) => !l.checked).map((l) => normalizeFoodName(l.name)))
+  const toAdd = missing.filter((m) => !listed.has(normalizeFoodName(m.name)))
 
   // With no saved recipe, only a meal out can be planned.
   const out = kind === 'out' || choices.length === 0
@@ -129,7 +134,7 @@ export function WeekPlanPage() {
     setBusy('list')
     setNote(null)
     try {
-      await shopping.add(missing)
+      await shopping.add(toAdd)
       say('days', t('plan.added'))
     } catch (e) {
       fail('days', e)
@@ -183,10 +188,12 @@ export function WeekPlanPage() {
       ) : (
         <>
           {upcoming.length > 0 &&
-            (missing.length > 0 ? (
+            (toAdd.length > 0 ? (
               <Button variant="secondary" busy={busy === 'list'} disabled={!shopping.canEdit} onClick={() => void addMissing()} className="text-center">
-                {t('plan.addMissing', { count: missing.length })}
+                {t('plan.addMissing', { count: toAdd.length })}
               </Button>
+            ) : missing.length > 0 ? (
+              <p className="text-center text-sm text-muted">{t('plan.allListed')}</p>
             ) : (
               <p className="text-center text-sm text-ok">{t('plan.allThere')}</p>
             ))}
@@ -265,8 +272,8 @@ export function WeekPlanPage() {
             )
           })}
 
-          <Fold id="plan-ai" title={t('plan.gen.title')} open={aiOpen === true} onToggle={() => !generating && setAiOpen(!aiOpen)}>
-            <PlanGenerator onMessage={(text) => say('ai', text)} onError={(e) => fail('ai', e)} onBusy={setGenerating} />
+          <Fold id="plan-ai" title={t('plan.gen.title')} open={aiOpen === true || generating} onToggle={() => !generating && setAiOpen(!aiOpen)}>
+            <PlanGenerator onMessage={(text) => say('ai', text)} onError={(e) => fail('ai', e)} />
           </Fold>
           {noteAt('ai')}
           <Fold id="plan-add" title={t('plan.addMeal')} open={addOpen} onToggle={() => setAddOpen(!addOpen)}>

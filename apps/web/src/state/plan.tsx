@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useServices } from '../services/ServicesContext'
 import type { PlanMeal, PlannedMeal, Recipe } from '../services/types'
 import { readCache, writeCache } from '../lib/cache'
@@ -16,6 +16,39 @@ type PlanContextValue = {
   addRestaurant: (day: string, meal: PlanMeal, name: string | null) => Promise<PlannedMeal>
   remove: (id: string) => Promise<void>
   reload: () => Promise<void>
+}
+
+type PlanRun = { done: number; total: number }
+type PlanReporter = { onMessage: (text: string) => void; onError: (e: unknown) => void }
+const running = new Map<string, PlanRun>()
+const reporters = new Map<string, PlanReporter>()
+const watchers = new Set<() => void>()
+
+/** The week plan the AI is making, by household: it goes on when the page is left, so it is kept
+ *  outside the page, which then can't start a second one over the same empty slots. */
+export const planRuns = {
+  get: (householdId: string) => running.get(householdId) ?? null,
+  set(householdId: string, run: PlanRun | null) {
+    if (run) running.set(householdId, run)
+    else running.delete(householdId)
+    for (const tell of watchers) tell()
+  },
+  listen(householdId: string, reporter: PlanReporter) {
+    reporters.set(householdId, reporter)
+    return () => {
+      reporters.delete(householdId)
+    }
+  },
+  reporter: (householdId: string) => reporters.get(householdId),
+}
+const watch = (tell: () => void) => {
+  watchers.add(tell)
+  return () => {
+    watchers.delete(tell)
+  }
+}
+export function usePlanRun(householdId: string): PlanRun | null {
+  return useSyncExternalStore(watch, () => planRuns.get(householdId))
 }
 
 const PlanContext = createContext<PlanContextValue | null>(null)

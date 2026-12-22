@@ -681,7 +681,6 @@
       "new": "À découvrir"
     },
     "filtersTitle": "Filtres",
-    "anyDifficulty": "toutes les difficultés",
     "ideasTitle": "Idées rapides, saisons et fêtes",
     "ideasShort": "Idées rapides",
     "moreFilters": "Plus de filtres",
@@ -788,6 +787,9 @@
     "saved": "Enregistrée dans vos recettes.",
     "inFavorites": "Dans vos favoris.",
     "unsave": "Retirer des recettes enregistrées",
+    "unsaveQuestion": "Retirer cette recette des recettes enregistrées ?",
+    "unsavePlannedQuestion": "Retirer cette recette des recettes enregistrées ? Les repas prévus avec elle quittent aussi Ma semaine.",
+    "unsaveConfirm": "Retirer",
     "substitute": "Sinon : {{name}}",
     "substituteHave": "Sinon : {{name}} (vous en avez)",
     "servingsLabel": "Portions",
@@ -1275,6 +1277,7 @@
     "addMissing_one": "Ajouter {{count}} aliment manquant pour la semaine",
     "addMissing_other": "Ajouter {{count}} aliments manquants pour la semaine",
     "allThere": "Vous avez tout pour les repas prévus.",
+    "allListed": "Les aliments manquants sont tous sur votre liste d’épicerie.",
     "added": "Ajouté à la liste d’épicerie.",
     "gen": {
       "title": "Planifier avec l’IA",

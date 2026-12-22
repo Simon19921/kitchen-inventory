@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RecipeCard } from './RecipeCard'
 import { RecipeIcon } from './FoodIcon'
@@ -20,6 +20,7 @@ export function SavedRecipeRow({
   trailing,
   label,
   freezer = false,
+  onOpen,
 }: {
   saved: SavedRecipe
   onAddMissing: (recipe: Recipe) => Promise<void>
@@ -32,11 +33,18 @@ export function SavedRecipeRow({
   label?: string
   /** Say what comes from the freezer (the week plan: to take it out in time). */
   freezer?: boolean
+  /** Told while the card is open (true), and when it is folded or gone (false). */
+  onOpen?: (id: string, open: boolean) => void
 }) {
   const { t, i18n } = useTranslation()
   const { items } = useInventory()
   const recipe = useMemo(() => withInventory(saved.recipe, items ?? []), [saved.recipe, items])
   const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (!open || !onOpen) return
+    onOpen(saved.id, true)
+    return () => onOpen(saved.id, false)
+  }, [open, onOpen, saved.id])
   const missing = missingCount(recipe)
   const frozen = freezer ? frozenIngredients(recipe, items ?? []) : []
   return (

@@ -1453,7 +1453,7 @@ From the similar apps in `docs/PLAN-PUBLIC.md` §10 (Kitche shows the food and m
 **Owner checks**
 - [ ] PHONE-TESTS D3 (help and feedback) and, with the Android app, N3.
 
-## Chef Popote signs the alerts and picks a recipe (owner request 2026-12-22, built 2026-12-22)
+## Chef Popote signs the alerts and picks a recipe (owner request 2026-12-22, merged 2026-12-22: CI 50957398922)
 
 **Built**
 - **Expiry alerts** end with Chef Popote: “Expires tomorrow. Chef Popote has ideas for it.” The food still comes first (phones cut long texts). Web push and the Android app say the same. Not signed: the leftovers alert (it says to freeze them) and the evening reminder.

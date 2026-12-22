@@ -480,7 +480,7 @@ Install it from the repo's Releases page → **Android app** (`android/README.md
   the variable `SUPABASE_PROJECT_REF` (its README lists them), then Actions → **Backup** → **Run
   workflow**: a backup file appears on the run.
 - [ ] **Keep `BACKUP_PASSPHRASE` in your password manager**: without it no backup can be opened.
-- [ ] *Optional:* ask GitHub Support (support.github.com → "Remove sensitive data") to clear the old,
+- [ ] **Urgent:** ask GitHub Support (support.github.com → "Remove sensitive data") to clear the old,
   replaced commits from their storage.
 - [ ] *Optional:* send me one receipt photo with only the item lines (no card number, no name), so the AI
   tests measure receipts too.

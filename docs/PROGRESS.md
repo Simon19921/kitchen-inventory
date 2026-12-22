@@ -866,7 +866,7 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 
 **Verified here**
 - The three workflow files parse; no code changed in the app.
-- Merged 2026-12-19 (e6c2847). GitHub refused the first runs on main for billing, as expected; they work again once the minutes return on January 1.
+- Merged 2026-12-19. GitHub refused the first runs on main for billing, as expected; they work again once the minutes return on January 1.
 
 **Owner checks**
 - [ ] Choose for the Actions minutes: wait for January 1, make the repo public, or raise the spending limit.
@@ -887,7 +887,7 @@ Cooking mode (live, main CI 50479966344): the same **Ask about this recipe** pan
 - [x] Branches → delete `public-repo` (a leftover copy of `main`).
 - [ ] Branches → delete `deploy-check` (a read-only token check).
 - [x] (done 2026-12-19: new token saved; Deploy Supabase run 50498459465 succeeded, functions redeployed, database unchanged) This repo's `SUPABASE_ACCESS_TOKEN` no longer works (Supabase answers "Invalid access token", so Deploy Supabase fails with "IPv6 is not supported"): make a new token at supabase.com/dashboard/account/tokens and save it as this repo's `SUPABASE_ACCESS_TOKEN`, then run Actions → Deploy Supabase.
-- [ ] Optional: ask GitHub Support (support.github.com → "Remove sensitive data") to clear the old, replaced commits from their storage.
+- [ ] **Urgent:** ask GitHub Support (support.github.com → "Remove sensitive data") to clear the old, replaced commits from their storage.
 - [ ] Private repo → Settings → Secrets and variables → Actions: add `GEMINI_API_KEY`, `BACKUP_PASSPHRASE`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` (secrets), optional `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, and the variable `SUPABASE_PROJECT_REF` = `ihwebxsskudvqfnteylm` (its README lists them).
 - [ ] Private repo → Actions → **Backup** → Run workflow: a backup file appears on the run. (GitHub's free minutes are counted per account, so private-repo runs wait until January 1.)
 - [ ] In this repo, delete the secrets now unused here: `BACKUP_PASSPHRASE`, `GEMINI_API_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`.

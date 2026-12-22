@@ -1566,7 +1566,7 @@ Six reviews of the merged app: the screens, the code (two), the texts and docume
 **Owner checks**
 - [ ] PHONE-TESTS P1 step 4 (leave the photo review and come back).
 
-## Opened food, ½ left, faster start, recipes one at a time (owner request 2026-12-22)
+## Opened food, ½ left, faster start, recipes one at a time (owner request 2026-12-22, merged 2026-12-22: CI 51067889729)
 
 **Built**
 - **Opened today / Opened on** in the item form, and **½ left** beside "Used it all" in the inventory, with Undo.

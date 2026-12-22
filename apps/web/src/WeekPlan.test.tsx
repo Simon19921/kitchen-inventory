@@ -300,6 +300,8 @@ describe('home: on the menu today', () => {
     ])
     fireEvent.click(links[1])
     expect(await screen.findByRole('heading', { name: 'Week plan' })).toBeInTheDocument()
+    // The recipe tapped is open, and only that one.
+    expect((await screen.findAllByRole('article')).map((a) => a.getAttribute('aria-label') ?? a.textContent)).toEqual([expect.stringContaining('Leek pie')])
   })
 
   it('a leftovers lunch says how many portions were kept from that supper', async () => {

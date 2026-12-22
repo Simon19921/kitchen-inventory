@@ -1668,3 +1668,20 @@ Six reviews of the merged app: the screens, the code (two), the texts and docume
 **Verified here:** 800 app tests, types and lint; every screen in English and French with the accessibility check, including a timer that survives a change of page and a reload.
 
 **Owner checks:** R15 and P7 in `docs/PHONE-TESTS.md`.
+
+## Small gaps and a second look at the day's changes (2026-12-22)
+
+An independent review of everything merged today found four bugs; the rest are gaps left from the earlier reviews.
+
+**Fixed**
+- **Freeze:** the same food in a fridge and a freezer photo of one scan, or named a bit differently, is now one entry. If the connection drops in the middle, trying again doesn't count it twice.
+- **Shopping list aisles:** jams, sauces, powders, fish sticks, pizza dough, raisin bread and similar foods were with the food they are made from. Of 113 tricky names tried, 30 were misplaced and are fixed.
+- **Timers:** "Time's up" could disappear if the app reloaded before anyone looked.
+
+**Better**
+- **Undo** after removing all the checked items; they come back checked.
+- A food already on the list isn't added twice: the app says it is there.
+- **On the menu today:** a tap opens that recipe, not just the week plan.
+- Price Check asks for missing estimates together: a slow answer no longer holds up the others.
+
+**Verified here:** 804 app tests, types and lint; every screen in English and French with the accessibility check.

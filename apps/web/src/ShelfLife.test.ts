@@ -26,8 +26,8 @@ describe('shelf-life table', () => {
 
   it('every food has a store aisle, and shopping lines find theirs (M7)', () => {
     for (const f of table.foods) expect(AISLES as readonly string[], f.names[0]).toContain(f.aisle)
-    expect(['Carrots', 'pommes', 'Lait 2 %', 'oeufs', 'Ground beef', 'saumon', 'Baguette', 'Basmati rice', 'Ketchup', 'Frozen peas', 'pois surgelés', 'jus d’orange', 'Mystery sauce'].map(aisleOf)).toEqual([
-      'produce', 'produce', 'dairy', 'dairy', 'meat', 'meat', 'bakery', 'pantry', 'pantry', 'frozen', 'frozen', 'beverages', 'other',
+    expect(['Carrots', 'pommes', 'Lait 2 %', 'oeufs', 'Ground beef', 'saumon', 'Baguette', 'Basmati rice', 'Ketchup', 'Frozen peas', 'pois surgelés', 'jus d’orange', 'Mystery sauce', 'Mystery box'].map(aisleOf)).toEqual([
+      'produce', 'produce', 'dairy', 'dairy', 'meat', 'meat', 'bakery', 'pantry', 'pantry', 'frozen', 'frozen', 'beverages', 'pantry', 'other',
     ])
   })
 

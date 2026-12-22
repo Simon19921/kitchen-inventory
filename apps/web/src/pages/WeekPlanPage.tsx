@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { SavedRecipeRow } from '../components/SavedRecipeRow'
@@ -38,6 +39,8 @@ export function WeekPlanPage() {
   const plan = usePlan()
   const label = (day: string) => dayLabel(day, i18n.language)
 
+  // Today's meal tapped on Home: its recipe opens here.
+  const openMeal = (useLocation().state as { meal?: string } | null)?.meal
   const week = nextDays()
   const [recipeId, setRecipeId] = useState('')
   // '' until a day is picked. A day that has gone by (the page left open overnight) means today.
@@ -238,6 +241,7 @@ export function WeekPlanPage() {
                         <SavedRecipeRow
                           freezer={!p.leftovers}
                           key={p.id}
+                          startOpen={p.id === openMeal}
                           label={t(`recipes.meal.${p.meal}`) + (p.leftovers ? ` · ${t('plan.leftovers')}` : '')}
                           saved={s}
                           extraServings={extraPortions(p, upcoming)}

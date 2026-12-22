@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from './PageHeader'
 import { FoodIcon } from './FoodIcon'
 import { Button, ConfirmAction, Segmented, SelectField, TextField } from './ui'
 import { formatQuantity, parseQuantity } from '../lib/inventory'
-import { changeReviewed, freeze, itemsUsed, matchedUpdate, needsAnswer, photoOperations, toCheck, type ReviewItem } from '../lib/proposals'
+import { changeReviewed, needsAnswer, planPhotos, toCheck, type MatchedUpdate, type ReviewItem } from '../lib/proposals'
 import { CATEGORIES, LOCATIONS, ServiceError, type Category, type ItemSuggestion } from '../services/types'
 import { useInventory } from '../state/inventory'
 import { ApplyError, useApplyOperations } from '../state/applyOperations'
@@ -58,10 +58,11 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
 
   // A new name (an answer or an edit) or a new place is a different item: it updates the item with
   // that name in that place, if no other reviewed item already does.
-  const takenBy = (key: string) => new Set(items.flatMap((o) => (o.key !== key && o.include ? itemsUsed(o) : [])))
+  const takenBy = (key: string) => new Set(items.flatMap((o) => (o.key !== key && o.include && o.matchId ? [o.matchId] : [])))
   const set = (key: string, patch: Partial<ReviewItem>) =>
     onChange(items.map((i) => (i.key === key ? changeReviewed(i, patch, inventory ?? [], takenBy(key)) : i)))
-  const freezeItem = (key: string) => onChange(items.map((i) => (i.key === key ? freeze(i, inventory ?? [], takenBy(key)) : i)))
+  // What Confirm will do, as each row says it.
+  const plan = useMemo(() => planPhotos(items, inventory ?? []), [items, inventory])
   const included = items.filter((i) => i.include)
   const open = items.filter(needsAnswer).length
   // A name erased while editing: nothing to save under until one is typed.
@@ -108,7 +109,7 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
     setBusy(true)
     setError(null)
     try {
-      await apply(photoOperations(items, inventory ?? []))
+      await apply(plan.ops)
       // Prices are kept only once the change is saved: a failed Confirm leaves typed prices as they were.
       keepPrices()
       await tickBought()
@@ -118,7 +119,8 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
       if (e instanceof ApplyError) {
         keepPrices(e.saved)
         await tickBought(e.saved)
-        onChange(items.filter((i) => !e.saved.includes(i.key)))
+        // Frozen food already added to the freezer: only its fridge entry is left, never added twice.
+        onChange(items.filter((i) => !e.saved.includes(i.key)).map((i) => (e.half.includes(i.key) ? { ...i, joined: true } : i)))
       }
       const code = e instanceof ApplyError ? e.reason.code : e instanceof ServiceError ? e.code : 'unknown'
       setError(t(`errors.${code}`))
@@ -143,7 +145,7 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
           <p className="text-muted">{t(items.some((i) => i.bought) ? 'review.introGroceries' : 'review.intro')}</p>
           <ul className="flex flex-col gap-2" aria-label={t('review.listLabel')}>
             {items.map((item) => (
-              <ReviewRow key={item.key} item={item} photoUrl={photoUrls[item.photo]} sizes={sizes.get(item.key)} onChange={(p) => set(item.key, p)} onFreeze={() => freezeItem(item.key)} />
+              <ReviewRow key={item.key} item={item} photoUrl={photoUrls[item.photo]} sizes={sizes.get(item.key)} onChange={(p) => set(item.key, p)} update={plan.updates.get(item.key)} />
             ))}
           </ul>
           {open > 0 && (
@@ -211,7 +213,7 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
   )
 }
 
-function ReviewRow({ item, photoUrl, sizes, onChange, onFreeze }: { item: ReviewItem; photoUrl?: string; sizes?: PackageSize[]; onChange: (p: Partial<ReviewItem>) => void; onFreeze: () => void }) {
+function ReviewRow({ item, photoUrl, sizes, update, onChange }: { item: ReviewItem; photoUrl?: string; sizes?: PackageSize[]; update?: MatchedUpdate; onChange: (p: Partial<ReviewItem>) => void }) {
   const { t, i18n } = useTranslation()
   const { items: inventory } = useInventory()
   const [editing, setEditing] = useState(false)
@@ -233,7 +235,6 @@ function ReviewRow({ item, photoUrl, sizes, onChange, onFreeze }: { item: Review
   }
   const locale = i18n.resolvedLanguage ?? 'en'
   const match = item.matchId ? inventory?.find((i) => i.id === item.matchId) : undefined
-  const update = matchedUpdate(item, inventory ?? [])
   // Bought food that keeps in the freezer: say where it goes (Spec section 6, freezer prompt).
   const chooseCold = item.include && item.bought && item.couldFreeze && item.location !== 'pantry' && !editing
   const asking = needsAnswer(item)
@@ -280,7 +281,7 @@ function ReviewRow({ item, photoUrl, sizes, onChange, onFreeze }: { item: Review
           {item.include && !item.bought && item.couldFreeze && item.location === 'fridge' && !editing && (
             <button
               type="button"
-              onClick={onFreeze}
+              onClick={() => onChange({ location: 'freezer', freezing: true })}
               aria-label={t('review.freezeItem', { name: item.name })}
               className="min-h-touch min-w-touch rounded-pill px-3 text-sm text-muted underline"
             >
@@ -296,7 +297,7 @@ function ReviewRow({ item, photoUrl, sizes, onChange, onFreeze }: { item: Review
             : t('review.addsTo', { name: update.existing.name, qty: formatQuantity(update.existing, locale) || '—', total: formatQuantity(update.next, locale) || '—' })}
         </p>
       )}
-      {match && !item.bought && !item.freezing && (
+      {match && update && !item.bought && !item.freezing && (
         <p className="text-sm text-ok">
           {t('review.updates', { name: match.name, qty: formatQuantity(match, locale) || '—' })}
         </p>
@@ -306,7 +307,7 @@ function ReviewRow({ item, photoUrl, sizes, onChange, onFreeze }: { item: Review
           {t('review.addsTo', { name: match.name, qty: formatQuantity(match, locale) || '—', total: formatQuantity(update.next, locale) || '—' })}
         </p>
       )}
-      {match && item.bought && !update && (
+      {match && item.include && item.bought && !update && (
         <p className="text-sm text-muted">{t('review.savedApart', { name: match.name, qty: formatQuantity(match, locale) || '—' })}</p>
       )}
       {/* The AI estimated or left out a branded package's amount: the sizes it is sold in (Open Food Facts). */}

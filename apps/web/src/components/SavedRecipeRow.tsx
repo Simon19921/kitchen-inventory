@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RecipeCard } from './RecipeCard'
 import { RecipeIcon } from './FoodIcon'
@@ -22,6 +22,7 @@ export function SavedRecipeRow({
   freezer = false,
   onOpen,
   extraServings,
+  startOpen = false,
 }: {
   saved: SavedRecipe
   onAddMissing: (recipe: Recipe) => Promise<void>
@@ -38,11 +39,17 @@ export function SavedRecipeRow({
   onOpen?: (id: string, open: boolean) => void
   /** Portions on top of the usual ones (the week plan: a supper with leftovers for lunch). */
   extraServings?: number
+  /** Opened from elsewhere (today's meal on Home): the card is open and in view. */
+  startOpen?: boolean
 }) {
   const { t, i18n } = useTranslation()
   const { items } = useInventory()
   const recipe = useMemo(() => withInventory(saved.recipe, items ?? []), [saved.recipe, items])
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(startOpen)
+  const row = useRef<HTMLLIElement>(null)
+  useEffect(() => {
+    if (startOpen) row.current?.scrollIntoView?.({ block: 'start' })
+  }, [startOpen])
   useEffect(() => {
     if (!open || !onOpen) return
     onOpen(saved.id, true)
@@ -51,7 +58,7 @@ export function SavedRecipeRow({
   const missing = missingCount(recipe)
   const frozen = freezer ? frozenIngredients(recipe, items ?? []) : []
   return (
-    <li className="flex flex-col gap-2">
+    <li ref={row} className="flex scroll-mt-4 flex-col gap-2">
       <div className="flex items-center gap-1">
       <button
         type="button"

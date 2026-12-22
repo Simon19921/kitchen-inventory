@@ -3,13 +3,18 @@ import type { Operation } from '../lib/proposals'
 import { ServiceError } from '../services/types'
 import { useInventory } from './inventory'
 
-/** Saving stopped partway: `saved` lists the review entries already saved (not to save twice). */
+/**
+ * Saving stopped partway: `saved` lists the review entries already saved (not to save twice), and
+ * `half` those with a change saved and another still to do.
+ */
 export class ApplyError extends Error {
   readonly saved: string[]
+  readonly half: string[]
   readonly reason: ServiceError
-  constructor(saved: string[], reason: ServiceError) {
+  constructor(saved: string[], half: string[], reason: ServiceError) {
     super(reason.message)
     this.saved = saved
+    this.half = half
     this.reason = reason
   }
 }
@@ -20,7 +25,7 @@ export function useApplyOperations() {
   return useCallback(
     async (ops: Operation[]): Promise<void> => {
       const saved: string[] = []
-      for (const op of ops) {
+      for (const [n, op] of ops.entries()) {
         try {
           if (op.kind === 'add') await add(op.item)
           // Seen again with nothing new to say about it: nothing to save.
@@ -29,9 +34,10 @@ export function useApplyOperations() {
           }
           else await remove(op.id, op.as)
         } catch (e) {
-          throw new ApplyError(saved, e instanceof ServiceError ? e : new ServiceError('unknown'))
+          const left = new Set(ops.slice(n).map((o) => o.source))
+          throw new ApplyError(saved.filter((s) => !left.has(s)), saved.filter((s) => left.has(s)), e instanceof ServiceError ? e : new ServiceError('unknown'))
         }
-        saved.push(op.source)
+        saved.push(op.source, ...(op.kind === 'add' ? (op.also ?? []) : []))
       }
     },
     [add, update, remove],

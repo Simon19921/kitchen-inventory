@@ -16,7 +16,7 @@ import { useSavedRecipes } from '../state/saved'
 
 /** Home: today's meals from the week plan, checked against the inventory as it is now, with what
  *  comes from the freezer; and what to take out of the freezer tonight for tomorrow's meals
- *  (owner request 2026-12-19). Nothing when neither applies. Each opens the week plan.
+ *  (owner request 2026-12-19). Nothing when neither applies. Each opens its recipe in the week plan.
  *  A meal out today (owner answers 2026-12-20) has We're back: did you bring leftovers home? */
 export function TodayMeals() {
   const { t } = useTranslation()
@@ -60,7 +60,7 @@ export function TodayMeals() {
           const missing = missingCount(recipe)
           return (
             <li key={line.id}>
-              <Link to="/recipes/week" className="flex min-h-touch items-center gap-3 rounded-card bg-card px-4 py-2 active:bg-card-raised">
+              <Link to="/recipes/week" state={{ meal: line.id }} className="flex min-h-touch items-center gap-3 rounded-card bg-card px-4 py-2 active:bg-card-raised">
                 <RecipeIcon title={recipe.title} ingredients={recipe.ingredients.map((g) => g.name)} />
                 <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-sm font-medium text-accent">

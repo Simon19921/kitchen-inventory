@@ -259,16 +259,16 @@ describe('cooking mode', () => {
     }
   })
 
-  it('timers kept on the phone: one still running goes on, one long over is forgotten', async () => {
+  it('timers kept on the phone: one still running goes on, one that rang still shows, one long over is forgotten', async () => {
     const now = Date.now()
     const timer = (id: number, endsAt: number | null, left = 60) => ({ id, recipe: 'Stew', step: 0, label: '1 h', left, endsAt })
-    localStorage.setItem('cache:cookTimers', JSON.stringify({ at: now - 60_000, timers: [timer(1, now + 90_000), timer(2, now - 3600_000), timer(3, null)] }))
+    localStorage.setItem('cache:cookTimers', JSON.stringify({ at: now - 60_000, timers: [timer(1, now + 90_000), timer(2, now - 2 * 3600_000), timer(3, null), timer(4, null, 0)] }))
     vi.resetModules()
     const store = await import('./state/cookTimers')
     const { renderHook } = await import('@testing-library/react')
     const { result } = renderHook(() => store.useCookTimers())
-    expect(result.current.timers.map((x) => x.id)).toEqual([1, 3])
-    act(() => [1, 3].forEach(store.removeTimer))
+    expect(result.current.timers.map((x) => x.id)).toEqual([1, 3, 4])
+    act(() => [1, 3, 4].forEach(store.removeTimer))
   })
 
   it('Escape or Done closes it; without the right to change the inventory there is no I made it; French', async () => {

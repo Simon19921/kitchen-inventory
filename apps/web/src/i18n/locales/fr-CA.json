@@ -490,6 +490,7 @@
     "nothingFound": "Aucun aliment trouvé sur ces photos. Réessayez de plus près, avec plus de lumière.",
     "updates": "Déjà dans l’inventaire : {{name}} ({{qty}}). Il sera mis à jour.",
     "addsTo": "S’ajoute à {{name}} ({{qty}}) : {{total}} après l’enregistrement.",
+    "freezes": "{{name}} ({{qty}}) passe du frigo au congélateur.",
     "savedApart": "Enregistré à part : {{name}} ({{qty}}) a une autre unité.",
     "edit": "Modifier",
     "done": "OK",
@@ -1242,7 +1243,7 @@
     "timerRemove": "Retirer la minuterie de {{label}}, étape {{n}}",
     "pause": "Pause",
     "resume": "Reprendre",
-    "timersNote": "Les minuteries sonnent tant que l’app est ouverte, et s’arrêtent si vous fermez le mode cuisine.",
+    "timersNote": "Les minuteries continuent si vous quittez le mode cuisine. Gardez l’app ouverte pour les entendre.",
     "readAloud": "Lire à voix haute",
     "readAloudStep": "Lire à voix haute, étape {{n}}"
   },

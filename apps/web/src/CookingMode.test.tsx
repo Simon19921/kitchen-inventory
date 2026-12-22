@@ -229,6 +229,48 @@ describe('cooking mode', () => {
     }
   })
 
+  it('a timer goes on after leaving cooking mode: shown on every screen, rings there, kept on reload (2026-12-22)', async () => {
+    vi.useFakeTimers()
+    const vibrate = vi.fn()
+    Object.defineProperty(navigator, 'vibrate', { value: vibrate, configurable: true })
+    try {
+      open()
+      const card = await vi.waitFor(() => screen.getByRole('article', { name: 'Chicken soup' }))
+      fireEvent.click(within(card).getByRole('button', { name: 'Cooking mode' }))
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Start a 20 min timer' }))
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Close/ }))
+      expect(screen.queryByRole('dialog')).toBeNull()
+      act(() => vi.advanceTimersByTime(60_000))
+      fireEvent.click(screen.getByRole('link', { name: 'List' }))
+      const bar = await vi.waitFor(() => screen.getByRole('region', { name: 'Timers' }))
+      expect(bar).toHaveTextContent('19:00')
+      expect(bar).toHaveTextContent('Chicken soup · 20 min, step 3')
+      expect(JSON.parse(localStorage.getItem('cache:cookTimers')!).timers).toHaveLength(1)
+      act(() => vi.advanceTimersByTime(19 * 60_000 + 500))
+      expect(bar).toHaveTextContent('Time’s up')
+      expect(vibrate).toHaveBeenCalledTimes(1)
+      expect(screen.getAllByRole('alert').map((a) => a.textContent)).toContain('The 20 min timer for step 3 is done.')
+      fireEvent.click(within(bar).getByRole('button', { name: 'Remove the 20 min timer, step 3' }))
+      expect(screen.queryByRole('region', { name: 'Timers' })).toBeNull()
+      expect(localStorage.getItem('cache:cookTimers')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+      Reflect.deleteProperty(navigator, 'vibrate')
+    }
+  })
+
+  it('timers kept on the phone: one still running goes on, one long over is forgotten', async () => {
+    const now = Date.now()
+    const timer = (id: number, endsAt: number | null, left = 60) => ({ id, recipe: 'Stew', step: 0, label: '1 h', left, endsAt })
+    localStorage.setItem('cache:cookTimers', JSON.stringify({ at: now - 60_000, timers: [timer(1, now + 90_000), timer(2, now - 3600_000), timer(3, null)] }))
+    vi.resetModules()
+    const store = await import('./state/cookTimers')
+    const { renderHook } = await import('@testing-library/react')
+    const { result } = renderHook(() => store.useCookTimers())
+    expect(result.current.timers.map((x) => x.id)).toEqual([1, 3])
+    act(() => [1, 3].forEach(store.removeTimer))
+  })
+
   it('Escape or Done closes it; without the right to change the inventory there is no I made it; French', async () => {
     await act(() => i18n.changeLanguage('fr-CA'))
     open('recipes')

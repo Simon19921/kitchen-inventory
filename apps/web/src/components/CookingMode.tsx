@@ -2,21 +2,21 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import type { Recipe } from '../services/types'
-import { clock, ingredientsIn, timersIn, type StepTimer } from '../lib/cookTimers'
+import { clock, ingredientsIn, timersIn } from '../lib/cookTimers'
 import { titleKey } from '../lib/recipes'
 import { AskRecipe } from './AskRecipe'
 import { holdUpdates } from '../lib/appUpdate'
 import { useWakeLock } from '../lib/wakeLock'
+import { clearRung, pauseTimer, removeTimer, startTimer, useCookTimers } from '../state/cookTimers'
 import { Button } from './ui'
 import { CloseIcon } from './icons'
 import { useBackToClose } from './useBackToClose'
-
-type Running = { id: number; step: number; label: string; total: number; left: number; endsAt: number | null }
 
 const ticksKey = (title: string) => `cook:${titleKey(title)}:`
 
 /** The recipe was made: next time it starts with nothing ticked, at any number of servings. */
 export function clearCookTicks(title: string) {
+  clearRung(title)
   try {
     for (const key of Object.keys(sessionStorage)) if (key.startsWith(ticksKey(title))) sessionStorage.removeItem(key)
   } catch {
@@ -49,32 +49,6 @@ function useTicks(key: string): [Set<string>, (id: string) => void] {
   return [ticks, toggle]
 }
 
-/** A short ring and a buzz when a timer ends (the app must be open). */
-function ring() {
-  try {
-    navigator.vibrate?.([300, 150, 300, 150, 300])
-  } catch {
-    // Not every phone can vibrate.
-  }
-  try {
-    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-    if (!Ctx) return
-    const ctx = new Ctx()
-    for (let i = 0; i < 3; i++) {
-      const osc = ctx.createOscillator()
-      const gain = ctx.createGain()
-      osc.frequency.value = 880
-      gain.gain.value = 0.2
-      osc.connect(gain).connect(ctx.destination)
-      osc.start(ctx.currentTime + i * 0.5)
-      osc.stop(ctx.currentTime + i * 0.5 + 0.3)
-    }
-    window.setTimeout(() => void ctx.close().catch(() => {}), 2000)
-  } catch {
-    // No sound: the message and the buzz still show it.
-  }
-}
-
 /**
  * Cooking mode (owner idea, 2026-12-18; one page, owner request 2026-12-19): the recipe full
  * screen in big text with the screen kept on, like recipe sites' cook modes. Ingredients (amounts
@@ -101,7 +75,7 @@ export function CookingMode({ recipe, onClose, onCooked }: { recipe: Recipe; onC
   const [speaks] = useState(canSpeak)
   // Closing cooking mode stops the voice.
   useEffect(() => () => { if (canSpeak()) window.speechSynthesis.cancel() }, [])
-  // No new version of the app while cooking: its reload would stop the timers.
+  // No new version of the app while cooking: its reload would close this screen.
   useEffect(() => holdUpdates(), [])
   const box = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -126,37 +100,8 @@ export function CookingMode({ recipe, onClose, onCooked }: { recipe: Recipe; onC
   }, [])
 
   // ---- Timers ----
-  const [timers, setTimers] = useState<Running[]>([])
-  const [rang, setRang] = useState<string | null>(null)
-  const nextId = useRef(1)
-  const running = timers.some((x) => x.endsAt !== null)
-  useEffect(() => {
-    if (!running) return
-    const tick = window.setInterval(() => {
-      const at = Date.now()
-      setTimers((list) =>
-        list.map((x) => {
-          if (x.endsAt === null) return x
-          const left = (x.endsAt - at) / 1000
-          if (left > 0) return { ...x, left }
-          ring()
-          setRang(t('cooking.timerDone', { label: x.label, n: x.step + 1 }))
-          return { ...x, left: 0, endsAt: null }
-        }),
-      )
-    }, 250)
-    return () => window.clearInterval(tick)
-  }, [running, t])
-  function start(step: number, timer: StepTimer) {
-    const id = nextId.current++
-    setTimers((list) => [...list, { id, step, label: timer.label, total: timer.seconds, left: timer.seconds, endsAt: Date.now() + timer.seconds * 1000 }])
-  }
-  function pause(id: number) {
-    setTimers((list) => list.map((x) => (x.id !== id ? x : x.endsAt === null ? { ...x, endsAt: Date.now() + x.left * 1000 } : { ...x, endsAt: null })))
-  }
-  function remove(id: number) {
-    setTimers((list) => list.filter((x) => x.id !== id))
-  }
+  // Kept outside this screen: they go on after leaving it (owner decision 2026-12-22).
+  const { timers, rang } = useCookTimers()
 
   function tickStep(i: number) {
     const wasNow = i === now && !ticks.has(`s${i}`)
@@ -288,7 +233,7 @@ export function CookingMode({ recipe, onClose, onCooked }: { recipe: Recipe; onC
                         <button
                           key={timer.seconds}
                           type="button"
-                          onClick={() => start(i, timer)}
+                          onClick={() => startTimer(recipe.title, i, timer)}
                           className="min-h-touch rounded-pill border border-accent px-4 font-medium text-accent"
                         >
                           {t('cooking.timerStart', { label: timer.label })}
@@ -313,21 +258,21 @@ export function CookingMode({ recipe, onClose, onCooked }: { recipe: Recipe; onC
         </div>
       </div>
 
-      {/* Timers stay in view while scrolling; they stop if cooking mode is closed. */}
+      {/* Timers stay in view while scrolling, another recipe's too. */}
       {timers.length > 0 && (
         <section aria-label={t('cooking.timers')} className="flex flex-col gap-2 border-t border-border bg-card px-page py-2">
           {timers.map((x) => (
             <div key={x.id} className="flex items-center gap-2">
               <span className={`min-w-0 flex-1 truncate ${x.left <= 0 ? 'font-semibold text-accent' : ''}`}>
                 <span className="font-mono text-xl tabular-nums">{x.left <= 0 ? t('cooking.timerOver') : clock(x.left)}</span>{' '}
-                <span className="text-sm text-muted">{t('cooking.timerOf', { label: x.label, n: x.step + 1 })}</span>
+                <span className="text-sm text-muted">{x.recipe !== recipe.title && `${x.recipe} · `}{t('cooking.timerOf', { label: x.label, n: x.step + 1 })}</span>
               </span>
               {x.left > 0 && (
-                <Button variant="ghost" className="px-3!" onClick={() => pause(x.id)}>
+                <Button variant="ghost" className="px-3!" onClick={() => pauseTimer(x.id)}>
                   {t(x.endsAt === null ? 'cooking.resume' : 'cooking.pause')}
                 </Button>
               )}
-              <Button variant="ghost" className="px-3!" onClick={() => remove(x.id)} aria-label={t('cooking.timerRemove', { label: x.label, n: x.step + 1 })}>
+              <Button variant="ghost" className="px-3!" onClick={() => removeTimer(x.id)} aria-label={t('cooking.timerRemove', { label: x.label, n: x.step + 1 })}>
                 <CloseIcon width={20} height={20} />
               </Button>
             </div>
@@ -336,7 +281,7 @@ export function CookingMode({ recipe, onClose, onCooked }: { recipe: Recipe; onC
         </section>
       )}
       <p role="alert" className="sr-only">
-        {rang}
+        {rang && t('cooking.timerDone', { label: rang.label, n: rang.step + 1 })}
       </p>
 
       {awake && <p className="border-t border-border px-page py-2 text-center text-sm text-muted">{t('cooking.awake')}</p>}

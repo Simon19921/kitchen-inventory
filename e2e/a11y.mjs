@@ -392,6 +392,15 @@ async function run(lang) {
   await audit(page, lang, 'cooking mode: steps and a timer')
   await page.getByRole('button', { name: t('cooking.close') }).click()
   await page.getByRole('dialog').waitFor({ state: 'detached' })
+  // The timer goes on after leaving cooking mode, on every screen and after a reload (2026-12-22).
+  await page.goto(APP + '/list')
+  const timerBar = page.getByRole('region', { name: t('cooking.timers') })
+  await timerBar.waitFor()
+  await audit(page, lang, 'a timer outside cooking mode')
+  await page.goto(APP + '/recipes')
+  await page.getByRole('article').first().waitFor()
+  await timerBar.getByRole('button').click()
+  await timerBar.waitFor({ state: 'detached' })
   // "More" on the card: a question and Don't suggest again.
   const third = page.getByRole('article').nth(2)
   await third.getByRole('button', { name: t('recipe.moreActions'), exact: true }).click()

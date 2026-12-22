@@ -485,6 +485,7 @@
     "nothingFound": "No food was found in these photos. Try again closer, with more light.",
     "updates": "Already in inventory: {{name}} ({{qty}}). Saving updates it.",
     "addsTo": "Adds to {{name}} ({{qty}}): {{total}} after saving.",
+    "freezes": "{{name}} ({{qty}}) moves from the fridge to the freezer.",
     "savedApart": "Saved as its own item: {{name}} ({{qty}}) uses another unit.",
     "edit": "Edit",
     "done": "Done",
@@ -1223,7 +1224,7 @@
     "timerRemove": "Remove the {{label}} timer, step {{n}}",
     "pause": "Pause",
     "resume": "Resume",
-    "timersNote": "Timers ring while the app is open, and stop if you close cooking mode.",
+    "timersNote": "Timers keep going if you leave cooking mode. Keep the app open to hear them.",
     "readAloud": "Read aloud",
     "readAloudStep": "Read aloud, step {{n}}"
   },

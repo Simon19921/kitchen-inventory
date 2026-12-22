@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { FoodIcon } from '../components/FoodIcon'
 import { Button, Segmented, SelectField, TextField } from '../components/ui'
-import { parseQuantity, todayIso, unitSuggestions } from '../lib/inventory'
+import { formatQuantity, parseQuantity, todayIso, unitSuggestions } from '../lib/inventory'
 import { expiryForChange, fridgeOnceOpened, normalizeFoodName, openedDays, openedUntil, roughDuration, shelfLifeDays } from '../lib/shelfLife'
 import { CATEGORIES, LOCATIONS, ServiceError, type Category, type InventoryItem, type ItemLocation, type ItemPatch, type ItemSuggestion, type NewItem, type RemovedAs } from '../services/types'
 import { useMyProfile } from '../state/household'
@@ -15,6 +15,7 @@ import { canScanBarcodes, type FoundProduct } from '../lib/barcode'
 import { RenameSuggestion, useRenameCheck } from '../components/RenameCheck'
 import { guessCategory } from '../lib/guessCategory'
 import { LEFTOVERS_KEY, PORTION } from '../lib/leftovers'
+import { addAmounts, fold } from '../lib/proposals'
 
 /** Add (/inventory/new) or edit (/inventory/:id) one item. Moving = changing its location. */
 export function ItemFormPage() {
@@ -41,7 +42,7 @@ function ItemForm({ item }: { item?: InventoryItem }) {
   const navigate = useNavigate()
   const routerLocation = useLocation()
   const [params] = useSearchParams()
-  const { canEdit, allowed, add, update, remove } = useInventory()
+  const { items, canEdit, allowed, add, update, remove } = useInventory()
   const units = useMyProfile()?.units ?? 'metric'
 
   // What the form opened with: only what the person changes is saved, so a change made on
@@ -152,6 +153,12 @@ function ItemForm({ item }: { item?: InventoryItem }) {
       if (opened) {
         const patch = changedFields(opened, values)
         if (Object.keys(patch).length > 0) await update(opened.id, patch.name === undefined ? patch : { ...patch, canonicalName: null })
+      } else if (joins && joined) {
+        await update(joins.id, (now) => {
+          const sum = addAmounts(now, values)
+          if (!sum) throw new ServiceError('unknown')
+          return sum
+        })
       } else await add(values)
       done()
     } catch (err) {
@@ -159,6 +166,16 @@ function ItemForm({ item }: { item?: InventoryItem }) {
       setBusy(false)
     }
   }
+
+  // More of a food already in the freezer adds to it (owner decision 2026-12-22), unless it has
+  // something of its own to keep (a date typed, opened) or no amount to add.
+  const typed = parseQuantity(quantity)
+  const inFreezer =
+    !item && location === 'freezer' && !dateTouched && !openedOn && typed !== null && !Number.isNaN(typed)
+      ? (items ?? []).filter((i) => i.location === 'freezer' && fold(i.name) === fold(name))
+      : []
+  const joins = inFreezer.length === 1 ? inFreezer[0] : null
+  const joined = joins && addAmounts(joins, { quantity: typed, unit: unit.trim() || null })
 
   // What the date field says about estimates.
   const estimating = !dateTouched && (item ? item.expiryEstimated : !expiresOn)
@@ -394,6 +411,11 @@ function ItemForm({ item }: { item?: InventoryItem }) {
         </p>
       )}
 
+      {joins && joined && (
+        <p role="status" className="text-sm text-ok">
+          {t('review.addsTo', { name: joins.name, qty: formatQuantity(joins, i18n.resolvedLanguage ?? 'en') || '—', total: formatQuantity(joined, i18n.resolvedLanguage ?? 'en') || '—' })}
+        </p>
+      )}
       <Button type="submit" busy={busy} disabled={!canEdit}>
         {item ? t('item.save') : t('item.addButton')}
       </Button>

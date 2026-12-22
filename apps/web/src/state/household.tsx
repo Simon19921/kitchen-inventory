@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type MyHousehold, type Profile, type Role } from '../services/types'
-import { readCache, writeCache, clearCache } from '../lib/cache'
+import { readCache, writeCache, clearAllCaches } from '../lib/cache'
 import { useSignedInSession } from './session'
 
 type Ready = { status: 'ready'; data: MyHousehold; profile: Profile | null; fromCache: boolean }
@@ -51,7 +51,8 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
       if (data) {
         show(data, profile)
       } else {
-        clearCache(cacheKey)
+        // In no household (any more): nothing of it stays on this phone.
+        clearAllCaches()
         setState({ status: 'none' })
       }
     } catch (e) {

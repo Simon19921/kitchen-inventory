@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { Disclosure } from '../components/Disclosure'
 import { PageHeader } from '../components/PageHeader'
 import { CameraIcon, ImageIcon } from '../components/icons'
 import { LoadError } from '../components/LoadError'
@@ -122,14 +123,13 @@ function FlyerScan({ onRetry }: { onRetry: () => void }) {
           </>
         )}
         {others.length > 0 && (
-          <details className="rounded-card bg-card p-4">
-            <summary className="min-h-touch cursor-pointer py-2 font-semibold">{t('flyer.others', { count: others.length })}</summary>
-            <ul className="mt-2 flex flex-col gap-1 text-sm">
+          <Disclosure level={null} title={t('flyer.others', { count: others.length })} className="rounded-card bg-card px-4">
+            <ul className="flex flex-col gap-1 text-sm">
               {others.map((d, i) => (
                 <li key={i}>{dealText(d)}</li>
               ))}
             </ul>
-          </details>
+          </Disclosure>
         )}
         <div className="flex flex-col gap-2">
           {matched.length > 0 && (

@@ -5,6 +5,7 @@ import { useServices } from '../services/ServicesContext'
 import { ServiceError, type InviteKind } from '../services/types'
 import { useHousehold } from '../state/household'
 import { useSignedInSession } from '../state/session'
+import { useSignOut } from '../state/signOut'
 import { clearPendingInvite, getPendingInvite, normalizeInviteCode } from '../lib/pendingInvite'
 
 /**
@@ -13,7 +14,8 @@ import { clearPendingInvite, getPendingInvite, normalizeInviteCode } from '../li
  */
 export function HouseholdSetupPage() {
   const { t } = useTranslation()
-  const { households, profiles, auth } = useServices()
+  const { households, profiles } = useServices()
+  const { signOut, signingOut, signOutError } = useSignOut()
   const { reload } = useHousehold()
   // A guest (signed in with an invitation code) has no name yet: the profile says "Me".
   const { anonymous } = useSignedInSession()
@@ -151,9 +153,14 @@ export function HouseholdSetupPage() {
         </section>
       )}
 
-      <Button variant="ghost" onClick={() => void auth.signOut()}>
+      <Button variant="ghost" busy={signingOut} onClick={() => void signOut()}>
         {t('account.signOut')}
       </Button>
+      {signOutError && (
+        <p role="alert" className="text-center text-sm text-warn">
+          {signOutError}
+        </p>
+      )}
     </main>
   )
 }

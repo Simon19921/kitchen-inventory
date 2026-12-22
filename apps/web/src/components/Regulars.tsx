@@ -6,6 +6,7 @@ import { useMyHousehold } from '../state/household'
 import { useShopping } from '../state/shopping'
 import { normalizeFoodName } from '../lib/shelfLife'
 import { Button, TextField } from './ui'
+import { Disclosure } from './Disclosure'
 import { CloseIcon } from './icons'
 import { shoppingPictureUrl } from '../lib/foodPictures'
 
@@ -81,13 +82,9 @@ export function Regulars({ onChange }: { onChange?: (regulars: RegularItem[]) =>
   }
 
   return (
-    <section aria-label={t('regulars.title')} className="flex flex-col gap-2 rounded-card bg-card p-4">
+    <section aria-label={t('regulars.title')} className="flex flex-col gap-2 rounded-card bg-card px-4 py-2">
       {/* The regulars fold away; adding them to the list stays in view (owner request 2026-12-19). */}
-      <details>
-        <summary className="min-h-touch cursor-pointer content-center font-semibold">
-          {regulars?.length ? t('regulars.titleCount', { count: regulars.length }) : t('regulars.title')}
-        </summary>
-        <div className="mt-2 flex flex-col gap-3">
+      <Disclosure level={null} title={regulars?.length ? t('regulars.titleCount', { count: regulars.length }) : t('regulars.title')}>
           <p className="text-sm text-muted">{t('regulars.intro')}</p>
           {regulars === null ? (
             <p className="text-sm text-muted">{t('regulars.offline')}</p>
@@ -134,8 +131,7 @@ export function Regulars({ onChange }: { onChange?: (regulars: RegularItem[]) =>
               </form>
             </>
           )}
-        </div>
-      </details>
+      </Disclosure>
       {regulars && regulars.length > 0 && missing.length > 0 && (
         <Button disabled={!canEdit} busy={busy} onClick={addAll}>
           {t('regulars.addAll', { count: missing.length })}

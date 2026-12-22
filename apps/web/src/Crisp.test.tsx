@@ -254,6 +254,26 @@ describe('settings', () => {
     expect(screen.getByRole('button', { name: 'Sign out' })).not.toHaveAttribute('aria-busy')
   })
 
+  it('signing out while in no household also stops this phone’s alerts, and nothing of the old household stays', async () => {
+    localStorage.setItem('cache:shopping:old', '["Milk"]')
+    const fake = createFakeServices({ signedIn: true })
+    const unsubscribe = vi.fn(async () => null)
+    renderApp(fake.services, '/', {
+      support: () => 'ok',
+      permission: () => 'granted',
+      requestPermission: async () => 'granted',
+      current: async () => null,
+      subscribe: async () => ({ endpoint: 'e', p256dh: 'p', auth: 'a' }),
+      unsubscribe,
+      onPermissionChange: () => () => undefined,
+    })
+    const out = await screen.findByRole('button', { name: 'Sign out' })
+    expect(localStorage.getItem('cache:shopping:old')).toBeNull()
+    fireEvent.click(out)
+    await waitFor(() => expect(fake.state.session).toBeNull())
+    expect(unsubscribe).toHaveBeenCalled()
+  })
+
   it('joining and starting a household are folded; Leave is at the bottom of the page', async () => {
     renderApp(signedIn().services, '/more/household')
     for (const name of ['Join another household', 'Start another household']) {

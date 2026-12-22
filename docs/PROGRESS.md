@@ -1694,7 +1694,7 @@ An independent review of everything merged today found four bugs; the rest are g
 
 **Owner check:** R16 in `docs/PHONE-TESTS.md`.
 
-## Change a recipe by asking (owner request 2026-12-22)
+## Change a recipe by asking (owner request 2026-12-22, merged 2026-12-22: CI 51183653505, live)
 
 **Built:** at the top of **Edit the recipe**, a box to tell Chef Popote what to change (“Make it vegetarian, for 6 people”). The form fills in with every change that follows (ingredients, amounts, steps, time, servings, name), a short list says what changed, and **Undo this change** puts it back. Nothing is saved before **Save the changes**.
 

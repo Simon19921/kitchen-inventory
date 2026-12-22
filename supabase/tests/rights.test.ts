@@ -60,6 +60,17 @@ describe('member levels', () => {
       await deleteTestUsers([guest])
     }
 
+    // A guest leaving by themselves could not read the code: it stays good for the person it was made for.
+    const leaver = await createTestUser('Lee')
+    try {
+      await join(leaver)
+      const { data: invite } = await owner.client.rpc('create_invite', { p_household_id: home })
+      expect((await leaver.client.rpc('leave_household', { p_household_id: home })).error).toBeNull()
+      expect((await codes(owner)).data).toEqual([{ code: invite.code }])
+    } finally {
+      await deleteTestUsers([leaver])
+    }
+
     await owner.client.rpc('create_invite', { p_household_id: home })
     await setRole(owner, manager, 'member')
     expect((await codes(owner)).data).toEqual([])

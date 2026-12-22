@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, SelectField, TextField } from './ui'
 import { FoodIcon } from './FoodIcon'
+import { clearCookTicks } from './CookingMode'
 import { cookedOperations, planCooked, type CookedChoice } from '../lib/cooked'
 import { formatQuantity, parseQuantity } from '../lib/inventory'
 import { ServiceError, type Recipe } from '../services/types'
@@ -71,6 +72,7 @@ export function CookedReview({
     const ops = cookedOperations(rows, inventory ?? [])
     try {
       await apply(ops)
+      clearCookTicks(recipe.title)
       onDone(ops.length)
     } catch (e) {
       // What was saved leaves the list, so trying again does not take it off twice.

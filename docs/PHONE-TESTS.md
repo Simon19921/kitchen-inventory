@@ -40,7 +40,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 ## 1. Household, sign-in and settings
 
 - [ ] **H1. A second person joins with the code alone** (5 minutes, two people; *already tested automatically*)
-  1. More → **Household** → **Invite someone**, send the code. On their phone: open the link, install,
+  1. More → **Household** → **Create an invite** → **Share the invite**. On their phone: open the link, install,
      tap **Continue with my invitation**, type a name, **Join household** (no email needed).
   2. On their phone: More → **Account** → add an email and type the code it receives.
   3. Sign out on their phone, sign in again with that email.
@@ -63,14 +63,14 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
   **Member** after. Only the **Owner** and **Managers** change shared settings; others see "managers only".
 
 - [ ] **H4. Invitation only** (2 minutes, a second phone or browser; *already tested automatically*)
-  1. More → **Share the app**: open the link on another phone, **Continue with my invitation**, a name,
+  1. More → **Household** → **Share the app**: open the link on another phone, **Continue with my invitation**, a name,
      **Create household**.
   2. On a phone or browser that has no invitation, sign in with a new email.
 
   **You should see:** step 1 creates a new household; step 2 shows **You need an invitation**.
 
 - [ ] **H5. A second household** (3 minutes; *already tested automatically*)
-  1. More → **Your households** → **Start another household** ("Le chalet"). Add an item there.
+  1. More → **Household** → **Your households** → **Start another household** ("Le chalet"). Add an item there.
   2. Switch back to your household with the button on Home, then leave the chalet.
 
   **You should see:** the chalet opens empty; its item never shows in your household (nor on the other
@@ -133,7 +133,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
   2. Open another, **Remove from inventory** → **Threw it out**. Go to **Home**.
 
   **You should see:** "On the shopping list."; the removal asks why (**Used it all**, **Threw it out**,
-  **Added by mistake**, with **Add it to the shopping list too**); Home → **This month** says "1 item
+  **Added by mistake**, with **Add it to the shopping list too**); Home → **This month** says "1
   thrown out". **Added by mistake** isn't counted; **Undo** takes it off the count.
 
 - [ ] **I4. Clear a place** (1 minute; *already tested automatically*)
@@ -167,13 +167,14 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 ## 3. Photo scans
 
 - [ ] **P1. A fridge photo, its questions and the zoom** (4 minutes)
-  1. **Scan** → **Fridge**: open **Tips for good photos**, then photograph a shelf with an unlabelled
+  1. **Inventory** → **Scan** → **Fridge**: open **Tips for good photos**, then photograph a shelf with an unlabelled
      container (leftovers in a tub). **Analyze 1 photo**.
   2. Tap the small photo on a question (**Enlarge the photo of …**). Tap **Next to check** if there are several.
   3. On an item the AI isn't sure about, tap **Something else**, erase the name, type a new one.
-  4. **Confirm**.
+  4. Before confirming, tap the phone's **Back** button, then **Scan** again.
+  5. **Confirm**.
 
-  **You should see:** nothing in the inventory before **Confirm**; each food says "AI …% sure", one under
+  **You should see:** the same review again after step 4; nothing in the inventory before **Confirm**; each food says "AI …% sure", one under
   80% asks **Check this one** before Confirm; the photo opens full screen with the item outlined, pinch to
   zoom; the photo stays while you type in step 3.
   **If there is no question:** the AI was sure of everything; try a less clear container.
@@ -188,14 +189,14 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
   photo can't be added.
 
 - [ ] **P3. Groceries photo ticks off the list** (3 minutes)
-  1. Put **Milk** on the shopping list. **Scan** → **Groceries** → a photo of a milk carton on the
+  1. Put **Milk** on the shopping list. **Inventory** → **Scan** → **Groceries** → a photo of a milk carton on the
      counter, labels up → **Confirm**.
 
   **You should see:** the places proposed for each food, "Adds to …" for food you have; then "Ticked off
   on the shopping list: Milk." and the milk line ticked (tap it to undo).
 
 - [ ] **P4. A grocery receipt** (4 minutes)
-  1. **Scan** → **Receipt**: read the reminder, photograph only the item lines (fold the bottom). Check
+  1. **Inventory** → **Scan** → **Receipt**: read the reminder, photograph only the item lines (fold the bottom). Check
      the names, amounts and prices, pick the store, **Confirm**.
   2. Open **Price Check**.
 
@@ -280,7 +281,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 - [ ] **R3. Recipes from the web** (5 minutes)
   1. Type "a lunch recipe from Ricardo": tap the button, pick a recipe, copy its link, come back, **Paste the copied link**.
   2. **Ingredients**: type "riz" in the search box, tick two items, **Search the web**.
-  3. In Chrome on a recipe page: **⋮ → Share → Kitchen Inventory**. Then share the same page again.
+  3. In Chrome on a recipe page: **⋮ → Share → Kitchen**. Then share the same page again.
 
   **You should see:** the recipe card with its site and link; rice found by "riz", Google opening with
   those items; the shared page read into a card, and opening at once the second time.
@@ -296,7 +297,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 
 - [ ] **R5. Servings, cooking mode and timers** (5 minutes)
   1. Open a recipe card, **More servings** twice, **Fewer servings** once. Set More → Food and recipes →
-     **Usual portions** to 2 and open a new card.
+     **Usual servings** to 2 and open a new card.
   2. **Cooking mode**: tick an ingredient and a step, start a timer, lock the phone a minute. Then press the
      phone's **Back** button. Do the same with a scan photo opened full screen (P1).
 
@@ -310,7 +311,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 
   **You should see:** the inventory updated; the recipe in favorites, its row saying "Last made today",
   moved down the favorites when others are ready. **More** → **Don’t suggest again** on a suggestion puts it in
-  More → Hidden recipes, where **Suggest again** brings it back.
+  More → **Food and recipes** → **Hidden recipes**, where **Suggest again** brings it back.
 
 - [ ] **R7. Ask about the recipe** (3 minutes; *already tested automatically*)
   1. On a card, **More** → **Ask Chef Popote** → "Can I replace the cream?". Then in French: "Puis-je congeler les restes ?".
@@ -341,14 +342,14 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
   inventory, the list and the regulars, the unchecked one unchanged.
 
 - [ ] **R11. Recipe filters like recipe sites (2026-12-21).** Recipes → Filters → choose **Italian** (or Thai). You should see: recipes of that cuisine, the cuisine written on each card. Add **Meatless**: no card has meat, chicken broth or fish sauce. Clear filters puts everything back.
-- [ ] **R12. Read aloud and 1 thing to buy (2026-12-21).** Open a recipe's Cooking mode and tap **Read aloud** on a step. You should hear it in the app's language; closing cooking mode stops the voice. In Recipes → Filters, **At most 1 thing to buy** leaves only recipes with 0 or 1 missing ingredient.
+- [ ] **R12. Read aloud and 1 to buy (2026-12-21).** Open a recipe's Cooking mode and tap **Read aloud** on a step. You should hear it in the app's language; closing cooking mode stops the voice. In Recipes → Filters, **At most 1 to buy** leaves only recipes with 0 or 1 missing ingredient.
 - [ ] **R13. Chef Popote (2026-12-21).** Open Recipes: each new suggestion shows **Chef Popote’s tip** (the chef's picture and one sentence) under the steps, in the app's language. The question button says **Ask Chef Popote** (**Demander à Chef Popote** in French).
 ## 7. Week plan and Home
 
 - [ ] **W1. Plan the week** (5 minutes; *already tested automatically*)
   1. On a recipe card, **Plan it** on a day. Then **Week plan** → **Plan with the AI**: suppers every
      day, **Make the plan**; then again with Lunch and **Workday lunches with no cooking**.
-  2. **Add a meal** → **Eating out** for today's supper, "Pizza". **Add N missing items for the week**.
+  2. **Add a meal** → **Eating out** for today's supper, "Pizza". **Add N missing items**.
   3. Reopen the generator.
 
   **You should see:** each day as a date; 7 different suppers; weekday lunches with no stove and
@@ -456,10 +457,10 @@ Install it from the repo's Releases page → **Android app** (`android/README.md
   already"; only the selected text read.
 
 - [ ] **N2. Camera, sharing, files and alerts** (8 minutes)
-  1. Scan → **Take a photo** and **Choose photos**; Add food → barcode.
-  2. Shopping list → **Share the list**; in Chrome, **⋮ → Share → Kitchen Inventory** on a recipe page;
+  1. Inventory → **Scan** → **Take a photo** and **Choose photos**; **Add item** → **Scan a barcode**.
+  2. Shopping list → **Share the list**; in Chrome, **⋮ → Share → Kitchen** on a recipe page;
      **⋮ → Share → Copy**, then **Paste the copied link** in the app.
-  3. More → Privacy → **Export data** → save in Downloads.
+  3. More → **Privacy and your data** → **Export data** → save in Downloads.
   4. More → **Expiry alerts** → **Turn on alerts**, **Send a test now**; the next morning with food expiring.
   5. Cooking mode: start a short timer and leave the phone. First opening in airplane mode: **Try again** once back online.
 

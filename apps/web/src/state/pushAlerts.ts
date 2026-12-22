@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { deviceTimeZone, usePushDevice, type PushDevice } from '../lib/push'
 import { useServices } from '../services/ServicesContext'
-import type { Profile, ProfileService, PushService } from '../services/types'
+import { ServiceError, type Profile, type ProfileService, type PushService } from '../services/types'
 import { useHousehold, useMyProfile } from './household'
 import { useAndroidAlertState } from './androidAlerts'
 
@@ -80,7 +80,7 @@ export function usePushAlerts() {
     if (permission !== 'granted') return 'unanswered'
     const key = await step('server', () => push.publicKey())
     const address = await step('phone', () => device.subscribe(key))
-    await step('server', () => push.save(address))
+    await step('server', () => savePhone(device, push, address))
     await saveTimeZone(profiles, profile, (timeZone) => patch({ profile: { timeZone } }))
     setStatus('on')
     return 'on'
@@ -110,7 +110,7 @@ export function useKeepAlertsCurrent() {
     void (async () => {
       const address = await device.current().catch(() => null)
       if (!address || stopped || !navigator.onLine) return
-      await push.save(address).catch(() => undefined)
+      await savePhone(device, push, address).catch(() => undefined)
       await saveTimeZone(profiles, profile, (timeZone) => patch({ profile: { timeZone } }))
     })()
     return () => {
@@ -119,6 +119,16 @@ export function useKeepAlertsCurrent() {
     // Once per app start (and sign-in), not on every profile change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [device, push, hasProfile])
+}
+
+/** Refused for good (a push service the server doesn't send to): the phone must not keep saying "On". */
+async function savePhone(device: PushDevice, push: PushService, address: Parameters<PushService['save']>[0]) {
+  try {
+    await push.save(address)
+  } catch (e) {
+    if (e instanceof ServiceError && e.code === 'invalid_endpoint') await device.unsubscribe().catch(() => null)
+    throw e
+  }
 }
 
 /** Stops alerts on this phone: unsubscribes and tells the server (best effort, a few seconds at most). */

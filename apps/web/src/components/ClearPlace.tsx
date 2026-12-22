@@ -69,17 +69,16 @@ export function ClearPlace({ location, count }: { location: ItemLocation; count:
     return (
       <div className="flex flex-col gap-3 rounded-card border border-border bg-card p-4">
         <p role="status">{t('clear.done', { count: n, from })}</p>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-col gap-2">
           <Link
             to={`/scan?in=${location}`}
-            className="flex min-h-touch flex-1 items-center justify-center gap-2 rounded-pill bg-accent px-4 font-semibold text-on-accent"
+            className="flex min-h-touch items-center justify-center gap-2 rounded-pill bg-accent px-4 font-semibold text-on-accent"
           >
-            <CameraIcon width={20} height={20} />
+            <CameraIcon width={20} height={20} className="shrink-0" />
             {t('clear.scan', { place })}
           </Link>
           <Button
             variant="secondary"
-            className="flex-1"
             busy={busy}
             onClick={() =>
               run(async () => {
@@ -150,7 +149,7 @@ export function ClearPlace({ location, count }: { location: ItemLocation; count:
       </div>
       <div className="flex flex-wrap gap-2">
         <Button
-          className="flex-1 bg-warn text-on-accent"
+          className="flex-1 whitespace-nowrap bg-warn text-on-accent"
           disabled={!matches}
           busy={busy}
           onClick={() =>

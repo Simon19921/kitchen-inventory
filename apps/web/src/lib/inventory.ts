@@ -50,11 +50,12 @@ export function unitSuggestions(units: Units): string[] {
   return units === 'imperial' ? ['oz', 'lb', 'fl oz', 'cup', 'qt', 'gal', ...common] : ['g', 'kg', 'mL', 'L', ...common]
 }
 
-/** "1.5" → 1.5, "1,5" → 1.5 (French keyboards), "" → null. NaN for anything else. */
+/** "1.5" → 1.5, "1,5" → 1.5 (French keyboards), ".5" → 0.5, "" → null. NaN for anything else,
+ *  and for more than the database can hold. */
 export function parseQuantity(text: string): number | null {
   const t = text.trim().replace(',', '.')
   if (!t) return null
-  return /^\d+(\.\d+)?$/.test(t) ? Number(t) : Number.NaN
+  return /^(\d+(\.\d*)?|\.\d+)$/.test(t) && Number(t) < 99_999_999 ? Number(t) : Number.NaN
 }
 
 /**

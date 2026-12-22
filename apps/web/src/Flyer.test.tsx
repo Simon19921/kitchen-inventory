@@ -41,6 +41,25 @@ async function scan(chain = 'Maxi') {
 }
 
 describe('Scan a flyer', () => {
+  it('two brands for one line: only the cheapest is ticked, by weight when it can be; one at a time', async () => {
+    const fake = flyerFake()
+    fake.state.aiFlyerDeals = [
+      deal({ name: 'Beurre A', price: 4, size: '250 g', listItem: 'Butter' }),
+      deal({ name: 'Beurre B', price: 5, size: '454 g', listItem: 'Butter' }),
+    ]
+    renderApp(fake.services, '/prices/flyer')
+    await scan()
+    const [a, b] = within(await screen.findByRole('list', { name: 'On your list' })).getAllByRole('checkbox')
+    expect(a).not.toBeChecked()
+    expect(b).toBeChecked()
+    fireEvent.click(a)
+    expect(b).not.toBeChecked()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep 1 price' }))
+    await screen.findByRole('heading', { name: 'Price Check' })
+    const maxi = fake.state.stores.find((s) => s.banner === 'maxi')!.id
+    expect(manualPrice('h1', maxi, 'Butter')?.price).toBe(4)
+  })
+
   it('reads a flyer page for one chain, and keeps the ticked deals as sale prices until the flyer ends', async () => {
     const fake = flyerFake()
     renderApp(fake.services, '/prices')

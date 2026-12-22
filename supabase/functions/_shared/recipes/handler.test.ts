@@ -293,8 +293,10 @@ describe('suggest-recipes: the week plan generator (2026-12-19)', () => {
 
 describe('suggest-recipes: limits and failures', () => {
   it('stops at the household limit', async () => {
-    const r = await call(setup({ used: DAILY_LIMITS.recipe + 1 }))
-    expect(r).toEqual({ status: 429, body: { error: 'household_limit', limit: DAILY_LIMITS.recipe } })
+    const s = setup({ used: DAILY_LIMITS.recipe + 1 })
+    expect(await call(s)).toEqual({ status: 429, body: { error: 'household_limit', limit: DAILY_LIMITS.recipe } })
+    // Given back: it must not eat into the person's share in another household.
+    expect(s.calls.refunds).toBe(1)
   })
 
   it('a kept answer costs nothing even at the limit', async () => {

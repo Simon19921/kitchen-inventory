@@ -56,29 +56,35 @@ export function TextUpdatePage() {
   const [savedTitle, setSavedTitle] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const language = aiLanguage(i18n.resolvedLanguage)
+  /** A new sentence was read meanwhile: the answer for the old one is not shown (nor saved). */
+  const turn = useRef(0)
 
   async function findRecipe(w: RecipeWish) {
+    const mine = turn.current
     setFinding(true)
     setFindError(null)
     try {
       const answer = await recipes.suggest(householdId, { mode: 'chat', mealType: 'supper', text: t('tell.recipeAsk', { dish: w.dish }) }, language)
+      if (mine !== turn.current) return
       setFound({ recipes: answer.recipes, usage: answer.usage })
       const first = answer.recipes[0]
       if (w.save && first) {
         // Asked in the sentence: the closest one is saved; the others can be saved from their card.
         if (!kept.find(first.title)) await kept.save(first, false)
-        setSavedTitle(first.title)
+        if (mine === turn.current) setSavedTitle(first.title)
       }
     } catch (err) {
-      setFindError(err instanceof ServiceError ? err : new ServiceError('unknown'))
+      if (mine === turn.current) setFindError(err instanceof ServiceError ? err : new ServiceError('unknown'))
     } finally {
-      setFinding(false)
+      if (mine === turn.current) setFinding(false)
     }
   }
 
   async function read(e?: FormEvent) {
     e?.preventDefault()
     if (!text.trim()) return
+    turn.current++
+    setFinding(false)
     setReading(true)
     setError(null)
     setChanges(null)
@@ -211,7 +217,7 @@ export function TextUpdatePage() {
             ))}
           </div>
         )}
-        <Button type="submit" busy={reading} disabled={!text.trim() || !canEdit}>
+        <Button type="submit" variant={answered || found ? 'secondary' : 'primary'} busy={reading} disabled={!text.trim() || !canEdit}>
           {t('textUpdate.read')}
         </Button>
       </form>
@@ -300,9 +306,9 @@ export function TextUpdatePage() {
               {/* The closest one first; the others are ideas from what the household has. */}
               {found.recipes.length > 1 && (
                 <details className="group flex flex-col gap-3">
-                  <summary className="flex min-h-touch cursor-pointer list-none items-center gap-2 font-semibold text-accent">
-                    <ChevronRightIcon width={18} height={18} className="transition-transform group-open:rotate-90" />
+                  <summary className="flex min-h-touch cursor-pointer list-none items-center justify-between gap-2 font-semibold text-accent">
                     {t('tell.otherIdeas', { count: found.recipes.length - 1 })}
+                    <ChevronRightIcon width={20} height={20} className="shrink-0 transition-transform group-open:rotate-90" />
                   </summary>
                   <div className="mt-3 flex flex-col gap-3">{found.recipes.slice(1).map(card)}</div>
                 </details>

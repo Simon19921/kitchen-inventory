@@ -1,9 +1,9 @@
 import { pictureUrl, recipePictureUrl } from '../lib/foodPictures'
-import { useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ServiceError, type Recipe } from '../services/types'
-import { Button } from './ui'
+import { Button, ConfirmAction } from './ui'
 import { AskRecipe } from './AskRecipe'
 import { CookedReview } from './CookedReview'
 import { EatOffer } from './EatReminder'
@@ -18,6 +18,8 @@ import { hasImperial, toMetric } from '../lib/metric'
 import { useSavedRecipes } from '../state/saved'
 import { useInventory } from '../state/inventory'
 import { useCan, useMyHousehold, useMyProfile } from '../state/household'
+import { usePlan } from '../state/plan'
+import { quebecDay } from '../lib/week'
 
 /**
  * One recipe: time, difficulty, servings, its source, what the household has and what is
@@ -31,6 +33,7 @@ export function RecipeCard({
   onAddMissing,
   onHide,
   onRemove,
+  onUse,
   disabled = false,
   inRow = false,
 }: {
@@ -39,6 +42,8 @@ export function RecipeCard({
   onHide: (recipe: Recipe) => void
   /** On the saved list: take it off the list. */
   onRemove?: (recipe: Recipe) => void
+  /** The person started cooking, "I made it" or More: don't take the card away. */
+  onUse?: () => void
   disabled?: boolean
   /** Opened under a row that already shows the picture and the title: not repeated. */
   inRow?: boolean
@@ -73,6 +78,13 @@ export function RecipeCard({
   const [error, setError] = useState<string | null>(null)
   /** I made it: reviewing what is left, then done (with how many items changed). */
   const [cooked, setCooked] = useState<'no' | 'review' | number>('no')
+  const inUse = cooking || cooked !== 'no' || moreOpen
+  useEffect(() => {
+    if (inUse) onUse?.()
+  }, [inUse, onUse])
+  // Planned meals go with a removed recipe: the question says so.
+  const { plan } = usePlan()
+  const planned = savedCopy !== undefined && (plan ?? []).some((p) => p.savedId === savedCopy.id && p.day >= quebecDay())
   const have = recipe.ingredients.filter((g) => g.status === 'have')
   const missing = recipe.ingredients.filter((g) => g.status === 'missing')
   const staples = recipe.ingredients.filter((g) => g.status === 'staple')
@@ -433,9 +445,15 @@ export function RecipeCard({
                   >
                     {t(recipe.kind === 'meal' ? 'meal.edit' : 'recipe.edit')}
                   </Link>
-                  <Button variant="ghost" disabled={!kept.canEdit} onClick={() => onRemove(original)}>
-                    {t('recipe.unsave')}
-                  </Button>
+                  <ConfirmAction
+                    quiet
+                    label={t('recipe.unsave')}
+                    question={t(planned ? 'recipe.unsavePlannedQuestion' : 'recipe.unsaveQuestion')}
+                    confirmLabel={t('recipe.unsaveConfirm')}
+                    cancelLabel={t('common.cancel')}
+                    disabled={!kept.canEdit}
+                    onConfirm={async () => onRemove(original)}
+                  />
                 </>
               )}
               {!onRemove && (

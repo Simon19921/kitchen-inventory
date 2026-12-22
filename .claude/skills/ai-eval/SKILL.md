@@ -43,7 +43,7 @@ gh run view <run-id> -R Simon19921/kitchen-inventory-private --log | sed -E 's/^
   | grep -E '^#|right|found|^\| '
 ```
 
-- Typed updates: pass at 9 of 10 or better (currently 14/14).
+- Typed updates: pass at 9 of 10 or better (currently 16/16).
 - Photos: pass on **Right** ≥ 80% (share of listed items that are correct or asked about,
   owner decision 2026-12-18). **Found** (share of the expected food listed) is tracked to improve.
 - `ai_unavailable (...:503)` or timeouts are Google being busy, not a wrong answer; mention
@@ -53,8 +53,8 @@ gh run view <run-id> -R Simon19921/kitchen-inventory-private --log | sed -E 's/^
 
 ## Compare and record
 
-Compare with the last recorded result in `docs/PROGRESS.md` (latest: prompt v2, 3.1
-Flash-Lite 82% right, 76% found). Record the run id, both numbers per model and the weak cases
+Compare with the last recorded result in `docs/PROGRESS.md` (search it for "AI eval"; the
+current prompt version is `PROMPT_VERSION` in `prompts.ts`). Record the run id, both numbers per model and the weak cases
 in `docs/PROGRESS.md`; record a change of model order, resolution or pass mark in
 `docs/DECISIONS.md` and `docs/SERVICES.md`. If a change makes Right drop below 80% or Found
 drop clearly, say so and propose reverting it.

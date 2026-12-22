@@ -156,6 +156,8 @@ function ItemForm({ item }: { item?: InventoryItem }) {
 
   // What the date field says about estimates.
   const estimating = !dateTouched && (item ? item.expiryEstimated : !expiresOn)
+  // Moved to another place: the old estimate no longer holds, and saving works out a new one.
+  const shownDate = estimating && item && location !== item.location ? '' : expiresOn
   let dateHint: string | undefined
   if (estimating) {
     const days = shelfLifeDays({ name: name || (item?.name ?? ''), canonicalName: item ? (name === item.name ? item.canonicalName : null) : category === 'leftovers' ? LEFTOVERS_KEY : null, category }, location)
@@ -286,11 +288,11 @@ function ItemForm({ item }: { item?: InventoryItem }) {
           <TextField
             label={t('item.expiresOn')}
             type="date"
-            value={expiresOn}
+            value={shownDate}
             onChange={(e) => pickDate(e.target.value)}
             hint={dateHint}
           />
-          {expiresOn && (
+          {shownDate && (
             <Button variant="ghost" className="self-start" onClick={() => pickDate('')}>
               {t('item.clearDate')}
             </Button>

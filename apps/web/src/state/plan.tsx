@@ -1,6 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useServices } from '../services/ServicesContext'
-import type { PlanMeal, PlannedMeal, Recipe } from '../services/types'
+import { ServiceError, type PlanMeal, type PlannedMeal, type Recipe } from '../services/types'
 import { readCache, writeCache } from '../lib/cache'
 import { useOnline } from '../lib/online'
 import { useSavedRecipes } from './saved'
@@ -16,6 +16,39 @@ type PlanContextValue = {
   addRestaurant: (day: string, meal: PlanMeal, name: string | null) => Promise<PlannedMeal>
   remove: (id: string) => Promise<void>
   reload: () => Promise<void>
+}
+
+type PlanRun = { done: number; total: number }
+type PlanReporter = { onMessage: (text: string) => void; onError: (e: unknown) => void }
+const running = new Map<string, PlanRun>()
+const reporters = new Map<string, PlanReporter>()
+const watchers = new Set<() => void>()
+
+/** The week plan the AI is making, by household: it goes on when the page is left, so it is kept
+ *  outside the page, which then can't start a second one over the same empty slots. */
+export const planRuns = {
+  get: (householdId: string) => running.get(householdId) ?? null,
+  set(householdId: string, run: PlanRun | null) {
+    if (run) running.set(householdId, run)
+    else running.delete(householdId)
+    for (const tell of watchers) tell()
+  },
+  listen(householdId: string, reporter: PlanReporter) {
+    reporters.set(householdId, reporter)
+    return () => {
+      reporters.delete(householdId)
+    }
+  },
+  reporter: (householdId: string) => reporters.get(householdId),
+}
+const watch = (tell: () => void) => {
+  watchers.add(tell)
+  return () => {
+    watchers.delete(tell)
+  }
+}
+export function usePlanRun(householdId: string): PlanRun | null {
+  return useSyncExternalStore(watch, () => planRuns.get(householdId))
 }
 
 const PlanContext = createContext<PlanContextValue | null>(null)
@@ -84,11 +117,15 @@ export function PlanProvider({ householdId, children }: { householdId: string; c
       const saved = find(recipe.title) ?? (await save(recipe, false, opts.generated ? day : undefined))
       // A generated recipe planned for a later day (its leftovers, or again) stays until then.
       if (saved.plannedUntil && saved.plannedUntil < day) await keepUntil(saved.id, day)
-      const line = await recipes.planMeal(householdId, saved.id, day, opts.meal ?? 'supper', opts.leftovers ?? false)
+      const line = await recipes.planMeal(householdId, saved.id, day, opts.meal ?? 'supper', opts.leftovers ?? false).catch((e: unknown) => {
+        // Removed on the other phone: "the list is up to date now" has to be true.
+        if (e instanceof ServiceError && e.code === 'saved_gone') void reloadSaved()
+        throw e
+      })
       setPlan((prev) => byDay([...(prev ?? []).filter((p) => p.id !== line.id), line]))
       return line
     },
-    [find, save, keepUntil, recipes, householdId],
+    [find, save, keepUntil, recipes, householdId, reloadSaved],
   )
 
   const addRestaurant = useCallback(

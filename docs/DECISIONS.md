@@ -822,3 +822,15 @@ On the four cases where the second look ran, it found much more with right still
 - **Alert addresses** are accepted only from the push services of Google, Mozilla, Apple and Microsoft, so the server can't be made to call another site. One slow phone (5 seconds at most) no longer delays the others.
 - **A sign-in link never replaces someone else's open session** on the phone.
 - **To fix before in-app web search is turned on:** the search limits are still sent by the server function and trusted by the database.
+
+## Security review, second pass (2026-12-22)
+- **An invitation ends** when someone is removed, or when an owner or manager leaves or goes down a level (they could read the code). A member or guest who leaves by themselves never saw it: it stays good for the person it was made for.
+- **Signing out signs out this phone only.** Before, it ended the session on every device of that account.
+- **A household left while still in another one** also leaves the phone: its food, list and prices are deleted from it, not only hidden.
+- **A request refused at the daily limit is given back**, so it doesn't use up the person's share in another household.
+- **A browser whose alert service the server refuses** is told alerts don't work there, instead of showing "On".
+- **The deploy secrets** are given only to the steps that need them, not to `npm ci`, which runs other people's install scripts.
+- **The week plan's limit of 40 meals** counts from yesterday on; past days filled it.
+
+## An unfinished photo review is kept in memory (2026-12-22)
+- Kept only while the app is open (at most 2 hours, per household, cleared on sign-out), **never written to the phone's storage**, because it holds the photos (rule: no photos are ever stored). Asking "Leave?" on Back was the other choice; it adds a question every time and still loses the scan.

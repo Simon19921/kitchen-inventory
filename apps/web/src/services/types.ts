@@ -147,6 +147,8 @@ export type ServiceErrorCode =
   | 'item_gone'
   | 'plan_full'
   | 'plan_day'
+  /** Alerts: this browser's push service is not one the server sends to. */
+  | 'invalid_endpoint'
   | 'feedback_limit'
   | 'too_many_stores'
   | 'store_exists'

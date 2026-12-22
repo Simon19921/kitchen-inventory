@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type MyHousehold, type Profile, type Role } from '../services/types'
-import { readCache, writeCache, clearAllCaches } from '../lib/cache'
+import { clearAndroidPlan } from '../lib/androidAlerts'
+import { cacheKeys, clearAllCaches, clearCache, readCache, writeCache } from '../lib/cache'
 import { useSignedInSession } from './session'
 
 type Ready = { status: 'ready'; data: MyHousehold; profile: Profile | null; fromCache: boolean }
@@ -20,6 +21,13 @@ type HouseholdContextValue = {
 
 type Cached = { data: MyHousehold; profile: Profile | null }
 
+/** Households the person is no longer in: their food, list and prices leave this phone. */
+function forgetLeft(before: Cached | null, now: MyHousehold) {
+  for (const { id } of before?.data.all ?? []) {
+    if (!now.all.some((h) => h.id === id)) cacheKeys('').filter((k) => k.includes(id)).forEach(clearCache)
+  }
+}
+
 const HouseholdContext = createContext<HouseholdContextValue | null>(null)
 
 export function HouseholdProvider({ children }: { children: ReactNode }) {
@@ -32,6 +40,7 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
 
   const show = useCallback(
     (data: MyHousehold, profile: Profile | null) => {
+      forgetLeft(readCache<Cached>(cacheKey), data)
       writeCache<Cached>(cacheKey, { data, profile })
       writeCache<string>(choiceKey, data.household.id)
       setState({ status: 'ready', data, profile, fromCache: false })
@@ -53,6 +62,7 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
       } else {
         // In no household (any more): nothing of it stays on this phone.
         clearAllCaches()
+        clearAndroidPlan()
         setState({ status: 'none' })
       }
     } catch (e) {

@@ -4,7 +4,7 @@
 // phone, and, once a city is chosen, the chain prices GroceryPulse publishes (lib/grocerypulse.ts).
 import { readCache, writeCache } from './cache'
 import { normalizeFoodName } from './shelfLife'
-import type { Banner, ShoppingItem, Store } from '../services/types'
+import type { Banner, FlyerDeal, ShoppingItem, Store } from '../services/types'
 import { onlinePrice, savedCity, type City } from './grocerypulse'
 import { quebecDay } from './week'
 
@@ -305,6 +305,16 @@ export function unitPrice(price: number, size: string | null): UnitPrice | null 
   const amount = Number(m[1] ?? 1) * Number(m[2].replace(',', '.')) * (unit?.factor ?? 0)
   if (!unit || !(amount > 0)) return null
   return { value: price / amount, per: unit.per }
+}
+
+/** For each list line, the place of its cheapest deal: by the kg, litre or unit when every deal
+ *  for that line can be compared that way, else by the price shown. */
+export function cheapestDeals(deals: FlyerDeal[]): number[] {
+  return [...new Set(deals.flatMap((d) => d.listItem ?? []))].map((line) => {
+    const mine = deals.flatMap((d, i) => (d.listItem === line ? [{ i, price: d.price, unit: unitPrice(d.price, d.per === 'kg' ? '1 kg' : d.size) }] : []))
+    const same = mine.every((m) => m.unit && m.unit.per === mine[0].unit?.per)
+    return mine.reduce((a, b) => ((same ? b.unit!.value < a.unit!.value : b.price < a.price) ? b : a)).i
+  })
 }
 
 // ---- Comparing ---------------------------------------------------------------------------

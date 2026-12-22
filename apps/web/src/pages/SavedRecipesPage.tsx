@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
@@ -17,6 +17,8 @@ import { useInventory } from '../state/inventory'
 
 const FILTERS_KEY = 'savedFilters'
 type Kept = { show: SavedShow; meal: MealType | 'any' }
+/** Where an open card was when it was opened: its section and place in it. */
+type Place = { section: number; index: number }
 const PLAIN: Kept = { show: 'all', meal: 'any' }
 const ADD = 'flex min-h-touch items-center justify-center rounded-pill border border-accent px-2 text-center text-sm font-semibold text-accent'
 
@@ -90,14 +92,48 @@ export function SavedRecipesPage() {
 
   // The ones you have everything for and haven't made lately first, in a new order each day, so
   // every favorite comes back to the top from time to time (owner request 2026-12-19).
-  const shown = (saved ?? []).filter((s) => savedMatches(s, items ?? [], { show, meal, query }))
-  const favorites = pinnedFavorites(shown, items ?? [], Infinity)
-  const forWeek = shown.filter((s) => !s.starred && s.plannedUntil).sort((a, b) => (a.plannedUntil ?? '').localeCompare(b.plannedUntil ?? ''))
-  const others = shown.filter((s) => !s.starred && !s.plannedUntil)
+  const matching = (saved ?? []).filter((s) => savedMatches(s, items ?? [], { show, meal, query }))
+  const sorted = [
+    pinnedFavorites(matching, items ?? [], Infinity),
+    matching.filter((s) => !s.starred && s.plannedUntil).sort((a, b) => (a.plannedUntil ?? '').localeCompare(b.plannedUntil ?? '')),
+    matching.filter((s) => !s.starred && !s.plannedUntil),
+  ]
+  // An open card stays where it is, whatever "I made it", the star or the other phone change,
+  // until it is folded. The person's own change of filters places it again.
+  const view = JSON.stringify([show, meal, query])
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
+  const onOpen = useCallback((id: string, isOpen: boolean) => {
+    setOpen((before) => {
+      const next = new Set(before)
+      if (isOpen) next.add(id)
+      else next.delete(id)
+      return next
+    })
+  }, [])
+  const [held, setHeld] = useState<{ view: string; places: ReadonlyMap<string, Place> }>({ view, places: new Map() })
+  const places = new Map<string, Place>()
+  for (const id of open) {
+    let place = held.view === view ? held.places.get(id) : undefined
+    sorted.forEach((list, section) => {
+      const index = list.findIndex((s) => s.id === id)
+      if (!place && index >= 0) place = { section, index }
+    })
+    if (place) places.set(id, place)
+  }
+  if (held.view !== view || places.size !== held.places.size || [...places].some(([id, p]) => held.places.get(id) !== p)) setHeld({ view, places })
+  const [favorites, forWeek, others] = sorted.map((list, section) => {
+    const out = list.filter((s) => !places.has(s.id))
+    for (const [id, p] of [...places].sort((a, b) => a[1].index - b[1].index)) {
+      const card = p.section === section ? saved?.find((s) => s.id === id) : undefined
+      if (card) out.splice(p.index, 0, card)
+    }
+    return out
+  })
+  const shown = [...favorites, ...forWeek, ...others]
   const list = (items: typeof favorites) => (
     <ul className="flex flex-col gap-2">
       {items.map((s) => (
-        <SavedRecipeRow key={s.id} saved={s} onAddMissing={addMissing} onHide={(r) => void hide(r)} onRemove={(r) => void remove(r)} disabled={!shopping.canEdit} />
+        <SavedRecipeRow key={s.id} saved={s} onAddMissing={addMissing} onHide={(r) => void hide(r)} onRemove={(r) => void remove(r)} disabled={!shopping.canEdit} onOpen={onOpen} />
       ))}
     </ul>
   )

@@ -8,6 +8,9 @@ import { rememberNames } from '../lib/usedNames'
 type ShoppingContextValue = {
   /** null until the first load (from the server or the offline cache). Oldest first. */
   items: ShoppingItem[] | null
+  /** Why the first load failed, with nothing kept on this phone to show. */
+  loadError: unknown
+  reload: () => Promise<void>
   /** Changes need the connection: the list is read-only offline (as the inventory). */
   canEdit: boolean
   add: (items: NewShoppingItem[]) => Promise<ShoppingItem[]>
@@ -32,6 +35,7 @@ export function ShoppingProvider({ householdId, children }: { householdId: strin
   const online = useOnline()
   const cacheKey = `shopping:${householdId}`
   const [items, setItems] = useState<ShoppingItem[] | null>(() => readCache<ShoppingItem[]>(cacheKey))
+  const [loadError, setLoadError] = useState<unknown>(null)
   // Live changes that arrive during a full reload are replayed on top of it.
   const loading = useRef(0)
   const buffered = useRef<ShoppingChange[]>([])
@@ -42,9 +46,14 @@ export function ShoppingProvider({ householdId, children }: { householdId: strin
     loading.current++
     try {
       const list = await shopping.list(householdId)
-      if (ticket === latest.current) setItems(buffered.current.reduce(apply, list))
-    } catch {
-      // Offline or a passing error: keep what is shown; the next connection reloads.
+      if (ticket === latest.current) {
+        setItems(buffered.current.reduce(apply, list))
+        setLoadError(null)
+      }
+    } catch (e) {
+      // Offline or a passing error: keep what is shown (the page says so only when it is nothing);
+      // the next connection reloads.
+      if (ticket === latest.current) setLoadError(e)
     } finally {
       if (--loading.current === 0) buffered.current = []
     }
@@ -72,6 +81,11 @@ export function ShoppingProvider({ householdId, children }: { householdId: strin
   useEffect(() => {
     if (online) void refresh()
   }, [online, refresh])
+
+  const reload = useCallback(() => {
+    setLoadError(null)
+    return refresh()
+  }, [refresh])
 
   const guard = useCallback(() => {
     if (!navigator.onLine) throw new ServiceError('network')
@@ -117,7 +131,7 @@ export function ShoppingProvider({ householdId, children }: { householdId: strin
     [guard, shopping, householdId, items],
   )
 
-  const value = useMemo(() => ({ items, canEdit: online, add, setChecked, remove }), [items, online, add, setChecked, remove])
+  const value = useMemo(() => ({ items, loadError: items ? null : loadError, reload, canEdit: online, add, setChecked, remove }), [items, loadError, reload, online, add, setChecked, remove])
   return <ShoppingContext.Provider value={value}>{children}</ShoppingContext.Provider>
 }
 

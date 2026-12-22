@@ -88,20 +88,20 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
     group.querySelector<HTMLButtonElement>('button[data-choice]')?.focus({ preventScroll: true })
   }
 
+  // Over every try: a Confirm that stops partway is finished by the next one.
+  const ticked = useRef<string[]>([])
   /** Groceries photo: the list lines for food just bought are ticked off (a failure only skips one). */
-  async function tickBought(): Promise<string[]> {
-    const bought = items.filter((i) => i.include && i.bought)
-    if (!bought.length || !shopping.canEdit || !shopping.items) return []
-    const ticked: string[] = []
+  async function tickBought(saved?: string[]) {
+    const bought = items.filter((i) => i.include && i.bought && (!saved || saved.includes(i.key)))
+    if (!bought.length || !shopping.canEdit || !shopping.items) return
     for (const line of boughtLines(shopping.items, bought)) {
       try {
         await shopping.setChecked(line.id, true)
-        ticked.push(line.name)
+        ticked.current.push(line.name)
       } catch {
         // Left unticked: the list still shows it.
       }
     }
-    return ticked
   }
 
   /** The receipt's prices, under the food's name and the list lines it covers (Price Check reads by line). */
@@ -121,11 +121,13 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
       await apply(photoOperations(items, inventory ?? []))
       // Prices are kept only once the change is saved: a failed Confirm leaves typed prices as they were.
       keepPrices()
-      onSaved(await tickBought())
+      await tickBought()
+      onSaved(ticked.current)
     } catch (e) {
       // What was saved leaves the list, so trying again does not save it twice; its price is kept now.
       if (e instanceof ApplyError) {
         keepPrices(e.saved)
+        await tickBought(e.saved)
         onChange(items.filter((i) => !e.saved.includes(i.key)))
       }
       const code = e instanceof ApplyError ? e.reason.code : e instanceof ServiceError ? e.code : 'unknown'
@@ -279,43 +281,6 @@ function ReviewRow({ item, photoUrl, sizes, onChange }: { item: ReviewItem; phot
             <span aria-hidden="true"> · </span>
             <span className={`whitespace-nowrap ${toCheck(item) && !item.answered ? 'text-warn' : ''}`}>{t('review.sure', { percent: sure })}</span>
           </p>
-          {match && !item.bought && (
-            <p className="text-sm text-ok">
-              {t('review.updates', { name: match.name, qty: formatQuantity(match, locale) || '—' })}
-            </p>
-          )}
-          {match && item.bought && update && (
-            <p className="text-sm text-ok">
-              {t('review.addsTo', { name: match.name, qty: formatQuantity(match, locale) || '—', total: formatQuantity(update.next, locale) || '—' })}
-            </p>
-          )}
-          {match && item.bought && !update && (
-            <p className="text-sm text-muted">{t('review.savedApart', { name: match.name, qty: formatQuantity(match, locale) || '—' })}</p>
-          )}
-          {/* The AI estimated or left out a branded package's amount: the sizes it is sold in (Open Food Facts). */}
-          {sizes && item.brand && (item.quantity === null || isWeightOrVolume(item.unit)) && item.include && !editing &&
-            (item.quantity !== null && sizes.some((s) => sameSize(s, { quantity: item.quantity!, unit: item.unit! })) ? (
-              <p className="text-sm text-ok">{t('review.sizeOk', { brand: item.brand })}</p>
-            ) : (
-              <div role="group" aria-label={t('review.sizesLabel', { name: item.name })} className="mt-1 flex flex-col gap-1">
-                <p className="text-sm">{t('review.sizesSold', { brand: item.brand })}</p>
-                <div className="flex flex-wrap gap-2">
-                  {sizes.map((s) => (
-                    <button
-                      key={`${s.quantity}${s.unit}`}
-                      type="button"
-                      onClick={() => {
-                        onChange({ quantity: s.quantity, unit: s.unit })
-                        setQtyText(String(s.quantity))
-                      }}
-                      className="min-h-touch rounded-pill bg-card-raised px-4"
-                    >
-                      {formatQuantity(s, locale)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
         </div>
         <div className="flex shrink-0 flex-col items-end">
           <Button variant="ghost" className="px-3" onClick={() => setEditing((v) => !v)} aria-expanded={editing} aria-label={t(editing ? 'review.doneItem' : 'review.editItem', { name: item.name })}>
@@ -334,6 +299,43 @@ function ReviewRow({ item, photoUrl, sizes, onChange }: { item: ReviewItem; phot
           )}
         </div>
       </div>
+      {match && !item.bought && (
+        <p className="text-sm text-ok">
+          {t('review.updates', { name: match.name, qty: formatQuantity(match, locale) || '—' })}
+        </p>
+      )}
+      {match && item.bought && update && (
+        <p className="text-sm text-ok">
+          {t('review.addsTo', { name: match.name, qty: formatQuantity(match, locale) || '—', total: formatQuantity(update.next, locale) || '—' })}
+        </p>
+      )}
+      {match && item.bought && !update && (
+        <p className="text-sm text-muted">{t('review.savedApart', { name: match.name, qty: formatQuantity(match, locale) || '—' })}</p>
+      )}
+      {/* The AI estimated or left out a branded package's amount: the sizes it is sold in (Open Food Facts). */}
+      {sizes && item.brand && (item.quantity === null || isWeightOrVolume(item.unit)) && item.include && !editing &&
+        (item.quantity !== null && sizes.some((s) => sameSize(s, { quantity: item.quantity!, unit: item.unit! })) ? (
+          <p className="text-sm text-ok">{t('review.sizeOk', { brand: item.brand })}</p>
+        ) : (
+          <div role="group" aria-label={t('review.sizesLabel', { name: item.name })} className="mt-1 flex flex-col gap-1">
+            <p className="text-sm">{t('review.sizesSold', { brand: item.brand })}</p>
+            <div className="flex flex-wrap gap-2">
+              {sizes.map((s) => (
+                <button
+                  key={`${s.quantity}${s.unit}`}
+                  type="button"
+                  onClick={() => {
+                    onChange({ quantity: s.quantity, unit: s.unit })
+                    setQtyText(String(s.quantity))
+                  }}
+                  className="min-h-touch rounded-pill bg-card-raised px-4"
+                >
+                  {formatQuantity(s, locale)}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
 
       {checking && (
         <div id={`ask-${item.key}`} className="flex flex-col gap-2" role="group" aria-label={t('review.checkLabel', { name: item.name })}>

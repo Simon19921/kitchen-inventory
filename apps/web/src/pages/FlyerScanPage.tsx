@@ -9,7 +9,7 @@ import { Button, Spinner } from '../components/ui'
 import { useServices } from '../services/ServicesContext'
 import { MAX_FLYER_PAGES, ServiceError, type FlyerDeal, type Language, type Store } from '../services/types'
 import { FLYER_MAX_SIDE, prepareImage } from '../lib/photos'
-import { setManualPrice } from '../lib/prices'
+import { cheapestDeals, setManualPrice } from '../lib/prices'
 import { useOnline } from '../lib/online'
 import { useCan, useMyHousehold } from '../state/household'
 import { useShopping } from '../state/shopping'
@@ -61,7 +61,7 @@ function FlyerScan({ onRetry }: { onRetry: () => void }) {
       // The pages stay in memory only: resized, sent once, then dropped.
       const pages = await Promise.all(files.map((f) => prepareImage(f, FLYER_MAX_SIDE)))
       const { deals } = await ai.readFlyer(household.id, pages, toBuy, language)
-      setStep({ kind: 'review', deals, ticked: new Set(deals.flatMap((d, i) => (d.listItem ? [i] : []))) })
+      setStep({ kind: 'review', deals, ticked: new Set(cheapestDeals(deals)) })
     } catch (err) {
       setError(t(`errors.${err instanceof ServiceError ? err.code : 'unknown'}`))
       setStep({ kind: 'pick' })
@@ -105,7 +105,11 @@ function FlyerScan({ onRetry }: { onRetry: () => void }) {
                       checked={step.ticked.has(i)}
                       onChange={(e) => {
                         const ticked = new Set(step.ticked)
-                        if (e.target.checked) ticked.add(i)
+                        if (e.target.checked) {
+                          // One price per item and store: ticking one brand unticks the other.
+                          matched.forEach(([o, j]) => o.listItem === d.listItem && ticked.delete(j))
+                          ticked.add(i)
+                        }
                         else ticked.delete(i)
                         setStep({ ...step, ticked })
                       }}

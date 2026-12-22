@@ -4,6 +4,7 @@ import { useCan, useMyHousehold } from '../state/household'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyState } from '../components/EmptyState'
+import { LoadError } from '../components/LoadError'
 import { CameraIcon, CartIcon, TagIcon, TrashIcon } from '../components/icons'
 import { Button, Fold, Spinner, TextField } from '../components/ui'
 import { ServiceError, type RegularItem, type ShoppingItem } from '../services/types'
@@ -29,7 +30,7 @@ export function ShoppingListPage() {
   const { t } = useTranslation()
   const canScan = useCan().editInventory
   const { household } = useMyHousehold()
-  const { items, canEdit, add, setChecked, remove } = useShopping()
+  const { items, loadError, reload, canEdit, add, setChecked, remove } = useShopping()
   const inventory = useInventory().items
   const [name, setName] = useState('')
   const [quantity, setQuantity] = useState('')
@@ -237,7 +238,9 @@ export function ShoppingListPage() {
 
       {regularsFirst && regularsCard}
 
-      {items === null ? (
+      {items === null && loadError ? (
+        <LoadError error={loadError} onRetry={() => void reload()} />
+      ) : items === null ? (
         <div className="flex justify-center py-10">
           <Spinner className="size-8 text-accent" />
           <span className="sr-only">{t('common.loading')}</span>

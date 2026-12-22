@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { aiLanguage } from '../lib/aiLanguage'
 import { cacheKeys, readCache, writeCache } from '../lib/cache'
-import { chefPick, dietHash, quebecToday, type ChefPick } from '../lib/chefPick'
+import { chefPick, dietHash, type ChefPick } from '../lib/chefPick'
 import { useServices } from '../services/ServicesContext'
 import { titleKey } from '../lib/recipes'
+import { quebecDay } from '../lib/week'
 import type { Recipe } from '../services/types'
 import { useMyHousehold } from './household'
 import { useInventory } from './inventory'
@@ -29,16 +30,16 @@ const DAY_CHECK_MS = 60_000
 function useFreshTurn(): number {
   const [turn, setTurn] = useState(0)
   useEffect(() => {
-    let day = quebecToday()
+    let day = quebecDay()
     const again = () => {
-      day = quebecToday()
+      day = quebecDay()
       setTurn((n) => n + 1)
     }
     const visible = () => {
       if (document.visibilityState === 'visible') again()
     }
     const timer = window.setInterval(() => {
-      if (quebecToday() !== day) again()
+      if (quebecDay() !== day) again()
     }, DAY_CHECK_MS)
     document.addEventListener('visibilitychange', visible)
     return () => {
@@ -69,7 +70,7 @@ export function useChefPick(): { pick: ChefPick | null | undefined; loading: boo
 
   useEffect(() => {
     let gone = false
-    const day = quebecToday()
+    const day = quebecDay()
     recipes
       .keptToday(household.id, day, language, diet)
       .then((list) => {
@@ -92,7 +93,7 @@ export function useChefPick(): { pick: ChefPick | null | undefined; loading: boo
   const pick = useMemo(() => {
     // turn: the day and the days left before food expires are worked out again.
     void turn
-    if (!kept || kept.day !== quebecToday() || items === null) return undefined
+    if (!kept || kept.day !== quebecDay() || items === null) return undefined
     return chefPick(kept.recipes, items)
   }, [kept, items, turn])
   return { pick, loading: settled !== key || items === null }

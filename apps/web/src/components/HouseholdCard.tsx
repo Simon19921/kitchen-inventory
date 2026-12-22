@@ -38,7 +38,8 @@ export function HouseholdCard() {
     return () => {
       active = false
     }
-  }, [households, household.id, manage])
+    // Removing someone ends the invitation that was waiting: ask again when the members change.
+  }, [households, household.id, manage, members])
 
   async function newInvite() {
     setBusy(true)

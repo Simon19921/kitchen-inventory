@@ -39,6 +39,7 @@ import {
 } from '../services/types'
 import { dietHash, keptForDiet } from '../lib/chefPick'
 import { findLink, titleKey } from '../lib/recipes'
+import { nextDays } from '../lib/week'
 
 /** A made-up public push key (65 bytes, base64url), as the server would give. */
 export const FAKE_PUSH_KEY = 'B' + 'A'.repeat(86)
@@ -532,7 +533,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
       if (!state.savedRecipes.some((s) => s.id === savedId)) throw new ServiceError('saved_gone')
       const existing = state.mealPlan.find((p) => p.day === day && p.meal === meal && p.savedId === savedId)
       if (existing) return existing
-      if (state.mealPlan.length >= 40) throw new ServiceError('plan_full')
+      if (state.mealPlan.filter((p) => p.day >= nextDays(1)[0]).length >= 40) throw new ServiceError('plan_full')
       const line: PlannedMeal = { id: `plan-${state.mealPlan.length + 1}-${day}-${meal}`, day, savedId, meal, leftovers }
       state.mealPlan.push(line)
       return line
@@ -541,7 +542,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
       online()
       const existing = state.mealPlan.find((p) => p.day === day && p.meal === meal && p.restaurant)
       if (existing) return existing
-      if (state.mealPlan.length >= 40) throw new ServiceError('plan_full')
+      if (state.mealPlan.filter((p) => p.day >= nextDays(1)[0]).length >= 40) throw new ServiceError('plan_full')
       const line: PlannedMeal = { id: `plan-${state.mealPlan.length + 1}-${day}-${meal}-out`, day, savedId: null, meal, leftovers: false, restaurant: true, name: name?.trim() || null }
       state.mealPlan.push(line)
       return line

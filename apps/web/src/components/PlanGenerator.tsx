@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from './ui'
 import { aiLanguage } from '../lib/aiLanguage'
@@ -6,7 +6,7 @@ import { dayLabel, nextDays, planWork, type PlanChoice } from '../lib/week'
 import { useServices } from '../services/ServicesContext'
 import { PLAN_MEALS, ServiceError, type PlanMeal, type Recipe } from '../services/types'
 import { useMyHousehold } from '../state/household'
-import { usePlan } from '../state/plan'
+import { planRuns, usePlan, usePlanRun } from '../state/plan'
 import { useSavedRecipes } from '../state/saved'
 
 const CHIP = 'min-h-touch rounded-pill border px-4 font-medium disabled:opacity-50'
@@ -39,7 +39,7 @@ const onWeek = (s: Stored, week: string[]): PlanChoice => ({ ...s, days: week.fi
  * that are still empty, from the inventory, in one request per meal (at most 7 recipes each).
  * The recipes are saved for the week only (removed after their day unless starred).
  */
-export function PlanGenerator({ onMessage, onError, onBusy }: { onMessage: (text: string) => void; onError: (e: unknown) => void; onBusy: (busy: boolean) => void }) {
+export function PlanGenerator({ onMessage, onError }: { onMessage: (text: string) => void; onError: (e: unknown) => void }) {
   const { t, i18n } = useTranslation()
   const { recipes } = useServices()
   const { household } = useMyHousehold()
@@ -48,7 +48,9 @@ export function PlanGenerator({ onMessage, onError, onBusy }: { onMessage: (text
   const week = nextDays()
   const [stored, setStored] = useState<Stored>(loadChoice)
   const choice = onWeek(stored, week)
-  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
+  const progress = usePlanRun(household.id)
+  // The run tells the page that is open when it ends, not the one that started it.
+  useEffect(() => planRuns.listen(household.id, { onMessage, onError }))
 
   const work = planWork(choice, plan.plan ?? [])
   const recipeCount = work.requests.reduce((n, r) => n + r.days.length, 0)
@@ -61,14 +63,15 @@ export function PlanGenerator({ onMessage, onError, onBusy }: { onMessage: (text
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
 
   async function make() {
+    if (planRuns.get(household.id)) return
     // Worked out again at the tap: the date may have changed since the screen was drawn.
     const work = planWork(onWeek(stored, nextDays()), plan.plan ?? [])
     const recipeCount = work.requests.reduce((n, r) => n + r.days.length, 0)
     const total = recipeCount + work.leftovers.length
     let done = 0
     let empty = 0
-    setProgress({ done, total })
-    onBusy(true)
+    const setProgress = (done: number) => planRuns.set(household.id, { done, total })
+    setProgress(done)
     const suppers = new Map<string, Recipe>()
     // What the week has already, and what each request brings, so the week doesn't repeat a recipe.
     const titleOf = new Map((saved ?? []).map((s) => [s.id, s.recipe.title]))
@@ -87,22 +90,21 @@ export function PlanGenerator({ onMessage, onError, onBusy }: { onMessage: (text
           planned.add(recipe.title)
           await plan.add(recipe, day, { meal: r.meal, generated: true })
           if (r.meal === 'supper') suppers.set(day, recipe)
-          setProgress({ done: ++done, total })
+          setProgress(++done)
         }
       }
       for (const l of work.leftovers) {
         const recipe = suppers.get(l.supper)
         if (!recipe) continue
         await plan.add(recipe, l.lunch, { meal: 'lunch', leftovers: true, generated: true })
-        setProgress({ done: ++done, total })
+        setProgress(++done)
       }
-      onMessage([t('plan.gen.done', { count: done }), empty > 0 ? t('plan.gen.fewer', { count: empty }) : ''].filter(Boolean).join(' '))
+      planRuns.reporter(household.id)?.onMessage([t('plan.gen.done', { count: done }), empty > 0 ? t('plan.gen.fewer', { count: empty }) : ''].filter(Boolean).join(' '))
     } catch (e) {
       // What was planned before the error stays; the message says what went wrong.
-      onError(e instanceof ServiceError ? e : new ServiceError('unknown'))
+      planRuns.reporter(household.id)?.onError(e instanceof ServiceError ? e : new ServiceError('unknown'))
     } finally {
-      setProgress(null)
-      onBusy(false)
+      planRuns.set(household.id, null)
     }
   }
 

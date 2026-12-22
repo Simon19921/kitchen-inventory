@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
-import { chefPick, quebecToday } from './lib/chefPick'
+import { chefPick } from './lib/chefPick'
+import { quebecDay } from './lib/week'
 import { ServiceError, type Recipe, type RecipeIngredient } from './services/types'
 import { createFakeServices, fakeItem, fakeRecipe } from './test/fakeServices'
 import { openMore } from './test/more'
@@ -49,7 +50,7 @@ describe('choosing the pick', () => {
   })
 
   it('the day is Québec’s', () => {
-    expect(quebecToday(new Date('2026-12-23T03:00:00Z'))).toBe('2026-12-22')
+    expect(quebecDay(new Date('2026-12-23T03:00:00Z'))).toBe('2026-12-22')
   })
 })
 

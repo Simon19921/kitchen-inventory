@@ -56,7 +56,7 @@ export function HomePage() {
           <li key={key}>
             <Link
               to={to}
-              className="flex h-full min-h-28 flex-col items-center justify-center gap-1.5 rounded-card bg-card p-3 text-center active:bg-card-raised"
+              className="flex h-full min-h-28 flex-col items-center gap-1.5 rounded-card bg-card p-3 text-center active:bg-card-raised"
             >
               <Icon width={36} height={36} className="text-accent" />
               <span className="font-semibold">{t(`home.tiles.${key}.title`)}</span>

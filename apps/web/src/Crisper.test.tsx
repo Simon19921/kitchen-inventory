@@ -74,6 +74,19 @@ describe('finishing a food from its row', () => {
     expect(fake.state.outcomes[as]).toBe(0)
   })
 
+  it('the same food finished again after Undo can be undone again', async () => {
+    const fake = stocked()
+    renderApp(fake.services, '/inventory')
+    for (let i = 0; i < 2; i++) {
+      fireEvent.click(await screen.findByRole('button', { name: 'Used or thrown out: Milk' }))
+      fireEvent.click(within(screen.getByRole('group', { name: 'Used or thrown out: Milk' })).getByRole('button', { name: 'Used it all' }))
+      expect(await screen.findByText('Milk: used it all.')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+      expect(await screen.findByText('Milk is back.')).toBeInTheDocument()
+    }
+    expect(fake.state.items).toHaveLength(2)
+  })
+
   it('Cancel changes nothing; the row still opens the item; no button when changes are paused', async () => {
     const fake = stocked()
     renderApp(fake.services, '/inventory')

@@ -8,6 +8,7 @@ import { Disclosure } from '../components/Disclosure'
 import { Button, Segmented, Spinner } from '../components/ui'
 import { AIErrorMessage } from '../components/AIErrorMessage'
 import { MAX_PHOTOS_PER_SCAN, PARALLEL_REQUESTS, REQUESTS_PER_MINUTE, preparePhoto, runLimited } from '../lib/photos'
+import { fromMemory, keepInMemory } from '../lib/memory'
 import { mergeDetected, type ReviewItem } from '../lib/proposals'
 import { useServices } from '../services/ServicesContext'
 import { PHOTO_SOURCES, ServiceError, type PhotoSource, type ProposedItem } from '../services/types'
@@ -23,6 +24,10 @@ type Step =
   | { kind: 'analyzing'; done: number; total: number; waiting?: boolean }
   | { kind: 'review'; items: ReviewItem[]; unread?: { count: number; reason: ServiceError } }
 
+/** A review left before Confirm (Back, a tab), shown again on return: its photos are already counted. */
+type Unfinished = { shots: Shot[]; step: Extract<Step, { kind: 'review' }> }
+const KEEP_MS = 2 * 3_600_000
+
 /** Photo → analysis → review (Spec section 5, feature 2). Photos are never stored. */
 export function ScanPage() {
   const { t, i18n } = useTranslation()
@@ -34,18 +39,28 @@ export function ScanPage() {
   const startPlace = (PHOTO_SOURCES as readonly string[]).includes(params.get('in') ?? '') ? (params.get('in') as PhotoSource) : 'fridge'
   const [location, setLocation] = useState<PhotoSource>(startPlace)
   const sourceLabel = (s: PhotoSource) => (s === 'groceries' || s === 'receipt' ? t(`scan.${s}`) : t(`location.${s}`))
-  const [shots, setShots] = useState<Shot[]>([])
-  const [step, setStep] = useState<Step>({ kind: 'capture' })
+  const memoryKey = `scan:${householdId}`
+  const [kept] = useState(() => fromMemory<Unfinished>(memoryKey, KEEP_MS))
+  const [shots, setShots] = useState<Shot[]>(kept?.shots ?? [])
+  const [step, setStep] = useState<Step>(kept?.step ?? { kind: 'capture' })
   const [error, setError] = useState<ServiceError | null>(null)
   const cameraInput = useRef<HTMLInputElement>(null)
   const galleryInput = useRef<HTMLInputElement>(null)
 
-  // Free the photo previews when leaving the screen.
+  // Free the photo previews when leaving the screen, unless the review is kept for later.
   const shotsRef = useRef(shots)
+  const left = useRef(false)
   useEffect(() => {
     shotsRef.current = shots
-  }, [shots])
-  useEffect(() => () => shotsRef.current.forEach((s) => URL.revokeObjectURL(s.url)), [])
+    keepInMemory(memoryKey, step.kind === 'review' ? ({ shots, step } satisfies Unfinished) : null)
+  }, [shots, step, memoryKey])
+  useEffect(() => {
+    left.current = false
+    return () => {
+      left.current = true
+      if (fromMemory<Unfinished>(memoryKey, KEEP_MS)?.shots !== shotsRef.current) shotsRef.current.forEach((s) => URL.revokeObjectURL(s.url))
+    }
+  }, [memoryKey])
 
   function addFiles(e: ChangeEvent<HTMLInputElement>) {
     const files = [...(e.target.files ?? [])].filter((f) => f.type.startsWith('image/'))
@@ -89,6 +104,8 @@ export function ScanPage() {
     await runLimited(
       shots.map((shot, n) => async () => {
         try {
+          // Left the screen: the photos not sent yet don't count against today's.
+          if (left.current) return
           if (stop) throw stop
           const prepared = await preparePhoto(shot.file, shot.location)
           const r = await ai.analyzePhotos(householdId, [prepared], aiLanguage(i18n.resolvedLanguage))
@@ -112,6 +129,7 @@ export function ScanPage() {
         },
       },
     )
+    if (left.current) return
     const results = read.filter(Boolean)
     if (results.length === 0) {
       setError(stop ?? failures[0] ?? new ServiceError('unknown'))
@@ -133,7 +151,10 @@ export function ScanPage() {
         unread={step.unread}
         onChange={(items) => setStep({ ...step, items })}
         onRetake={retake}
-        onSaved={(ticked) => navigate('/inventory', { replace: true, state: ticked.length ? { ticked } : null })}
+        onSaved={(ticked) => {
+          keepInMemory(memoryKey, null)
+          navigate('/inventory', { replace: true, state: ticked.length ? { ticked } : null })
+        }}
       />
     )
   }

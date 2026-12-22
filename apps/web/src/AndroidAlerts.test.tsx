@@ -170,6 +170,18 @@ describe('Android app alerts: settings', () => {
     expect(app.keysSeen.has('')).toBe(false)
   }, 15_000)
 
+  it('in no household any more: the alerts already planned go, the setting stays', async () => {
+    localStorage.setItem('androidAlertsOn', '1')
+    const app = fakeApp({ permission: 'granted' })
+    const first = setup()
+    const { unmount } = renderApp(first.services, '/more/alerts')
+    await waitFor(() => expect(lastPlan(app)?.length).toBeGreaterThan(0))
+    unmount()
+    renderApp(createFakeServices({ signedIn: true }).services, '/')
+    await waitFor(() => expect(lastPlan(app)).toEqual([]))
+    expect(localStorage.getItem('androidAlertsOn')).toBe('1')
+  })
+
   it('signing out stops the alerts on this phone', async () => {
     localStorage.setItem('androidAlertsOn', '1')
     const app = fakeApp({ permission: 'granted' })

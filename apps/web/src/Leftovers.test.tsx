@@ -161,6 +161,33 @@ describe('leftovers: Home', () => {
     expect(fake.state.outcomes).toEqual({ used: 1, thrown: 0 })
   })
 
+  it('leftovers not counted in portions can only be all eaten; Undo puts back either way', async () => {
+    const fake = createFakeServices({
+      signedIn: true,
+      household: true,
+      items: [
+        { id: 'broth', name: 'Broth', category: 'leftovers', quantity: 1.5, unit: 'L', location: 'fridge' },
+        { id: 'stew', name: 'Stew', category: 'leftovers', quantity: 3, unit: 'portion', location: 'fridge' },
+        { id: 'pie', name: 'Pie', category: 'leftovers', quantity: null, unit: null, location: 'fridge' },
+      ],
+    })
+    renderApp(fake.services, '/')
+    const card = await unfold('Leftovers to eat')
+    expect(within(card).queryByRole('button', { name: 'Ate a portion: Broth' })).not.toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'All eaten: Pie' })).toBeInTheDocument()
+
+    fireEvent.click(within(card).getByRole('button', { name: 'All eaten: Broth' }))
+    await within(card).findByText('Broth: all eaten.')
+    fireEvent.click(within(card).getByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(fake.state.items.find((i) => i.id === 'broth')?.quantity).toBe(1.5))
+    expect(fake.state.outcomes.used).toBe(0)
+
+    fireEvent.click(await within(card).findByRole('button', { name: 'Ate a portion: Stew' }))
+    await within(card).findByText('Stew: 2 portions left.')
+    fireEvent.click(within(card).getByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(fake.state.items.find((i) => i.id === 'stew')?.quantity).toBe(3))
+  })
+
   it('Freeze moves them to the freezer, off the card, with a new date', async () => {
     const fake = open()
     const card = await unfold('Leftovers to eat')

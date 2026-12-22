@@ -59,6 +59,10 @@ describe('inventory helpers', () => {
     expect(parseQuantity(' 2 ')).toBe(2)
     expect(parseQuantity('')).toBeNull()
     expect(parseQuantity('two')).toBeNaN()
+    expect(parseQuantity(',5')).toBe(0.5)
+    expect(parseQuantity('.')).toBeNaN()
+    // More than the database holds: said at the field, not "Something went wrong".
+    expect(parseQuantity('100000000')).toBeNaN()
   })
 
   it('expiring soon includes past items and the next few days only', () => {

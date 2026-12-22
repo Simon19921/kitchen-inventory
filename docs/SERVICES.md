@@ -15,7 +15,7 @@ Free-tier limits change often. Re-check this page at the start of M3 and M8 (Dev
 | Gemini API (free tier) | Photos, typed changes, recipes, shared links; per-household daily limits in the app | Per model, per day (table below) | $0 (no billing account on the project) |
 | Cloudflare Workers AI (Free) | The second AI: only when every Gemini model is busy or down | 10,000 "neurons" a day (about a few hundred photos or typed changes) | $0 |
 | Brevo (Free) | Sign-in emails, only for people who add an email | 300 emails a day | $0 |
-| GitHub (Free) | Code, CI, deploys (public repo); AI eval, backup, error log (private repo) | Public repo: Actions minutes free and unlimited. Private repo: 2,000 minutes a month (about 10 used) | $0 |
+| GitHub (Free) | Code, CI, deploys (public repo); AI eval, backup, error log (private repo) | Public repo: Actions minutes free and unlimited. Private repo: 2,000 minutes a month (used up in December 2026: backup and error log paused until January 1) | $0 |
 | Web Push | Browser push services | No charge | $0 |
 
 Usage dashboards (owner): Supabase → Project → Reports/Usage; Cloudflare → Workers → kitchen-inventory → Metrics; Google AI Studio → Rate limit; GitHub → Settings → Billing and plans → Usage. **Never turn on billing on the Google project without a budget cap** (Spec, risks).

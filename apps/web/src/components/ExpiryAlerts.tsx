@@ -60,6 +60,7 @@ function explain(e: unknown, t: TFunction, kind: 'on' | 'test'): Message {
   const code = inner instanceof ServiceError ? inner.code : null
   if (!navigator.onLine) return { ok: false, text: t('errors.network') }
   if (code === 'no_subscription') return { ok: false, text: t('alerts.testGone') }
+  if (code === 'invalid_endpoint') return { ok: false, text: t('alerts.unsupported') }
   if (e instanceof AlertSetupError && e.step === 'phone') return { ok: false, text: t('alerts.failedPhone'), detail: detailOf(e) }
   return { ok: false, text: t(kind === 'test' ? 'alerts.testFailed' : 'alerts.failedServer'), detail: detailOf(e) }
 }
@@ -317,7 +318,7 @@ export function AlertPrompt() {
       </h2>
       <p className="text-muted">{t('alerts.promptBody')}</p>
       <div className="flex flex-wrap gap-2">
-        <Button busy={busy} disabled={!online} onClick={() => void turnOn()}>
+        <Button variant="secondary" busy={busy} disabled={!online} onClick={() => void turnOn()}>
           {t('alerts.turnOn')}
         </Button>
         <Button variant="ghost" disabled={busy} onClick={notNow}>

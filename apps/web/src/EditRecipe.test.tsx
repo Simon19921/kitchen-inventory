@@ -94,7 +94,7 @@ describe('edit a saved recipe', () => {
     fireEvent.change(screen.getByLabelText('Step 1'), { target: { value: '' } })
     fireEvent.change(screen.getByLabelText('Your note'), { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save the changes' }))
-    await screen.findByRole('heading', { name: 'Saved recipes and favorites' })
+    await screen.findByRole('heading', { name: 'Saved recipes' })
     const soup = fake.state.savedRecipes.find((s) => s.id === 's-Old soup')!.recipe
     expect(soup.title).toBe('Soup')
     expect(soup.ingredients.map((g) => g.name)).toEqual(['Chicken', 'Salt'])

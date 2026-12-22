@@ -4,7 +4,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import i18n from './i18n'
 import { todayIso } from './lib/inventory'
 import type { PushDevice, PushPermission, PushSupport } from './lib/push'
-import type { PushAddress } from './services/types'
+import { ServiceError, type PushAddress } from './services/types'
 import { createFakeServices, FAKE_PUSH_KEY, fakeItem } from './test/fakeServices'
 import { renderApp } from './test/render'
 
@@ -90,6 +90,17 @@ describe('Settings: expiry alerts', () => {
     expect(alert).toHaveTextContent('The app’s server could not turn on alerts.')
     expect(alert).toHaveTextContent('Details: network')
     expect(alert).not.toHaveTextContent('No connection')
+  })
+
+  it('a browser whose alerts the server refuses is not left saying "On"', async () => {
+    const { services, device, d } = setup()
+    services.push.save = async () => {
+      throw new ServiceError('invalid_endpoint')
+    }
+    renderApp(services, '/more/alerts', device)
+    fireEvent.click(await screen.findByRole('button', { name: 'Turn on alerts' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('This browser can’t show alerts.')
+    expect(d.address).toBeNull()
   })
 
   it('says when the phone’s own push service fails, with the details', async () => {

@@ -71,7 +71,7 @@ describe('household usual portions', () => {
   it('is set in More → Food and recipes, by managers only', async () => {
     const fake = createFakeServices({ signedIn: true, household: true })
     renderApp(fake.services, '/more/food')
-    const select = await screen.findByRole('combobox', { name: 'Usual portions' })
+    const select = await screen.findByRole('combobox', { name: 'Usual servings' })
     expect(select).toHaveValue('')
     fireEvent.change(select, { target: { value: '6' } })
     expect(await screen.findByRole('status')).toHaveTextContent('Saved')
@@ -82,7 +82,7 @@ describe('household usual portions', () => {
   it('a member sees it but can’t change it', async () => {
     const fake = createFakeServices({ signedIn: true, household: true, myRole: 'member' })
     renderApp(fake.services, '/more/food')
-    expect(await screen.findByRole('combobox', { name: 'Usual portions' })).toBeDisabled()
+    expect(await screen.findByRole('combobox', { name: 'Usual servings' })).toBeDisabled()
   })
 
   it('recipe cards open at the household’s portions; Back to shows the recipe’s own', async () => {

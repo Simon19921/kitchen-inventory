@@ -6,7 +6,7 @@ Ideas on hold, and owner tests that wait for something. An idea is only built wh
 
 The feature is live since 2026-12-18 and passes all automated tests; this is the real-phone check, for whenever it suits.
 
-1. More → Share the invite, sent to a second phone.
+1. More → Household → Share the invite, sent to a second phone.
 2. On that phone: open the link, install the app, open it, tap **Continue with my invitation**, type a name, tap **Join household**. No email should be asked.
 3. Still on that phone: More → Account → add an email, type the code from the email (check spam). It should then say "Signed in as …".
 4. Sign out, then sign in again with that email: the household is still there.

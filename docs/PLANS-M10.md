@@ -11,7 +11,7 @@ Rules that still apply to all of them: everything free unless the owner decides 
 ## 1. iPhone support
 
 ### What it means
-The app already installs and works on an iPhone. The second member of the owner's household uses it: Safari → Share → Add to Home Screen. The app was built for this from the start:
+The app already installs and works on an iPhone. An iPhone user installs it with Safari → Share → Add to Home Screen. The app was built for this from the start:
 - the install guide has Safari steps;
 - the sign-in code works in the installed app, because an iPhone Home Screen app doesn't share Safari's sign-in;
 - the screen leaves room for the notch and the home bar;
@@ -29,12 +29,12 @@ The app already installs and works on an iPhone. The second member of the owner'
 | Updates | Automatic | Automatic (the app checks at each start); sometimes needs the app closed and reopened |
 
 ### What it adds
-- Everything works the same on the second member's iPhone, including morning expiry alerts.
+- Everything works the same on that iPhone, including morning expiry alerts.
 - A one-tap "Send to Kitchen Inventory" from Safari's share sheet, through the Shortcut.
 - Confidence for later: if the app is ever opened to others, half of them will be on iPhones.
 
 ### Steps
-1. **Checklist on the iPhone** (owner and the second member, about 20 minutes, guided list in `docs/PROGRESS.md`). Install, sign in with the code, scan a fridge photo (camera and library), typed change, Recipes, "Found one?" with a pasted link, shopping list live with the Android phone, offline, Price Check, export.
+1. **Checklist on the iPhone** (the iPhone user, about 20 minutes, guided list in `docs/PROGRESS.md`). Install, sign in with the code, scan a fridge photo (camera and library), typed change, Recipes, "Found one?" with a pasted link, shopping list live with the Android phone, offline, Price Check, export.
 2. **Alerts on iPhone:** turn them on, then **Send a test now**. Then wait for a morning alert.
 3. **Fix what fails.** Likely small CSS or input fixes, tested here in Playwright's iPhone mode (WebKit, the engine Safari uses). The real phone stays the final test.
 4. **Optional: the Shortcut.** A shared iCloud link to a Shortcut that takes the page's link and opens `…/recipes/link?url=…` in the installed app. Steps in the app's help, in English and French.
@@ -294,7 +294,7 @@ Built on 2026-12-19: paste a recipe's text, share selected text from Chrome, a p
 |---|---|---|---|---|---|---|
 | 1 | **One person in several households** | Yes | Medium | Free | Medium (family, cottage) | Live since 2026-12-18 |
 | 2 | **Automatic backups** | Yes | Small | Free | High: protects everything | Live since 2026-12-18 |
-| 3 | **iPhone check and fixes** | Yes | Small | Free | High: the second user is on iPhone | The iPhone, 20 minutes |
+| 3 | **iPhone check and fixes** | Yes | Small | Free | High: one user is on iPhone | The iPhone, 20 minutes |
 | 4 | **Smaller ideas** (running low, tick off after groceries, cooking mode, scaling, waste count) | Yes | Small each | Free | High, used every day | The owner's picks |
 | 5 | **Barcode scanning** | Yes | Small–medium | Free | Medium–high for pantry items | Live since 2026-12-18 |
 | 6 | **AI on the PC** | Measure first | Medium | Free | Low today (Google's free plan is enough) | The PC's specs, an hour of setup |

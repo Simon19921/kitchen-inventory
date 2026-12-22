@@ -296,6 +296,7 @@ Times are UTC.
 | `purge-meal-plan` | Daily, 08:43 | Deletes week-plan days more than 7 days past |
 | `purge-planned-recipes` | Daily, 08:44 | Deletes recipes the week-plan generator added, once their day has passed, unless they were starred |
 | `purge-app-errors` | Daily, 08:51 | Deletes error lines after 30 days |
+| `purge-feedback` | Daily, 08:53 | Deletes feedback after 180 days |
 | `delete-stale-guests` | Daily, 09:23 | Deletes guest accounts that never joined a household, 2 days after sign-in |
 
 ### The AI

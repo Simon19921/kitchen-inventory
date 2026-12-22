@@ -331,14 +331,14 @@ Another new wave turns **a TikTok, Instagram Reel or YouTube Short into a recipe
 | # | Idea (seen in) | Why | Effort | Notes |
 |---|---|---|---|---|
 | 1 | **Money and food saved this month** (Kitche) | The app already counts used-up and thrown-out food each month, and the phone has prices. "You saved about $X" is the best reason to keep using it, and the best marketing line. | Small–medium | The figure stays on the phone; no prices in the database |
-| 2 | **"Missing only one" recipes** (SuperCook) | One tap shows recipes you can make with a single purchase. | Small | A filter on existing cards |
+| 2 | **"Missing only one" recipes** (SuperCook) | One tap shows recipes you can make with a single purchase. | Small | Built 2026-12-21. A filter on existing cards |
 | 3 | **Voice entry** (SuperCook, Kitche) | "Tell the app" by voice in the kitchen, hands busy. The phone's keyboard mic already works. A mic button makes it obvious. | Small | Android Chrome's speech recognition may send audio to Google; say so, or rely on the keyboard mic |
-| 4 | **Read the steps aloud in cooking mode** (Paprika) | Hands-free cooking; the phone's own voice, free, offline. | Small | Uses the phone's built-in speech |
+| 4 | **Read the steps aloud in cooking mode** (Paprika) | Hands-free cooking; the phone's own voice, free, offline. | Small | Built 2026-12-21. Uses the phone's built-in speech |
 | 5 | **Avoid these ingredients** (KitchenPal diet filters; a must for a public app) | **Not planned: the owner decided on 2026-12-22 that allergies are not needed.** Kept as an idea for a public launch only. Allergies and dislikes. A household list of foods to avoid, **checked in code** on every recipe and not only asked of the AI, plus a clear warning that the app isn't a medical tool. | Medium | Needs an owner decision (Spec change) |
 | 6 | **Home-screen widget "Use soon"** (Kitche) | The expiring food visible without opening the app. | Medium | Android app only (native); iPhone later |
 | 7 | **Recipe from a video** (Pestle, Wecipe, Spoon) | Many people find recipes on TikTok, Reels and YouTube. | Medium | Owner decision 2026-12-19: wait until Gemini's YouTube reading leaves preview. TikTok and Instagram don't allow reading their pages; only the caption pasted by the user could be used |
 | 8 | **Weekly "what to use" email or notification** (several) | Brings people back. | Small | Opt-in only (CASL) |
-| 9 | **Cuisine and diet filters on recipes** (KitchenPal) | Today there are meal, time and difficulty filters, plus the household diet. | Small | |
+| 9 | **Cuisine and diet filters on recipes** (KitchenPal) | Today there are meal, time and difficulty filters, plus the household diet. | Small | Built 2026-12-21. |
 | 10 | **Nutrition estimate per serving** (Samsung Food, Recipez) | Some people want it. | Medium | Spec keeps nutrition out; an AI estimate would need a "rough estimate" warning |
 | 11 | **Fun rewards** (Kitche) | A streak of weeks with nothing thrown out. | Small | Optional; can feel childish |
 

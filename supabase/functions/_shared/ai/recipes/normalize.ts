@@ -107,8 +107,16 @@ const STAPLES = new Set(['water', 'eau', 'salt', 'sel', 'pepper', 'poivre', 'oil
 /** "(à acheter)", "(to buy)" and the like that the AI sometimes adds to a substitute's name. */
 const TO_BUY = /\s*\([^()]*(?:acheter|to buy)[^()]*\)\s*/giu
 
-/** Past its expiry date (`today` as YYYY-MM-DD; the day itself is still good). */
-const expired = (i: RecipeInventoryItem, today: string | undefined) => Boolean(today && i.expiresOn && i.expiresOn < today)
+/** Food that is a risk past its date, even when the app only guessed the date. */
+const RISKY = new Set(['meat', 'seafood', 'leftovers'])
+
+/**
+ * Past its expiry date (`today` as YYYY-MM-DD; the day itself is still good). A date the app
+ * guessed counts only for food that is a risk, out of the freezer: an onion one day over its
+ * estimate is not a missing onion. The app does the same (apps/web/src/lib/recipes.ts, pastDate).
+ */
+const expired = (i: RecipeInventoryItem, today: string | undefined) =>
+  Boolean(today && i.expiresOn && i.expiresOn < today && (!i.estimated || (i.location !== 'freezer' && RISKY.has(i.category ?? ''))))
 
 /** With `today`, food past its date is left out: an ingredient is never "have" because of it. */
 export function toRecipe(r: RecipeOut, all: RecipeInventoryItem[], today?: string): Recipe {

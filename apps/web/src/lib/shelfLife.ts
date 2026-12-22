@@ -77,15 +77,15 @@ const LEFTOVERS = 'leftovers'
 
 /** Table entries that are a prepared food, not an ingredient: found anywhere in a name. */
 const PREPARED = new Set([
-  'HC:soup', 'HC:leftover_meat', 'HC:leftover_poultry_fish',
+  'HC:leftover_meat', 'HC:leftover_poultry_fish',
   'FK177', 'FK178', 'FK180', 'FK190', 'FK191', 'FK211', 'FK418', 'FK420', 'FK572', 'FK603',
 ])
 
 /**
  * The one leftovers rule (Leftovers category). Leftovers and cooked dishes keep a week in the
  * fridge (owner decision 2026-12-20), but a food typed as itself ("egg salad", "quiche", "rice")
- * keeps its own table time when that is shorter. A name that says leftovers ("Leftovers: soup",
- * "Restes : soupe") is a cooked meal's leftovers: the leftovers time. An ingredient inside a
+ * keeps its own table time when that is shorter. A homemade soup is a cooked meal like the others: the
+ * week. So is a name that says leftovers ("Leftovers: rice"). An ingredient inside a
  * dish's name doesn't count: "Pulled pork" is not raw pork.
  */
 function leftoverDays(food: FoodLike, location: ItemLocation): number {
@@ -95,7 +95,7 @@ function leftoverDays(food: FoodLike, location: ItemLocation): number {
   const named = findFood(food.name)
   const exact = named !== null && foods().get(normalizeFoodName(food.name)) === named
   const simple = food.canonicalName === LEFTOVERS ? null : findFood(food.canonicalName)
-  const own = named && (exact || PREPARED.has(named.src)) ? named : simple && PREPARED.has(simple.src) ? simple : null
+  const own = named && named.src !== 'HC:soup' && (exact || PREPARED.has(named.src)) ? named : simple && PREPARED.has(simple.src) ? simple : null
   const days = own?.[location]
   return typeof days === 'number' ? Math.min(days, cap) : cap
 }

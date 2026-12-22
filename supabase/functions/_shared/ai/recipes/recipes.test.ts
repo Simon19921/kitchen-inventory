@@ -487,3 +487,13 @@ it('cuts an over-long field instead of rejecting the answer', () => {
   }).recipes[0]
   expect([r.title.length, r.ingredients[0].name.length, r.ingredients[0].quantity!.length, r.ingredients[0].substitute!.length, r.steps[0].length]).toEqual([200, 120, 40, 80, 600])
 })
+
+it('food past its date is not "have"; a guessed date counts only for risky food out of the freezer', () => {
+  const on = (over: Partial<RecipeInventoryItem>) => {
+    const item: RecipeInventoryItem = { id: 'x', name: 'Ham', canonicalName: 'ham', quantity: 1, unit: null, location: 'fridge', expiresOn: '2026-12-17', category: 'meat', ...over }
+    const out = recipesOut.parse({ recipes: [{ title: 'Ham', meal_type: 'supper', total_minutes: 10, difficulty: 'easy', servings: 2, ingredients: [{ name: 'Ham', item_id: 'x' }], steps: ['Eat.'] }] })
+    return normalizeRecipes(out.recipes, [item], { mealType: 'supper', mealFixed: false, hiddenKeys: new Set(), today: '2026-12-18' })[0].ingredients[0].status
+  }
+  expect([on({}), on({ category: 'produce' }), on({ expiresOn: '2026-12-18' })]).toEqual(['missing', 'missing', 'have'])
+  expect([on({ estimated: true }), on({ estimated: true, category: 'produce' }), on({ estimated: true, location: 'freezer' })]).toEqual(['missing', 'have', 'have'])
+})

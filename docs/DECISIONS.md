@@ -694,8 +694,9 @@ On the four cases where the second look ran, it found much more with right still
 - **Choice:** Home's **Leftovers to eat** and Recipes' **Leftovers to reheat** start folded to one row that names the count and the leftovers, so they take one line until needed. Open or closed is remembered on the phone (`leftovers:open:home`, `leftovers:open:reheat`), like the folded inventory categories, not in the database.
 
 ## 2026-12-22: keeping times corrected (bug fixes)
-- **Leftovers:** the week (below) is the longest a Leftovers item gets. A food typed as itself ("egg salad", "quiche", "soup", "rice") keeps its own shorter table time; a name that says leftovers ("Leftovers: soup", "Restes : soupe") keeps the week. Leftovers are matched by dish name, never by the key they all share.
+- **Leftovers:** the week (below) is the longest a Leftovers item gets. A food typed as itself ("egg salad", "quiche", "cooked rice", "cooked chicken") keeps its own shorter table time; soup keeps the owner's week like other cooked meals, and so does any name that says leftovers ("Restes : riz"). Leftovers are matched by dish name, never by the key they all share.
 - **Ready-to-eat food** takes the time once opened, since the app can't know if a package is open: list and sources in `data/foodkeeper/build_shelf_life.py` (`READY_TO_EAT`).
+- **Expired food in recipes** is shown as missing, never as "have". A date the app only guessed counts for meat, fish and leftovers out of the freezer; other food past a guessed date still counts.
 
 ## 2026-12-20: leftovers keep a week (owner decision)
 - **Choice:** leftovers and cooked dishes get 7 days in the fridge (was 3, the short end of Health Canada's 3 to 4 days). The owner chose it; the date stays an estimate anyone can change. Plain cooked meat keeps Health Canada's 3 days; the freezer stays at 60 days.

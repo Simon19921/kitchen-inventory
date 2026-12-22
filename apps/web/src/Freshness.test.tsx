@@ -16,7 +16,9 @@ describe('leftovers keeping time', () => {
 
   it('a food typed as itself keeps its shorter time', () => {
     expect([days('Egg salad'), days('Chicken salad'), days('Quiche'), days('Potato salad')]).toEqual([3, 3, 3, 3])
-    expect([days('Soup'), days('Cooked rice'), days('Tuna salad'), days('Broccoli soup'), days('Salade aux œufs maison')]).toEqual([2, 4, 3, 2, 3])
+    expect([days('Cooked rice'), days('Tuna salad'), days('Salade aux œufs maison')]).toEqual([4, 3, 3])
+    // The owner's week is for cooked meals, soup included.
+    expect([days('Soup'), days('Broccoli soup'), days('Cooked chicken')]).toEqual([7, 7, 3])
     // The AI's simple name counts when it is a prepared food, not an ingredient.
     expect([days('Lunch bowl', 'egg salad'), days('Pulled pork', 'pork')]).toEqual([3, 7])
   })
@@ -60,6 +62,9 @@ it('expired food is not "have", except for a dish already cooked', () => {
   const old = fakeItem({ id: 'ham', name: 'Ham', expiresOn: '2000-01-01' })
   expect(status('Ham', old)).toBe('missing')
   expect(status('Ham', old, true)).toBe('have')
+  // A date the app only guessed: meat still counts as expired, an onion or frozen meat doesn't.
+  const guessed = (over: object) => status('Ham', fakeItem({ id: 'ham', name: 'Ham', expiresOn: '2000-01-01', expiryEstimated: true, ...over }))
+  expect([guessed({ category: 'meat' }), guessed({ category: 'produce' }), guessed({ category: 'meat', location: 'freezer' })]).toEqual(['missing', 'have', 'have'])
 })
 
 it('a kept answer is read only for the diet it was made for', () => {

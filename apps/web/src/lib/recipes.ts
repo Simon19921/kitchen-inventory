@@ -130,6 +130,15 @@ function matching(name: string, inventory: InventoryItem[]): InventoryItem | und
   return inventory.find((i) => [i.name, i.canonicalName === 'leftovers' ? null : i.canonicalName].some((n) => n && sameFood(name, n)))
 }
 
+/** Food that is a risk past its date, even when the app only guessed the date. */
+const RISKY = new Set(['meat', 'seafood', 'leftovers'])
+
+/** Too old to cook with (the function's copy: _shared/ai/recipes/normalize.ts, expired). A date
+ *  the app guessed counts only for food that is a risk, out of the freezer. */
+export function pastDate(i: InventoryItem, today: string = todayIso()): boolean {
+  return Boolean(i.expiresOn && i.expiresOn < today && (!i.expiryEstimated || (i.location !== 'freezer' && RISKY.has(i.category))))
+}
+
 /**
  * A kept recipe against the inventory as it is now: an ingredient is "have" when its item is
  * still there, or when an item is the same food ("chicken" and "chicken thighs", see sameFood).
@@ -138,7 +147,7 @@ function matching(name: string, inventory: InventoryItem[]): InventoryItem | und
  */
 export function withInventory(recipe: Recipe, all: InventoryItem[], expiredToo = false): Recipe {
   const today = todayIso()
-  const inventory = expiredToo ? all : all.filter((i) => !i.expiresOn || i.expiresOn >= today)
+  const inventory = expiredToo ? all : all.filter((i) => !pastDate(i, today))
   const ids = new Set(inventory.map((i) => i.id))
   return {
     ...recipe,

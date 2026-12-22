@@ -51,7 +51,7 @@ describe('app shell (signed in, with a household)', () => {
   it('switches the whole UI to French', async () => {
     renderApp(signedIn(), '/more/look')
     fireEvent.click(within(await screen.findByRole('radiogroup', { name: 'Language' })).getByRole('radio', { name: 'Français' }))
-    const nav = screen.getByRole('navigation', { name: 'Navigation principale' })
+    const nav = await screen.findByRole('navigation', { name: 'Navigation principale' })
     expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Accueil', 'Recettes', 'Liste', 'Plus'])
     expect(document.documentElement.lang).toBe('fr-CA')
   })

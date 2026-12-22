@@ -1,5 +1,5 @@
 // Recipes arriving one at a time (the Recipes tab while the AI is still writing).
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import { ServiceError } from './services/types'
@@ -139,5 +139,37 @@ describe('recipes arriving one at a time', () => {
     const { next } = await openHeld()
     await next()
     expect(screen.getByText('D’autres recettes arrivent…')).toHaveAttribute('role', 'status')
+  })
+
+  it('leaving the tab before the last recipe and coming back joins the same request', async () => {
+    const { fake, next, end } = await openHeld()
+    await next()
+    fireEvent.click(screen.getByRole('link', { name: 'List' }))
+    await screen.findByRole('heading', { name: 'Shopping List' })
+    await next()
+    fireEvent.click(screen.getByRole('link', { name: 'Recipes' }))
+    await waitFor(() => expect(titles()).toEqual(['One', 'Two']))
+    await next()
+    await end()
+    expect(titles()).toEqual(['One', 'Two', 'Three'])
+    expect(fake.state.recipeAiCalls).toBe(1)
+  })
+
+  it('a filter whose request fails is asked once, not again and again; another filter asks again', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    fake.state.recipeAnswers.push([fakeRecipe({ title: 'Slow', minutes: 90 })])
+    renderApp(fake.services, '/recipes')
+    await screen.findByRole('article', { name: 'Slow' })
+    const suggest = vi.spyOn(fake.services.recipes, 'suggest').mockImplementation(async () => {
+      throw new ServiceError('household_limit')
+    })
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
+    fireEvent.click(screen.getByRole('radio', { name: /20/ }))
+    await screen.findByRole('alert')
+    await act(() => new Promise((r) => setTimeout(r, 100)))
+    expect(suggest).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: /45/ }))
+    await waitFor(() => expect(suggest).toHaveBeenCalledTimes(2))
   })
 })

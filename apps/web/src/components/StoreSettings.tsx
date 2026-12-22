@@ -4,6 +4,7 @@ import { Card } from './ui'
 import { useServices } from '../services/ServicesContext'
 import { BANNERS, ONLINE_BANNERS, ServiceError, type Banner } from '../services/types'
 import { useMyHousehold, useCan } from '../state/household'
+import { ensureLanguage } from '../i18n'
 import { useStores } from '../state/stores'
 import { useOnline } from '../lib/online'
 
@@ -13,7 +14,7 @@ import { useOnline } from '../lib/online'
  */
 export function StoresCard() {
   const { manage } = useCan()
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { stores: service } = useServices()
   const { household } = useMyHousehold()
   const { stores, rawStores, setStores, failed } = useStores(household.id)
@@ -33,7 +34,7 @@ export function StoresCard() {
         setStores(current.filter((s) => s.id !== ticked.id))
       } else {
         // The name kept in the database is the chain's English name; the app shows it in its language.
-        await i18n.loadLanguages('en')
+        if (!(await ensureLanguage('en'))) throw new ServiceError('network')
         const added = await service.add(household.id, banner, t(`stores.chain.${banner}`, { lng: 'en' }))
         setStores([...current, added])
       }

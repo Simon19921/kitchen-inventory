@@ -1,6 +1,5 @@
 import { useEffect } from 'react'
-import { useTranslation } from 'react-i18next'
-import { SUPPORTED_LANGUAGES } from '../i18n'
+import { ensureLanguage, SUPPORTED_LANGUAGES } from '../i18n'
 import { preloadPages } from '../lib/lazyPage'
 import { useMyHousehold } from '../state/household'
 import { useInventory } from '../state/inventory'
@@ -10,19 +9,18 @@ import { useInventory } from '../state/inventory'
  * other language. Shows nothing.
  */
 export function LoadTheRest() {
-  const { i18n } = useTranslation()
   const { household } = useMyHousehold()
   const shown = useInventory().items !== null
 
   // Food names are written in the household's language, which may not be the person's: at once.
   useEffect(() => {
-    void i18n.loadLanguages(household.language)
-  }, [i18n, household.language])
+    void ensureLanguage(household.language)
+  }, [household.language])
 
   useEffect(() => {
     const load = () => {
       void preloadPages()
-      void i18n.loadLanguages([...SUPPORTED_LANGUAGES])
+      for (const language of SUPPORTED_LANGUAGES) void ensureLanguage(language)
     }
     let idle: number | undefined
     // Without food to show (no answer yet), don't wait for ever.
@@ -37,7 +35,7 @@ export function LoadTheRest() {
       clearTimeout(timer)
       if (idle !== undefined) window.cancelIdleCallback(idle)
     }
-  }, [i18n, shown])
+  }, [shown])
 
   return null
 }

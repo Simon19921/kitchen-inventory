@@ -24,7 +24,7 @@ import { usePushAlerts } from '../state/pushAlerts'
 import { ACCENTS, savedAccent } from '../lib/theme'
 import { BellIcon, CartIcon, ChefHatIcon, ChevronRightIcon, GlobeIcon, HelpIcon, HomeIcon, ShieldIcon, UserIcon } from '../components/icons'
 import { useOnline } from '../lib/online'
-import { SUPPORTED_LANGUAGES, type Language } from '../i18n'
+import { ensureLanguage, SUPPORTED_LANGUAGES, type Language } from '../i18n'
 
 const LABEL: Record<Language, 'language.en' | 'language.fr'> = { en: 'language.en', 'fr-CA': 'language.fr' }
 
@@ -190,7 +190,11 @@ function LanguageCard() {
   const { profiles } = useServices()
   const { patch } = useHousehold()
   const current = (SUPPORTED_LANGUAGES as readonly string[]).includes(i18n.resolvedLanguage ?? '') ? (i18n.resolvedLanguage as Language) : 'en'
+  const [failed, setFailed] = useState(false)
   async function choose(lng: Language) {
+    const here = await ensureLanguage(lng)
+    setFailed(!here)
+    if (!here) return
     await i18n.changeLanguage(lng)
     // Also saved on the profile (used later for notifications). The phone's choice wins.
     profiles
@@ -207,6 +211,11 @@ function LanguageCard() {
         onChange={(l) => void choose(l)}
         options={SUPPORTED_LANGUAGES.map((l) => ({ value: l, label: t(LABEL[l]), lang: l }))}
       />
+      {failed && (
+        <p role="alert" className="text-sm text-warn">
+          {t('errors.network')}
+        </p>
+      )}
     </Card>
   )
 }

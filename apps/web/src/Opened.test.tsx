@@ -187,4 +187,12 @@ describe('opened food elsewhere', () => {
     expect(photoOperations([bought('fridge')], inventory)[0]).not.toHaveProperty('patch.openedOn')
     expect(photoOperations([bought('pantry')], inventory)[0]).toMatchObject({ patch: { openedOn: null } })
   })
+
+  it('a can or carton opened in the pantry counts the time in the fridge, and says to keep it there', async () => {
+    const fake = createFakeServices({ ...signedIn, items: [{ id: 'broth', name: 'Chicken broth', category: 'canned', location: 'pantry', quantity: 1, unit: 'carton', expiresOn: '2028-12-21', expiryEstimated: true }] })
+    renderApp(fake.services, '/inventory/broth')
+    fireEvent.click(await screen.findByRole('button', { name: 'Opened today' }))
+    expect(screen.getByText('Once opened, keep it in the fridge: about 3 days.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Expiry date')).toHaveValue('2026-12-25')
+  })
 })

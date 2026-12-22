@@ -244,7 +244,9 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
   })
 
   async function uid(): Promise<string> {
-    const { data } = await sb.auth.getSession()
+    const { data, error } = await sb.auth.getSession()
+    // An expired sign-in that can't be renewed for lack of connection is a network error.
+    if (error) throw toServiceError(error)
     if (!data.session) throw new ServiceError('unknown', 'not signed in')
     return data.session.user.id
   }

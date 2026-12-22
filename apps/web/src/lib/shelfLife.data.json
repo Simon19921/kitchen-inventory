@@ -86,6 +86,9 @@
    ],
    "fridge": 30,
    "freezer": 180,
+   "opened": {
+    "fridge": 21
+   },
    "aisle": "dairy",
    "src": "FK1"
   },
@@ -193,7 +196,7 @@
    ],
    "fridge": 14,
    "opened": {
-    "fridge": 7
+    "fridge": 3
    },
    "aisle": "dairy",
    "src": "FK9"
@@ -299,6 +302,9 @@
    ],
    "fridge": 7,
    "freezer": 90,
+   "opened": {
+    "fridge": 3
+   },
    "aisle": "dairy",
    "src": "app"
   },
@@ -308,6 +314,9 @@
     "lait sans lactose"
    ],
    "fridge": 7,
+   "opened": {
+    "fridge": 3
+   },
    "aisle": "dairy",
    "src": "FK543"
   },
@@ -350,6 +359,9 @@
    ],
    "fridge": 7,
    "freezer": 30,
+   "opened": {
+    "fridge": 3
+   },
    "aisle": "dairy",
    "src": "FK33"
   },

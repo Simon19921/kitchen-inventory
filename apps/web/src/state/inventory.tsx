@@ -27,7 +27,8 @@ type InventoryContextValue = {
   allowed: boolean
   refresh: () => Promise<void>
   add: (item: NewItem) => Promise<InventoryItem>
-  update: (id: string, patch: ItemPatch) => Promise<InventoryItem>
+  /** A function gets the food as the server has it now, and returns the change. */
+  update: (id: string, change: ItemPatch | ((now: InventoryItem) => ItemPatch)) => Promise<InventoryItem>
   /** `as`: used up or thrown out (counted for the month). */
   remove: (id: string, as?: RemovedAs) => Promise<void>
   /** Removes every item in one place. Returns the ids removed, for undo. */
@@ -64,6 +65,9 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
   const loading = useRef(0)
   const buffered = useRef<InventoryChange[]>([])
   const latestLoad = useRef(0)
+  // False while the list is still the phone's copy from last time (see whenLoaded).
+  const loaded = useRef(false)
+  const waiting = useRef<Array<{ done: () => void; failed: (e: unknown) => void }>>([])
 
   const markSynced = useCallback(() => {
     setLastSyncedAt(new Date())
@@ -77,16 +81,34 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
     try {
       const list = await inventory.list(householdId)
       if (ticket !== latestLoad.current) return
-      setItems(buffered.current.reduce(apply, list))
+      const now = buffered.current.reduce(apply, list)
+      itemsRef.current = now
+      setItems(now)
       markSynced()
+      loaded.current = true
+      waiting.current.splice(0).forEach((w) => w.done())
     } catch (e) {
       if (ticket !== latestLoad.current) return
       const network = !navigator.onLine || (e instanceof ServiceError && e.code === 'network')
       setSync(network ? 'offline' : 'error')
+      waiting.current.splice(0).forEach((w) => w.failed(e))
     } finally {
       if (--loading.current === 0) buffered.current = []
     }
   }, [inventory, householdId, markSynced])
+
+  /** Waits for the first list from the server: a change worked out from the phone's old copy could
+   *  undo what another phone changed since (a typed date, an amount). */
+  const whenLoaded = useCallback(
+    () =>
+      loaded.current
+        ? Promise.resolve()
+        : new Promise<void>((done, failed) => {
+            waiting.current.push({ done, failed })
+            if (loading.current === 0) void refresh()
+          }),
+    [refresh],
+  )
 
   // Save what we show, for the next offline start.
   useEffect(() => {
@@ -112,7 +134,6 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
   // First load, and again whenever the connection comes back.
   useEffect(() => {
     // refresh() talks to the server, then sets state with the result.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (online) void refresh()
   }, [online, refresh])
 
@@ -135,9 +156,12 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
   )
 
   const update = useCallback(
-    async (id: string, patch: ItemPatch) => {
+    async (id: string, change: ItemPatch | ((now: InventoryItem) => ItemPatch)) => {
       guard()
+      await whenLoaded()
       const current = itemsRef.current?.find((i) => i.id === id)
+      if (!current && typeof change === 'function') throw new ServiceError('item_gone')
+      const patch = typeof change === 'function' ? change(current!) : change
       const updated = await inventory.update(id, current ? { ...patch, ...expiryForChange(current, patch) } : patch).catch((e: unknown) => {
         // Removed on another phone meanwhile: drop it here too, then say so.
         if (e instanceof ServiceError && e.code === 'item_gone') setItems((prev) => apply(prev ?? [], { type: 'remove', id }))
@@ -146,7 +170,7 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
       setItems((prev) => apply(prev ?? [], { type: 'upsert', item: updated }))
       return updated
     },
-    [guard, inventory],
+    [guard, inventory, whenLoaded],
   )
 
   const remove = useCallback(

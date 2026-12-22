@@ -12,6 +12,9 @@ import { useInventory } from '../state/inventory'
 /** What was done from a row, for the bar that follows: finished, or halved (with what Undo saves). */
 export type RowDone = { as: RemovedAs } | { as: 'half'; undo: ItemPatch }
 
+/** Half an amount, to two decimals. */
+const halfOf = (quantity: number) => Math.round(quantity * 50) / 100
+
 /**
  * One food in the inventory list, on two lines. The row opens the item; the button at its end
  * finishes it without opening it (used it all or threw it out, counted for the month) or says
@@ -43,7 +46,7 @@ export function InventoryRow({
     group.current?.scrollIntoView?.({ block: 'nearest' })
   }, [asking])
 
-  const half = item.quantity !== null && item.quantity > 0 ? Math.round(item.quantity * 50) / 100 : 0
+  const half = item.quantity !== null && item.quantity > 0 ? halfOf(item.quantity) : 0
   const canHalve = half > 0 && half < (item.quantity ?? 0)
 
   function close() {
@@ -55,14 +58,19 @@ export function InventoryRow({
   async function halve() {
     setBusy('half')
     setError(null)
-    // Less than one whole of something counted: the package is certainly open.
-    const opening = isCountUnit(item.unit) && half < 1 && !item.openedOn
-    const undo: ItemPatch = {
-      quantity: item.quantity,
-      ...(opening ? { openedOn: null, expiresOn: item.expiresOn, expiryEstimated: item.expiryEstimated } : {}),
-    }
+    let undo: ItemPatch = {}
     try {
-      await update(item.id, { quantity: half, ...(opening ? { openedOn: todayIso() } : {}) })
+      // Half of what there is now: another phone may have changed the food since this row was drawn.
+      await update(item.id, (now) => {
+        const left = now.quantity ? halfOf(now.quantity) : half
+        // Less than one whole of something counted: the package is certainly open.
+        const opening = isCountUnit(now.unit) && left < 1 && !now.openedOn
+        undo = {
+          quantity: now.quantity,
+          ...(opening ? { openedOn: null, expiresOn: now.expiresOn, expiryEstimated: now.expiryEstimated } : {}),
+        }
+        return { quantity: left, ...(opening ? { openedOn: todayIso() } : {}) }
+      })
       close()
       onFinished({ as: 'half', undo })
     } catch (e) {
@@ -83,7 +91,7 @@ export function InventoryRow({
     }
   }
 
-  const details = [formatQuantity(item, i18n.resolvedLanguage ?? 'en'), showPlace ? t(`location.${item.location}`) : ''].filter(Boolean)
+  const amount = formatQuantity(item, i18n.resolvedLanguage ?? 'en')
 
   return (
     <li
@@ -96,15 +104,18 @@ export function InventoryRow({
         <Link to={`/inventory/${item.id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-card p-2 active:bg-card-raised">
           <FoodIcon category={item.category} name={item.name} canonicalName={item.canonicalName} size={32} />
           <span className="min-w-0 flex-1">
-            <span className="block truncate font-semibold">{item.name}</span>
+            <span className="flex items-baseline gap-2">
+              <span className="truncate font-semibold">{item.name}</span>
+              {amount && <span className="max-w-1/2 shrink-0 truncate text-sm text-muted">{amount}</span>}
+            </span>
             <span className="block text-sm">
               <ExpiryLabel expiresOn={item.expiresOn} />
-              {details.map((d) => (
-                <span key={d} className="text-muted">
+              {showPlace && (
+                <span className="text-muted">
                   {' · '}
-                  <span className="whitespace-nowrap">{d}</span>
+                  <span className="whitespace-nowrap">{t(`location.${item.location}`)}</span>
                 </span>
-              ))}
+              )}
             </span>
           </span>
         </Link>

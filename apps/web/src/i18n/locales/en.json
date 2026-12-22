@@ -357,6 +357,7 @@
     "tomorrow": "Expires tomorrow",
     "inDays_one": "Expires in {{count}} day",
     "inDays_other": "Expires in {{count}} days",
+    "in": "Expires in {{duration}}",
     "maybeGone_one": "Maybe gone bad ({{count}} day past)",
     "maybeGone_other": "Maybe gone bad ({{count}} days past)"
   },
@@ -403,6 +404,7 @@
     "openedOn": "Opened on",
     "notOpened": "Not opened",
     "openedKeeps": "Once opened, keeps about {{duration}} in {{place}}.",
+    "openedToFridge": "Once opened, keep it in the fridge: about {{duration}}.",
     "useDate": "Use {{date}}",
     "mistake": "Added by mistake",
     "check": {

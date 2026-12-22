@@ -352,7 +352,9 @@ function DietaryCard() {
   const { household } = useMyHousehold()
   const { patch } = useHousehold()
   const online = useOnline()
-  const [value, setValue] = useState(household.dietaryPreference ?? '')
+  // Until something is typed, follows the household: it may open from the phone's copy, a moment before the server's.
+  const [typed, setTyped] = useState<string | null>(null)
+  const value = typed ?? household.dietaryPreference ?? ''
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
   const changed = value.trim() !== (household.dietaryPreference ?? '')
@@ -362,6 +364,7 @@ function DietaryCard() {
     try {
       const updated = await households.update(household.id, { dietaryPreference: value })
       patch({ data: { household: updated } })
+      setTyped(null)
       setMessage({ ok: true, text: t('settings.saved') })
     } catch (e) {
       setMessage({ ok: false, text: t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`) })
@@ -382,7 +385,7 @@ function DietaryCard() {
           label={t('settings.dietary')}
           value={value}
           maxLength={200}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={(e) => setTyped(e.target.value)}
           placeholder={t('settings.dietaryPlaceholder')}
           hint={t(manage ? 'settings.dietaryHint' : 'roles.managersOnly')}
           disabled={!manage}

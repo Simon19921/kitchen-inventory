@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type MyHousehold, type Profile, type Role } from '../services/types'
 import { clearAndroidPlan } from '../lib/androidAlerts'
@@ -36,7 +36,14 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
   const cacheKey = `household:${userId}`
   /** Which household this phone opens, for a person in several (M10). */
   const choiceKey = `household-choice:${userId}`
-  const [state, setState] = useState<HouseholdState>({ status: 'loading' })
+  // The household last shown on this phone appears at once, while the server is asked.
+  const [state, setState] = useState<HouseholdState>(() => {
+    const cached = readCache<Cached>(cacheKey)
+    return cached ? { status: 'ready', ...cached, fromCache: true } : { status: 'loading' }
+  })
+  // Only the newest load counts: an older answer must not undo a later switch or change.
+  const latestLoad = useRef(0)
+  const loading = useRef(false)
 
   const show = useCallback(
     (data: MyHousehold, profile: Profile | null) => {
@@ -55,8 +62,12 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
       setState({ status: 'ready', ...offlineCache, fromCache: true })
       return
     }
+    const ticket = ++latestLoad.current
+    loading.current = true
     try {
       const [data, profile] = await Promise.all([households.getMine(readCache<string>(choiceKey)), profiles.getMine().catch(() => null)])
+      if (ticket !== latestLoad.current) return
+      loading.current = false
       if (data) {
         show(data, profile)
       } else {
@@ -66,6 +77,8 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
         setState({ status: 'none' })
       }
     } catch (e) {
+      if (ticket !== latestLoad.current) return
+      loading.current = false
       const error = e instanceof ServiceError ? e : new ServiceError('unknown')
       // Offline: open with the last saved household (read-only).
       const cached = error.code === 'network' ? readCache<Cached>(cacheKey) : null
@@ -83,6 +96,8 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
     async (householdId: string) => {
       const [data, profile] = await Promise.all([households.getMine(householdId), profiles.getMine().catch(() => null)])
       if (!data) throw new ServiceError('not_in_household')
+      latestLoad.current++
+      loading.current = false
       show(data, profile)
     },
     [households, profiles, show],
@@ -100,12 +115,14 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
         writeCache<Cached>(cacheKey, { data: next.data, profile: next.profile })
         return next
       })
+      // A load still under way may have read the server before this change: ask again.
+      if (loading.current) void reload()
     },
-    [cacheKey],
+    [cacheKey, reload],
   )
 
   useEffect(() => {
-    // Initial load: reload() only sets state after the request resolves.
+    // Initial load: online, reload() only sets state after the request resolves.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void reload()
   }, [reload])

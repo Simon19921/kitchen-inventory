@@ -166,6 +166,8 @@ export class ServiceError extends Error {
 }
 
 export interface AuthService {
+  /** Who was last signed in on this phone, known at once, while getSession() makes sure. */
+  remembered?(): Session | null
   getSession(): Promise<Session | null>
   /** Calls back on sign-in, sign-out and session restore. Returns an unsubscribe function. */
   onSessionChange(cb: (session: Session | null) => void): () => void

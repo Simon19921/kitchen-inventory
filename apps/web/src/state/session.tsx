@@ -10,7 +10,13 @@ const SessionContext = createContext<SessionState>({ status: 'loading' })
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const { auth } = useServices()
-  const [state, setState] = useState<SessionState>({ status: 'loading' })
+  // A known person's screens open at once from the phone's cache; an expired sign-in is renewed
+  // meanwhile, and one the server refuses goes to the sign-in screen (which clears the cache).
+  // The server checks every request, whatever this shows.
+  const [state, setState] = useState<SessionState>(() => {
+    const known = auth.remembered?.()
+    return known ? { status: 'signedIn', session: known } : { status: 'loading' }
+  })
 
   useEffect(() => {
     let active = true

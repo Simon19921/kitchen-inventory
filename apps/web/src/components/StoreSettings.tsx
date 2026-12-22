@@ -13,7 +13,7 @@ import { useOnline } from '../lib/online'
  */
 export function StoresCard() {
   const { manage } = useCan()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { stores: service } = useServices()
   const { household } = useMyHousehold()
   const { stores, rawStores, setStores, failed } = useStores(household.id)
@@ -33,6 +33,7 @@ export function StoresCard() {
         setStores(current.filter((s) => s.id !== ticked.id))
       } else {
         // The name kept in the database is the chain's English name; the app shows it in its language.
+        await i18n.loadLanguages('en')
         const added = await service.add(household.id, banner, t(`stores.chain.${banner}`, { lng: 'en' }))
         setStores([...current, added])
       }

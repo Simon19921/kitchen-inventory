@@ -246,6 +246,14 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
   }
 
   const auth: AuthService = {
+    remembered() {
+      try {
+        // Only while the library still keeps a sign-in (it drops one the server refused).
+        return localStorage.getItem(storageKey) ? lastSession() : null
+      } catch {
+        return null
+      }
+    },
     async getSession() {
       // Offline with an expired access token, the library retries the refresh for about
       // 30 s before answering. A known identity lets the app open from its cache meanwhile.
@@ -321,40 +329,31 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
   const households: HouseholdService = {
     async getMine(preferredId) {
       const me = await uid()
+      // One request: my memberships, with each household and its members (RLS as for each table).
       const mine = await sb
         .from('household_members')
-        .select('household_id, role, households(name)')
+        .select(
+          'household_id, role, households(id, name, dietary_preference, language, default_servings, household_members(user_id, role, display_name, joined_at, profiles(display_name)))',
+        )
         .eq('user_id', me)
         .order('joined_at')
+        .order('joined_at', { referencedTable: 'households.household_members' })
       if (mine.error) throw toServiceError(mine.error)
-      const all: HouseholdSummary[] = (mine.data as unknown as Array<{
+      type MemberRow = { user_id: string; role: Role; display_name: string | null; profiles: { display_name: string } | null }
+      const rows = mine.data as unknown as Array<{
         household_id: string
         role: Role
-        households: { name: string } | null
-      }>).map((r) => ({ id: r.household_id, role: r.role, name: r.households?.name ?? '' }))
+        households: (HouseholdRow & { household_members: MemberRow[] }) | null
+      }>
+      const all: HouseholdSummary[] = rows.map((r) => ({ id: r.household_id, role: r.role, name: r.households?.name ?? '' }))
       if (all.length === 0) return null
-      const householdId = (all.find((h) => h.id === preferredId) ?? all[0]).id
-
-      const [h, m] = await Promise.all([
-        sb.from('households').select('id, name, dietary_preference, language, default_servings').eq('id', householdId).single(),
-        sb
-          .from('household_members')
-          .select('user_id, role, display_name, joined_at, profiles(display_name)')
-          .eq('household_id', householdId)
-          .order('joined_at'),
-      ])
-      if (h.error) throw toServiceError(h.error)
-      if (m.error) throw toServiceError(m.error)
-      const members: Member[] = (m.data as unknown as Array<{
-        user_id: string
-        role: Role
-        display_name: string | null
-        profiles: { display_name: string } | null
-      }>).map((r) => {
+      const chosen = (rows.find((r) => r.household_id === preferredId) ?? rows[0]).households
+      if (!chosen) throw new ServiceError('unknown', 'household not readable')
+      const members: Member[] = chosen.household_members.map((r) => {
         const ownName = r.profiles?.display_name ?? ''
         return { userId: r.user_id, role: r.role, ownName, nickname: r.display_name, displayName: r.display_name || ownName }
       })
-      return { household: toHousehold(h.data as HouseholdRow), members, all }
+      return { household: toHousehold(chosen), members, all }
     },
     async create(name: string, code: string) {
       const { data, error } = await sb.rpc('create_household', { p_name: name, p_code: code })

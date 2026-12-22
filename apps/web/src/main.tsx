@@ -2,7 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { registerSW } from 'virtual:pwa-register'
-import './i18n'
+import i18n, { i18nReady } from './i18n'
 import './index.css'
 import { Root } from './Root'
 import { ErrorBoundary } from './components/ErrorBoundary'
@@ -15,6 +15,7 @@ import { catchUncaught, setErrorSink } from './lib/errorLog'
 import { sendAndroidCrash } from './lib/androidCrash'
 import { READY_EVENT } from './lib/androidAlerts'
 import { startAppUpdates } from './lib/appUpdate'
+import { reloadOnce } from './lib/lazyPage'
 
 // Service worker: precaches the app shell so the app opens offline and can be installed. New
 // versions are looked for while the app is open and applied at a safe moment (lib/appUpdate.ts).
@@ -39,13 +40,19 @@ if (services) {
   })
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <ErrorBoundary>
-      <BrowserRouter>
-        <UpdateOnRoute />
-        <Root services={services} />
-      </BrowserRouter>
-    </ErrorBoundary>
-  </StrictMode>,
-)
+function start() {
+  // The language file did not come (an update deleted it): reload once for matching files.
+  if (!i18n.hasResourceBundle(i18n.resolvedLanguage ?? 'en', 'translation') && reloadOnce()) return
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <ErrorBoundary>
+        <BrowserRouter>
+          <UpdateOnRoute />
+          <Root services={services} />
+        </BrowserRouter>
+      </ErrorBoundary>
+    </StrictMode>,
+  )
+}
+
+void i18nReady.then(start)

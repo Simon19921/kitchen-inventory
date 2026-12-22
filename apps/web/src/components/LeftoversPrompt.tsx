@@ -33,7 +33,8 @@ export function LeftoversPrompt({ title, servings, restaurant }: Props) {
   const [added, setAdded] = useState<InventoryItem | null>(null)
   const [error, setError] = useState<string | null>(null)
   // The food name is in the household's language, like every food name (More → Household).
-  const food = i18n.getFixedT(household.language)
+  // In mine when that file could not be loaded yet: never the bare key.
+  const food = i18n.getFixedT(i18n.hasResourceBundle(household.language, 'translation') ? household.language : (i18n.resolvedLanguage ?? 'en'))
 
   const run = async (work: () => Promise<void>) => {
     setBusy(true)

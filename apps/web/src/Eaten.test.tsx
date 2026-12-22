@@ -222,7 +222,7 @@ describe('eaten: the screen', () => {
   it('search narrows the list', async () => {
     open()
     fireEvent.click(await screen.findByRole('button', { name: /^Pick from the inventory/ }))
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search the inventory' }), { target: { value: 'chip' } })
+    fireEvent.change(await screen.findByRole('searchbox', { name: 'Search the inventory' }), { target: { value: 'chip' } })
     expect(screen.getAllByRole('checkbox')).toHaveLength(1)
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search the inventory' }), { target: { value: 'zzz' } })
     expect(screen.getByText('No food matches this search.')).toBeInTheDocument()

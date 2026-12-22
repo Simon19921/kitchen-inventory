@@ -176,7 +176,9 @@ export function photoOperations(items: ReviewItem[], inventory: InventoryItem[])
       if (m) {
         updated.add(m.existing.id)
         const amount = i.bought ? m.next : i.quantity !== null ? { quantity: i.quantity, unit: i.unit } : {}
-        return { kind: 'update', source: i.key, id: m.existing.id, patch: { location: i.location, ...amount } }
+        // Bought food moving the item has its date estimated again: what was opened no longer counts.
+        const unopened = i.bought && i.location !== m.existing.location && m.existing.openedOn ? { openedOn: null } : {}
+        return { kind: 'update', source: i.key, id: m.existing.id, patch: { location: i.location, ...amount, ...unopened } }
       }
       return {
         kind: 'add',

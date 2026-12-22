@@ -108,6 +108,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 - [ ] **H10. The French reads naturally** (as you use it)
   Read the app in French as you go and tell me anything that sounds odd.
 - [ ] **H11. Food saved this month (2026-12-21).** After removing a few items as eaten or thrown out, Home → **This month** shows the share eaten, like "75% eaten rather than thrown out" (with last month's share from February on).
+- [ ] **H12. The app opens faster (2026-12-22).** Close the app completely and open it again. You should see: your food almost at once, without a spinner first. Each tab opens without a wait, also in airplane mode.
 
 ## 2. Inventory
 
@@ -163,6 +164,13 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
      place and save.
 
   **You should see:** the food gone, then back; after step 2, both changes kept.
+
+- [ ] **I8. Opened food and ½ left (2026-12-22)** (2 minutes; *already tested automatically*)
+  1. Inventory: tap the bin at the end of a cheese's row (amount 1, with a date the app estimated) → **½ left**, then open the cheese.
+  2. On another food, tap **Opened today**, then **Not opened**.
+
+  **You should see:** half the amount, today under **Opened on** and a sooner expiry date (about 3 weeks for
+  cheese). Milk's date doesn't change: the official guide gives no time once opened.
 
 ## 3. Photo scans
 
@@ -344,6 +352,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 - [ ] **R11. Recipe filters like recipe sites (2026-12-21).** Recipes → Filters → choose **Italian** (or Thai). You should see: recipes of that cuisine, the cuisine written on each card. Add **Meatless**: no card has meat, chicken broth or fish sauce. Clear filters puts everything back.
 - [ ] **R12. Read aloud and 1 to buy (2026-12-21).** Open a recipe's Cooking mode and tap **Read aloud** on a step. You should hear it in the app's language; closing cooking mode stops the voice. In Recipes → Filters, **At most 1 to buy** leaves only recipes with 0 or 1 missing ingredient.
 - [ ] **R13. Chef Popote (2026-12-21).** Open Recipes: each new suggestion shows **Chef Popote’s tip** (the chef's picture and one sentence) under the steps, in the app's language. The question button says **Ask Chef Popote** (**Demander à Chef Popote** in French).
+- [ ] **R14. Recipes one at a time (2026-12-22).** Recipes → **More suggestions**. You should see: the first recipe after a few seconds, the others under it one by one, and the first one usable meanwhile. If they all appear at once at the end, tell me. Then look at the usage page (aistudio.google.com/usage, same project): one set of ideas should count as **one** request.
 ## 7. Week plan and Home
 
 - [ ] **W1. Plan the week** (5 minutes; *already tested automatically*)

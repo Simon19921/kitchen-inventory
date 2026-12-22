@@ -87,11 +87,11 @@ describe('finishing a food from its row', () => {
     expect(fake.state.items).toHaveLength(2)
   })
 
-  it('Cancel changes nothing; the row still opens the item; no button when changes are paused', async () => {
+  it('closing the choices changes nothing; the row still opens the item; no button when changes are paused', async () => {
     const fake = stocked()
     renderApp(fake.services, '/inventory')
     fireEvent.click(await screen.findByRole('button', { name: 'Used or thrown out: Milk' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel: Milk' }))
     expect(screen.queryByRole('button', { name: 'Used it all' })).not.toBeInTheDocument()
     expect(fake.state.items).toHaveLength(2)
     expect(screen.getByRole('link', { name: /^Milk/ })).toHaveAttribute('href', '/inventory/milk')

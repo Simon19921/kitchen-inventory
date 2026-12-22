@@ -1,6 +1,6 @@
 // Deterministic stand-in for the AI, for local development, CI and browser tests.
 // Selected only with the AI_PROVIDER=fake secret; never the default.
-import type { AIProvider, AIResult, CopiedRecipe, DetectContext, PageResult, PhotoInput, RecipeInput, SearchResult, TextContext } from './provider.ts'
+import type { AIProvider, AIResult, CopiedRecipe, DetectContext, OnRecipe, PageResult, PhotoInput, RecipeInput, SearchResult, TextContext } from './provider.ts'
 import { flyerOut, type FlyerContext, type FlyerDealOut } from './flyer.ts'
 import { checkItemOut, detectOut, textOut, translateOut, type ChangeOut, type RecipeWish, type TextOut, type DetectedItemOut, type ItemCheck, type ItemToCheck, type Language, type Location, type TranslatedName } from './schemas.ts'
 import { byExpiry } from './recipes/prompts.ts'
@@ -27,9 +27,21 @@ const NUMBERS: Record<string, number> = { a: 1, an: 1, one: 1, un: 1, une: 1, tw
 
 export class FakeProvider implements AIProvider {
   readonly canSearch: boolean
+  /** Between two streamed recipes (tests). */
+  private readonly delayMs: number
 
-  constructor(opts: { canSearch?: boolean } = {}) {
+  constructor(opts: { canSearch?: boolean; delayMs?: number } = {}) {
     this.canSearch = opts.canSearch ?? true
+    this.delayMs = opts.delayMs ?? 0
+  }
+
+  async streamRecipes(input: RecipeInput, onRecipe: OnRecipe) {
+    const { value, model } = await this.suggestRecipes(input)
+    for (const recipe of value) {
+      if (this.delayMs) await new Promise((r) => setTimeout(r, this.delayMs))
+      await onRecipe(recipe)
+    }
+    return { model, complete: true }
   }
 
   async detectItems(photos: PhotoInput[], ctx: DetectContext): Promise<AIResult<DetectedItemOut[]>> {

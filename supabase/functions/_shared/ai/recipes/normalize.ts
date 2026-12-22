@@ -178,20 +178,25 @@ export function keep(r: Recipe, f: RecipeFilters): boolean {
   return true
 }
 
-export function normalizeRecipes(out: RecipeOut[], inventory: RecipeInventoryItem[], f: RecipeFilters): Recipe[] {
+/** The checks, one recipe at a time (a streamed answer): the recipe to show, or null when it is
+ *  dropped. Titles already let through are remembered. */
+export function recipeFilter(inventory: RecipeInventoryItem[], f: RecipeFilters): (r: RecipeOut) => Recipe | null {
   const seen = new Set<string>()
-  const result: Recipe[] = []
   // A chosen ingredient that is expired shows as missing; it must not drop every recipe.
   const gone = new Set(inventory.filter((i) => expired(i, f.today)).map((i) => i.id))
   const filters = f.mustUse ? { ...f, mustUse: f.mustUse.filter((id) => !gone.has(id)) } : f
-  for (const r of out) {
+  return (r) => {
     const recipe = toRecipe(r, inventory, f.today)
     const key = titleKey(recipe.title)
-    if (seen.has(key) || !keep(recipe, filters)) continue
+    if (seen.has(key) || !keep(recipe, filters)) return null
     seen.add(key)
-    result.push(recipe)
+    return recipe
   }
-  return result
+}
+
+export function normalizeRecipes(out: RecipeOut[], inventory: RecipeInventoryItem[], f: RecipeFilters): Recipe[] {
+  const check = recipeFilter(inventory, f)
+  return out.flatMap((r) => check(r) ?? [])
 }
 
 /** A kept answer is out of date when an item it uses is gone, or when 3 or more items were

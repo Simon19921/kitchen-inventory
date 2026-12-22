@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { FoodIcon } from '../components/FoodIcon'
 import { Button, Segmented, SelectField, TextField } from '../components/ui'
-import { parseQuantity, unitSuggestions } from '../lib/inventory'
-import { normalizeFoodName, roughDuration, shelfLifeDays } from '../lib/shelfLife'
+import { parseQuantity, todayIso, unitSuggestions } from '../lib/inventory'
+import { expiryForChange, normalizeFoodName, openedDays, openedUntil, roughDuration, shelfLifeDays } from '../lib/shelfLife'
 import { CATEGORIES, LOCATIONS, ServiceError, type Category, type InventoryItem, type ItemLocation, type ItemPatch, type ItemSuggestion, type NewItem, type RemovedAs } from '../services/types'
 import { useMyProfile } from '../state/household'
 import { useInventory } from '../state/inventory'
@@ -70,6 +70,11 @@ function ItemForm({ item }: { item?: InventoryItem }) {
     setExpiresOn(value)
     setDateTouched(true)
   }
+  // null: not opened. '': the date field is shown but emptied, which saves as not opened.
+  const [openedOn, setOpenedOn] = useState<string | null>(item?.openedOn ?? null)
+  const openedInput = useRef<HTMLInputElement>(null)
+  const openButton = useRef<HTMLButtonElement>(null)
+  const expiryInput = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [nameError, setNameError] = useState<string | null>(null)
@@ -127,6 +132,7 @@ function ItemForm({ item }: { item?: InventoryItem }) {
       unit: unit.trim() || null,
       // New leftovers keep like leftovers whatever the dish is called (2026-12-20).
       ...(!item && category === 'leftovers' ? { canonicalName: LEFTOVERS_KEY } : {}),
+      ...(item || openedOn ? { openedOn: openedOn || null } : {}),
       ...(dateTouched && (item || expiresOn) ? { expiresOn: expiresOn || null } : {}),
     }
     setBusy(true)
@@ -157,16 +163,31 @@ function ItemForm({ item }: { item?: InventoryItem }) {
   // What the date field says about estimates.
   const estimating = !dateTouched && (item ? item.expiryEstimated : !expiresOn)
   // Moved to another place: the old estimate no longer holds, and saving works out a new one.
-  const shownDate = estimating && item && location !== item.location ? '' : expiresOn
+  let shownDate = expiresOn
+  if (estimating && item) {
+    if (location !== item.location) shownDate = ''
+    else if ((openedOn || null) !== (item.openedOn ?? null)) {
+      const change = expiryForChange(item, { openedOn: openedOn || null })
+      if (change.expiresOn !== undefined) shownDate = change.expiresOn ?? ''
+    }
+  }
+  const food = { name: name || (item?.name ?? ''), canonicalName: item ? (name === item.name ? item.canonicalName : null) : category === 'leftovers' ? LEFTOVERS_KEY : null, category }
+  const place = t(`clear.place.${location}`)
+  const duration = (days: number) => t(`item.duration.${roughDuration(days).unit}`, { count: roughDuration(days).count })
+  const onceOpened = openedOn ? openedDays(food, location) : null
+  const until = openedOn ? openedUntil(food, location, openedOn) : null
+  // The person's own date, later than the food keeps once opened: offer the sooner one.
+  const sooner = !estimating && until !== null && expiresOn > until ? until : null
+  const shortDate = (iso: string) => {
+    const [y, m, d] = iso.split('-').map(Number)
+    return new Intl.DateTimeFormat(i18n.resolvedLanguage, { month: 'short', day: 'numeric' }).format(new Date(y, m - 1, d))
+  }
   let dateHint: string | undefined
   if (estimating) {
-    const days = shelfLifeDays({ name: name || (item?.name ?? ''), canonicalName: item ? (name === item.name ? item.canonicalName : null) : category === 'leftovers' ? LEFTOVERS_KEY : null, category }, location)
-    const place = t(`clear.place.${location}`)
-    const keeps =
-      days === 'never'
-        ? t('item.keepsLong', { place })
-        : t('item.keepsAbout', { duration: t(`item.duration.${roughDuration(days).unit}`, { count: roughDuration(days).count }), place })
-    dateHint = item ? `${t('item.estimated')} ${keeps}` : `${t('item.leaveEmpty')} ${keeps}`
+    const days = shelfLifeDays(food, location)
+    const keeps = days === 'never' ? t('item.keepsLong', { place }) : t('item.keepsAbout', { duration: duration(days), place })
+    // Opened: the hint above already says how long it keeps.
+    dateHint = [t(item ? 'item.estimated' : 'item.leaveEmpty'), ...(onceOpened === null ? [keeps] : [])].join(' ')
   }
 
   const categoryOptions = CATEGORIES.map((c) => ({ value: c, label: t(`category.${c}`) })).sort((a, b) =>
@@ -183,7 +204,7 @@ function ItemForm({ item }: { item?: InventoryItem }) {
         </p>
       )}
 
-      <fieldset disabled={!canEdit || busy} className="flex flex-col gap-5">
+      <fieldset disabled={!canEdit || busy} className="flex min-w-0 flex-col gap-5">
         {!item && canEdit && canScanBarcodes() && <BarcodeScan onFound={fill} />}
         {fromBarcode && (
           <p role="status" className="text-sm text-muted">
@@ -192,7 +213,7 @@ function ItemForm({ item }: { item?: InventoryItem }) {
         )}
         <div className="flex items-end gap-3">
           <FoodIcon category={category} name={name} canonicalName={name === item?.name ? item?.canonicalName : null} size={32} />
-          <div className="flex-1">
+          <div className="min-w-0 flex-1">
             <TextField
               id="item-name"
               label={t('item.name')}
@@ -256,7 +277,7 @@ function ItemForm({ item }: { item?: InventoryItem }) {
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 *:min-w-0">
           <TextField
             label={t('item.quantity')}
             value={quantity}
@@ -284,8 +305,69 @@ function ItemForm({ item }: { item?: InventoryItem }) {
           </div>
         </div>
 
+        {openedOn === null ? (
+          location !== 'freezer' && (
+            <button
+              ref={openButton}
+              type="button"
+              className="-mt-3 min-h-touch self-start text-sm font-semibold text-accent"
+              onClick={() => {
+                setOpenedOn(todayIso())
+                requestAnimationFrame(() => openedInput.current?.focus())
+              }}
+            >
+              {t('item.openedToday')}
+            </button>
+          )
+        ) : (
+          <div className="flex flex-col gap-1">
+            <div className="flex items-end gap-2">
+              <div className="min-w-0 flex-1">
+                <TextField
+                  ref={openedInput}
+                  id="item-opened-on"
+                  label={t('item.openedOn')}
+                  type="date"
+                  max={todayIso()}
+                  value={openedOn}
+                  onChange={(e) => setOpenedOn(e.target.value > todayIso() ? todayIso() : e.target.value)}
+                  className="w-full"
+                />
+              </div>
+              <button
+                type="button"
+                className="min-h-touch shrink-0 px-1 text-sm font-semibold text-accent"
+                onClick={() => {
+                  setOpenedOn(null)
+                  // In the freezer the button doesn't come back: the expiry date is next.
+                  requestAnimationFrame(() => (openButton.current ?? expiryInput.current)?.focus())
+                }}
+              >
+                {t('item.notOpened')}
+              </button>
+            </div>
+            {/* The button sits beside the hint when both fit on one line, else under it. */}
+            <div className="flex flex-wrap items-center gap-x-3">
+              {onceOpened !== null && <p className="text-sm text-muted">{t('item.openedKeeps', { duration: duration(onceOpened), place })}</p>}
+              {sooner && (
+                <button
+                  type="button"
+                  className="min-h-touch text-sm font-semibold text-accent"
+                  onClick={() => {
+                    pickDate(sooner)
+                    expiryInput.current?.focus()
+                  }}
+                >
+                  {t('item.useDate', { date: shortDate(sooner) })}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         <div className="flex flex-col gap-2">
           <TextField
+            ref={expiryInput}
             label={t('item.expiresOn')}
             type="date"
             value={shownDate}
@@ -324,6 +406,7 @@ function changedFields(opened: InventoryItem, values: NewItem): ItemPatch {
   if (values.category !== opened.category) patch.category = values.category
   if (values.quantity !== opened.quantity) patch.quantity = values.quantity
   if (values.unit !== (opened.unit?.trim() || null)) patch.unit = values.unit
+  if (values.openedOn !== undefined && values.openedOn !== (opened.openedOn ?? null)) patch.openedOn = values.openedOn
   // Set only when the person touched the date. The estimated date picked by hand becomes theirs: the app stops changing it.
   if (values.expiresOn !== undefined && (values.expiresOn !== opened.expiresOn || opened.expiryEstimated)) patch.expiresOn = values.expiresOn
   return patch

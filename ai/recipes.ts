@@ -180,6 +180,7 @@ export function recording(provider: AIProvider) {
       seen.raw.push(...r.value)
       return r
     },
+    streamRecipes: (...a) => provider.streamRecipes(...a),
     readRecipePage: (input: RecipeInput, url: string) => provider.readRecipePage(input, url),
     readCopiedRecipe: (input: RecipeInput, from: CopiedRecipe) => provider.readCopiedRecipe(input, from),
     translateNames: (...a) => provider.translateNames(...a),

@@ -63,53 +63,94 @@ function securityHeaders(supabaseUrl: string | undefined): Plugin {
   }
 }
 
-export default defineConfig(({ mode }) => ({
-  define: {
-    __APP_VERSION__: JSON.stringify(pkg.version),
-    // The commit the build came from (Cloudflare's build sets WORKERS_CI_COMMIT_SHA, GitHub GITHUB_SHA),
-    // so an error line says exactly which code it came from.
-    __APP_BUILD__: JSON.stringify((process.env.WORKERS_CI_COMMIT_SHA ?? process.env.GITHUB_SHA ?? 'dev').slice(0, 7)),
-  },
-  build: {
-    rolldownOptions: {
-      output: {
-        // Libraries in their own files: an app update then downloads only the app's code,
-        // the phone keeps the cached libraries (they change only when a library is updated).
-        codeSplitting: {
-          groups: [
-            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|react-router)[\\/]/, priority: 3 },
-            { name: 'supabase', test: /node_modules[\\/](@supabase|tslib|phoenix)[\\/]/, priority: 2 },
-            { name: 'vendor', test: /node_modules[\\/]/, priority: 1 },
-          ],
+/** Opens the connection to the Supabase project while the app's files still download. */
+function preconnect(supabaseUrl: string | undefined): Plugin {
+  return {
+    name: 'preconnect',
+    apply: 'build',
+    transformIndexHtml() {
+      if (!supabaseUrl || !URL.canParse(supabaseUrl)) return []
+      return [{ tag: 'link', attrs: { rel: 'preconnect', href: new URL(supabaseUrl).origin, crossorigin: true }, injectTo: 'head' }]
+    },
+  }
+}
+
+/**
+ * The language file is asked for by the app's code, so only once all of it has arrived. This small
+ * script (the CSP allows no inline one) asks for the person's language alongside it instead.
+ */
+function languagePreload(): Plugin {
+  return {
+    name: 'language-preload',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      const file = (language: string) => {
+        const chunk = Object.values(bundle).find((c) => c.type === 'chunk' && c.facadeModuleId?.endsWith(`/locales/${language}.json`))
+        if (!chunk) this.error(`no chunk for ${language}`)
+        return `/${chunk.fileName}`
+      }
+      // The same choice as src/i18n: the saved language, else the phone's; any French is fr-CA.
+      const source = `(function(){var l;try{l=localStorage.getItem('lang')}catch(e){}var a=document.createElement('link');a.rel='modulepreload';a.href=/^fr/i.test(l||navigator.language)?'${file('fr-CA')}':'${file('en')}';document.head.appendChild(a)})()\n`
+      this.emitFile({ type: 'asset', fileName: 'lang-preload.js', source })
+    },
+    transformIndexHtml() {
+      return [{ tag: 'script', attrs: { async: true, src: '/lang-preload.js' }, injectTo: 'head' }]
+    },
+  }
+}
+
+export default defineConfig(({ mode }) => {
+  const supabaseUrl: string | undefined = loadEnv(mode, process.cwd(), 'VITE_').VITE_SUPABASE_URL ?? process.env.VITE_SUPABASE_URL
+  return {
+    define: {
+      __APP_VERSION__: JSON.stringify(pkg.version),
+      // The commit the build came from (Cloudflare's build sets WORKERS_CI_COMMIT_SHA, GitHub GITHUB_SHA),
+      // so an error line says exactly which code it came from.
+      __APP_BUILD__: JSON.stringify((process.env.WORKERS_CI_COMMIT_SHA ?? process.env.GITHUB_SHA ?? 'dev').slice(0, 7)),
+    },
+    build: {
+      rolldownOptions: {
+        output: {
+          // Libraries in their own files: an app update then downloads only the app's code,
+          // the phone keeps the cached libraries (they change only when a library is updated).
+          codeSplitting: {
+            groups: [
+              { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|react-router)[\\/]/, priority: 3 },
+              { name: 'supabase', test: /node_modules[\\/](@supabase|tslib|phoenix)[\\/]/, priority: 2 },
+              { name: 'vendor', test: /node_modules[\\/]/, priority: 1 },
+            ],
+          },
         },
       },
     },
-  },
-  plugins: [
-    react(),
-    colorManifests(),
-    tailwindcss(),
-    securityHeaders(loadEnv(mode, process.cwd(), 'VITE_').VITE_SUPABASE_URL ?? process.env.VITE_SUPABASE_URL),
-    VitePWA({
-      // A new version waits for a safe moment to switch (lib/appUpdate.ts), not a reload at any time.
-      registerType: 'prompt',
-      includeAssets: ['favicon.svg', 'apple-touch-icon-180x180.png'],
-      manifest,
-      workbox: {
-        // Precache the app shell so it opens offline; SPA routes fall back to index.html.
-        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
-        navigateFallback: 'index.html',
-        // The Search Suggestions frame is its own page with its own headers, never the app shell.
-        navigateFallbackDenylist: [/^\/search-suggestions\//],
-        // Expiry alerts: the push and notification-tap handlers (public/push-handler.js).
-        importScripts: ['push-handler.js'],
-        // The colour icons are only fetched by the phone's launcher (the default ones come with the manifest).
-        globIgnores: ['icons/**'],
-      },
-    }),
-  ],
-  test: {
-    environment: 'jsdom',
-    setupFiles: ['./src/test/setup.ts'],
-  },
-}))
+    plugins: [
+      react(),
+      colorManifests(),
+      tailwindcss(),
+      securityHeaders(supabaseUrl),
+      preconnect(supabaseUrl),
+      languagePreload(),
+      VitePWA({
+        // A new version waits for a safe moment to switch (lib/appUpdate.ts), not a reload at any time.
+        registerType: 'prompt',
+        includeAssets: ['favicon.svg', 'apple-touch-icon-180x180.png'],
+        manifest,
+        workbox: {
+          // Precache the app shell so it opens offline; SPA routes fall back to index.html.
+          globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
+          navigateFallback: 'index.html',
+          // The Search Suggestions frame is its own page with its own headers, never the app shell.
+          navigateFallbackDenylist: [/^\/search-suggestions\//],
+          // Expiry alerts: the push and notification-tap handlers (public/push-handler.js).
+          importScripts: ['push-handler.js'],
+          // The colour icons are only fetched by the phone's launcher (the default ones come with the manifest).
+          globIgnores: ['icons/**'],
+        },
+      }),
+    ],
+    test: {
+      environment: 'jsdom',
+      setupFiles: ['./src/test/setup.ts'],
+    },
+  }
+})

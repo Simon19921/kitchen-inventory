@@ -89,6 +89,7 @@ export function fakeItem(p: Partial<InventoryItem> = {}): InventoryItem {
     expiresOn: null,
     expiryEstimated: false,
     status: 'ok',
+    openedOn: null,
     confirmed: true,
     updatedAt: '2026-12-01T12:00:00Z',
     ...p,
@@ -164,6 +165,9 @@ export function createFakeServices(opts: FakeOptions = {}) {
     recipePhotoCalls: 0,
     /** What the fake AI answers next for recipes (else made from the inventory). */
     recipeAnswers: [] as (Recipe[] | ServiceError)[],
+    /** Streamed recipe requests wait in `recipeStreams` for the test to hand them over. */
+    holdRecipes: false,
+    recipeStreams: [] as { next: () => void; end: (partial?: boolean) => void; fail: (e: Error) => void }[],
     /** Answers kept for the day, by request key (as the function does). */
     keptRecipes: new Map<string, Recipe[]>(),
     /** false: like the live function with no search model (its default, as none is free). */
@@ -355,7 +359,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
   }
 
   const recipes: Services['recipes'] = {
-    suggest: async (householdId, r, language): Promise<RecipeAnswer> => {
+    suggest: async (householdId, r, language, onRecipe): Promise<RecipeAnswer> => {
       online()
       state.aiHouseholds.push(householdId)
       state.recipeCalls.push(r)
@@ -394,8 +398,25 @@ export function createFakeServices(opts: FakeOptions = {}) {
         .map((x, n) => (sections && !next ? { ...x, title: n < 3 ? x.title : `${n < 5 ? 'Like your favorites' : 'Something new'} ${n + 1}`, section: n < 3 ? 'have' : n < 5 ? 'like' : 'new' } as Recipe : x))
         .filter((x) => !hidden.has(titleKey(x.title)) && !(sections && favorites.has(titleKey(x.title))))
         .filter((x) => !r.shownTitles?.some((s) => titleKey(s) === titleKey(x.title)))
+      const answer: RecipeAnswer = { recipes: made, cached: false, usage: { used: state.recipeAiCalls, limit: 40 }, searchSuggestionsHtml: null, fallback: null }
+      if (onRecipe && state.holdRecipes) {
+        // Arrival driven by the test, one recipe at a time.
+        return new Promise((resolve, reject) => {
+          const sent: Recipe[] = []
+          state.recipeStreams.push({
+            next: () => {
+              const recipe = made[sent.length]
+              sent.push(recipe)
+              onRecipe(recipe)
+            },
+            end: (partial) => resolve({ ...answer, recipes: partial ? sent : made, usage: partial ? null : answer.usage, ...(partial ? { partial } : {}) }),
+            fail: reject,
+          })
+        })
+      }
+      if (onRecipe) made.forEach(onRecipe)
       if (keepable && !more && made.length) state.keptRecipes.set(key, made)
-      return { recipes: made, cached: false, usage: { used: state.recipeAiCalls, limit: 40 }, searchSuggestionsHtml: null, fallback: null }
+      return answer
     },
     keptToday: async (_h, _day, language, diet) => {
       online()

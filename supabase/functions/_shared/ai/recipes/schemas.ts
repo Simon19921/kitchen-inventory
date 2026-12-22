@@ -139,6 +139,8 @@ export const suggestRecipesRequest = z
     difficulties: z.array(z.enum(DIFFICULTIES)).min(1).max(3).optional(),
     /** Pulled down to refresh: make new ones even if some are kept for today. */
     refresh: z.boolean().optional(),
+    /** Recipes one at a time, as server-sent events (older apps don't send it). */
+    stream: z.boolean().optional(),
     /** More suggestions (owner request 2026-12-19): the titles already on screen, to make
      *  different ones. The answer is not kept for the day (the kept one stays). */
     shown_titles: z.array(z.string().trim().min(1).max(200)).min(1).max(30).optional(),

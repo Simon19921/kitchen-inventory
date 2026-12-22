@@ -789,3 +789,6 @@ On the four cases where the second look ran, it found much more with right still
 - **What:** This month on Home shows the share of removed food that was eaten rather than thrown out, and last month's share.
 - **Why no money saved (Kitche shows one):** prices are kept only on the phone (Spec: no prices in the shared database) and the monthly counts hold no food names, so a dollar amount could only be a guess. It can come back if the owner wants an estimate (an average price per item, clearly labelled).
 
+## Opus plans and reviews, Sonnet subagents do the work (owner decision 2026-12-22)
+- **What:** the rules are in `CLAUDE.md`, "Models and subagents". Small tasks stay in the main session: a subagent starts with no context, so briefing it would cost more than the work.
+- **Why the model is named on each call** and not set with `CLAUDE_CODE_SUBAGENT_MODEL`: that variable would also move the code review helpers to Sonnet, and it doesn't change the built-in Explore and Plan agents (Claude Code docs, read 2026-12-22).

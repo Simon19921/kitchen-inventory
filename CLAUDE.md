@@ -21,6 +21,17 @@ Installable web app (PWA) with React, TypeScript, Vite, and Tailwind CSS. Supaba
 ## Owner tasks you cannot do
 Creating accounts (GitHub, Supabase, Google AI Studio, hosting), adding API keys, and testing on the owner's Android phone.
 
+## Models and subagents (owner decision 2026-12-22)
+The main session (Opus) plans, coordinates and reviews. Sonnet subagents do the programming, investigating and digging. This is a standing request from the owner to use subagents: no need to ask each time.
+- **Always pass `model: "sonnet"`** when starting a subagent, including Explore and web-fetch: without it they run on the main session's model. Use `model: "opus"` only for an independent review of risky work.
+- **Delegate** when a task is well defined and sizeable: building a feature part, writing tests, searching many files, reading docs or logs, web research.
+- **Do it directly** when it is small (a few edits, one known file, a quick command) or when most of the needed context is already in the main session. A subagent starts cold, so briefing it would cost more than the work.
+- **Run several at once** when there are independent tasks or a task splits cleanly: start them in the same message, usually 2 to 4, more only if the work really splits that far. Two agents never edit the same files: split by file, or give each `isolation: "worktree"`. Shared files (translations, types, docs) are edited by one agent or by the main session.
+- **Brief each one fully:** goal, files to read and change, rules that apply, what "done" means, which checks to run. Ask for a short report: what changed, the check results, what is unsure. No file dumps.
+- **Review before accepting:** the main session reads the actual diff, not only the report, and runs the checks itself. For research, it checks the claims the decision rests on. Read security, login, database rules and migrations, AI prompts and anything that deletes data line by line.
+- **If a subagent gets it wrong twice**, the main session takes the task over.
+- **Subagents never** push, merge, deploy, change settings or secrets, or contact anyone. The main session does that, under the usual approval rules.
+
 ## Skills
 - Project skills in `.claude/skills/`: `milestone-done`, `local-stack`, `ai-eval`, `add-ui-text`. Third-party: `supabase`, `supabase-postgres-best-practices`, `frontend-design` (sources in `.claude/skills/THIRD_PARTY.md`).
 - This file and the Spec win over third-party skills:

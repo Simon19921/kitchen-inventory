@@ -21,6 +21,7 @@ const { deps, recipeDeps } = await import('../functions/_shared/runtime.ts')
 const { handleAnalyzePhoto, handleCheckItem, handleParseText, handleReadFlyer, handleTranslateNames } = await import('../functions/_shared/handlers.ts')
 const { handleSuggestRecipes } = await import('../functions/_shared/recipes/handler.ts')
 const { handleAskRecipe } = await import('../functions/_shared/recipes/ask.ts')
+const { handleEditRecipe } = await import('../functions/_shared/recipes/edit.ts')
 const { handleReadRecipeLink } = await import('../functions/_shared/recipes/link.ts')
 
 let cook: TestUser
@@ -79,6 +80,7 @@ describe('AI prompts', () => {
       ['week plan', (q) => handleSuggestRecipes(q, r), { mode: 'plan', count: 3, meal_type: 'supper', language }],
       ['chosen food', (q) => handleSuggestRecipes(q, r), { mode: 'ingredients', item_ids: [item], meal_type: 'supper', language }],
       ['question', (q) => handleAskRecipe(q, r), { question: 'Can I freeze it?', recipe, language }],
+      ['change a recipe', (q) => handleEditRecipe(q, r), { request: 'For 6 people', recipe: { ...recipe, meal_type: 'supper', minutes: 30, difficulty: 'easy' }, language }],
       ['link', (q) => handleReadRecipeLink(q, r), { url: 'https://example.com/soup', language }],
       ['copied text', (q) => handleReadRecipeLink(q, r), { text: 'Parsnip soup: boil the parsnips for twenty minutes, then blend.', language }],
       ['recipe photo', (q) => handleReadRecipeLink(q, r), { photos: [photo], language }],

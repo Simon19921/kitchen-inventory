@@ -61,6 +61,7 @@ function setup(opts: { provider?: AIProvider | null; household?: boolean; severa
     translateNames: (...a) => fake.translateNames(...a),
     checkItem: (...a) => fake.checkItem(...a),
     askRecipe: (...a) => fake.askRecipe(...a),
+    editRecipe: (...a) => fake.editRecipe(...a),
     readFlyer: (...a) => fake.readFlyer(...a),
     suggestRecipes: (i) => {
       calls.provider++
@@ -316,7 +317,7 @@ describe('suggest-recipes: limits and failures', () => {
       ...new FakeProvider(),
       detectItems: new FakeProvider().detectItems,
       translateNames: new FakeProvider().translateNames,
-      checkItem: new FakeProvider().checkItem, askRecipe: new FakeProvider().askRecipe, readFlyer: new FakeProvider().readFlyer, streamRecipes: new FakeProvider().streamRecipes,
+      checkItem: new FakeProvider().checkItem, askRecipe: new FakeProvider().askRecipe, editRecipe: new FakeProvider().editRecipe, readFlyer: new FakeProvider().readFlyer, streamRecipes: new FakeProvider().streamRecipes,
       parseInventoryText: new FakeProvider().parseInventoryText, readRecipePage: new FakeProvider().readRecipePage, readCopiedRecipe: new FakeProvider().readCopiedRecipe,
       searchRecipe: new FakeProvider().searchRecipe,
       suggestRecipes: () => Promise.reject(new AIError(code)),
@@ -360,7 +361,7 @@ describe('suggest-recipes: a recipe from a site', () => {
     expect(empty.body.fallback.reason).toBe('search_empty')
 
     const broken: AIProvider = { ...new FakeProvider(), suggestRecipes: new FakeProvider().suggestRecipes, detectItems: new FakeProvider().detectItems,
-      parseInventoryText: new FakeProvider().parseInventoryText, readRecipePage: new FakeProvider().readRecipePage, readCopiedRecipe: new FakeProvider().readCopiedRecipe, translateNames: new FakeProvider().translateNames, checkItem: new FakeProvider().checkItem, askRecipe: new FakeProvider().askRecipe, readFlyer: new FakeProvider().readFlyer, streamRecipes: new FakeProvider().streamRecipes, searchRecipe: () => Promise.reject(new AIError('ai_busy')) }
+      parseInventoryText: new FakeProvider().parseInventoryText, readRecipePage: new FakeProvider().readRecipePage, readCopiedRecipe: new FakeProvider().readCopiedRecipe, translateNames: new FakeProvider().translateNames, checkItem: new FakeProvider().checkItem, askRecipe: new FakeProvider().askRecipe, editRecipe: new FakeProvider().editRecipe, readFlyer: new FakeProvider().readFlyer, streamRecipes: new FakeProvider().streamRecipes, searchRecipe: () => Promise.reject(new AIError('ai_busy')) }
     const s = setup({ provider: broken })
     const failed = await call(s, { mode: 'chat', text: 'a recipe from Ricardo' })
     expect(failed.body.fallback.reason).toBe('search_failed')
@@ -382,7 +383,7 @@ describe('suggest-recipes: a recipe from a site', () => {
       ...new FakeProvider(), suggestRecipes: new FakeProvider().suggestRecipes, detectItems: new FakeProvider().detectItems,
       parseInventoryText: new FakeProvider().parseInventoryText, readRecipePage: new FakeProvider().readRecipePage, readCopiedRecipe: new FakeProvider().readCopiedRecipe,
       translateNames: new FakeProvider().translateNames,
-      checkItem: new FakeProvider().checkItem, askRecipe: new FakeProvider().askRecipe, readFlyer: new FakeProvider().readFlyer, streamRecipes: new FakeProvider().streamRecipes,
+      checkItem: new FakeProvider().checkItem, askRecipe: new FakeProvider().askRecipe, editRecipe: new FakeProvider().editRecipe, readFlyer: new FakeProvider().readFlyer, streamRecipes: new FakeProvider().streamRecipes,
       searchRecipe: async (i, site) => {
         const r = await new FakeProvider().searchRecipe(i, site)
         return { ...r, value: { ...r.value, grounding: { groundingChunks: [{ web: { uri: 'https://vertexaisearch.cloud.google.com/x', title: 'otherblog.com' } }] } } }

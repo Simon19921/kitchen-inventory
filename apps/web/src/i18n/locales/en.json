@@ -1096,7 +1096,7 @@
     "savedTitle": "What the app keeps",
     "saved": "Your household’s data is kept on the app’s server (Supabase, in Canada): the household’s name, diet, language and the foods it doesn’t like, the inventory, the shopping list and its regulars, how many foods were used up or thrown out each month, saved and hidden recipes, the week plan, recipe sites and the grocery chains you compare, each member’s name and email if one was added, each day’s AI request count, and, if alerts are on, the address your phone gives for notifications and your alert and evening reminder times. It also keeps the day’s recipe ideas (7 days), each member’s level, and your language, units and time zone. Other households can’t see any of it; the person who makes the app has access to the server. Removed food and list items are deleted after 7 days. Encrypted weekly backups are kept 90 days, so deleted data can stay in them that long.",
     "aiTitle": "What goes to Google’s AI",
-    "ai": "Food photos, receipt photos (only the list of items: fold away the card number and anything personal), photos of recipes, flyer pages and screenshots, typed changes, what you type to ask for a recipe or about one, that recipe with your note, the titles of favorite and hidden recipes, the names of the food in your inventory and on your list (to match items, suggest recipes, check the category and amount of a food you rename, find flyer deals for your list, and translate names when you change the household’s language), the household’s diet and the foods it doesn’t like, and the recipe links and recipe text you share or paste are sent to Google’s Gemini AI to get an answer (when Gemini is busy, to Cloudflare’s AI instead, which doesn’t use them for training). Photos are never saved. On the free service, Google may use what is sent to improve its products, so photograph only food, flyers and recipes. Names and emails are never sent.",
+    "ai": "Food photos, receipt photos (only the list of items: fold away the card number and anything personal), photos of recipes, flyer pages and screenshots, typed changes, what you type to ask for a recipe, ask about one or change it, that recipe with your note, the titles of favorite and hidden recipes, the names of the food in your inventory and on your list (to match items, suggest recipes, check the category and amount of a food you rename, find flyer deals for your list, and translate names when you change the household’s language), the household’s diet and the foods it doesn’t like, and the recipe links and recipe text you share or paste are sent to Google’s Gemini AI to get an answer (when Gemini is busy, to Cloudflare’s AI instead, which doesn’t use them for training). Photos are never saved. On the free service, Google may use what is sent to improve its products, so photograph only food, flyers and recipes. Names and emails are never sent.",
     "phoneTitle": "What stays on this phone",
     "phone": "The prices you type or scan in Price Check and their history (the last 8 per item and store, for a year), a copy of your lists so the app opens without a connection, and the names you’ve put on the shopping list, to suggest them as you type, and what the food you removed was worth, for This month. Signing out clears them.",
     "exportTitle": "Export your data",
@@ -1371,6 +1371,16 @@
     "note": "Your note",
     "noteHint": "Shown on the recipe for everyone in the household, e.g. “less salt”.",
     "save": "Save the changes"
+  },
+  "changeRecipe": {
+    "label": "Ask Chef Popote to change it",
+    "placeholder": "e.g. Make it vegetarian, for 6 people",
+    "hint": "The form below is filled in for you to check. It counts as one of today’s recipe requests.",
+    "send": "Make the change",
+    "busy": "Changing the recipe…",
+    "done": "Changed below, not saved yet:",
+    "undo": "Undo this change",
+    "notDone": "This change couldn’t be made. Try saying it another way."
   },
   "ask": {
     "open": "Ask Chef Popote",

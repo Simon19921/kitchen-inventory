@@ -17,6 +17,7 @@ import type { GroundingMetadata } from './recipes/grounding.ts'
 import { flyerJsonSchema, flyerOut, flyerSystemPrompt, flyerUserText, type FlyerContext, type FlyerDealOut } from './flyer.ts'
 import { copiedSystemPrompt, copiedUserText, linkSystemPrompt, linkUserText, recipeSystemPrompt, recipeUserText, searchSystemPrompt } from './recipes/prompts.ts'
 import { askJsonSchema, askOut, askSystemPrompt, askUserText, type RecipeQuestion } from './recipes/ask.ts'
+import { editJsonSchema, editOut, editSystemPrompt, editUserText, type RecipeChange, type RecipeEdit } from './recipes/edit.ts'
 import { recipeOut, recipesJsonSchema, recipesOut, type RecipeOut } from './recipes/schemas.ts'
 import { RecipeStreamParser, SseDecoder } from './recipes/stream.ts'
 import type { RecipeSite } from './recipes/sites.ts'
@@ -183,6 +184,10 @@ export class GeminiProvider implements AIProvider {
   async askRecipe(q: RecipeQuestion): Promise<AIResult<string>> {
     const r = await this.run(this.cfg.recipeModels, askSystemPrompt(q), [{ text: askUserText(q) }], askJsonSchema, askOut, false)
     return { value: r.value.answer, model: r.model }
+  }
+
+  async editRecipe(q: RecipeEdit): Promise<AIResult<RecipeChange>> {
+    return this.run(this.cfg.recipeModels, editSystemPrompt(q), [{ text: editUserText(q) }], editJsonSchema, editOut(q.recipe), false)
   }
 
   async suggestRecipes(input: RecipeInput): Promise<AIResult<RecipeOut[]>> {

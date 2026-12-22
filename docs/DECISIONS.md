@@ -906,3 +906,12 @@ On the four cases where the second look ran, it found much more with right still
 - **Where it counts:** suggestions, ready-made prompts, seasons, the week plan, the recipe chat and Ask about the recipe. A shared link or a copied recipe is kept as it is.
 - **Changing the list** gives new suggestions at the next opening of Recipes (one AI request), and Chef Popote's pick follows. With an empty list the prompt is exactly the same as before.
 - **Prompts** r10 (recipes) and q2 (questions).
+
+## Change a recipe by asking (owner request 2026-12-22)
+- **The AI fills in the form, the person saves.** The change shows in the editor with a short list of what changed and an Undo (one change at a time). Nothing is saved before Save, like every other AI result in the app.
+- **The whole recipe comes back, not a list of edits:** the steps, time, servings, title, difficulty, tags and tip follow the change; the rest is asked to stay word for word. The household's note, the source link and the star are never touched.
+- **It works on what the form shows,** with what was already changed by hand, and can be repeated. While the AI works the form is locked, so nothing typed is lost.
+- **The inventory helps to choose a replacement, it never limits the change** (the eval refused to double a recipe for lack of chicken before this rule). The household's diet and disliked foods count.
+- **The recipe keeps its own language;** the list of changes is in the person's language. The language is worked out in code from the recipe's words, because the AI gave some English recipes a French title.
+- **Its own function (`edit-recipe`, prompt e1)**, one of the day's 40 recipe requests, given back when the AI fails; Workers AI as the fallback; nothing is stored or logged.
+- **Only for saved recipes:** a suggestion is saved first. A new meal has nothing to change yet.

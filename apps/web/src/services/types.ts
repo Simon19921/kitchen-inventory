@@ -500,6 +500,11 @@ export type CopiedRecipe = { text: string } | { photos: string[] }
 export const MAX_RECIPE_PHOTOS = 3
 /** Ask about the recipe: the longest question (the function takes 300 characters). */
 export const ASK_QUESTION_MAX = 300
+/** The longest change asked for on a recipe (edit-recipe). */
+export const EDIT_REQUEST_MAX = 300
+
+/** recipe: the whole recipe after the change; null: not done, with the reason. */
+export type RecipeEditAnswer = { recipe: Recipe | null; changes: string[]; reason: string | null; usage: AIUsage | null }
 
 export type HiddenRecipe = { id: string; title: string; createdAt: string }
 /** A recipe the household kept (M7); starred = favorite. */
@@ -539,6 +544,9 @@ export interface RecipeService {
   /** Ask about the recipe (2026-12-19): one question about the recipe as shown, answered in a few
    *  lines with the household's food. Counts as a recipe request; nothing is kept. */
   ask(householdId: string, recipe: Recipe, question: string, language: Language): Promise<{ answer: string; usage: AIUsage | null }>
+  /** Change a recipe by asking (2026-12-22): the whole recipe with all that follows from the
+   *  request. Counts as a recipe request; nothing is saved. */
+  changeWithAi(householdId: string, recipe: Recipe, request: string, language: Language): Promise<RecipeEditAnswer>
   /** Most recent first. */
   hidden(householdId: string): Promise<HiddenRecipe[]>
   /** Foods the household doesn't like, oldest first. */

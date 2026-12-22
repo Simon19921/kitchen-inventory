@@ -20,6 +20,7 @@ const unused = {
   translateNames: (names: string[], to: 'en' | 'fr-CA') => new FakeProvider().translateNames(names, to),
   checkItem: (...a: Parameters<FakeProvider['checkItem']>) => new FakeProvider().checkItem(...a),
   askRecipe: () => Promise.reject(new Error('not used')),
+  editRecipe: () => Promise.reject(new Error('not used')),
   readFlyer: () => Promise.reject(new Error('not used')),
 }
 

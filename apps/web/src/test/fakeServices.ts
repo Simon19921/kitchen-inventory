@@ -26,7 +26,7 @@ import {
   type HiddenRecipe,
   type LinkAnswer,
   type Recipe,
-  type RecipeAnswer,
+  type RecipeAnswer, type RecipeEditAnswer,
   type RecipeRequest,
   type RecipeSite,
   type PlannedMeal,
@@ -185,6 +185,9 @@ export function createFakeServices(opts: FakeOptions = {}) {
     /** Ask about the recipe: what was asked, and scripted answers (else a stock answer). */
     askCalls: [] as { title: string; question: string; servings: number }[],
     askAnswers: [] as (string | ServiceError)[],
+    /** Changes asked for on a recipe (changeWithAi), and the answers to give (then: for 8). */
+    editCalls: [] as { recipe: Recipe; request: string; language: string }[],
+    editAnswers: [] as (Partial<RecipeEditAnswer> | ServiceError)[],
     /** What readCopied got: the text, 'photo', or '2 photos' and '3 photos'. */
     copiedCalls: [] as string[],
     sites: [
@@ -468,6 +471,16 @@ export function createFakeServices(opts: FakeOptions = {}) {
       if (next instanceof ServiceError) throw next
       state.recipeAiCalls++
       return { answer: next ?? `About ${recipe.title}: yes, use what you have.`, usage: { used: state.recipeAiCalls, limit: 40 } }
+    },
+    changeWithAi: async (householdId, recipe, request, language) => {
+      online()
+      state.aiHouseholds.push(householdId)
+      state.editCalls.push({ recipe, request, language })
+      await new Promise((res) => setTimeout(res, 0))
+      const next = state.editAnswers.shift()
+      if (next instanceof ServiceError) throw next
+      state.recipeAiCalls++
+      return { recipe: { ...recipe, servings: 8 }, changes: ['Now for 8 people.'], reason: null, usage: { used: state.recipeAiCalls, limit: 40 }, ...next }
     },
     hidden: async () => {
       online()

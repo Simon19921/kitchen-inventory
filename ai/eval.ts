@@ -2,7 +2,7 @@
 // Gemini model, using the same prompts and clean-up as the Edge Functions, and writes a
 // Markdown report. Run by the "AI eval" GitHub workflow with the GEMINI_API_KEY secret.
 //
-//   GEMINI_API_KEY=… node ai/eval.ts [--only text,photos,recipes,check,ask] [--text-models a,b] [--vision-models a,b]
+//   GEMINI_API_KEY=… node ai/eval.ts [--only text,photos,recipes,check,ask,edit] [--text-models a,b] [--vision-models a,b]
 //                                    [--recipe-models a,b] [--search-models a,b] [--no-search]
 //
 // Photos are read from ai/golden/ and sent to the API only; nothing is stored or logged.
@@ -15,6 +15,8 @@ import { normalizeChanges, normalizeCheck, normalizeDetected } from '../supabase
 import { MAX_PHOTOS_PER_REQUEST, type Category, type ItemToCheck, type Language } from '../supabase/functions/_shared/ai/schemas.ts'
 import { cookedMismatch, recipeMismatch, scoreAnswer, scorePhotos, scoreText, type AskCase, type PhotoCase, type TextCase } from './score.ts'
 import type { AskedRecipe } from '../supabase/functions/_shared/ai/recipes/ask.ts'
+import type { RecipeToEdit } from '../supabase/functions/_shared/ai/recipes/edit.ts'
+import { scoreEdit, type EditCase } from './edit.ts'
 import type { RecipeInventoryItem } from '../supabase/functions/_shared/ai/recipes/prompts.ts'
 import { quebecToday } from '../supabase/functions/_shared/recipes/handler.ts'
 import { scoreFlyer, type FlyerCase } from './flyer.ts'
@@ -25,6 +27,7 @@ import type { RecipeSite } from '../supabase/functions/_shared/ai/recipes/sites.
 const TEXT_TARGET = 0.9
 const CHECK_TARGET = 0.8
 const ASK_TARGET = 0.8
+const EDIT_TARGET = 0.8
 const RECIPE_TARGET = 0.9
 const FLYER_TARGET = 0.9
 const PHOTO_TARGET = 0.8
@@ -420,6 +423,42 @@ if (only.has('ask')) {
     rows.forEach((r) => say(r))
     say()
     summary.push(`| ask about the recipe | ${model} | ${pct(score)} |`)
+  }
+}
+if (only.has('edit')) {
+  // Change a recipe by asking (2026-12-22): the whole recipe comes back with all that follows.
+  const { inventory, recipes, cases: all } = JSON.parse(readFileSync(new URL('edit-cases.json', dir), 'utf8')) as { inventory: RecipeInventoryItem[]; recipes: Record<string, RecipeToEdit>; cases: EditCase[] }
+  const cases = args.cases ? all.filter((c) => new RegExp(args.cases!).test(c.id)) : all
+  say(`## Change a recipe (${cases.length} cases, target ${pct(EDIT_TARGET)})`)
+  say()
+  const cheap = DEFAULT_TEXT_MODELS.filter((m) => m.includes('flash-lite'))
+  for (const model of pick(args['recipe-models'] || args['text-models'], cheap.slice(0, 1))) {
+    const provider = new GeminiProvider({ apiKey: apiKey!, visionModels: [model], textModels: [model], recipeModels: [model] })
+    let passed = 0
+    const rows: string[] = []
+    for (const c of cases) {
+      const started = Date.now()
+      try {
+        const recipe = recipes[c.recipe]
+        const a = (await retryBusy(() => provider.editRecipe({ request: c.request, recipe, language: c.language, dietaryPreference: c.diet ?? null, inventory, today: '2026-12-19' }))).value
+        const problems = scoreEdit(c, recipe, a)
+        if (problems.length === 0) passed++
+        const r = a.recipe
+        const shown = r ? `**${r.title}** (${r.servings}, ${r.total_minutes} min): ${r.ingredients.map((g) => `${g.name} ${g.quantity ?? ''}`.trim()).join(', ')} ⏎ ${r.steps.join(' ⏎ ')} ⏎ Changes: ${a.changes.join('; ')}` : `Refused: ${a.reason}`
+        rows.push(`| ${c.id} | ${problems.length ? '✗' : '✓'} | ${((Date.now() - started) / 1000).toFixed(1)} s | ${shown.replace(/\|/g, '/')} | ${problems.join('; ')} |`)
+      } catch (e) {
+        rows.push(`| ${c.id} | error | | | ${errorText(e)} |`)
+      }
+      await sleep(pauseMs(model))
+    }
+    const score = passed / cases.length
+    say(`### ${model} — ${passed}/${cases.length} (${pct(score)}) ${score >= EDIT_TARGET ? '✅' : '❌'}`)
+    say()
+    say('| Case | Result | Time | Recipe | Problems |')
+    say('|---|---|---|---|---|')
+    rows.forEach((r) => say(r))
+    say()
+    summary.push(`| change a recipe | ${model} | ${pct(score)} |`)
   }
 }
 if (only.has('flyer')) {

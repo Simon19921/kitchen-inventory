@@ -727,6 +727,17 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
         fallback: a.fallback ?? null,
       }
     },
+    async keptToday(householdId, day, language) {
+      // "suggest:…" keys are the default suggestions (supabase/functions/_shared/recipes/handler.ts, keptKey).
+      const [kept, hidden] = await Promise.all([
+        sb.from('recipe_suggestions').select('recipes').eq('household_id', householdId).eq('day', day)
+          .eq('language', language).like('cache_key', 'suggest:%').order('cache_key'),
+        recipes.hidden(householdId),
+      ])
+      if (kept.error) throw toServiceError(kept.error)
+      const out = new Set(hidden.map((h) => titleKey(h.title)))
+      return (kept.data ?? []).flatMap((row) => row.recipes as Recipe[]).filter((r) => !out.has(titleKey(r.title)))
+    },
     async readLink(householdId, text, language) {
       const a = await callFunction<{ recipe: Recipe | null; reason?: LinkAnswer['reason']; site: string; used?: number; limit?: number }>(
         'read-recipe-link', { url: text, language, household_id: householdId },

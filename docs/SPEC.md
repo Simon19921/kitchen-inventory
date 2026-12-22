@@ -204,7 +204,7 @@ Bottom bar with four tabs: **Home**, **Recipes**, **List**, **More**. Settings l
 
 | Screen | What the mockup shows | Build notes |
 | --- | --- | --- |
-| Home | Welcome and tagline, four tiles, “last synchronized” status with a refresh button, “Expiring soon” list with View all | Sync status reflects the real connection state (synced, syncing, offline) |
+| Home | Welcome and tagline, four tiles, “last synchronized” status with a refresh button, “Expiring soon” list with View all. Owner addition 2026-12-22: Chef Popote’s pick, one recipe out of the day’s suggestions | Sync status reflects the real connection state (synced, syncing, offline) |
 | Inventory | Filter chips (All, Fridge, Freezer, Pantry), rows with icon, name, “Expires in N days”, quantity, search, overflow menu, Add Item button | Default sort is soonest expiry. See the deviations below for the thumbnails and the missing text-update entry. |
 | Scan Inventory | Camera view with a frame, flash button, “Detected Items” list with checks, Confirm Items, Retake Photo | Flow is photo, then analysis, then review (Spec section 5, feature 2) |
 | Recipe suggestion | Title, time, servings, available ingredients (green check), missing ingredients (warning), short description, Add to Shopping List, Save Recipe | Add to Shopping List adds only the missing items |

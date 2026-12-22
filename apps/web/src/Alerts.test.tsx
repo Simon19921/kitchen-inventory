@@ -238,6 +238,7 @@ describe('The alert screen (from a notification)', () => {
     expect(await screen.findByRole('heading', { name: 'Lettuce is expiring soon!' })).toBeInTheDocument()
     expect(screen.getByText('Expires in 2 days')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'View item' })).toHaveAttribute('href', '/inventory/a')
+    expect(screen.getByRole('link', { name: 'See Chef Popote’s ideas' })).toHaveAttribute('href', '/recipes?use=a')
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
     expect(await screen.findByRole('heading', { level: 1, name: /Welcome/ })).toBeInTheDocument()
   })
@@ -255,6 +256,7 @@ describe('The alert screen (from a notification)', () => {
     const { services, device } = setup({}, items)
     renderApp(services, '/alert?items=gone', device)
     expect(await screen.findByRole('heading', { name: /no longer in the inventory/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'See Chef Popote’s ideas' })).not.toBeInTheDocument()
   })
 
   it('in French', async () => {

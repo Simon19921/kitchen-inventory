@@ -60,8 +60,8 @@ describe('Android app alerts: the plan', () => {
   it('one alert a morning at the chosen time, with the same words as web push', () => {
     const plan = planAlerts(en(), [item('m', 'Milk', '2026-12-20'), item('r', 'Rice', '2027-03-01')], '08:00', 1, now)
     expect(plan).toEqual([
-      { at: new Date(2026, 11, 19, 8, 0).getTime(), title: 'Milk is expiring soon!', body: 'Expires tomorrow.', url: '/alert?items=m' },
-      { at: new Date(2026, 11, 20, 8, 0).getTime(), title: 'Milk is expiring soon!', body: 'Expires today.', url: '/alert?items=m' },
+      { at: new Date(2026, 11, 19, 8, 0).getTime(), title: 'Milk is expiring soon!', body: 'Expires tomorrow. Chef Popote has ideas for it.', url: '/alert?items=m' },
+      { at: new Date(2026, 11, 20, 8, 0).getTime(), title: 'Milk is expiring soon!', body: 'Expires today. Chef Popote has ideas for it.', url: '/alert?items=m' },
     ])
   })
 
@@ -87,13 +87,13 @@ describe('Android app alerts: the plan', () => {
     const items = ['A', 'B', 'C', 'D', 'E', 'F'].map((n) => item(n, n, '2026-12-19'))
     const [first] = planAlerts(en(), items, '08:00', 0, now)
     expect(first.title).toBe('6 items expire soon')
-    expect(first.body).toBe('A (today), B (today), C (today), D (today) and 2 more.')
+    expect(first.body).toBe('A (today), B (today), C (today), D (today) and 2 more. Chef Popote has ideas.')
     expect(first.url).toBe('/alert?items=A,B,C,D,E,F')
     const [premier] = planAlerts(fr(), items.slice(0, 5), '08:00', 0, now)
     expect(premier.title).toBe('5 aliments expirent bientôt')
-    expect(premier.body).toBe('A (aujourd’hui), B (aujourd’hui), C (aujourd’hui), D (aujourd’hui) et 1 autre.')
+    expect(premier.body).toBe('A (aujourd’hui), B (aujourd’hui), C (aujourd’hui), D (aujourd’hui) et 1 autre. Chef Popote a des idées.')
     const [deux] = planAlerts(fr(), [item('a', 'Lait', '2026-12-22'), item('b', 'Pain', '2026-12-22')], '08:00', 3, now)
-    expect(deux.body).toBe('Lait (dans 3 jours), Pain (dans 3 jours).')
+    expect(deux.body).toBe('Lait (dans 3 jours), Pain (dans 3 jours). Chef Popote a des idées.')
   })
 
   it('a test says alerts work when nothing expires soon', () => {
@@ -122,7 +122,7 @@ describe('Android app alerts: settings', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Send a test now' }))
     expect(await screen.findByText('Sent. The alert should show up in a few seconds.')).toBeInTheDocument()
-    expect(app.shown).toEqual([{ title: 'Milk is expiring soon!', body: 'Expires tomorrow.', url: '/alert?items=m' }])
+    expect(app.shown).toEqual([{ title: 'Milk is expiring soon!', body: 'Expires tomorrow. Chef Popote has ideas for it.', url: '/alert?items=m' }])
 
     fireEvent.click(screen.getByRole('button', { name: 'Turn off on this phone' }))
     expect(await screen.findByText(/^Off\./)).toBeInTheDocument()
@@ -139,7 +139,7 @@ describe('Android app alerts: settings', () => {
     await waitFor(() => expect(lastPlan(app)?.some((a) => a.body.includes('Maple syrup (Le chalet,'))).toBe(true))
     const both = lastPlan(app).find((a) => a.body.includes('Maple syrup'))!
     expect(both.title).toBe('2 items expire soon')
-    expect(both.body).toMatch(/^Milk \(.+, (today|tomorrow)\), Maple syrup \(Le chalet, (today|tomorrow)\)\.$|^Maple syrup \(Le chalet, (today|tomorrow)\), Milk \(.+, (today|tomorrow)\)\.$/)
+    expect(both.body).toMatch(/^Milk \(.+, (today|tomorrow)\), Maple syrup \(Le chalet, (today|tomorrow)\)\. Chef Popote has ideas\.$|^Maple syrup \(Le chalet, (today|tomorrow)\), Milk \(.+, (today|tomorrow)\)\. Chef Popote has ideas\.$/)
     expect(both.url).toMatch(/items=(m,s|s,m)$/)
   })
 

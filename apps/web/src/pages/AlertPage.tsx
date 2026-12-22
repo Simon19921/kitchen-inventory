@@ -9,6 +9,8 @@ import { useInventory } from '../state/inventory'
 import { useMyHousehold } from '../state/household'
 import { HouseholdSwitcher } from '../components/HouseholdSwitcher'
 
+/** Choose ingredients takes at most 10. */
+const MAX_IDEAS = 10
 const linkButton = 'flex min-h-touch items-center justify-center rounded-pill px-5 text-base font-semibold'
 
 /** Opened from an expiry notification (/alert?items=id,id): the food it was about (Spec section 11). */
@@ -75,6 +77,11 @@ export function AlertPage() {
         ) : (
           <Link to="/inventory" className={`${linkButton} bg-accent text-on-accent`}>
             {t('alerts.viewAll')}
+          </Link>
+        )}
+        {found.length > 0 && (
+          <Link to={`/recipes?use=${found.slice(0, MAX_IDEAS).map((i) => i.id).join(',')}`} className={`${linkButton} border border-accent text-accent`}>
+            {t('chefPick.ideas')}
           </Link>
         )}
         <Button variant="secondary" onClick={() => navigate('/', { replace: true })}>

@@ -508,6 +508,9 @@ export type RecipeSite = { id: string; name: string; domain: string }
 
 export interface RecipeService {
   suggest(householdId: string, request: RecipeRequest, language: Language): Promise<RecipeAnswer>
+  /** The default suggestions already kept for `day` (every meal and filter), without the hidden
+   *  recipes. Reads only: never an AI request (Chef Popote's pick, 2026-12-22). */
+  keptToday(householdId: string, day: string, language: Language): Promise<Recipe[]>
   /** Reads the recipe on a shared page (the first https link in `text`). ServiceError 'bad_link'. */
   readLink(householdId: string, text: string, language: Language): Promise<LinkAnswer>
   /** A recipe the user copied or photographed (owner request, 2026-12-19). Nothing is kept. */

@@ -577,11 +577,11 @@
     "whenTomorrow": "tomorrow",
     "whenDays_one": "in {{count}} day",
     "whenDays_other": "in {{count}} days",
-    "expiresWhen": "Expires {{when}}.",
+    "expiresWhen": "Expires {{when}}. Chef Popote has ideas for it.",
     "itemWhen": "{{name}} ({{when}})",
-    "list": "{{list}}.",
-    "listMore_one": "{{list}} and {{count}} more.",
-    "listMore_other": "{{list}} and {{count}} more.",
+    "list": "{{list}}. Chef Popote has ideas.",
+    "listMore_one": "{{list}} and {{count}} more. Chef Popote has ideas.",
+    "listMore_other": "{{list}} and {{count}} more. Chef Popote has ideas.",
     "testTitle": "Expiry alerts work",
     "testNothingToday": "Nothing expires today.",
     "testNothingTomorrow": "Nothing expires today or tomorrow.",
@@ -1448,5 +1448,12 @@
     "cookedSave": "Save this recipe",
     "cookedHeading_one": "What you cooked",
     "cookedHeading_other": "What you cooked"
+  },
+  "chefPick": {
+    "title": "Chef Popote’s pick",
+    "uses": "Uses up: {{name}} (expires {{when}})",
+    "ideas": "See Chef Popote’s ideas",
+    "none": "No pick for now. Chef Popote chooses among today’s recipe ideas, once you have some.",
+    "today": "Today’s recipe"
   }
 }

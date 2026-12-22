@@ -155,6 +155,18 @@ describe('suggestions kept for the day', () => {
     expect((await lone.client.from('recipe_suggestions').insert(row(other, 'y'))).error).not.toBeNull()
   })
 
+  it('Chef Popote’s pick reads only the default suggestions of the day, and only in its own household', async () => {
+    const day = '2026-12-22'
+    for (const [key, d, title] of [['suggest::supper::::en', day, 'Pick'], ['suggest::lunch::::en', '2026-12-21', 'Old'], ['prompt:quick:supper::::en', day, 'Prompt']]) {
+      expect((await ann.client.from('recipe_suggestions').upsert({ ...row(home, key), day: d, recipes: [{ title }] })).error).toBeNull()
+    }
+    // The app's query (services/supabase.ts, keptToday).
+    const read = (who: typeof ann) => who.client.from('recipe_suggestions').select('recipes').eq('household_id', home).eq('day', day)
+      .eq('language', 'en').like('cache_key', 'suggest:%').order('cache_key')
+    expect((await read(ben)).data).toEqual([{ recipes: [{ title: 'Pick' }] }])
+    expect((await read(olga)).data).toEqual([])
+  })
+
   it('refuses something that is not a list of recipes', async () => {
     const r = await ann.client.from('recipe_suggestions').insert({ ...row(home, 'bad'), recipes: { title: 'x' } })
     expect(r.error).not.toBeNull()

@@ -1596,7 +1596,7 @@ Six reviews of the merged app: the screens, the code (two), the texts and docume
 - A language file that failed to load once showed bare codes instead of texts, and a store could be saved under a code.
 - The calendar icon in the date boxes was black on dark, and the tick boxes bright white: both now fit the dark screens.
 
-## Money saved this month, app icon shortcuts (owner request 2026-12-22)
+## Money saved this month, app icon shortcuts (owner request 2026-12-22, merged 2026-12-22: CI 51112401311)
 
 **Built**
 - **Home → This month:** a line like **About $25 saved, $3 thrown out**; a tap explains it. Worked out on the phone, no price in the database.

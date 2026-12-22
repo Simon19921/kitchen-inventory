@@ -473,7 +473,8 @@ async function run(lang) {
   // Leftovers (2026-12-20): two portions kept after cooking, then Home's Leftovers to eat.
   await page.getByRole('region', { name: t('leftovers.question') }).getByRole('radio', { name: '2' }).click()
   await page.getByRole('button', { name: t('leftovers.add_other', { count: 2 }) }).click()
-  await page.getByRole('button', { name: t('leftovers.undo') }).waitFor()
+  // On the card: another Undo can still be on screen for a moment.
+  await page.getByRole('article').getByRole('button', { name: t('leftovers.undo') }).waitFor()
   await audit(page, lang, 'recipes: I made it, leftovers kept')
   await page.goto(APP + '/')
   await page.getByRole('region', { name: t('leftovers.homeTitle') }).waitFor()

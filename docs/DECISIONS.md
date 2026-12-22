@@ -854,3 +854,4 @@ On the four cases where the second look ran, it found much more with right still
 - **Coming back to Recipes while a set is still arriving joins that request** instead of paying for a second one.
 - **Opened in the pantry, meant for the fridge:** food that keeps months in the pantry (90 days or more) but at most 30 days in the fridge (cans, broth, plant drinks, sauces) takes its fridge time once opened, and the item form says to keep it in the fridge. Rice, oil, coffee and the like keep their pantry times.
 - **An error never replaces a screen in use:** opened from the phone's copy, the app stays on it and asks the server again every 30 seconds.
+- **`color-scheme: dark`** on the page: the phone's own parts (date picker, tick boxes, drop-down lists) are drawn dark. Google's search links keep a light frame, or the browser paints a white block behind them.

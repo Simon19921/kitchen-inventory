@@ -29,6 +29,11 @@
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
+/* The phone's own parts (calendar, drop-down lists, scroll bars) drawn for a dark page. */
+html {
+  color-scheme: dark;
+}
+
 html,
 body,
 #root {

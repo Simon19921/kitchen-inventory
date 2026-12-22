@@ -57,6 +57,7 @@ import {
   type ShoppingService,
 } from './types'
 import { keptForDiet } from '../lib/chefPick'
+import { readEvents } from '../lib/sse'
 import { titleKey } from '../lib/recipes'
 import { reportRequestError } from '../lib/errorLog'
 import { openFoodFacts } from '../lib/barcode'
@@ -727,9 +728,39 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     fallback?: RecipeAnswer['fallback']
   }
 
+  /** Recipes as they arrive, then the whole answer. With the connection lost after a recipe,
+   *  what arrived is the answer (`partial`); before one, it is a network error. */
+  async function readRecipeStream(res: Response, onRecipe: (r: Recipe) => void): Promise<RecipeAnswer> {
+    const arrived: Recipe[] = []
+    let done = null as { used?: number; limit?: number; complete?: boolean } | null
+    let lost = 'no recipe'
+    try {
+      await readEvents(res.body!, (data) => {
+        const event = data as { recipe?: Recipe; done?: boolean; used?: number; limit?: number; complete?: boolean }
+        if (event.recipe) {
+          arrived.push(event.recipe)
+          onRecipe(event.recipe)
+        } else if (event.done) done = event
+        return done !== null
+      })
+    } catch (e) {
+      lost = (e as Error).message
+    }
+    if (!done && arrived.length === 0) throw new ServiceError('network', lost)
+    return {
+      recipes: arrived,
+      cached: false,
+      usage: done?.used !== undefined && done.limit !== undefined ? { used: done.used, limit: done.limit } : null,
+      searchSuggestionsHtml: null,
+      fallback: null,
+      ...(done?.complete ? {} : { partial: true }),
+    }
+  }
+
   const recipes: RecipeService = {
-    async suggest(householdId, r, language) {
-      const a = await callFunction<RecipeAnswerWire>('suggest-recipes', {
+    async suggest(householdId, r, language, onRecipe) {
+      const a = await callFunction<RecipeAnswerWire | Response>('suggest-recipes', {
+        stream: onRecipe ? true : undefined,
         language,
         household_id: householdId,
         mode: r.mode,
@@ -752,6 +783,8 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
         refresh: r.refresh,
         shown_titles: r.shownTitles?.length ? r.shownTitles.slice(-30) : undefined,
       })
+      // An event stream comes back unread; a server without streaming answers JSON.
+      if (a instanceof Response) return readRecipeStream(a, onRecipe ?? (() => undefined))
       return {
         recipes: a.recipes,
         cached: a.cached,

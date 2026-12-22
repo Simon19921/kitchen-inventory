@@ -465,6 +465,8 @@ export type RecipeAnswer = {
   /** The site is not searched in the app (no search model, searches used up, nothing found or an
    * error): open this search in the browser. */
   fallback: { reason: 'search_off' | 'search_limit' | 'search_empty' | 'search_failed'; site: string; url: string } | null
+  /** The connection or the AI stopped before the end: these are the recipes that arrived. */
+  partial?: boolean
 }
 
 /** The recipe on a shared page (M7), or why there is none: Google could not fetch the page
@@ -509,7 +511,9 @@ export const RESTAURANT_NAME_MAX = 60
 export type RecipeSite = { id: string; name: string; domain: string }
 
 export interface RecipeService {
-  suggest(householdId: string, request: RecipeRequest, language: Language): Promise<RecipeAnswer>
+  /** With `onRecipe`, recipes are also handed over one at a time as the AI writes them (a kept
+   *  answer and a site search arrive whole). The promise gives the whole answer at the end. */
+  suggest(householdId: string, request: RecipeRequest, language: Language, onRecipe?: (recipe: Recipe) => void): Promise<RecipeAnswer>
   /** The default suggestions already kept for `day` (every meal and filter), without the hidden
    *  recipes. Reads only: never an AI request (Chef Popote's pick, 2026-12-22). */
   keptToday(householdId: string, day: string, language: Language, diet: string | null): Promise<Recipe[]>

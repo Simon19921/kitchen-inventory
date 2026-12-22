@@ -5,8 +5,8 @@
 // next one. Output must match the JSON schema; a bad answer is retried once on the same model.
 // Photos and text are never logged: only model, status and timing.
 import {
-  AIError, type AIProvider, type AIResult, type CopiedRecipe, type DetectContext, type PageResult, type PhotoInput, type RecipeInput, type SearchResult, type TextContext,
-  type UrlRetrieval,
+  AIError, type AIProvider, type AIResult, type CopiedRecipe, type DetectContext, type OnRecipe, type PageResult, type PhotoInput, type RecipeInput, type SearchResult,
+  type StreamResult, type TextContext, type UrlRetrieval,
 } from './provider.ts'
 import { checkItemSystemPrompt, checkItemUserText, detectSystemPrompt, detectUserText, textSystemPrompt, textUserText, translateSystemPrompt, translateUserText } from './prompts.ts'
 import {
@@ -17,7 +17,8 @@ import type { GroundingMetadata } from './recipes/grounding.ts'
 import { flyerJsonSchema, flyerOut, flyerSystemPrompt, flyerUserText, type FlyerContext, type FlyerDealOut } from './flyer.ts'
 import { copiedSystemPrompt, copiedUserText, linkSystemPrompt, linkUserText, recipeSystemPrompt, recipeUserText, searchSystemPrompt } from './recipes/prompts.ts'
 import { askJsonSchema, askOut, askSystemPrompt, askUserText, type RecipeQuestion } from './recipes/ask.ts'
-import { recipesJsonSchema, recipesOut, type RecipeOut } from './recipes/schemas.ts'
+import { recipeOut, recipesJsonSchema, recipesOut, type RecipeOut } from './recipes/schemas.ts'
+import { RecipeStreamParser, SseDecoder } from './recipes/stream.ts'
 import type { RecipeSite } from './recipes/sites.ts'
 import type { z } from 'zod'
 
@@ -185,9 +186,124 @@ export class GeminiProvider implements AIProvider {
   }
 
   async suggestRecipes(input: RecipeInput): Promise<AIResult<RecipeOut[]>> {
-    const parts: Part[] = [{ text: recipeUserText({ ...input, ask: input.text, language: input.ask.language, hiddenTitles: input.ask.hiddenTitles, favorites: input.ask.favorites }) }]
+    const parts = recipeParts(input)
     const r = await this.run(this.cfg.recipeModels, recipeSystemPrompt(input.ask), parts, recipesJsonSchema, recipesOut, false)
     return { value: r.value.recipes, model: r.model }
+  }
+
+  /**
+   * The same request as suggestRecipes, read as it is written. The same models in the same order
+   * as run() while no recipe has been handed over. After that, a break ends the answer: another
+   * model would repeat dishes.
+   */
+  async streamRecipes(input: RecipeInput, onRecipe: OnRecipe): Promise<StreamResult> {
+    if (!this.cfg.apiKey) throw new AIError('ai_unavailable', 'no API key')
+    const system = recipeSystemPrompt(input.ask)
+    const parts = recipeParts(input)
+    const started = Date.now()
+    const attempts: Attempt[] = []
+
+    models: for (const model of this.cfg.recipeModels) {
+      for (let tryNo = 0; tryNo < 2; tryNo++) {
+        const left = this.cfg.budgetMs - (Date.now() - started)
+        if (left < this.cfg.minCallMs) break models
+        const t0 = Date.now()
+        let delivered = 0
+        let firstMs = 0
+        const skipped = { n: 0 }
+        const outcome = await this.streamCall(model, system, parts, Math.min(this.cfg.timeoutMs, left), skipped, async (recipe) => {
+          if (delivered++ === 0) firstMs = Date.now() - t0
+          await onRecipe(recipe)
+        })
+        const counts = `${delivered ? ` first_ms=${firstMs}` : ''} recipes=${delivered}${skipped.n ? ` skipped=${skipped.n}` : ''}`
+        const ms = Date.now() - t0
+        if (outcome === 'ok' && (delivered > 0 || skipped.n === 0)) {
+          this.cfg.log(`ai ok model=${model} ms=${ms}${counts}`)
+          return { model, complete: true }
+        }
+        const status = outcome === 'ok' ? 'bad_output' : outcome
+        this.cfg.log(`ai fail model=${model} status=${status} ms=${ms}${counts}`)
+        if (delivered > 0) return { model, complete: false }
+        attempts.push({ model, status })
+        if (status === 401 || status === 403) throw new AIError('ai_unavailable', `key refused (${status})`)
+        if (status !== 'bad_output') break // next model
+      }
+    }
+
+    if (attempts.some((a) => a.status === 429)) throw new AIError('ai_busy', summary(attempts))
+    if (attempts.length > 0 && attempts.every((a) => a.status === 'bad_output')) throw new AIError('ai_bad_output', summary(attempts))
+    throw new AIError('ai_unavailable', summary(attempts))
+  }
+
+  /** One streamed call: 'ok' when every recipe arrived, otherwise what went wrong. An error
+   *  thrown by `onRecipe` is passed on. */
+  private async streamCall(
+    model: string,
+    system: string,
+    parts: Part[],
+    timeoutMs: number,
+    skipped: { n: number },
+    onRecipe: OnRecipe,
+  ): Promise<'ok' | Attempt['status']> {
+    // One limit for the whole call: it stops the fetch and the reading of the answer.
+    const signal = AbortSignal.timeout(timeoutMs)
+    const broke = (e?: unknown): Attempt['status'] => (signal.aborted || (e as Error)?.name === 'TimeoutError' ? 'timeout' : 'network')
+    let res: Response
+    try {
+      res = await this.cfg.fetch(`${ENDPOINT}/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, this.request(model, system, parts, recipesJsonSchema, false, signal))
+    } catch (e) {
+      return broke(e)
+    }
+    if (!res.ok) {
+      await res.body?.cancel()
+      return res.status
+    }
+    if (!res.body) return 'network'
+
+    const reader = res.body.getReader()
+    const stop = () => void reader.cancel().catch(() => undefined)
+    signal.addEventListener('abort', stop)
+    const sse = new SseDecoder()
+    const json = new RecipeStreamParser()
+    let finish: string | undefined
+    let error: number | null = null
+    let failed: Attempt['status'] | null = null
+    try {
+      for (let done = false; !done && !json.closed && !json.tooLong && error === null; ) {
+        let events: string[]
+        try {
+          const chunk = await reader.read()
+          done = chunk.done
+          events = chunk.done ? sse.end() : sse.push(chunk.value)
+        } catch (e) {
+          failed = broke(e)
+          break
+        }
+        for (const data of events) {
+          const event = parseJson(data) as StreamEvent | undefined
+          if (event?.error) error = Number(event.error.code) || 500
+          const candidate = event?.candidates?.[0]
+          if (candidate?.finishReason) finish = candidate.finishReason
+          const text = (candidate?.content?.parts ?? []).filter((p) => !p.thought && typeof p.text === 'string').map((p) => p.text).join('')
+          for (const element of json.push(text)) {
+            const checked = recipeOut.safeParse(element)
+            if (checked.success) await onRecipe(checked.data)
+            else skipped.n++
+          }
+        }
+        error ??= sse.errorCode()
+      }
+    } finally {
+      signal.removeEventListener('abort', stop)
+      stop()
+    }
+    skipped.n += json.unreadable
+    if (json.closed) return 'ok'
+    if (failed) return failed
+    if (signal.aborted) return 'timeout'
+    if (error !== null) return error
+    // Ended by the model (cut short, refused, or not the shape asked for), or cut on the way.
+    return finish || json.tooLong ? 'bad_output' : 'network'
   }
 
   /**
@@ -363,6 +479,18 @@ export class GeminiProvider implements AIProvider {
     throw new AIError('ai_unavailable', summary(attempts))
   }
 
+  /** The request for an answer in the JSON shape of `schema`, streamed or not. */
+  private request(model: string, system: string, parts: Part[], schema: object, withImages: boolean, signal: AbortSignal, thinking?: ThinkingLevel): RequestInit {
+    const gemma = model.startsWith('gemma')
+    const body = {
+      // Gemma has no system role on this API: the instructions go first in the user turn.
+      ...(gemma ? {} : { systemInstruction: { parts: [{ text: system }] } }),
+      contents: [{ role: 'user', parts: gemma ? [{ text: `${system}\n\nAnswer with JSON only.` }, ...parts] : parts }],
+      generationConfig: generationConfig(model, schema, withImages, this.cfg.mediaResolution, thinking),
+    }
+    return { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': this.cfg.apiKey }, body: JSON.stringify(body), signal }
+  }
+
   private async call(
     model: string,
     system: string,
@@ -372,20 +500,11 @@ export class GeminiProvider implements AIProvider {
     timeoutMs: number,
     thinking?: ThinkingLevel,
   ): Promise<{ kind: 'ok'; text: string } | { kind: 'fail'; status: Attempt['status'] }> {
-    const gemma = model.startsWith('gemma')
-    const body = {
-      // Gemma has no system role on this API: the instructions go first in the user turn.
-      ...(gemma ? {} : { systemInstruction: { parts: [{ text: system }] } }),
-      contents: [{ role: 'user', parts: gemma ? [{ text: `${system}\n\nAnswer with JSON only.` }, ...parts] : parts }],
-      generationConfig: generationConfig(model, schema, withImages, this.cfg.mediaResolution, thinking),
-    }
     try {
-      const res = await this.cfg.fetch(`${ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-goog-api-key': this.cfg.apiKey },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(timeoutMs),
-      })
+      const res = await this.cfg.fetch(
+        `${ENDPOINT}/${encodeURIComponent(model)}:generateContent`,
+        this.request(model, system, parts, schema, withImages, AbortSignal.timeout(timeoutMs), thinking),
+      )
       if (!res.ok) {
         await res.body?.cancel()
         return { kind: 'fail', status: res.status }
@@ -396,6 +515,15 @@ export class GeminiProvider implements AIProvider {
       return { kind: 'fail', status: (e as Error)?.name === 'TimeoutError' ? 'timeout' : 'network' }
     }
   }
+}
+
+function recipeParts(input: RecipeInput): Part[] {
+  return [{ text: recipeUserText({ ...input, ask: input.text, language: input.ask.language, hiddenTitles: input.ask.hiddenTitles, favorites: input.ask.favorites }) }]
+}
+
+type StreamEvent = {
+  candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] }; finishReason?: string }[]
+  error?: { code?: unknown }
 }
 
 /** urlContextMetadata.urlMetadata of the first candidate: what Google could fetch. */

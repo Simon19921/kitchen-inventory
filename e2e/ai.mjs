@@ -146,9 +146,16 @@ await page.route('**/functions/v1/parse-text-update', async (route) => {
   if (MOCK) await route.fulfill({ json: await mockText(route) })
   else await route.continue()
 })
+let streamed = 0
 await page.route('**/functions/v1/suggest-recipes', async (route) => {
-  if (MOCK && route.request().method() === 'POST') await route.fulfill({ json: await mockRecipes(route) })
-  else await route.continue()
+  if (!MOCK || route.request().method() !== 'POST') return route.continue()
+  const answer = await mockRecipes(route)
+  if (!route.request().postDataJSON().stream) return route.fulfill({ json: answer })
+  // The Recipes tab asks for a stream: one event per recipe, then the end.
+  streamed++
+  const { recipes, ...done } = answer
+  const events = [...recipes.map((recipe) => ({ recipe })), { done: true, complete: true, ...done }]
+  await route.fulfill({ contentType: 'text/event-stream; charset=utf-8', headers: { 'access-control-allow-origin': '*' }, body: events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join('') })
 })
 const flyerRequests = []
 await page.route('**/functions/v1/read-flyer', async (route) => {
@@ -292,6 +299,12 @@ await page.getByRole('heading', { name: 'Price Check' }).waitFor()
 await page.getByRole('region', { name: 'Butter' }).getByRole('button', { name: /^Butter/ }).click()
 await page.getByRole('region', { name: 'Butter' }).getByText(/Flyer price until/).waitFor({ timeout: 10_000 })
 check(true, 'flyer deals become Maxi sale prices until the flyer ends')
+
+// The Recipes tab: recipes arrive as server-sent events and show as cards.
+await page.goto(`${APP}/recipes`)
+await page.getByRole('article').first().waitFor({ timeout: 30_000 })
+await page.getByRole('button', { name: 'More suggestions' }).waitFor({ timeout: 30_000 })
+check(!MOCK || streamed > 0, 'the Recipes tab shows the streamed recipes')
 
 if (HEADERS) {
   // The policy is really applied: a request to another site is refused by the browser.

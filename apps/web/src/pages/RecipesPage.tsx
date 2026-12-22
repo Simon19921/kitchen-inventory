@@ -163,6 +163,10 @@ export function RecipesPage() {
 
   const [shown, setShown] = useState<Shown | null>(null)
   const [loading, setLoading] = useState(false)
+  // Still loading, with the first recipes of the new answer on screen.
+  const [arriving, setArriving] = useState(false)
+  // Nothing of the new answer yet: the big spinner, and no new request from the buttons.
+  const waiting = loading && !arriving
   const [error, setError] = useState<ServiceError | null>(null)
   const [hidden, setHidden] = useState<Set<string>>(new Set())
   const [lastHidden, setLastHidden] = useState<HiddenRecipe | null>(null)
@@ -186,19 +190,31 @@ export function RecipesPage() {
     async (request: RecipeRequest, filtered = false) => {
       const mine = ++ticket.current
       setLoading(true)
+      setArriving(false)
       setInUse(new Set())
       setError(null)
       setMore('idle')
       setLastAsked({ request, filtered })
       try {
-        const answer = await recipes.suggest(householdId, request, language)
+        const arrived: Recipe[] = []
+        // A filter changed while they arrive clears `filtered`: it stays cleared.
+        const show = (answer: RecipeAnswer) => setShown((s) => ({ request, answer, filtered: s?.request === request ? s.filtered : filtered }))
+        const answer = await recipes.suggest(householdId, request, language, (recipe) => {
+          if (mine !== ticket.current) return
+          arrived.push(recipe)
+          show({ recipes: [...arrived], cached: false, usage: null, searchSuggestionsHtml: null, fallback: null })
+          setArriving(true)
+        })
         if (mine !== ticket.current) return
-        setShown({ request, answer, filtered })
+        show(answer)
       } catch (e) {
         if (mine !== ticket.current) return
         setError(e instanceof ServiceError ? e : new ServiceError('unknown'))
       } finally {
-        if (mine === ticket.current) setLoading(false)
+        if (mine === ticket.current) {
+          setLoading(false)
+          setArriving(false)
+        }
       }
     },
     [recipes, language, householdId],
@@ -265,14 +281,23 @@ export function RecipesPage() {
         ...kindsRequest(kinds),
         shownTitles: base.answer.recipes.map((r) => r.title),
       }
-      const answer = await recipes.suggest(householdId, request, language)
-      if (mine !== ticket.current) return
       const seen = new Set(base.answer.recipes.map((r) => titleKey(r.title)))
-      const added = answer.recipes.filter((r) => !seen.has(titleKey(r.title)) && !hidden.has(titleKey(r.title)))
-      setShown((s) =>
-        s === base ? { ...s, answer: { ...s.answer, recipes: [...s.answer.recipes, ...added], cached: false, usage: answer.usage ?? s.answer.usage } } : s,
-      )
-      setMore(added.length ? 'idle' : 'none')
+      let added = 0
+      // Appended to the answer they were asked from, as they arrive; then the rest and the usage.
+      const append = (list: Recipe[], usage: RecipeAnswer['usage'] = null) => {
+        const fresh = list.filter((r) => !seen.has(titleKey(r.title)) && !hidden.has(titleKey(r.title)))
+        fresh.forEach((r) => seen.add(titleKey(r.title)))
+        added += fresh.length
+        setShown((s) =>
+          s?.request === base.request ? { ...s, answer: { ...s.answer, recipes: [...s.answer.recipes, ...fresh], cached: false, usage: usage ?? s.answer.usage } } : s,
+        )
+      }
+      const answer = await recipes.suggest(householdId, request, language, (recipe) => {
+        if (mine === ticket.current) append([recipe])
+      })
+      if (mine !== ticket.current) return
+      append(answer.recipes, answer.usage)
+      setMore(added ? 'idle' : 'none')
     } catch (e) {
       if (mine === ticket.current) setMore(e instanceof ServiceError ? e : new ServiceError('unknown'))
     }
@@ -402,7 +427,7 @@ export function RecipesPage() {
         <button
           type="submit"
           aria-label={t('recipes.ask')}
-          disabled={!text.trim() || loading}
+          disabled={!text.trim() || waiting}
           className="flex size-touch shrink-0 items-center justify-center rounded-pill bg-accent text-on-accent disabled:opacity-50"
         >
           <ChevronRightIcon width={22} height={22} />
@@ -538,7 +563,7 @@ export function RecipesPage() {
             <button
               type="button"
               aria-pressed={plain}
-              disabled={loading}
+              disabled={waiting}
               onClick={() => void ask({ mode: 'suggest', ...forMeal })}
               className={`${CHIP} self-start ${plain ? CHIP_ON : CHIP_OFF}`}
             >
@@ -556,7 +581,7 @@ export function RecipesPage() {
                       key={key}
                       type="button"
                       aria-pressed={on}
-                      disabled={loading}
+                      disabled={waiting}
                       onClick={() => void ask({ mode: 'prompt', ...forMeal, promptKey: key })}
                       className={`${CHIP} ${on ? CHIP_ON : CHIP_OFF}`}
                     >
@@ -578,7 +603,7 @@ export function RecipesPage() {
                       key={key}
                       type="button"
                       aria-pressed={on}
-                      disabled={loading}
+                      disabled={waiting}
                       onClick={() => void ask({ mode: 'occasion', ...forMeal, occasion: key })}
                       className={`${CHIP} inline-flex items-center gap-2 ${on ? CHIP_ON : CHIP_OFF}`}
                     >
@@ -615,7 +640,7 @@ export function RecipesPage() {
                 initial={use}
                 sites={sites}
                 meal={meal}
-                disabled={loading}
+                disabled={waiting}
                 onSuggest={(itemIds, site) => void ask({ mode: 'ingredients', ...forMeal, itemIds, site: site ?? undefined })}
                 onBrowserSearch={() => setSearched(true)}
               />
@@ -650,7 +675,7 @@ export function RecipesPage() {
           </div>
         )}
 
-        {loading ? (
+        {waiting ? (
           <div role="status" className="flex items-center justify-center gap-3 py-10 text-muted">
             <Spinner className="size-8 text-accent" />
             {t('recipes.loading')}
@@ -677,7 +702,7 @@ export function RecipesPage() {
               {t('fallback.open', { site: answer.fallback.site })}
             </a>
           </div>
-        ) : shown && visible.length === 0 ? (
+        ) : shown && visible.length === 0 && !loading ? (
           <p className="rounded-card bg-card p-4 text-muted">{t('recipes.noneMatch')}</p>
         ) : (
           <>
@@ -695,7 +720,13 @@ export function RecipesPage() {
                 </div>
               )
             })}
-            {shown && !fromSearch && visible.length > 0 && (
+            {loading && (
+              <div role="status" className="flex items-center justify-center gap-2 py-2 text-sm text-muted">
+                <Spinner className="size-5 text-accent" />
+                {t('recipes.moreComing')}
+              </div>
+            )}
+            {shown && !fromSearch && !loading && visible.length > 0 && (
               <div className="flex flex-col gap-2">
                 <Button variant="secondary" busy={more === 'loading'} disabled={more === 'loading'} onClick={() => void loadMore()}>
                   {t('recipes.more')}

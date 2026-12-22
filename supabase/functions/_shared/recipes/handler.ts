@@ -8,10 +8,12 @@
 //   are shown only to the asker and never kept (Google's terms). The source link comes from
 //   Google's grounding data, never from the model's text. Otherwise the app gets a plain
 //   browser search link instead.
+// - With `stream`, recipes are sent one at a time (server-sent events) as the AI writes them.
+//   Everything known before the first recipe is still answered as plain JSON.
 // Never logs sentences, recipes or inventory.
-import { AIError, type AIProvider, type RecipeInput } from '../ai/provider.ts'
+import { AIError, type AIProvider, type RecipeInput, type StreamResult } from '../ai/provider.ts'
 import { pickSource, searchSuggestions } from '../ai/recipes/grounding.ts'
-import { inventoryChanged, normalizeRecipes, type Recipe, type RecipeFilters } from '../ai/recipes/normalize.ts'
+import { inventoryChanged, normalizeRecipes, recipeFilter, type Recipe, type RecipeFilters } from '../ai/recipes/normalize.ts'
 import { SECTION_COUNTS, type RecipeInventoryItem } from '../ai/recipes/prompts.ts'
 import { suggestRecipesRequest, type SuggestRecipesRequest } from '../ai/recipes/schemas.ts'
 import { findSite, searchLink, searchWords, titleKey, type RecipeSite } from '../ai/recipes/sites.ts'
@@ -58,6 +60,8 @@ export type RecipeDeps = {
   log?: (line: string) => void
   /** Today in Québec time, YYYY-MM-DD (tests set it). */
   today?: () => string
+  /** Keeps the function running until this is done, after the app went away. */
+  background?: (p: Promise<unknown>) => void
 }
 
 const COUNT = { suggest: 4, prompt: 4, chat: 3, ingredients: 3, occasion: 4, plan: 7 } as const
@@ -227,27 +231,103 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
       await db.refundRecipeQuota(ctx.householdId).catch((err) => log(`suggest-recipes refund failed: ${(err as Error)?.message}`))
       return fail(429, 'household_limit', { limit })
     }
-    let recipes: Recipe[]
-    let model: string
-    try {
-      const r = await provider.suggestRecipes(input)
-      recipes = normalizeRecipes(r.value, ctx.inventory, filters).map(({ section, ...x }) => (sections ? { ...x, section: section ?? 'have' } : x))
-      model = r.model
-    } catch (e) {
-      await db.refundRecipeQuota(ctx.householdId).catch((err) => log(`suggest-recipes refund failed: ${(err as Error)?.message}`))
+    const refund = () => db.refundRecipeQuota(ctx.householdId).catch((err) => log(`suggest-recipes refund failed: ${(err as Error)?.message}`))
+    const refused = async (e: unknown) => {
+      await refund()
       if (e instanceof AIError) {
         log(`suggest-recipes ${e.code}: ${e.message}`)
         return fail(AI_STATUS[e.code], e.code)
       }
       throw e
     }
+    const place = ({ section, ...x }: Recipe): Recipe => (sections ? { ...x, section: section ?? 'have' } : x)
     // An empty answer is not kept: the next request tries again.
-    if (keepable && !more && recipes.length > 0) {
+    const keep = async (recipes: Recipe[]) => {
+      if (!keepable || more || recipes.length === 0) return
       await db
         .keep(ctx.householdId, key, { day: today, language: b.language, recipes, inventoryIds: currentIds })
         .catch((err) => log(`suggest-recipes keep failed: ${(err as Error)?.message}`))
     }
-    return json(200, { recipes, cached: false, model, used, limit })
+
+    if (!b.stream) {
+      let recipes: Recipe[]
+      let model: string
+      try {
+        const r = await provider.suggestRecipes(input)
+        recipes = normalizeRecipes(r.value, ctx.inventory, filters).map(place)
+        model = r.model
+      } catch (e) {
+        return await refused(e)
+      }
+      await keep(recipes)
+      return json(200, { recipes, cached: false, model, used, limit })
+    }
+
+    // ---- One recipe at a time ----
+    const check = recipeFilter(ctx.inventory, filters)
+    const recipes: Recipe[] = []
+    let send: ((recipe: Recipe) => void) | null = null
+    let started: () => void = () => undefined
+    const first = new Promise<void>((resolve) => (started = resolve))
+    type Outcome = ({ ok: true } & StreamResult) | { ok: false; error: unknown }
+    const outcome: Promise<Outcome> = Promise.resolve()
+      .then(() =>
+        provider.streamRecipes(input, (out) => {
+          const checked = check(out)
+          if (!checked) return
+          const recipe = place(checked)
+          recipes.push(recipe)
+          send?.(recipe)
+          started()
+        }),
+      )
+      .then(
+        (r): Outcome => ({ ok: true, ...r }),
+        (error): Outcome => ({ ok: false, error }),
+      )
+    // The status is chosen with the first recipe to show, or with the end of the answer.
+    await Promise.race([first, outcome])
+    if (recipes.length === 0) {
+      const o = await outcome
+      if (!o.ok) return await refused(o.error)
+      // Broke before a recipe that passes the filters: a failure, not "nothing matches".
+      if (!o.complete) return await refused(new AIError('ai_unavailable', 'answer cut short'))
+      return json(200, { recipes, cached: false, model: o.model, used, limit })
+    }
+
+    // The app may go away: the answer is still read to the end and kept.
+    let open = true
+    const encoder = new TextEncoder()
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        const emit = (event: unknown) => {
+          if (!open) return
+          try {
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`))
+          } catch {
+            open = false
+          }
+        }
+        for (const recipe of recipes) emit({ recipe })
+        send = (recipe) => emit({ recipe })
+        const finished = (async () => {
+          const o = await outcome
+          const complete = o.ok && o.complete
+          if (!o.ok) log(`suggest-recipes stream ${o.error instanceof AIError ? o.error.code : 'error'}`)
+          if (complete) await keep(recipes)
+          emit({ done: true, cached: false, model: o.ok ? o.model : undefined, used, limit, complete })
+          if (open) controller.close()
+        })().catch(() => log('suggest-recipes stream failed'))
+        deps.background?.(finished)
+      },
+      cancel() {
+        open = false
+      },
+    })
+    return new Response(body, {
+      status: 200,
+      headers: { ...CORS_HEADERS, 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache' },
+    })
   } catch (e) {
     log(`suggest-recipes error: ${(e as Error)?.message ?? 'unknown'}`)
     return fail(500, 'server_error')

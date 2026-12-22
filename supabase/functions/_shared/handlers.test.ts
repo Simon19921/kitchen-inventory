@@ -13,6 +13,7 @@ const PHOTO = 'A'.repeat(200)
 const unused = {
   canSearch: false,
   suggestRecipes: () => Promise.reject(new Error('not used')),
+  streamRecipes: () => Promise.reject(new Error('not used')),
   searchRecipe: () => Promise.reject(new Error('not used')),
   readRecipePage: () => Promise.reject(new Error('not used')),
   readCopiedRecipe: () => Promise.reject(new Error('not used')),

@@ -1438,7 +1438,7 @@ From the similar apps in `docs/PLAN-PUBLIC.md` §10 (Kitche shows the food and m
 **Owner checks**
 - [ ] PHONE-TESTS H11: after removing a few items as eaten or thrown out, Home → This month shows the share eaten.
 
-## Help and feedback, better crash reports (owner request 2026-12-21, built 2026-12-22)
+## Help and feedback, better crash reports (owner request 2026-12-21, merged 2026-12-22: CI 50953392573)
 
 **Built**
 - **More → Help and feedback:** 8 common questions, and **Send feedback** (a problem, an idea, something else). The technical details that go with it are shown and can be left out; an answer by email only if ticked. 5 messages a day per person, kept 180 days. The owner reads them in the Supabase dashboard (schema `support`).
@@ -1448,7 +1448,7 @@ From the similar apps in `docs/PLAN-PUBLIC.md` §10 (Kitche shows the food and m
 - The first feature built by Sonnet subagents and reviewed by the main session (`CLAUDE.md`, "Models and subagents"). The review changed an unsafe food tip, one French sentence, when a crash is sent after signing in, and the database guard's list.
 
 **Verified here**
-- App 601 tests, functions 234 (one ties the daily limits in the help text to the real ones), database 198, lint, types. The Android code compiles against Android 15; its crash capture has not run on a phone.
+- App 601 tests, functions 234 (one ties the daily limits in the help text to the real ones), database 198, lint, types. The Android app builds with the real Android tools (run 50953392646); its crash capture has not run on a phone.
 
 **Owner checks**
 - [ ] PHONE-TESTS D3 (help and feedback) and, with the Android app, N3.

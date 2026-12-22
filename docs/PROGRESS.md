@@ -1669,7 +1669,7 @@ Six reviews of the merged app: the screens, the code (two), the texts and docume
 
 **Owner checks:** R15 and P7 in `docs/PHONE-TESTS.md`.
 
-## Small gaps and a second look at the day's changes (2026-12-22)
+## Small gaps and a second look at the day's changes (2026-12-22, merged 2026-12-22: CI 51173108398)
 
 An independent review of everything merged today found four bugs; the rest are gaps left from the earlier reviews.
 

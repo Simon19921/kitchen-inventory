@@ -1709,3 +1709,11 @@ An independent review of everything merged today found four bugs; the rest are g
 **Verified here:** 813 app tests and 302 function tests, new ones with both spellings; types and lint.
 
 **Owner check:** I10 in `docs/PHONE-TESTS.md`.
+
+## Back to the current step in cooking mode (owner request 2026-12-22)
+
+**Built:** in cooking mode, scrolled away from the current step, a **Back to step N** bubble at the bottom takes you back to it.
+
+**Verified here:** 814 app tests (one new: when it shows, where it goes, when it leaves), types and lint; the real scrolling in a browser in English and French, with the accessibility check.
+
+**Owner check:** R18 in `docs/PHONE-TESTS.md`.

@@ -1228,6 +1228,7 @@
     "stepsJump": "Steps {{done}}/{{total}}",
     "steps": "Steps",
     "now": "now",
+    "backToStep": "Back to step {{n}}",
     "timerStart": "Start a {{label}} timer",
     "timers": "Timers",
     "timerOf": "{{label}}, step {{n}}",

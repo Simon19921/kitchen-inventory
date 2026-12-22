@@ -403,6 +403,16 @@ async function run(lang) {
   await cook.getByRole('button', { name: t('cooking.timerStart', { label: '20 min' }) }).click()
   await cook.getByRole('region', { name: t('cooking.timers') }).waitFor()
   await audit(page, lang, 'cooking mode: steps and a timer')
+  // Scrolled away from the current step, a bubble goes back to it (2026-12-22). A short screen, so there is something to scroll.
+  const size = page.viewportSize()
+  await page.setViewportSize({ width: size.width, height: 560 })
+  await cook.getByRole('button', { name: new RegExp('^' + t('cooking.ingredientsJump', { done: 1, total: '' })) }).click()
+  const back = cook.getByRole('button', { name: t('cooking.backToStep', { n: 2 }), exact: true })
+  await back.waitFor()
+  await audit(page, lang, 'cooking mode: back to the current step')
+  await back.click()
+  await back.waitFor({ state: 'detached' })
+  await page.setViewportSize(size)
   await page.getByRole('button', { name: t('cooking.close') }).click()
   await page.getByRole('dialog').waitFor({ state: 'detached' })
   // The timer goes on after leaving cooking mode, on every screen and after a reload (2026-12-22).

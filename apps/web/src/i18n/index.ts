@@ -1,6 +1,7 @@
 import i18n, { type BackendModule } from 'i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
 import { initReactI18next } from 'react-i18next'
+import { linkManifest } from '../lib/theme'
 
 export const SUPPORTED_LANGUAGES = ['en', 'fr-CA'] as const
 export type Language = (typeof SUPPORTED_LANGUAGES)[number]
@@ -41,6 +42,8 @@ export const i18nReady = i18n
 
 i18n.on('languageChanged', (lng) => {
   document.documentElement.lang = lng
+  // The app icon's shortcuts follow the language.
+  linkManifest()
 })
 
 export default i18n

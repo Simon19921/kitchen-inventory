@@ -3,12 +3,21 @@ import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA, type ManifestOptions } from 'vite-plugin-pwa'
-import { ACCENTS, DEFAULT_ACCENT, ICON_SET } from './src/lib/accents'
+import { ACCENTS, DEFAULT_ACCENT, ICON_SET } from './src/lib/accents.ts'
+import { MANIFEST_LANGUAGES, manifestFile, SHORTCUTS, type ManifestLanguage } from './src/lib/shortcuts.ts'
 import pkg from './package.json' with { type: 'json' }
 import { headersFile } from './src/lib/securityHeaders.ts'
 
 // Theme colours here must match the tokens in src/index.css.
 const BG = '#0F0F0F'
+
+/** The icon's shortcuts in a language, with a colour's pictures. */
+const shortcuts = (language: ManifestLanguage, color: string): ManifestOptions['shortcuts'] =>
+  SHORTCUTS.map((s) => ({
+    name: s.name[language],
+    url: s.url,
+    icons: (['any', 'maskable'] as const).map((purpose) => ({ src: `icons/${ICON_SET}/${color}/shortcut-${s.id}.png`, sizes: '192x192', type: 'image/png', purpose })),
+  }))
 
 const manifest: Partial<ManifestOptions> = {
   id: '/',
@@ -31,22 +40,29 @@ const manifest: Partial<ManifestOptions> = {
   // Android: Share → Kitchen Inventory from the browser opens /recipes/link with the page (M7).
   // GET, so the app shell (service worker) opens it like any other screen.
   share_target: { action: '/recipes/link', method: 'GET', params: { title: 'title', text: 'text', url: 'url' } },
+  shortcuts: shortcuts('en', ACCENTS[0].id),
 }
 
 /**
  * One manifest per accent colour (Settings → Color), the same as the main one but with that
  * colour's icons (public/icons/<ICON_SET>/<id>/, made by scripts/color-icons.mjs). The app links the
  * chosen colour's manifest, so Chrome on Android updates the installed app's icon. The fixed
- * manifest id keeps it the same app.
+ * manifest id keeps it the same app. Each also comes with French shortcut names, for the app in
+ * French (a manifest has one language).
  */
 function colorManifests(): Plugin {
   return {
     name: 'color-manifests',
     apply: 'build',
     generateBundle() {
-      for (const a of ACCENTS.filter((x) => x.hex !== DEFAULT_ACCENT)) {
+      for (const a of ACCENTS) {
         const icons = manifest.icons!.map((i) => ({ ...i, src: i.src.replace(`/${ACCENTS[0].id}/`, `/${a.id}/`) }))
-        this.emitFile({ type: 'asset', fileName: `manifest-${a.id}.webmanifest`, source: JSON.stringify({ ...manifest, icons }) })
+        for (const language of MANIFEST_LANGUAGES) {
+          const fileName = manifestFile(a.hex === DEFAULT_ACCENT ? '' : a.id, language)
+          // The PWA plugin writes the main one.
+          if (fileName === 'manifest.webmanifest') continue
+          this.emitFile({ type: 'asset', fileName, source: JSON.stringify({ ...manifest, icons, shortcuts: shortcuts(language, a.id) }) })
+        }
       }
     },
   }

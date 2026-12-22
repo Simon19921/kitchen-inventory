@@ -230,6 +230,12 @@ export type RemovedAs = 'used' | 'thrown'
 /** Items used up and thrown out this month; `lastMonth` when last month counted any (2026-12-21). */
 export type FoodOutcomes = { used: number; thrown: number; lastMonth?: { used: number; thrown: number } }
 
+/** A food removed in the last days with a reason, as it was when it was removed. */
+export type RemovedFood = Pick<InventoryItem, 'id' | 'name' | 'canonicalName' | 'category' | 'quantity' | 'unit' | 'expiresOn'> & {
+  removedAt: string
+  removedAs: RemovedAs
+}
+
 export interface InventoryService {
   /** Current (not removed) items of the household. */
   list(householdId: string): Promise<InventoryItem[]>
@@ -239,6 +245,8 @@ export interface InventoryService {
   remove(id: string, as?: RemovedAs): Promise<void>
   /** How many items the household used up and threw out this month. */
   outcomes(householdId: string): Promise<FoodOutcomes>
+  /** The food used up or thrown out in the last days (removed rows are kept 7 days). */
+  removed(householdId: string): Promise<RemovedFood[]>
   /** Removes every current item in one place of the household (a big cleanup). Returns the ids removed, for undo. */
   clearLocation(householdId: string, location: ItemLocation): Promise<string[]>
   /** Puts removed items back (undo of clearLocation). Returns the items restored. */

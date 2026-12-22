@@ -168,6 +168,14 @@ export function regularPrices(householdId: string, storeId: string, now = Date.n
     .sort((a, b) => b.at.localeCompare(a.at))
 }
 
+/** The last price kept for a food at any store (typed or from a receipt; a flyer's price wasn't paid). */
+export function lastPrice(householdId: string, itemName: string, now = Date.now()): PricePoint | null {
+  const key = itemKey(itemName)
+  if (!key) return null
+  const points = Object.values(readHistory(householdId, now)).flatMap((byItem) => (byItem[key] ?? []).filter((p) => p.from !== 'flyer'))
+  return points.reduce<PricePoint | null>((last, p) => (!last || p.at > last.at ? p : last), null)
+}
+
 /** Everything kept on this phone, for Export data. */
 export const priceHistoryForExport = (householdId: string) => readHistory(householdId)
 
@@ -291,8 +299,8 @@ const UNITS: Record<string, { per: UnitPrice['per']; factor: number }> = {
   unites: { per: 'unit', factor: 1 },
 }
 
-/** The price per kg, per litre or per unit from a size like "4 L", "500 g", "6 x 355 mL" or "12". */
-export function unitPrice(price: number, size: string | null): UnitPrice | null {
+/** A size like "4 L", "500 g", "6 x 355 mL" or "12", in kg, litres or units. */
+export function readSize(size: string | null): { amount: number; per: UnitPrice['per'] } | null {
   if (!size) return null
   const m = size
     .normalize('NFD')
@@ -303,8 +311,13 @@ export function unitPrice(price: number, size: string | null): UnitPrice | null 
   if (!m) return null
   const unit = UNITS[m[3] || 'un']
   const amount = Number(m[1] ?? 1) * Number(m[2].replace(',', '.')) * (unit?.factor ?? 0)
-  if (!unit || !(amount > 0)) return null
-  return { value: price / amount, per: unit.per }
+  return unit && amount > 0 ? { amount, per: unit.per } : null
+}
+
+/** The price per kg, per litre or per unit, when the size can be read. */
+export function unitPrice(price: number, size: string | null): UnitPrice | null {
+  const s = readSize(size)
+  return s && { value: price / s.amount, per: s.per }
 }
 
 /** For each list line, the place of its cheapest deal: by the kg, litre or unit when every deal

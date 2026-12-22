@@ -2,6 +2,7 @@
 // reads the colour from CSS variables (index.css), so changing it only sets those variables.
 
 import { ACCENTS, DEFAULT_ACCENT, ICON_SET } from './accents'
+import { manifestFile, type ManifestLanguage } from './shortcuts'
 
 export { ACCENTS, DEFAULT_ACCENT, type AccentId } from './accents'
 
@@ -75,10 +76,10 @@ export function nearestPreset(hex: string): (typeof ACCENTS)[number] {
 }
 
 /** Where each preset's web manifest and icons are (vite.config.ts, scripts/color-icons.mjs). */
-export function appIconFiles(hex: string) {
+export function appIconFiles(hex: string, language: ManifestLanguage = 'en') {
   const { id, hex: preset } = nearestPreset(hex)
   return {
-    manifest: preset === DEFAULT_ACCENT ? '/manifest.webmanifest' : `/manifest-${id}.webmanifest`,
+    manifest: `/${manifestFile(preset === DEFAULT_ACCENT ? '' : id, language)}`,
     appleTouchIcon: `/icons/${ICON_SET}/${id}/apple-touch-icon-180x180.png`,
   }
 }
@@ -98,6 +99,11 @@ function setLink(rel: string, href: string, type?: string) {
   if (link && link.getAttribute('href') !== href) link.setAttribute('href', href)
 }
 
+/** The manifest of the colour, in the page's language (its shortcuts' names). */
+export function linkManifest(hex = savedAccent()) {
+  setLink('manifest', appIconFiles(hex, document.documentElement.lang.startsWith('fr') ? 'fr-CA' : 'en').manifest)
+}
+
 /**
  * Sets the theme variables and points the phone to the app icon of that colour: the web
  * manifest (Chrome on Android updates an installed app's icon from it, asking first when the
@@ -112,7 +118,7 @@ export function applyAccent(hex: string) {
   root.setProperty('--color-on-accent', onAccent(accent))
 
   const files = appIconFiles(hex)
-  setLink('manifest', files.manifest)
+  linkManifest(hex)
   setLink('apple-touch-icon', files.appleTouchIcon)
   setLink('icon', `data:image/svg+xml,${encodeURIComponent(faviconSvg(accent))}`, 'image/svg+xml')
 }

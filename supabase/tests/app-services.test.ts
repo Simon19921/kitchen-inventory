@@ -138,6 +138,15 @@ describe('the app’s database code, against the real database', () => {
     await app.inventory.remove(a.id, 'used')
     await app.inventory.remove(b.id, 'thrown')
     expect(await app.inventory.outcomes(h)).toEqual({ used: 1, thrown: 1 })
+    // What the money saved estimate reads: only what was removed with a reason; Undo takes it out.
+    const c = await app.inventory.add(h, { name: 'Bread', category: 'bakery', quantity: 1, unit: null, location: 'pantry' })
+    await app.inventory.remove(c.id)
+    const removed = await app.inventory.removed(h)
+    expect(removed.map((r) => [r.name, r.category, r.quantity, r.removedAs]).sort()).toEqual([['Lettuce', 'produce', 1, 'thrown'], ['Yogurt', 'dairy', 1, 'used']])
+    expect(Date.now() - Date.parse(removed[0].removedAt)).toBeLessThan(60_000)
+    await app.inventory.restore([b.id])
+    expect((await app.inventory.removed(h)).map((r) => r.name)).toEqual(['Yogurt'])
+    await app.inventory.remove(b.id, 'thrown')
 
     const milk = await app.shopping.addRegular(h, { name: 'Milk', quantity: '4 L' })
     expect(milk).toEqual({ id: expect.any(String), name: 'Milk', quantity: '4 L' })

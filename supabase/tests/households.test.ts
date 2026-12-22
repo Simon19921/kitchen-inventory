@@ -103,7 +103,7 @@ describe('one person in several households', () => {
     await ann.client.from('inventory_items').update({ expires_on: tomorrow }).eq('household_id', a)
     await bea.client.from('inventory_items').update({ expires_on: tomorrow }).eq('household_id', b)
     const admin = adminClient()
-    const sub = await ann.client.rpc('save_push_subscription', { p_endpoint: `https://push.example/${ann.id}`, p_p256dh: 'p'.repeat(64), p_auth: 'a'.repeat(16) })
+    const sub = await ann.client.rpc('save_push_subscription', { p_endpoint: `https://fcm.googleapis.com/fcm/send/${ann.id}`, p_p256dh: 'p'.repeat(64), p_auth: 'a'.repeat(16) })
     expect(sub.error).toBeNull()
     const { data, error } = await admin.rpc('due_expiry_alerts', { p_user: ann.id })
     expect(error).toBeNull()

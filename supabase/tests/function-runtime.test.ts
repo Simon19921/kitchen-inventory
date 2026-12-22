@@ -168,10 +168,10 @@ describe('morning alerts: the server-side database access and the Web Push sende
     // A second pair never replaces the first (two calls racing get the same keys).
     expect(await db.saveKeys(webPushSender('https://example.test').generateKeys())).toEqual(saved)
 
-    const saved1 = await ann.client.rpc('save_push_subscription', { p_endpoint: 'https://push.example/ann', p_p256dh: phoneKeys().p256dh, p_auth: phoneKeys().auth })
+    const saved1 = await ann.client.rpc('save_push_subscription', { p_endpoint: 'https://fcm.googleapis.com/fcm/send/ann', p_p256dh: phoneKeys().p256dh, p_auth: phoneKeys().auth })
     expect(saved1.error).toBeNull()
-    expect((await db.subscriptions(ann.id)).map((s) => s.endpoint)).toEqual(['https://push.example/ann'])
-    await db.removeSubscription('https://push.example/ann')
+    expect((await db.subscriptions(ann.id)).map((s) => s.endpoint)).toEqual(['https://fcm.googleapis.com/fcm/send/ann'])
+    await db.removeSubscription('https://fcm.googleapis.com/fcm/send/ann')
     expect(await db.subscriptions(ann.id)).toEqual([])
     expect(Array.isArray(await db.due(ann.id))).toBe(true)
   })

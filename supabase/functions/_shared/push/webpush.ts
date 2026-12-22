@@ -12,7 +12,7 @@ export function webPushSender(subject: string, log?: (line: string) => void): Pu
         await webpush.sendNotification(
           { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
           JSON.stringify(notice),
-          { vapidDetails: { subject, ...keys }, TTL: 12 * 3600, urgency: 'normal', topic: notice.tag, timeout: 15000 },
+          { vapidDetails: { subject, ...keys }, TTL: 12 * 3600, urgency: 'normal', topic: notice.tag, timeout: 5000 },
         )
         return 'sent'
       } catch (e) {

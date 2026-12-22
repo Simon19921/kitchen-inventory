@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { handleExpiryPush, type DueAlert, type PushDb, type PushSender, type SendResult, type Subscription, type VapidKeys } from './handler.ts'
+import { describe, expect, it, vi } from 'vitest'
+import { handleExpiryPush, SEND_DEADLINE_MS, type DueAlert, type PushDb, type PushSender, type SendResult, type Subscription, type VapidKeys } from './handler.ts'
 import { eatNotice, expiryNotice, testNotice } from './messages.ts'
 import type { Notice } from './messages.ts'
 
@@ -140,6 +140,36 @@ describe('send-expiry-push', () => {
     expect(sent[2].notice).toEqual(eatNotice('fr-CA'))
   })
 
+  it('run: a push service that never answers, or one person whose phones cannot be read, does not stop the others', async () => {
+    vi.useFakeTimers()
+    try {
+      const sent: string[] = []
+      const lines: string[] = []
+      const people = ['slow', 'broken', 'ok']
+      const db = {
+        checkCronSecret: async () => true,
+        keys: async () => ({ publicKey: 'p', privateKey: 'k' }),
+        due: async () => people.map((userId) => ({ userId, language: 'en', daysBefore: 1, items: [milk] })),
+        dueEatReminders: async () => [],
+        subscriptions: async (id: string) => {
+          if (id === 'broken') throw new Error('no answer')
+          return [{ endpoint: `https://push.example/${id}`, p256dh: 'x', auth: 'y' }]
+        },
+        removeSubscription: async () => undefined,
+      } as unknown as PushDb
+      const sender = {
+        send: (x: { endpoint: string }) => (x.endpoint.endsWith('slow') ? new Promise(() => undefined) : (sent.push(x.endpoint), Promise.resolve('sent'))),
+      } as unknown as PushSender
+      const pending = handleExpiryPush(new Request('http://x', { method: 'POST', body: JSON.stringify({ action: 'run' }), headers: { 'x-cron-secret': 's' } }), { db, sender, functionUrl: null, log: (l) => lines.push(l) })
+      await vi.advanceTimersByTimeAsync(SEND_DEADLINE_MS)
+      expect(await (await pending).json()).toMatchObject({ people: 3, sent: 1, gone: 0, failed: 2 })
+      expect(sent).toEqual(['https://push.example/ok'])
+      expect(lines).toContain('push: one person skipped: no answer')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('a server error still answers with CORS headers (never looks like "no connection")', async () => {
     const lines: string[] = []
     const db = { userId: async () => 'u1', keys: async () => { throw new Error('permission denied for function push_keys') } } as unknown as PushDb
@@ -177,7 +207,7 @@ describe('expiry messages', () => {
     expect(expiryNotice('fr-CA', [{ id: 'a', name: 'Lait', daysLeft: 1 }])?.body).toBe('Expire demain. Chef Popote a des idées.')
   })
 
-  it('leftovers: eat them by tomorrow or on their last day, or freeze them', () => {
+  it('leftovers: eat them by tomorrow or freeze them; on their last day, eat them or throw them out', () => {
     expect(expiryNotice('en', [{ id: 'a', name: 'Leftovers: Chili', daysLeft: 1, leftovers: true }])).toEqual({
       title: 'Leftovers: Chili: eat by tomorrow',
       body: 'Or freeze them: they keep about 2 months.',
@@ -187,7 +217,7 @@ describe('expiry messages', () => {
     expect(expiryNotice('en', [{ id: 'a', name: 'Leftovers: Chili', daysLeft: 0, leftovers: true }])?.title).toBe('Leftovers: Chili: last day')
     expect(expiryNotice('fr-CA', [{ id: 'a', name: 'Restes : Chili', daysLeft: 0, leftovers: true }])).toMatchObject({
       title: 'Restes : Chili : dernier jour',
-      body: 'Ou congelez-les : ils se gardent environ 2 mois.',
+      body: 'Mangez-les aujourd’hui, sinon jetez-les.',
     })
     // With other food, the usual list.
     expect(expiryNotice('en', [{ id: 'a', name: 'Leftovers: Chili', daysLeft: 1, leftovers: true }, { id: 'b', name: 'Milk', daysLeft: 1 }])?.title).toBe('2 items expire soon')

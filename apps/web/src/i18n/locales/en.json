@@ -588,6 +588,7 @@
     "itemWhereWhen": "{{name}} ({{household}}, {{when}})",
     "leftoversTomorrow": "{{name}}: eat by tomorrow",
     "leftoversLastDay": "{{name}}: last day",
+    "leftoversEatNow": "Eat them today, or throw them out.",
     "leftoversFreeze": "Or freeze them: they keep about 2 months."
   },
   "recipes": {

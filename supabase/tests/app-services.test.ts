@@ -215,6 +215,39 @@ describe('the app’s database code, against the real database', () => {
     expect((await app.stores.list(h)).length).toBe(before.length)
   })
 
+  it('people: level and name changed, then removed; an app code', async () => {
+    const mate = await createTestUser('Mate')
+    try {
+      const invite = await app.households.createInvite(h)
+      await mate.client.rpc('join_household', { p_code: invite.code })
+      await app.households.setMemberRole(h, mate.id, 'recipes')
+      await app.households.setMemberName(h, mate.id, ' Mamie ')
+      const him = (await app.households.getMine(h))!.members.find((m) => m.userId === mate.id)
+      expect(him).toMatchObject({ displayName: 'Mamie', role: 'recipes' })
+      await app.households.removeMember(h, mate.id)
+      expect((await app.households.getMine(h))!.members).toHaveLength(1)
+      expect(await app.households.inviteKind((await app.households.createAppInvite(h)).code)).toBe('new_household')
+    } finally {
+      await deleteTestUsers([mate])
+    }
+  })
+
+  it('a saved recipe: edited, planned, cooked; a restaurant evening; kept ideas; this phone’s alerts', async () => {
+    const recipe = { title: 'Chili', mealType: 'supper' as const, minutes: 45, difficulty: 'easy' as const, servings: 4, ingredients: [], steps: ['Cook.'], source: null }
+    const saved = await app.recipes.save(h, recipe, false)
+    expect((await app.recipes.updateSaved(saved.id, { ...recipe, title: 'Chili doux' })).recipe.title).toBe('Chili doux')
+    const day = new Date(Date.now() + 86_400_000).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' })
+    await app.recipes.setPlannedUntil(saved.id, day)
+    expect((await app.recipes.saved(h)).find((s) => s.id === saved.id)?.plannedUntil).toBe(day)
+    expect(Date.parse(await app.recipes.markCooked(saved.id))).not.toBeNaN()
+    expect(await app.recipes.planRestaurant(h, day, 'supper', 'Chez Ashton')).toMatchObject({ day, restaurant: true, name: 'Chez Ashton' })
+    expect(await app.recipes.keptToday(h, day, 'en')).toEqual([])
+    const endpoint = `https://fcm.googleapis.com/fcm/send/app-${crypto.randomUUID()}`
+    await app.push.save({ endpoint, p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) })
+    await app.push.remove(endpoint)
+    expect(await code(app.push.save({ endpoint: 'https://evil.test/x', p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) }))).not.toBe('ok')
+  })
+
   it('a second household: open either; leaving one keeps the other', async () => {
     const invite = await other.client.rpc('create_invite', { p_household_id: otherHousehold })
     expect(await code(app.households.join('ZZZZZZ'))).toBe('invalid_invite')

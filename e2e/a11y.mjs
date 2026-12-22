@@ -638,7 +638,7 @@ async function run(lang) {
   // Settings with alerts on (a stand-in subscription: no push service in this browser).
   await page.addInitScript(() => {
     Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'granted' })
-    const fake = { endpoint: 'https://push.example.test/a11y', options: {}, toJSON: () => ({ keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) } }), unsubscribe: async () => true }
+    const fake = { endpoint: 'https://fcm.googleapis.com/fcm/send/a11y', options: {}, toJSON: () => ({ keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) } }), unsubscribe: async () => true }
     PushManager.prototype.getSubscription = async () => fake
   })
   await page.goto(APP + '/more/alerts')

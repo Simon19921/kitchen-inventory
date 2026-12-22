@@ -66,10 +66,11 @@ describe('inventory helpers', () => {
     const items = [
       fakeItem({ name: 'Old', expiresOn: '2026-12-10' }),
       fakeItem({ name: 'Soon', expiresOn: '2026-12-19' }),
-      fakeItem({ name: 'Later', expiresOn: '2026-12-30' }),
+      fakeItem({ name: 'Last day counted', expiresOn: '2026-12-20' }),
+      fakeItem({ name: 'Day after', expiresOn: '2026-12-21' }),
       fakeItem({ name: 'Undated' }),
     ]
-    expect(expiringSoon(items, 3, today).map((i) => i.name)).toEqual(['Old', 'Soon'])
+    expect(expiringSoon(items, 3, today).map((i) => i.name)).toEqual(['Old', 'Soon', 'Last day counted'])
   })
 })
 

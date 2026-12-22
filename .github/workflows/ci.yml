@@ -110,7 +110,11 @@ jobs:
       # Every screen, English and French, checked with axe-core (WCAG 2.1/2.2 AA); any problem fails.
       # Runs even if the step above failed, so both results show.
       - if: ${{ !cancelled() }}
-        run: node e2e/a11y.mjs e2e-shots
+        # Each language in its own run, side by side.
+        run: |
+          A11Y_LANG=en node e2e/a11y.mjs e2e-shots & en=$!
+          A11Y_LANG=fr-CA node e2e/a11y.mjs e2e-shots & fr=$!
+          s=0; wait $en || s=1; wait $fr || s=1; exit $s
         env:
           APP_URL: http://localhost:4173
       # Two people on two screens: every live change must arrive in under 2 s.

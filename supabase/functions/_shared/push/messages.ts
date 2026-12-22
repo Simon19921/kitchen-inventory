@@ -27,11 +27,16 @@ export function expiryNotice(lang: Language, items: AlertItem[]): Notice | null 
   const url = `/alert?items=${items.slice(0, MAX_IDS).map((i) => i.id).join(',')}`
   if (items.length === 1) {
     const [i] = items
-    // Leftovers: eat them, or freeze them while there is time.
+    // Leftovers: eat them, or freeze them while there is time (not on their last day).
+    if (i.leftovers && i.daysLeft <= 0) {
+      return lang === 'fr-CA'
+        ? { title: `${i.name} : dernier jour`, body: 'Mangez-les aujourd’hui, sinon jetez-les.', url, tag: 'expiry' }
+        : { title: `${i.name}: last day`, body: 'Eat them today, or throw them out.', url, tag: 'expiry' }
+    }
     if (i.leftovers) {
       return lang === 'fr-CA'
-        ? { title: i.daysLeft <= 0 ? `${i.name} : dernier jour` : `${i.name} : à manger d’ici demain`, body: 'Ou congelez-les : ils se gardent environ 2 mois.', url, tag: 'expiry' }
-        : { title: i.daysLeft <= 0 ? `${i.name}: last day` : `${i.name}: eat by tomorrow`, body: 'Or freeze them: they keep about 2 months.', url, tag: 'expiry' }
+        ? { title: `${i.name} : à manger d’ici demain`, body: 'Ou congelez-les : ils se gardent environ 2 mois.', url, tag: 'expiry' }
+        : { title: `${i.name}: eat by tomorrow`, body: 'Or freeze them: they keep about 2 months.', url, tag: 'expiry' }
     }
     return lang === 'fr-CA'
       ? { title: `${i.name} expire bientôt !`, body: `Expire ${when(lang, i.daysLeft)}. Chef Popote a des idées.`, url, tag: 'expiry' }

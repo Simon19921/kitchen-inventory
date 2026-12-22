@@ -18,7 +18,7 @@ self.addEventListener('push', (event) => {
       body: typeof data.body === 'string' ? data.body : '',
       tag: typeof data.tag === 'string' ? data.tag : 'expiry',
       renotify: true,
-      icon: '/pwa-192x192.png',
+      icon: '/icons/v2/orange/pwa-192x192.png',
       data: { url: appPath(data.url) },
     }),
   )

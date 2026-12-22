@@ -202,9 +202,40 @@ function lastSession(): Session | null {
   }
 }
 
+/** The person a token is for, read from the token itself (the server checks it is genuine). */
+function tokenUser(token: string | undefined): string | null {
+  try {
+    const part = (token ?? '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    return (JSON.parse(atob(part)) as { sub?: string }).sub ?? null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Whether a sign-in found in the page's address (#access_token=…, from the link in the sign-in
+ * email) may be used. Never over someone else's session: any web page could otherwise send this
+ * phone to an account of its own, and a guest without an email would lose theirs for good.
+ * The refused address is cleaned, so that it isn't kept in the history.
+ */
+export function mayOpenSession(params: Record<string, string>, storageKey: string): boolean {
+  if (!params.access_token) return Boolean(params.error || params.error_description || params.error_code)
+  let mine: string | null = null
+  try {
+    const stored = localStorage.getItem(storageKey)
+    if (stored) mine = (JSON.parse(stored) as { user?: { id?: string } }).user?.id ?? 'unknown'
+  } catch {
+    mine = 'unknown'
+  }
+  if (mine === null || mine === tokenUser(params.access_token)) return true
+  window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+  return false
+}
+
 export function createSupabaseServices(url: string, publishableKey: string): Services {
+  const storageKey = `sb-${new URL(url).hostname.split('.')[0]}-auth-token`
   const sb: SupabaseClient = createClient(url, publishableKey, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+    auth: { persistSession: true, autoRefreshToken: true, storageKey, detectSessionInUrl: (_url, params) => mayOpenSession(params, storageKey) },
   })
 
   async function uid(): Promise<string> {

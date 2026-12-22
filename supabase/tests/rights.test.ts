@@ -41,6 +41,31 @@ describe('member levels', () => {
     expect((await setRole(owner, reader, 'boss')).error?.message).toBe('invalid_role')
   })
 
+  it('only the owner and managers read the invitation code; it ends when someone is removed or a manager goes down', async () => {
+    const codes = (u: TestUser) => u.client.from('invite_codes').select('code').eq('household_id', home).eq('used', false)
+    await owner.client.rpc('create_invite', { p_household_id: home })
+    expect((await codes(owner)).data).toHaveLength(1)
+    expect((await codes(manager)).data).toHaveLength(1)
+    expect((await codes(member)).data).toEqual([])
+    expect((await codes(reader)).data).toEqual([])
+
+    const guest = await createTestUser('Gus')
+    try {
+      await join(guest)
+      const { data: invite } = await owner.client.rpc('create_invite', { p_household_id: home })
+      expect((await owner.client.rpc('remove_member', { p_household_id: home, p_user_id: guest.id })).error).toBeNull()
+      expect((await guest.client.rpc('join_household', { p_code: invite.code })).error?.message).toBe('invalid_invite')
+      expect((await codes(owner)).data).toEqual([])
+    } finally {
+      await deleteTestUsers([guest])
+    }
+
+    await owner.client.rpc('create_invite', { p_household_id: home })
+    await setRole(owner, manager, 'member')
+    expect((await codes(owner)).data).toEqual([])
+    await setRole(owner, manager, 'manager')
+  })
+
   it('members and "recipes and list" people change no levels; nobody changes the owner', async () => {
     expect((await setRole(member, reader, 'manager')).error?.message).toBe('not_allowed')
     expect((await setRole(reader, reader, 'manager')).error?.message).toBe('not_allowed')

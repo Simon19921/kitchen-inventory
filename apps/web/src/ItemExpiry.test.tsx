@@ -1,5 +1,5 @@
 // M4: estimated expiry dates in the item form (new item, move, a date the person set).
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import i18n from './i18n'
 import { todayIso } from './lib/inventory'
@@ -10,7 +10,11 @@ import { renderApp } from './test/render'
 const isoIn = (days: number) => todayIso(new Date(Date.now() + days * 86_400_000))
 const days = (location: 'fridge' | 'freezer' | 'pantry') => shelfLifeDays({ name: 'Milk', category: 'dairy' }, location) as number
 
+afterEach(() => void vi.useRealTimers())
+
 beforeEach(async () => {
+  // One fixed day: a run that crosses midnight must not fail.
+  vi.useFakeTimers({ now: Date.parse('2026-12-18T17:00:00Z'), toFake: ['Date'] })
   localStorage.clear()
   await act(() => i18n.changeLanguage('en'))
 })

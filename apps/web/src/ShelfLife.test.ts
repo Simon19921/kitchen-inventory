@@ -81,7 +81,7 @@ describe('estimated dates', () => {
   })
 
   it('moving an estimated item counts again from today; renaming counts from the day it was added', () => {
-    const peas = fakeItem({ name: 'Chicken breast', category: 'meat', location: 'fridge', addedAt: '2026-12-15T15:00:00Z', expiresOn: '2026-12-17', expiryEstimated: true })
+    const peas = fakeItem({ name: 'Chicken breast', category: 'meat', location: 'fridge', addedAt: '2026-12-15T12:00:00Z', expiresOn: '2026-12-17', expiryEstimated: true })
     expect(expiryForChange(peas, { location: 'freezer' }, today)).toEqual({ expiresOn: '2027-06-16', expiryEstimated: true })
     expect(expiryForChange(peas, { name: 'Ground beef' }, today)).toEqual({ expiresOn: '2026-12-16', expiryEstimated: true })
     expect(expiryForChange(peas, { quantity: 2 }, today)).toEqual({})

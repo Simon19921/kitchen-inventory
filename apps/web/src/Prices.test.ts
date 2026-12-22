@@ -81,12 +81,15 @@ describe('price history on this phone', () => {
 
   it('a flyer price lasts until its last day, then goes', async () => {
     setManualPrice('h1', 's', 'Butter', { price: 4.44, size: '454 g', onSale: true, from: 'flyer', until: '2026-12-24' }, D('2026-12-18T15:00:00Z'))
-    const [quote] = await manualSource('h1', 's').findProducts('Butter')
-    expect(quote).toMatchObject({ from: 'flyer', until: '2026-12-24', onSale: true })
-    // A sale price is usually checked after 7 days, but the flyer said until when.
-    expect(quoteStale(quote, Date.parse('2026-12-24T20:00:00Z'))).toBe(false)
-    vi.useFakeTimers({ now: Date.parse('2026-12-25T15:00:00Z'), toFake: ['Date'] })
+    vi.useFakeTimers({ now: Date.parse('2026-12-18T15:00:00Z'), toFake: ['Date'] })
     try {
+      const [quote] = await manualSource('h1', 's').findProducts('Butter')
+      expect(quote).toMatchObject({ from: 'flyer', until: '2026-12-24', onSale: true })
+      // A sale price is usually checked after 7 days, but the flyer said until when.
+      expect(quoteStale(quote, Date.parse('2026-12-24T20:00:00Z'))).toBe(false)
+      vi.setSystemTime(Date.parse('2026-12-24T20:00:00Z'))
+      expect(manualPrice('h1', 's', 'Butter')).not.toBeNull()
+      vi.setSystemTime(Date.parse('2026-12-25T15:00:00Z'))
       expect(manualPrice('h1', 's', 'Butter')).toBeNull()
     } finally {
       vi.useRealTimers()

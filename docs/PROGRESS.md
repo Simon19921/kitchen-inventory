@@ -1594,3 +1594,4 @@ Six reviews of the merged app: the screens, the code (two), the texts and docume
 - On weak signal, an error screen could replace the screen in use about 25 seconds after opening.
 - A can or carton opened in the pantry kept its unopened date, up to 3 years.
 - A language file that failed to load once showed bare codes instead of texts, and a store could be saved under a code.
+- The calendar icon in the date boxes was black on dark, and the tick boxes bright white: both now fit the dark screens.

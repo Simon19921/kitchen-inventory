@@ -36,7 +36,8 @@ export function SearchSuggestions({ html }: { html: string }) {
       referrerPolicy="no-referrer"
       onLoad={send}
       style={{ height }}
-      className="w-full rounded-card border-0"
+      // The frame's page is a light one: with the app's dark scheme, the browser would paint it white.
+      className="w-full rounded-card border-0 [color-scheme:light]"
     />
   )
 }

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
-import { addAmounts, changeReviewed, convertQuantity, freeze, mergeDetected, photoOperations, planText, rematch, rematchBought, textOperations, type ReviewChange, type ReviewItem } from './lib/proposals'
+import { addAmounts, changeReviewed, convertQuantity, mergeDetected, photoOperations, planText, rematch, rematchBought, textOperations, type ReviewChange, type ReviewItem } from './lib/proposals'
 import { runLimited } from './lib/photos'
 import { ServiceError, type InventoryItem, type ProposedItem } from './services/types'
 import { createFakeServices, fakeItem, proposedChange, proposedItem } from './test/fakeServices'
@@ -35,31 +35,50 @@ const review = (p: Partial<ReviewItem>): ReviewItem => ({ ...proposedItem(p), ke
 const rchange = (p: Partial<ReviewChange>): ReviewChange => ({ ...proposedChange(p), key: 'k', include: true, ...p })
 
 describe('proposal logic', () => {
-  it('Freeze: units that differ, no amount read, a change of mind, a new name, and the save order', () => {
+  it('Freeze: units that differ, no amount read, a change of mind, a new name, both places in one scan', () => {
     const f1 = fakeItem({ id: 'f1', name: 'Bread', canonicalName: 'bread', location: 'fridge', quantity: 1, unit: 'loaf' })
-    const z1 = fakeItem({ id: 'z1', name: 'Bread', canonicalName: 'bread', location: 'freezer', quantity: 400, unit: 'g' })
+    const grams = fakeItem({ id: 'z1', name: 'Bread', canonicalName: 'bread', location: 'freezer', quantity: 400, unit: 'g' })
+    const z1 = { ...grams, quantity: 3, unit: 'loaf' }
     const seen = (p: Partial<ReviewItem> = {}) => review({ name: 'Bread', canonicalName: 'bread', location: 'fridge', matchId: 'f1', quantity: 2, unit: 'loaf', ...p })
-    const none = new Set<string>()
-    const ops = (i: ReviewItem, inv: InventoryItem[]) => photoOperations([i], inv).map((op) => ({ ...op, source: undefined }))
+    const change = (i: ReviewItem, patch: Partial<ReviewItem>, inv: InventoryItem[]) => changeReviewed(i, patch, inv, new Set())
+    const freeze = (i: ReviewItem, inv: InventoryItem[]) => change(i, { location: 'freezer', freezing: true }, inv)
+    const ops = (i: ReviewItem[], inv: InventoryItem[]) => photoOperations(i, inv).map((op) => ({ ...op, source: undefined }))
     // Loaves don't add to grams: the fridge entry moves instead.
-    expect(ops(freeze(seen(), [f1, z1], none), [f1, z1])).toEqual([{ kind: 'update', id: 'f1', patch: { location: 'freezer', quantity: 2, unit: 'loaf' } }])
+    expect(ops([freeze(seen(), [f1, grams])], [f1, grams])).toEqual([{ kind: 'update', id: 'f1', patch: { location: 'freezer', quantity: 2, unit: 'loaf' } }])
     // No amount read: the one in the fridge joins. The freezer is saved before the fridge entry goes.
-    const loaves = { ...z1, quantity: 3, unit: 'loaf' }
-    const frozen = freeze(seen({ quantity: null, unit: null }), [f1, loaves], none)
-    expect(ops(frozen, [f1, loaves])).toEqual([
+    const frozen = freeze(seen({ quantity: null, unit: null }), [f1, z1])
+    expect(ops([frozen], [f1, z1])).toEqual([
       { kind: 'update', id: 'z1', patch: { quantity: 4, unit: 'loaf' } },
       { kind: 'remove', id: 'f1' },
     ])
     // Back to the fridge: its own entry again, nothing removed.
-    const back = changeReviewed(frozen, { location: 'fridge', quantity: 2, unit: 'loaf' }, [f1, loaves], none)
-    expect(ops(back, [f1, loaves])).toEqual([{ kind: 'update', id: 'f1', patch: { quantity: 2, unit: 'loaf' } }])
+    expect(ops([change(change(frozen, { location: 'fridge' }, [f1, z1]), { quantity: 2, unit: 'loaf' }, [f1, z1])], [f1, z1])).toEqual([{ kind: 'update', id: 'f1', patch: { quantity: 2, unit: 'loaf' } }])
     // Renamed after Freeze: another food, so the bread stays where it is.
-    const bagels = changeReviewed(freeze(seen(), [f1, loaves], none), { name: 'Bagels', canonicalName: 'bagels' }, [f1, loaves], none)
-    expect(ops(bagels, [f1, loaves])).toMatchObject([{ kind: 'add', item: { name: 'Bagels', location: 'freezer', quantity: 2 } }])
+    expect(ops([change(freeze(seen(), [f1, z1]), { name: 'Bagels', canonicalName: 'bagels' }, [f1, z1])], [f1, z1])).toMatchObject([{ kind: 'add', item: { name: 'Bagels', location: 'freezer', quantity: 2 } }])
     // Used up on another phone during the review: only the freezer is updated.
-    expect(ops(freeze(seen(), [f1, loaves], none), [loaves])).toEqual([{ kind: 'update', id: 'z1', patch: { quantity: 5, unit: 'loaf' } }])
+    expect(ops([freeze(seen(), [f1, z1])], [z1])).toEqual([{ kind: 'update', id: 'z1', patch: { quantity: 5, unit: 'loaf' } }])
     // Correcting the place with Edit is not freezing: the fridge entry stays.
-    expect(ops(changeReviewed(seen(), { location: 'freezer' }, [f1], none), [f1])).toMatchObject([{ kind: 'add', item: { location: 'freezer' } }])
+    expect(ops([change(seen(), { location: 'freezer' }, [f1])], [f1])).toMatchObject([{ kind: 'add', item: { location: 'freezer' } }])
+    // The freezer photo of the same scan shows 4: the 2 frozen come on top, whatever the order.
+    const inFreezer = review({ key: 'z', name: 'Bread', canonicalName: 'bread', location: 'freezer', matchId: 'z1', quantity: 4, unit: 'loaf' })
+    expect(ops([freeze(seen(), [f1, z1]), inFreezer], [f1, z1])).toEqual([
+      { kind: 'update', id: 'z1', patch: { quantity: 4, unit: 'loaf' } },
+      { kind: 'update', id: 'z1', patch: { quantity: 6, unit: 'loaf' } },
+      { kind: 'remove', id: 'f1' },
+    ])
+    // The same with bread the app doesn't know yet: one new item, both entries saved by it.
+    expect(photoOperations([freeze(seen({ matchId: null }), []), { ...inFreezer, matchId: null }], [])).toMatchObject([
+      { kind: 'add', source: 'z', also: ['k'], item: { location: 'freezer', quantity: 6 } },
+    ])
+  })
+
+  it('Freeze: the same food named a bit differently joins, another kind does not', () => {
+    const z = (name: string, canonicalName: string) => fakeItem({ id: 'z', name, canonicalName, location: 'freezer', quantity: 1, unit: 'pcs' })
+    const frozen = (name: string, canonicalName: string) => review({ name, canonicalName, location: 'freezer', freezing: true, matchId: null, quantity: 2, unit: 'pcs' })
+    const kind = (name: string, simple: string, there: InventoryItem) => photoOperations([frozen(name, simple)], [there])[0].kind
+    expect(kind('Chicken breasts', 'chicken breast', z('Chicken breast, boneless', 'chicken breast'))).toBe('update')
+    expect(kind('Rye bread', 'bread', z('White bread', 'bread'))).toBe('add')
+    expect(kind('Leftovers: soup', 'leftovers', z('Leftovers', 'leftovers'))).toBe('add')
   })
 
   it('runs tasks a few at a time, all of them', async () => {
@@ -348,9 +367,9 @@ describe('scan: photo, analysis, review', () => {
     await screen.findByRole('group', { name: 'Items' })
     expect(fake.state.items.map((i) => [i.name, i.canonicalName, i.location, i.quantity])).toEqual([
       ['Milk 2%', null, 'fridge', 2],
-      // The answer replaces the AI's simple name, so later changes match "chili".
-      ['Chili', 'chili', 'freezer', null],
       ['Peas', 'pea', 'freezer', null],
+      // The answer replaces the AI's simple name, so later changes match "chili". Frozen: saved last.
+      ['Chili', 'chili', 'freezer', null],
     ])
   })
 
@@ -523,6 +542,29 @@ describe('scan: photo, analysis, review', () => {
       [false, 'Peas', 'freezer', 1.5],
       [true, 'Soup', 'freezer', 2],
     ])
+  })
+
+  it('Freeze stopped between the freezer and the fridge: trying again only removes the fridge entry', async () => {
+    const fake = createFakeServices({
+      signedIn: true,
+      household: true,
+      items: [
+        { id: 'f1', name: 'Bread', quantity: 1, unit: 'loaf', location: 'fridge' },
+        { id: 'z1', name: 'Bread', quantity: 2, unit: 'loaf', location: 'freezer' },
+      ],
+    })
+    fake.state.aiItems = [[proposedItem({ name: 'Bread', canonicalName: 'bread', matchId: 'f1', quantity: 1, unit: 'loaf', couldFreeze: true })]]
+    const remove = vi.spyOn(fake.services.inventory, 'remove').mockRejectedValueOnce(new ServiceError('network'))
+    renderApp(fake.services, '/scan')
+    fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Freeze instead: Bread' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(fake.state.items.map((i) => [i.location, i.quantity])).toEqual([['fridge', 1], ['freezer', 3]])
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
+    await waitFor(() => expect(fake.state.items.map((i) => [i.location, i.quantity])).toEqual([['freezer', 3]]))
+    expect(remove).toHaveBeenCalledTimes(2)
   })
 
   it('a different answer never overwrites the item the AI matched', async () => {

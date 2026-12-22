@@ -891,3 +891,10 @@ On the four cases where the second look ran, it found much more with right still
 - **Freeze** on a scanned food: it joins the same food in the freezer (the amounts add up and the fridge entry goes), else its fridge entry moves to the freezer. This replaces "adds one in the freezer and leaves the fridge's". Units that don't add up: the entry moves and stays its own item. The older expiry date is kept, to be safe. The freezer is saved before the fridge entry is removed, so nothing is lost if the connection drops, and the removal isn't counted as used or thrown out.
 - **Add item** typed into the freezer adds to the food of the same name there, said before saving; one with its own date or opened stays apart.
 - **Not changed:** correcting the place with **Edit** (the photo was labelled wrong) doesn't move the matched item, and new groceries put in the freezer stay apart from the same food in the fridge: they are in two places.
+
+## Small gaps and a second look at the day's changes (2026-12-22)
+- **Freeze, worked out in one place** (`planPhotos`): the review shows exactly what Confirm will save. Frozen food is saved last, on top of what the other photos show in the freezer, so the same food in a fridge and a freezer photo ends as one entry, also when it is new to the app. The names may differ a little ("Chicken breasts" joins "Chicken breast, boneless"); "Rye bread" doesn't join "White bread".
+- **Freeze stopped halfway** (the connection drops after the freezer is saved): the food stays on the review, and Confirm only takes it out of the fridge.
+- **Typing a food already on the shopping list** says so and adds nothing; with another amount it is its own line.
+- **Aisles:** foods made from another one have their own rules before the shelf-life table (sauces, jams, powders: pantry; fish sticks, egg rolls: frozen; pizza dough, any "pain ...": bakery).
+- **A timer that rang** stays shown for an hour after a reload.

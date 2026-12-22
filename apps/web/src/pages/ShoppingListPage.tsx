@@ -22,8 +22,8 @@ import { useWakeLock } from '../lib/wakeLock'
 
 const MAX_SUGGESTIONS = 5
 
-/** A line taken off, and the lines there were then (one added since may already put it back). */
-type Removed = { line: ShoppingItem; known: Set<string> }
+/** The lines taken off, and the lines there were then (one added since may already put one back). */
+type Removed = { lines: ShoppingItem[]; known: Set<string> }
 
 /**
  * The household's shopping list: add, tick, remove, live on both phones (M5), grouped by store
@@ -43,6 +43,8 @@ export function ShoppingListPage() {
   // A failed tick is said at the bottom: the top of a long list is out of sight.
   const [tickError, setTickError] = useState<string | null>(null)
   const [shared, setShared] = useState<'copied' | 'failed' | null>(null)
+  /** The line already to buy, when the same food was typed again. */
+  const [already, setAlready] = useState<ShoppingItem | null>(null)
   const [removed, setRemoved] = useState<Removed | null>(null)
   // Kept on the phone: in a store without signal, a line still goes in the aisle picked for it.
   const regularsKey = `regulars:${household.id}`
@@ -75,6 +77,7 @@ export function ShoppingListPage() {
   async function run(action: () => Promise<unknown>, show = setError) {
     setError(null)
     setTickError(null)
+    setAlready(null)
     try {
       await action()
     } catch (e) {
@@ -92,6 +95,15 @@ export function ShoppingListPage() {
   }
 
   async function addLine(line: { name: string; quantity: string | null }) {
+    // Typed again with nothing new to say: once is enough. Another amount is another line.
+    const same = (items ?? []).find((i) => !i.checked && normalizeFoodName(i.name) === normalizeFoodName(line.name) && (!line.quantity || line.quantity === i.quantity))
+    if (same) {
+      setError(null)
+      setAlready(same)
+      setName('')
+      setQuantity('')
+      return
+    }
     setBusy(true)
     await run(async () => {
       await add([line])
@@ -106,31 +118,31 @@ export function ShoppingListPage() {
     if (name.trim()) await addLine({ name: name.trim(), quantity: quantity.trim() || null })
   }
 
-  function removeLine(line: ShoppingItem) {
+  function removeLines(lines: ShoppingItem[]) {
     void run(async () => {
-      await remove([line.id])
-      setRemoved({ line, known: new Set((items ?? []).map((i) => i.id)) })
+      await remove(lines.map((l) => l.id))
+      setRemoved({ lines, known: new Set((items ?? []).map((i) => i.id)) })
     })
   }
 
   function undo() {
     if (!removed) return
-    const { line, known } = removed
+    const { lines, known } = removed
     setRemoved(null)
-    // Another phone may have put it back meanwhile: then there is nothing to add.
-    const back = (items ?? []).some(
-      (i) => i.id === line.id || (!known.has(i.id) && normalizeFoodName(i.name) === normalizeFoodName(line.name) && i.quantity === line.quantity),
-    )
-    if (back) return
+    const same = (a: ShoppingItem, b: ShoppingItem) => normalizeFoodName(a.name) === normalizeFoodName(b.name) && a.quantity === b.quantity
+    // Another phone may have put one back meanwhile: then it isn't added again.
+    const gone = lines.filter((line) => !(items ?? []).some((i) => i.id === line.id || (!known.has(i.id) && same(i, line))))
+    if (gone.length === 0) return
     void run(async () => {
-      let made: ShoppingItem | undefined
+      let made: ShoppingItem[]
       try {
-        ;[made] = await add([{ name: line.name, quantity: line.quantity, recipeTitle: line.recipeTitle }])
+        made = await add(gone.map(({ name, quantity, recipeTitle }) => ({ name, quantity, recipeTitle })))
       } catch (e) {
         setRemoved(removed)
         throw e
       }
-      if (line.checked && made) await setChecked(made.id, true)
+      const ticked = gone.filter((l) => l.checked)
+      await Promise.all(made.filter((m) => ticked.some((l) => same(l, m))).map((m) => setChecked(m.id, true)))
     })
   }
 
@@ -165,7 +177,7 @@ export function ShoppingListPage() {
       <button
         type="button"
         disabled={!canEdit}
-        onClick={() => removeLine(item)}
+        onClick={() => removeLines([item])}
         aria-label={t('shopping.remove', { name: item.name })}
         className="flex size-touch shrink-0 items-center justify-center rounded-pill text-muted disabled:opacity-50"
       >
@@ -199,7 +211,10 @@ export function ShoppingListPage() {
               value={name}
               maxLength={120}
               autoComplete="off"
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value)
+                setAlready(null)
+              }}
               disabled={!canEdit}
               className="w-full"
             />
@@ -246,6 +261,10 @@ export function ShoppingListPage() {
           {error}
         </p>
       )}
+
+      <p role="status" className={already ? 'text-sm text-muted' : 'sr-only'}>
+        {already && t('shopping.already', { name: already.quantity ? `${already.name} (${already.quantity})` : already.name })}
+      </p>
 
       {regularsFirst && regularsCard}
 
@@ -298,7 +317,7 @@ export function ShoppingListPage() {
               <ul className="divide-y divide-border" aria-label={t('shopping.inCartLabel')}>
                 {checked.map(row)}
               </ul>
-              <Button variant="secondary" disabled={!canEdit} onClick={() => void run(() => remove(checked.map((i) => i.id)))}>
+              <Button variant="secondary" disabled={!canEdit} onClick={() => removeLines(checked)}>
                 {t('shopping.clearChecked', { count: checked.length })}
               </Button>
             </Fold>
@@ -337,7 +356,7 @@ export function ShoppingListPage() {
         <div role="status">
           {removed && (
             <div className="flex items-center justify-between gap-2 rounded-card border border-border bg-card-raised py-1 pr-2 pl-4 shadow-lg">
-              <span className="min-w-0 truncate">{t('shopping.removed', { name: removed.line.name })}</span>
+              <span className="min-w-0 truncate">{removed.lines.length === 1 ? t('shopping.removed', { name: removed.lines[0].name }) : t('shopping.removedMany', { count: removed.lines.length })}</span>
               <Button variant="ghost" className="shrink-0 px-3 font-semibold" disabled={!canEdit} onClick={undo}>
                 {t('shopping.undo')}
               </Button>

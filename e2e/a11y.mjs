@@ -607,6 +607,10 @@ async function run(lang) {
   if ((await cart.getAttribute('aria-expanded')) === 'false') await cart.click()
   await page.getByRole('button', { name: t('shopping.clearChecked_one', { count: 1 }) }).waitFor()
   await audit(page, lang, 'shopping list with a checked item')
+  // Taken off, then back with Undo, still checked (2026-12-22).
+  await page.getByRole('button', { name: t('shopping.clearChecked_one', { count: 1 }) }).click()
+  await page.getByRole('button', { name: t('shopping.undo') }).click()
+  await cart.waitFor()
   await page.locator('summary', { hasText: t('regulars.title') }).click()
   await page.getByLabel(t('regulars.addLabel')).fill('Bread')
   await page.getByRole('button', { name: t('regulars.add') }).click()

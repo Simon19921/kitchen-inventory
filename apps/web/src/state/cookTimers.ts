@@ -11,8 +11,8 @@ export type CookTimer = { id: number; recipe: string; step: number; label: strin
 type State = { timers: CookTimer[]; rang: CookTimer | null }
 
 const KEY = 'cookTimers'
-/** Ended this long ago while the app was closed: not worth telling. */
-const STALE_MS = 10 * 60_000
+/** Ended this long ago: not worth telling any more after a reload. */
+const STALE_MS = 3600_000
 /** Paused and forgotten: gone the next day. */
 const FORGOTTEN_MS = 12 * 3600_000
 
@@ -24,7 +24,8 @@ function restore(): CookTimer[] {
   const kept = readCache<{ at: number; timers: CookTimer[] }>(KEY)
   if (!Array.isArray(kept?.timers)) return []
   const now = Date.now()
-  return kept.timers.filter((x) => (x.endsAt === null ? x.left > 0 && now - kept.at < FORGOTTEN_MS : now - x.endsAt < STALE_MS))
+  // One that rang stays shown: the page may have reloaded before anyone looked.
+  return kept.timers.filter((x) => (x.endsAt === null ? now - kept.at < (x.left > 0 ? FORGOTTEN_MS : STALE_MS) : now - x.endsAt < STALE_MS))
 }
 
 /** A short ring and a buzz when a timer ends (the app must be open). */

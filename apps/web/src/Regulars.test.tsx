@@ -162,6 +162,11 @@ describe('usual amounts and aisles (owner request 2026-12-22)', () => {
     expect(at('Potatoes|Tomatoes|Mangoes|Fruits|Légumes|Tomates cerises')).toEqual(new Set(['produce']))
     expect(at('Tomato sauce|Sauce tomate|Canned tomatoes|Soupe|Avoine|Maïs en conserve')).toEqual(new Set(['pantry']))
     expect(at('Pizza|Frites|French fries|Frozen peas')).toEqual(new Set(['frozen']))
+    // Made from a food, but kept somewhere else.
+    expect(at('Pizza sauce|Sauce à pizza|Fish sauce|Sauce de poisson|Strawberry jam|Confiture de fraises|Compote de pommes|Onion powder|Corn starch|Lait condensé|Chocolat au lait|Gravy')).toEqual(new Set(['pantry']))
+    expect(at('Pizza dough|Pâte à pizza|Pain aux raisins|Pain à l’ail')).toEqual(new Set(['bakery']))
+    expect(at('Yogourt aux fraises|Fromage à pizza|Chocolate milk')).toEqual(new Set(['dairy']))
+    expect(at('Fish sticks|Bâtonnets de poisson|Egg rolls|Frozen strawberries')).toEqual(new Set(['frozen']))
     // Words that only look like household goods.
     expect(aisleOf('Rice paper')).not.toBe('household')
     expect(aisleOf('Sponge cake')).not.toBe('household')

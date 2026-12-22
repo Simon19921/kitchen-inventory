@@ -1,3 +1,4 @@
+import { normalizeFoodName } from './shelfLife'
 import type { InventoryItem, ItemPatch, NewItem, ProposedChange, ProposedItem, RemovedAs } from '../services/types'
 
 /** Lower case, no accents, trimmed: how names are compared. */
@@ -76,11 +77,13 @@ export type ReviewItem = ProposedItem & {
   /** The question was answered (a choice picked, or the item edited by hand). */
   answered: boolean
   /**
-   * "Freeze" was pressed: the food goes from the fridge to the freezer. `from` is its entry in the
-   * fridge, if it has one. It joins the same food in the freezer, else that entry moves there
-   * (owner decision 2026-12-22): never a second entry.
+   * "Freeze" was pressed: the food goes from the fridge (its entry there is `matchId`, if any) to
+   * the freezer. It joins the same food there, else its entry moves (owner decision 2026-12-22):
+   * never a second entry.
    */
-  freezing?: { from: string | null }
+  freezing?: boolean
+  /** Its food is in the freezer already, but saving stopped there: only its fridge entry is left to remove. */
+  joined?: boolean
 }
 
 /**
@@ -100,14 +103,17 @@ export type ReviewChange = ProposedChange & { key: string; include: boolean }
 
 export const needsChoice = (c: ReviewChange) => c.include && !c.itemId && c.action !== 'add'
 
+/** What matching and adding up need to know of an item. */
+type Stock = Pick<InventoryItem, 'id' | 'name' | 'canonicalName' | 'location' | 'quantity' | 'unit'>
+
 /** The item's simple name, to compare with a typed one. The key all leftovers share names no dish. */
-const simpleName = (i: InventoryItem) => (i.canonicalName && fold(i.canonicalName) !== 'leftovers' ? fold(i.canonicalName) : null)
+const simpleName = (i: Stock) => (i.canonicalName && fold(i.canonicalName) !== 'leftovers' ? fold(i.canonicalName) : null)
 
 /**
  * The existing item a reviewed item updates after the user renamed it or changed its place: the
  * one item in that place with that name, or none. `taken` are items other reviewed items update.
  */
-export function rematch(item: Pick<ReviewItem, 'location'>, name: string, inventory: InventoryItem[], taken: ReadonlySet<string> = new Set()): string | null {
+export function rematch(item: Pick<ReviewItem, 'location'>, name: string, inventory: Stock[], taken: ReadonlySet<string> = new Set()): string | null {
   const n = fold(name)
   const same = inventory.filter(
     (i) => !taken.has(i.id) && i.location === item.location && (fold(i.name) === n || simpleName(i) === n),
@@ -115,32 +121,22 @@ export function rematch(item: Pick<ReviewItem, 'location'>, name: string, invent
   return same.length === 1 ? same[0].id : null
 }
 
-/**
- * "Freeze" on a reviewed item: the same food in the freezer, which it joins, else its own entry in
- * the fridge, which moves. Also after a rename, with `from` found again under the new name.
- */
-export function freeze(item: ReviewItem, inventory: InventoryItem[], taken: ReadonlySet<string>, from = item.matchId): ReviewItem {
-  const there = rematch({ location: 'freezer' }, item.name, inventory, taken)
-  return { ...item, location: 'freezer', freezing: { from }, matchId: there ?? from }
-}
-
 /** The reviewed item with a change made by the user. `taken` are items other reviewed items update. */
 export function changeReviewed(item: ReviewItem, patch: Partial<ReviewItem>, inventory: InventoryItem[], taken: ReadonlySet<string>): ReviewItem {
   const next = { ...item, ...patch }
+  // "Freeze": still the same food, with the same entry in the fridge.
+  if (patch.freezing) return next
   const renamed = patch.name !== undefined && patch.name !== item.name
   const moved = patch.location !== undefined && patch.location !== item.location
   if (!renamed && !moved) return next
-  if (item.freezing && !moved) return freeze(next, inventory, taken, rematch({ location: 'fridge' }, next.name, inventory, taken))
-  // Not frozen after all: back to its entry in the fridge.
-  const back = item.freezing && !renamed && next.location === 'fridge' ? item.freezing.from : null
+  if (item.freezing && !moved) return { ...next, matchId: rematch({ location: 'fridge' }, next.name, inventory, taken) }
   delete next.freezing
+  // Not frozen after all: its entry in the fridge again.
+  if (item.freezing && !renamed && next.location === 'fridge') return next
   // Renamed bought food may top up the same food in another place; a place the user picks stays.
   if (next.bought && !moved) return { ...next, ...rematchBought(next, next.name, inventory, taken) }
-  return { ...next, matchId: back ?? rematch(next, next.name, inventory, taken) }
+  return { ...next, matchId: rematch(next, next.name, inventory, taken) }
 }
-
-/** The inventory items a reviewed item changes. */
-export const itemsUsed = (i: ReviewItem) => [i.matchId, i.freezing?.from].filter((id): id is string => Boolean(id))
 
 /**
  * The same for bought food after a rename: the food in that place first, else the one item with
@@ -161,7 +157,8 @@ export function rematchBought(
 
 /** One save, with the review entry it comes from (to drop it once saved). */
 export type Operation =
-  | { kind: 'add'; source: string; item: NewItem }
+  /** `also`: other review entries saved by it (the same food, frozen). */
+  | { kind: 'add'; source: string; item: NewItem; also?: string[] }
   | { kind: 'update'; source: string; id: string; patch: ItemPatch }
   /** `as`: why, when it is known (cooking uses the food up). */
   | { kind: 'remove'; source: string; id: string; as?: RemovedAs }
@@ -183,23 +180,41 @@ export function addAmounts(existing: Amount, added: Amount): Amount | null {
 }
 
 /**
+ * The same food in the freezer: by name, else the one with the same simple name whose name only
+ * adds words or a plural ("Chicken breasts", "Chicken breast, boneless"). "Rye bread" isn't "White bread".
+ */
+function inFreezer(item: ReviewItem, stock: Stock[]): Stock | undefined {
+  const byName = rematch({ location: 'freezer' }, item.name, stock)
+  if (byName) return stock.find((i) => i.id === byName)
+  const simple = fold(item.canonicalName)
+  if (!simple || simple === 'leftovers') return undefined
+  const mine = words(normalizeFoodName(item.name))
+  const same = stock.filter((i) => {
+    const theirs = words(normalizeFoodName(i.name))
+    return i.location === 'freezer' && simpleName(i) === simple && (within(mine, theirs) || within(theirs, mine))
+  })
+  return same.length === 1 ? same[0] : undefined
+}
+
+/** What saving does with an existing item: its new amount; `moves` to the freezer, or `leaves` (the
+ *  fridge entry to remove) when its food joins this one. */
+export type MatchedUpdate = { existing: Stock; next: Amount; moves?: boolean; leaves?: string }
+
+/**
  * The existing item a reviewed photo item updates, and the amount it will have: what the AI saw
  * replaces the amount, and bought groceries add to it. null when it is saved as its own item (no
- * match, the item is gone, or bought in a unit that does not convert). Frozen food (see `freezing`)
- * adds to the same food in the freezer and leaves the fridge (`leaves`), or its entry `moves`.
+ * match, the item is gone, or bought in a unit that does not convert). Frozen food adds to the
+ * same food in the freezer, else its entry in the fridge moves.
  */
-export function matchedUpdate(
-  item: ReviewItem,
-  inventory: InventoryItem[],
-): { existing: InventoryItem; next: Amount; moves?: boolean; leaves?: string } | null {
-  const existing = item.matchId ? inventory.find((i) => i.id === item.matchId) : undefined
+function matchedUpdate(item: ReviewItem, stock: Stock[]): MatchedUpdate | null {
+  const existing = item.matchId ? stock.find((i) => i.id === item.matchId) : undefined
   if (item.freezing) {
-    const from = inventory.find((i) => i.id === item.freezing!.from)
     // An amount the AI did not read: the one its entry in the fridge has.
-    const amount: Amount = item.quantity !== null || !from ? item : from
-    const sum = existing && existing !== from ? addAmounts(existing, amount) : null
-    if (existing && sum) return { existing, next: sum, ...(from ? { leaves: from.id } : {}) }
-    return from ? { existing: from, next: { quantity: amount.quantity, unit: amount.unit }, moves: true } : null
+    const amount: Amount = item.quantity !== null || !existing ? item : existing
+    const there = inFreezer(item, stock)
+    const sum = there && addAmounts(there, amount)
+    if (there && sum) return { existing: there, next: sum, ...(existing ? { leaves: existing.id } : {}) }
+    return existing ? { existing, next: { quantity: amount.quantity, unit: amount.unit }, moves: true } : null
   }
   if (!existing) return null
   if (!item.bought) return { existing, next: item.quantity !== null ? { quantity: item.quantity, unit: item.unit } : existing }
@@ -208,40 +223,56 @@ export function matchedUpdate(
 }
 
 /**
- * What saving the reviewed photo items does: a seen item updates its match, others are added.
- * An update never erases an amount the AI did not read, and one item is updated once at most.
- * Bought groceries add to the amount already there.
+ * What saving the reviewed photo items does (`ops`), and for each one the existing item it updates
+ * (`updates`, shown before saving). A seen item updates its match, others are added. An update
+ * never erases an amount the AI did not read, and one item is updated once at most. Bought
+ * groceries add to the amount already there. Frozen food comes last: it adds to what the other
+ * photos show in the freezer, an item this review adds included.
  */
-export function photoOperations(items: ReviewItem[], inventory: InventoryItem[]): Operation[] {
+export function planPhotos(items: ReviewItem[], inventory: InventoryItem[]): { ops: Operation[]; updates: Map<string, MatchedUpdate> } {
   const updated = new Set<string>()
-  return items
-    .filter((i) => i.include)
-    .flatMap((i): Operation[] => {
-      const m = itemsUsed(i).some((id) => updated.has(id)) ? null : matchedUpdate(i, inventory)
-      if (m) {
-        updated.add(m.existing.id)
-        if (m.moves) return [{ kind: 'update', source: i.key, id: m.existing.id, patch: { location: 'freezer', ...m.next } }]
-        if (i.freezing) {
-          // In the freezer first, then out of the fridge: stopped between the two, no food is lost.
-          const join: Operation = { kind: 'update', source: i.key, id: m.existing.id, patch: m.next }
-          if (!m.leaves) return [join]
-          updated.add(m.leaves)
-          return [join, { kind: 'remove', source: i.key, id: m.leaves }]
-        }
-        const amount = i.bought ? m.next : i.quantity !== null ? { quantity: i.quantity, unit: i.unit } : {}
-        // The place is left alone: a match is always in the item's own place, so another one here
-        // means it was moved on another phone during the review.
-        return [{ kind: 'update', source: i.key, id: m.existing.id, patch: amount }]
-      }
-      return [
-        {
-          kind: 'add',
-          source: i.key,
-          item: { name: i.name, canonicalName: i.canonicalName, category: i.category, quantity: i.quantity, unit: i.unit, location: i.location },
-        },
-      ]
-    })
+  const updates = new Map<string, MatchedUpdate>()
+  const ops: Operation[] = []
+  // The items as the entries before leave them. One this review adds has its key for id.
+  let stock: Stock[] = inventory
+  const included = items.filter((i) => i.include)
+  for (const i of included.filter((x) => x.joined)) {
+    if (stock.some((s) => s.id === i.matchId)) ops.push({ kind: 'remove', source: i.key, id: i.matchId! })
+    stock = stock.filter((s) => s.id !== i.matchId)
+  }
+  for (const i of [...included.filter((x) => !x.freezing), ...included.filter((x) => x.freezing && !x.joined)]) {
+    const m = i.matchId && updated.has(i.matchId) ? null : matchedUpdate(i, stock)
+    if (!m) {
+      const item = { name: i.name, canonicalName: i.canonicalName, category: i.category, quantity: i.quantity, unit: i.unit, location: i.location }
+      ops.push({ kind: 'add', source: i.key, item })
+      stock = [...stock, { ...item, id: i.key }]
+      continue
+    }
+    const { existing, next, moves, leaves } = m
+    updates.set(i.key, m)
+    updated.add(existing.id)
+    const amount = { quantity: next.quantity, unit: next.unit }
+    stock = stock.flatMap((s) => (s.id === leaves ? [] : [s.id === existing.id ? { ...s, ...amount, ...(moves ? { location: 'freezer' as const } : {}) } : s]))
+    const added = ops.find((op) => op.kind === 'add' && op.source === existing.id)
+    if (added?.kind === 'add') {
+      added.item = { ...added.item, ...amount }
+      added.also = [...(added.also ?? []), i.key]
+    } else {
+      // The place is left alone unless frozen: a match is always in the item's own place, so another
+      // one here means it was moved on another phone during the review.
+      const patch = moves ? { location: 'freezer' as const, ...amount } : i.freezing || i.bought || i.quantity !== null ? amount : {}
+      ops.push({ kind: 'update', source: i.key, id: existing.id, patch })
+    }
+    // In the freezer first, then out of the fridge: stopped between the two, no food is lost.
+    if (leaves) {
+      updated.add(leaves)
+      ops.push({ kind: 'remove', source: i.key, id: leaves })
+    }
+  }
+  return { ops, updates }
 }
+
+export const photoOperations = (items: ReviewItem[], inventory: InventoryItem[]) => planPhotos(items, inventory).ops
 
 /** Units that convert into each other, as a factor of the smallest one. */
 const UNIT_FACTORS: Record<string, { base: string; factor: number }> = {

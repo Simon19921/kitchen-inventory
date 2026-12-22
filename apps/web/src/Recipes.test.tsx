@@ -709,6 +709,40 @@ describe('Shopping list', () => {
     expect(fake.state.shoppingItems).toHaveLength(0)
   })
 
+  it('Undo brings back all the checked items removed at once, still checked (2026-12-22)', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    const line = (id: string, name: string, quantity: string | null, checked: boolean) => ({ id, name, quantity, recipeTitle: null, checked, createdAt: `2026-12-18T10:00:0${id}Z` })
+    fake.state.shoppingItems = [line('1', 'Milk', '2 L', true), line('2', 'Eggs', null, true), line('3', 'Leek', null, false)]
+    renderApp(fake.services, '/list')
+    fireEvent.click(await screen.findByRole('button', { name: 'In the cart (2)' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove 2 checked items' }))
+    expect(await screen.findByText('2 items removed.')).toBeInTheDocument()
+    expect(fake.state.shoppingItems.map((i) => i.name)).toEqual(['Leek'])
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    await waitFor(() =>
+      expect(fake.state.shoppingItems.map((i) => [i.name, i.quantity, i.checked]).sort()).toEqual([['Eggs', null, true], ['Leek', null, false], ['Milk', '2 L', true]]),
+    )
+  })
+
+  it('says a food is already on the list instead of adding it twice; another amount is another line', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.shoppingItems = [{ id: '1', name: 'Milk', quantity: '2 L', recipeTitle: null, checked: false, createdAt: '2026-12-18T10:00:00Z' }]
+    renderApp(fake.services, '/list')
+    await screen.findByRole('list', { name: 'Dairy and eggs' })
+    const add = (name: string, amount: string) => {
+      fireEvent.change(screen.getByLabelText('Add an item'), { target: { value: name } })
+      fireEvent.change(screen.getAllByLabelText('Amount')[0], { target: { value: amount } })
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    }
+    add('milk', '')
+    expect(await screen.findByText('Already on the list: Milk (2 L).')).toBeInTheDocument()
+    expect(screen.getByLabelText('Add an item')).toHaveValue('')
+    expect(fake.state.shoppingItems).toHaveLength(1)
+    add('Milk', '4 L')
+    await waitFor(() => expect(fake.state.shoppingItems).toHaveLength(2))
+    expect(screen.queryByText(/^Already on the list/)).toBeNull()
+  })
+
   it('groups the list by store aisle, what is left to buy first, in French too', async () => {
     const fake = createFakeServices({ signedIn: true, household: true })
     const at = (n: number) => new Date(Date.UTC(2026, 11, 18, 10, n)).toISOString()

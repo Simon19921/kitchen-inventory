@@ -90,8 +90,11 @@ export async function withEstimates(
     const at = new Date(now).toISOString()
     const prices = out.get(store.id) ?? new Map<string, PriceQuote | null>()
     out.set(store.id, prices)
-    for (const item of missing) {
-      const c = await onlinePrice(city, best.chain.banner, item.name, fetcher).catch(() => null)
+    // Asked together, like the foods above: one that doesn't answer (5 s) doesn't hold up the others.
+    const { chain } = best
+    const found = await Promise.all(missing.map((item) => onlinePrice(city, chain.banner, item.name, fetcher).catch(() => null)))
+    for (const [n, item] of missing.entries()) {
+      const c = found[n]
       if (!c || c.onSale) continue
       const price = Math.round(c.price * best.ratio * 100) / 100
       prices.set(item.id, {

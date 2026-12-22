@@ -915,3 +915,7 @@ On the four cases where the second look ran, it found much more with right still
 - **The recipe keeps its own language;** the list of changes is in the person's language. The language is worked out in code from the recipe's words, because the AI gave some English recipes a French title.
 - **Its own function (`edit-recipe`, prompt e1)**, one of the day's 40 recipe requests, given back when the AI fails; Workers AI as the fallback; nothing is stored or logged.
 - **Only for saved recipes:** a suggestion is saved first. A new meal has nothing to change yet.
+
+## œ and oe are the same letters (owner report 2026-12-22)
+- "oeuf" finds "Œufs" and "œuf" finds "Oeufs", in the inventory and saved recipe searches and wherever food names are compared (a recipe's ingredients, scans, typed changes, cooking mode).
+- **Not for the stored keys** of saved and hidden recipes and disliked foods (`titleKey`): changing them would break the match with what is already saved. The only effect: "Bœuf braisé" and "Boeuf braisé" can both be saved as two recipes.

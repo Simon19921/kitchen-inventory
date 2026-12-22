@@ -1701,3 +1701,11 @@ An independent review of everything merged today found four bugs; the rest are g
 **Verified here:** 811 app tests, 301 function tests, 210 database tests (12 more run on GitHub), types and lint; no names or emails reach the AI; the real AI on 14 cases, 13 of 14 in the last run (vegetarian, vegan, no cream, no nuts, slow cooker, half or double, French and English, a request that isn't about the recipe, an unsafe one); every screen in English and French with the accessibility check.
 
 **Owner check:** R17 in `docs/PHONE-TESTS.md`.
+
+## Searching "oeuf" finds "Œufs" (owner report 2026-12-22)
+
+**Built:** œ and oe count as the same letters in the inventory search, the saved recipe search, Choose ingredients and wherever the app compares food names. A recipe that says "Oeufs" now also recognizes the "Œufs" in the fridge.
+
+**Verified here:** 813 app tests and 302 function tests, new ones with both spellings; types and lint.
+
+**Owner check:** I10 in `docs/PHONE-TESTS.md`.

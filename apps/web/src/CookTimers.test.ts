@@ -26,5 +26,6 @@ describe('times in a step', () => {
     const list = [{ name: 'Chicken thighs' }, { name: 'Oignon' }, { name: 'Salt' }, { name: 'Pommes de terre' }]
     expect(ingredientsIn('Brown the thigh pieces with the onion.', list).map((g) => g.name)).toEqual(['Chicken thighs'])
     expect(ingredientsIn('Ajouter les oignons et les pommes de terre.', list).map((g) => g.name)).toEqual(['Oignon', 'Pommes de terre'])
+    expect(ingredientsIn('Battre les oeufs.', [{ name: 'Œufs' }, { name: 'Bœuf' }]).map((g) => g.name)).toEqual(['Œufs'])
   })
 })

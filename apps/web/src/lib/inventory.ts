@@ -1,3 +1,4 @@
+import { twoLetters } from './letters'
 import type { InventoryItem, ItemLocation, Units } from '../services/types'
 
 /** Days from today (local calendar) to a YYYY-MM-DD date. Negative when past. */
@@ -26,9 +27,9 @@ export function sortBySoonestExpiry(items: InventoryItem[], locale = 'en'): Inve
   })
 }
 
-/** Case- and accent-insensitive match on the name. */
+/** Match on the name without minding capitals or accents; "oeuf" finds "Œufs". */
 export function matchesSearch(item: InventoryItem, query: string): boolean {
-  const norm = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+  const norm = (s: string) => twoLetters(s).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
   const q = norm(query.trim())
   return !q || norm(item.name).includes(q) || (item.canonicalName ? norm(item.canonicalName).includes(q) : false)
 }

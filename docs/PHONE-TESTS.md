@@ -178,6 +178,8 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
   **View all** under Expiring Soon.
 
   **You should see:** only the food past its date or within 3 days, the soonest first; with Freezer, only the freezer's.
+- [ ] **I10. "oeuf" finds "Œufs" (2026-12-22)** (1 minute; *already tested automatically*)
+  In the inventory, search "oeuf". You should see: your "Œufs".
 
 ## 3. Photo scans
 

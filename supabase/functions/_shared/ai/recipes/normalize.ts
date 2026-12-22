@@ -2,7 +2,7 @@
 // real inventory items, filters and hidden recipes are enforced, and duplicates are dropped.
 import type { RecipeInventoryItem } from './prompts.ts'
 import type { Cuisine, Difficulty, Dish, Main, MealType, Method, RecipeOut, Section } from './schemas.ts'
-import { titleKey } from './sites.ts'
+import { foodKey, titleKey } from './sites.ts'
 
 export type IngredientStatus = 'have' | 'missing' | 'staple'
 
@@ -126,7 +126,7 @@ export function toRecipe(r: RecipeOut, all: RecipeInventoryItem[], today?: strin
   // id (owner report 2026-12-19: "Riz" missing with 10 kg of Riz in the pantry).
   const byName = new Map<string, string>()
   // The key all leftovers share names no dish.
-  for (const i of inventory) for (const n of [i.name, i.canonicalName === 'leftovers' ? null : i.canonicalName]) if (n && !byName.has(titleKey(n))) byName.set(titleKey(n), i.id)
+  for (const i of inventory) for (const n of [i.name, i.canonicalName === 'leftovers' ? null : i.canonicalName]) if (n && !byName.has(foodKey(n))) byName.set(foodKey(n), i.id)
   return {
     title: r.title,
     mealType: r.meal_type,
@@ -134,12 +134,12 @@ export function toRecipe(r: RecipeOut, all: RecipeInventoryItem[], today?: strin
     difficulty: r.difficulty,
     servings: r.servings,
     ingredients: r.ingredients.map((g) => {
-      const itemId = (g.item_id && ids.has(g.item_id) ? g.item_id : null) ?? byName.get(titleKey(g.name)) ?? null
-      const staple = !itemId && (g.staple || STAPLES.has(titleKey(g.name)))
+      const itemId = (g.item_id && ids.has(g.item_id) ? g.item_id : null) ?? byName.get(foodKey(g.name)) ?? null
+      const staple = !itemId && (g.staple || STAPLES.has(foodKey(g.name)))
       const status: IngredientStatus = itemId ? 'have' : staple ? 'staple' : 'missing'
       const subName = g.substitute?.replace(TO_BUY, ' ').trim()
-      const sub = status === 'missing' && subName && titleKey(subName) !== titleKey(g.name)
-        ? { name: subName, itemId: (g.substitute_item_id && ids.has(g.substitute_item_id) ? g.substitute_item_id : null) ?? byName.get(titleKey(subName)) ?? null }
+      const sub = status === 'missing' && subName && foodKey(subName) !== foodKey(g.name)
+        ? { name: subName, itemId: (g.substitute_item_id && ids.has(g.substitute_item_id) ? g.substitute_item_id : null) ?? byName.get(foodKey(subName)) ?? null }
         : undefined
       return { name: g.name, quantity: g.quantity ?? null, status, itemId, ...(sub ? { substitute: sub } : {}) }
     }),

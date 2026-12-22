@@ -1,6 +1,7 @@
 // Times written in a recipe step become timer buttons in cooking mode (owner request 2026-12-19):
 // "Simmer 20 minutes", "laisser mijoter 1 h 30", "bake 25 to 30 min". A range starts at its
 // lower end, so the cook checks early. English and French words; nothing is sent anywhere.
+import { twoLetters } from './letters'
 
 export type StepTimer = { seconds: number; label: string }
 
@@ -55,7 +56,7 @@ export function clock(seconds: number): string {
   return h ? `${h}:${String(m).padStart(2, '0')}:${r}` : `${m}:${r}`
 }
 
-const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
+const fold = (s: string) => twoLetters(s).toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
 const singular = (w: string) => w.replace(/(?<=\p{L}{3})(es|s|x)$/u, '')
 
 /**

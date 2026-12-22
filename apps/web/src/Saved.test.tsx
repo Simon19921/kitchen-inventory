@@ -325,6 +325,9 @@ describe('saved recipes: filters', () => {
     expect(savedMatches(s, items, { ...f, query: 'CHIN poireau' })).toBe(true)
     expect(savedMatches(s, items, { ...f, query: 'chicken' })).toBe(true)
     expect(savedMatches(s, items, { ...f, query: 'hinois' })).toBe(false)
+    // œ is two letters on most keyboards (owner report 2026-12-22), typed either way.
+    expect(savedMatches(saved('Bœuf bourguignon', false, leek), items, { ...f, query: 'boeuf' })).toBe(true)
+    expect(savedMatches(saved('Boeuf bourguignon', false, leek), items, { ...f, query: 'Bœuf' })).toBe(true)
     expect(savedMatches(s, items, { ...f, query: 'pate tofu' })).toBe(false)
     expect(savedMatches(s, items, { ...f, show: 'haveAll', query: '' })).toBe(false)
     expect(savedMatches(saved('Bowl', false, have), items, { ...f, show: 'haveAll', query: '' })).toBe(true)

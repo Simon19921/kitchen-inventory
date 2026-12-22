@@ -147,6 +147,7 @@ export type ServiceErrorCode =
   | 'item_gone'
   | 'plan_full'
   | 'plan_day'
+  | 'feedback_limit'
   | 'too_many_stores'
   | 'store_exists'
   | 'wrong_name'
@@ -609,12 +610,33 @@ export interface StoreService {
 
 /** The error log for debugging: one line per unexpected failure, with codes only (lib/errorLog.ts). */
 export interface DiagnosticsService {
-  /** Adds one line when someone is signed in; does nothing otherwise. */
-  logError(line: ErrorLine): Promise<void>
+  /** Adds one line when someone is signed in. True once the server has it (a crash of the Android
+   *  app is kept on the phone until then). */
+  logError(line: ErrorLine): Promise<boolean>
+}
+
+export type FeedbackKind = 'problem' | 'idea' | 'other'
+export const FEEDBACK_KINDS: readonly FeedbackKind[] = ['problem', 'idea', 'other']
+export const MAX_FEEDBACK = 2000
+export type Feedback = {
+  kind: FeedbackKind
+  message: string
+  language: Language
+  /** Keep the account's email with it, to answer (only when the person ticked it). */
+  reply: boolean
+  /** App version, kind of app, screen and recent error codes; null when the person left them out. */
+  details: string | null
+}
+
+/** More → Help and feedback: what a person writes to the people behind the app. */
+export interface FeedbackService {
+  /** ServiceError 'feedback_limit' past 5 a day. */
+  send(feedback: Feedback): Promise<void>
 }
 
 export type Services = {
   diagnostics: DiagnosticsService
+  feedback: FeedbackService
   /** Packaged food by barcode (Open Food Facts), called from the phone. */
   products: ProductLookup
   auth: AuthService

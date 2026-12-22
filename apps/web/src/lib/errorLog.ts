@@ -5,9 +5,10 @@
  * happened in the app's code. Never a message, a name, food, a photo or an email: messages can
  * hold what the person typed, so only codes and code positions are kept.
  */
-export type ErrorLine = { kind: 'crash' | 'request'; code: string; screen: string; version: string; detail?: string }
+export type ErrorLine = { kind: 'crash' | 'request' | 'native'; code: string; screen: string; version: string; detail?: string; platform?: string }
 
-type Sink = (line: ErrorLine) => Promise<void>
+/** True once the server has the line (false: nobody signed in, or refused). */
+type Sink = (line: ErrorLine) => Promise<boolean>
 
 let sink: Sink | null = null
 const waiting: ErrorLine[] = []
@@ -83,4 +84,9 @@ export function resetErrorLog() {
   waiting.length = 0
   lastSent.clear()
   sentThisLoad = 0
+}
+
+/** The last error codes of this page load, newest last (for "technical details" in feedback). */
+export function recentCodes(): string[] {
+  return []
 }

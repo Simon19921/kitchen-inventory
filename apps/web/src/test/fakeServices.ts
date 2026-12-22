@@ -34,6 +34,7 @@ import {
   type ShoppingItem,
   type RegularItem,
   type FoodOutcomes,
+  type Feedback,
 } from '../services/types'
 import { findLink, titleKey } from '../lib/recipes'
 
@@ -189,6 +190,8 @@ export function createFakeServices(opts: FakeOptions = {}) {
     aiFlyerCalls: [] as { pages: string[]; list: string[] }[],
     aiFlyerDeals: [] as FlyerDeal[],
     errorLines: [] as ErrorLine[],
+    /** Feedback sent; the sixth is refused, like the server's 5 a day. */
+    feedback: [] as Feedback[],
     /** Barcodes the fake product database knows; lookups asked. */
     products: {} as Record<string, FoundProduct>,
     /** Package sizes by search text; a search not listed fails as if offline. */
@@ -611,6 +614,14 @@ export function createFakeServices(opts: FakeOptions = {}) {
     diagnostics: {
       async logError(line) {
         state.errorLines.push(line)
+        return true
+      },
+    },
+    feedback: {
+      async send(f) {
+        online()
+        if (state.feedback.length >= 5) throw new ServiceError('feedback_limit')
+        state.feedback.push(f)
       },
     },
     products: {

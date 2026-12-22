@@ -598,6 +598,7 @@
     "itemWhereWhen": "{{name}} ({{household}}, {{when}})",
     "leftoversTomorrow": "{{name}} : à manger d’ici demain",
     "leftoversLastDay": "{{name}} : dernier jour",
+    "leftoversEatNow": "Mangez-les aujourd’hui, sinon jetez-les.",
     "leftoversFreeze": "Ou congelez-les : ils se gardent environ 2 mois."
   },
   "recipes": {

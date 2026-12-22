@@ -66,6 +66,56 @@ describe('AI functions client', () => {
   })
 })
 
+describe('a phone that slept', () => {
+  const jwt = (exp: number) => `h.${btoa(JSON.stringify({ sub: 'u1', exp }))}.s`
+  const stored = () => {
+    const exp = Math.floor(Date.now() / 1000) + 3600
+    localStorage.setItem(
+      'sb-example-auth-token',
+      JSON.stringify({ access_token: jwt(exp), refresh_token: 'r1', token_type: 'bearer', expires_in: 3600, expires_at: exp, user: { id: 'u1', email: 'a@example.test', app_metadata: {}, user_metadata: {}, aud: 'authenticated', created_at: '2026-12-01T00:00:00Z' } }),
+    )
+    return exp
+  }
+  afterEach(() => localStorage.clear())
+
+  it('a refused sign-in token is refreshed, and the request sent once more', async () => {
+    const exp = stored()
+    let asked = 0
+    const { services, calls } = withNetwork(async (url) => {
+      if (url.includes('/auth/v1/token')) return json(200, { access_token: jwt(exp + 1), refresh_token: 'r2', token_type: 'bearer', expires_in: 3600, expires_at: exp + 1, user: { id: 'u1', app_metadata: {}, user_metadata: {}, aud: 'authenticated', created_at: '2026-12-01T00:00:00Z' } })
+      return ++asked === 1 ? json(401, { error: 'not_authenticated' }) : json(200, { changes: [], used: 1, limit: 40 })
+    })
+    expect((await services.ai.parseText(H, 'add milk', 'en')).usage).toEqual({ used: 1, limit: 40 })
+    expect(calls.filter((c) => c.url.endsWith('/parse-text-update'))).toHaveLength(2)
+  })
+
+  it('refused again: an error, not a loop', async () => {
+    const exp = stored()
+    const { services, calls } = withNetwork(async (url) =>
+      url.includes('/auth/v1/token')
+        ? json(200, { access_token: jwt(exp + 1), refresh_token: 'r2', token_type: 'bearer', expires_in: 3600, expires_at: exp + 1, user: { id: 'u1', app_metadata: {}, user_metadata: {}, aud: 'authenticated', created_at: '2026-12-01T00:00:00Z' } })
+        : json(401, { error: 'not_authenticated' }),
+    )
+    expect(await failure(services.ai.parseText(H, 'add milk', 'en'))).toBe('unknown')
+    expect(calls.filter((c) => c.url.endsWith('/parse-text-update'))).toHaveLength(2)
+  })
+
+  it('opens offline at once, as the person last signed in', async () => {
+    stored()
+    const { services } = withNetwork(async () => json(200, {}))
+    const online = await services.auth.getSession()
+    expect(online?.userId).toBe('u1')
+    // Offline, and the library's own copy unreadable: the identity kept for offline starts answers.
+    localStorage.removeItem('sb-example-auth-token')
+    const offline = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    try {
+      expect((await services.auth.getSession())?.userId).toBe('u1')
+    } finally {
+      offline.mockRestore()
+    }
+  })
+})
+
 describe('ask about the recipe client', () => {
   it('sends the recipe as shown without blank lines, cut to what the function takes', async () => {
     const { services, calls } = withNetwork(async () => json(200, { answer: 'Use the milk.', used: 2, limit: 40 }))

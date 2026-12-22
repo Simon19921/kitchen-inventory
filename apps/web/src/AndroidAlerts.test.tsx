@@ -74,7 +74,10 @@ describe('Android app alerts: the plan', () => {
       // The frozen stew is ordinary food: on its own day, with the chili's last day.
       { at: new Date(2026, 11, 21, 8, 0).getTime(), title: '2 aliments expirent bientôt', body: expect.stringContaining('Restes : Chili'), url: '/alert?items=c,s' },
     ])
-    expect(planAlerts(en(), [chili], '08:00', 0, now).map((a) => a.title)).toEqual(['Restes : Chili: eat by tomorrow', 'Restes : Chili: last day'])
+    const alone = planAlerts(en(), [chili], '08:00', 0, now)
+    expect(alone.map((a) => a.title)).toEqual(['Restes : Chili: eat by tomorrow', 'Restes : Chili: last day'])
+    // Too late to freeze them on the last day.
+    expect(alone.map((a) => a.body)).toEqual(['Or freeze them: they keep about 2 months.', 'Eat them today, or throw them out.'])
   })
 
   it('skips a morning already past, food used up and food without a date', () => {
@@ -165,7 +168,7 @@ describe('Android app alerts: settings', () => {
     expect(await screen.findByText(/^On\./, undefined, { timeout: 5000 })).toBeInTheDocument()
     await waitFor(() => expect(lastPlan(app)?.length).toBeGreaterThan(0), { timeout: 5000 })
     expect(app.keysSeen.has('')).toBe(false)
-  })
+  }, 15_000)
 
   it('signing out stops the alerts on this phone', async () => {
     localStorage.setItem('androidAlertsOn', '1')

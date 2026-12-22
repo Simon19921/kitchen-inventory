@@ -56,8 +56,11 @@ public class BrowserActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 if (Links.isApp(uri)) {
-                    // Back to the app's own pages: in the app.
-                    startActivity(new Intent(BrowserActivity.this, MainActivity.class).setData(uri));
+                    // Back to the app's own pages: in the app. Only when the person follows a link
+                    // (never a frame inside a page), and without the #part: a site must not be able
+                    // to hand the app a sign-in.
+                    if (!request.isForMainFrame()) return true;
+                    startActivity(new Intent(BrowserActivity.this, MainActivity.class).setData(uri.buildUpon().fragment(null).build()));
                     finish();
                     return true;
                 }

@@ -45,15 +45,61 @@ async function ensureKeys(deps: PushDeps): Promise<VapidKeys> {
   return (await deps.db.keys()) ?? (await deps.db.saveKeys(deps.sender.generateKeys()))
 }
 
-/** Sends to every phone of the person; forgets phones the push service says are gone. */
-async function notify(deps: PushDeps, userId: string, notice: Notice, keys: VapidKeys) {
-  const counts = { sent: 0, gone: 0, failed: 0 }
-  for (const sub of await deps.db.subscriptions(userId)) {
-    const result = await deps.sender.send(sub, notice, keys)
-    counts[result]++
-    if (result === 'gone') await deps.db.removeSubscription(sub.endpoint)
+type Counts = Record<SendResult, number>
+
+/** One phone gets at most this long: a push service that doesn't answer never holds up the others. */
+export const SEND_DEADLINE_MS = 5000
+/** People whose alerts are sent at the same time. */
+const PEOPLE_AT_ONCE = 10
+
+async function sendWithDeadline(deps: PushDeps, sub: Subscription, notice: Notice, keys: VapidKeys): Promise<SendResult> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<SendResult>((resolve) => {
+    timer = setTimeout(() => {
+      deps.log?.('push: send gave up (no answer in time)')
+      resolve('failed')
+    }, SEND_DEADLINE_MS)
+  })
+  try {
+    return await Promise.race([deps.sender.send(sub, notice, keys), late])
+  } finally {
+    clearTimeout(timer)
   }
+}
+
+/** Sends to every phone of the person; forgets phones the push service says are gone. */
+async function notify(deps: PushDeps, userId: string, notice: Notice, keys: VapidKeys): Promise<Counts> {
+  const counts: Counts = { sent: 0, gone: 0, failed: 0 }
+  const subs = await deps.db.subscriptions(userId)
+  await Promise.all(
+    subs.map(async (sub) => {
+      const result = await sendWithDeadline(deps, sub, notice, keys)
+      counts[result]++
+      if (result === 'gone') await deps.db.removeSubscription(sub.endpoint)
+    }),
+  )
   return counts
+}
+
+/** Everyone's alerts, a few people at a time. One person's error is logged and never stops the others. */
+async function notifyAll(deps: PushDeps, people: { userId: string; notice: Notice }[], keys: VapidKeys): Promise<Counts> {
+  const totals: Counts = { sent: 0, gone: 0, failed: 0 }
+  for (let i = 0; i < people.length; i += PEOPLE_AT_ONCE) {
+    await Promise.all(
+      people.slice(i, i + PEOPLE_AT_ONCE).map(async (p) => {
+        try {
+          const c = await notify(deps, p.userId, p.notice, keys)
+          totals.sent += c.sent
+          totals.gone += c.gone
+          totals.failed += c.failed
+        } catch (e) {
+          totals.failed++
+          deps.log?.(`push: one person skipped: ${(e as Error)?.message ?? String(e)}`)
+        }
+      }),
+    )
+  }
+  return totals
 }
 
 /**
@@ -84,25 +130,14 @@ async function handle(req: Request, deps: PushDeps): Promise<Response> {
     if (!secret || !(await deps.db.checkCronSecret(secret))) return json(401, { error: 'not_authenticated' })
     const keys = await ensureKeys(deps)
     const due = await deps.db.due()
-    const totals = { people: 0, sent: 0, gone: 0, failed: 0 }
-    for (const d of due) {
+    const morning = due.flatMap((d) => {
       const notice = expiryNotice(d.language, d.items)
-      if (!notice) continue
-      totals.people++
-      const c = await notify(deps, d.userId, notice, keys)
-      totals.sent += c.sent
-      totals.gone += c.gone
-      totals.failed += c.failed
-    }
+      return notice ? [{ userId: d.userId, notice }] : []
+    })
+    const totals = { people: morning.length, ...(await notifyAll(deps, morning, keys)) }
     deps.log?.(`push run: ${due.length} checked, ${totals.people} with food expiring, ${totals.sent} sent, ${totals.gone} gone, ${totals.failed} failed`)
-    const evening = await deps.db.dueEatReminders()
-    const eat = { people: evening.length, sent: 0, gone: 0, failed: 0 }
-    for (const r of evening) {
-      const c = await notify(deps, r.userId, eatNotice(r.language), keys)
-      eat.sent += c.sent
-      eat.gone += c.gone
-      eat.failed += c.failed
-    }
+    const evening = (await deps.db.dueEatReminders()).map((r) => ({ userId: r.userId, notice: eatNotice(r.language) }))
+    const eat = { people: evening.length, ...(await notifyAll(deps, evening, keys)) }
     if (evening.length) deps.log?.(`push run: ${eat.people} evening reminders, ${eat.sent} sent, ${eat.gone} gone, ${eat.failed} failed`)
     return json(200, { ...totals, eat })
   }

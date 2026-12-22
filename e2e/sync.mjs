@@ -120,3 +120,4 @@ if (shots) {
 await browser.close()
 const worst = Math.max(...results.filter(([l]) => !l.startsWith('catch-up')).map(([, ms]) => ms))
 console.log(worst < 2000 ? `PASS: every live change arrived in under 2 s (worst ${worst} ms)` : `FAIL: worst ${worst} ms`)
+if (!(worst < 2000)) process.exit(1)

@@ -10,7 +10,7 @@ const ownerOf = (endpoint: string) =>
 
 
 const sub = (n: number | string) => ({
-  p_endpoint: `https://push.example.test/send/${n}-${crypto.randomUUID()}`,
+  p_endpoint: `https://fcm.googleapis.com/fcm/send/${n}-${crypto.randomUUID()}`,
   p_p256dh: 'B'.repeat(87),
   p_auth: 'a'.repeat(22),
 })
@@ -64,7 +64,12 @@ describe('push subscriptions', () => {
   it('keeps at most 10 phones per person, and refuses bad values', async () => {
     for (let n = 0; n < 12; n++) await olga.client.rpc('save_push_subscription', sub(`olga${n}`))
     expect((await olga.client.from('push_subscriptions').select('id')).data).toHaveLength(10)
-    expect((await olga.client.rpc('save_push_subscription', { ...sub('bad'), p_endpoint: 'http://insecure.test/x' })).error?.code).toBe('23514')
+    expect((await olga.client.rpc('save_push_subscription', { ...sub('bad'), p_endpoint: 'http://insecure.test/x' })).error?.code).toBe('22023')
+    // Only the push services browsers use: any other server could hold up everyone's alerts.
+    for (const p_endpoint of ['https://evil.test/x', 'https://evil.test/https://fcm.googleapis.com/x', 'https://fcm.googleapis.com.evil.test/x', 'https://fcm.googleapis.com@evil.test/x', 'https://evilgoogle.com/x'])
+      expect((await olga.client.rpc('save_push_subscription', { ...sub('bad'), p_endpoint })).error?.message, p_endpoint).toBe('invalid_endpoint')
+    for (const p_endpoint of ['https://updates.push.services.mozilla.com/wpush/v2/a', 'https://web.push.apple.com/a', 'https://wns2-by3p.notify.windows.com/w/?token=a'])
+      expect((await olga.client.rpc('save_push_subscription', { ...sub('ok'), p_endpoint: `${p_endpoint}${crypto.randomUUID()}` })).error, p_endpoint).toBeNull()
     expect((await olga.client.rpc('save_push_subscription', { ...sub('bad'), p_auth: '' })).error?.code).toBe('23514')
     await olga.client.from('push_subscriptions').delete().neq('id', '00000000-0000-0000-0000-000000000000')
   })

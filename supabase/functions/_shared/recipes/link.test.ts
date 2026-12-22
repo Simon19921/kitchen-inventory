@@ -239,5 +239,7 @@ describe('a copied or photographed recipe (owner request, 2026-12-19)', () => {
   it('a household over its photo limit gets household_limit with the photo limit', async () => {
     const s = setup({ used: 101 })
     expect(await send(s, { photo: 'A'.repeat(200) })).toEqual({ status: 429, body: { error: 'household_limit', limit: 100 } })
+    // Refused, not read: the photo is given back, so the last ones of the day stay available.
+    expect(s.calls.kinds).toEqual(['photo', 'refund photo'])
   })
 })

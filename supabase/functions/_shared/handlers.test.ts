@@ -205,6 +205,11 @@ describe('AI functions: access and input', () => {
 })
 
 describe('AI functions: results', () => {
+  it('the last request of the day is still answered', async () => {
+    const r = await read(await handleAnalyzePhoto(post({ photos: [{ data: PHOTO, location: 'fridge' }], language: 'en' }), deps({ used: DAILY_LIMITS.photo }).d))
+    expect(r.status).toBe(200)
+  })
+
   it('returns detected items with questions and matches, and the quota used', async () => {
     const r = await read(await handleAnalyzePhoto(post({ photos: [{ data: PHOTO, location: 'fridge' }], language: 'en' }), deps({ used: 3 }).d))
     expect(r.status).toBe(200)

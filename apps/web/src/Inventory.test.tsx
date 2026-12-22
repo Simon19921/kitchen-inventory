@@ -97,7 +97,8 @@ describe('inventory screen', () => {
     const row = within(list()).getByRole('link')
     expect(row).toHaveTextContent('Milk 2%')
     expect(row).toHaveTextContent('Expires in 2 days')
-    expect(row).toHaveTextContent('2 L · Fridge')
+    expect(row).toHaveTextContent('2 L')
+    expect(row).toHaveTextContent('· Fridge')
 
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     fireEvent.click(await screen.findByRole('link', { name: 'Home' }))

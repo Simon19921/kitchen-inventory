@@ -170,7 +170,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
   2. On another food, tap **Opened today**, then **Not opened**.
 
   **You should see:** half the amount, today under **Opened on** and a sooner expiry date (about 3 weeks for
-  cheese). Milk's date doesn't change: the official guide gives no time once opened.
+  cheese; 3 days for milk or yogurt, Health Canada's time).
 
 ## 3. Photo scans
 

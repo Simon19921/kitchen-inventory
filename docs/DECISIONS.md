@@ -836,9 +836,21 @@ On the four cases where the second look ran, it found much more with right still
 - Kept only while the app is open (at most 2 hours, per household, cleared on sign-out), **never written to the phone's storage**, because it holds the photos (rule: no photos are ever stored). Asking "Leave?" on Back was the other choice; it adds a question every time and still loses the scan.
 
 ## Opened food, faster start, recipes one at a time (owner request 2026-12-22)
-- **Opened food:** the estimate becomes the earlier of the usual time and FoodKeeper's time once opened, counted from the opened day. A date typed by hand is never changed. No made-up times: a food FoodKeeper says nothing about (milk) keeps its date. FoodKeeper's "14 months" for opened pastries is an obvious mistake, read as 14 days.
+- **Opened food:** the estimate becomes the earlier of the usual time and the time once opened (FoodKeeper's, or Health Canada's for milk, yogurt, cottage cheese and butter), counted from the opened day. A date typed by hand is never changed. No made-up times: a food neither guide covers (sour cream, plant drinks) keeps its date. FoodKeeper's "14 months" for opened pastries is an obvious mistake, read as 14 days.
 - **½ left marks a food as opened** only when it is counted (not weighed) and less than one is left. It isn't counted in This month.
 - **Recipes one at a time is one AI request**, streamed, not one request per recipe: that would use up the free daily requests several times faster and could repeat the same idea.
 - **An answer cut off partway** shows the recipes that arrived, isn't kept for the day, and counts as one request. With no recipe at all, the request is given back.
 - **The AI's thinking level stays "low".** "Minimal" was about 3 seconds faster, but in the one test round it missed 2 of the 35 cases Google answered (an ingredient to buy not listed, a first recipe that wasn't the dish asked for). Google was too busy to score "low" the same day, so this is a cautious choice, not a proven difference.
 - **The last household shows before the server confirms the sign-in.** Someone removed from a household could see, for a moment and on their own phone only, what that phone already held; the server still checks every request, and the copy is deleted as soon as it answers.
+
+## Inventory rows (2026-12-22)
+- **The amount sits beside the name** ("Cheddar  ½ block"), so the line under it only holds the date and the place and stays on one line on a small phone.
+- **Two months or more is said in months or years** ("Expires in 6 months"): the exact date is in the item. Sooner than that, days, as in the mockup.
+- **Counted things show ½, ¼ and ¾;** weights and volumes stay as numbers (0.5 kg).
+
+## After the review of the new features (2026-12-22)
+- **A change to a food waits for the first list from the server.** The rows show at once from the phone's copy, but a change worked out from an old copy could replace a date typed on another phone. ½ left halves the amount the server has now.
+- **A recipe request made by a filter is never repeated by itself after a failure.** Before, it asked again as fast as it failed, which used up the shared free requests. **Try again** or another filter asks again.
+- **Coming back to Recipes while a set is still arriving joins that request** instead of paying for a second one.
+- **Opened in the pantry, meant for the fridge:** food that keeps months in the pantry (90 days or more) but at most 30 days in the fridge (cans, broth, plant drinks, sauces) takes its fridge time once opened, and the item form says to keep it in the fridge. Rice, oil, coffee and the like keep their pantry times.
+- **An error never replaces a screen in use:** opened from the phone's copy, the app stays on it and asks the server again every 30 seconds.

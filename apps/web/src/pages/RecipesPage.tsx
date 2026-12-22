@@ -40,6 +40,7 @@ import { aiLanguage } from '../lib/aiLanguage'
 import { forgetFromChefPick } from '../state/chefPick'
 import { useInventory } from '../state/inventory'
 import { useMyHousehold } from '../state/household'
+import { suggestOnce } from '../state/recipeRequests'
 import { useShopping } from '../state/shopping'
 
 /** Fewer recipes than this left by the filters: ask the AI again, with the filters. */
@@ -199,7 +200,7 @@ export function RecipesPage() {
         const arrived: Recipe[] = []
         // A filter changed while they arrive clears `filtered`: it stays cleared.
         const show = (answer: RecipeAnswer) => setShown((s) => ({ request, answer, filtered: s?.request === request ? s.filtered : filtered }))
-        const answer = await recipes.suggest(householdId, request, language, (recipe) => {
+        const answer = await suggestOnce(recipes, householdId, request, language, (recipe) => {
           if (mine !== ticket.current) return
           arrived.push(recipe)
           show({ recipes: [...arrived], cached: false, usage: null, searchSuggestionsHtml: null, fallback: null })
@@ -249,15 +250,17 @@ export function RecipesPage() {
     // Asked once with these very filters already: no more. (A filter chosen while that answer was
     // on its way still asks.)
     const current = filterKey({ maxMinutes: time === 'any' ? undefined : time, difficulties, ...kindsRequest(kinds) })
-    if (!shown || loading || !narrowed || fromSearch || inUse.size > 0 || (shown.filtered && filterKey(shown.request) === current) || visible.length >= TOO_FEW) return
+    // After a failure it waits for Try again or another filter: never again by itself.
+    if (!shown || loading || error || !narrowed || fromSearch || inUse.size > 0 || (shown.filtered && filterKey(shown.request) === current) || visible.length >= TOO_FEW) return
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void ask({ ...shown.request, maxMinutes: time === 'any' ? undefined : time, difficulties, ...kindsRequest(kinds), refresh: undefined }, true)
-  }, [shown, loading, narrowed, fromSearch, visible.length, inUse, time, difficulties, kinds, ask])
+  }, [shown, loading, error, narrowed, fromSearch, visible.length, inUse, time, difficulties, kinds, ask])
 
   function changeFilter(apply: () => void) {
     apply()
     releaseCards()
     // A new filter may ask again once more.
+    setError(null)
     setShown((s) => (s ? { ...s, filtered: false } : s))
   }
 

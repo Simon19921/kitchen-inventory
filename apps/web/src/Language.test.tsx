@@ -28,4 +28,22 @@ describe('loading the languages', () => {
     await i18n.changeLanguage('fr-CA')
     expect(i18n.t('common.loading')).toMatch(/Chargement/)
   })
+
+  it('a language whose file failed once is fetched again when it is needed', async () => {
+    vi.resetModules()
+    let tries = 0
+    vi.doMock('./i18n/locales/fr-CA.json', () => {
+      if (tries++ === 0) throw new Error('no connection')
+      return { default: { common: { loading: 'Chargement' } } }
+    })
+    const i18n = await start('en')
+    const { ensureLanguage } = await import('./i18n')
+    expect(await ensureLanguage('en')).toBe(true)
+    await i18n.loadLanguages('fr-CA')
+    expect(i18n.hasResourceBundle('fr-CA', 'translation')).toBe(false)
+    expect(await ensureLanguage('fr-CA')).toBe(true)
+    await i18n.changeLanguage('fr-CA')
+    expect(i18n.t('common.loading')).toBe('Chargement')
+    vi.doUnmock('./i18n/locales/fr-CA.json')
+  })
 })

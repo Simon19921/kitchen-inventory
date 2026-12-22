@@ -1581,3 +1581,16 @@ Six reviews of the merged app: the screens, the code (two), the texts and docume
 
 **Owner checks**
 - [ ] PHONE-TESTS I8 (opened food, ½ left), R14 (recipes one at a time, and the usage page), H12 (opening the app).
+
+## Crisper inventory rows, and fixes from a review of the new features (2026-12-22)
+
+**Built**
+- **Inventory rows:** the amount beside the name, months instead of "180 days", ½ ¼ ¾ for counted things. Nearly every row is now two short lines on a small phone.
+- **Opened food:** Health Canada's times for milk, yogurt, cottage cheese (3 days) and butter (3 weeks). Units typed in French ("pot", "boîte") count as things too.
+
+**Fixed** (an independent review of the features merged the same day; why: `docs/DECISIONS.md`, "After the review of the new features")
+- Recipes: a filter whose request failed asked again without end (an older bug); leaving the tab mid-answer used a second request.
+- A change made in the first second, on the phone's old copy, could replace a date typed on another phone.
+- On weak signal, an error screen could replace the screen in use about 25 seconds after opening.
+- A can or carton opened in the pantry kept its unopened date, up to 3 years.
+- A language file that failed to load once showed bare codes instead of texts, and a store could be saved under a code.

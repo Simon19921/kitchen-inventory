@@ -114,9 +114,22 @@ export function shelfLifeDays(food: FoodLike, location: ItemLocation): Days {
 export function openedDays(food: FoodLike, location: ItemLocation): number | null {
   if (food.category === 'leftovers' || location === 'freezer') return null
   const days = (findFood(food.canonicalName) ?? findFood(food.name))?.opened?.[location]
-  if (days === undefined) return null
+  if (days === undefined) return location === 'pantry' ? fridgeOnceOpened(food) : null
   const usual = shelfLifeDays(food, location)
   return usual === NEVER || days < usual ? days : null
+}
+
+/**
+ * For food that keeps for months in the pantry but only days in the fridge (cans, cartons of broth
+ * or plant drinks, sauces), the time in the fridge once opened: that is where it has to go. Null
+ * for the others (rice, oil, coffee...), and when the table doesn't say.
+ */
+export function fridgeOnceOpened(food: FoodLike): number | null {
+  const known = findFood(food.canonicalName) ?? findFood(food.name)
+  if (known?.opened?.pantry !== undefined) return null
+  const pantry = shelfLifeDays(food, 'pantry')
+  const fridge = known?.opened?.fridge ?? known?.fridge ?? (food.category === 'canned' ? shelfLifeDays(food, 'fridge') : undefined)
+  return typeof pantry === 'number' && pantry >= 90 && typeof fridge === 'number' && fridge <= 30 ? fridge : null
 }
 
 function addDays(fromIso: string, days: number): string {

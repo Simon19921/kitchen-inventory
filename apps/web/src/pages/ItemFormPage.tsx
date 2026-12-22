@@ -5,7 +5,7 @@ import { PageHeader } from '../components/PageHeader'
 import { FoodIcon } from '../components/FoodIcon'
 import { Button, Segmented, SelectField, TextField } from '../components/ui'
 import { parseQuantity, todayIso, unitSuggestions } from '../lib/inventory'
-import { expiryForChange, normalizeFoodName, openedDays, openedUntil, roughDuration, shelfLifeDays } from '../lib/shelfLife'
+import { expiryForChange, fridgeOnceOpened, normalizeFoodName, openedDays, openedUntil, roughDuration, shelfLifeDays } from '../lib/shelfLife'
 import { CATEGORIES, LOCATIONS, ServiceError, type Category, type InventoryItem, type ItemLocation, type ItemPatch, type ItemSuggestion, type NewItem, type RemovedAs } from '../services/types'
 import { useMyProfile } from '../state/household'
 import { useInventory } from '../state/inventory'
@@ -348,7 +348,13 @@ function ItemForm({ item }: { item?: InventoryItem }) {
             </div>
             {/* The button sits beside the hint when both fit on one line, else under it. */}
             <div className="flex flex-wrap items-center gap-x-3">
-              {onceOpened !== null && <p className="text-sm text-muted">{t('item.openedKeeps', { duration: duration(onceOpened), place })}</p>}
+              {onceOpened !== null && (
+                <p className="text-sm text-muted">
+                  {location === 'pantry' && fridgeOnceOpened(food) !== null
+                    ? t('item.openedToFridge', { duration: duration(onceOpened) })
+                    : t('item.openedKeeps', { duration: duration(onceOpened), place })}
+                </p>
+              )}
               {sooner && (
                 <button
                   type="button"

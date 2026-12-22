@@ -354,12 +354,13 @@
     "other": "Autre"
   },
   "expiry": {
-    "none": "Sans date d’expiration",
+    "none": "Sans date",
     "today": "Expire aujourd’hui",
     "tomorrow": "Expire demain",
     "inDays_one": "Expire dans {{count}} jour",
     "inDays_many": "Expire dans {{count}} jours",
     "inDays_other": "Expire dans {{count}} jours",
+    "in": "Expire dans {{duration}}",
     "maybeGone_one": "Peut-être gâté (dépassé de {{count}} jour)",
     "maybeGone_many": "Peut-être gâté (dépassé de {{count}} jours)",
     "maybeGone_other": "Peut-être gâté (dépassé de {{count}} jours)"
@@ -407,6 +408,7 @@
     "openedOn": "Ouvert le",
     "notOpened": "Pas ouvert",
     "openedKeeps": "Une fois ouvert, se conserve environ {{duration}} dans {{place}}.",
+    "openedToFridge": "Une fois ouvert, à garder au frigo : environ {{duration}}.",
     "useDate": "Choisir le {{date}}",
     "mistake": "Ajouté par erreur",
     "check": {

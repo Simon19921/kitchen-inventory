@@ -44,3 +44,12 @@ i18n.on('languageChanged', (lng) => {
 })
 
 export default i18n
+
+/** True when this language's texts are here, fetching them if needed. i18next never retries a file
+ *  that failed once by itself, and then shows bare keys. */
+export async function ensureLanguage(language: Language): Promise<boolean> {
+  const here = () => i18n.hasResourceBundle(language, 'translation')
+  if (!here()) await i18n.loadLanguages(language).catch(() => undefined)
+  if (!here()) await i18n.reloadResources(language).catch(() => undefined)
+  return here()
+}

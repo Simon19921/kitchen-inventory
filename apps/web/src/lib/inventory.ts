@@ -90,11 +90,14 @@ const COUNT_UNITS: Record<string, [string, string, string, string]> = {
   tray: ['tray', 'trays', 'barquette', 'barquettes'],
 }
 
-/** A unit that counts things (none, "pcs", "can"…), not a weight or a volume. */
+const FRACTIONS: Record<number, string> = { 0.25: '¼', 0.5: '½', 0.75: '¾' }
+
+// As stored by the AI ("pcs") or typed by hand in either language ("pots", "boîte").
+const COUNT_WORDS = new Set([...Object.entries(COUNT_UNITS).flatMap(([key, words]) => [key, ...words]), 'servings', 'doz', 'boite', 'boites'])
+
+/** A unit that counts things (none, "pcs", "can", "pot"…), not a weight or a volume. */
 export function isCountUnit(unit: string | null): boolean {
-  if (!unit?.trim()) return true
-  const key = unit.trim().toLowerCase()
-  return key === 'doz' || Boolean(COUNT_UNITS[key] ?? COUNT_UNITS[key.replace(/(es|s)$/, '')] ?? COUNT_UNITS[key.replace(/s$/, '')])
+  return !unit?.trim() || COUNT_WORDS.has(unit.trim().toLowerCase())
 }
 
 /** A unit as the phone shows it: "bottle" is "bouteilles" for 2 in French; others unchanged. */
@@ -108,6 +111,10 @@ export function unitLabel(unit: string | null, quantity: number | null, locale: 
 }
 
 export function formatQuantity(item: Pick<InventoryItem, 'quantity' | 'unit'>, locale: string): string {
-  const q = item.quantity === null ? '' : new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(item.quantity)
+  const number = (n: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(n)
+  let q = item.quantity === null ? '' : number(item.quantity)
+  // Things that are counted: "½ block", "1 ½ bags". Weights and volumes stay "0.5 kg".
+  const part = item.quantity !== null && item.quantity > 0 && isCountUnit(item.unit) ? FRACTIONS[item.quantity % 1] : undefined
+  if (item.quantity !== null && part) q = item.quantity < 1 ? part : `${number(Math.floor(item.quantity))} ${part}`
   return [q, unitLabel(item.unit, item.quantity, locale)].filter(Boolean).join(' ')
 }

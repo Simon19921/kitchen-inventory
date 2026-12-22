@@ -87,8 +87,8 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
         return
       }
       // Never fall through to "no household" on an error: that would offer to create a
-      // second one. Show the error with a retry instead.
-      setState({ status: 'error', error })
+      // second one. Show the error with a retry instead, unless a screen is in use already.
+      setState((prev) => (prev.status === 'ready' ? prev : { status: 'error', error }))
     }
   }, [households, profiles, cacheKey, choiceKey, show])
 
@@ -127,13 +127,20 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
     void reload()
   }, [reload])
 
-  // Opened offline from the cache: load the real data once the connection is back.
+  // Opened from the cache without an answer: ask again once the connection is back, and now and
+  // then (a phone on weak signal can say it is online).
   const fromCache = state.status === 'ready' && state.fromCache
   useEffect(() => {
     if (!fromCache) return
     const onOnline = () => void reload()
+    const again = setInterval(() => {
+      if (navigator.onLine && !loading.current) void reload()
+    }, 30_000)
     window.addEventListener('online', onOnline)
-    return () => window.removeEventListener('online', onOnline)
+    return () => {
+      clearInterval(again)
+      window.removeEventListener('online', onOnline)
+    }
   }, [fromCache, reload])
 
   return <HouseholdContext.Provider value={{ state, reload, switchTo, patch }}>{children}</HouseholdContext.Provider>

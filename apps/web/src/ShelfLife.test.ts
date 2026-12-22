@@ -114,8 +114,15 @@ describe('once opened', () => {
     expect(openedDays(cheese, 'fridge')).toBe(21)
     expect(openedDays(cheese, 'freezer')).toBeNull()
     expect(openedDays({ ...cheese, category: 'leftovers' }, 'fridge')).toBeNull()
-    // Already counted as opened (spaghetti sauce, hummus, mayonnaise), or no time (milk).
-    for (const name of ['Spaghetti sauce', 'Hummus', 'Mayonnaise', 'Milk']) expect(openedDays({ name, category: 'other' }, 'fridge'), name).toBeNull()
+    // Months in the pantry, days in the fridge: once opened it goes to the fridge.
+    for (const [name, days] of [['Coconut milk', 4], ['Spaghetti sauce', 4], ['Almond milk', 7]] as const) expect(openedDays({ name, category: 'other' }, 'pantry'), name).toBe(days)
+    expect(openedDays({ name: 'Canned lychees', category: 'canned' }, 'pantry')).toBe(4)
+    // These stay in the pantry.
+    for (const name of ['Honey', 'Jam', 'Flour', 'Onion', 'Salt', 'Mystery powder']) expect(openedDays({ name, category: 'other' }, 'pantry'), name).toBeNull()
+    // Health Canada's times.
+    for (const [name, days] of [['Lait', 3], ['Yogurt', 3], ['Cottage cheese', 3], ['Butter', 21]] as const) expect(openedDays({ name, category: 'dairy' }, 'fridge'), name).toBe(days)
+    // Already counted as opened (spaghetti sauce, hummus, mayonnaise), or no time (sour cream).
+    for (const name of ['Spaghetti sauce', 'Hummus', 'Mayonnaise', 'Sour cream']) expect(openedDays({ name, category: 'other' }, 'fridge'), name).toBeNull()
     // FoodKeeper says 14 months for pastries: meant as 14 days.
     expect(shelfLifeDays({ name: 'Croissant', category: 'bakery' }, 'fridge')).toBe(14)
   })

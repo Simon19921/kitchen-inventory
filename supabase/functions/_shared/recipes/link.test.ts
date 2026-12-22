@@ -23,6 +23,7 @@ function setup(opts: { provider?: AIProvider | null; household?: boolean; severa
     translateNames: fake.translateNames,
     checkItem: fake.checkItem,
     askRecipe: fake.askRecipe.bind(fake),
+    editRecipe: fake.editRecipe.bind(fake),
     readFlyer: fake.readFlyer.bind(fake),
     suggestRecipes: fake.suggestRecipes.bind(fake),
     streamRecipes: fake.streamRecipes.bind(fake),

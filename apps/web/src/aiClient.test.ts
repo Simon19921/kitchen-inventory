@@ -141,6 +141,22 @@ describe('ask about the recipe client', () => {
     expect(body.recipe.steps.map((s) => s.length)).toEqual([5, 600])
   })
 
+  it('a change sends the whole recipe, and gives back what changed or why not', async () => {
+    const { services, calls } = withNetwork(async () => json(200, { recipe: null, changes: [], reason: 'No.', used: 3, limit: 40 }))
+    const recipe = {
+      title: ' Raclette ', kind: 'meal' as const, mealType: 'supper' as const, minutes: 0, difficulty: 'easy' as const, servings: 4, tip: 'Warm it.', note: 'Less salt.',
+      ingredients: [{ name: 'Cheese', quantity: '600 g', status: 'have' as const, itemId: 'c' }, { name: ' ', quantity: null, status: 'missing' as const, itemId: null }],
+      steps: [], source: { site: 'x.ca', url: 'https://x.ca/1' },
+    }
+    expect(await services.recipes.changeWithAi(H, recipe, ' For 8 ', 'fr-CA')).toEqual({ recipe: null, changes: [], reason: 'No.', usage: { used: 3, limit: 40 } })
+    expect(calls.find((c) => c.url.endsWith('/functions/v1/edit-recipe'))?.body).toEqual({
+      language: 'fr-CA',
+      household_id: H,
+      request: 'For 8',
+      recipe: { title: 'Raclette', kind: 'meal', meal_type: 'supper', minutes: 0, difficulty: 'easy', servings: 4, ingredients: [{ name: 'Cheese', quantity: '600 g' }], steps: [], tip: 'Warm it.', note: 'Less salt.' },
+    })
+  })
+
   it('a used-up day comes back as the household limit', async () => {
     const { services } = withNetwork(async () => json(429, { error: 'household_limit', limit: 40 }))
     const recipe = { title: 'Soup', mealType: 'supper' as const, minutes: 30, difficulty: 'easy' as const, servings: 4, ingredients: [{ name: 'Milk', quantity: null, status: 'have' as const, itemId: 'm' }], steps: [], source: null }

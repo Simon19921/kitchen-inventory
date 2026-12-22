@@ -14,6 +14,7 @@ import {
 } from './schemas.ts'
 import { recipeSystemPrompt, recipeUserText } from './recipes/prompts.ts'
 import { askJsonSchema, askOut, askSystemPrompt, askUserText, type RecipeQuestion } from './recipes/ask.ts'
+import { editJsonSchema, editOut, editSystemPrompt, editUserText, type RecipeChange, type RecipeEdit } from './recipes/edit.ts'
 import { recipesJsonSchema, recipesOut, type RecipeOut } from './recipes/schemas.ts'
 import type { z } from 'zod'
 import { flyerJsonSchema, flyerOut, flyerSystemPrompt, flyerUserText, type FlyerContext, type FlyerDealOut } from './flyer.ts'
@@ -117,6 +118,14 @@ export class WorkersAIProvider {
     ]
     const r = await this.run(this.cfg.textModels, messages, askJsonSchema, askOut, 1024, timeoutMs)
     return { value: r.value.answer, model: r.model }
+  }
+
+  async editRecipe(q: RecipeEdit, timeoutMs?: number): Promise<AIResult<RecipeChange>> {
+    const messages: Message[] = [
+      { role: 'system', content: editSystemPrompt(q) },
+      { role: 'user', content: editUserText(q) },
+    ]
+    return this.run(this.cfg.textModels, messages, editJsonSchema, editOut(q.recipe), 4096, timeoutMs)
   }
 
   async suggestRecipes(input: RecipeInput, timeoutMs?: number): Promise<AIResult<RecipeOut[]>> {

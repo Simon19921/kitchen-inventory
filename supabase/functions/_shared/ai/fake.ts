@@ -5,6 +5,7 @@ import { flyerOut, type FlyerContext, type FlyerDealOut } from './flyer.ts'
 import { checkItemOut, detectOut, textOut, translateOut, type ChangeOut, type RecipeWish, type TextOut, type DetectedItemOut, type ItemCheck, type ItemToCheck, type Language, type Location, type TranslatedName } from './schemas.ts'
 import { byExpiry } from './recipes/prompts.ts'
 import { askOut, type RecipeQuestion } from './recipes/ask.ts'
+import { editOut, type RecipeChange, type RecipeEdit } from './recipes/edit.ts'
 import { recipesOut, type RecipeOut } from './recipes/schemas.ts'
 import type { RecipeSite } from './recipes/sites.ts'
 import type { z } from 'zod'
@@ -245,6 +246,28 @@ export class FakeProvider implements AIProvider {
     deals.push({ name: fr ? 'Bananes' : 'Bananas', price: 1.52, price_per: 'kg', until })
     deals.push({ name: fr ? 'Pain' : 'Bread', price: 0, price_per: 'item' })
     return { value: flyerOut.parse({ deals }).deals, model: 'fake' }
+  }
+
+  /** "for N" changes the servings (and a whole amount in proportion), and adds a note to the title;
+   *  "weather" (or "météo") is refused. */
+  async editRecipe(q: RecipeEdit): Promise<AIResult<RecipeChange>> {
+    const fr = q.language === 'fr-CA'
+    if (/weather|météo/i.test(q.request)) {
+      return { value: editOut(q.recipe).parse({ recipes: [], changes: [], reason: fr ? 'Je peux seulement modifier cette recette.' : 'I can only change this recipe.' }), model: 'fake' }
+    }
+    const r = q.recipe
+    const servings = Number(/\b(?:for|pour) (\d+)/i.exec(q.request)?.[1] ?? r.servings) || 4
+    const scale = r.servings > 0 ? servings / r.servings : 1
+    const recipe = {
+      title: `${r.title} (${q.request})`.slice(0, 200),
+      meal_type: r.meal_type,
+      total_minutes: r.minutes,
+      difficulty: r.difficulty,
+      servings,
+      ingredients: r.ingredients.map((g) => ({ name: g.name, quantity: g.quantity?.replace(/^\d+/, (n) => String(Math.round(Number(n) * scale))) })),
+      steps: r.steps,
+    }
+    return { value: editOut(r).parse({ recipes: [recipe], changes: [fr ? `Pour ${servings} personnes` : `For ${servings} people`] }), model: 'fake' }
   }
 
   /** An ingredient of the recipe named in the question is replaced by the first inventory item

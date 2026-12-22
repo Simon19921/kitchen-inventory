@@ -290,6 +290,7 @@ Photos are resized on the phone (`lib/photos.ts`) and sent to `analyze-photo`. T
 | `suggest-recipes` | Suggestions, ready-made prompts, chat, chosen ingredients, seasonal ideas and the week-plan generator. Checks every ingredient against the real inventory |
 | `read-recipe-link` | Reads a recipe page with Gemini's URL context (Google fetches the page; this server never does), or reads the text the Android app sends |
 | `ask-recipe` | Answers one question about a recipe card, with the household's food |
+| `edit-recipe` | Changes a saved recipe the way the person asks, with all that follows; the app shows it in the editor and saves nothing before Save |
 | `read-flyer` | Reads the food deals on flyer pages (photos or screenshots) and matches them to the shopping list's lines; the prices go back to the phone only |
 | `send-expiry-push` | Sends the morning alerts, the evening reminders and the test alert (Web Push) |
 

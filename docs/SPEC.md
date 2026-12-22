@@ -185,6 +185,7 @@ Store pages and flyers are primarily in French, so matching must handle French p
 - A typed update such as “we finished the chicken” produces the correct proposed change in English and in French.
 - A household dietary preference (for example vegetarian) is respected in recipe suggestions.
 - Foods the household doesn't like (owner addition 2026-12-22) are left out of recipe suggestions, unless someone asks for one.
+- When editing a saved recipe, a box takes a request in plain words (“make it vegetarian, for 6 people”) and the AI fills in the form with every change that follows from it, for the person to check before saving (owner addition 2026-12-22).
 - The screens in section 11 exist and follow its style, navigation, and deviations.
 - The whole app works in English and French.
 - Only invited people can start or join a household (owner decision, M3b).

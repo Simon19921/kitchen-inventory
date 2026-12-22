@@ -1686,10 +1686,18 @@ An independent review of everything merged today found four bugs; the rest are g
 
 **Verified here:** 804 app tests, types and lint; every screen in English and French with the accessibility check.
 
-## Foods we don't like (owner request 2026-12-22)
+## Foods we don't like (owner request 2026-12-22, merged 2026-12-22: CI 51178529197, live)
 
 **Built:** More → Food and recipes → **Foods we don't like**: add foods (several at once with commas), tap one to remove it. Every recipe idea leaves them out, unless you ask for one by name or pick it. Shared by the household; included in Export data and named in the privacy notice.
 
 **Verified here:** 806 app tests, 291 function tests, 210 database tests (a member can, another household can't), types and lint; the real AI on three hard cases, 3 of 3 (a disliked food in the fridge that expires first, French names for an English inventory, and a request that names the disliked food); every screen in English and French with the accessibility check.
 
 **Owner check:** R16 in `docs/PHONE-TESTS.md`.
+
+## Change a recipe by asking (owner request 2026-12-22)
+
+**Built:** at the top of **Edit the recipe**, a box to tell Chef Popote what to change (“Make it vegetarian, for 6 people”). The form fills in with every change that follows (ingredients, amounts, steps, time, servings, name), a short list says what changed, and **Undo this change** puts it back. Nothing is saved before **Save the changes**.
+
+**Verified here:** 811 app tests, 301 function tests, 210 database tests (12 more run on GitHub), types and lint; no names or emails reach the AI; the real AI on 14 cases, 13 of 14 in the last run (vegetarian, vegan, no cream, no nuts, slow cooker, half or double, French and English, a request that isn't about the recipe, an unsafe one); every screen in English and French with the accessibility check.
+
+**Owner check:** R17 in `docs/PHONE-TESTS.md`.

@@ -15,7 +15,7 @@ on:
       only:
         description: What to test (the photos are in the private repo's AI eval)
         type: choice
-        options: [text, recipes, check, ask, flyer, all]
+        options: [text, recipes, check, ask, edit, flyer, all]
         default: all
       text_models:
         description: Text models, comma-separated (empty = the Flash-Lite defaults)
@@ -69,7 +69,7 @@ jobs:
           SEARCH_MODELS: ${{ inputs.search_models }}
         run: |
           ONLY="$ONLY_INPUT"
-          [ "$ONLY" = all ] && ONLY=text,recipes,check,ask,flyer
+          [ "$ONLY" = all ] && ONLY=text,recipes,check,ask,edit,flyer
           echo "Running: $ONLY"
           # shellcheck disable=SC2086 # the flag is one word or empty
           node ai/eval.ts --only "$ONLY" --text-models "$TEXT_MODELS" --recipe-models "$RECIPE_MODELS" --search-models "$SEARCH_MODELS" --cases "$RECIPE_CASES" $NO_SEARCH --out ai-eval-report.md

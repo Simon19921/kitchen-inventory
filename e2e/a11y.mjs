@@ -196,6 +196,19 @@ async function run(lang) {
       : 'Oui : utilisez votre Lait 2 % avec 1 c. à soupe de beurre.\n- La sauce sera un peu plus liquide.\n- Laissez mijoter 2 minutes de plus.'
     return route.fulfill({ json: { answer, used: 1, limit: 40, model: 'mock' } })
   })
+  // Change a recipe by asking (2026-12-22): the recipe sent, for 6, with tofu.
+  await page.route('**/functions/v1/edit-recipe', (route) => {
+    if (route.request().method() !== 'POST') return route.fallback()
+    const r = route.request().postDataJSON().recipe
+    const ingredients = r.ingredients.map((g, i) => (i ? { ...g, status: 'missing', itemId: null } : { name: 'Tofu', quantity: '600 g', status: 'missing', itemId: null }))
+    return route.fulfill({
+      json: {
+        recipe: { title: r.title, mealType: r.meal_type, minutes: r.minutes, difficulty: r.difficulty, servings: 6, ingredients, steps: r.steps, source: null },
+        changes: lang === 'en' ? ['Chicken replaced by 600 g of tofu.', 'All amounts for 6 people instead of 4.'] : ['Poulet remplacé par 600 g de tofu.', 'Toutes les quantités pour 6 personnes au lieu de 4.'],
+        reason: null, used: 2, limit: 40, model: 'mock',
+      },
+    })
+  })
   await page.route('**/functions/v1/read-recipe-link', (route) => {
     if (route.request().method() !== 'POST') return route.fallback()
     return route.fulfill({ json: linkAnswer(route.request().postDataJSON()) })
@@ -514,6 +527,11 @@ async function run(lang) {
   // Edit a saved recipe (2026-12-19): the editor, then the card with its note.
   await page.getByRole('link', { name: t('recipe.edit') }).click()
   await page.getByRole('heading', { name: t('editRecipe.title') }).waitFor()
+  await page.getByLabel(t('changeRecipe.label'), { exact: true }).fill(lang === 'en' ? 'Make it vegetarian, for 6 people' : 'Rends-la végétarienne, pour 6 personnes')
+  await page.getByRole('button', { name: t('changeRecipe.send') }).click()
+  await page.getByRole('group', { name: t('changeRecipe.done') }).waitFor()
+  await audit(page, lang, 'saved recipe: changed by asking')
+  await page.getByRole('button', { name: t('changeRecipe.undo') }).click()
   await page.getByLabel(t('editRecipe.note'), { exact: true }).fill(lang === 'en' ? 'Less salt.' : 'Moins de sel.')
   // An amount in cups: the card then offers Metric to show it as written (2026-12-19).
   await page.getByLabel(t('editRecipe.amountN', { n: 1 }), { exact: true }).fill('1 1/2 cups')

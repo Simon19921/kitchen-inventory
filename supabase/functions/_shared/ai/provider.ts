@@ -4,6 +4,7 @@ import type { Category, TextOut, DetectedItemOut, ItemCheck, ItemToCheck, Langua
 import type { FlyerContext, FlyerDealOut } from './flyer.ts'
 import type { GroundingMetadata } from './recipes/grounding.ts'
 import type { RecipeQuestion } from './recipes/ask.ts'
+import type { RecipeChange, RecipeEdit } from './recipes/edit.ts'
 import type { RecipeAsk, RecipeInventoryItem } from './recipes/prompts.ts'
 import type { Occasion, PromptKey, RecipeOut } from './recipes/schemas.ts'
 import type { RecipeSite } from './recipes/sites.ts'
@@ -84,6 +85,8 @@ export interface AIProvider {
   checkItem(item: ItemToCheck, language: Language): Promise<AIResult<ItemCheck>>
   /** A question about one recipe, answered in a few lines with the household's food (2026-12-19). */
   askRecipe(question: RecipeQuestion): Promise<AIResult<string>>
+  /** A saved recipe changed the way the person asks, with all that follows (2026-12-22). */
+  editRecipe(edit: RecipeEdit): Promise<AIResult<RecipeChange>>
   /** The deals on flyer pages (base64 JPEG), matched to the shopping list's lines (A1, 2026-12-20). */
   readFlyer(pages: string[], context: FlyerContext): Promise<AIResult<FlyerDealOut[]>>
 }

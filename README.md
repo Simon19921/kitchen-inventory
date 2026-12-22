@@ -170,7 +170,7 @@ apps/web               React + TypeScript + Vite + Tailwind PWA
   src/pages/           Screens
   src/i18n/locales/    English (en) and French (fr-CA) text
 supabase/
-  functions/           Edge Functions: analyze-photo, parse-text-update, translate-names, check-item, suggest-recipes, read-recipe-link, ask-recipe, read-flyer, send-expiry-push
+  functions/           Edge Functions: analyze-photo, parse-text-update, translate-names, check-item, suggest-recipes, read-recipe-link, ask-recipe, edit-recipe, read-flyer, send-expiry-push
     _shared/ai/        AIProvider interface, Gemini, Workers AI (fallback) and fake providers, prompts, output schemas (recipes/ for recipes)
     _shared/recipes/   Recipe suggestions and shared-link handling
     _shared/push/      Expiry alerts: request handling, notification texts, Web Push sender

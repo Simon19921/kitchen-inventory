@@ -4,6 +4,7 @@
 import { AIError, type AIProvider, type AIResult, type CopiedRecipe, type DetectContext, type OnRecipe, type PageResult, type PhotoInput, type RecipeInput, type SearchResult, type TextContext } from './provider.ts'
 import type { TextOut, DetectedItemOut, ItemCheck, ItemToCheck, Language, TranslatedName } from './schemas.ts'
 import type { RecipeQuestion } from './recipes/ask.ts'
+import type { RecipeChange, RecipeEdit } from './recipes/edit.ts'
 import type { FlyerContext, FlyerDealOut } from './flyer.ts'
 import type { RecipeOut } from './recipes/schemas.ts'
 import type { RecipeSite } from './recipes/sites.ts'
@@ -16,6 +17,7 @@ export interface SecondAI {
   checkItem(item: ItemToCheck, language: Language, timeoutMs?: number): Promise<AIResult<ItemCheck>>
   suggestRecipes(input: RecipeInput, timeoutMs?: number): Promise<AIResult<RecipeOut[]>>
   askRecipe(q: RecipeQuestion, timeoutMs?: number): Promise<AIResult<string>>
+  editRecipe(q: RecipeEdit, timeoutMs?: number): Promise<AIResult<RecipeChange>>
   readFlyer(pages: string[], ctx: FlyerContext, timeoutMs?: number): Promise<AIResult<FlyerDealOut[]>>
 }
 
@@ -100,6 +102,10 @@ export class FallbackProvider implements AIProvider {
 
   askRecipe(q: RecipeQuestion) {
     return this.either('ask', () => this.first.askRecipe(q), (ms) => this.second.askRecipe(q, ms))
+  }
+
+  editRecipe(q: RecipeEdit) {
+    return this.either('edit', () => this.first.editRecipe(q), (ms) => this.second.editRecipe(q, ms))
   }
 
   readFlyer(pages: string[], ctx: FlyerContext) {

@@ -195,6 +195,7 @@ export function recording(provider: AIProvider) {
     translateNames: (...a) => provider.translateNames(...a),
     checkItem: (...a) => provider.checkItem(...a),
     askRecipe: (...a) => provider.askRecipe(...a),
+    editRecipe: (...a) => provider.editRecipe(...a),
     readFlyer: (...a) => provider.readFlyer(...a),
     searchRecipe: async (input: RecipeInput, site: RecipeSite) => {
       const r = await provider.searchRecipe(input, site)

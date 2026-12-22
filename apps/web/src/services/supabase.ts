@@ -10,7 +10,7 @@ import {
   type SupabaseClient,
 } from '@supabase/supabase-js'
 import {
-  ASK_QUESTION_MAX,
+  ASK_QUESTION_MAX, EDIT_REQUEST_MAX,
   ServiceError,
   type AuthService,
   type Household,
@@ -97,6 +97,16 @@ const KNOWN_DB_ERRORS = [
 ] as const
 
 /** The first day of this month in Québec time, as the database counts months (food_outcomes). */
+/** A recipe's text for the AI, cut to what the functions take. */
+const recipeText = (recipe: Recipe, quantityMax: number) => ({
+  title: recipe.title.trim().slice(0, 200),
+  // Blank lines (possible in an edited recipe) would make the request invalid.
+  ingredients: recipe.ingredients.filter((g) => g.name.trim()).slice(0, 40)
+    .map((g) => ({ name: g.name.trim().slice(0, 120), quantity: g.quantity?.trim().slice(0, quantityMax) || null })),
+  steps: recipe.steps.filter((x) => x.trim()).slice(0, 25).map((x) => x.trim().slice(0, 600)),
+  note: recipe.note?.slice(0, 500) ?? null,
+})
+
 export function quebecMonth(now = new Date()): string {
   const [y, m] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit' })
     .format(now)
@@ -854,17 +864,31 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
         language,
         household_id: householdId,
         question: question.trim().slice(0, ASK_QUESTION_MAX),
-        recipe: {
-          title: recipe.title.slice(0, 200),
-          servings: Math.min(Math.max(Math.round(recipe.servings), 0), 50),
-          // Blank lines (possible in an edited recipe) would make the request invalid.
-          ingredients: recipe.ingredients.filter((g) => g.name.trim()).slice(0, 40)
-            .map((g) => ({ name: g.name.trim().slice(0, 120), quantity: g.quantity?.trim().slice(0, 40) || null })),
-          steps: recipe.steps.filter((s) => s.trim()).slice(0, 25).map((s) => s.trim().slice(0, 600)),
-          note: recipe.note?.slice(0, 500) ?? null,
-        },
+        recipe: { ...recipeText(recipe, 40), servings: Math.min(Math.max(Math.round(recipe.servings), 0), 50) },
       })
       return { answer: a.answer, usage: a.used !== undefined && a.limit !== undefined ? { used: a.used, limit: a.limit } : null }
+    },
+    async changeWithAi(householdId, recipe, request, language) {
+      const a = await callFunction<{ recipe: Recipe | null; changes?: string[]; reason?: string | null; used?: number; limit?: number }>('edit-recipe', {
+        language,
+        household_id: householdId,
+        request: request.trim().slice(0, EDIT_REQUEST_MAX),
+        recipe: {
+          ...recipeText(recipe, 50),
+          ...(recipe.kind ? { kind: recipe.kind } : {}),
+          meal_type: recipe.mealType,
+          minutes: Math.min(Math.max(Math.round(recipe.minutes), 0), 24 * 60),
+          difficulty: recipe.difficulty,
+          servings: Math.min(Math.max(Math.round(recipe.servings), 0), 50),
+          tip: recipe.tip?.slice(0, 240) ?? null,
+        },
+      })
+      return {
+        recipe: a.recipe,
+        changes: a.changes ?? [],
+        reason: a.reason ?? null,
+        usage: a.used !== undefined && a.limit !== undefined ? { used: a.used, limit: a.limit } : null,
+      }
     },
     async hidden(householdId) {
       const { data, error } = await sb.from('hidden_recipes').select('id, title, created_at')

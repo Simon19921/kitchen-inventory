@@ -484,6 +484,7 @@
     "read-recipe-link": { "verify_jwt": false },
     "check-item": { "verify_jwt": false },
     "ask-recipe": { "verify_jwt": false },
+    "edit-recipe": { "verify_jwt": false },
     "read-flyer": { "verify_jwt": false },
     // Signed-in calls (key, test) check the token; the hourly Cron call checks its Vault secret.
     "send-expiry-push": { "verify_jwt": false }

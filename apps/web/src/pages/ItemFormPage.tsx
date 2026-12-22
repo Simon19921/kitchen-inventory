@@ -186,7 +186,8 @@ function ItemForm({ item }: { item?: InventoryItem }) {
   if (estimating) {
     const days = shelfLifeDays(food, location)
     const keeps = days === 'never' ? t('item.keepsLong', { place }) : t('item.keepsAbout', { duration: duration(days), place })
-    dateHint = item ? `${t('item.estimated')} ${keeps}` : `${t('item.leaveEmpty')} ${keeps}`
+    // Opened: the hint above already says how long it keeps.
+    dateHint = [t(item ? 'item.estimated' : 'item.leaveEmpty'), ...(onceOpened === null ? [keeps] : [])].join(' ')
   }
 
   const categoryOptions = CATEGORIES.map((c) => ({ value: c, label: t(`category.${c}`) })).sort((a, b) =>

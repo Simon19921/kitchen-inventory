@@ -103,6 +103,9 @@
     "adjusted": "Your own color, made a little lighter so text stays readable on the dark background. Saved on this phone. The app icon uses the closest color above."
   },
   "version": "Version {{version}}",
+  "start": {
+    "failed": "The app could not load. Check your connection, then try again."
+  },
   "common": {
     "loading": "Loading…",
     "retry": "Try again",

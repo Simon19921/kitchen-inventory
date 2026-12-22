@@ -884,3 +884,4 @@ On the four cases where the second look ran, it found much more with right still
 - **Undo after several quick removals** goes back one by one, the last one first.
 - **Plan it** uses the recipe's own meal (breakfast or lunch), supper otherwise. A supper with leftovers planned for the next day opens with 2 more portions, the number the AI is asked for.
 - **I made it** takes what one container doesn't hold from the next one of the same food, the soonest to expire first.
+- **The start checks itself** (`apps/web/src/start-check.js`, sent in `lang-preload.js`): the app's own code can't report that it didn't arrive. One automatic reload for each opening at most, never while offline, then a message with a button.

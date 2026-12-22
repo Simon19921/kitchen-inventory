@@ -176,6 +176,8 @@ async function run(lang) {
   await ctx.addInitScript(() => Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'default' }))
   const page = await ctx.newPage()
   page.on('pageerror', (e) => console.log('PAGE ERROR', e.message))
+  // A start-up file that didn't come leaves no other trace.
+  page.on('requestfailed', (r) => /\/assets\//.test(r.url()) && console.log('FILE FAILED', r.url(), r.failure()?.errorText))
   await page.route('**/functions/v1/analyze-photo', async (route) =>
     route.fulfill({ json: (await { groceries: () => groceriesAnswer(route), receipt: () => receiptAnswer(route) }[route.request().postDataJSON().photos[0].location]?.()) ?? photoAnswer }),
   )

@@ -104,6 +104,9 @@
     "adjusted": "Votre propre couleur, un peu éclaircie pour que le texte reste lisible sur le fond sombre. Enregistrée sur ce téléphone. L’icône de l’app utilise la couleur la plus proche ci-dessus."
   },
   "version": "Version {{version}}",
+  "start": {
+    "failed": "L’application n’a pas pu se charger. Vérifiez votre connexion, puis réessayez."
+  },
   "common": {
     "loading": "Chargement…",
     "retry": "Réessayer",

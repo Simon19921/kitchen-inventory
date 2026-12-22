@@ -1635,7 +1635,7 @@ Six reviews of the merged app: the screens, the code (two), the texts and docume
 **Owner checks**
 - [ ] PHONE-TESTS L3.
 
-## Fixes from the review (2026-12-22)
+## Fixes from the review (2026-12-22, merged 2026-12-22: Deploy Supabase and app live)
 
 **Built** (why: `docs/DECISIONS.md`, "Fixes from the review of 2026-12-22")
 - **List and prices:** buying peanut butter no longer ticks "Butter"; an old sale price stops winning; a slow price site no longer hides the prices typed on the phone; adding a recipe's missing items twice no longer doubles them; a failed tick is said at the bottom of the screen.
@@ -1647,3 +1647,14 @@ Six reviews of the merged app: the screens, the code (two), the texts and docume
 
 **Owner checks**
 - [ ] PHONE-TESTS T4.
+
+## No more black screen when a file doesn't come (2026-12-22)
+
+**Why:** GitHub's screen check failed twice in a day (CI 51122293395 and 51126934568) on a page that stayed empty. Not reproduced here in 1,849 openings, so its exact cause isn't proven. Looking for it showed a real gap: when one of the app's first files fails to download (a first opening on a weak signal), the screen stayed black for good.
+
+**Built**
+- The app reloads once by itself, then shows "The app could not load. Check your connection, then try again." with a button.
+- The screen check now prints what was on the screen, and the files that failed, when a step gives up.
+
+**Verified here**
+- Each of the 13 files of the start made to fail once and twice: the app opens, or says so. Added to `e2e/offline.mjs`, so GitHub checks it at each change.

@@ -1582,7 +1582,7 @@ Six reviews of the merged app: the screens, the code (two), the texts and docume
 **Owner checks**
 - [ ] PHONE-TESTS I8 (opened food, ½ left), R14 (recipes one at a time, and the usage page), H12 (opening the app).
 
-## Crisper inventory rows, and fixes from a review of the new features (2026-12-22)
+## Crisper inventory rows, and fixes from a review of the new features (merged 2026-12-22: CI 51100367318)
 
 **Built**
 - **Inventory rows:** the amount beside the name, months instead of "180 days", ½ ¼ ¾ for counted things. Nearly every row is now two short lines on a small phone.

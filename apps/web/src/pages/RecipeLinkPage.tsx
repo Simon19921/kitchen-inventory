@@ -227,7 +227,7 @@ export function RecipeLinkPage() {
         <p id="recipe-link-hint" className="text-sm text-muted">
           {t('link.hint')}
         </p>
-        <Button type="submit" disabled={!text.trim() || loading !== null}>
+        <Button type="submit" variant={answer?.recipe ? 'secondary' : 'primary'} disabled={!text.trim() || loading !== null}>
           {t('link.read')}
         </Button>
       </form>

@@ -79,7 +79,7 @@ export function InventoryPage() {
   const allFolded = groups.every(([c]) => folded.has(c))
   const foldAll = () => setFolded(allFolded ? new Set() : new Set(groups.map(([c]) => c)))
   // The last food finished from its row, kept for Undo.
-  const [finished, setFinished] = useState<{ item: InventoryItem; as: RemovedAs } | null>(null)
+  const [finished, setFinished] = useState<{ item: InventoryItem; as: RemovedAs; turn: number } | null>(null)
   const empty = items !== null && sorted.length === 0
   const count = (f: Filter) => (f === 'all' ? sorted.length : sorted.filter((i) => i.location === f).length)
   const newLink = `/inventory/new${filter !== 'all' ? `?in=${filter}` : ''}`
@@ -231,7 +231,7 @@ export function InventoryPage() {
               </div>
               <ul id={`list-${category}`} hidden={!isOpen(category)} className="flex flex-col gap-2">
                 {list.map((item) => (
-                  <InventoryRow key={item.id} item={item} showPlace={filter === 'all'} canEdit={canEdit} onFinished={(as) => setFinished({ item, as })} />
+                  <InventoryRow key={item.id} item={item} showPlace={filter === 'all'} canEdit={canEdit} onFinished={(as) => setFinished((last) => ({ item, as, turn: (last?.turn ?? 0) + 1 }))} />
                 ))}
               </ul>
             </section>
@@ -239,17 +239,17 @@ export function InventoryPage() {
         </div>
       )}
 
-      {/* Asked below the list, so the food comes first. */}
-      <AlertPrompt />
-
       {/* Big cleanup: empty one place, with a strong confirmation. Keyed so another tab starts fresh. */}
       {canEdit && items !== null && filter !== 'all' && <ClearPlace key={filter} location={filter} count={count(filter)} />}
+
+      {/* Asked last, so the food comes first. */}
+      <AlertPrompt />
 
       {/* Room for the Undo bar, so it never hides the last row. */}
       {finished && <div className="h-16" aria-hidden="true" />}
 
       <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--spacing-nav)+env(safe-area-inset-bottom)+12px)] z-10 flex flex-col items-center gap-2 px-page">
-        {finished && <FinishedBar key={finished.item.id} {...finished} onClose={() => setFinished(null)} />}
+        {finished && <FinishedBar key={finished.turn} item={finished.item} as={finished.as} onClose={() => setFinished(null)} />}
         {canEdit && !empty ? (
           <Link
             to={newLink}

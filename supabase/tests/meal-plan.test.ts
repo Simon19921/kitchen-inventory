@@ -72,6 +72,9 @@ describe('week plan', () => {
     // 2 already there + 38 = 40.
     expect((await ann.client.from('meal_plan').insert(rows.slice(0, 38))).error).toBeNull()
     expect((await ann.client.from('meal_plan').insert(rows[38])).error?.message).toBe('plan_full')
+    // Past days leave room: only yesterday and later count.
+    expect(psql(`update public.meal_plan set day = day - 5 where household_id = '${home}' and day < '${quebecDay()}'`).error).toBeNull()
+    expect((await ann.client.from('meal_plan').insert(rows[38])).error).toBeNull()
     await ann.client.from('meal_plan').delete().eq('household_id', home)
   })
 

@@ -19,6 +19,11 @@ export function leftoverItem(name: string, portions: number, location: ItemLocat
   return { name, canonicalName: LEFTOVERS_KEY, category: 'leftovers', quantity: portions, unit: PORTION, location }
 }
 
+/** Counted in portions (or in a plain number): one can be taken off. "1 L" or no amount can't. */
+export function inPortions(item: Pick<InventoryItem, 'quantity' | 'unit'>): boolean {
+  return item.quantity !== null && (!item.unit?.trim() || /^(portion|serving)s?$/i.test(item.unit.trim()))
+}
+
 /** The leftovers to eat: in the fridge (frozen ones keep), the ones that go bad first first. */
 export function leftoversToEat(items: InventoryItem[]): InventoryItem[] {
   return items

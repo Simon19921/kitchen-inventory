@@ -537,6 +537,41 @@ describe('scan: photo, analysis, review', () => {
     expect(fake.state.items.map((i) => i.name)).toEqual(['Eggs', 'Butter'])
   })
 
+  it('leaving an unfinished review and coming back shows it again, with what was fixed', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.aiItems = [[proposedItem({ name: 'Eggs', canonicalName: 'egg' }), proposedItem({ name: 'Butter', canonicalName: 'butter' })]]
+    renderApp(fake.services, '/scan')
+    fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Eggs' }))
+    fireEvent.click(within(screen.getByRole('navigation')).getByRole('link', { name: 'Home' }))
+    fireEvent.click(await screen.findByRole('link', { name: /^Inventory/ }))
+    fireEvent.click((await screen.findAllByRole('link', { name: /Scan/ }))[0])
+    expect(await screen.findByRole('heading', { name: 'Detected items' })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Eggs' })).not.toBeChecked()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
+    await screen.findByRole('group', { name: 'Items' })
+    expect(fake.state.items.map((i) => i.name)).toEqual(['Butter'])
+    expect(fake.state.aiPhotoCalls).toHaveLength(1)
+  })
+
+  it('a groceries save that stops partway still ticks the list for what was saved', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    const line = (id: string, name: string) => ({ id, name, quantity: null, recipeTitle: null, checked: false, createdAt: `2026-12-18T00:00:0${id}Z` })
+    fake.state.shoppingItems = [line('1', 'Eggs'), line('2', 'Butter')]
+    fake.state.aiItems = [[proposedItem({ name: 'Eggs', canonicalName: 'egg', bought: true }), proposedItem({ name: 'Butter', canonicalName: 'butter', bought: true })]]
+    renderApp(fake.services, '/scan?in=groceries')
+    fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
+    await screen.findByRole('heading', { name: 'Detected items' })
+    fake.state.writesBeforeFailure = 1
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 2 items' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    await waitFor(() => expect(fake.state.shoppingItems.map((i) => i.checked)).toEqual([true, false]))
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm 1 item' }))
+    await waitFor(() => expect(fake.state.shoppingItems.map((i) => i.checked)).toEqual([true, true]))
+  })
+
   it('a photo can be removed before sending; at most 20 per scan; Retake starts over and frees the photos', async () => {
     const fake = createFakeServices({ signedIn: true, household: true })
     fake.state.aiItems = [[proposedItem({ name: 'Eggs', canonicalName: 'egg' })]]

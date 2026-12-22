@@ -76,6 +76,15 @@ export function stopAndroidAlerts() {
   setAlertsOnHere(false)
 }
 
+/** Signed out elsewhere, or in no household any more: the alerts already planned on this phone go.
+ *  The setting stays, for the next household. */
+export function clearAndroidPlan() {
+  const alerts = androidAlerts()
+  if (!alerts) return
+  if (alerts.ready()) alerts.set([])
+  else window.addEventListener(READY_EVENT, () => alerts.set([]), { once: true })
+}
+
 function dayOf(ymd: string): number {
   const [y, m, d] = ymd.split('-').map(Number)
   return Date.UTC(y, m - 1, d) / DAY

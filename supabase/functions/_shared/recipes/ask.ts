@@ -34,7 +34,11 @@ export async function handleAskRecipe(req: Request, deps: RecipeDeps): Promise<R
 
     const used = await db.useRecipeQuota(ctx.householdId)
     const limit = DAILY_LIMITS.recipe
-    if (used > limit) return fail(429, 'household_limit', { limit })
+    if (used > limit) {
+      // Refused, not asked: it must not use up the person's share in another household.
+      await db.refundRecipeQuota(ctx.householdId).catch((err) => log(`ask-recipe refund failed: ${(err as Error)?.message}`))
+      return fail(429, 'household_limit', { limit })
+    }
     try {
       const r = await deps.provider.askRecipe({
         question: b.question,

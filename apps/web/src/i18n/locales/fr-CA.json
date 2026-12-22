@@ -675,7 +675,7 @@
     "loading": "Recherche de recettes…",
     "noneMatch": "Aucune recette ne correspond à ces filtres. Changez un filtre, ou touchez Nouvelles idées.",
     "usage": "{{used}} des {{limit}} demandes de recettes utilisées aujourd’hui par votre foyer.",
-    "limit": "Votre foyer a utilisé ses demandes de recettes d’aujourd’hui. Réessayez demain, ou utilisez Choisir des ingrédients → Chercher sur le Web.",
+    "limit": "Votre foyer a utilisé ses demandes de recettes d’aujourd’hui. Réessayez demain, ou utilisez Ingrédients → Chercher sur le Web.",
     "section": {
       "like": "Vous pourriez aimer",
       "new": "À découvrir"
@@ -811,8 +811,8 @@
     "nothing": "Aucun ingrédient de cette recette n’est encore dans l’inventaire.",
     "had": "Vous aviez {{qty}} · la recette utilise {{uses}}",
     "uses": "La recette utilise {{uses}}",
-    "left": "Reste",
-    "leftIn": "Reste ({{unit}})",
+    "left": "Quantité restante",
+    "leftIn": "Quantité restante ({{unit}})",
     "unknown": "Impossible à calculer d’après la recette : entrez ce qui reste, ou laissez tel quel.",
     "badAmount": "Entrez un nombre, ex. 2 ou 0,5.",
     "allUsed": "Tout utilisé",
@@ -910,7 +910,7 @@
   },
   "recipeSites": {
     "title": "Sites de recettes",
-    "intro": "Utilisés par Choisir des ingrédients, et quand vous demandez une recette d’un site (« une recette de Ricardo »). Partagés par votre foyer.",
+    "intro": "Utilisés quand vous choisissez des ingrédients, et quand vous demandez une recette d’un site (« une recette de Ricardo »). Partagés par votre foyer.",
     "nameLabel": "Nom",
     "domainLabel": "Adresse",
     "domainHint": "Ex. : ricardocuisine.com",
@@ -927,7 +927,7 @@
     "showAgainLabel": "Suggérer de nouveau : « {{title}} »"
   },
   "shopping": {
-    "addLabel": "Ajouter un article",
+    "addLabel": "Article",
     "quantityLabel": "Quantité",
     "quantityPlaceholder": "2 L",
     "add": "Ajouter",
@@ -1064,9 +1064,9 @@
     "title": "Confidentialité et vos données",
     "noAds": "Aucune publicité et aucun pistage.",
     "savedTitle": "Ce que l’application conserve",
-    "saved": "Les données de votre foyer sont conservées sur le serveur de l’application (Supabase, au Canada) : le nom, le régime et la langue du foyer, l’inventaire, la liste d’épicerie et ses habituels, le nombre d’aliments utilisés ou jetés chaque mois, les recettes enregistrées et masquées, le plan de la semaine, les sites de recettes et les chaînes d’épicerie comparées, le nom de chaque membre et son courriel s’il en a ajouté un, le nombre de demandes à l’IA de la journée et, si les alertes sont activées, l’adresse que votre téléphone fournit pour les notifications et vos heures d’alerte et de rappel du soir. Seuls les membres de votre foyer peuvent les voir. Les aliments et les articles de liste retirés sont supprimés pour de bon après 7 jours.",
+    "saved": "Les données de votre foyer sont conservées sur le serveur de l’application (Supabase, au Canada) : le nom, le régime et la langue du foyer, l’inventaire, la liste d’épicerie et ses habituels, le nombre d’aliments utilisés ou jetés chaque mois, les recettes enregistrées et masquées, le plan de la semaine, les sites de recettes et les chaînes d’épicerie comparées, le nom de chaque membre et son courriel s’il en a ajouté un, le nombre de demandes à l’IA de la journée et, si les alertes sont activées, l’adresse que votre téléphone fournit pour les notifications et vos heures d’alerte et de rappel du soir. Sont aussi conservés les idées de recettes du jour (7 jours), le niveau de chaque membre, et votre langue, vos unités et votre fuseau horaire. Les autres foyers ne voient rien de tout cela ; la personne qui conçoit l’application a accès au serveur. Les aliments et les articles de liste retirés sont supprimés après 7 jours. Des copies de sauvegarde chiffrées, faites chaque semaine, sont gardées 90 jours : des données supprimées peuvent y rester ce temps-là.",
     "aiTitle": "Ce qui est envoyé à l’IA de Google",
-    "ai": "Les photos d’aliments, les photos de reçus (seulement la liste des articles : pliez le numéro de carte et ce qui est personnel), les photos de recettes, les pages et les captures de circulaires, les changements tapés, le nom des aliments de votre inventaire et de votre liste (pour reconnaître les articles, suggérer des recettes, vérifier la catégorie et la quantité d’un aliment renommé, trouver les rabais de votre liste dans une circulaire et traduire les noms quand vous changez la langue du foyer), le régime du foyer et les liens et les textes de recettes que vous partagez ou collez sont envoyés à l’IA Gemini de Google pour obtenir une réponse (quand Gemini est occupée, à l’IA de Cloudflare, qui ne s’en sert pas pour s’entraîner). Les photos ne sont jamais conservées. Avec le service gratuit, Google peut utiliser ce qui est envoyé pour améliorer ses produits : photographiez seulement des aliments, des circulaires et des recettes. Les noms et les courriels ne sont jamais envoyés.",
+    "ai": "Les photos d’aliments, les photos de reçus (seulement la liste des articles : pliez le numéro de carte et ce qui est personnel), les photos de recettes, les pages et les captures de circulaires, les changements tapés, ce que vous tapez pour demander une recette ou poser une question sur une recette, cette recette avec votre note, les titres des recettes favorites et masquées, le nom des aliments de votre inventaire et de votre liste (pour reconnaître les articles, suggérer des recettes, vérifier la catégorie et la quantité d’un aliment renommé, trouver les rabais de votre liste dans une circulaire et traduire les noms quand vous changez la langue du foyer), le régime du foyer et les liens et les textes de recettes que vous partagez ou collez sont envoyés à l’IA Gemini de Google pour obtenir une réponse (quand Gemini est occupée, à l’IA de Cloudflare, qui ne s’en sert pas pour s’entraîner). Les photos ne sont jamais conservées. Avec le service gratuit, Google peut utiliser ce qui est envoyé pour améliorer ses produits : photographiez seulement des aliments, des circulaires et des recettes. Les noms et les courriels ne sont jamais envoyés.",
     "phoneTitle": "Ce qui reste sur ce téléphone",
     "phone": "Les prix entrés ou numérisés dans Comparer les prix et leur historique (les 8 derniers par aliment et magasin, pendant un an), une copie de vos listes pour que l’application s’ouvre sans connexion, et les noms inscrits sur la liste d’épicerie, pour vous les proposer pendant que vous tapez. La déconnexion les efface.",
     "exportTitle": "Exporter vos données",
@@ -1105,7 +1105,7 @@
     },
     "a": {
       "scan": "Rien n’est enregistré avant votre vérification. Sur l’écran « {{review}} », décochez ce qui est faux et touchez « {{edit}} » pour corriger un nom ou une quantité. Pour un aliment que la photo a manqué, touchez « {{add}} » dans l’inventaire, ou « {{text}} » pour l’écrire en une phrase.",
-      "expiry": "Si vous laissez la date vide, l’app l’estime selon le type d’aliment et l’endroit où vous le gardez (frigo, congélateur ou garde-manger), à partir de guides publics sur la conservation des aliments. Ce n’est qu’une estimation, et un aliment peut être dangereux sans que son odeur ou son apparence change : dans le doute, jetez-le. La date change d’elle-même si vous déplacez ou renommez l’aliment. Entrez votre propre date et l’app la garde. « {{clear}} » enlève une date.",
+      "expiry": "Si vous laissez la date vide, l’app l’estime selon le type d’aliment et l’endroit où vous le gardez (frigo, congélateur ou garde-manger), à partir de guides publics sur la conservation des aliments. Les restes ont une semaine au frigo, plus que ce que disent les guides (3 ou 4 jours) : mangez-les ou congelez-les tôt. Ce n’est qu’une estimation, et un aliment peut être dangereux sans que son odeur ou son apparence change : dans le doute, jetez-le. La date change d’elle-même si vous déplacez ou renommez l’aliment. Entrez votre propre date et l’app la garde. « {{clear}} » enlève une date.",
       "invite": "Ouvrez « {{more}} », puis « {{household}} », et touchez « {{create}} », puis « {{share}} » pour l’envoyer par texto, par courriel ou dans une application de messagerie. La personne ouvre le lien, installe l’app, touche « {{next}} » et écrit son nom. Aucun courriel ni mot de passe requis. L’invitation ne fonctionne qu’une fois et expire après 3 jours. Seuls le propriétaire et les gestionnaires peuvent inviter.",
       "alerts": "Les alertes se règlent pour chaque téléphone. Ouvrez « {{more}} », puis « {{alerts}} », et vérifiez qu’elles sont activées sur ce téléphone (touchez « {{turnOn}} » sinon). Si le téléphone dit qu’elles sont bloquées, ouvrez les Paramètres du téléphone, puis Applications, puis Kitchen (ou Chrome), puis Notifications, et activez-les. Touchez « {{test}} » pour en recevoir une tout de suite. Sur iPhone, les alertes fonctionnent seulement dans l’app installée avec le menu Partager de Safari, pas dans un onglet du navigateur. Vous recevez une alerte le matin, et seulement quand un aliment est près d’expirer.",
       "limit": "Le service d’IA gratuit est partagé : chaque foyer peut faire un nombre limité de demandes par jour, soit 100 photos, 60 changements écrits et 40 demandes de recettes. Le compte repart à zéro à minuit, heure de Montréal. D’ici là, vous pouvez toujours ajouter et modifier les aliments à la main. L’IA peut aussi être occupée un moment : attendez une minute et réessayez.",
@@ -1272,8 +1272,8 @@
     "day": "Jour",
     "add": "Planifier",
     "noSaved": "Enregistrez une recette ou ajoutez-la aux favoris d’abord (sur sa fiche), puis planifiez-la ici.",
-    "addMissing_one": "Ajouter {{count}} aliment manquant pour la semaine",
-    "addMissing_other": "Ajouter {{count}} aliments manquants pour la semaine",
+    "addMissing_one": "Ajouter {{count}} aliment manquant",
+    "addMissing_other": "Ajouter {{count}} aliments manquants",
     "allThere": "Vous avez tout pour les repas prévus.",
     "added": "Ajouté à la liste d’épicerie.",
     "gen": {
@@ -1398,6 +1398,8 @@
     "homeTitle": "Restes à manger",
     "ate": "Portion mangée",
     "ateLabel": "Portion mangée : {{name}}",
+    "eaten": "Tout mangé",
+    "eatenLabel": "Tout mangé : {{name}}",
     "freeze": "Congeler",
     "freezeLabel": "Congeler : {{name}}",
     "ateSome_one": "{{name}} : il reste {{count}} portion.",

@@ -1,6 +1,8 @@
 // Small localStorage cache for offline start (read-only). Never holds photos. The prices typed
 // for Price Check live here too (this phone only, never sent anywhere; cleared on sign-out).
 
+import { clearMemory } from './memory'
+
 const PREFIX = 'cache:'
 
 export function readCache<T>(key: string): T | null {
@@ -39,6 +41,7 @@ export function cacheKeys(start: string): string[] {
 
 /** Removes every cached entry (on sign-out, so the next person on this phone sees nothing). */
 export function clearAllCaches() {
+  clearMemory()
   try {
     for (const k of Object.keys(localStorage)) if (k.startsWith(PREFIX)) localStorage.removeItem(k)
   } catch {

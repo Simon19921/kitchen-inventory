@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { useServices } from '../services/ServicesContext'
 import type { Session } from '../services/types'
+import { clearAndroidPlan } from '../lib/androidAlerts'
 import { clearAllCaches } from '../lib/cache'
 
 type SessionState = { status: 'loading' } | { status: 'signedOut' } | { status: 'signedIn'; session: Session }
@@ -16,7 +17,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const apply = (s: Session | null) => {
       if (!active) return
       // Signed out: drop cached household data so the next person on this phone sees nothing.
-      if (!s) clearAllCaches()
+      if (!s) {
+        clearAllCaches()
+        clearAndroidPlan()
+      }
       setState((prev) => {
         // Token refreshes re-send the same user: keep the same object to avoid re-renders.
         // (Adding an email to a guest account changes the session: same user, new email.)

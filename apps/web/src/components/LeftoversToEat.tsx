@@ -5,7 +5,7 @@ import { ExpiryLabel } from './ExpiryLabel'
 import { FoodIcon } from './FoodIcon'
 import { Button } from './ui'
 import { ChevronRightIcon } from './icons'
-import { leftoversToEat } from '../lib/leftovers'
+import { inPortions, leftoversToEat } from '../lib/leftovers'
 import { formatQuantity } from '../lib/inventory'
 import { ServiceError, type InventoryItem } from '../services/types'
 import { useInventory } from '../state/inventory'
@@ -13,17 +13,18 @@ import { useInventory } from '../state/inventory'
 /**
  * Home: the leftovers in the fridge, the ones that go bad first first (owner request 2026-12-19,
  * docs/PLANS-LEFTOVERS.md, part 1). "Ate a portion" takes one off (the last one counts as used up
- * for This month); "Freeze" moves them to the freezer, where they keep about 2 months.
+ * for This month); what isn't counted in portions ("1 L" of soup) can only be all eaten. Undo for both; "Freeze" moves them to the freezer, where they keep about 2 months.
  * `reheat`: the same list in Recipes when No cooking is on (part 4), with how to reheat them.
  * Folded by default (owner request 2026-12-20): the row shows how many and which; open or folded
  * is remembered on the phone.
  */
 export function LeftoversToEat({ reheat = false }: { reheat?: boolean }) {
   const { t, i18n } = useTranslation()
-  const { items, update, remove, canEdit } = useInventory()
+  const { items, update, remove, restore, canEdit } = useInventory()
   const leftovers = useMemo(() => leftoversToEat(items ?? []), [items])
   const [busy, setBusy] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  const [undo, setUndo] = useState<(() => Promise<unknown>) | null>(null)
   const [error, setError] = useState<string | null>(null)
   const openKey = `leftovers:open:${reheat ? 'reheat' : 'home'}`
   const [open, setOpen] = useState(() => readOpen(openKey))
@@ -39,13 +40,15 @@ export function LeftoversToEat({ reheat = false }: { reheat?: boolean }) {
     }
   }
 
-  const run = async (item: InventoryItem, work: () => Promise<void>, done: string) => {
+  const run = async (item: InventoryItem, work: () => Promise<unknown>, done: string, back?: () => Promise<unknown>) => {
     setBusy(item.id)
     setError(null)
     setMessage(null)
+    setUndo(null)
     try {
       await work()
       setMessage(done)
+      if (back) setUndo(() => back)
     } catch (err) {
       setError(t(`errors.${err instanceof ServiceError ? err.code : 'unknown'}`))
     } finally {
@@ -53,12 +56,24 @@ export function LeftoversToEat({ reheat = false }: { reheat?: boolean }) {
     }
   }
 
+  const takeBack = async () => {
+    setError(null)
+    try {
+      await undo!()
+      setMessage(null)
+      setUndo(null)
+    } catch (err) {
+      setError(t(`errors.${err instanceof ServiceError ? err.code : 'unknown'}`))
+    }
+  }
+
   const ate = (item: InventoryItem) => {
-    const left = item.quantity !== null && item.quantity > 1 ? item.quantity - 1 : 0
+    const left = inPortions(item) && item.quantity! > 1 ? item.quantity! - 1 : 0
     return run(
       item,
-      () => (left > 0 ? update(item.id, { quantity: left }).then(() => undefined) : remove(item.id, 'used')),
+      () => (left > 0 ? update(item.id, { quantity: left }) : remove(item.id, 'used')),
       left > 0 ? t('leftovers.ateSome', { name: item.name, count: left }) : t('leftovers.ateAll', { name: item.name }),
+      () => (left > 0 ? update(item.id, { quantity: item.quantity }) : restore([item.id])),
     )
   }
 
@@ -104,13 +119,14 @@ export function LeftoversToEat({ reheat = false }: { reheat?: boolean }) {
                   </Link>
                   <div className="flex gap-2">
                     <Button
+                      variant="secondary"
                       className="flex-auto px-3 whitespace-nowrap"
                       busy={busy === item.id}
                       disabled={!canEdit || (busy !== null && busy !== item.id)}
                       onClick={() => void ate(item)}
-                      aria-label={t('leftovers.ateLabel', { name: item.name })}
+                      aria-label={t(inPortions(item) ? 'leftovers.ateLabel' : 'leftovers.eatenLabel', { name: item.name })}
                     >
-                      {t('leftovers.ate')}
+                      {t(inPortions(item) ? 'leftovers.ate' : 'leftovers.eaten')}
                     </Button>
                     <Button
                       variant="secondary"
@@ -129,9 +145,16 @@ export function LeftoversToEat({ reheat = false }: { reheat?: boolean }) {
         </div>
       )}
       {message && (
-        <p role="status" className="pb-3 text-sm">
-          {message}
-        </p>
+        <div className="flex items-center justify-between gap-2 pb-1">
+          <p role="status" className="min-w-0 text-sm">
+            {message}
+          </p>
+          {undo && (
+            <Button variant="ghost" className="shrink-0 px-3" disabled={busy !== null} onClick={() => void takeBack()}>
+              {t('clear.undo')}
+            </Button>
+          )}
+        </div>
       )}
       {error && (
         <p role="alert" className="pb-3 text-sm text-warn">

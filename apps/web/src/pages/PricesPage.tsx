@@ -316,7 +316,8 @@ function PriceCheck({ onRetry }: { onRetry: () => void }) {
                           householdId={household.id}
                           item={item}
                           store={store}
-                          quote={quote?.estimate ? null : quote}
+                          // An online price is not the person's: nothing to correct or remove, they type their own.
+                          quote={quote?.source === 'manual' && !quote.estimate ? quote : null}
                           onDone={() => {
                             setEditing(null)
                             setVersion((v) => v + 1)

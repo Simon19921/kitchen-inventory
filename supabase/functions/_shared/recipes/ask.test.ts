@@ -106,6 +106,7 @@ describe('ask-recipe', () => {
     const s = setup({ used: DAILY_LIMITS.recipe + 1 })
     expect(await call(s, ask('Can I replace the cream?'))).toEqual({ status: 429, body: { error: 'household_limit', limit: DAILY_LIMITS.recipe } })
     expect(s.calls.asked).toEqual([])
+    expect(s.calls.refunds).toBe(1)
   })
 
   it('gives the request back when the AI fails, with a clear code', async () => {

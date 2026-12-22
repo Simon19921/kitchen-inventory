@@ -67,9 +67,9 @@ export function InstallGuide({ dismissible = false, collapsed = dismissible }: {
     <section className="rounded-card border border-accent/40 bg-card" aria-labelledby="install-title">
       <div className="flex items-center pr-1">
         <h2 className="min-w-0 flex-1 font-semibold">
-          <button type="button" aria-expanded={open} aria-controls="install-steps" onClick={() => setOpen(!open)} className="flex min-h-touch w-full items-center gap-2 px-4 py-2 text-left">
-            <ChevronRightIcon width={20} height={20} className={`shrink-0 text-accent transition-transform motion-reduce:transition-none ${open ? 'rotate-90' : ''}`} />
+          <button type="button" aria-expanded={open} aria-controls="install-steps" onClick={() => setOpen(!open)} className="flex min-h-touch w-full items-center justify-between gap-2 px-4 py-2 text-left">
             <span id="install-title">{t('install.title')}</span>
+            <ChevronRightIcon width={20} height={20} className={`shrink-0 text-accent transition-transform motion-reduce:transition-none ${open ? 'rotate-90' : ''}`} />
           </button>
         </h2>
         {dismissible && (

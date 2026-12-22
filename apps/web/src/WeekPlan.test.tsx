@@ -88,7 +88,7 @@ describe('week plan: the page', () => {
     expect(screen.getAllByText('Nothing planned')).toHaveLength(5)
 
     // Lime is in both recipes: it goes to the list once.
-    fireEvent.click(screen.getByRole('button', { name: 'Add 2 missing items for the week' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add 2 missing items' }))
     expect(await screen.findByText('Added to the shopping list.')).toBeInTheDocument()
     expect(fake.state.shoppingItems.map((i) => i.name).sort()).toEqual(['Leek', 'Lime'])
 
@@ -152,7 +152,7 @@ describe('week plan: the page', () => {
     fireEvent.change(screen.getByRole('combobox', { name: 'Day' }), { target: { value: nextDays(2)[1] } })
     fireEvent.change(screen.getByRole('combobox', { name: 'Which meal' }), { target: { value: 'supper' } })
     fireEvent.click(screen.getByRole('button', { name: 'Plan' }))
-    expect(await screen.findByRole('button', { name: 'Add 1 missing item for the week' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Add 1 missing item' })).toBeInTheDocument()
     expect(fake.state.mealPlan.map((p) => [p.meal, p.savedId])).toEqual([['lunch', null], ['supper', 's-Leek pie']])
 
     fireEvent.click(within(tomorrow).getByRole('button', { name: `Take Sushi place off the plan (${TOMORROW})` }))
@@ -168,7 +168,7 @@ describe('week plan: the page', () => {
     renderApp(fake.services, '/recipes/week')
     expect(await screen.findByRole('heading', { name: 'Ma semaine' })).toBeInTheDocument()
     expect(await screen.findByRole('region', { name: dayLabel(todayDay, 'fr-CA') })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Ajouter 1 aliment manquant pour la semaine' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ajouter 1 aliment manquant' })).toBeInTheDocument()
   })
 })
 

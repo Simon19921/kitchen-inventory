@@ -59,4 +59,24 @@ await ctx.setOffline(false)
 await p.goto(APP + '/inventory')
 await p.getByRole('link', { name: 'Add item' }).waitFor({ timeout: 15000 })
 console.log('back online: editing available')
+
+// A first opening on a weak signal (no service worker yet): the app's first file doesn't come.
+// Once: it reloads and opens. Every time: it says so, with a button, instead of a black screen.
+for (const times of [1, Infinity]) {
+  const weak = await browser.newContext({ ...devices['Pixel 7'], locale: 'fr-CA', serviceWorkers: 'block' })
+  const w = await weak.newPage()
+  let left = times
+  await w.route(/\/assets\/index-.*\.js$/, (r) => (left-- > 0 ? r.abort('failed') : r.continue()))
+  await w.goto(APP)
+  if (times === 1) await w.getByText('Vous avez déjà un compte').waitFor({ timeout: 15000 })
+  else {
+    await w.getByRole('alert').filter({ hasText: 'n’a pas pu se charger' }).waitFor({ timeout: 15000 })
+    await w.screenshot({ path: (process.argv[2] ?? os.tmpdir()) + '/start-failed.png' })
+    left = 0
+    await w.getByRole('button', { name: 'Réessayer' }).click()
+    await w.getByText('Vous avez déjà un compte').waitFor({ timeout: 15000 })
+  }
+  await weak.close()
+}
+console.log('first file missing: reloads once, then says so with a button')
 await browser.close()

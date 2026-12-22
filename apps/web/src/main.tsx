@@ -17,6 +17,9 @@ import { READY_EVENT } from './lib/androidAlerts'
 import { startAppUpdates } from './lib/appUpdate'
 import { reloadOnce } from './lib/lazyPage'
 
+// The app's code is here and runs: start-check.js looks for this mark.
+document.documentElement.setAttribute('data-app', '')
+
 // Service worker: precaches the app shell so the app opens offline and can be installed. New
 // versions are looked for while the app is open and applied at a safe moment (lib/appUpdate.ts).
 startAppUpdates((handlers) => registerSW({ immediate: true, ...handlers }))

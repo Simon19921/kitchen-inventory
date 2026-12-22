@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 /// <reference types="vitest/config" />
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -93,7 +94,8 @@ function preconnect(supabaseUrl: string | undefined): Plugin {
 
 /**
  * The language file is asked for by the app's code, so only once all of it has arrived. This small
- * script (the CSP allows no inline one) asks for the person's language alongside it instead.
+ * script (the CSP allows no inline one) asks for the person's language alongside it instead. It also
+ * holds src/start-check.js, which helps when one of the first files doesn't come.
  */
 function languagePreload(): Plugin {
   return {
@@ -107,7 +109,12 @@ function languagePreload(): Plugin {
       }
       // The same choice as src/i18n: the saved language, else the phone's; any French is fr-CA.
       const source = `(function(){var l;try{l=localStorage.getItem('lang')}catch(e){}var a=document.createElement('link');a.rel='modulepreload';a.href=/^fr/i.test(l||navigator.language)?'${file('fr-CA')}':'${file('en')}';document.head.appendChild(a)})()\n`
-      this.emitFile({ type: 'asset', fileName: 'lang-preload.js', source })
+      const text = (language: string) => {
+        const { start, common } = JSON.parse(readFileSync(`src/i18n/locales/${language}.json`, 'utf8')) as { start: { failed: string }; common: { retry: string } }
+        return { failed: start.failed, retry: common.retry }
+      }
+      const check = readFileSync('src/start-check.js', 'utf8').replace('__TEXT__', () => JSON.stringify({ en: text('en'), fr: text('fr-CA') }))
+      this.emitFile({ type: 'asset', fileName: 'lang-preload.js', source: source + check })
     },
     transformIndexHtml() {
       return [{ tag: 'script', attrs: { async: true, src: '/lang-preload.js' }, injectTo: 'head' }]

@@ -193,7 +193,7 @@ describe('eaten: the screen', () => {
   it('pick: leftovers first; all of it or what is left; nothing saved before Update', async () => {
     const fake = open()
     fireEvent.click(await screen.findByRole('button', { name: /^Pick from the inventory/ }))
-    const list = screen.getByRole('region', { name: 'What did you eat?' })
+    const list = await screen.findByRole('region', { name: 'What did you eat?' })
     const names = within(list).getAllByRole('checkbox').map((c) => c.closest('label')!.textContent)
     expect(names[0]).toMatch(/^Leftovers: Chili/)
     expect(names[2]).toMatch(/^Chips/)

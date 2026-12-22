@@ -1416,7 +1416,7 @@ The owner chose the name **Chef Popote** from the proposed ideas.
 **Built**
 - Every suggested recipe card shows **Chef Popote’s tip** with the chef's picture (Fluent Emoji 3D cook, MIT, like the food pictures): one short, practical sentence for that dish (a technique, a timing, a swap; never a health claim), in the household's language. The AI writes it with the recipe (prompt r9), so it costs no extra request. Saved recipes keep their tip, also after editing.
 - The question box on cards and in cooking mode is now **Ask Chef Popote** / **Demander à Chef Popote**.
-- Push notifications are not signed: their wording is set in the Spec.
+- Push notifications are not signed (the Spec would allow it: it only asks for the food's name and the days left).
 
 **Verified here**
 - App 571 tests, functions 231 tests, recipe eval scoring 11 (a suggested recipe without a tip fails the eval case), lint, types.

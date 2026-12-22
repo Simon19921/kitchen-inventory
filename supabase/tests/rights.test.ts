@@ -101,6 +101,17 @@ describe('member levels', () => {
     expect((await reader.client.rpc('use_ai_quota', { p_kind: 'text', p_household_id: home })).error?.message).toBe('not_allowed')
   })
 
+  it('"opened on": a member sets and clears it; "recipes and list" and another household can’t', async () => {
+    const added = await member.client.from('inventory_items').insert({ household_id: home, name: 'Sauce', location: 'fridge', opened_on: '2026-12-20' }).select('id, opened_on').single()
+    expect(added.data?.opened_on).toBe('2026-12-20')
+    const change = (u: TestUser, opened_on: string | null) => u.client.from('inventory_items').update({ opened_on }).eq('id', added.data!.id).select('opened_on')
+    expect((await change(member, null)).data).toEqual([{ opened_on: null }])
+    expect((await change(member, '2026-12-21')).data).toEqual([{ opened_on: '2026-12-21' }])
+    expect((await change(reader, null)).data).toEqual([])
+    expect((await change(outsider, null)).data).toEqual([])
+    expect((await owner.client.from('inventory_items').select('opened_on').eq('id', added.data!.id).single()).data?.opened_on).toBe('2026-12-21')
+  })
+
   it('members change the inventory and use the AI for it, but not the household settings or the people', async () => {
     expect((await member.client.from('inventory_items').insert({ household_id: home, name: 'Bread', location: 'pantry' })).error).toBeNull()
     expect((await member.client.rpc('use_ai_quota', { p_kind: 'photo', p_household_id: home })).error).toBeNull()

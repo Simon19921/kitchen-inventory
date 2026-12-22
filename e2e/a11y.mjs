@@ -228,13 +228,26 @@ async function run(lang) {
   await page.getByRole('heading', { name: t('home.welcome', { name: 'Sam' }) }).waitFor()
   await audit(page, lang, 'home')
 
-  const settings = ['household', 'food', 'stores', 'look', 'alerts', 'privacy', 'account'].map((s) => `/more/${s}`)
+  const settings = ['household', 'food', 'stores', 'look', 'alerts', 'help', 'privacy', 'account'].map((s) => `/more/${s}`)
   for (const path of ['/inventory', '/inventory/new', '/recipes', '/list', '/prices', '/more', ...settings]) {
     await page.goto(APP + path)
     await page.getByRole('main').waitFor()
     await page.waitForLoadState('networkidle')
     await audit(page, lang, path)
   }
+
+  // Help and feedback (2026-12-21): the questions open, the form filled in, then the thank-you.
+  await page.goto(APP + '/more/help')
+  await page.getByRole('heading', { name: t('help.faqTitle') }).waitFor()
+  for (const summary of await page.locator('details > summary').all()) await summary.click()
+  await audit(page, lang, 'help: every question open')
+  await page.getByLabel(t('help.messageLabel')).fill(lang === 'en' ? 'The scan missed my jar of pickles.' : 'La photo a manqué mon pot de cornichons.')
+  await page.getByRole('radio', { name: t('help.kind.idea') }).click()
+  await page.getByRole('checkbox', { name: new RegExp(t('help.replyLabel')) }).check()
+  await audit(page, lang, 'help: feedback form filled in')
+  await page.getByRole('button', { name: t('help.send') }).click()
+  await page.getByRole('status').filter({ hasText: t('help.thanks') }).waitFor()
+  await audit(page, lang, 'help: thank-you')
 
   // Member rights: a second person in the household, their panel and the levels explained.
   await addMember(email, 'Jordan')

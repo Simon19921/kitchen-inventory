@@ -120,6 +120,11 @@ describe('Price Check', () => {
     const milk = await openItem('Milk 2%')
     expect(within(milk).getByText(/the sale may be over$/)).toBeInTheDocument()
     expect(within(milk).queryByText(/maybe out of date$/)).not.toBeInTheDocument()
+    // Shown, but it doesn't win: the old sale may be over.
+    expect(within(milk).getByRole('button', { name: /^Change the price at Metro .*Best price$/ })).toBeInTheDocument()
+    expect(within(milk).getByRole('button', { name: /^Change the price at Maxi .*\$4\.29$/ })).toBeInTheDocument()
+    expect(total('Metro')).toHaveTextContent('Cheapest $6.49')
+    expect(total('Maxi')).toHaveTextContent('1 without a price')
   })
 
   it('types every price at one store on one screen', async () => {

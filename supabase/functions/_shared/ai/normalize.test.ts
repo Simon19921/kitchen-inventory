@@ -42,6 +42,18 @@ describe('photo results', () => {
     expect(items.map((i) => i.matchId)).toEqual(['milk', null, null])
   })
 
+  it('two items of one food: the one with exactly that name, or none when the name says neither', () => {
+    const milks = [
+      inv({ id: 'two', name: 'Milk 2%', canonicalName: 'milk', category: 'dairy' }),
+      inv({ id: 'skim', name: 'Skim milk', canonicalName: 'milk', category: 'dairy' }),
+    ]
+    const match = (name: string, source: 'fridge' | 'groceries', location = 'fridge') =>
+      normalizeDetected([det({ name, canonical_name: 'milk', category: 'dairy', location })], milks, 'en', [source])[0].matchId
+    expect(match('milk 2%', 'fridge')).toBe('two')
+    expect(match('Milk', 'fridge')).toBeNull()
+    expect(match('Skim milk', 'groceries', 'pantry')).toBe('skim')
+  })
+
   it('updates an existing item from one detected item at most; the others are added', () => {
     const items = normalizeDetected(
       [

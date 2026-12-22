@@ -54,6 +54,23 @@ describe('“½ left” on a row', () => {
     expect(fake.state.items[0]).toMatchObject({ quantity: 1, openedOn: null, expiresOn: '2027-05-01', expiryEstimated: true })
   })
 
+  it('several foods finished one after the other: Undo brings each of them back, the last one first', async () => {
+    const fake = createFakeServices({ ...signedIn, items: [cheese, { id: 'eggs', name: 'Eggs' }, { id: 'ham', name: 'Ham' }] })
+    renderApp(fake.services, '/inventory')
+    for (const name of ['Eggs', 'Ham', 'Cheddar']) {
+      fireEvent.click(within(await open(name)).getByRole('button', { name: 'Used it all' }))
+      await screen.findByText(`${name}: used it all.`)
+    }
+    expect(fake.state.items).toHaveLength(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    await screen.findByText('Ham: used it all.')
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    await screen.findByText('Eggs: used it all.')
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(await screen.findByText('Eggs is back.')).toBeInTheDocument()
+    expect(fake.state.items.map((i) => i.name).sort()).toEqual(['Cheddar', 'Eggs', 'Ham'])
+  })
+
   it('leaves the opened day alone for weights and for more than one', async () => {
     const fake = createFakeServices({
       ...signedIn,
@@ -179,13 +196,14 @@ describe('opened food elsewhere', () => {
     expect(data.inventory[0]).toMatchObject({ openedOn: '2026-12-20' })
   })
 
-  it('bought food that moves an opened item clears the day; a top-up in place keeps it', () => {
+  it('bought food tops up an opened item and keeps its day, wherever it is now', () => {
     const inventory = [fakeItem({ ...cheese, openedOn: '2026-12-20' })]
     const bought = (location: 'fridge' | 'pantry') =>
       ({ key: 'k', include: true, answered: true, bought: true, matchId: 'cheese', name: 'Cheddar', quantity: 1, unit: 'block', location }) as ReviewItem
     expect(photoOperations([bought('fridge')], inventory)[0]).toMatchObject({ patch: { quantity: 2 } })
     expect(photoOperations([bought('fridge')], inventory)[0]).not.toHaveProperty('patch.openedOn')
-    expect(photoOperations([bought('pantry')], inventory)[0]).toMatchObject({ patch: { openedOn: null } })
+    // Moved on another phone during the review: it stays there.
+    expect(photoOperations([bought('pantry')], inventory)[0]).toEqual({ kind: 'update', source: 'k', id: 'cheese', patch: { quantity: 2, unit: 'block' } })
   })
 
   it('a can or carton opened in the pantry counts the time in the fridge, and says to keep it there', async () => {

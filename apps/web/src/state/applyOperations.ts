@@ -23,7 +23,10 @@ export function useApplyOperations() {
       for (const op of ops) {
         try {
           if (op.kind === 'add') await add(op.item)
-          else if (op.kind === 'update') await update(op.id, op.patch)
+          // Seen again with nothing new to say about it: nothing to save.
+          else if (op.kind === 'update') {
+            if (Object.keys(op.patch).length > 0) await update(op.id, op.patch)
+          }
           else await remove(op.id, op.as)
         } catch (e) {
           throw new ApplyError(saved, e instanceof ServiceError ? e : new ServiceError('unknown'))

@@ -1609,7 +1609,7 @@ Six reviews of the merged app: the screens, the code (two), the texts and docume
 **Owner checks**
 - [x] PHONE-TESTS H13 (money saved) and H14 (icon shortcuts) (owner, 2026-12-22: both work).
 
-## Expires soon filter in the inventory (owner request 2026-12-22)
+## Expires soon filter in the inventory (owner request 2026-12-22, merged 2026-12-22: CI 51122293395)
 
 **Built**
 - **Expires soon** beside the inventory's search: only the food past its date or within 3 days, the soonest first, together with the places and the search. **View all** under Home's Expiring Soon opens it.
@@ -1621,7 +1621,7 @@ Six reviews of the merged app: the screens, the code (two), the texts and docume
 **Owner checks**
 - [ ] PHONE-TESTS I9.
 
-## Usual amounts, and the aisles in the order of your store (owner request 2026-12-22)
+## Usual amounts, and the aisles in the order of your store (owner request 2026-12-22, merged 2026-12-22: CI 51125397326)
 
 **Built**
 - **Regulars:** each has an amount, set when added; tap one to change its name, amount or aisle, or to remove it. Grouped by aisle, like the list.
@@ -1634,3 +1634,16 @@ Six reviews of the merged app: the screens, the code (two), the texts and docume
 
 **Owner checks**
 - [ ] PHONE-TESTS L3.
+
+## Fixes from the review (2026-12-22)
+
+**Built** (why: `docs/DECISIONS.md`, "Fixes from the review of 2026-12-22")
+- **List and prices:** buying peanut butter no longer ticks "Butter"; an old sale price stops winning; a slow price site no longer hides the prices typed on the phone; adding a recipe's missing items twice no longer doubles them; a failed tick is said at the bottom of the screen.
+- **Recipes and week plan:** a supper with leftovers planned opens with its extra portions; Plan it uses the recipe's own meal; a meal cooked today isn't bought for again; an ingredient two meals need shows both amounts; "I made it" takes from the second container when the first isn't enough.
+- **Inventory:** Undo works for each of several quick removals; a scan no longer moves back food moved on the other phone; two kinds of milk are told apart by name; "I froze 4 of the 6 eggs" leaves 2 in the fridge; Home shows what can still be eaten in time first.
+
+**Verified here**
+- App 795 tests, functions 289, lint and types; every screen audited in English and French. AI eval of typed sentences (prompt v9): 25 of 25, two of them new.
+
+**Owner checks**
+- [ ] PHONE-TESTS T4.

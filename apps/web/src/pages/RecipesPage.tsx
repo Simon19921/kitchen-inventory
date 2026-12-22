@@ -34,7 +34,7 @@ import {
   type RecipeRequest,
   type RecipeSite,
 } from '../services/types'
-import { filterRecipes, hasKinds, kindsRequest, missingForList, TIME_FILTERS, titleKey, withInventory, type TimeFilter } from '../lib/recipes'
+import { filterRecipes, hasKinds, kindsRequest, TIME_FILTERS, titleKey, withInventory, type TimeFilter } from '../lib/recipes'
 import { occasionsFor } from '../lib/occasions'
 import { aiLanguage } from '../lib/aiLanguage'
 import { forgetFromChefPick } from '../state/chefPick'
@@ -375,9 +375,6 @@ export function RecipesPage() {
     }
   }
 
-  async function addMissing(recipe: Recipe) {
-    await shopping.add(missingForList(recipe))
-  }
 
   const heading = !shown
     ? t(`recipes.forMeal.${meal}`)
@@ -718,7 +715,7 @@ export function RecipesPage() {
                 <div key={section} className="flex flex-col gap-3">
                   {section !== 'have' && <h2 className="pt-2 text-lg font-bold">{t(`recipes.section.${section}`)}</h2>}
                   {list.map((r) => (
-                    <RecipeCard key={titleKey(r.title)} recipe={r} onAddMissing={addMissing} onHide={(x) => void hide(x)} onUse={() => keepCard(r.title)} disabled={!shopping.canEdit} />
+                    <RecipeCard key={titleKey(r.title)} recipe={r} onAddMissing={shopping.addMissing} onHide={(x) => void hide(x)} onUse={() => keepCard(r.title)} disabled={!shopping.canEdit} />
                   ))}
                 </div>
               )

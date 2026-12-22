@@ -11,7 +11,7 @@ import { useServices } from '../services/ServicesContext'
 import { useMyHousehold } from '../state/household'
 import { useSavedRecipes } from '../state/saved'
 import { useShopping } from '../state/shopping'
-import { missingForList, pinnedFavorites, SAVED_SHOWS, savedMatches, type SavedShow } from '../lib/recipes'
+import { pinnedFavorites, SAVED_SHOWS, savedMatches, type SavedShow } from '../lib/recipes'
 import { forgetFromChefPick } from '../state/chefPick'
 import { useInventory } from '../state/inventory'
 
@@ -67,9 +67,6 @@ export function SavedRecipesPage() {
   const [error, setError] = useState<string | null>(null)
   const fail = (e: unknown) => setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
 
-  async function addMissing(recipe: Recipe) {
-    await shopping.add(missingForList(recipe))
-  }
   async function hide(recipe: Recipe) {
     try {
       await recipes.hide(household.id, recipe.title)
@@ -133,7 +130,7 @@ export function SavedRecipesPage() {
   const list = (items: typeof favorites) => (
     <ul className="flex flex-col gap-2">
       {items.map((s) => (
-        <SavedRecipeRow key={s.id} saved={s} onAddMissing={addMissing} onHide={(r) => void hide(r)} onRemove={(r) => void remove(r)} disabled={!shopping.canEdit} onOpen={onOpen} />
+        <SavedRecipeRow key={s.id} saved={s} onAddMissing={shopping.addMissing} onHide={(r) => void hide(r)} onRemove={(r) => void remove(r)} disabled={!shopping.canEdit} onOpen={onOpen} />
       ))}
     </ul>
   )

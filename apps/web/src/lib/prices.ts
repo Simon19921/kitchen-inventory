@@ -226,9 +226,10 @@ export function onlineSource(householdId: string, storeId: string, banner: Banne
     kind: 'online',
     async findProducts(query) {
       const typed = await manual.findProducts(query)
-      if (typed.length) return typed
+      // A sale that may be over gives way to an online price, if there is one.
+      if (typed.length && !saleExpired(typed[0], Date.now())) return typed
       const p = await onlinePrice(city, banner, query, fetcher)
-      return p ? [{ name: query, size: p.size, price: p.price, unitPrice: unitPrice(p.price, p.size), onSale: p.onSale, source: p.url ?? GROCERYPULSE, at: p.at }] : []
+      return p ? [{ name: query, size: p.size, price: p.price, unitPrice: unitPrice(p.price, p.size), onSale: p.onSale, source: p.url ?? GROCERYPULSE, at: p.at }] : typed
     },
   }
 }
@@ -358,8 +359,13 @@ export type Comparison = {
 
 const cents = (n: number) => Math.round(n * 100)
 
-export function compare(items: ShoppingItem[], stores: Store[], quotes: Quotes): Comparison {
-  const price = (storeId: string, itemId: string) => quotes.get(storeId)?.get(itemId)?.price ?? null
+export function compare(items: ShoppingItem[], stores: Store[], quotes: Quotes, now = Date.now()): Comparison {
+  // A sale that may be over is still shown at its store, but competes with nothing.
+  const current = (storeId: string, itemId: string) => {
+    const q = quotes.get(storeId)?.get(itemId)
+    return q && !saleExpired(q, now) ? q : null
+  }
+  const price = (storeId: string, itemId: string) => current(storeId, itemId)?.price ?? null
   const best = new Map<string, string[]>()
   const bestValue: Comparison['bestValue'] = new Map()
   let split = 0
@@ -372,7 +378,7 @@ export function compare(items: ShoppingItem[], stores: Store[], quotes: Quotes):
     best.set(item.id, lowest)
     split += low
     splitPriced++
-    const value = bestByUnit(stores.map((s) => [s.id, quotes.get(s.id)?.get(item.id)?.unitPrice ?? null] as const), prices.length)
+    const value = bestByUnit(stores.map((s) => [s.id, current(s.id, item.id)?.unitPrice ?? null] as const), prices.length)
     if (value && value.stores.join() !== lowest.join()) bestValue.set(item.id, value)
   }
   const totals = stores.map((store) => {
@@ -437,3 +443,6 @@ export const isStale = (at: string, now = Date.now(), onSale = false) => now - D
 export const quoteStale = (quote: Pick<PriceQuote, 'at' | 'onSale' | 'until'>, now = Date.now()) =>
   // A flyer price with its last day is good until then (it is dropped after).
   quote.until ? false : isStale(quote.at, now, quote.onSale)
+
+/** A sale typed on this phone with no last day, old enough that it may be over: not compared. */
+const saleExpired = (quote: PriceQuote, now: number) => quote.source === 'manual' && quote.onSale && quoteStale(quote, now)

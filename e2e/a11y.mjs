@@ -827,6 +827,12 @@ try {
     await run(lang)
     await runGuest(lang)
   }
+} catch (e) {
+  // What was on the screen when a step gave up: a failure on GitHub leaves nothing else to look at.
+  for (const p of browser.contexts().flatMap((c) => c.pages())) {
+    console.error(`\nSTUCK ON ${p.url()}\n${await p.locator('body').innerText({ timeout: 5000 }).catch(() => '(nothing to read)')}`)
+  }
+  throw e
 } finally {
   await browser.close()
 }

@@ -254,6 +254,12 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
   “Restes : Potage aux carottes” added (1 portion); recipes for the soup (your saved one first); after the
   update, the carrots and onions down by what you used.
 
+- [ ] **T4. Only a part, and several Undo (2026-12-22)** (2 minutes; *already tested automatically*)
+  1. With eggs in the fridge, type "I froze 2 of the eggs" → send → **Confirm**.
+  2. **Inventory** → mark three foods as used, one after the other, then tap **Undo** three times.
+
+  **You should see:** the eggs left in the fridge down by 2, and 2 eggs in the freezer; then all three foods back.
+
 ## 5. Alerts
 
 - [ ] **A1. The morning alert** (overnight)

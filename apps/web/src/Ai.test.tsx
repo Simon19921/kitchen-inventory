@@ -111,8 +111,9 @@ describe('proposal logic', () => {
       review({ key: 'd', name: 'Plate', include: false }),
     ], [fakeItem({ id: 'm1', name: 'Milk', quantity: 2, unit: 'L' }), fakeItem({ id: 'e1', name: 'Eggs', quantity: 12, unit: 'pcs' })])
     expect(ops).toEqual([
-      { kind: 'update', source: 'a', id: 'm1', patch: { quantity: 1, unit: 'L', location: 'fridge' } },
-      { kind: 'update', source: 'b', id: 'e1', patch: { location: 'fridge' } },
+      { kind: 'update', source: 'a', id: 'm1', patch: { quantity: 1, unit: 'L' } },
+      // Nothing read about it, and its place is left alone: another phone may have moved it.
+      { kind: 'update', source: 'b', id: 'e1', patch: {} },
       { kind: 'add', source: 'c', item: { name: 'Butter', canonicalName: 'butter', category: 'dairy', quantity: 1, unit: 'pcs', location: 'fridge' } },
     ])
   })
@@ -233,11 +234,11 @@ describe('proposal logic', () => {
       inventory,
     )
     expect(ops).toEqual([
-      { kind: 'update', source: 'a', id: 'milk', patch: { location: 'fridge', quantity: 3, unit: 'L' } },
-      { kind: 'update', source: 'b', id: 'rice', patch: { location: 'pantry', quantity: 2500, unit: 'g' } },
+      { kind: 'update', source: 'a', id: 'milk', patch: { quantity: 3, unit: 'L' } },
+      { kind: 'update', source: 'b', id: 'rice', patch: { quantity: 2500, unit: 'g' } },
       { kind: 'add', source: 'c', item: expect.objectContaining({ name: 'Eggs', quantity: 2, unit: 'kg' }) },
-      { kind: 'update', source: 'd', id: 'jam', patch: { location: 'pantry', quantity: 1, unit: 'pcs' } },
-      { kind: 'update', source: 'e', id: 'ham', patch: { location: 'fridge', quantity: 300, unit: 'g' } },
+      { kind: 'update', source: 'd', id: 'jam', patch: { quantity: 1, unit: 'pcs' } },
+      { kind: 'update', source: 'e', id: 'ham', patch: { quantity: 300, unit: 'g' } },
     ])
     expect(rematch({ location: 'fridge' }, 'Milk', [fakeItem({ id: 'milk', name: 'Milk' })], new Set(['milk']))).toBeNull()
   })

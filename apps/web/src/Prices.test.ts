@@ -157,6 +157,26 @@ describe('comparing', () => {
     expect(c.saving).toBeCloseTo(14.78 - 13.97)
   })
 
+  it('a typed sale with no last day, too old to trust, is not compared; old regular prices are', () => {
+    const now = Date.parse('2026-12-20T12:00:00Z')
+    const typed = (price: number, days: number, onSale: boolean, extra: Partial<PriceQuote> = {}): PriceQuote => ({
+      ...q(price), at: new Date(now - days * 86_400_000).toISOString(), onSale, unitPrice: { value: price, per: 'kg' }, ...extra,
+    })
+    const compared = (a: PriceQuote) =>
+      compare([item('e')], [store('a'), store('b')], new Map([['a', new Map([['e', a]])], ['b', new Map([['e', typed(5, 30, false)]])]]), now)
+
+    const old = compared(typed(2, 8, true))
+    expect(old.best.get('e')).toEqual(['b'])
+    expect(old.bestValue.size).toBe(0)
+    expect(old.totals.map((t) => [t.total, t.missing])).toEqual([[0, 1], [5, 0]])
+    expect(old.cheapestStore?.store.id).toBe('b')
+    expect(old.split).toEqual({ total: 5, priced: 1 })
+
+    // Still counted: a recent sale, a sale with its last day, an online one.
+    for (const kept of [typed(2, 6, true), typed(2, 8, true, { until: '2026-12-24' }), typed(2, 8, true, { source: 'https://x.ca' })])
+      expect(compared(kept).best.get('e')).toEqual(['a'])
+  })
+
   it('a tie shows every store with the lowest price', () => {
     const c = compare([item('bread')], stores, quotes({ metro: { bread: 3.5 }, maxi: { bread: 3.5 }, iga: { bread: 3.99 } }))
     expect(c.best.get('bread')).toEqual(['metro', 'maxi'])

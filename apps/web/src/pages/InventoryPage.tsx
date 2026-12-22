@@ -79,13 +79,14 @@ export function InventoryPage() {
     })
   const allFolded = groups.every(([c]) => folded.has(c))
   const foldAll = () => setFolded(allFolded ? new Set() : new Set(groups.map(([c]) => c)))
-  // The last food finished or halved from its row, kept for Undo.
-  const [finished, setFinished] = useState<{ item: InventoryItem; done: RowDone; turn: number } | null>(null)
+  // The foods finished or halved from their row, the last one on top: Undo goes back one by one.
+  const [finished, setFinished] = useState<{ item: InventoryItem; done: RowDone; turn: number; undone?: boolean }[]>([])
+  const last = finished.at(-1)
   const empty = items !== null && sorted.length === 0
   // Each number is what a tap on that button would show.
   const count = (f: Filter, list = pool) => filterItems(list, f, '').length
   const row = (item: InventoryItem) => (
-    <InventoryRow key={item.id} item={item} showPlace={filter === 'all'} canEdit={canEdit} onFinished={(done) => setFinished((last) => ({ item, done, turn: (last?.turn ?? 0) + 1 }))} />
+    <InventoryRow key={item.id} item={item} showPlace={filter === 'all'} canEdit={canEdit} onFinished={(done) => setFinished((all) => [...all.filter((f) => !f.undone), { item, done, turn: (all.at(-1)?.turn ?? 0) + 1 }])} />
   )
   const newLink = `/inventory/new${filter !== 'all' ? `?in=${filter}` : ''}`
   const scanLink = `/scan${filter !== 'all' ? `?in=${filter}` : ''}`
@@ -266,10 +267,19 @@ export function InventoryPage() {
       <AlertPrompt />
 
       {/* Room for the Undo bar, so it never hides the last row. */}
-      {finished && <div className="h-16" aria-hidden="true" />}
+      {last && <div className="h-16" aria-hidden="true" />}
 
       <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--spacing-nav)+env(safe-area-inset-bottom)+12px)] z-10 flex flex-col items-center gap-2 px-page">
-        {finished && <FinishedBar key={finished.turn} item={finished.item} done={finished.done} onClose={() => setFinished(null)} />}
+        {last && (
+          <FinishedBar
+            key={last.turn}
+            item={last.item}
+            done={last.done}
+            // The one before is offered next; the last one left says it is back.
+            onUndone={() => setFinished((all) => (all.length > 1 ? all.filter((f) => f.turn !== last.turn) : all.map((f) => ({ ...f, undone: true }))))}
+            onClose={() => setFinished([])}
+          />
+        )}
         {canEdit && !empty ? (
           <Link
             to={newLink}

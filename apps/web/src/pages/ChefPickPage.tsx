@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { RecipeCard } from '../components/RecipeCard'
 import { Spinner } from '../components/ui'
-import { missingForList, withInventory } from '../lib/recipes'
+import { withInventory } from '../lib/recipes'
 import { ServiceError, type Recipe } from '../services/types'
 import { useServices } from '../services/ServicesContext'
 import { forgetFromChefPick, useChefPick } from '../state/chefPick'
@@ -51,9 +51,7 @@ export function ChefPickPage() {
           </h2>
           <RecipeCard
             recipe={items ? withInventory(opened, items) : opened}
-            onAddMissing={async (r) => {
-              await shopping.add(missingForList(r))
-            }}
+            onAddMissing={shopping.addMissing}
             onHide={(r) => void hide(r)}
             disabled={!shopping.canEdit}
           />

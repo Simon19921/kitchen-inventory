@@ -44,6 +44,12 @@ export function expiringSoon(items: InventoryItem[], days: number, today: Date =
 
 export const EXPIRING_SOON_DAYS = 3
 
+/** For Home's short list: what can still be eaten in time first, then what is past, the latest first. */
+export function inTimeFirst(items: InventoryItem[], today: Date = new Date()): InventoryItem[] {
+  const past = items.filter((i) => i.expiresOn !== null && daysUntil(i.expiresOn, today) < 0)
+  return [...items.filter((i) => !past.includes(i)), ...past.reverse()]
+}
+
 /** Unit suggestions for the quantity field. Free text is still allowed. */
 export function unitSuggestions(units: Units): string[] {
   const common = ['pcs', 'pack', 'can', 'jar', 'bottle', 'box', 'bag', 'doz']

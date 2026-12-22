@@ -40,6 +40,14 @@ steps toward Google's 2027 developer registration and the Play Store: `docs/PLAN
   alerts of the next two weeks from the inventory and hands them to the app, which shows each one
   at the chosen time (Android may move it by a few minutes to save battery), even when the app is
   closed and after the phone restarts. Food names and dates stay in the app's private storage.
+- **Crash capture**: when the app's own Java code crashes (or the WebView's render process dies,
+  which would otherwise close the app silently), one short line is saved on the phone: the
+  root cause's class name, up to 3 code locations (`File.java:line`) and the app version. Never
+  the error's message (it can hold personal data). Only the latest one is kept, in the app's
+  private storage (no backup). The web page reads it at the next start through the app's bridge
+  (`lastCrash`, `clearCrash`), sends it to the server's error log and clears it. Android still
+  shows and records the crash as usual. If the page's render process dies, the app starts the
+  screen again (once; a second death within 30 seconds closes the screen instead).
 
 ## What it doesn't do
 
@@ -62,9 +70,9 @@ stays: it is in your household's account).
 
 ## How it is built
 
-- `app/src/main/java/…`: `MainActivity` (the web app), `BrowserActivity` (other pages and Use this
+- `app/src/main/java/…`: `MainActivity` (the web app, and its bridge for the page), `BrowserActivity` (other pages and Use this
   recipe), `PhotoProvider` (camera photos, cache only), `Links` (the app's address and screens),
-  `Screens` (status bar and keyboard space, other apps).
+  `Screens` (status bar and keyboard space, other apps), `App` and `Crashes` (the crash capture).
 - `app/src/main/assets/recipe-reader.js`: what Use this recipe reads in the page. Its tests run
   with the web app's (`apps/web/src/androidReader.test.ts`).
 - No libraries: the Android platform only. Java 17, Android Gradle Plugin 8.7, Android 8.0 and

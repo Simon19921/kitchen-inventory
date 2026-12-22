@@ -18,6 +18,7 @@ import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -43,7 +44,8 @@ public class MainActivity extends Activity {
     private static final int SAVE = 3;
     private static final int ALERTS = 4;
 
-    private WebView web;
+    private FrameLayout root;
+    private WebView web; // null once its render process died (see onRenderProcessGone)
     private ValueCallback<Uri[]> pendingFiles;
     private WebChromeClient.FileChooserParams pendingParams;
     private Uri pendingShot;
@@ -57,7 +59,7 @@ public class MainActivity extends Activity {
         // Photos left by an earlier run (the app was closed by the phone).
         PhotoProvider.clear(this);
 
-        FrameLayout root = new FrameLayout(this);
+        root = new FrameLayout(this);
         web = new WebView(this);
         root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
@@ -84,6 +86,23 @@ public class MainActivity extends Activity {
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request.isForMainFrame()) showOffline(view, request.getUrl().toString());
+            }
+
+            /**
+             * The WebView's render process died (memory, a crash). Unhandled, Android kills the whole app
+             * with no Java exception. Instead: note it, drop the dead WebView and start the screen again,
+             * unless it already happened a moment ago (then the screen closes: no loop).
+             */
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                boolean again = Crashes.rendererGone(MainActivity.this, detail.didCrash());
+                if (view != web) return true;
+                root.removeView(view);
+                view.destroy();
+                web = null;
+                if (again) recreate();
+                else finish();
+                return true;
             }
 
             /** Hands the app's own page (never a frame inside it) the key for the clipboard and the alerts. */
@@ -125,6 +144,7 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        if (web == null) return;
         String screen = Links.screenFor(intent);
         // Opening the app from its icon again keeps the screen it was on.
         if (!screen.equals(Links.APP) || intent.getData() != null) web.loadUrl(screen);
@@ -150,7 +170,7 @@ public class MainActivity extends Activity {
                 private void go(WebView v, Uri uri) {
                     if (done || uri == null || "about".equals(uri.getScheme())) return;
                     done = true;
-                    if (Links.isApp(uri)) web.loadUrl(uri.toString());
+                    if (Links.isApp(uri) && web != null) web.loadUrl(uri.toString());
                     else leaveApp(uri);
                     v.destroy();
                 }
@@ -302,7 +322,7 @@ public class MainActivity extends Activity {
 
     /** Tells the page the question about notifications was answered (lib/androidAlerts.ts). */
     private void alertsAnswered() {
-        web.evaluateJavascript("window.dispatchEvent(new Event('kitchen-alerts-permission'))", null);
+        if (web != null) web.evaluateJavascript("window.dispatchEvent(new Event('kitchen-alerts-permission'))", null);
     }
 
     /** granted, denied (only the phone's settings can allow them now) or default (ask). */
@@ -388,6 +408,19 @@ public class MainActivity extends Activity {
             if (pageKey.equals(key)) Alerts.show(MainActivity.this, title, body, url, Alerts.TEST);
         }
 
+        /** Crash capture (Crashes.java): the last native crash as JSON { code, detail, version, screen }, or "". */
+        @JavascriptInterface
+        public String lastCrash(String key) {
+            if (!pageKey.equals(key)) return "";
+            return Crashes.last(MainActivity.this);
+        }
+
+        /** The page calls this once the server has the crash. */
+        @JavascriptInterface
+        public void clearCrash(String key) {
+            if (pageKey.equals(key)) Crashes.clear(MainActivity.this);
+        }
+
         /** Export data: a WebView can't download, so the system's "Save to" screen saves the file. */
         @JavascriptInterface
         public void saveFile(String name, String mime, String text) {
@@ -408,26 +441,26 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (web.canGoBack()) web.goBack();
+        if (web != null && web.canGoBack()) web.goBack();
         else super.onBackPressed();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        web.onResume();
+        if (web != null) web.onResume();
     }
 
     @Override
     protected void onPause() {
-        web.onPause();
+        if (web != null) web.onPause();
         super.onPause();
     }
 
     @Override
     protected void onDestroy() {
         if (isFinishing()) PhotoProvider.clear(this);
-        web.destroy();
+        if (web != null) web.destroy();
         super.onDestroy();
     }
 }

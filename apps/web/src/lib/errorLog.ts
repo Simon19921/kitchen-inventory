@@ -5,6 +5,9 @@
  * happened in the app's code. Never a message, a name, food, a photo or an email: messages can
  * hold what the person typed, so only codes and code positions are kept.
  */
+import { platform } from './platform'
+import { ServiceError } from '../services/types'
+
 export type ErrorLine = { kind: 'crash' | 'request' | 'native'; code: string; screen: string; version: string; detail?: string; platform?: string }
 
 /** True once the server has the line (false: nobody signed in, or refused). */
@@ -14,6 +17,9 @@ let sink: Sink | null = null
 const waiting: ErrorLine[] = []
 const lastSent = new Map<string, number>()
 let sentThisLoad = 0
+const recent: string[] = []
+/** Errors already reported (an error can reach us twice: the ErrorBoundary and the window). */
+let reported = new WeakSet<object>()
 
 /** At most this many lines per page load, and the same line at most once a minute. */
 export const MAX_LINES_PER_LOAD = 20
@@ -51,6 +57,10 @@ export function crashDetail(error: unknown): string {
 }
 
 export function reportCrash(error: unknown) {
+  if (typeof error === 'object' && error !== null) {
+    if (reported.has(error)) return
+    reported.add(error)
+  }
   report({ kind: 'crash', code: cleanCode(crashDetail(error).split(' ')[0]), detail: crashDetail(error) })
 }
 
@@ -58,10 +68,41 @@ export function reportRequestError(code: string) {
   report({ kind: 'request', code: cleanCode(code) })
 }
 
-function report(part: Omit<ErrorLine, 'screen' | 'version'>) {
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return
+/**
+ * Errors nothing else caught (window 'error' and 'unhandledrejection'): call once, from main.tsx.
+ * Returns a function that stops listening. Skipped on purpose: resource load errors, the harmless
+ * ResizeObserver notice, cancelled requests, ServiceErrors (normal request failures, handled where
+ * they happen) and cross-origin "Script error." (no error object). Never the message.
+ */
+export function catchUncaught(): () => void {
+  const skip = (e: unknown) => e instanceof ServiceError || (e as { name?: unknown } | null)?.name === 'AbortError'
+  const onError = (event: ErrorEvent) => {
+    if (typeof event.message === 'string' && event.message.includes('ResizeObserver loop')) return
+    if (!event.error || skip(event.error)) return
+    reportCrash(event.error)
+  }
+  const onRejection = (event: PromiseRejectionEvent) => {
+    const reason: unknown = event.reason
+    if (skip(reason)) return
+    if (reason instanceof Error) reportCrash(reason)
+    // A string or nothing: its content could be anything, so only the fact is logged.
+    else report({ kind: 'crash', code: 'Rejection' })
+  }
+  window.addEventListener('error', onError)
+  window.addEventListener('unhandledrejection', onRejection)
+  return () => {
+    window.removeEventListener('error', onError)
+    window.removeEventListener('unhandledrejection', onRejection)
+  }
+}
+
+function report(part: Omit<ErrorLine, 'screen' | 'version' | 'platform'>) {
   const screen = typeof window !== 'undefined' ? screenOf(window.location.pathname) : ''
-  const line: ErrorLine = { ...part, screen, version }
+  // Remembered even when the line is not sent (offline, or too many), for the feedback details.
+  recent.push(`${part.kind}:${part.code}@${screen}`)
+  if (recent.length > 5) recent.shift()
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return
+  const line: ErrorLine = { ...part, screen, version, platform: platform() }
   const key = `${line.kind}|${line.code}|${line.screen}`
   const now = Date.now()
   if ((lastSent.get(key) ?? -Infinity) > now - SAME_LINE_MS) return
@@ -74,7 +115,11 @@ function report(part: Omit<ErrorLine, 'screen' | 'version'>) {
 
 function send(line: ErrorLine) {
   // The log must never cause an error of its own.
-  sink?.(line).catch(() => {})
+  try {
+    sink?.(line).catch(() => {})
+  } catch {
+    // ignored
+  }
 }
 
 /** Tests only. */
@@ -84,9 +129,11 @@ export function resetErrorLog() {
   waiting.length = 0
   lastSent.clear()
   sentThisLoad = 0
+  recent.length = 0
+  reported = new WeakSet()
 }
 
 /** The last error codes of this page load, newest last (for "technical details" in feedback). */
 export function recentCodes(): string[] {
-  return []
+  return [...recent]
 }

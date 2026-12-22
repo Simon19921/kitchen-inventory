@@ -648,6 +648,11 @@ async function run(lang) {
     return route.fulfill({ json: { language: other, names: names.slice(0, 2).map((n, i) => ({ i, name: `${n} (2)` })), used: 2, limit: 60 } })
   })
   await page.goto(APP + '/more/food')
+  // Foods we don't like (2026-12-22): two added at once, one with a long name.
+  await page.getByLabel(t('disliked.addLabel')).fill('Olives, Champignons portobello marinés à l’huile et au vinaigre')
+  await page.getByRole('button', { name: t('disliked.add'), exact: true }).first().click()
+  await page.getByRole('button', { name: t('disliked.remove', { name: 'Olives' }) }).waitFor()
+  await audit(page, lang, 'more: foods we don’t like')
   const foodLanguage = page.getByRole('radiogroup', { name: t('settings.foodLanguage') })
   await foodLanguage.getByRole('radio', { name: t(other === 'en' ? 'language.en' : 'language.fr') }).click()
   await page.getByRole('button', { name: t('translate.ask') }).waitFor()

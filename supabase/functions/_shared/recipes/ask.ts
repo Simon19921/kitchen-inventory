@@ -45,6 +45,7 @@ export async function handleAskRecipe(req: Request, deps: RecipeDeps): Promise<R
         recipe: b.recipe,
         language: b.language,
         dietaryPreference: ctx.dietaryPreference,
+        disliked: ctx.disliked,
         inventory: ctx.inventory,
         today: (deps.today ?? quebecToday)(),
       })

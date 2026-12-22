@@ -122,7 +122,7 @@ export class WorkersAIProvider {
   async suggestRecipes(input: RecipeInput, timeoutMs?: number): Promise<AIResult<RecipeOut[]>> {
     const messages: Message[] = [
       { role: 'system', content: recipeSystemPrompt(input.ask) },
-      { role: 'user', content: recipeUserText({ ...input, ask: input.text, language: input.ask.language, hiddenTitles: input.ask.hiddenTitles, favorites: input.ask.favorites }) },
+      { role: 'user', content: recipeUserText({ ...input, ask: input.text, language: input.ask.language, hiddenTitles: input.ask.hiddenTitles, disliked: input.ask.disliked, favorites: input.ask.favorites }) },
     ]
     const r = await this.run(this.cfg.textModels, messages, recipesJsonSchema, recipesOut, 4096, timeoutMs)
     return { value: r.value.recipes, model: r.model }

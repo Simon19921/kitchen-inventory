@@ -49,6 +49,7 @@ beforeAll(async () => {
   for (const r of [
     await cook.client.from('hidden_recipes').insert({ household_id: household, title: 'Hidden stew', title_key: 'hidden stew' }),
     await cook.client.from('saved_recipes').insert({ household_id: household, title: 'Parsnip soup', title_key: 'parsnip soup', starred: true, recipe: {} }),
+    await cook.client.from('disliked_foods').insert({ household_id: household, name: 'Rutabaga', name_key: 'rutabaga' }),
     await cook.client.from('households').update({ dietary_preference: 'no nuts' }).eq('id', household),
   ]) if (r.error) throw r.error
 })
@@ -95,6 +96,8 @@ describe('AI prompts', () => {
     const all = sent.join('\n').toLowerCase()
     expect(all).toContain('parsnips')
     expect(all).toContain('no nuts')
+    // Read from the database as the member, by the suggestions and the questions.
+    expect(all).toContain('rutabaga')
     for (const secret of ['zorblatt', 'quennell', 'vexmoor', 'tindale', '@test.local', cook.id, guest.id, household]) {
       expect(all).not.toContain(secret.toLowerCase())
     }

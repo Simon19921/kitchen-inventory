@@ -36,6 +36,8 @@ export type RecipeExpect = {
   missingMatches?: string
   /** No title matches this pattern (case-insensitive). */
   notTitles?: string
+  /** No title, ingredient or substitute matches this pattern (case-insensitive): disliked foods. */
+  notFoods?: string
   /** A recipe found with Google Search on this site. */
   source?: string
   /** No recipe: the browser search on this site instead (set by the eval when no search model is set). */
@@ -64,6 +66,8 @@ export type RecipeCase = {
    *  The recipe's source must be this link. */
   link?: string
   hidden?: string[]
+  /** Foods the household doesn't like (2026-12-22). */
+  disliked?: string[]
   /** The household's favorites (M7): default suggestions then come in three sections. */
   favorites?: { title: string; site: string | null }[]
   /** The household's language for food names, when it is not the person's: ingredient names follow it. */
@@ -135,6 +139,11 @@ export function scoreRecipes(c: RecipeCase, a: RecipeAnswer, grounding: Groundin
     if (e.meatless) for (const g of r.ingredients.filter((g) => isMeat(g.name))) p.push(`${name} has meat: ${g.name}`)
     for (const id of e.uses ?? []) if (!r.ingredients.some((g) => g.itemId === id)) p.push(`${name} doesn't use ${id.slice(-2)}`)
     if (e.notTitles && new RegExp(e.notTitles, 'i').test(r.title)) p.push(`${name} was hidden`)
+    if (e.notFoods) {
+      const no = new RegExp(e.notFoods, 'i')
+      const found = [r.title, ...r.ingredients.flatMap((g) => [g.name, g.substitute?.name ?? ''])].find((x) => no.test(x))
+      if (found) p.push(`${name} has a disliked food (${found})`)
+    }
     if (c.link) {
       if (r.source?.url !== c.link) p.push(`${name} source is ${r.source?.url ?? 'missing'}, not the shared link`)
       if (e.titleMatches && !new RegExp(e.titleMatches, 'i').test(r.title)) p.push(`${name} is not the page's recipe`)
@@ -224,7 +233,7 @@ export async function runRecipeCase(
   const inventory: RecipeInventoryItem[] = items.map(({ expiresInDays, ...i }) => ({ ...i, expiresOn: expiresInDays === null ? null : day(expiresInDays) }))
   const db: RecipeDb = {
     userId: async () => 'eval',
-    context: async () => ({ householdId: 'eval', dietaryPreference: null, foodLanguage: c.foodLanguage ?? c.request.language, inventory, hiddenTitles: c.hidden ?? [], sites, favorites: c.favorites ?? [] }),
+    context: async () => ({ householdId: 'eval', dietaryPreference: null, foodLanguage: c.foodLanguage ?? c.request.language, inventory, hiddenTitles: c.hidden ?? [], disliked: c.disliked, sites, favorites: c.favorites ?? [] }),
     kept: async () => null,
     keep: async () => undefined,
     useRecipeQuota: async () => 1,

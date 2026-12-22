@@ -334,7 +334,7 @@ Another new wave turns **a TikTok, Instagram Reel or YouTube Short into a recipe
 | 2 | **"Missing only one" recipes** (SuperCook) | One tap shows recipes you can make with a single purchase. | Small | Built 2026-12-21. A filter on existing cards |
 | 3 | **Voice entry** (SuperCook, Kitche) | "Tell the app" by voice in the kitchen, hands busy. The phone's keyboard mic already works. A mic button makes it obvious. | Small | Android Chrome's speech recognition may send audio to Google; say so, or rely on the keyboard mic |
 | 4 | **Read the steps aloud in cooking mode** (Paprika) | Hands-free cooking; the phone's own voice, free, offline. | Small | Built 2026-12-21. Uses the phone's built-in speech |
-| 5 | **Avoid these ingredients** (KitchenPal diet filters; a must for a public app) | **Not planned: the owner decided on 2026-12-22 that allergies are not needed.** Kept as an idea for a public launch only. Allergies and dislikes. A household list of foods to avoid, **checked in code** on every recipe and not only asked of the AI, plus a clear warning that the app isn't a medical tool. | Medium | Needs an owner decision (Spec change) |
+| 5 | **Avoid these ingredients** (KitchenPal diet filters; a must for a public app) | **Not planned: the owner decided on 2026-12-22 that allergies are not needed.** Kept as an idea for a public launch only. Dislikes are built (**Foods we don't like**, 2026-12-22, asked of the AI only); this row is about allergies. A household list of foods to avoid, **checked in code** on every recipe and not only asked of the AI, plus a clear warning that the app isn't a medical tool. | Medium | Needs an owner decision (Spec change) |
 | 6 | **Home-screen widget "Use soon"** (Kitche) | The expiring food visible without opening the app. | Medium | Android app only (native); iPhone later |
 | 7 | **Recipe from a video** (Pestle, Wecipe, Spoon) | Many people find recipes on TikTok, Reels and YouTube. | Medium | Owner decision 2026-12-19: wait until Gemini's YouTube reading leaves preview. TikTok and Instagram don't allow reading their pages; only the caption pasted by the user could be used |
 | 8 | **Weekly "what to use" email or notification** (several) | Brings people back. | Small | Opt-in only (CASL) |
@@ -455,7 +455,7 @@ The code is in a public GitHub repo (owner decision 2026-12-19, for free Actions
 1. **Go public at all?** Or stay private with more invited households.
 2. **Free, freemium, or bring-your-own-key?** And the Premium price.
 3. **iPhone:** native app (US$99 a year plus a Mac or build service), or only the web app on iPhone?
-4. ~~**Allergies and foods to avoid**~~ Decided 2026-12-22: not needed. The Spec stays as it is.
+4. ~~**Allergies and foods to avoid**~~ Decided 2026-12-22: allergies are not needed. Foods the household doesn't like are built since (a matter of taste).
 5. **Crash tool:** the app's own log only, or add Sentry later?
 6. **A domain name** (about C$20 a year) instead of the `workers.dev` address. Recommended before the stores, because changing it later breaks installed web apps.
 7. **At launch:** keep the repo public or make it private (§11). The licence is "All rights reserved" since 2026-12-21 (owner decision); a source-available or AGPL licence stays possible later.

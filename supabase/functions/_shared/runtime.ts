@@ -7,7 +7,7 @@ import { FallbackProvider } from './ai/fallback.ts'
 import { DEFAULT_WORKERS_TEXT_MODELS, DEFAULT_WORKERS_VISION_MODELS, WorkersAIProvider } from './ai/workers.ts'
 import type { Recipe } from './ai/recipes/normalize.ts'
 import type { Deps, UserDb } from './handlers.ts'
-import type { RecipeDb, RecipeDeps } from './recipes/handler.ts'
+import { MAX_DISLIKED, type RecipeDb, type RecipeDeps } from './recipes/handler.ts'
 import { publicKey, secretKey } from './keys.ts'
 
 const env = (name: string) => Deno.env.get(name) ?? undefined
@@ -132,7 +132,7 @@ function recipeDb(authorization: string): RecipeDb {
       if (members.length === 0) return null
       if (members.length > 1) return 'choose_household'
       const householdId = members[0].household_id as string
-      const [household, items, hidden, sites, favorites] = await Promise.all([
+      const [household, items, hidden, sites, favorites, disliked] = await Promise.all([
         sb.from('households').select('dietary_preference, language').eq('id', householdId).single(),
         sb.from('inventory_items')
           .select('id, name, canonical_name, quantity, unit, location, expires_on, expiry_estimated, category')
@@ -142,11 +142,13 @@ function recipeDb(authorization: string): RecipeDb {
         sb.from('recipe_sites').select('name, domain').eq('household_id', householdId).order('name'),
         sb.from('saved_recipes').select('title, source_site').eq('household_id', householdId).eq('starred', true)
           .order('updated_at', { ascending: false }).limit(20),
+        sb.from('disliked_foods').select('name').eq('household_id', householdId).order('created_at').order('name_key').limit(MAX_DISLIKED),
       ])
       return {
         householdId,
         dietaryPreference: (check(household) as { dietary_preference: string | null }).dietary_preference,
         foodLanguage: (check(household) as { language: string }).language === 'en' ? 'en' : 'fr-CA',
+        disliked: (check(disliked) ?? []).map((d) => d.name as string),
         inventory: (check(items) ?? []).map((r) => ({
           id: r.id,
           name: r.name,

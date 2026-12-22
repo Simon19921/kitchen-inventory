@@ -71,6 +71,22 @@ describe('recipe sites', () => {
   })
 })
 
+describe('foods the household doesn’t like', () => {
+  it('members add and remove; another household sees and changes nothing', async () => {
+    const row = { household_id: home, name: 'Olives', name_key: 'olives' }
+    const r = await ann.client.from('disliked_foods').insert(row).select('id').single()
+    expect(r.error).toBeNull()
+    expect((await ben.client.from('disliked_foods').select('name')).data).toEqual([{ name: 'Olives' }])
+    expect((await ben.client.from('disliked_foods').insert(row)).error?.code).toBe('23505')
+    expect((await ben.client.from('disliked_foods').insert({ ...row, name: 'x'.repeat(61), name_key: 'x' })).error?.code).toBe('23514')
+    expect((await olga.client.from('disliked_foods').select('name')).data).toEqual([])
+    expect((await olga.client.from('disliked_foods').insert({ ...row, name_key: 'other' })).error?.code).toBe('42501')
+    await olga.client.from('disliked_foods').delete().eq('id', r.data!.id)
+    expect((await ann.client.from('disliked_foods').update({ name: 'Peas' }).eq('id', r.data!.id)).error?.code).toBe('42501')
+    expect((await ben.client.from('disliked_foods').delete().eq('id', r.data!.id).select('name')).data).toEqual([{ name: 'Olives' }])
+  })
+})
+
 describe('hidden recipes', () => {
   it('members hide and undo; another household sees nothing', async () => {
     const r = await ann.client.from('hidden_recipes').insert({ household_id: home, title: 'Pâté chinois', title_key: 'pate chinois' }).select().single()

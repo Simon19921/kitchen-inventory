@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dietHash, keptForDiet } from './lib/chefPick'
+import { dietHash, dislikesHash, keptForDiet } from './lib/chefPick'
 import { mergeDetected, photoOperations, rematch } from './lib/proposals'
 import { withInventory } from './lib/recipes'
 import { shelfLifeDays } from './lib/shelfLife'
@@ -73,4 +73,8 @@ it('a kept answer is read only for the diet it was made for', () => {
   expect(keptForDiet('suggest::supper::::en', 'vegetarian')).toBe(false)
   expect(keptForDiet(`suggest::supper::::en:diet-${dietHash('vegetarian')}`, 'vegetarian')).toBe(true)
   expect(keptForDiet(`suggest::supper::::en:diet-${dietHash('vegetarian')}`, null)).toBe(false)
+  // Foods the household doesn't like: the same value as in the function's test, in any order.
+  expect(dislikesHash(['Olives', 'Pâté'])).toBe(dislikesHash(['pate', 'olives']))
+  const key = `suggest::supper::::en:no-${dislikesHash(['Olives'])}`
+  expect([keptForDiet(key, null, ['olives']), keptForDiet(key, null), keptForDiet(key, null, ['Peas']), keptForDiet('suggest::supper::::en', null, ['Olives'])]).toEqual([true, false, false, false])
 })

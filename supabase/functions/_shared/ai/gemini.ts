@@ -316,7 +316,7 @@ export class GeminiProvider implements AIProvider {
     const attempts: Attempt[] = []
     const body = {
       systemInstruction: { parts: [{ text: searchSystemPrompt(input.ask, site) }] },
-      contents: [{ role: 'user', parts: [{ text: recipeUserText({ ...input, ask: input.text, language: input.ask.language, hiddenTitles: input.ask.hiddenTitles, favorites: input.ask.favorites }) }] }],
+      contents: [{ role: 'user', parts: [{ text: recipeUserText({ ...input, ask: input.text, language: input.ask.language, hiddenTitles: input.ask.hiddenTitles, disliked: input.ask.disliked, favorites: input.ask.favorites }) }] }],
       tools: [{ google_search: {} }],
     }
     for (const model of this.cfg.searchModels) {
@@ -518,7 +518,7 @@ export class GeminiProvider implements AIProvider {
 }
 
 function recipeParts(input: RecipeInput): Part[] {
-  return [{ text: recipeUserText({ ...input, ask: input.text, language: input.ask.language, hiddenTitles: input.ask.hiddenTitles, favorites: input.ask.favorites }) }]
+  return [{ text: recipeUserText({ ...input, ask: input.text, language: input.ask.language, hiddenTitles: input.ask.hiddenTitles, disliked: input.ask.disliked, favorites: input.ask.favorites }) }]
 }
 
 type StreamEvent = {

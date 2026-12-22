@@ -2,7 +2,7 @@
 // household already has for today. Choosing it is plain code: no AI request.
 import type { InventoryItem, Recipe } from '../services/types'
 import { daysUntil, EXPIRING_SOON_DAYS } from './inventory'
-import { missingCount, withInventory } from './recipes'
+import { missingCount, titleKey, withInventory } from './recipes'
 
 export type ChefPick = {
   recipe: Recipe
@@ -51,8 +51,13 @@ export function dietHash(diet: string): string {
   return (h >>> 0).toString(16).padStart(8, '0')
 }
 
-/** Whether a kept answer was made for the household's diet as it is now (none: no diet in the key). */
-export function keptForDiet(cacheKey: string, diet: string | null | undefined): boolean {
+/** The foods the household doesn't like in a kept answer's key: the same as dislikesHash there. */
+export const dislikesHash = (foods: string[]): string => dietHash(foods.map(titleKey).sort().join('|'))
+
+/** Whether a kept answer was made for the household's diet and disliked foods as they are now
+ *  (none: not in the key). */
+export function keptForDiet(cacheKey: string, diet: string | null | undefined, disliked: string[] = []): boolean {
+  if (/:no-([0-9a-f]{8})/.exec(cacheKey)?.[1] !== (disliked.length ? dislikesHash(disliked) : undefined)) return false
   const mark = /:diet-([0-9a-f]{8})/.exec(cacheKey)?.[1]
   return mark === (diet?.trim() ? dietHash(diet) : undefined)
 }

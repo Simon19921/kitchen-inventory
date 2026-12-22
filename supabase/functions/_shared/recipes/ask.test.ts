@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FakeProvider } from '../ai/fake.ts'
 import { AIError, type AIProvider } from '../ai/provider.ts'
-import { askOut, type RecipeQuestion } from '../ai/recipes/ask.ts'
+import { askOut, askSystemPrompt, askUserText, type RecipeQuestion } from '../ai/recipes/ask.ts'
 import type { RecipeInventoryItem } from '../ai/recipes/prompts.ts'
 import { DAILY_LIMITS } from '../limits.ts'
 import { handleAskRecipe } from './ask.ts'
@@ -67,6 +67,11 @@ describe('ask-recipe', () => {
     const s = setup({ diet: 'vegetarian' })
     const r = await call(s, ask('Can I replace the cream?'))
     expect(r).toEqual({ status: 200, body: { answer: 'Yes: use your Milk 2% instead of the cream, in the same amount.', used: 1, limit: DAILY_LIMITS.recipe, model: 'fake' } })
+    // Foods the household doesn't like are listed as data, with a rule.
+    const q = { ...s.calls.asked[0], disliked: ['Olives'] }
+    expect(askSystemPrompt(q)).toContain('Disliked foods')
+    expect(askSystemPrompt(s.calls.asked[0])).not.toContain('Disliked foods')
+    expect(askUserText(q)).toContain('Disliked foods:\n- "Olives"')
     expect(s.calls.asked[0]).toMatchObject({ question: 'Can I replace the cream?', language: 'en', dietaryPreference: 'vegetarian', inventory, today: '2026-12-19', recipe })
   })
 

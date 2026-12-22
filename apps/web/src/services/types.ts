@@ -522,6 +522,8 @@ export type PlannedMeal = { id: string; day: string; savedId: string | null; mea
 /** The most characters in a restaurant meal's name (the database refuses more). */
 export const RESTAURANT_NAME_MAX = 60
 export type RecipeSite = { id: string; name: string; domain: string }
+/** A food the household doesn't like (2026-12-22): suggestions leave it out unless asked for. */
+export type DislikedFood = { id: string; name: string }
 
 export interface RecipeService {
   /** With `onRecipe`, recipes are also handed over one at a time as the AI writes them (a kept
@@ -539,6 +541,11 @@ export interface RecipeService {
   ask(householdId: string, recipe: Recipe, question: string, language: Language): Promise<{ answer: string; usage: AIUsage | null }>
   /** Most recent first. */
   hidden(householdId: string): Promise<HiddenRecipe[]>
+  /** Foods the household doesn't like, oldest first. */
+  disliked(householdId: string): Promise<DislikedFood[]>
+  /** Adds the ones not there yet, and gives the whole list. */
+  addDisliked(householdId: string, names: string[]): Promise<DislikedFood[]>
+  removeDisliked(id: string): Promise<void>
   hide(householdId: string, title: string): Promise<HiddenRecipe>
   unhide(id: string): Promise<void>
   sites(householdId: string): Promise<RecipeSite[]>

@@ -22,6 +22,7 @@ import {
   type ProposedItem,
   type Services,
   type Session,
+  type DislikedFood,
   type HiddenRecipe,
   type LinkAnswer,
   type Recipe,
@@ -37,7 +38,7 @@ import {
   type Feedback,
   type RemovedAs,
 } from '../services/types'
-import { dietHash, keptForDiet } from '../lib/chefPick'
+import { dietHash, dislikesHash, keptForDiet } from '../lib/chefPick'
 import { findLink, titleKey } from '../lib/recipes'
 import { nextDays } from '../lib/week'
 
@@ -175,6 +176,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
     canSearch: true,
     webSearchesLeft: 5,
     hiddenRecipes: [] as HiddenRecipe[],
+    disliked: [] as DislikedFood[],
     savedRecipes: [] as SavedRecipe[],
     mealPlan: [] as PlannedMeal[],
     /** Shared links read so far (the text sent), and scripted answers (else a recipe named after the link). */
@@ -382,7 +384,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
         }
       }
       const diet = state.mine?.household.id === householdId ? state.mine.household.dietaryPreference?.trim() : null
-      const dietMark = diet ? `:diet-${dietHash(diet)}` : ''
+      const dietMark = (diet ? `:diet-${dietHash(diet)}` : '') + (state.disliked.length ? `:no-${dislikesHash(state.disliked.map((d) => d.name))}` : '')
       // With a favorite, the default suggestions come in three sections (as the function does).
       const sections = r.mode === 'suggest' && state.savedRecipes.some((x) => x.starred)
       const key = [r.mode, r.promptKey ?? r.occasion ?? '', r.mealType, r.maxMinutes ?? '', [...(r.difficulties ?? [])].sort().join('+'), language].join(':') + (sections ? ':sections' : '') + dietMark + JSON.stringify([r.cuisines, r.mains, r.dishes, r.methods, r.meatless])
@@ -424,7 +426,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
       online()
       const hidden = new Set(state.hiddenRecipes.map((h) => titleKey(h.title)))
       return [...state.keptRecipes]
-        .filter(([key]) => key.startsWith('suggest:') && key.includes(`:${language}`) && keptForDiet(key, diet))
+        .filter(([key]) => key.startsWith('suggest:') && key.includes(`:${language}`) && keptForDiet(key, diet, state.disliked.map((d) => d.name)))
         .flatMap(([, list]) => list)
         .filter((r) => !hidden.has(titleKey(r.title)))
     },
@@ -482,6 +484,20 @@ export function createFakeServices(opts: FakeOptions = {}) {
     unhide: async (id) => {
       online()
       state.hiddenRecipes = state.hiddenRecipes.filter((h) => h.id !== id)
+    },
+    disliked: async () => {
+      online()
+      return [...state.disliked]
+    },
+    addDisliked: async (_h, names) => {
+      online()
+      const there = new Set(state.disliked.map((d) => titleKey(d.name)))
+      state.disliked = [...state.disliked, ...names.filter((n) => !there.has(titleKey(n))).map((name) => ({ id: `disliked-${nextId++}`, name }))]
+      return [...state.disliked]
+    },
+    removeDisliked: async (id) => {
+      online()
+      state.disliked = state.disliked.filter((d) => d.id !== id)
     },
     sites: async () => {
       online()

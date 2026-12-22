@@ -184,6 +184,7 @@ Store pages and flyers are primarily in French, so matching must handle French p
 - Opening the Recipes tab shows suggestions from the inventory for supper, whatever the time (owner addition 2026-12-19, replacing "the next meal by time of day"), without typing, and the meal type, time and difficulty filters narrow them (owner addition).
 - A typed update such as “we finished the chicken” produces the correct proposed change in English and in French.
 - A household dietary preference (for example vegetarian) is respected in recipe suggestions.
+- Foods the household doesn't like (owner addition 2026-12-22) are left out of recipe suggestions, unless someone asks for one.
 - The screens in section 11 exist and follow its style, navigation, and deviations.
 - The whole app works in English and French.
 - Only invited people can start or join a household (owner decision, M3b).
@@ -198,6 +199,7 @@ Store pages and flyers are primarily in French, so matching must handle French p
 - **IGA:** included in the first price-checking release, along with Métro, Super C, and Maxi.
 - **UI direction:** the mockup is the visual reference (section 11). Where the picture and the text differ, the text wins.
 - **Dietary preferences:** a simple household setting passed to recipe prompts, in the MVP. Allergies are out of scope for now.
+- **Foods we don't like (owner addition 2026-12-22):** a household list, a matter of taste and not of allergy, edited by any member in More → Food and recipes.
 - **Saved recipes:** a small saved list, in Phase 2.
 - **Recipes (2026-12-17):** suggestions by default for supper, whatever the time (owner change 2026-12-19), meal type (breakfast, lunch, supper, dessert, snack), time and difficulty filters, Choose ingredients with a free browser search, "from <site>" requests with real sources, "Don't suggest again" (MVP, M5); favorites, recipes from a shared link, and the "You might like these" / "Something new to explore" sections with saved recipes (M7); seasonal and occasion suggestions later (backlog).
 - **Store receipts (2026-12-17):** on hold at first; built 2026-12-18 (owner change 2026-12-18). Grocery mode (M6) started with photos of the groceries.

@@ -24,6 +24,8 @@ import { DAILY_LIMITS, WEB_SEARCHES } from '../limits.ts'
 export type RecipeContext = {
   householdId: string
   dietaryPreference: string | null
+  /** Foods the household doesn't like, oldest first (at most MAX_DISLIKED). */
+  disliked?: string[]
   /** The household's language for food names (inventory, shopping list). */
   foodLanguage: Language
   inventory: RecipeInventoryItem[]
@@ -33,6 +35,9 @@ export type RecipeContext = {
   /** Starred saved recipes, most recent first (M7). */
   favorites: { title: string; site: string | null }[]
 }
+
+/** The app allows as many (apps/web/src/lib/dislikes.ts). */
+export const MAX_DISLIKED = 40
 
 export type KeptAnswer = { day: string; language: string; recipes: Recipe[]; inventoryIds: string[] }
 
@@ -91,11 +96,15 @@ export function dietHash(diet: string): string {
   return (h >>> 0).toString(16).padStart(8, '0')
 }
 
+/** The disliked foods in the key, whatever their order, accents or capitals. The app computes the
+ *  same one (apps/web/src/lib/chefPick.ts, dislikesHash). */
+export const dislikesHash = (foods: string[]): string => dietHash(foods.map(titleKey).sort().join('|'))
+
 /** The key of a kept answer: same mode, prompt or occasion, meal, filters and language (and, for the
  *  default suggestions, whether they came in sections: the first favorite brings them). The
  *  household's food language counts when it is not the person's (ingredient names follow it), and
- *  its diet when it has one. */
-export function keptKey(b: SuggestRecipesRequest, sections = false, foodLanguage: Language = b.language, diet: string | null = null): string {
+ *  its diet and the foods it doesn't like when it has any. */
+export function keptKey(b: SuggestRecipesRequest, sections = false, foodLanguage: Language = b.language, diet: string | null = null, disliked: string[] = []): string {
   let key = [b.mode, b.prompt_key ?? b.occasion ?? '', b.meal_type, b.max_minutes ?? '', [...(b.difficulties ?? [])].sort().join('+'), b.language].join(':')
   if (b.no_cook) key += ':nocook'
   // How recipe sites sort recipes (2026-12-21).
@@ -105,6 +114,7 @@ export function keptKey(b: SuggestRecipesRequest, sections = false, foodLanguage
   if (b.meatless) key += ':meatless'
   if (foodLanguage !== b.language) key += `:food-${foodLanguage}`
   if (diet?.trim()) key += `:diet-${dietHash(diet)}`
+  if (disliked.length) key += `:no-${dislikesHash(disliked)}`
   return sections ? `${key}:sections` : key
 }
 
@@ -172,6 +182,7 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
         noCook,
         ...kinds,
         dietaryPreference: ctx.dietaryPreference,
+        disliked: ctx.disliked,
         hiddenTitles: avoid,
         favorites: sections ? ctx.favorites : undefined,
       },
@@ -212,7 +223,7 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
 
     // ---- Kept for the day: suggestions, ready-made prompts and occasions ----
     const keepable = b.mode === 'suggest' || b.mode === 'prompt' || b.mode === 'occasion'
-    const key = keptKey(b, sections, ctx.foodLanguage, ctx.dietaryPreference)
+    const key = keptKey(b, sections, ctx.foodLanguage, ctx.dietaryPreference, ctx.disliked)
     const currentIds = ctx.inventory.map((i) => i.id)
     const more = (b.shown_titles?.length ?? 0) > 0
     if (keepable && !b.refresh && !more) {

@@ -373,6 +373,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 - [ ] **R13. Chef Popote (2026-12-21).** Open Recipes: each new suggestion shows **Chef Popote’s tip** (the chef's picture and one sentence) under the steps, in the app's language. The question button says **Ask Chef Popote** (**Demander à Chef Popote** in French).
 - [ ] **R14. Recipes one at a time (2026-12-22).** Recipes → **More suggestions**. You should see: the first recipe after a few seconds, the others under it one by one, and the first one usable meanwhile. If they all appear at once at the end, tell me. Then look at the usage page (aistudio.google.com/usage, same project): one set of ideas should count as **one** request.
 - [ ] **R15. A timer outside cooking mode (2026-12-22).** Cooking mode → start a short timer → close cooking mode → open **List**. You should see: a thin bar at the top with the time left, the dish and the step; the screen stays on; a beep and a vibration at the end, then **Time’s up** until you tap the ✕.
+- [ ] **R16. Foods we don't like (2026-12-22).** **More** → **Food and recipes** → **Foods we don't like**: add two, separated by a comma, one of them in your inventory. Open **Recipes**. You should see: new suggestions without them. Then type a request that names one: the recipe uses it.
 ## 7. Week plan and Home
 
 - [ ] **W1. Plan the week** (5 minutes; *already tested automatically*)

@@ -9,7 +9,7 @@ import { ShareAppCard } from '../components/ShareAppCard'
 import { ColorCard } from '../components/ColorCard'
 import { AlertSettings } from '../components/ExpiryAlerts'
 import { AccountCard } from '../components/AccountCard'
-import { HiddenRecipesCard, RecipeSitesCard } from '../components/RecipeSettings'
+import { DislikedFoodsCard, HiddenRecipesCard, RecipeSitesCard } from '../components/RecipeSettings'
 import { StoresCard } from '../components/StoreSettings'
 import { PrivacyCards } from '../components/PrivacySettings'
 import { HelpCards } from '../components/HelpCards'
@@ -164,6 +164,7 @@ export function SettingsSectionPage() {
         <>
           <FoodLanguageCard />
           <DietaryCard />
+          <DislikedFoodsCard />
           <ServingsCard />
           <RecipeSitesCard />
           <HiddenRecipesCard />

@@ -1565,3 +1565,19 @@ Six reviews of the merged app: the screens, the code (two), the texts and docume
 
 **Owner checks**
 - [ ] PHONE-TESTS P1 step 4 (leave the photo review and come back).
+
+## Opened food, ½ left, faster start, recipes one at a time (owner request 2026-12-22)
+
+**Built**
+- **Opened today / Opened on** in the item form, and **½ left** beside "Used it all" in the inventory, with Undo.
+- **The app opens faster:** screens and languages load when needed, then in the background; the last household shows at once.
+- **Recipes appear one by one** as the AI writes them, still one AI request per set.
+- Why and how: `docs/DECISIONS.md`, "Opened food, faster start, recipes one at a time".
+
+**Verified here**
+- App 747 tests, functions 288, `ai/` 146, database 208; lint and types. Scan, recipes, live sync, offline and invitation flows in a real browser; every screen audited in English and French.
+- Start-up on a simulated mid-range phone (median of 5): opening again 1.04 s → 0.60 s; first visit, signed in 3.5 s → 2.9 s.
+- Real Gemini, two runs: first recipe after 2.3 s of 8.6 s; and 9.8 s of 17.9 s when the first model was busy.
+
+**Owner checks**
+- [ ] PHONE-TESTS I8 (opened food, ½ left), R14 (recipes one at a time, and the usage page), H12 (opening the app).

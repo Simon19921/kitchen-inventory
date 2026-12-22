@@ -233,6 +233,12 @@ Every outside service sits behind an interface, so any of them can be replaced w
 
 `Root.tsx` nests the providers. Switching household remounts the per-household providers (`key={householdId}`), so nothing carries over from one household to another.
 
+### Starting fast (2026-12-22)
+
+- Only Home comes with the start. Every other screen is its own file (`lib/lazyPage.tsx`), and so is each language. Once the food is on screen, the rest is fetched in the background (`components/LoadTheRest.tsx`) and kept for offline use.
+- A person already signed in sees the phone's copy of the household at once, while the server is asked. The server's answer then replaces it.
+- A screen's file missing after an update makes the app reload once, never in a loop.
+
 ### Live sync
 
 Every list subscribes to Supabase Realtime. A change on one phone reaches the others in under a second (measured by `e2e/sync.mjs`).
@@ -315,6 +321,7 @@ Times are UTC.
   - food matched to real inventory items;
   - amounts and units cleaned up;
   - filters and hidden recipes enforced.
+- **Recipes are streamed:** one request to Gemini, and each recipe goes to the app as soon as it is complete and has passed the checks (`_shared/ai/recipes/stream.ts`, `lib/sse.ts`). An app that doesn't ask for this gets the whole answer at once. Leaving the screen doesn't lose the set: the server finishes it and keeps it for the day.
 - **Daily limits per household:** 100 photos, 60 typed changes, 40 recipe requests. The free Gemini quota is shared by every household and the AI eval.
 - **Prompts are versioned** (`PROMPT_VERSION`, `RECIPE_PROMPT_VERSION`). Any change of wording bumps the version and should be scored by the AI eval.
 - **AI eval** (`ai/`):

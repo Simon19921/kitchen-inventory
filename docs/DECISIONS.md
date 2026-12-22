@@ -834,3 +834,11 @@ On the four cases where the second look ran, it found much more with right still
 
 ## An unfinished photo review is kept in memory (2026-12-22)
 - Kept only while the app is open (at most 2 hours, per household, cleared on sign-out), **never written to the phone's storage**, because it holds the photos (rule: no photos are ever stored). Asking "Leave?" on Back was the other choice; it adds a question every time and still loses the scan.
+
+## Opened food, faster start, recipes one at a time (owner request 2026-12-22)
+- **Opened food:** the estimate becomes the earlier of the usual time and FoodKeeper's time once opened, counted from the opened day. A date typed by hand is never changed. No made-up times: a food FoodKeeper says nothing about (milk) keeps its date. FoodKeeper's "14 months" for opened pastries is an obvious mistake, read as 14 days.
+- **½ left marks a food as opened** only when it is counted (not weighed) and less than one is left. It isn't counted in This month.
+- **Recipes one at a time is one AI request**, streamed, not one request per recipe: that would use up the free daily requests several times faster and could repeat the same idea.
+- **An answer cut off partway** shows the recipes that arrived, isn't kept for the day, and counts as one request. With no recipe at all, the request is given back.
+- **The AI's thinking level stays "low".** "Minimal" was about 3 seconds faster, but in the one test round it missed 2 of the 35 cases Google answered (an ingredient to buy not listed, a first recipe that wasn't the dish asked for). Google was too busy to score "low" the same day, so this is a cautious choice, not a proven difference.
+- **The last household shows before the server confirms the sign-in.** Someone removed from a household could see, for a moment and on their own phone only, what that phone already held; the server still checks every request, and the copy is deleted as soon as it answers.

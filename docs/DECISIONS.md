@@ -898,3 +898,11 @@ On the four cases where the second look ran, it found much more with right still
 - **Typing a food already on the shopping list** says so and adds nothing; with another amount it is its own line.
 - **Aisles:** foods made from another one have their own rules before the shelf-life table (sauces, jams, powders: pantry; fish sticks, egg rolls: frozen; pizza dough, any "pain ...": bakery).
 - **A timer that rang** stays shown for an hour after a reload.
+
+## Foods we don't like (owner request 2026-12-22)
+- **Taste, not allergy.** The Spec still leaves allergies out. The AI is asked to leave these foods out (also as a substitute or a garnish); the code doesn't check it, because names alone would drop good recipes ("pepper" is also black pepper, "coconut" also coconut milk). The card says not to count on it for an allergy.
+- **Not a ban:** a disliked food is used when someone names it in a request or picks it in Choose ingredients.
+- **One list per household,** up to 40 foods, changed by every member, like hidden recipes. Its own table, so two phones adding at once lose nothing.
+- **Where it counts:** suggestions, ready-made prompts, seasons, the week plan, the recipe chat and Ask about the recipe. A shared link or a copied recipe is kept as it is.
+- **Changing the list** gives new suggestions at the next opening of Recipes (one AI request), and Chef Popote's pick follows. With an empty list the prompt is exactly the same as before.
+- **Prompts** r10 (recipes) and q2 (questions).

@@ -1685,3 +1685,11 @@ An independent review of everything merged today found four bugs; the rest are g
 - Price Check asks for missing estimates together: a slow answer no longer holds up the others.
 
 **Verified here:** 804 app tests, types and lint; every screen in English and French with the accessibility check.
+
+## Foods we don't like (owner request 2026-12-22)
+
+**Built:** More → Food and recipes → **Foods we don't like**: add foods (several at once with commas), tap one to remove it. Every recipe idea leaves them out, unless you ask for one by name or pick it. Shared by the household; included in Export data and named in the privacy notice.
+
+**Verified here:** 806 app tests, 291 function tests, 210 database tests (a member can, another household can't), types and lint; the real AI on three hard cases, 3 of 3 (a disliked food in the fridge that expires first, French names for an English inventory, and a request that names the disliked food); every screen in English and French with the accessibility check.
+
+**Owner check:** R16 in `docs/PHONE-TESTS.md`.

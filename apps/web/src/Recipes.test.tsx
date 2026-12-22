@@ -4,6 +4,7 @@ import i18n from './i18n'
 import { todayIso } from './lib/inventory'
 import { browserSearchLink, cleanDomain, filterRecipes, missingForList, titleKey } from './lib/recipes'
 import { ServiceError } from './services/types'
+import { newDisliked } from './lib/dislikes'
 import { createFakeServices, fakeRecipe } from './test/fakeServices'
 import { openMore } from './test/more'
 import { renderApp } from './test/render'
@@ -825,6 +826,37 @@ describe('More: recipe sites and hidden recipes', () => {
     fireEvent.click(within(sites).getByRole('button', { name: 'Remove Ricardo' }))
     await waitFor(() => expect(within(sites).queryByText('Ricardo')).not.toBeInTheDocument())
     expect(fake.state.sites.map((s) => s.name)).not.toContain('Ricardo')
+  })
+
+  it('foods we don’t like: add several at once, never twice, remove one; the suggestions are made again', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    const { unmount } = renderApp(fake.services, '/more/food')
+    const input = await screen.findByLabelText('Add a food')
+    const add = screen.getAllByRole('button', { name: 'Add' })[0]
+    expect(add).toBeDisabled()
+    fireEvent.change(input, { target: { value: 'Mushrooms, olives,  , mushrooms' } })
+    fireEvent.click(add)
+    const list = await screen.findByRole('list', { name: 'Foods we don’t like' })
+    expect(within(list).getAllByRole('listitem').map((x) => x.textContent)).toEqual(['Mushrooms', 'olives'])
+    fireEvent.change(input, { target: { value: 'OLIVES' } })
+    fireEvent.click(add)
+    await waitFor(() => expect(input).toHaveValue(''))
+    expect(fake.state.disliked).toHaveLength(2)
+    fireEvent.click(within(list).getByRole('button', { name: 'Remove olives' }))
+    await waitFor(() => expect(fake.state.disliked.map((d) => d.name)).toEqual(['Mushrooms']))
+    unmount()
+  })
+
+  it('foods we don’t like: a full list says so, a failed save keeps what was typed', async () => {
+    expect(newDisliked('a; b, c', Array.from({ length: 39 }, (_, i) => ({ name: `Food ${i}` })))).toEqual(['a'])
+    const fake = createFakeServices({ signedIn: true, household: true })
+    vi.spyOn(fake.services.recipes, 'addDisliked').mockRejectedValueOnce(new ServiceError('network'))
+    renderApp(fake.services, '/more/food')
+    const input = await screen.findByLabelText('Add a food')
+    fireEvent.change(input, { target: { value: 'Peas' } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add' })[0])
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(input).toHaveValue('Peas')
   })
 
   it('lists hidden recipes and can suggest one again', async () => {

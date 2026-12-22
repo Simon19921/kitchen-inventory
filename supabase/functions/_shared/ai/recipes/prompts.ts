@@ -3,7 +3,7 @@
 import type { Language } from '../schemas.ts'
 import type { Cuisine, Difficulty, Dish, Main, MealType, Method, Occasion, PromptKey } from './schemas.ts'
 
-export const RECIPE_PROMPT_VERSION = 'r9'
+export const RECIPE_PROMPT_VERSION = 'r10'
 
 const LANGUAGE_NAME: Record<Language, string> = { en: 'English', 'fr-CA': 'Canadian French (Québec)' }
 
@@ -75,6 +75,8 @@ export type RecipeAsk = {
   methods?: Method[]
   meatless?: boolean
   dietaryPreference: string | null
+  /** Foods the household doesn't like (2026-12-22): taste, not an allergy. */
+  disliked?: string[]
   /** The household's hidden recipes, most recent first (at most 50 are sent). */
   hiddenTitles: string[]
   /** Default suggestions in three sections (M7): the household's favorites, most recent first
@@ -96,6 +98,7 @@ export function recipeSystemPrompt(a: RecipeAsk, fromWeb = false): string {
   if (a.methods?.length) limits.push(`- Every recipe must use one of these (its methods field): ${a.methods.join(', ')}.`)
   if (a.meatless) limits.push(MEATLESS_RULE)
   if (a.dietaryPreference) limits.push(`- The household's diet: ${a.dietaryPreference}. Every recipe must respect it.`)
+  if (a.disliked?.length) limits.push(DISLIKED_RULE)
   const hidden = a.hiddenTitles.slice(0, MAX_HIDDEN)
   return `You suggest home recipes to a household in Québec, Canada, from the food it already has.
 
@@ -146,6 +149,10 @@ export const NO_COOK_RULE =
 export const MEATLESS_RULE =
   '- Meatless: no meat, poultry, fish or seafood, and no broth, stock, fat or sauce made from them (fish sauce, chicken broth, bacon fat). Eggs and dairy are fine.'
 
+/** Foods the household doesn't like (2026-12-22), listed in the request as data. */
+export const DISLIKED_RULE =
+  '- The household does not like the foods listed under "Disliked foods" in the request. It is a matter of taste, not an allergy. Leave them out of every recipe, also as a substitute, a garnish or part of a mix, even when they are in the inventory and expire soon. Only exception: use one when the user names it in what they wrote, or when it is an item each recipe must use.'
+
 const MAX_HIDDEN = 50
 const MAX_FAVORITES = 20
 /** One line per title, as JSON (quotes and line breaks escaped): the model reads them as data. */
@@ -195,10 +202,12 @@ export function recipeUserText(opts: {
   language: Language
   mustUse?: RecipeInventoryItem[]
   hiddenTitles?: string[]
+  disliked?: string[]
   favorites?: { title: string; site: string | null }[]
 }): string {
   const parts = [`Today is ${opts.today}.`, `Current inventory (closest to expiry first):\n${inventoryLines(opts.inventory, opts.today)}`]
   if (opts.hiddenTitles?.length) parts.push(`Hidden recipes:\n${dataLines(opts.hiddenTitles.slice(0, MAX_HIDDEN))}`)
+  if (opts.disliked?.length) parts.push(`Disliked foods:\n${dataLines(opts.disliked)}`)
   if (opts.favorites?.length) {
     const favs = opts.favorites.slice(0, MAX_FAVORITES)
     parts.push(`Favorite recipes:\n${favs.map((f) => `- ${JSON.stringify(f.title.replace(/\s+/g, ' ').slice(0, 200))}${f.site ? ` (from ${JSON.stringify(f.site)})` : ''}`).join('\n')}`)

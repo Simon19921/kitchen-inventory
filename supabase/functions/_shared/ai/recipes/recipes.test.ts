@@ -150,6 +150,17 @@ describe('recipe prompts', () => {
     expect(p).toContain('Never claim a recipe comes from a website')
   })
 
+  it('disliked foods: a rule only when there are some, and their names only as data', () => {
+    const base = { language: 'en' as const, count: 3, mealType: 'supper' as const, mealFixed: true, dietaryPreference: null, hiddenTitles: [] }
+    expect(recipeSystemPrompt({ ...base, disliked: [] })).toBe(recipeSystemPrompt(base))
+    const p = recipeSystemPrompt({ ...base, disliked: ['Olives'] })
+    expect(p).toContain('listed under "Disliked foods"')
+    expect(p).not.toContain('Olives')
+    const user = { inventory: [], today: '2026-12-22', language: 'en' as const }
+    expect(recipeUserText({ ...user, disliked: ['Olives', 'Blue\n"cheese"'] })).toContain('Disliked foods:\n- "Olives"\n- "Blue \\"cheese\\""')
+    expect(recipeUserText({ ...user, disliked: [] })).toBe(recipeUserText(user))
+  })
+
   it('asks for three sections only when favorites are sent, with their sites as the style', () => {
     const base = { language: 'en' as const, count: 7, mealType: 'supper' as const, mealFixed: true, dietaryPreference: null, hiddenTitles: [] }
     expect(recipeSystemPrompt(base)).not.toContain('three sections')

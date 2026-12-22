@@ -40,7 +40,7 @@ import {
   type Services,
   type Session,
   type FeedStatus,
-  type HiddenRecipe,
+  type DislikedFood, type HiddenRecipe,
   type LinkAnswer,
   type Recipe,
   type RecipeAnswer,
@@ -57,6 +57,7 @@ import {
   type ShoppingService,
 } from './types'
 import { keptForDiet } from '../lib/chefPick'
+import { MAX_DISLIKED } from '../lib/dislikes'
 import { readEvents } from '../lib/sse'
 import { titleKey } from '../lib/recipes'
 import { reportRequestError } from '../lib/errorLog'
@@ -812,14 +813,16 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     },
     async keptToday(householdId, day, language, diet) {
       // "suggest:…" keys are the default suggestions (supabase/functions/_shared/recipes/handler.ts, keptKey).
-      const [kept, hidden] = await Promise.all([
+      const [kept, hidden, disliked] = await Promise.all([
         sb.from('recipe_suggestions').select('cache_key, recipes').eq('household_id', householdId).eq('day', day)
           .eq('language', language).like('cache_key', 'suggest:%').order('cache_key'),
         recipes.hidden(householdId),
+        recipes.disliked(householdId),
       ])
       if (kept.error) throw toServiceError(kept.error)
       const out = new Set(hidden.map((h) => titleKey(h.title)))
-      return (kept.data ?? []).filter((row) => keptForDiet(row.cache_key as string, diet)).flatMap((row) => row.recipes as Recipe[]).filter((r) => !out.has(titleKey(r.title)))
+      const no = disliked.map((d) => d.name)
+      return (kept.data ?? []).filter((row) => keptForDiet(row.cache_key as string, diet, no)).flatMap((row) => row.recipes as Recipe[]).filter((r) => !out.has(titleKey(r.title)))
     },
     async readLink(householdId, text, language) {
       const a = await callFunction<{ recipe: Recipe | null; reason?: LinkAnswer['reason']; site: string; used?: number; limit?: number }>(
@@ -887,6 +890,22 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     },
     async unhide(id) {
       const { error } = await sb.from('hidden_recipes').delete().eq('id', id)
+      if (error) throw toServiceError(error)
+    },
+    async disliked(householdId) {
+      const { data, error } = await sb.from('disliked_foods').select('id, name').eq('household_id', householdId)
+        .order('created_at').order('name_key').limit(MAX_DISLIKED)
+      if (error) throw toServiceError(error)
+      return (data ?? []) as DislikedFood[]
+    },
+    async addDisliked(householdId, names) {
+      const rows = names.map((name) => ({ household_id: householdId, name, name_key: titleKey(name) || name.toLowerCase() }))
+      const { error } = await sb.from('disliked_foods').upsert(rows, { onConflict: 'household_id,name_key', ignoreDuplicates: true })
+      if (error) throw toServiceError(error)
+      return recipes.disliked(householdId)
+    },
+    async removeDisliked(id) {
+      const { error } = await sb.from('disliked_foods').delete().eq('id', id)
       if (error) throw toServiceError(error)
     },
     async sites(householdId) {

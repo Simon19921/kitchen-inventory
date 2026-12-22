@@ -179,6 +179,12 @@ describe('the app’s database code, against the real database', () => {
     expect((await app.recipes.hidden(h)).map((x) => x.title)).toContain('Liver and onions')
     await app.recipes.unhide(hidden.id)
     expect(await app.recipes.hidden(h)).toEqual([])
+    // Foods we don't like (2026-12-22): the same food once, whatever its accents and capitals.
+    expect((await app.recipes.addDisliked(h, ['Olives', 'Pâté'])).map((d) => d.name)).toEqual(['Olives', 'Pâté'])
+    const foods = await app.recipes.addDisliked(h, ['pate', 'Peas'])
+    expect(foods.map((d) => d.name)).toEqual(['Olives', 'Pâté', 'Peas'])
+    await app.recipes.removeDisliked(foods[0].id)
+    expect((await app.recipes.disliked(h)).map((d) => d.name)).toEqual(['Pâté', 'Peas'])
 
     const recipe = {
       title: 'Crêpes',

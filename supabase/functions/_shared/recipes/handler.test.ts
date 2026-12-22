@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { FakeProvider } from '../ai/fake.ts'
 import { AIError, type AIProvider } from '../ai/provider.ts'
 import type { RecipeInventoryItem } from '../ai/recipes/prompts.ts'
 import { DAILY_LIMITS } from '../limits.ts'
-import { dietHash, handleSuggestRecipes, keptKey, quebecToday, type KeptAnswer, type RecipeContext, type RecipeDb } from './handler.ts'
+import { dietHash, dislikesHash, handleSuggestRecipes, keptKey, quebecToday, type KeptAnswer, type RecipeContext, type RecipeDb } from './handler.ts'
 
 const CHICKEN = '11111111-1111-4111-8111-111111111111'
 const RICE = '22222222-2222-4222-8222-222222222222'
@@ -480,6 +480,20 @@ describe('what is kept, and expired food', () => {
     const r = await call(s, {})
     expect(r.body.cached).toBe(false)
     expect(s.calls.provider).toBe(2)
+  })
+
+  it('disliked foods: part of the key, sent to the AI, and a changed list asks again', async () => {
+    expect(keptKey(plain, false, 'en', null, [])).toBe('suggest::supper:::en')
+    // The app's copy gives the same value (apps/web/src/Freshness.test.tsx).
+    expect(dislikesHash(['Olives', 'Pâté'])).toBe(dislikesHash(['pate', 'olives']))
+    expect(keptKey(plain, true, 'en', 'vegetarian', ['Olives'])).toBe(`suggest::supper:::en:diet-d2cc9629:no-${dislikesHash(['olives'])}:sections`)
+    const s = setup()
+    await call(s, {})
+    s.ctx.disliked = ['Olives']
+    const suggest = vi.spyOn(s.deps.provider!, 'suggestRecipes')
+    expect((await call(s, {})).body.cached).toBe(false)
+    expect(suggest.mock.calls[0][0].ask.disliked).toEqual(['Olives'])
+    expect((await call(s, {})).body.cached).toBe(true)
   })
 
   it('an empty answer is not kept for the day', async () => {

@@ -199,3 +199,14 @@ export const HelpIcon = (p: IconProps) => (
     <path d="M9.2 9.3a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.4-2.8 4.2M12 17.6v.1" />
   </Icon>
 )
+/** A handle to drag a row by. */
+export const GripIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M5 8.5h14M5 12h14M5 15.5h14" />
+  </Icon>
+)
+export const EditIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" />
+  </Icon>
+)

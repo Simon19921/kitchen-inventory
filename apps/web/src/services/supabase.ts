@@ -1048,6 +1048,7 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     id: r.id, name: r.name, quantity: r.quantity, recipeTitle: r.recipe_title, checked: r.checked, createdAt: r.created_at,
   })
 
+  const REGULAR_COLUMNS = 'id, name, quantity, aisle'
   const shopping: ShoppingService = {
     async list(householdId) {
       const { data, error } = await sb.from('shopping_list_items').select(SHOPPING_COLUMNS)
@@ -1075,7 +1076,7 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       }
     },
     async regulars(householdId) {
-      const { data, error } = await sb.from('regular_items').select('id, name, quantity').eq('household_id', householdId).order('created_at')
+      const { data, error } = await sb.from('regular_items').select(REGULAR_COLUMNS).eq('household_id', householdId).order('created_at')
       if (error) throw toServiceError(error)
       return data as RegularItem[]
     },
@@ -1083,10 +1084,32 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       const { data, error } = await sb
         .from('regular_items')
         .insert({ household_id: householdId, name: item.name, quantity: item.quantity ?? null })
-        .select('id, name, quantity')
+        .select(REGULAR_COLUMNS)
         .single()
       if (error) throw error.code === '23505' ? new ServiceError('regular_exists', error.message) : toServiceError(error)
       return data as RegularItem
+    },
+    async updateRegular(id, patch) {
+      const { data, error } = await sb.from('regular_items').update(patch).eq('id', id).select(REGULAR_COLUMNS).single()
+      if (error) throw error.code === '23505' ? new ServiceError('regular_exists', error.message) : toServiceError(error)
+      return data as RegularItem
+    },
+    async aisleOrder(householdId) {
+      const { data, error } = await sb.from('shopping_settings').select('aisle_order').eq('household_id', householdId).maybeSingle()
+      if (error) throw toServiceError(error)
+      return (data?.aisle_order as string[] | undefined) ?? []
+    },
+    async setAisleOrder(householdId, order) {
+      const change = async () => {
+        const { data, error } = await sb.from('shopping_settings').update({ aisle_order: order }).eq('household_id', householdId).select('household_id')
+        if (error) throw toServiceError(error)
+        return data.length > 0
+      }
+      if (await change()) return
+      const { error } = await sb.from('shopping_settings').insert({ household_id: householdId, aisle_order: order })
+      // Another phone made the row meanwhile: it is changed instead.
+      if (error?.code === '23505') await change()
+      else if (error) throw toServiceError(error)
     },
     async removeRegular(id) {
       const { error } = await sb.from('regular_items').delete().eq('id', id)

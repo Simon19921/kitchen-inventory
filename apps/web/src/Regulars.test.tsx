@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import type { ShoppingItem } from './services/types'
+import { aisleOf, orderedAisles } from './lib/aisles'
+import { manualPrice } from './lib/prices'
 import { previousMonth, quebecMonth } from './services/supabase'
 import { createFakeServices } from './test/fakeServices'
 import { renderApp } from './test/render'
@@ -47,6 +49,7 @@ describe('regulars', () => {
     expect(await within(box).findByText('Bananas')).toBeInTheDocument()
     expect(within(box).getByRole('button', { name: 'Add 1 regular to the list' })).toBeInTheDocument()
 
+    fireEvent.click(within(box).getByRole('button', { name: 'Change Milk, 4 L' }))
     fireEvent.click(within(box).getByRole('button', { name: 'Remove Milk from your regulars' }))
     await waitFor(() => expect(fake.state.regulars.map((r) => r.name)).toEqual(['Bread', 'Eggs', 'Bananas']))
   })
@@ -61,6 +64,120 @@ describe('regulars', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Ajouter 1 habituel à la liste' }))
     expect(await screen.findByText('1 habituel ajouté à la liste.')).toBeInTheDocument()
     expect(fake.state.shoppingItems.map((i) => i.name)).toEqual(['Lait'])
+  })
+})
+
+describe('usual amounts and aisles (owner request 2026-12-22)', () => {
+  const button = (name: string | RegExp) => screen.getByRole('button', { name })
+  const headings = () => [...document.querySelectorAll('main h2[id^="aisle-"]')].map((h) => h.textContent)
+
+  it('a regular is added with its amount, changed later, and goes on the list with it', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    renderApp(fake.services, '/list')
+    const box = (await screen.findByText('Regulars')).closest('section')!
+    fireEvent.change(await within(box).findByLabelText('Add a regular'), { target: { value: 'Eggs' } })
+    fireEvent.change(within(box).getByLabelText('Amount'), { target: { value: '12' } })
+    fireEvent.click(button('Add to regulars'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Change Eggs, 12' }))
+    const form = within(screen.getByRole('form', { name: 'Eggs' }))
+    fireEvent.change(form.getByLabelText('Amount'), { target: { value: '18' } })
+    fireEvent.click(form.getByRole('button', { name: 'Save' }))
+    await screen.findByRole('button', { name: 'Change Eggs, 18' })
+    fireEvent.click(button('Add 1 regular to the list'))
+    await waitFor(() => expect(fake.state.shoppingItems.map((i) => [i.name, i.quantity])).toEqual([['Eggs', '18']]))
+  })
+
+  it('a new name already used by another regular is refused, and the form stays open', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.regulars = [{ id: 'r1', name: 'Milk', quantity: null }, { id: 'r2', name: 'Bread', quantity: null }]
+    renderApp(fake.services, '/list')
+    fireEvent.click(await screen.findByRole('button', { name: 'Change Bread' }))
+    // Nothing to buy yet: the order of the aisles is reached from here.
+    expect(screen.getAllByRole('link', { name: 'Aisle order' })).toHaveLength(1)
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'milk' } })
+    fireEvent.click(button('Save'))
+    expect(await screen.findByText('It’s already in your regulars.')).toBeInTheDocument()
+    expect(screen.getByRole('form', { name: 'Bread' })).toBeInTheDocument()
+  })
+
+  it('both are grouped by aisle; an aisle picked for a regular moves its line too', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.regulars = [{ id: 'r1', name: 'Cookies', quantity: null }, { id: 'r2', name: 'Milk', quantity: null }]
+    fake.state.shoppingItems = [line('1', 'Cookies'), line('2', 'Milk')]
+    const first = renderApp(fake.services, '/list')
+    const box = (await screen.findByText('Regulars (2)')).closest('section')!
+    expect(within(box).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Dairy and eggs', 'Bakery'])
+    expect(headings()).toEqual(['Dairy and eggs', 'Bakery'])
+    fireEvent.click(button('Change Cookies'))
+    fireEvent.change(screen.getByLabelText('Aisle'), { target: { value: 'pantry' } })
+    fireEvent.click(button('Save'))
+    await waitFor(() => expect(headings()).toEqual(['Dairy and eggs', 'Pantry']))
+    // In a store without signal: the same, from the phone.
+    first.unmount()
+    fake.services.shopping.regulars = () => Promise.reject(new Error('offline'))
+    renderApp(fake.services, '/list')
+    await screen.findByText('Milk')
+    expect(headings()).toEqual(['Dairy and eggs', 'Pantry'])
+  })
+
+  it('the aisles are put in the store’s order, for the household; the list follows, also without signal', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.shoppingItems = [line('1', 'Milk'), line('2', 'Apples'), line('3', 'Toilet paper')]
+    const first = renderApp(fake.services, '/list')
+    await screen.findByText('Milk')
+    expect(headings()).toEqual(['Fruits and vegetables', 'Dairy and eggs', 'Household and care'])
+    fireEvent.click(screen.getByRole('link', { name: 'Aisle order' }))
+    expect(await screen.findByRole('button', { name: 'Move Fruits and vegetables up' })).toBeDisabled()
+    fireEvent.click(button('Move Dairy and eggs up'))
+    fireEvent.click(button('Move Fruits and vegetables down'))
+    await waitFor(() => expect(fake.state.aisleOrder.slice(0, 3)).toEqual(['dairy', 'meat', 'produce']))
+    expect(screen.getByText('Fruits and vegetables: 3 of 9')).toBeInTheDocument()
+    first.unmount()
+    fake.services.shopping.aisleOrder = () => Promise.reject(new Error('offline'))
+    renderApp(fake.services, '/list')
+    await screen.findByText('Milk')
+    expect(headings()).toEqual(['Dairy and eggs', 'Fruits and vegetables', 'Household and care'])
+  })
+
+  it('a move that can’t be saved goes back and says so; back to the usual order', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.aisleOrder = ['frozen']
+    renderApp(fake.services, '/list/aisles')
+    const rows = () => within(screen.getByRole('list', { name: 'Aisle order' })).getAllByRole('listitem').map((r) => r.textContent)
+    await waitFor(() => expect(rows()[0]).toBe('Frozen'))
+    const save = fake.services.shopping.setAisleOrder
+    fake.services.shopping.setAisleOrder = () => Promise.reject(new Error('down'))
+    fireEvent.click(button('Move Frozen down'))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(rows()[0]).toBe('Frozen')
+    fake.services.shopping.setAisleOrder = save
+    fireEvent.click(button('Back to the usual order'))
+    await waitFor(() => expect(fake.state.aisleOrder).toEqual([]))
+    expect(rows()[0]).toBe('Fruits and vegetables')
+  })
+
+  it('places everyday groceries, household goods too, in English and French', () => {
+    const at = (names: string) => new Set(names.split('|').map(aisleOf))
+    expect(at('Toilet paper|Papier de toilette|Essuie-tout|Dish soap|Savon à vaisselle|Sacs à poubelle|Cat food|Litière|Crème solaire|Piles|Papier d’aluminium|Freezer bags')).toEqual(new Set(['household']))
+    expect(at('Potatoes|Tomatoes|Mangoes|Fruits|Légumes|Tomates cerises')).toEqual(new Set(['produce']))
+    expect(at('Tomato sauce|Sauce tomate|Canned tomatoes|Soupe|Avoine|Maïs en conserve')).toEqual(new Set(['pantry']))
+    expect(at('Pizza|Frites|French fries|Frozen peas')).toEqual(new Set(['frozen']))
+    // Words that only look like household goods.
+    expect(aisleOf('Rice paper')).not.toBe('household')
+    expect(aisleOf('Sponge cake')).not.toBe('household')
+    expect(aisleOf('Lait d’avoine')).toBe('dairy')
+  })
+
+  it('an order from another version of the app: unknown aisles are ignored, new ones come last', () => {
+    expect(orderedAisles(['frozen', 'garden', 'frozen', 'dairy']).slice(0, 3)).toEqual(['frozen', 'dairy', 'produce'])
+    expect(orderedAisles([])).toHaveLength(9)
+  })
+
+  it('a price saved for tomatoes before still counts', () => {
+    const at = new Date().toISOString()
+    localStorage.setItem('cache:prices:h1', JSON.stringify({ maxi: { tomatoe: { price: 3, size: '1 kg', onSale: false, at } } }))
+    expect(manualPrice('h1', 'maxi', 'Tomatoes')?.price).toBe(3)
+    expect(manualPrice('h1', 'maxi', 'Tomato')?.price).toBe(3)
   })
 })
 

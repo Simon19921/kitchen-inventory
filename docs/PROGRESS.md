@@ -1620,3 +1620,17 @@ Six reviews of the merged app: the screens, the code (two), the texts and docume
 
 **Owner checks**
 - [ ] PHONE-TESTS I9.
+
+## Usual amounts, and the aisles in the order of your store (owner request 2026-12-22)
+
+**Built**
+- **Regulars:** each has an amount, set when added; tap one to change its name, amount or aisle, or to remove it. Grouped by aisle, like the list.
+- **Aisle order:** a page to put the aisles in the order of the store, for the whole household.
+- **Fewer foods in Other,** and a new aisle for paper, cleaning and care products.
+- Why and how: `docs/DECISIONS.md`, "Usual amounts and the order of the aisles".
+
+**Verified here**
+- App 780 tests, the database tests (members change the regulars and the order, outsiders can't), lint and types; every screen audited in English and French, with an aisle dragged by touch.
+
+**Owner checks**
+- [ ] PHONE-TESTS L3.

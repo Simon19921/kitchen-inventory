@@ -867,3 +867,11 @@ On the four cases where the second look ran, it found much more with right still
 - **Three:** Shopping list, Take photos, Type a change. Chrome on Android shows three at most (web.dev, read 2026-12-22). iPhone doesn't show a web app's shortcuts.
 - **In the app's language and colour:** a manifest has one language, so each colour has an English and a French one; the manifest's fixed `id` keeps it the same app, as for the colours.
 - **The Android app** has the same three; a test keeps names and pages the same.
+
+## Usual amounts and the order of the aisles (owner request 2026-12-22)
+- **One order per household,** not per phone or per store: the list and the regulars are shared, and so is the store. Every member can change it, the "Recipes and list" level too, so it has its own small table (`shopping_settings`): the household's own row is for managers only.
+- **Kept on each phone** with the regulars, so the list keeps its order in a store without signal.
+- **Drag or arrows:** dragging is quick; the arrows are for screen readers and for anyone who finds dragging hard. Each move is saved at once.
+- **Names find their aisle first** (`apps/web/src/lib/aisles.ts`): of 260 everyday groceries in English and French, 74 landed in Other before, 1 now. New aisle: **Household and care** (paper, cleaning, care, pets).
+- **An aisle can be picked by hand** on a regular; a line of the list with the same name follows it. Not offered on each line, to keep the list light: a food bought often enough to matter belongs in the regulars.
+- **"Tomatoes" is now the same food as "tomato"** (and potatoes, mangoes): the plural was cut wrongly. Prices saved under the old name still count.

@@ -8,13 +8,13 @@ import { todayIso } from './inventory'
 type Days = number | 'never'
 type Times = Partial<Record<ItemLocation, Days>>
 /** Where it is found in a Québec grocery store (M7: the shopping list is grouped by aisle). */
-export const AISLES = ['produce', 'dairy', 'meat', 'bakery', 'pantry', 'frozen', 'beverages', 'other'] as const
+export const AISLES = ['produce', 'dairy', 'meat', 'bakery', 'pantry', 'frozen', 'beverages', 'household', 'other'] as const
 export type Aisle = (typeof AISLES)[number]
 type Food = Times & { names: string[]; aisle: Aisle; src: string; opened?: Partial<Record<'fridge' | 'pantry', number>> }
 
 const NEVER = 'never'
 
-/** Lowercase, no accents or punctuation, and no plural "s" or "x" on each word. */
+/** Lowercase, no accents or punctuation, and no plural "s", "x" or "es" ("tomatoes") on each word. */
 export function normalizeFoodName(s: string): string {
   return s
     .replace(/œ/gi, 'oe')
@@ -26,7 +26,7 @@ export function normalizeFoodName(s: string): string {
     .trim()
     .split(' ')
     .filter(Boolean)
-    .map((w) => (w.length > 3 && /[sx]$/.test(w) && !/ss$/.test(w) ? w.slice(0, -1) : w))
+    .map((w) => (/[^aeiou]oes$/.test(w) && w.length > 6 ? w.slice(0, -2) : w.length > 3 && /[sx]$/.test(w) && !/ss$/.test(w) ? w.slice(0, -1) : w))
     .join(' ')
 }
 
@@ -61,13 +61,6 @@ export function findFood(name: string | null | undefined): Food | null {
     }
   }
   return best?.food ?? null
-}
-
-/** The aisle for a shopping list line: "frozen …" (or surgelé, congelé) is frozen; otherwise the
- *  table's aisle for the food; unknown foods are "other". */
-export function aisleOf(name: string): Aisle {
-  if (/\b(frozen|surgele|congele)/.test(normalizeFoodName(name))) return 'frozen'
-  return findFood(name)?.aisle ?? 'other'
 }
 
 type FoodLike = { name: string; canonicalName?: string | null; category: Category }

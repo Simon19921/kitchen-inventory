@@ -67,6 +67,8 @@ const KEEP_DAYS = 90
 
 /** Prices are remembered by item name: "Milk 2%" and "milk 2 %" share one; "Lait" is another. */
 export const itemKey = (name: string) => normalizeFoodName(name)
+/** Prices saved before 2026-12-22 have "tomatoe" for tomatoes: now the same food as tomato. */
+const currentKey = (key: string) => key.replace(/(\w{3}[^aeiou]o)e\b/g, '$1')
 
 const bookKey = (householdId: string) => `prices:${householdId}`
 
@@ -79,7 +81,7 @@ function readBook(householdId: string, now = Date.now()): PriceBook {
       if (typeof p?.price !== 'number' || !(now - Date.parse(p.at) < KEEP_DAYS * DAY)) continue
       // A flyer price ends with its flyer.
       if (p.until && p.until < today) continue
-      ;(fresh[store] ??= {})[key] = p
+      ;(fresh[store] ??= {})[currentKey(key)] = p
     }
   }
   return fresh
@@ -132,7 +134,7 @@ function readHistory(householdId: string, now = Date.now()): History {
   for (const [store, items] of Object.entries(raw)) {
     for (const [key, points] of Object.entries(items ?? {})) {
       const recent = (Array.isArray(points) ? points : []).filter((p) => typeof p?.price === 'number' && now - Date.parse(p.at) < HISTORY_DAYS * DAY)
-      if (recent.length) (kept[store] ??= {})[key] = recent.slice(-HISTORY_MAX)
+      if (recent.length) (kept[store] ??= {})[currentKey(key)] = recent.slice(-HISTORY_MAX)
     }
   }
   return kept

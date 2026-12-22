@@ -1,26 +1,31 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type RegularItem } from '../services/types'
 import { useMyHousehold } from '../state/household'
 import { useShopping } from '../state/shopping'
 import { normalizeFoodName } from '../lib/shelfLife'
-import { Button, TextField } from './ui'
+import { AISLES, byAisle, pickedAisles, type Aisle } from '../lib/aisles'
+import { Button, SelectField, TextField } from './ui'
 import { Disclosure } from './Disclosure'
-import { CloseIcon } from './icons'
+import { EditIcon } from './icons'
 import { shoppingPictureUrl } from '../lib/foodPictures'
 
 /**
  * Regulars (owner idea, 2026-12-18): the household's weekly basics (milk, bread, eggs), shared,
- * added to the shopping list in one tap; those already on it (not ticked) are skipped.
+ * added to the shopping list in one tap; those already on it (not ticked) are skipped. Each has
+ * its usual amount, and they are grouped by aisle like the list (owner request 2026-12-22).
  */
-export function Regulars({ onChange }: { onChange?: (regulars: RegularItem[]) => void } = {}) {
+export function Regulars({ onChange, order, orderLink = false }: { onChange?: (regulars: RegularItem[]) => void; order: readonly Aisle[]; orderLink?: boolean }) {
   const { t } = useTranslation()
   const { shopping: service } = useServices()
   const { household } = useMyHousehold()
   const shopping = useShopping()
   const [regulars, setRegulars] = useState<RegularItem[] | null>(null)
   const [name, setName] = useState('')
+  const [quantity, setQuantity] = useState('')
+  const [editing, setEditing] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -74,17 +79,36 @@ export function Regulars({ onChange }: { onChange?: (regulars: RegularItem[]) =>
     const n = name.trim()
     if (!n) return
     void run(async () => {
-      const added = await service.addRegular(household.id, { name: n })
+      const added = await service.addRegular(household.id, { name: n, quantity: quantity.trim() || null })
       changes.current++
       setRegulars((prev) => [...(prev ?? []), added])
       setName('')
+      setQuantity('')
+    })
+  }
+
+  function change(id: string, patch: Omit<RegularItem, 'id'>) {
+    void run(async () => {
+      const saved = await service.updateRegular(id, patch)
+      changes.current++
+      setRegulars((prev) => (prev ?? []).map((r) => (r.id === id ? saved : r)))
+      setEditing(null)
+    })
+  }
+
+  function removeRegular(id: string) {
+    void run(async () => {
+      await service.removeRegular(id)
+      changes.current++
+      setRegulars((prev) => (prev ?? []).filter((r) => r.id !== id))
+      setEditing(null)
     })
   }
 
   return (
     <section aria-label={t('regulars.title')} className="flex flex-col gap-2 rounded-card bg-card px-4 py-2">
       {/* The regulars fold away; adding them to the list stays in view (owner request 2026-12-19). */}
-      <Disclosure level={null} title={regulars?.length ? t('regulars.titleCount', { count: regulars.length }) : t('regulars.title')}>
+      <Disclosure title={regulars?.length ? t('regulars.titleCount', { count: regulars.length }) : t('regulars.title')}>
           <p className="text-sm text-muted">{t('regulars.intro')}</p>
           {regulars === null ? (
             <p className="text-sm text-muted">{t('regulars.offline')}</p>
@@ -93,39 +117,55 @@ export function Regulars({ onChange }: { onChange?: (regulars: RegularItem[]) =>
               {regulars.length > 0 && (
                 <>
                   {missing.length === 0 && !message && <p className="text-sm">{t('regulars.allThere')}</p>}
-                  <ul className="flex flex-col" aria-label={t('regulars.title')}>
-                    {regulars.map((r) => (
-                      <li key={r.id} className="flex items-center gap-2 border-b border-border last:border-b-0">
-                        <img src={shoppingPictureUrl(r.name)} alt="" width={24} height={24} draggable={false} loading="lazy" decoding="async" className="shrink-0" />
-                        <span className="flex-1">
-                          {r.name}
-                          {r.quantity && <span className="text-muted"> ({r.quantity})</span>}
-                        </span>
-                        <button
-                          type="button"
-                          disabled={!canEdit}
-                          aria-label={t('regulars.remove', { name: r.name })}
-                          onClick={() =>
-                            void run(async () => {
-                              await service.removeRegular(r.id)
-                              changes.current++
-                              setRegulars((prev) => (prev ?? []).filter((x) => x.id !== r.id))
-                            })
-                          }
-                          className="flex size-touch items-center justify-center text-muted disabled:opacity-50"
-                        >
-                          <CloseIcon width={18} height={18} />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+                  {byAisle(regulars, order, pickedAisles(regulars)).map(({ aisle, list }) => (
+                    <section key={aisle}>
+                      <h3 id={`regulars-${aisle}`} className="text-sm font-semibold text-muted">
+                        {t(`aisle.${aisle}`)}
+                      </h3>
+                      <ul className="divide-y divide-border" aria-labelledby={`regulars-${aisle}`}>
+                        {list.map((r) => (
+                          <li key={r.id}>
+                            {editing === r.id ? (
+                              <EditRegular regular={r} busy={busy} disabled={!canEdit} onSave={(patch) => change(r.id, patch)} onRemove={() => removeRegular(r.id)} onCancel={() => setEditing(null)} />
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={!canEdit}
+                                aria-label={t('regulars.edit', { name: r.quantity ? `${r.name}, ${r.quantity}` : r.name })}
+                                onClick={() => {
+                                  setError(null)
+                                  setEditing(r.id)
+                                }}
+                                className="flex min-h-touch w-full items-center gap-2 text-left"
+                              >
+                                <img src={shoppingPictureUrl(r.name)} alt="" width={24} height={24} draggable={false} loading="lazy" decoding="async" className="shrink-0" />
+                                <span className="min-w-0 flex-1">
+                                  {r.name}
+                                  {r.quantity && <span className="text-muted"> · {r.quantity}</span>}
+                                </span>
+                                <EditIcon width={18} height={18} className="shrink-0 text-muted" />
+                              </button>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+                  {orderLink && (
+                    <Link to="/list/aisles" className="flex min-h-touch items-center self-start text-sm text-accent">
+                      {t('aisles.link')}
+                    </Link>
+                  )}
                 </>
               )}
               <form onSubmit={addRegular} className="flex items-end gap-2">
                 <div className="min-w-0 flex-1">
-                  <TextField label={t('regulars.addLabel')} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} disabled={!canEdit} />
+                  <TextField label={t('regulars.addLabel')} value={name} maxLength={120} autoComplete="off" onChange={(e) => setName(e.target.value)} disabled={!canEdit} className="w-full" />
                 </div>
-                <Button type="submit" variant="secondary" className="shrink-0 whitespace-nowrap" aria-label={t('regulars.add')} disabled={!canEdit || busy || !name.trim()}>
+                <div className="w-20 shrink-0">
+                  <TextField id="regular-amount" label={t('regulars.amount')} placeholder={t('shopping.quantityPlaceholder')} value={quantity} maxLength={40} autoComplete="off" onChange={(e) => setQuantity(e.target.value)} disabled={!canEdit} className="w-full px-3!" />
+                </div>
+                <Button type="submit" variant="secondary" className="shrink-0 px-4! whitespace-nowrap" aria-label={t('regulars.add')} disabled={!canEdit || busy || !name.trim()}>
                   {t('regulars.addShort')}
                 </Button>
               </form>
@@ -148,5 +188,64 @@ export function Regulars({ onChange }: { onChange?: (regulars: RegularItem[]) =>
         </p>
       )}
     </section>
+  )
+}
+
+/** A regular opened in place: its name, usual amount and aisle, or off the regulars. */
+function EditRegular({
+  regular,
+  busy,
+  disabled,
+  onSave,
+  onRemove,
+  onCancel,
+}: {
+  regular: RegularItem
+  busy: boolean
+  disabled: boolean
+  onSave: (patch: Omit<RegularItem, 'id'>) => void
+  onRemove: () => void
+  onCancel: () => void
+}) {
+  const { t } = useTranslation()
+  const [name, setName] = useState(regular.name)
+  const [quantity, setQuantity] = useState(regular.quantity ?? '')
+  const [aisle, setAisle] = useState(regular.aisle ?? '')
+  return (
+    <form
+      aria-label={regular.name}
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (name.trim()) onSave({ name: name.trim(), quantity: quantity.trim() || null, aisle: aisle || null })
+      }}
+      className="flex flex-col gap-3 py-3"
+    >
+      <div className="flex gap-2">
+        <div className="min-w-0 flex-1">
+          <TextField id="regular-edit-name" label={t('item.name')} value={name} maxLength={120} autoComplete="off" onChange={(e) => setName(e.target.value)} className="w-full" />
+        </div>
+        <div className="w-28 shrink-0">
+          <TextField id="regular-edit-amount" autoFocus label={t('regulars.amount')} placeholder={t('shopping.quantityPlaceholder')} value={quantity} maxLength={40} autoComplete="off" onChange={(e) => setQuantity(e.target.value)} className="w-full" />
+        </div>
+      </div>
+      <SelectField
+        id="regular-edit-aisle"
+        label={t('regulars.aisle')}
+        value={aisle}
+        onChange={(e) => setAisle(e.target.value)}
+        options={[{ value: '', label: t('regulars.aisleAuto') }, ...AISLES.map((a) => ({ value: a, label: t(`aisle.${a}`) }))]}
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" busy={busy} disabled={disabled || !name.trim()}>
+          {t('common.save')}
+        </Button>
+        <Button variant="ghost" className="px-3!" onClick={onCancel}>
+          {t('common.cancel')}
+        </Button>
+        <Button variant="ghost" className="ml-auto px-3!" disabled={disabled || busy} aria-label={t('regulars.remove', { name: regular.name })} onClick={onRemove}>
+          {t('regulars.removeShort')}
+        </Button>
+      </div>
+    </form>
   )
 }

@@ -1,5 +1,5 @@
 import type { Category } from '../services/types'
-import { aisleOf, type Aisle } from './shelfLife'
+import { aisleOf, type Aisle } from './aisles'
 
 /**
  * A picture for each food (owner request 2026-12-20, "really nice images" as in the mockup):
@@ -233,6 +233,7 @@ const AISLE_CATEGORY: Record<Aisle, Category> = {
   pantry: 'condiments',
   frozen: 'frozen',
   beverages: 'beverages',
+  household: 'other',
   other: 'other',
 }
 

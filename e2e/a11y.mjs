@@ -601,6 +601,29 @@ async function run(lang) {
   await page.getByRole('button', { name: t('regulars.add') }).click()
   await page.getByRole('button', { name: t('regulars.addAll_one', { count: 1 }) }).waitFor()
   await audit(page, lang, 'shopping list: regulars')
+  await page.getByRole('button', { name: t('regulars.edit', { name: 'Bread' }) }).click()
+  await page.locator('#regular-edit-amount').fill('2')
+  await audit(page, lang, 'shopping list: changing a regular')
+  await page.getByRole('button', { name: t('common.save'), exact: true }).click()
+  await page.getByRole('button', { name: t('regulars.edit', { name: 'Bread, 2' }) }).waitFor()
+  await page.getByRole('link', { name: t('aisles.link') }).click()
+  await page.getByRole('list', { name: t('aisles.title') }).waitFor()
+  await audit(page, lang, 'aisle order')
+  // Dragged with a finger: Frozen to the top.
+  const from = await page.getByTestId('grip-frozen').boundingBox()
+  const to = await page.getByTestId('grip-produce').boundingBox()
+  const x = from.x + 20
+  const touch = await page.context().newCDPSession(page)
+  const send = (type, y) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
+  await send('touchStart', from.y + 20)
+  for (let i = 1; i <= 10; i++) await send('touchMove', from.y + 20 + ((to.y - from.y) * i) / 10)
+  await audit(page, lang, 'aisle order: a row being dragged')
+  await send('touchEnd')
+  await page.getByRole('button', { name: t('aisles.reset') }).waitFor()
+  const top = await page.getByRole('list', { name: t('aisles.title') }).getByRole('listitem').first().textContent()
+  if (top !== t('aisle.frozen')) throw new Error(`Dragging Frozen to the top left ${top} there`)
+  await page.goBack()
+  await page.getByRole('heading', { level: 1, name: t('pages.list') }).waitFor()
 
   // The household's food language changed: the offer to translate saved names, then the review
   // (the AI's answer stubbed), then the language set back.

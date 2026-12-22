@@ -71,6 +71,31 @@ describe('used up or thrown out', () => {
   })
 })
 
+describe('usual amounts and the order of the aisles', () => {
+  it('every member changes a usual and the order; outsiders neither read nor write them', async () => {
+    const made = await owner.client.from('regular_items').insert({ household_id: home, name: 'Coffee' }).select('id').single()
+    const id = made.data!.id as string
+    const patch = (u: TestUser, row: Record<string, unknown>) => u.client.from('regular_items').update(row).eq('id', id).select('name, quantity, aisle')
+    expect((await patch(reader, { quantity: '1 kg', aisle: 'pantry' })).data).toEqual([{ name: 'Coffee', quantity: '1 kg', aisle: 'pantry' }])
+    expect((await patch(outsider, { quantity: '9' })).data).toEqual([])
+    expect((await patch(owner, { aisle: 'Not an aisle!' })).error?.code).toBe('23514')
+    // A usual never moves to another household.
+    expect((await patch(owner, { household_id: home })).error?.code).toBe('42501')
+    await owner.client.from('regular_items').delete().eq('id', id)
+
+    const order = (u: TestUser) => u.client.from('shopping_settings').select('aisle_order').eq('household_id', home)
+    expect((await outsider.client.from('shopping_settings').insert({ household_id: home, aisle_order: ['dairy'] })).error?.code).toBe('42501')
+    expect((await reader.client.from('shopping_settings').insert({ household_id: home, aisle_order: ['dairy'] })).error).toBeNull()
+    expect((await owner.client.from('shopping_settings').update({ aisle_order: ['frozen', 'dairy'] }).eq('household_id', home)).error).toBeNull()
+    expect((await order(reader)).data).toEqual([{ aisle_order: ['frozen', 'dairy'] }])
+    expect((await order(outsider)).data).toEqual([])
+    expect((await outsider.client.from('shopping_settings').update({ aisle_order: [] }).eq('household_id', home).select()).data).toEqual([])
+    const long = await owner.client.from('shopping_settings').update({ aisle_order: Array(21).fill('a') }).eq('household_id', home)
+    expect(long.error?.code).toBe('23514')
+    expect((await owner.client.from('shopping_settings').delete().eq('household_id', home)).error?.code).toBe('42501')
+  })
+})
+
 describe('regulars', () => {
   it('members (the "Recipes and list" level too) add, read and remove; one name once; outsiders nothing', async () => {
     const milk = await reader.client.from('regular_items').insert({ household_id: home, name: 'Milk 2%', quantity: '4 L' }).select('id, name, quantity').single()

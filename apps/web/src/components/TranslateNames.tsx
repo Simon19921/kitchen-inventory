@@ -5,7 +5,7 @@ import { useServices } from '../services/ServicesContext'
 import { MAX_TRANSLATE_NAMES, ServiceError, type Language } from '../services/types'
 
 /** A saved name and where it is: an inventory item, a line on the list, or a regular. */
-type Place = { kind: 'item' | 'line' | 'regular'; id: string; quantity?: string | null }
+type Place = { kind: 'item' | 'line' | 'regular'; id: string }
 type Proposal = { from: string; to: string; chosen: boolean }
 
 type Step =
@@ -39,7 +39,7 @@ export function TranslateNames({ householdId, language, onClose }: { householdId
         const put = (name: string, place: Place) => found.set(name, [...(found.get(name) ?? []), place])
         items.forEach((i) => put(i.name, { kind: 'item', id: i.id }))
         lines.filter((l) => !l.checked).forEach((l) => put(l.name, { kind: 'line', id: l.id }))
-        regulars.forEach((r) => put(r.name, { kind: 'regular', id: r.id, quantity: r.quantity }))
+        regulars.forEach((r) => put(r.name, { kind: 'regular', id: r.id }))
         setPlaces(found)
         setStep(found.size === 0 ? { at: 'none' } : { at: 'offer' })
       })
@@ -74,11 +74,11 @@ export function TranslateNames({ householdId, language, onClose }: { householdId
           if (place.kind === 'item') await services.inventory.update(place.id, { name: p.to })
           else if (place.kind === 'line') await services.shopping.update(place.id, { name: p.to })
           else {
-            // Regulars can't be renamed: the new name is added, then the old one removed.
-            await services.shopping.addRegular(householdId, { name: p.to, quantity: place.quantity ?? null }).catch((e) => {
+            // Another regular has the new name already: this one goes.
+            await services.shopping.updateRegular(place.id, { name: p.to }).catch(async (e) => {
               if (!(e instanceof ServiceError && e.code === 'regular_exists')) throw e
+              await services.shopping.removeRegular(place.id)
             })
-            await services.shopping.removeRegular(place.id)
           }
         }
         renamed++

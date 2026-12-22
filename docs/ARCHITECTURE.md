@@ -159,7 +159,8 @@ Dashboards and links for each service are in the README's **Services and dashboa
 | `invite_codes` | invitation | The code, its kind, its expiry |
 | `inventory_items` | food item | Name, place, category, amount and unit, expiry date (estimated or chosen), opened, notes. Leftovers are items in the Leftovers category, counted in portions (3 days in the fridge) |
 | `shopping_list_items` | list line | Name, amount, ticked |
-| `regular_items` | usual item | Items bought often, for the List's one-tap add |
+| `regular_items` | usual item | Items bought often, for the List's one-tap add: usual amount, and the aisle when picked by hand |
+| `shopping_settings` | household | The order of the aisles in the household's store |
 | `food_outcomes` | household, month, kind | How many foods were used up or thrown out, for "This month" on Home |
 | `recipe_sites` | site | The household's recipe sites (four to start) |
 | `hidden_recipes` | title | Recipes the household asked not to see again |

@@ -191,6 +191,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
     ] as RecipeSite[],
     shoppingItems: [] as ShoppingItem[],
     regulars: [] as RegularItem[],
+    aisleOrder: [] as string[],
     aiTranslateCalls: [] as string[][],
     aiCheckCalls: [] as ItemToCheck[],
     /** What the rename check answers (null: everything fits). */
@@ -614,6 +615,20 @@ export function createFakeServices(opts: FakeOptions = {}) {
       const added = { id: `reg-${nextId++}`, name, quantity: item.quantity ?? null }
       state.regulars = [...state.regulars, added]
       return added
+    },
+    updateRegular: async (id, patch) => {
+      write()
+      if (patch.name && state.regulars.some((r) => r.id !== id && r.name.toLowerCase() === patch.name!.toLowerCase())) throw new ServiceError('regular_exists')
+      state.regulars = state.regulars.map((r) => (r.id === id ? { ...r, ...patch } : r))
+      return state.regulars.find((r) => r.id === id)!
+    },
+    aisleOrder: async () => {
+      online()
+      return [...state.aisleOrder]
+    },
+    setAisleOrder: async (_h, order) => {
+      write()
+      state.aisleOrder = [...order]
     },
     removeRegular: async (id) => {
       write()

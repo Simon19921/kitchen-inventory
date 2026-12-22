@@ -1702,7 +1702,7 @@ An independent review of everything merged today found four bugs; the rest are g
 
 **Owner check:** R17 in `docs/PHONE-TESTS.md`.
 
-## Searching "oeuf" finds "Œufs" (owner report 2026-12-22)
+## Searching "oeuf" finds "Œufs" (owner report 2026-12-22, merged 2026-12-22: CI 51188000631, live)
 
 **Built:** œ and oe count as the same letters in the inventory search, the saved recipe search, Choose ingredients and wherever the app compares food names. A recipe that says "Oeufs" now also recognizes the "Œufs" in the fridge.
 
@@ -1710,7 +1710,7 @@ An independent review of everything merged today found four bugs; the rest are g
 
 **Owner check:** I10 in `docs/PHONE-TESTS.md`.
 
-## Back to the current step in cooking mode (owner request 2026-12-22)
+## Back to the current step in cooking mode (owner request 2026-12-22, merged 2026-12-22: CI 51190115930, live)
 
 **Built:** in cooking mode, scrolled away from the current step, a **Back to step N** bubble at the bottom takes you back to it.
 

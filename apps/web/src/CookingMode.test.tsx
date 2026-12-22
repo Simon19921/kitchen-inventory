@@ -122,6 +122,51 @@ describe('cooking mode', () => {
     }
   })
 
+  it('scrolled away from the current step, a bubble goes back to it (owner request 2026-12-22)', async () => {
+    let tell: (isIntersecting: boolean, top: number) => void = () => {}
+    const watched: string[] = []
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(cb: (e: object[]) => void) {
+        tell = (isIntersecting, top) => act(() => cb([{ isIntersecting, boundingClientRect: { top }, rootBounds: { top: 100 } }]))
+      }
+      observe(el: Element) { watched.push(el.id) }
+      disconnect() {}
+    })
+    const scrolled: string[] = []
+    const real = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = function () { scrolled.push(this.id) }
+    try {
+      open()
+      const card = await screen.findByRole('article', { name: 'Chicken soup' })
+      fireEvent.click(within(card).getByRole('button', { name: 'Cooking mode' }))
+      const dialog = screen.getByRole('dialog')
+      const back = () => within(dialog).queryByRole('button', { name: /^Back to step/ })
+      // Reading the ingredients first: nothing to go back to. Scrolled past step 1: back to it.
+      tell(false, 900)
+      expect(back()).toBeNull()
+      tell(false, -300)
+      expect(back()).toHaveTextContent('Back to step 1')
+      tell(true, 200)
+      expect(back()).toBeNull()
+
+      // Step 1 done: step 2 is the current one, also from further up.
+      const steps = within(within(dialog).getByRole('region', { name: 'Steps' })).getAllByRole('checkbox')
+      fireEvent.click(steps[0])
+      expect(watched.at(-1)).toBe('cook-step-1')
+      tell(false, 900)
+      scrolled.length = 0
+      fireEvent.click(back()!)
+      expect(back()).toHaveTextContent('Back to step 2')
+      expect(scrolled).toEqual(['cook-step-1'])
+      expect(steps[1]).toHaveFocus()
+      tell(true, 300)
+      expect(back()).toBeNull()
+    } finally {
+      Element.prototype.scrollIntoView = real
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('has no Read aloud where the browser has no voice', async () => {
     open()
     const card = await screen.findByRole('article', { name: 'Chicken soup' })

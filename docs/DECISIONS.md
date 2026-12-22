@@ -919,3 +919,7 @@ On the four cases where the second look ran, it found much more with right still
 ## œ and oe are the same letters (owner report 2026-12-22)
 - "oeuf" finds "Œufs" and "œuf" finds "Oeufs", in the inventory and saved recipe searches and wherever food names are compared (a recipe's ingredients, scans, typed changes, cooking mode).
 - **Not for the stored keys** of saved and hidden recipes and disliked foods (`titleKey`): changing them would break the match with what is already saved. The only effect: "Bœuf braisé" and "Boeuf braisé" can both be saved as two recipes.
+
+## Back to the current step in cooking mode (owner request 2026-12-22)
+- A floating **Back to step N** button at the bottom, above the timers, only while the current step (the first one not ticked) is out of view, in either direction; its arrow says which way.
+- Before any step is ticked, it shows only once you scroll past step 1: while reading the ingredients there is nothing to go back to.

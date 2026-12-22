@@ -9,7 +9,7 @@ import { holdUpdates } from '../lib/appUpdate'
 import { useWakeLock } from '../lib/wakeLock'
 import { clearRung, pauseTimer, removeTimer, startTimer, useCookTimers } from '../state/cookTimers'
 import { Button } from './ui'
-import { CloseIcon } from './icons'
+import { ArrowUpIcon, CloseIcon } from './icons'
 import { useBackToClose } from './useBackToClose'
 
 const ticksKey = (title: string) => `cook:${titleKey(title)}:`
@@ -54,7 +54,8 @@ function useTicks(key: string): [Set<string>, (id: string) => void] {
  * screen in big text with the screen kept on, like recipe sites' cook modes. Ingredients (amounts
  * for the servings chosen on the card) and every step on one scrolling page; each can be ticked
  * off, the first step not ticked is "Now", a step shows the ingredients it uses, and its times
- * ("20 minutes") start timers in a bar at the bottom. Close, Escape, Done or Back leaves it; "I made it"
+ * ("20 minutes") start timers in a bar at the bottom. Scrolled away from the current step, a
+ * bubble goes back to it (owner request 2026-12-22). Close, Escape, Done or Back leaves it; "I made it"
  * opens the review on the card.
  */
 /** Reads a step aloud with the phone's own voice (other apps' idea, 2026-12-21): hands-free
@@ -103,15 +104,48 @@ export function CookingMode({ recipe, onClose, onCooked }: { recipe: Recipe; onC
   // Kept outside this screen: they go on after leaving it (owner decision 2026-12-22).
   const { timers, rang } = useCookTimers()
 
+  // ---- Back to the current step ----
+  const scroller = useRef<HTMLDivElement>(null)
+  // Which way the current step is, once scrolled out of view. Before the first tick, a step
+  // further down is just what comes after the ingredients.
+  const [away, setAway] = useState<'up' | 'down' | null>(null)
+  const started = stepsDone > 0
+  useEffect(() => {
+    const step = document.getElementById(`cook-step-${now}`)
+    if (!step || typeof IntersectionObserver !== 'function') return
+    // A sliver at the edge can't be read: it counts as out of view.
+    const watch = new IntersectionObserver(
+      (entries) => {
+        const e = entries[entries.length - 1]
+        const above = e.boundingClientRect.top < (e.rootBounds?.top ?? 0)
+        setAway(e.isIntersecting ? null : above ? 'up' : started ? 'down' : null)
+      },
+      { root: scroller.current, rootMargin: '-48px 0px' },
+    )
+    watch.observe(step)
+    return () => {
+      watch.disconnect()
+      setAway(null)
+    }
+  }, [now, started])
+
+  function showStep(i: number) {
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+    document.getElementById(`cook-step-${i}`)?.scrollIntoView?.({ behavior: reduce ? 'auto' : 'smooth', block: 'center' })
+  }
+  function backToStep() {
+    showStep(now)
+    // The bubble goes away: the keyboard and the screen reader go on from the step.
+    document.querySelector<HTMLElement>(`#cook-step-${now} input`)?.focus({ preventScroll: true })
+  }
+
   function tickStep(i: number) {
     const wasNow = i === now && !ticks.has(`s${i}`)
     toggle(`s${i}`)
     // Ticking the current step brings the next one into view.
     if (!wasNow) return
     const next = recipe.steps.findIndex((_, k) => k > i && !ticks.has(`s${k}`))
-    if (next < 0) return
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
-    document.getElementById(`cook-step-${next}`)?.scrollIntoView?.({ behavior: reduce ? 'auto' : 'smooth', block: 'center' })
+    if (next >= 0) showStep(next)
   }
   function jump(id: string) {
     document.getElementById(id)?.scrollIntoView?.({ block: 'start' })
@@ -163,7 +197,8 @@ export function CookingMode({ recipe, onClose, onCooked }: { recipe: Recipe; onC
         </button>
       </nav>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-page pt-2 pb-6">
+      {/* With the bubble, room under the last button so it is never covered. */}
+      <div ref={scroller} className={`flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-page pt-2 ${away ? 'pb-20' : 'pb-6'}`}>
         <section id="cook-ingredients" aria-labelledby="cook-ingredients-title" className="flex scroll-mt-2 flex-col gap-2">
           <h2 id="cook-ingredients-title" ref={heading} tabIndex={-1} className="text-base font-semibold text-accent outline-none">
             {t('cooking.ingredients', { count: recipe.servings })}
@@ -173,7 +208,7 @@ export function CookingMode({ recipe, onClose, onCooked }: { recipe: Recipe; onC
               const done = ticks.has(`i${i}`)
               return (
                 <li key={i}>
-                  <label className={`flex min-h-touch items-start gap-3 py-1 ${done ? 'opacity-50' : ''}`}>
+                  <label className={`flex min-h-touch items-start gap-3 py-1 ${done ? 'text-muted' : ''}`}>
                     <input type="checkbox" checked={done} onChange={() => toggle(`i${i}`)} className="mt-1 size-6 shrink-0 accent-[var(--color-accent)]" />
                     <span className={done ? 'line-through' : ''}>
                       <span className="font-semibold">{g.name}</span>
@@ -257,6 +292,19 @@ export function CookingMode({ recipe, onClose, onCooked }: { recipe: Recipe; onC
           </Button>
         </div>
       </div>
+      {/* Takes no room: it floats just above the timers. */}
+      {away && now >= 0 && (
+        <div className="relative h-0">
+          <button
+            type="button"
+            onClick={backToStep}
+            className="absolute bottom-3 left-1/2 flex min-h-touch -translate-x-1/2 items-center gap-2 rounded-pill bg-accent px-5 font-semibold whitespace-nowrap text-on-accent shadow-lg"
+          >
+            <ArrowUpIcon width={20} height={20} className={away === 'down' ? 'rotate-180' : ''} />
+            {t('cooking.backToStep', { n: now + 1 })}
+          </button>
+        </div>
+      )}
 
       {/* Timers stay in view while scrolling, another recipe's too. */}
       {timers.length > 0 && (

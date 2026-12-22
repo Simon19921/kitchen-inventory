@@ -377,6 +377,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 - [ ] **R15. A timer outside cooking mode (2026-12-22).** Cooking mode → start a short timer → close cooking mode → open **List**. You should see: a thin bar at the top with the time left, the dish and the step; the screen stays on; a beep and a vibration at the end, then **Time’s up** until you tap the ✕.
 - [ ] **R16. Foods we don't like (2026-12-22).** **More** → **Food and recipes** → **Foods we don't like**: add two, separated by a comma, one of them in your inventory. Open **Recipes**. You should see: new suggestions without them. Then type a request that names one: the recipe uses it.
 - [ ] **R17. Change a recipe by asking (2026-12-22).** Open a saved recipe → **More** → **Edit the recipe**. At the top, type "Make it vegetarian, for 6 people" and tap **Make the change**. You should see: a short list of what changed, and the form below filled in to match (ingredients, amounts, steps, servings). Tap **Undo this change**: the form is as before. Ask again, then **Save the changes**: the card shows the new recipe.
+- [ ] **R18. Back to the current step (2026-12-22).** In Cooking mode, tick step 1, then scroll up to the ingredients or far down. You should see: a **Back to step 2** bubble at the bottom; tapping it brings step 2 back to the middle of the screen, and the bubble goes away.
 ## 7. Week plan and Home
 
 - [ ] **W1. Plan the week** (5 minutes; *already tested automatically*)

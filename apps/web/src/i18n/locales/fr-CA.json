@@ -1247,6 +1247,7 @@
     "stepsJump": "Étapes {{done}}/{{total}}",
     "steps": "Étapes",
     "now": "maintenant",
+    "backToStep": "Retour à l’étape {{n}}",
     "timerStart": "Minuterie de {{label}}",
     "timers": "Minuteries",
     "timerOf": "{{label}}, étape {{n}}",

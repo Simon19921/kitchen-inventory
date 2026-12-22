@@ -1659,7 +1659,7 @@ Six reviews of the merged app: the screens, the code (two), the texts and docume
 **Verified here**
 - Each of the 13 files of the start made to fail once and twice: the app opens, or says so. Added to `e2e/offline.mjs`, so GitHub checks it at each change.
 
-## Timers outside cooking mode, one entry for frozen food (owner answers 2026-12-22)
+## Timers outside cooking mode, one entry for frozen food (owner answers 2026-12-22, merged 2026-12-22: CI 51168446275)
 
 **Built**
 - Step timers go on after leaving cooking mode: a thin bar at the top of every screen shows the time left, the dish and the step, and rings there.

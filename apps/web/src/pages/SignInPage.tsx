@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChefHatIcon } from '../components/icons'
 import { InstallGuide } from '../components/InstallGuide'
+import { Disclosure } from '../components/Disclosure'
 import { formatInviteCode } from '../components/HouseholdCard'
 import { getPendingInvite, normalizeInviteCode, savePendingInvite } from '../lib/pendingInvite'
 import { isStandalone } from '../lib/install'
@@ -168,8 +169,9 @@ export function SignInPage() {
       )}
 
       {sentTo === null ? (
-        <form onSubmit={onSubmitEmail} noValidate className="flex flex-col gap-4 rounded-card bg-card p-4">
-          <h2 className="text-lg font-bold">{t('signIn.title')}</h2>
+        // Closed: people with an account are the exception, and only one filled button shows at first.
+        <Disclosure title={t('signIn.title')} titleClass="text-lg font-bold" className="rounded-card bg-card px-4">
+        <form onSubmit={onSubmitEmail} noValidate className="flex flex-col gap-4">
           <p className="text-muted">{t('signIn.intro')}</p>
           <TextField
             label={t('signIn.emailLabel')}
@@ -187,6 +189,7 @@ export function SignInPage() {
             {t('signIn.sendCode')}
           </Button>
         </form>
+        </Disclosure>
       ) : (
         <form onSubmit={onSubmitCode} noValidate className="flex flex-col gap-4 rounded-card bg-card p-4">
           <h2 className="text-lg font-bold">{t('signIn.checkEmailTitle')}</h2>
@@ -222,7 +225,17 @@ export function SignInPage() {
           </div>
         </form>
       )}
-      {!invite && <InstallGuide />}
+      {!invite && !installed && (
+        // The guide's own heading and frame are inside the row that opens.
+        <Disclosure
+          title={t('install.title')}
+          level={null}
+          titleClass="text-lg font-bold"
+          className="rounded-card bg-card px-4 [&_section]:border-0 [&_section]:p-0 [&_section>h2]:sr-only"
+        >
+          <InstallGuide />
+        </Disclosure>
+      )}
     </main>
   )
 }

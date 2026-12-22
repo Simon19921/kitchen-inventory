@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, ConfirmAction, TextField } from './ui'
+import { Disclosure } from './Disclosure'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError } from '../services/types'
 import { useAmIOwner, useHousehold, useMyHousehold } from '../state/household'
@@ -23,14 +24,16 @@ export function PrivacyCards() {
 function PrivacyNotice() {
   const { t } = useTranslation()
   return (
-    <Card className="flex flex-col gap-2 text-sm">
+    <Card className="flex flex-col pb-0 text-sm">
+      <p className="pb-2 font-semibold">{t('privacy.noAds')}</p>
       {(['saved', 'ai', 'phone', 'prices', 'barcode', 'feedback'] as const).map((part) => (
-        <div key={part}>
-          <h2 className="font-semibold">{t(`privacy.${part}Title`)}</h2>
+        <Disclosure key={part} title={t(`privacy.${part}Title`)} className="border-t border-border">
           <p className="text-muted">{t(`privacy.${part}`, { reply: t('help.replyLabel') })}</p>
-        </div>
+        </Disclosure>
       ))}
-      <p className="text-muted">{t('privacy.never')}</p>
+      <Disclosure title={t('privacy.errorsTitle')} className="border-t border-border">
+        <p className="text-muted">{t('privacy.errors')}</p>
+      </Disclosure>
     </Card>
   )
 }

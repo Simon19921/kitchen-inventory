@@ -21,15 +21,31 @@ export function AccountCard() {
   const { auth, push } = useServices()
   const device = usePushDevice()
   const session = useSignedInSession()
+  const { profiles } = useServices()
   const [signingOut, setSigningOut] = useState(false)
+  const [signOutError, setSignOutError] = useState<string | null>(null)
 
   async function signOut() {
     setSigningOut(true)
-    // This phone stops getting this person's alerts (the next person to sign in decides for themselves).
-    await forgetThisPhone(device, push)
-    stopAndroidAlerts()
-    await auth.signOut()
+    setSignOutError(null)
+    try {
+      // The alerts can't be put back once forgotten: first make sure the server answers.
+      await reachable(() => profiles.getMine())
+      // This phone stops getting this person's alerts (the next person to sign in decides for themselves).
+      await forgetThisPhone(device, push)
+      stopAndroidAlerts()
+      await auth.signOut()
+    } catch (e) {
+      setSignOutError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
+      setSigningOut(false)
+    }
   }
+
+  const signOutAlert = signOutError && (
+    <p role="alert" className="text-sm text-warn">
+      {signOutError}
+    </p>
+  )
 
   if (!session.anonymous) {
     return (
@@ -38,6 +54,7 @@ export function AccountCard() {
         <Button variant="secondary" busy={signingOut} onClick={() => void signOut()}>
           {t('account.signOut')}
         </Button>
+        {signOutAlert}
       </Card>
     )
   }
@@ -52,8 +69,22 @@ export function AccountCard() {
         cancelLabel={t('common.cancel')}
         onConfirm={signOut}
       />
+      {signOutAlert}
     </Card>
   )
+}
+
+/** Throws the network error when offline or the server doesn't answer; other answers count as reached. */
+async function reachable(ask: () => Promise<unknown>) {
+  if (!navigator.onLine) throw new ServiceError('network')
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    await Promise.race([ask(), new Promise((_, reject) => (timer = setTimeout(() => reject(new ServiceError('network')), 8000)))])
+  } catch (e) {
+    if (e instanceof ServiceError && e.code === 'network') throw e
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 function AddEmail() {

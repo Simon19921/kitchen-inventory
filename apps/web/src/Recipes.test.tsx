@@ -650,8 +650,12 @@ describe('Shopping list', () => {
     fireEvent.click(within(list).getByRole('checkbox', { name: /Milk/ }))
     await waitFor(() => expect(fake.state.shoppingItems.find((i) => i.name === 'Milk')?.checked).toBe(true))
     expect(screen.getByText('1 item to buy')).toBeInTheDocument()
+    // Ticked: it leaves its aisle for the cart, closed while something is left to buy.
+    expect(within(list).queryByText('Milk')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'In the cart (1)' }))
+    expect(screen.getByRole('checkbox', { name: /Milk/ })).toBeChecked()
     fireEvent.click(screen.getByRole('button', { name: 'Remove 1 checked item' }))
-    await waitFor(() => expect(within(list).queryByText('Milk')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByText('Milk')).not.toBeInTheDocument())
 
     fireEvent.click(within(list).getByRole('button', { name: 'Remove Eggs' }))
     expect(await screen.findByText('Your shopping list is empty.')).toBeInTheDocument()
@@ -667,7 +671,10 @@ describe('Shopping list', () => {
     await screen.findByRole('heading', { name: 'Dairy and eggs' })
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Fruits and vegetables', 'Dairy and eggs', 'Frozen', 'Other'])
     const dairy = screen.getByRole('list', { name: 'Dairy and eggs' })
-    expect(within(dairy).getAllByRole('checkbox').map((c) => c.closest('label')!.textContent)).toEqual(['Cheddar', 'Lait 2 %'])
+    expect(within(dairy).getAllByRole('checkbox').map((c) => c.closest('label')!.textContent)).toEqual(['Cheddar'])
+    // What is ticked waits in the cart, below the aisles.
+    fireEvent.click(screen.getByRole('button', { name: 'In the cart (1)' }))
+    expect(within(screen.getByRole('list', { name: 'In the cart' })).getByRole('checkbox', { name: /Lait 2 %/ })).toBeChecked()
     await act(() => i18n.changeLanguage('fr-CA'))
     expect(screen.getByRole('heading', { name: 'Produits laitiers et œufs' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Surgelés' })).toBeInTheDocument()

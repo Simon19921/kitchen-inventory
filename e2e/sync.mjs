@@ -25,6 +25,7 @@ async function codeFor(email) {
 
 async function signIn(page, email) {
   await page.goto(APP)
+  await page.getByText('Already have an account?').click()
   await page.getByLabel('Email').fill(email)
   await page.getByRole('button', { name: 'Send me a code' }).click()
   await page.getByLabel('6-digit code').fill(await codeFor(email))

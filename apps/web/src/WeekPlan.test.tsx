@@ -51,7 +51,7 @@ describe('week plan: on a recipe card', () => {
     await waitFor(() => expect(screen.getAllByRole('article').length).toBeGreaterThan(1))
     const first = screen.getAllByRole('article')[0]
     const title = first.getAttribute('aria-label')!
-    expect(screen.getByRole('link', { name: 'Plan the week' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Week plan' })).toBeInTheDocument()
 
     fireEvent.click(within(first).getByRole('button', { name: 'Plan it' }))
     const days = within(first).getByRole('group', { name: 'Which day?' })
@@ -61,7 +61,7 @@ describe('week plan: on a recipe card', () => {
     expect(await within(first).findByText(`Planned: ${TOMORROW}.`)).toBeInTheDocument()
     expect(fake.state.savedRecipes.map((s) => [s.recipe.title, s.starred])).toEqual([[title, false]])
     expect(fake.state.mealPlan.map((p) => [p.day, p.savedId])).toEqual([[nextDays(2)[1], fake.state.savedRecipes[0].id]])
-    expect(screen.getByRole('link', { name: 'Week plan: 1 meal planned' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Week plan (1)' })).toBeInTheDocument()
   })
 })
 
@@ -157,7 +157,7 @@ describe('week plan: the page', () => {
     fake.state.savedRecipes = [saved('Tarte aux poireaux', [have, leek])]
     fake.state.mealPlan = [{ id: 'p1', day: nextDays(1)[0], savedId: 's-Tarte aux poireaux', meal: 'supper', leftovers: false }]
     renderApp(fake.services, '/recipes/week')
-    expect(await screen.findByRole('heading', { name: 'Plan de la semaine' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Ma semaine' })).toBeInTheDocument()
     expect(await screen.findByRole('region', { name: dayLabel(todayDay, 'fr-CA') })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Ajouter 1 aliment manquant pour la semaine' })).toBeInTheDocument()
   })

@@ -111,7 +111,13 @@ export function ChooseIngredients({
         options={[{ value: '', label: t('choose.anySite') }, ...sites.map((s) => ({ value: s.domain, label: s.name }))]}
       />
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="flex flex-col gap-2">
+        <Button
+          disabled={disabled}
+          onClick={() => (picked.length ? onSuggest(picked, site || null) : setNudge(true))}
+        >
+          {t('choose.suggest')}
+        </Button>
         {picked.length > 0 ? (
           <a
             href={browserSearchLink(names, aiLanguage(i18n.resolvedLanguage), meal, site || null)}
@@ -127,12 +133,6 @@ export function ChooseIngredients({
             {t('choose.searchWeb')}
           </Button>
         )}
-        <Button
-          disabled={disabled}
-          onClick={() => (picked.length ? onSuggest(picked, site || null) : setNudge(true))}
-        >
-          {t('choose.suggest')}
-        </Button>
       </div>
       {nudge && (
         <p role="alert" className="text-sm text-warn">

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import { createFakeServices, fakeRecipe } from './test/fakeServices'
+import { openMore } from './test/more'
 import { renderApp } from './test/render'
 import type { SavedRecipe } from './services/types'
 
@@ -23,6 +24,7 @@ const saved = (title: string, p: Partial<SavedRecipe['recipe']> = {}): SavedReci
 
 async function openEditor(title: string) {
   fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${title}`) }))
+  openMore(screen.getByRole('article', { name: title }))
   fireEvent.click(within(screen.getByRole('article', { name: title })).getByRole('link', { name: 'Edit the recipe' }))
   return screen.findByRole('heading', { name: 'Edit the recipe' })
 }
@@ -121,7 +123,7 @@ describe('edit a saved recipe', () => {
     expect(screen.getByRole('heading', { name: 'Modifier la recette' })).toBeInTheDocument()
     expect(screen.getByLabelText('Quantité de l’ingrédient 1')).toHaveValue('500 g')
     fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))
-    expect(await screen.findByRole('heading', { name: 'Recettes enregistrées et favoris' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Mes recettes' })).toBeInTheDocument()
     expect(fake.state.savedRecipes[0].recipe.title).toBe('Old soup')
   })
 })

@@ -3,6 +3,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import { isSearchResult, madeAgo, missingCount, pinnedFavorites, savedMatches, withInventory } from './lib/recipes'
 import { createFakeServices, fakeItem, fakeRecipe } from './test/fakeServices'
+import { openMore } from './test/more'
 import { renderApp } from './test/render'
 import { ServiceError, type SavedRecipe } from './services/types'
 
@@ -79,7 +80,7 @@ describe('saved recipes: on the Recipes tab', () => {
     expect(await within(first).findByText('Saved in your recipes.')).toBeInTheDocument()
     expect(fake.state.savedRecipes.map((s) => [s.recipe.title, s.starred])).toEqual([[firstTitle, false]])
     // Saved recipes are not shown on the tab (it would grow crowded): one row links to them.
-    expect(await screen.findByRole('link', { name: 'Saved recipes and favorites (1)' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Saved recipes (1)' })).toBeInTheDocument()
 
     const secondTitle = second.getAttribute('aria-label')!
     const star = within(second).getByRole('button', { name: 'Favorite' })
@@ -87,7 +88,7 @@ describe('saved recipes: on the Recipes tab', () => {
     fireEvent.click(star)
     await waitFor(() => expect(star).toHaveAttribute('aria-pressed', 'true'))
     expect(screen.queryByRole('region', { name: 'Your favorites' })).not.toBeInTheDocument()
-    expect(await screen.findByRole('link', { name: 'Saved recipes and favorites (2)' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Saved recipes (2)' })).toBeInTheDocument()
     expect(fake.state.savedRecipes.find((s) => s.recipe.title === secondTitle)?.starred).toBe(true)
 
     // Unstarring keeps it saved.
@@ -125,7 +126,7 @@ describe('saved recipes: on the Recipes tab', () => {
       saved('Plain toast', false, have),
     ]
     renderApp(fake.services, '/recipes')
-    fireEvent.click(await screen.findByRole('link', { name: 'Saved recipes and favorites (5)' }))
+    fireEvent.click(await screen.findByRole('link', { name: 'Saved recipes (5)' }))
     const favorites = await screen.findByRole('region', { name: 'Your favorites' })
     const rows = within(favorites).getAllByRole('button', { expanded: false })
     // The two you have everything for first (their order changes by the day), then the one missing 2, then 3.
@@ -139,7 +140,11 @@ describe('saved recipes: on the Recipes tab', () => {
     expect(rows.find((r) => r.textContent?.startsWith('Chicken bowl'))!.querySelector('img')?.getAttribute('alt')).toBe('')
     fireEvent.click(rows.find((r) => r.textContent?.startsWith('Chicken bowl'))!)
     const card = within(favorites).getByRole('article', { name: 'Chicken bowl' })
+    // The row already shows the picture and the title: the card does not repeat them.
+    expect(card.querySelector('img[src*="bowl"]')).toBeNull()
+    expect(within(card).queryByRole('heading', { name: 'Chicken bowl' })).not.toBeInTheDocument()
     expect(within(card).getByRole('button', { name: 'Favorite' })).toHaveAttribute('aria-pressed', 'true')
+    openMore(card)
     expect(within(card).getByRole('button', { name: 'Remove from saved' })).toBeInTheDocument()
   })
 
@@ -258,6 +263,7 @@ describe('saved recipes: the list', () => {
 
     fireEvent.click(within(others).getByRole('button', { name: /^Old soup/ }))
     const card = within(others).getByRole('article', { name: 'Old soup' })
+    openMore(card)
     expect(within(card).queryByRole('button', { name: 'Don’t suggest again' })).not.toBeInTheDocument()
     fireEvent.click(within(card).getByRole('button', { name: 'Remove from saved' }))
     expect(await screen.findByText('“Old soup” was removed from your saved recipes.')).toBeInTheDocument()
@@ -284,7 +290,7 @@ describe('saved recipes: the list', () => {
     renderApp(fake.services, '/recipes/saved')
     fireEvent.click(await screen.findByRole('button', { name: /^Old soup/ }))
     const card = screen.getByRole('article', { name: 'Old soup' })
-    fireEvent.click(within(card).getByRole('button', { name: 'Add 1 missing item to the list' }))
+    fireEvent.click(within(card).getByRole('button', { name: 'Add 1 to list: the missing item' }))
     await waitFor(() => expect(fake.state.shoppingItems.map((i) => [i.name, i.recipeTitle])).toEqual([['Leek', 'Old soup']]))
 
     fireEvent.click(within(card).getByRole('button', { name: 'I made it' }))
@@ -298,7 +304,7 @@ describe('saved recipes: the list', () => {
     renderApp(createFakeServices({ signedIn: true, household: true, items: food }).services, '/recipes/saved')
     expect(await screen.findByText(/No saved recipes yet/)).toBeInTheDocument()
     await act(() => i18n.changeLanguage('fr-CA'))
-    expect(screen.getByRole('heading', { name: 'Recettes enregistrées et favoris' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Mes recettes' })).toBeInTheDocument()
     expect(screen.getByText(/Aucune recette enregistrée/)).toBeInTheDocument()
   })
 })
@@ -341,7 +347,7 @@ describe('saved recipes: filters', () => {
     fireEvent.click(within(show).getByRole('radio', { name: 'Without a recipe' }))
     expect(titles()).toEqual(['Raclette'])
     fireEvent.click(within(show).getByRole('radio', { name: 'All' }))
-    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Meal' })).getByRole('radio', { name: 'Breakfast' }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'Meal' }), { target: { value: 'breakfast' } })
     expect(titles()).toEqual(['Pancakes'])
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search by name or ingredient' }), { target: { value: 'poireau' } })
     expect(screen.getByText('No saved recipe matches these filters.')).toBeInTheDocument()
@@ -349,8 +355,8 @@ describe('saved recipes: filters', () => {
     // The choices come back next time; the search starts empty.
     unmount()
     renderApp(fake.services, '/recipes/saved')
-    const meal = await screen.findByRole('radiogroup', { name: 'Meal' })
-    expect(within(meal).getByRole('radio', { name: 'Breakfast' })).toBeChecked()
+    const meal = await screen.findByRole('combobox', { name: 'Meal' })
+    expect(meal).toHaveValue('breakfast')
     expect(screen.getByRole('searchbox', { name: 'Search by name or ingredient' })).toHaveValue('')
     expect(titles()).toEqual(['Pancakes'])
     fireEvent.click(screen.getAllByRole('button', { name: 'Clear filters' })[0])

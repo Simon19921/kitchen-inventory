@@ -8,6 +8,7 @@ import { AskRecipe } from './AskRecipe'
 import { holdUpdates } from '../lib/appUpdate'
 import { Button } from './ui'
 import { CloseIcon } from './icons'
+import { useBackToClose } from './useBackToClose'
 
 type WakeLock = { release(): Promise<void> }
 type WakeLockNavigator = Navigator & { wakeLock?: { request(type: 'screen'): Promise<WakeLock> } }
@@ -123,7 +124,7 @@ function ring() {
  * screen in big text with the screen kept on, like recipe sites' cook modes. Ingredients (amounts
  * for the servings chosen on the card) and every step on one scrolling page; each can be ticked
  * off, the first step not ticked is "Now", a step shows the ingredients it uses, and its times
- * ("20 minutes") start timers in a bar at the bottom. Close, Escape or Done leaves it; "I made it"
+ * ("20 minutes") start timers in a bar at the bottom. Close, Escape, Done or Back leaves it; "I made it"
  * opens the review on the card.
  */
 /** Reads a step aloud with the phone's own voice (other apps' idea, 2026-12-21): hands-free
@@ -140,6 +141,7 @@ function speak(text: string, lang: string) {
 export function CookingMode({ recipe, onClose, onCooked }: { recipe: Recipe; onClose: () => void; onCooked?: () => void }) {
   const { t, i18n } = useTranslation()
   const awake = useWakeLock(true)
+  useBackToClose(onClose)
   const [speaks] = useState(canSpeak)
   // Closing cooking mode stops the voice.
   useEffect(() => () => { if (canSpeak()) window.speechSynthesis.cancel() }, [])
@@ -298,7 +300,7 @@ export function CookingMode({ recipe, onClose, onCooked }: { recipe: Recipe; onC
                   key={i}
                   id={`cook-step-${i}`}
                   aria-current={current ? 'step' : undefined}
-                  className={`flex scroll-mt-2 flex-col gap-2 rounded-card p-3 ${current ? 'border-2 border-accent bg-card' : 'border-2 border-transparent'} ${done ? 'opacity-50' : ''}`}
+                  className={`flex scroll-mt-2 flex-col gap-2 rounded-card p-3 ${current ? 'border-2 border-accent bg-card' : 'border-2 border-transparent'} ${done ? 'text-muted' : ''}`}
                 >
                   <label className="flex items-start gap-3">
                     <input type="checkbox" checked={done} onChange={() => tickStep(i)} className="mt-1.5 size-6 shrink-0 accent-[var(--color-accent)]" />
@@ -307,7 +309,7 @@ export function CookingMode({ recipe, onClose, onCooked }: { recipe: Recipe; onC
                         {t('cooking.step', { n: i + 1, total: recipe.steps.length })}
                         {current && <span className="text-accent"> · {t('cooking.now')}</span>}
                       </span>
-                      <span className="text-2xl leading-relaxed">{step}</span>
+                      <span className={`text-2xl leading-relaxed ${done ? 'line-through' : ''}`}>{step}</span>
                     </span>
                   </label>
                   {stepIngredients[i].length > 0 && !done && (
@@ -366,11 +368,11 @@ export function CookingMode({ recipe, onClose, onCooked }: { recipe: Recipe; onC
                 <span className="text-sm text-muted">{t('cooking.timerOf', { label: x.label, n: x.step + 1 })}</span>
               </span>
               {x.left > 0 && (
-                <Button variant="ghost" className="px-3" onClick={() => pause(x.id)}>
+                <Button variant="ghost" className="px-3!" onClick={() => pause(x.id)}>
                   {t(x.endsAt === null ? 'cooking.resume' : 'cooking.pause')}
                 </Button>
               )}
-              <Button variant="ghost" className="px-3" onClick={() => remove(x.id)} aria-label={t('cooking.timerRemove', { label: x.label, n: x.step + 1 })}>
+              <Button variant="ghost" className="px-3!" onClick={() => remove(x.id)} aria-label={t('cooking.timerRemove', { label: x.label, n: x.step + 1 })}>
                 <CloseIcon width={20} height={20} />
               </Button>
             </div>

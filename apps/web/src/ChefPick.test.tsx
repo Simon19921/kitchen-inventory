@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import { chefPick, quebecToday } from './lib/chefPick'
 import { ServiceError, type Recipe, type RecipeIngredient } from './services/types'
 import { createFakeServices, fakeItem, fakeRecipe } from './test/fakeServices'
+import { openMore } from './test/more'
 import { renderApp } from './test/render'
 
 beforeEach(async () => {
@@ -83,7 +84,7 @@ describe('Home', () => {
     const { services, state } = setup([riceBowl, quiche])
     renderApp(services, '/recipes/pick')
     const card = await screen.findByRole('article')
-    if (!within(card).queryByRole('button', { name: /Don.t suggest again/ })) fireEvent.click(within(card).getByRole('button', { name: /More/ }))
+    openMore(card)
     fireEvent.click(within(card).getByRole('button', { name: /Don.t suggest again/ }))
     await waitFor(() => expect(state.hiddenRecipes.map((h) => h.title)).toEqual(['Spinach quiche']))
     const section = await screen.findByRole('region', { name: 'Chef Popote’s pick' })
@@ -108,6 +109,56 @@ describe('Home', () => {
     await act(async () => undefined)
     expect(screen.queryByText('Spinach quiche')).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'See Chef Popote’s ideas' })).not.toBeInTheDocument()
+  })
+
+  it('a hidden pick does not come back from what this phone kept, even offline', async () => {
+    const { services } = setup([riceBowl, quiche])
+    renderApp(services, '/recipes/pick')
+    const card = await screen.findByRole('article')
+    services.recipes.keptToday = async () => {
+      throw new ServiceError('network')
+    }
+    openMore(card)
+    fireEvent.click(within(card).getByRole('button', { name: /Don.t suggest again/ }))
+    const section = await screen.findByRole('region', { name: 'Chef Popote’s pick' })
+    expect(section).toHaveTextContent('Rice bowl')
+    expect(section).not.toHaveTextContent('Spinach quiche')
+  })
+
+  it('the pick page never says there is no pick while it is still loading', async () => {
+    const { services } = setup(null)
+    let answer: (list: Recipe[]) => void = () => undefined
+    services.recipes.keptToday = () => new Promise((resolve) => (answer = resolve))
+    renderApp(services, '/recipes/pick')
+    await screen.findByRole('heading', { level: 1, name: 'Chef Popote’s pick' })
+    await act(async () => undefined)
+    expect(screen.queryByText(/^No pick for now/)).not.toBeInTheDocument()
+    await act(async () => answer([]))
+    expect(await screen.findByText(/^No pick for now/)).toBeInTheDocument()
+  })
+
+  it('picks again when the app comes back to the front, and after midnight', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.setSystemTime(new Date('2026-12-22T17:00:00Z'))
+    try {
+      const fresh = [fakeItem({ id: 'rice', name: 'Rice' })]
+      const { services, state } = setup([riceBowl], { items: fresh })
+      renderApp(services)
+      const section = await screen.findByRole('region', { name: 'Chef Popote’s pick' })
+      expect(section).toHaveTextContent('Rice bowl')
+      state.keptRecipes.set('suggest::supper:::en', [dish('Rice pudding', [have('Rice', 'rice')])])
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'))
+      })
+      await waitFor(() => expect(screen.getByRole('region', { name: 'Chef Popote’s pick' })).toHaveTextContent('Rice pudding'))
+      // Past midnight in Québec: yesterday's ideas are gone.
+      state.keptRecipes.clear()
+      vi.setSystemTime(new Date('2026-12-23T06:00:00Z'))
+      await act(() => vi.advanceTimersByTimeAsync(61_000))
+      expect(await screen.findByRole('link', { name: 'See Chef Popote’s ideas' })).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('no food: nothing', async () => {

@@ -183,7 +183,7 @@ describe('cooked: I made it', () => {
     await act(() => i18n.changeLanguage('fr-CA'))
     open()
     const card = await screen.findByRole('article', { name: 'Chicken fried rice' })
-    fireEvent.click(within(card).getByRole('button', { name: 'J’ai fait cette recette' }))
+    fireEvent.click(within(card).getByRole('button', { name: 'J’ai cuisiné' }))
     const panel = within(card).getByRole('region', { name: /^Que reste-t-il après la recette/ })
     expect(within(panel).getByText('Vous aviez 1 kg · la recette utilise 500 g')).toBeInTheDocument()
     expect(within(panel).getAllByRole('textbox').map((i) => (i as HTMLInputElement).value)).toEqual(['0,5', '2', '4', '1'])

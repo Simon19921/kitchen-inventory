@@ -28,6 +28,15 @@ export function clearCache(key: string) {
   }
 }
 
+/** The keys kept on this phone that start with these letters. */
+export function cacheKeys(start: string): string[] {
+  try {
+    return Object.keys(localStorage).filter((k) => k.startsWith(PREFIX + start)).map((k) => k.slice(PREFIX.length))
+  } catch {
+    return []
+  }
+}
+
 /** Removes every cached entry (on sign-out, so the next person on this phone sees nothing). */
 export function clearAllCaches() {
   try {

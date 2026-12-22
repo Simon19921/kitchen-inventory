@@ -605,12 +605,12 @@
       "snack": "Snack"
     },
     "forMeal": {
-      "breakfast": "Breakfast ideas from what you have",
-      "lunch": "Lunch ideas from what you have",
-      "supper": "Supper ideas from what you have",
-      "starter": "Starter ideas from what you have",
-      "dessert": "Dessert ideas from what you have",
-      "snack": "Snack ideas from what you have"
+      "breakfast": "Breakfast ideas",
+      "lunch": "Lunch ideas",
+      "supper": "Supper ideas",
+      "starter": "Starter ideas",
+      "dessert": "Dessert ideas",
+      "snack": "Snack ideas"
     },
     "timeLabel": "Time",
     "time": {
@@ -625,8 +625,7 @@
       "hard": "Hard"
     },
     "askLabel": "Ask for a recipe",
-    "askPlaceholder": "e.g. something with the leftover chicken",
-    "askHint": "Name a site, like Ricardo, to search it.",
+    "askPlaceholder": "Chicken, or a site: Ricardo",
     "ask": "Ask",
     "promptsLabel": "Quick ideas",
     "prompt": {
@@ -668,6 +667,9 @@
     "filtersTitle": "Filters",
     "anyDifficulty": "any difficulty",
     "ideasTitle": "Quick ideas, seasons and holidays",
+    "ideasShort": "Quick ideas",
+    "moreFilters": "More filters",
+    "moreFiltersCount": "More filters ({{n}})",
     "resetFilters": "Clear filters",
     "justSuggestions": "Just suggestions",
     "inSeasonShort": "(in season)",
@@ -734,7 +736,7 @@
     "meatless": "Meatless",
     "meatlessHint": "No meat, poultry or fish. Eggs and dairy are fine.",
     "kindsHint": "Choose as many as you like: a recipe needs to match one in each row.",
-    "oneToBuy": "At most 1 thing to buy",
+    "oneToBuy": "At most 1 to buy",
     "oneToBuyHint": "Only recipes you can make now, or with a single purchase."
   },
   "recipe": {
@@ -750,14 +752,22 @@
     "staples": "Basics: {{list}}",
     "noneMissing": "Nothing missing.",
     "steps": "Steps",
-    "addMissing_one": "Add {{count}} missing item to the list",
-    "addMissing_other": "Add {{count}} missing items to the list",
+    "addMissing_one": "Add {{count}} to list",
+    "addMissing_other": "Add {{count}} to list",
+    "addMissingLabel_one": "Add {{count}} to list: the missing item",
+    "addMissingLabel_other": "Add {{count}} to list: the missing items",
     "added": "Added to the shopping list.",
     "hide": "Don’t suggest again",
     "hidden": "“{{title}}” won’t be suggested again.",
     "undo": "Undo",
     "favorite": "Favorite",
     "save": "Save recipe",
+    "saveShort": "Save",
+    "savedState": "Saved",
+    "favoriteState": "Favorite",
+    "moreActions": "More",
+    "showWritten": "As written",
+    "showMetric": "In metric",
     "saved": "Saved in your recipes.",
     "inFavorites": "In your favorites.",
     "unsave": "Remove from saved",
@@ -773,9 +783,6 @@
     "edit": "Edit the recipe",
     "chefTip": "Chef Popote’s tip:",
     "note": "Your note:",
-    "unitsLabel": "Measures",
-    "metric": "Metric",
-    "asWritten": "As written",
     "frozenLine": "{{line}}, in the freezer",
     "thawTitle": "From the freezer: {{list}}",
     "thawHint": "Thaw in the fridge the day before, or the same day in cold water or the microwave."
@@ -812,22 +819,23 @@
     "title": "Your favorites",
     "pageTitle": "Saved recipes and favorites",
     "others": "Other saved recipes",
-    "none": "No saved recipes yet. Tap Save recipe or the star on a recipe to keep it here.",
+    "none": "No saved recipes yet. Tap Save or the star on a recipe to keep it here.",
     "haveAll": "You have everything",
     "missing_one": "{{count}} to buy",
     "missing_other": "{{count}} to buy",
     "removed": "“{{title}}” was removed from your saved recipes.",
     "fromLink": "Add a recipe: link, text or photo",
+    "addShort": "Add a recipe",
     "gone": "“{{title}}” was removed from the saved recipes, maybe on another phone. The list is up to date now.",
     "lastMade": "Last made {{when}}",
-    "link_one": "Saved recipes and favorites ({{count}})",
-    "link_other": "Saved recipes and favorites ({{count}})",
-    "linkEmpty": "Saved recipes and favorites"
+    "link_one": "Saved recipes ({{count}})",
+    "link_other": "Saved recipes ({{count}})",
+    "linkEmpty": "Saved recipes"
   },
   "link": {
     "title": "Add a recipe",
     "label": "Link to a recipe page",
-    "hint": "Paste the link, or share a recipe page from your browser: ⋮ → Share → Kitchen (the app’s icon). The app reads the recipe and checks what you have.",
+    "hint": "Paste the link, or share a recipe page from your browser to the app.",
     "read": "Read the recipe",
     "result": "Recipe from the link",
     "loading": "Reading the recipe page…",
@@ -837,11 +845,11 @@
     "open": "Open the page on {{site}}",
     "copyTitle": "No link, or the page can’t be read?",
     "textLabel": "Paste the recipe’s text",
-    "textHint": "Copy the ingredients and steps from a page, an email or a message. On a phone: hold a word, drag to select the recipe, then Copy.",
+    "textHint": "Copy the ingredients and steps from a page, an email or a message.",
     "readText": "Read this recipe",
     "textShort": "Paste the whole recipe: its ingredients and steps.",
     "photo": "Take a photo of a recipe",
-    "photoHint": "A cookbook or magazine page, or a recipe card. A recipe on two pages: choose up to {{count}} photos at once, in order. Photos are read once and never kept; each counts as one photo.",
+    "photoHint": "A cookbook page or recipe card, up to {{count}} photos, read once and never kept.",
     "loadingCopied": "Reading the recipe…",
     "notRecipeCopied": "No recipe was found in it. Check that the ingredients and steps are there, or that the photo is sharp.",
     "tryCopy": "You can still copy the recipe from the page and paste it below, or take a photo of it.",
@@ -866,6 +874,7 @@
   },
   "choose": {
     "title": "Choose ingredients",
+    "short": "Ingredients",
     "intro": "Tick a few items, then search the web or ask the AI for recipes that use them all.",
     "itemsLabel": "Food, closest to expiry first",
     "picked_one": "{{count}} item chosen",
@@ -1174,7 +1183,7 @@
     "resume": "Resume",
     "timersNote": "Timers ring while the app is open, and stop if you close cooking mode.",
     "readAloud": "Read aloud",
-    "readAloudStep": "Read step {{n}} aloud"
+    "readAloudStep": "Read aloud, step {{n}}"
   },
   "regulars": {
     "title": "Regulars",
@@ -1225,9 +1234,9 @@
   "plan": {
     "title": "Week plan",
     "intro": "Pick saved recipes for the coming days, then add what is missing to the shopping list in one tap.",
-    "link_one": "Week plan: {{count}} meal planned",
-    "link_other": "Week plan: {{count}} meals planned",
-    "linkEmpty": "Plan the week",
+    "link_one": "Week plan ({{count}})",
+    "link_other": "Week plan ({{count}})",
+    "linkEmpty": "Week plan",
     "button": "Plan it",
     "pickDay": "Which day?",
     "done": "Planned: {{day}}.",
@@ -1315,6 +1324,7 @@
   },
   "meal": {
     "newLink": "New meal without a recipe: fondue, raclette…",
+    "newShort": "New meal",
     "newTitle": "New meal",
     "editTitle": "Edit the meal",
     "intro": "For a meal you put together rather than cook from a recipe, like a fondue or a raclette. List what you need: the app checks what you have, and the rest can go on the shopping list.",
@@ -1333,6 +1343,7 @@
   },
   "savedFilters": {
     "search": "Search by name or ingredient",
+    "searchShort": "Search",
     "showLabel": "Show",
     "show": {
       "all": "All",

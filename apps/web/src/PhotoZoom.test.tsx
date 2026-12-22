@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { StrictMode } from 'react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import i18n from './i18n'
 import { PhotoZoom } from './components/PhotoZoom'
 import { boxRect, zoomOn } from './lib/zoom'
@@ -79,6 +80,32 @@ describe('the photo behind a question', () => {
     fireEvent.click(button)
     fireEvent.click(screen.getByRole('button', { name: 'Close the photo' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('Back closes only the photo; the button leaves no history entry behind', async () => {
+    render(
+      <StrictMode>
+        <PhotoZoom src="blob:photo" name="Container" />
+      </StrictMode>,
+    )
+    const open = () => fireEvent.click(screen.getByRole('button', { name: 'Enlarge the photo of Container' }))
+    const overlay = () => (window.history.state as { overlay?: string } | null)?.overlay
+    // Let what earlier tests queued on the history happen first.
+    await new Promise((r) => setTimeout(r, 50))
+    const under = overlay()
+    open()
+    expect(overlay()).not.toBe(under)
+    // One Back is enough, even though StrictMode mounts twice.
+    act(() => window.history.back())
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(overlay()).toBe(under)
+
+    open()
+    const back = vi.spyOn(window.history, 'back')
+    fireEvent.click(screen.getByRole('button', { name: 'Close the photo' }))
+    await waitFor(() => expect(overlay()).toBe(under))
+    expect(back).toHaveBeenCalledTimes(1)
+    back.mockRestore()
   })
 
   it('without a box, shows the whole photo and still opens it, without the outline hint', () => {

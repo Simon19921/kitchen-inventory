@@ -157,6 +157,13 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 
   **You should see:** the name and size filled in; for the unknown one, a message to type its name.
 
+- [ ] **I7. Finishing a food from the list, and the same food on two phones** (3 minutes; **two people** for step 2)
+  1. Inventory: tap the small bin at the end of a row → **Used it all**, then **Undo**.
+  2. Open the same item on both phones. On one, change the amount and save. On the other, change only the
+     place and save.
+
+  **You should see:** the food gone, then back; after step 2, both changes kept.
+
 ## 3. Photo scans
 
 - [ ] **P1. A fridge photo, its questions and the zoom** (4 minutes)
@@ -256,7 +263,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 
 - [ ] **R1. Suggestions and filters** (4 minutes; *already tested automatically*)
   1. Open **Recipes**, close and reopen it.
-  2. Tap **Under 20 min** and **Easy**; open the filters and pick **Starter**, then **No cooking**.
+  2. **Filters**: tap **Under 20 min** and **Easy**, pick **Starter**, then **No cooking**.
   3. Leave Recipes and come back.
 
   **You should see:** supper ideas, whatever the time, without typing, "Kept from
@@ -264,7 +271,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
   toaster only and **Leftovers to reheat** first; the filters still set when you come back.
 
 - [ ] **R2. Quick ideas, holidays and the chat** (3 minutes; *already tested automatically*)
-  1. Tap a **Quick ideas** button, then pick a holiday (Valentine's Day), then **Just suggestions**.
+  1. **Quick ideas**: tap one, then a holiday (Valentine's Day), then **Just suggestions**.
   2. Ask something in the chat, in French. Then **More suggestions** at the bottom.
 
   **You should see:** the chosen button marked; Valentine's desserts with chocolate or red fruit in their
@@ -272,14 +279,14 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 
 - [ ] **R3. Recipes from the web** (5 minutes)
   1. Type "a lunch recipe from Ricardo": tap the button, pick a recipe, copy its link, come back, **Paste the copied link**.
-  2. **Choose ingredients**: type "riz" in the search box, tick two items, **Search the web**.
+  2. **Ingredients**: type "riz" in the search box, tick two items, **Search the web**.
   3. In Chrome on a recipe page: **⋮ → Share → Kitchen Inventory**. Then share the same page again.
 
   **You should see:** the recipe card with its site and link; rice found by "riz", Google opening with
   those items; the shared page read into a card, and opening at once the second time.
 
 - [ ] **R4. A recipe from text, a photo, two pages, cups** (5 minutes)
-  1. Add a recipe → paste a recipe's text from an email → **Read this recipe**.
+  1. **Saved recipes** → **Add a recipe** → paste a recipe's text from an email → **Read this recipe**.
   2. **Take a photo of a recipe** from a cookbook; then two photos of a recipe over two pages.
   3. Add an Allrecipes or Budget Bytes recipe (in cups and °F).
 
@@ -290,29 +297,31 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 - [ ] **R5. Servings, cooking mode and timers** (5 minutes)
   1. Open a recipe card, **More servings** twice, **Fewer servings** once. Set More → Food and recipes →
      **Usual portions** to 2 and open a new card.
-  2. **Cooking mode**: tick an ingredient and a step, **Start a 20 min timer**, lock the phone a minute.
+  2. **Cooking mode**: tick an ingredient and a step, start a timer, lock the phone a minute. Then press the
+     phone's **Back** button. Do the same with a scan photo opened full screen (P1).
 
   **You should see:** every amount follows the servings; new cards at 2 portions; full screen, the next
-  step marked **now**, the screen stays on, the time is right after unlocking, a beep and vibration at the end.
+  step marked **now**, the screen stays on, the time is right after unlocking, a beep and vibration at the end;
+  Back closes cooking mode (or the photo) and stays on the same page.
 
 - [ ] **R6. I made it, favorites, Last made** (4 minutes; *already tested automatically*)
   1. On a saved recipe: **I made it**, fix one amount, **All used** on another, **Update the inventory**.
   2. **Did you like it?** → **Yes, add to favorites**.
 
   **You should see:** the inventory updated; the recipe in favorites, its row saying "Last made today",
-  moved down the favorites when others are ready. **Don’t suggest again** on a suggestion puts it in
+  moved down the favorites when others are ready. **More** → **Don’t suggest again** on a suggestion puts it in
   More → Hidden recipes, where **Suggest again** brings it back.
 
 - [ ] **R7. Ask about the recipe** (3 minutes; *already tested automatically*)
-  1. On a card, **Ask Chef Popote** → "Can I replace the cream?". Then in French: "Puis-je congeler les restes ?".
+  1. On a card, **More** → **Ask Chef Popote** → "Can I replace the cream?". Then in French: "Puis-je congeler les restes ?".
 
   **You should see:** an answer naming something you have, never expired, with "N of 40 recipe requests
   used today"; the French question answered in French; the same box in Cooking mode, after the steps.
 
 - [ ] **R8. Saved recipes, editing and meals without a recipe** (5 minutes; *already tested automatically*)
-  1. Star a suggestion and save another: both under **Saved recipes and favorites** (the other phone too).
-  2. **Edit the recipe**: change an amount, add a note "less salt", change its meal to lunch.
-  3. **New meal without a recipe**: a raclette with its cheese and potatoes.
+  1. Star a suggestion and save another: both under **Saved recipes** (the other phone too).
+  2. **More** → **Edit the recipe**: change an amount, add a note "less salt", change its meal to lunch.
+  3. **New meal**: a raclette with its cheese and potatoes.
   4. Search a word from an ingredient; try **Favorites**, **You have everything**, **Without a recipe**, a meal.
 
   **You should see:** the new amount and "Your note: less salt" (on the other phone after reopening); the
@@ -325,7 +334,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
   **You should see:** the recipe starts with thawing it; that evening Home says to take it out.
 
 - [ ] **R10. Ingredients and names in the household's language** (4 minutes; *already tested automatically*)
-  1. Household language **Français**, app in **English**: a suggestion → **Add N missing items to the list**.
+  1. Household language **Français**, app in **English**: a suggestion → **Add N to list**.
   2. More → **Food and recipes** → switch the language of food names → **Translate names**, uncheck one, **Rename N names**.
 
   **You should see:** French ingredients and French lines on the list; "N names renamed." in the
@@ -337,9 +346,9 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 ## 7. Week plan and Home
 
 - [ ] **W1. Plan the week** (5 minutes; *already tested automatically*)
-  1. On a recipe card, **Plan it** on a day. Then **Plan the week** → **Plan with the AI**: suppers every
+  1. On a recipe card, **Plan it** on a day. Then **Week plan** → **Plan with the AI**: suppers every
      day, **Make the plan**; then again with Lunch and **Workday lunches with no cooking**.
-  2. **Eating out** for today's supper, "Pizza". **Add N missing items for the week**.
+  2. **Add a meal** → **Eating out** for today's supper, "Pizza". **Add N missing items for the week**.
   3. Reopen the generator.
 
   **You should see:** each day as a date; 7 different suppers; weekday lunches with no stove and

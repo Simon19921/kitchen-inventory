@@ -806,3 +806,19 @@ On the four cases where the second look ran, it found much more with right still
 - **The pick is chosen by code, not by the AI,** out of the suggestions the household already has for the day. Opening Home never costs a request. The app reads them itself (members may read them already): no new function, no database change.
 - **Only lunches and suppers, and never because of food past its date:** a recipe must not be a reason to eat it.
 - **The signature is at the end of the text, not in the title,** so the food's name is never cut. The alert screen got a button so that the promise leads somewhere; it ticks the food in Choose ingredients instead of asking the AI by itself.
+
+## Crisp screens, after the A-to-Z review (owner request 2026-12-22)
+- **The rule:** one filled button per screen, what the person came for first, the rest folded behind the same kind of row. Nothing was removed; what is used less is one tap away. The look (dark, one accent color) didn't change.
+- **Home puts Expiring soon first** and makes the sync status one line while all is well. The mockup shows sync higher: noted in Spec section 11.
+- **The AI certainty stays on every food** in the photo review (owner request 2026-12-19), now on the amount line, colored only when it is low.
+- **Used names for suggestions on the shopping list stay on the phone** (at most 200, cleared on sign-out) and are named in the privacy page.
+- **The item form saves only what was changed,** so a change made on another phone meanwhile is kept. When both change the same field, the last one saved wins, as before.
+- **Signing out needs a connection:** the alerts of this phone must be stopped on the server too. Offline, the app says so instead of leaving the alerts on.
+- **Leaving or being removed from the last household clears what the phone kept of it.**
+
+## Security review (2026-12-22)
+- **Join codes** can be read only by the owner and managers, and the unused codes of someone who is removed, leaves or loses the right stop working.
+- **The AI's daily limits also count per person** (half of a person's own total weighs in), so changing household doesn't reset them. The numbers people see don't change for an ordinary household.
+- **Alert addresses** are accepted only from the push services of Google, Mozilla, Apple and Microsoft, so the server can't be made to call another site. One slow phone (5 seconds at most) no longer delays the others.
+- **A sign-in link never replaces someone else's open session** on the phone.
+- **To fix before in-app web search is turned on:** the search limits are still sent by the server function and trusted by the database.

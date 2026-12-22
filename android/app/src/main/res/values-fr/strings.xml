@@ -19,4 +19,7 @@
     <string name="offline_body">Kitchen Inventory a besoin d’Internet la première fois qu’il s’ouvre. Vérifiez la connexion, puis réessayez.</string>
     <string name="try_again">Réessayer</string>
     <string name="lang">fr</string>
+    <string name="shortcut_list">Liste d’épicerie</string>
+    <string name="shortcut_scan">Prendre des photos</string>
+    <string name="shortcut_change">Écrire un changement</string>
 </resources>

@@ -15,6 +15,10 @@ above:
   (c) Anthropic (see .claude/skills/THIRD_PARTY.md).
 - Shelf-life data derived from the USDA FoodKeeper (public domain, U.S.
   government work) and Health Canada's published storage times.
+- Average food prices in apps/web/src/lib/typicalPrices.data.json: Statistics
+  Canada, Table 18-10-0245-01, Statistics Canada Open Licence. Adapted from
+  Statistics Canada; this does not constitute an endorsement by Statistics
+  Canada of this product.
 - Open-source libraries installed through package.json, under their own licences.
 
 For permission requests, open an issue on the repository.

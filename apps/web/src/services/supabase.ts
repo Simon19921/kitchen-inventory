@@ -538,6 +538,19 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
         ...(was && was.used + was.thrown > 0 ? { lastMonth: { used: was.used, thrown: was.thrown } } : {}),
       }
     },
+    async removed(householdId) {
+      const { data, error } = await sb
+        .from('inventory_items')
+        .select('id, name, canonical_name, category, quantity, unit, expires_on, deleted_at, removed_as')
+        .eq('household_id', householdId)
+        .not('deleted_at', 'is', null)
+        .not('removed_as', 'is', null)
+      if (error) throw toServiceError(error)
+      return data.map((r) => ({
+        id: r.id, name: r.name, canonicalName: r.canonical_name, category: r.category, quantity: r.quantity, unit: r.unit,
+        expiresOn: r.expires_on, removedAt: r.deleted_at, removedAs: r.removed_as,
+      }))
+    },
     async clearLocation(householdId, location) {
       // One soft-delete UPDATE: all or nothing. RLS limits it to the user's own household.
       const { data, error } = await sb

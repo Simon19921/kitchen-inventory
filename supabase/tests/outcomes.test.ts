@@ -60,6 +60,10 @@ describe('used up or thrown out', () => {
   it('every member reads the count; nobody writes it; outsiders see nothing', async () => {
     expect(await counts(reader)).toEqual({ used: 2, thrown: 0 })
     expect(await counts(outsider)).toBeNull()
+    // The removed food itself, read for the money saved estimate: members only.
+    const gone = (u: TestUser) => u.client.from('inventory_items').select('name').eq('household_id', home).not('removed_as', 'is', null)
+    expect((await gone(reader)).data).toHaveLength(2)
+    expect((await gone(outsider)).data).toEqual([])
     const write = await owner.client.from('food_outcomes').update({ thrown: 0 }).eq('household_id', home)
     expect(write.error?.code).toBe('42501')
     const insert = await outsider.client.from('food_outcomes').insert({ household_id: home, month: '2026-12-01' })

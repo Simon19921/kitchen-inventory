@@ -145,6 +145,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
     /** Items removed by clearLocation, kept so restore can bring them back. */
     removedItems: [] as InventoryItem[],
     removedAs: new Map<string, RemovedAs>(),
+    removedAt: new Map<string, string>(),
     /** What the fake AI answers (per call for photos: one entry per request; an error fails that request). */
     aiItems: [] as (ProposedItem[] | ServiceError)[],
     /** Inventory writes (add, update, remove) left before the next one fails like a dropped connection. */
@@ -868,12 +869,20 @@ export function createFakeServices(opts: FakeOptions = {}) {
         const removed = state.items.filter((i) => i.id === id)
         state.removedItems.push(...removed)
         if (as && removed.length) state.removedAs.set(id, as)
+        state.removedAt.set(id, new Date().toISOString())
         state.items = state.items.filter((i) => i.id !== id)
         if (as) state.outcomes = { ...state.outcomes, [as]: state.outcomes[as] + 1 }
       },
       outcomes: async () => {
         online()
         return { ...state.outcomes }
+      },
+      removed: async () => {
+        online()
+        return state.removedItems.flatMap((i) => {
+          const as = state.removedAs.get(i.id)
+          return as ? [{ ...i, removedAt: state.removedAt.get(i.id) ?? new Date().toISOString(), removedAs: as }] : []
+        })
       },
       clearLocation: async (_householdId, location) => {
         write()

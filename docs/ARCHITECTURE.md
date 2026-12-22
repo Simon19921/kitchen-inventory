@@ -435,6 +435,7 @@ supabase/         migrations/, functions/, tests/, templates/ (emails), backup/,
 android/          The Android app (Java WebView)
 ai/               The AI eval (cases and scoring; the photos are in the private repo)
 data/foodkeeper/  USDA FoodKeeper data and the script that makes the shelf-life table
+data/typical-prices/  The script that makes the average price table (money saved) from Statistics Canada
 e2e/              Browser checks (Playwright)
 docs/             Spec, progress, decisions, services, prices, plans, phone tests, this guide
 .claude/skills/   Instructions Claude follows every session

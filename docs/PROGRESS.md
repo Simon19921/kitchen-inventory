@@ -1595,3 +1595,16 @@ Six reviews of the merged app: the screens, the code (two), the texts and docume
 - A can or carton opened in the pantry kept its unopened date, up to 3 years.
 - A language file that failed to load once showed bare codes instead of texts, and a store could be saved under a code.
 - The calendar icon in the date boxes was black on dark, and the tick boxes bright white: both now fit the dark screens.
+
+## Money saved this month, app icon shortcuts (owner request 2026-12-22)
+
+**Built**
+- **Home → This month:** a line like **About $25 saved, $3 thrown out**; a tap explains it. Worked out on the phone, no price in the database.
+- **Icon shortcuts:** touch and hold the app's icon for **Shopping list**, **Take photos** and **Type a change**, in English or French and in the app's colour; the same in the Android app.
+- Why and how: `docs/DECISIONS.md`, "Money saved, an estimate" and "App icon shortcuts".
+
+**Verified here**
+- App 771 tests, the database tests, lint and types; every screen audited in English and French; the scan flow in a real browser; the Android app builds (run 51110607783).
+
+**Owner checks**
+- [ ] PHONE-TESTS H13 (money saved) and H14 (icon shortcuts).

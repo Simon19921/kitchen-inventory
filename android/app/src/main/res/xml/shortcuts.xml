@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Touch and hold the app's icon: the same three as the web app (apps/web/src/lib/shortcuts.ts).
+     Each opens one of the web app's pages (Links.screenFor). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/shortcut_list"
+        android:shortcutId="list"
+        android:shortcutLongLabel="@string/shortcut_list"
+        android:shortcutShortLabel="@string/shortcut_list">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://kitchen-inventory.simon-charbonneau.workers.dev/list"
+            android:targetClass="app.kitcheninventory.android.MainActivity"
+            android:targetPackage="io.github.simon19921.kitcheninventory" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/shortcut_scan"
+        android:shortcutId="scan"
+        android:shortcutLongLabel="@string/shortcut_scan"
+        android:shortcutShortLabel="@string/shortcut_scan">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://kitchen-inventory.simon-charbonneau.workers.dev/scan"
+            android:targetClass="app.kitcheninventory.android.MainActivity"
+            android:targetPackage="io.github.simon19921.kitcheninventory" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/shortcut_change"
+        android:shortcutId="change"
+        android:shortcutLongLabel="@string/shortcut_change"
+        android:shortcutShortLabel="@string/shortcut_change">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://kitchen-inventory.simon-charbonneau.workers.dev/inventory/update"
+            android:targetClass="app.kitcheninventory.android.MainActivity"
+            android:targetPackage="io.github.simon19921.kitcheninventory" />
+    </shortcut>
+</shortcuts>

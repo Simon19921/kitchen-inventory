@@ -1,42 +1,65 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { useCan } from '../state/household'
+import { useCan, useMyHousehold } from '../state/household'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyState } from '../components/EmptyState'
 import { CameraIcon, CartIcon, TagIcon, TrashIcon } from '../components/icons'
-import { Button, Spinner, TextField } from '../components/ui'
-import { ServiceError } from '../services/types'
+import { Button, Fold, Spinner, TextField } from '../components/ui'
+import { ServiceError, type RegularItem, type ShoppingItem } from '../services/types'
 import { useShopping } from '../state/shopping'
-import { AISLES, aisleOf } from '../lib/shelfLife'
+import { useInventory } from '../state/inventory'
+import { AISLES, aisleOf, normalizeFoodName } from '../lib/shelfLife'
 import { Regulars } from '../components/Regulars'
 import { shareText } from '../lib/share'
 import { shoppingPictureUrl } from '../lib/foodPictures'
+import { usedNames } from '../lib/usedNames'
+import { useWakeLock } from '../lib/wakeLock'
+
+const MAX_SUGGESTIONS = 5
+
+/** A line taken off, and the lines there were then (one added since may already put it back). */
+type Removed = { line: ShoppingItem; known: Set<string> }
 
 /**
  * The household's shopping list: add, tick, remove, live on both phones (M5), grouped by store
- * aisle (M7, from the shelf-life table's foods).
+ * aisle (M7, from the shelf-life table's foods). Ticked items gather at the bottom.
  */
 export function ShoppingListPage() {
   const { t } = useTranslation()
   const canScan = useCan().editInventory
+  const { household } = useMyHousehold()
   const { items, canEdit, add, setChecked, remove } = useShopping()
+  const inventory = useInventory().items
   const [name, setName] = useState('')
   const [quantity, setQuantity] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [shared, setShared] = useState<'copied' | 'failed' | null>(null)
+  const [removed, setRemoved] = useState<Removed | null>(null)
+  const [regulars, setRegulars] = useState<RegularItem[]>([])
+  const onRegulars = useCallback((list: RegularItem[]) => setRegulars(list), [])
+  /** null until the person opens or closes it: then open only when nothing is left to buy. */
+  const [cartOpen, setCartOpen] = useState<boolean | null>(null)
+  const nameInput = useRef<HTMLInputElement>(null)
   const toBuy = items?.filter((i) => !i.checked).length ?? 0
   const checked = items?.filter((i) => i.checked) ?? []
-  // By store aisle (M7), in the order of a Québec grocery store; what is left to buy first.
+  // In the store, the list stays readable without touching the screen.
+  useWakeLock(toBuy > 0)
+  // By store aisle (M7), in the order of a Québec grocery store.
   const groups = useMemo(
     () =>
       AISLES.map((aisle) => ({
         aisle,
-        list: (items ?? []).filter((i) => aisleOf(i.name) === aisle).sort((a, b) => Number(a.checked) - Number(b.checked)),
+        list: (items ?? []).filter((i) => !i.checked && aisleOf(i.name) === aisle),
       })).filter((g) => g.list.length > 0),
     [items],
   )
+
+  const suggestions = suggest(name, household.id, regulars, inventory?.map((i) => i.name) ?? [], items ?? [])
+
+  // An emptied cart forgets whether it was open.
+  if (cartOpen !== null && items && checked.length === 0) setCartOpen(null)
 
   async function run(action: () => Promise<unknown>) {
     setError(null)
@@ -50,25 +73,99 @@ export function ShoppingListPage() {
   /** What is left to buy, by aisle, as plain text for someone who isn't in the app. */
   async function share() {
     const text = groups
-      .map(({ aisle, list }) => ({ aisle, left: list.filter((i) => !i.checked) }))
-      .filter((g) => g.left.length > 0)
-      .map(({ aisle, left }) => [t(`aisle.${aisle}`), ...left.map((i) => `• ${i.name}${i.quantity ? ` (${i.quantity})` : ''}`)].join('\n'))
+      .map(({ aisle, list }) => [t(`aisle.${aisle}`), ...list.map((i) => `• ${i.name}${i.quantity ? ` (${i.quantity})` : ''}`)].join('\n'))
       .join('\n\n')
     const result = await shareText(t('pages.list'), `${t('pages.list')}\n\n${text}`)
     setShared(result === 'copied' || result === 'failed' ? result : null)
   }
 
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    if (!name.trim()) return
+  async function addLine(line: { name: string; quantity: string | null }) {
     setBusy(true)
     await run(async () => {
-      await add([{ name: name.trim(), quantity: quantity.trim() || null }])
+      await add([line])
       setName('')
       setQuantity('')
     })
     setBusy(false)
   }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (name.trim()) await addLine({ name: name.trim(), quantity: quantity.trim() || null })
+  }
+
+  function removeLine(line: ShoppingItem) {
+    void run(async () => {
+      await remove([line.id])
+      setRemoved({ line, known: new Set((items ?? []).map((i) => i.id)) })
+    })
+  }
+
+  function undo() {
+    if (!removed) return
+    const { line, known } = removed
+    setRemoved(null)
+    // Another phone may have put it back meanwhile: then there is nothing to add.
+    const back = (items ?? []).some(
+      (i) => i.id === line.id || (!known.has(i.id) && normalizeFoodName(i.name) === normalizeFoodName(line.name) && i.quantity === line.quantity),
+    )
+    if (back) return
+    void run(async () => {
+      let made: ShoppingItem | undefined
+      try {
+        ;[made] = await add([{ name: line.name, quantity: line.quantity, recipeTitle: line.recipeTitle }])
+      } catch (e) {
+        setRemoved(removed)
+        throw e
+      }
+      if (line.checked && made) await setChecked(made.id, true)
+    })
+  }
+
+  const row = (item: ShoppingItem) => (
+    <li key={item.id} className="flex items-center gap-2">
+      <label className="flex min-h-touch min-w-0 flex-1 items-center gap-3 py-2">
+        <input
+          type="checkbox"
+          checked={item.checked}
+          disabled={!canEdit}
+          onChange={(e) => void run(() => setChecked(item.id, e.target.checked))}
+          className="size-6 shrink-0 accent-[var(--color-accent)]"
+        />
+        <img
+          src={shoppingPictureUrl(item.name)}
+          alt=""
+          width={28}
+          height={28}
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          className={`shrink-0 ${item.checked ? 'opacity-50' : ''}`}
+        />
+        <span className="min-w-0 flex-1">
+          <span className={`block ${item.checked ? 'text-muted line-through' : ''}`}>
+            {item.name}
+            {item.quantity ? <span className="text-muted"> · {item.quantity}</span> : null}
+          </span>
+          {item.recipeTitle && <span className="block truncate text-sm text-muted">{t('shopping.forRecipe', { title: item.recipeTitle })}</span>}
+        </span>
+      </label>
+      <button
+        type="button"
+        disabled={!canEdit}
+        onClick={() => removeLine(item)}
+        aria-label={t('shopping.remove', { name: item.name })}
+        className="flex size-touch shrink-0 items-center justify-center rounded-pill text-muted disabled:opacity-50"
+      >
+        <TrashIcon width={20} height={20} />
+      </button>
+    </li>
+  )
+
+  // Above the list while it is empty (the quickest way to fill it), below it once it has items.
+  const regularsFirst = items !== null && items.length === 0
+  const regularsCard = <Regulars key="regulars" onChange={onRegulars} />
+  const link = 'flex min-h-touch items-center justify-center gap-2 rounded-card bg-card px-3 py-2 text-center text-sm font-semibold text-accent'
 
   return (
     <div className="flex flex-col gap-4">
@@ -80,34 +177,65 @@ export function ShoppingListPage() {
         </p>
       )}
 
-      {/* One row: the item, its amount and Add, so the list itself starts high on the screen. */}
-      <form onSubmit={(e) => void submit(e)} className="flex items-end gap-2 rounded-card bg-card p-3">
-        <div className="min-w-0 flex-1">
-          <TextField label={t('shopping.addLabel')} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} disabled={!canEdit} className="w-full" />
-        </div>
-        <div className="w-24 shrink-0">
-          <TextField
-            label={t('shopping.quantityLabel')}
-            placeholder={t('shopping.quantityPlaceholder')}
-            value={quantity}
-            maxLength={40}
-            onChange={(e) => setQuantity(e.target.value)}
-            disabled={!canEdit}
-            className="w-full"
-          />
-        </div>
-        <Button type="submit" busy={busy} disabled={!canEdit || !name.trim()} className="shrink-0">
-          {t('shopping.add')}
-        </Button>
-      </form>
-
-      <Regulars />
+      <div className="flex flex-col gap-2 rounded-card bg-card p-3">
+        {/* One row: the item, its amount and Add, so the list itself starts high on the screen. */}
+        <form onSubmit={(e) => void submit(e)} className="flex items-end gap-2">
+          <div className="min-w-0 flex-1">
+            <TextField
+              ref={nameInput}
+              label={t('shopping.addLabel')}
+              value={name}
+              maxLength={120}
+              autoComplete="off"
+              onChange={(e) => setName(e.target.value)}
+              disabled={!canEdit}
+              className="w-full"
+            />
+          </div>
+          <div className="w-24 shrink-0">
+            <TextField
+              label={t('shopping.quantityLabel')}
+              placeholder={t('shopping.quantityPlaceholder')}
+              value={quantity}
+              maxLength={40}
+              onChange={(e) => setQuantity(e.target.value)}
+              disabled={!canEdit}
+              className="w-full"
+            />
+          </div>
+          <Button type="submit" busy={busy} disabled={!canEdit || !name.trim()} className="shrink-0">
+            {t('shopping.add')}
+          </Button>
+        </form>
+        {canEdit && suggestions.length > 0 && (
+          <ul className="flex flex-wrap gap-2" aria-label={t('shopping.suggestions')}>
+            {suggestions.map((s) => (
+              <li key={s.name}>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    nameInput.current?.focus()
+                    void addLine({ name: s.name, quantity: quantity.trim() || s.quantity })
+                  }}
+                  className="min-h-touch rounded-pill bg-card-raised px-4 text-left"
+                >
+                  {s.name}
+                  {s.quantity && <span className="text-muted"> ({s.quantity})</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       {error && (
         <p role="alert" className="text-sm text-warn">
           {error}
         </p>
       )}
+
+      {regularsFirst && regularsCard}
 
       {items === null ? (
         <div className="flex justify-center py-10">
@@ -132,76 +260,81 @@ export function ShoppingListPage() {
             </p>
           )}
           {groups.map(({ aisle, list }) => (
-            <section key={aisle} aria-labelledby={`aisle-${aisle}`} className="flex flex-col gap-2">
-              <h2 id={`aisle-${aisle}`} className="font-semibold text-muted">
+            <section key={aisle} aria-labelledby={`aisle-${aisle}`} className="flex flex-col gap-1">
+              <h2 id={`aisle-${aisle}`} className="px-1 text-sm font-semibold text-muted">
                 {t(`aisle.${aisle}`)}
               </h2>
-              <ul className="flex flex-col gap-2" aria-labelledby={`aisle-${aisle}`}>
-                {list.map((item) => (
-                  <li key={item.id} className="flex items-center gap-2 rounded-card bg-card px-3">
-                    <label className="flex min-h-touch min-w-0 flex-1 items-center gap-3 py-2">
-                      <input
-                        type="checkbox"
-                        checked={item.checked}
-                        disabled={!canEdit}
-                        onChange={(e) => void run(() => setChecked(item.id, e.target.checked))}
-                        className="size-6 shrink-0 accent-[var(--color-accent)]"
-                      />
-                      <img
-                        src={shoppingPictureUrl(item.name)}
-                        alt=""
-                        width={28}
-                        height={28}
-                        loading="lazy"
-                        decoding="async"
-                        draggable={false}
-                        className={`shrink-0 ${item.checked ? 'opacity-50' : ''}`}
-                      />
-                      <span className="min-w-0 flex-1">
-                        <span className={`block ${item.checked ? 'text-muted line-through' : ''}`}>
-                          {item.name}
-                          {item.quantity ? <span className="text-muted"> · {item.quantity}</span> : null}
-                        </span>
-                        {item.recipeTitle && <span className="block truncate text-sm text-muted">{t('shopping.forRecipe', { title: item.recipeTitle })}</span>}
-                      </span>
-                    </label>
-                    <button
-                      type="button"
-                      disabled={!canEdit}
-                      onClick={() => void run(() => remove([item.id]))}
-                      aria-label={t('shopping.remove', { name: item.name })}
-                      className="flex size-touch shrink-0 items-center justify-center rounded-pill text-muted disabled:opacity-50"
-                    >
-                      <TrashIcon width={20} height={20} />
-                    </button>
-                  </li>
-                ))}
+              <ul className="divide-y divide-border rounded-card bg-card px-3" aria-labelledby={`aisle-${aisle}`}>
+                {list.map(row)}
               </ul>
             </section>
           ))}
           {checked.length > 0 && (
-            <Button variant="secondary" disabled={!canEdit} onClick={() => void run(() => remove(checked.map((i) => i.id)))}>
-              {t('shopping.clearChecked', { count: checked.length })}
-            </Button>
+            <Fold
+              id="in-cart"
+              title={t('shopping.inCart', { count: checked.length })}
+              open={cartOpen ?? toBuy === 0}
+              onToggle={() => setCartOpen(!(cartOpen ?? toBuy === 0))}
+            >
+              <ul className="divide-y divide-border" aria-label={t('shopping.inCartLabel')}>
+                {checked.map(row)}
+              </ul>
+              <Button variant="secondary" disabled={!canEdit} onClick={() => void run(() => remove(checked.map((i) => i.id)))}>
+                {t('shopping.clearChecked', { count: checked.length })}
+              </Button>
+            </Fold>
           )}
         </>
       )}
 
-      {/* Price Check (M8): what is left to buy, store by store. */}
-      {toBuy > 0 && (
-        <Link to="/prices" className="flex min-h-touch items-center justify-center gap-2 self-center px-3 font-semibold text-accent">
-          <TagIcon width={20} height={20} />
-          {t('prices.listLink')}
-        </Link>
+      {(toBuy > 0 || canScan) && (
+        <div className={`grid gap-2 ${toBuy > 0 && canScan ? 'grid-cols-2' : ''}`}>
+          {/* Price Check (M8): what is left to buy, store by store. */}
+          {toBuy > 0 && (
+            <Link to="/prices" className={link}>
+              <TagIcon width={20} height={20} className="shrink-0" />
+              {t('prices.listLink')}
+            </Link>
+          )}
+          {/* Back from the store: grocery mode (M6) puts what was bought away in the inventory. */}
+          {canScan && (
+            <Link to="/scan?in=groceries" aria-label={t('shopping.scanGroceries')} className={link}>
+              <CameraIcon width={20} height={20} className="shrink-0" />
+              {t('shopping.scanShort')}
+            </Link>
+          )}
+        </div>
       )}
 
-      {/* Back from the store: grocery mode (M6) puts what was bought away in the inventory. */}
-      {canScan && (
-        <Link to="/scan?in=groceries" className="flex min-h-touch items-center justify-center gap-2 self-center px-3 font-semibold text-accent">
-          <CameraIcon width={20} height={20} />
-          {t('shopping.scanGroceries')}
-        </Link>
-      )}
+      {!regularsFirst && regularsCard}
+
+      {/* Stays above the bottom bar, wherever the line that was taken off was. */}
+      <div role="status" className="sticky bottom-[calc(var(--spacing-nav)+env(safe-area-inset-bottom)+8px)] z-[5] empty:-mt-4">
+        {removed && (
+          <div className="flex items-center justify-between gap-2 rounded-card border border-border bg-card-raised py-1 pr-2 pl-4 shadow-lg">
+            <span className="min-w-0 truncate">{t('shopping.removed', { name: removed.line.name })}</span>
+            <Button variant="ghost" className="shrink-0 px-3 font-semibold" disabled={!canEdit} onClick={undo}>
+              {t('shopping.undo')}
+            </Button>
+          </div>
+        )}
+      </div>
     </div>
   )
+}
+
+/** Up to five names matching what is typed: the regulars, then the inventory, then names used before on this phone. */
+function suggest(typed: string, householdId: string, regulars: RegularItem[], inventory: string[], list: ShoppingItem[]) {
+  const query = normalizeFoodName(typed)
+  if (!query) return []
+  const taken = new Set(list.filter((i) => !i.checked).map((i) => normalizeFoodName(i.name)))
+  const found: { name: string; quantity: string | null }[] = []
+  for (const s of [...regulars, ...[...inventory, ...usedNames(householdId)].map((name) => ({ name, quantity: null }))]) {
+    const key = normalizeFoodName(s.name)
+    if (taken.has(key) || !(key.startsWith(query) || key.includes(` ${query}`))) continue
+    taken.add(key)
+    found.push({ name: s.name, quantity: s.quantity })
+    if (found.length === MAX_SUGGESTIONS) break
+  }
+  return found
 }

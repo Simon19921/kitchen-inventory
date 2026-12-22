@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from './PageHeader'
 import { FoodIcon } from './FoodIcon'
-import { Button, Segmented, SelectField, TextField } from './ui'
+import { Button, ConfirmAction, Segmented, SelectField, TextField } from './ui'
 import { formatQuantity, parseQuantity } from '../lib/inventory'
 import { matchedUpdate, needsAnswer, photoOperations, rematch, rematchBought, toCheck, type ReviewItem } from '../lib/proposals'
 import { CATEGORIES, LOCATIONS, ServiceError, type Category, type ItemSuggestion } from '../services/types'
@@ -192,13 +192,29 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
       )}
 
       {items.length > 0 && (
-        <Button busy={busy} disabled={!canEdit || open > 0 || unnamed > 0 || included.length === 0} onClick={() => void confirm()}>
-          {t('review.confirm', { count: included.length })}
-        </Button>
+        // Once nothing is left to check, Confirm stays above the bottom bar (as "Next to check" does before).
+        <div className={open > 0 ? 'flex flex-col' : 'sticky bottom-[calc(var(--spacing-nav)+env(safe-area-inset-bottom)+8px)] z-[5] flex flex-col rounded-pill bg-bg shadow-lg'}>
+          <Button busy={busy} disabled={!canEdit || open > 0 || unnamed > 0 || included.length === 0} onClick={() => void confirm()}>
+            {t('review.confirm', { count: included.length })}
+          </Button>
+        </div>
       )}
-      <Button variant="secondary" onClick={onRetake} disabled={busy}>
-        {t('review.retake')}
-      </Button>
+      {items.length === 0 ? (
+        <Button variant="secondary" onClick={onRetake}>
+          {t('review.retake')}
+        </Button>
+      ) : (
+        // Retaking throws away what was found and fixed here: ask first.
+        <ConfirmAction
+          quiet
+          label={t('review.retake')}
+          question={t('review.retakeQuestion')}
+          confirmLabel={t('review.retakeConfirm')}
+          cancelLabel={t('common.cancel')}
+          disabled={busy}
+          onConfirm={async () => onRetake()}
+        />
+      )}
     </div>
   )
 }
@@ -257,11 +273,12 @@ function ReviewRow({ item, photoUrl, sizes, onChange }: { item: ReviewItem; phot
           <p id={nameId} className={`font-semibold wrap-anywhere ${item.include ? '' : 'text-muted line-through'}`}>
             {item.name}
           </p>
+          {/* How sure the AI is (owner request 2026-12-19), coloured only when low: checked below. */}
           <p className="text-sm text-muted">
             {[formatQuantity(item, locale), t(`location.${item.location}`), item.price && paidText(item.price, locale, t)].filter(Boolean).join(' · ')}
+            <span aria-hidden="true"> · </span>
+            <span className={`whitespace-nowrap ${toCheck(item) && !item.answered ? 'text-warn' : ''}`}>{t('review.sure', { percent: sure })}</span>
           </p>
-          {/* How sure the AI is (owner request 2026-12-19): low ones are checked below. */}
-          <p className={`text-sm ${toCheck(item) && !item.answered ? 'text-warn' : 'text-muted'}`}>{t('review.sure', { percent: sure })}</p>
           {match && !item.bought && (
             <p className="text-sm text-ok">
               {t('review.updates', { name: match.name, qty: formatQuantity(match, locale) || '—' })}
@@ -300,9 +317,22 @@ function ReviewRow({ item, photoUrl, sizes, onChange }: { item: ReviewItem; phot
               </div>
             ))}
         </div>
-        <Button variant="ghost" className="px-3" onClick={() => setEditing((v) => !v)} aria-expanded={editing} aria-label={t(editing ? 'review.doneItem' : 'review.editItem', { name: item.name })}>
-          {editing ? t('review.done') : t('review.edit')}
-        </Button>
+        <div className="flex shrink-0 flex-col items-end">
+          <Button variant="ghost" className="px-3" onClick={() => setEditing((v) => !v)} aria-expanded={editing} aria-label={t(editing ? 'review.doneItem' : 'review.editItem', { name: item.name })}>
+            {editing ? t('review.done') : t('review.edit')}
+          </Button>
+          {/* In the column under Edit, so it takes no row of its own. */}
+          {item.include && !item.bought && item.couldFreeze && item.location === 'fridge' && !editing && (
+            <button
+              type="button"
+              onClick={() => onChange({ location: 'freezer' })}
+              aria-label={t('review.freezeItem', { name: item.name })}
+              className="min-h-touch min-w-touch rounded-pill px-3 text-sm text-muted underline"
+            >
+              {t('review.freezeShort')}
+            </button>
+          )}
+        </div>
       </div>
 
       {checking && (
@@ -361,12 +391,6 @@ function ReviewRow({ item, photoUrl, sizes, onChange }: { item: ReviewItem; phot
             options={(['fridge', 'freezer'] as const).map((l) => ({ value: l, label: t(`location.${l}`) }))}
           />
         </div>
-      )}
-
-      {item.include && !item.bought && item.couldFreeze && item.location === 'fridge' && !editing && (
-        <button type="button" onClick={() => onChange({ location: 'freezer' })} className="min-h-touch self-start rounded-pill bg-card-raised px-4 text-sm">
-          {t('review.freezeIt')}
-        </button>
       )}
 
       {editing && (

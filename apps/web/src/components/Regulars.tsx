@@ -13,7 +13,7 @@ import { shoppingPictureUrl } from '../lib/foodPictures'
  * Regulars (owner idea, 2026-12-18): the household's weekly basics (milk, bread, eggs), shared,
  * added to the shopping list in one tap; those already on it (not ticked) are skipped.
  */
-export function Regulars() {
+export function Regulars({ onChange }: { onChange?: (regulars: RegularItem[]) => void } = {}) {
   const { t } = useTranslation()
   const { shopping: service } = useServices()
   const { household } = useMyHousehold()
@@ -24,6 +24,10 @@ export function Regulars() {
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const canEdit = shopping.canEdit
+  // The list page suggests them while an item is typed.
+  useEffect(() => {
+    if (regulars) onChange?.(regulars)
+  }, [regulars, onChange])
   // A load that ends after a change made here would bring back the old list: it is dropped.
   const changes = useRef(0)
 
@@ -124,8 +128,8 @@ export function Regulars() {
                 <div className="min-w-0 flex-1">
                   <TextField label={t('regulars.addLabel')} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} disabled={!canEdit} />
                 </div>
-                <Button type="submit" variant="secondary" disabled={!canEdit || busy || !name.trim()}>
-                  {t('regulars.add')}
+                <Button type="submit" variant="secondary" className="shrink-0 whitespace-nowrap" aria-label={t('regulars.add')} disabled={!canEdit || busy || !name.trim()}>
+                  {t('regulars.addShort')}
                 </Button>
               </form>
             </>

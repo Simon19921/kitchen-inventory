@@ -3,6 +3,7 @@ import { useServices } from '../services/ServicesContext'
 import { ServiceError, type NewShoppingItem, type ShoppingChange, type ShoppingItem } from '../services/types'
 import { readCache, writeCache } from '../lib/cache'
 import { useOnline } from '../lib/online'
+import { rememberNames } from '../lib/usedNames'
 
 type ShoppingContextValue = {
   /** null until the first load (from the server or the offline cache). Oldest first. */
@@ -80,6 +81,7 @@ export function ShoppingProvider({ householdId, children }: { householdId: strin
     async (list: NewShoppingItem[]) => {
       guard()
       const created = await shopping.add(householdId, list)
+      rememberNames(householdId, created.map((i) => i.name))
       setItems((prev) => created.reduce((all, item) => apply(all, { type: 'upsert', item }), prev ?? []))
       return created
     },
@@ -109,9 +111,10 @@ export function ShoppingProvider({ householdId, children }: { householdId: strin
       guard()
       await shopping.remove(ids)
       const gone = new Set(ids)
+      rememberNames(householdId, (items ?? []).filter((i) => gone.has(i.id)).map((i) => i.name))
       setItems((prev) => (prev ?? []).filter((i) => !gone.has(i.id)))
     },
-    [guard, shopping],
+    [guard, shopping, householdId, items],
   )
 
   const value = useMemo(() => ({ items, canEdit: online, add, setChecked, remove }), [items, online, add, setChecked, remove])

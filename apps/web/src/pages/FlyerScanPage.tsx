@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { CameraIcon, ImageIcon } from '../components/icons'
+import { LoadError } from '../components/LoadError'
 import { Button, Spinner } from '../components/ui'
 import { useServices } from '../services/ServicesContext'
 import { MAX_FLYER_PAGES, ServiceError, type FlyerDeal, type Language, type Store } from '../services/types'
@@ -21,6 +22,12 @@ type Step = { kind: 'pick' } | { kind: 'reading' } | { kind: 'review'; deals: Fl
  * chain's sale prices on this phone, until the flyer's last day. The pages are never saved.
  */
 export function FlyerScanPage() {
+  // Trying again is opening the screen again: the stores are asked for once more.
+  const [attempt, setAttempt] = useState(0)
+  return <FlyerScan key={attempt} onRetry={() => setAttempt((n) => n + 1)} />
+}
+
+function FlyerScan({ onRetry }: { onRetry: () => void }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const { ai } = useServices()
@@ -28,7 +35,7 @@ export function FlyerScanPage() {
   const { editInventory } = useCan()
   const online = useOnline()
   const { items } = useShopping()
-  const { stores } = useStores(household.id)
+  const { stores, failed } = useStores(household.id)
   const [storeId, setStoreId] = useState<string | null>(null)
   const [step, setStep] = useState<Step>({ kind: 'pick' })
   const [error, setError] = useState<string | null>(null)
@@ -150,7 +157,11 @@ export function FlyerScanPage() {
       )}
 
       {!stores ? (
-        online && <Spinner className="self-center text-accent" />
+        failed ? (
+          <LoadError error={failed} onRetry={onRetry} />
+        ) : (
+          online && <Spinner className="self-center text-accent" />
+        )
       ) : (
         <fieldset className="flex flex-col gap-1">
           <legend className="mb-2 font-semibold">{t('flyer.whichChain')}</legend>

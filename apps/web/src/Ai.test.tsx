@@ -306,7 +306,7 @@ describe('scan: photo, analysis, review', () => {
     // The photo it is about, which opens full screen.
     expect(within(question).getByRole('button', { name: 'Enlarge the photo of Container' })).toBeInTheDocument()
     fireEvent.click(within(question).getByRole('button', { name: 'Chili' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Put it in the freezer instead' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Freeze instead: / }))
     expect(confirm).toBeEnabled()
     fireEvent.click(confirm)
 
@@ -473,7 +473,7 @@ describe('scan: photo, analysis, review', () => {
     fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
     fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
     await screen.findByRole('heading', { name: 'Detected items' })
-    for (const b of screen.getAllByRole('button', { name: 'Put it in the freezer instead' })) fireEvent.click(b)
+    for (const b of screen.getAllByRole('button', { name: /^Freeze instead: / })) fireEvent.click(b)
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 2 items' }))
     await screen.findByRole('group', { name: 'Items' })
     // The bread in the freezer is updated; the soup is new in the freezer; the fridge keeps both.
@@ -545,7 +545,10 @@ describe('scan: photo, analysis, review', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Analyze 19 photos' }))
     expect(await screen.findByRole('heading', { name: 'Detected items' }, { timeout: 5000 })).toBeInTheDocument()
+    // What was found is only thrown away once confirmed.
     fireEvent.click(screen.getByRole('button', { name: 'Retake photos' }))
+    expect(screen.getByRole('heading', { name: 'Detected items' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, start over' }))
     expect(await screen.findByRole('button', { name: 'Choose photos' })).toBeEnabled()
     expect(screen.queryByRole('list', { name: 'Photos to analyze' })).not.toBeInTheDocument()
     expect(URL.revokeObjectURL).toHaveBeenCalledTimes(20)
@@ -643,7 +646,7 @@ describe('groceries (M6)', () => {
     expect(screen.getByText('Saved as its own item: Eggs (12 pcs) uses another unit.')).toBeInTheDocument()
     // Fridge or freezer for bought food that freezes, kept in the cold; never for the pantry or apples.
     expect(screen.getAllByRole('radiogroup').map((g) => g.getAttribute('aria-label'))).toEqual(['Where to keep Milk 2%', 'Where to keep Chicken breasts'])
-    expect(screen.queryByRole('button', { name: 'Put it in the freezer instead' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Freeze instead: / })).not.toBeInTheDocument()
     fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Where to keep Chicken breasts' })).getByRole('radio', { name: 'Freezer' }))
     expect(fake.state.items).toHaveLength(2)
 
@@ -668,7 +671,8 @@ describe('groceries (M6)', () => {
       ['Rice', true],
     ])
     fireEvent.click(screen.getByRole('link', { name: 'Open the shopping list' }))
-    expect(await screen.findByRole('checkbox', { name: /Chicken/ })).toBeChecked()
+    fireEvent.click(await screen.findByRole('button', { name: 'In the cart (2)' }))
+    expect(screen.getByRole('checkbox', { name: /Chicken/ })).toBeChecked()
   })
 
   it('moving bought milk to the freezer adds it there, not to the fridge milk', async () => {

@@ -3,7 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { formatTime } from '../lib/eaten'
 import { PageHeader } from '../components/PageHeader'
-import { HouseholdCard } from '../components/HouseholdCard'
+import { HouseholdCard, LeaveHousehold } from '../components/HouseholdCard'
 import { HouseholdsCard } from '../components/HouseholdsCard'
 import { ShareAppCard } from '../components/ShareAppCard'
 import { ColorCard } from '../components/ColorCard'
@@ -157,6 +157,7 @@ export function SettingsSectionPage() {
           <HouseholdCard />
           <HouseholdsCard />
           {manage && <ShareAppCard />}
+          <LeaveHousehold />
         </>
       )}
       {id === 'food' && (

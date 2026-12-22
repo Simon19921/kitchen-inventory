@@ -165,6 +165,7 @@ await page.route('**/functions/v1/check-item', async (route) => {
 
 // Sign in and create a household.
 await page.goto(APP)
+await page.getByText('Already have an account?').click()
 await page.getByLabel('Email').fill(email)
 await page.getByRole('button', { name: 'Send me a code' }).click()
 await page.getByLabel('6-digit code').fill(await codeFor(email))
@@ -288,6 +289,7 @@ check(flyerSize && Math.max(flyerSize.width, flyerSize.height) === 2048, `flyer 
 check(JSON.stringify(flyerRequests[0].list.sort()) === JSON.stringify(['Butter', 'Coffee']), 'the list still to buy goes with the page')
 await page.getByRole('button', { name: 'Keep 2 prices' }).click()
 await page.getByRole('heading', { name: 'Price Check' }).waitFor()
+await page.getByRole('region', { name: 'Butter' }).getByRole('button', { name: /^Butter/ }).click()
 await page.getByRole('region', { name: 'Butter' }).getByText(/Flyer price until/).waitFor({ timeout: 10_000 })
 check(true, 'flyer deals become Maxi sale prices until the flyer ends')
 

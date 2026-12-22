@@ -50,8 +50,11 @@ export async function buildExport(services: Services, mine: Pick<MyHousehold, 'h
   }
 }
 
-/** "kitchen-inventory-2026-12-18.json" */
-export const exportFileName = (now = new Date()) => `kitchen-inventory-${now.toISOString().slice(0, 10)}.json`
+/** "kitchen-inventory-2026-12-18.json", with the date where the phone is (not UTC's). */
+export function exportFileName(now = new Date()) {
+  const two = (n: number) => String(n).padStart(2, '0')
+  return `kitchen-inventory-${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}.json`
+}
 
 type AndroidSave = { saveFile?: (name: string, mime: string, text: string) => void }
 

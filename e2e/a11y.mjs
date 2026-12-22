@@ -214,8 +214,10 @@ async function run(lang) {
   const email = `a11y-${lang.toLowerCase()}-${Math.random().toString(36).slice(2, 8)}@test.local`
 
   await page.goto(APP)
-  await page.getByRole('button', { name: t('signIn.sendCode') }).waitFor()
+  await page.getByRole('button', { name: t('signIn.codeContinue') }).waitFor()
   await audit(page, lang, 'sign-in')
+  await page.locator('summary', { hasText: t('signIn.title') }).click()
+  await audit(page, lang, 'sign-in: email row open')
   await page.getByLabel(t('signIn.emailLabel')).fill(email)
   await page.getByRole('button', { name: t('signIn.sendCode') }).click()
   await page.getByLabel(t('signIn.codeLabel')).waitFor()
@@ -253,6 +255,14 @@ async function run(lang) {
   await page.getByRole('button', { name: t('help.send') }).click()
   await page.getByRole('status').filter({ hasText: t('help.thanks') }).waitFor()
   await audit(page, lang, 'help: thank-you')
+
+  // Closed sections opened: the privacy notice, then adding a recipe site and the hidden recipes.
+  for (const path of ['/more/privacy', '/more/food']) {
+    await page.goto(APP + path)
+    await page.locator('details > summary').first().waitFor()
+    for (const summary of await page.locator('details > summary').all()) await summary.click()
+    await audit(page, lang, `${path}: every section open`)
+  }
 
   // Member rights: a second person in the household, their panel and the levels explained.
   await addMember(email, 'Jordan')
@@ -525,6 +535,10 @@ async function run(lang) {
   // refresh could be undone by it, which made this step flaky).
   await page.waitForLoadState('networkidle')
   await page.getByRole('checkbox').first().check()
+  // With something left to buy, the ticked items wait in the closed cart.
+  const cart = page.getByRole('button', { name: t('shopping.inCart_one', { count: 1 }) })
+  await cart.waitFor()
+  if ((await cart.getAttribute('aria-expanded')) === 'false') await cart.click()
   await page.getByRole('button', { name: t('shopping.clearChecked_one', { count: 1 }) }).waitFor()
   await audit(page, lang, 'shopping list with a checked item')
   await page.locator('summary', { hasText: t('regulars.title') }).click()
@@ -559,6 +573,7 @@ async function run(lang) {
   await page.getByRole('button', { name: t('shopping.add'), exact: true }).click()
   await page.getByRole('checkbox', { name: /Cheddar/ }).waitFor()
   await page.goto(APP + '/prices')
+  await page.getByRole('button', { name: /^Cheddar/ }).click()
   await page.getByRole('button', { name: new RegExp(`^${t('prices.addPrice')} Metro`) }).first().click()
   await page.getByLabel(t('prices.priceLabel')).fill(lang === 'fr-CA' ? '3,99' : '3.99')
   await page.getByLabel(t('prices.sizeLabel')).fill('500 g')
@@ -582,6 +597,7 @@ async function run(lang) {
   await page.getByText(new RegExp(`GroceryPulse\\)$`)).first().waitFor()
   await audit(page, lang, 'price check with online prices')
   // Every price at one store on one screen (from the flyer or a receipt).
+  await page.getByRole('button', { name: t('prices.update') }).click()
   await page.getByRole('button', { name: t('prices.byStoreOpen', { store: 'Super C' }) }).click()
   await page.getByRole('form', { name: t('prices.storeFormTitle', { store: 'Super C' }) }).waitFor()
   await audit(page, lang, 'price check: prices at one store')
@@ -638,7 +654,7 @@ async function run(lang) {
   // Settings with alerts on (a stand-in subscription: no push service in this browser).
   await page.addInitScript(() => {
     Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'granted' })
-    const fake = { endpoint: 'https://push.example.test/a11y', options: {}, toJSON: () => ({ keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) } }), unsubscribe: async () => true }
+    const fake = { endpoint: 'https://fcm.googleapis.com/fcm/send/a11y', options: {}, toJSON: () => ({ keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) } }), unsubscribe: async () => true }
     PushManager.prototype.getSubscription = async () => fake
   })
   await page.goto(APP + '/more/alerts')
@@ -663,6 +679,7 @@ async function run(lang) {
 
   // M10: start a second household from More, then the switcher on Home and an alert for food
   // in the other household.
+  await page.locator('summary', { hasText: t('households.startTitle') }).click()
   await page.getByRole('textbox', { name: t('households.newName') }).fill('Le chalet')
   await page.getByRole('button', { name: t('households.start') }).click()
   await page.getByText(t('households.openNow')).waitFor()

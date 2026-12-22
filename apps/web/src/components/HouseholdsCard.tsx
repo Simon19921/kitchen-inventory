@@ -6,6 +6,7 @@ import { clearPendingInvite, getPendingInvite, normalizeInviteCode } from '../li
 import { useOnline } from '../lib/online'
 import { useHousehold, useMyHousehold } from '../state/household'
 import { Button, Card, TextField } from './ui'
+import { Disclosure } from './Disclosure'
 
 /** The most households one person can be in (the database enforces it too). */
 export const MAX_HOUSEHOLDS = 5
@@ -21,6 +22,8 @@ export function HouseholdsCard() {
   const { switchTo } = useHousehold()
   const online = useOnline()
   const [code, setCode] = useState(() => getPendingInvite() ?? '')
+  // An invitation waiting: its code is in the field, so the fold starts open.
+  const [invited] = useState(() => Boolean(getPendingInvite()))
   const [name, setName] = useState('')
   const [busy, setBusy] = useState<'join' | 'start' | string | null>(null)
   const [error, setError] = useState<{ where: 'list' | 'join' | 'start'; text: string } | null>(null)
@@ -110,8 +113,8 @@ export function HouseholdsCard() {
         <p className="text-sm text-muted">{t('households.limit')}</p>
       ) : (
         <>
-          <form onSubmit={join} className="flex flex-col gap-3 border-t border-border pt-4">
-            <h3 className="font-semibold">{t('households.joinTitle')}</h3>
+          <Disclosure level={3} title={t('households.joinTitle')} open={invited} className="-mb-4 border-t border-border">
+          <form onSubmit={join} className="flex flex-col gap-3">
             <TextField
               id="join-household-code"
               label={t('setup.inviteCode')}
@@ -132,9 +135,10 @@ export function HouseholdsCard() {
             </Button>
             {errorFor('join')}
           </form>
+          </Disclosure>
 
-          <form onSubmit={start} className="flex flex-col gap-3 border-t border-border pt-4">
-            <h3 className="font-semibold">{t('households.startTitle')}</h3>
+          <Disclosure level={3} title={t('households.startTitle')} className="-mb-4 border-t border-border">
+          <form onSubmit={start} className="flex flex-col gap-3">
             <p className="text-sm text-muted">{t('households.startHint')}</p>
             <TextField
               id="new-household-name"
@@ -149,6 +153,7 @@ export function HouseholdsCard() {
             </Button>
             {errorFor('start')}
           </form>
+          </Disclosure>
         </>
       )}
     </Card>

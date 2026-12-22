@@ -169,6 +169,10 @@ export function RecipesPage() {
   const [lastAsked, setLastAsked] = useState<{ request: RecipeRequest; filtered: boolean } | null>(null)
   /** More suggestions: asking, or what went wrong, or nothing new came back. */
   const [more, setMore] = useState<'idle' | 'loading' | 'none' | ServiceError>('idle')
+  // Cards being used (cooking, I made it, a question): they stay until the filters or the answer change.
+  const [inUse, setInUse] = useState<ReadonlySet<string>>(new Set())
+  const keepCard = (title: string) => setInUse((s) => (s.has(titleKey(title)) ? s : new Set(s).add(titleKey(title))))
+  const releaseCards = () => setInUse(new Set())
   const ticket = useRef(0)
   const hasFood = (items?.length ?? 0) > 0
 
@@ -182,6 +186,7 @@ export function RecipesPage() {
     async (request: RecipeRequest, filtered = false) => {
       const mine = ++ticket.current
       setLoading(true)
+      setInUse(new Set())
       setError(null)
       setMore('idle')
       setLastAsked({ request, filtered })
@@ -213,11 +218,13 @@ export function RecipesPage() {
       .catch(() => undefined)
   }, [recipes, household.id])
 
-  const visible = useMemo(
+  const visible = useMemo(() => {
+    if (!shown) return []
     // Checked against the inventory as it is now: food added since (or that the AI missed) counts.
-    () => (shown ? filterRecipes(items ? shown.answer.recipes.map((r) => withInventory(r, items)) : shown.answer.recipes, { time, difficulties, kinds, oneToBuy }, hidden) : []),
-    [shown, time, difficulties, kinds, oneToBuy, hidden, items],
-  )
+    const all = items ? shown.answer.recipes.map((r) => withInventory(r, items)) : shown.answer.recipes
+    // Food used on another phone must not take away a card in use.
+    return all.filter((r) => filterRecipes([r], { time, difficulties, kinds, oneToBuy: oneToBuy && !inUse.has(titleKey(r.title)) }, hidden).length > 0)
+  }, [shown, time, difficulties, kinds, oneToBuy, hidden, items, inUse])
 
   // The filters narrow what is shown; with too few left, ask again with the filters (once).
   const narrowed = time !== 'any' || difficulties.length > 0 || hasKinds(kinds)
@@ -226,13 +233,14 @@ export function RecipesPage() {
     // Asked once with these very filters already: no more. (A filter chosen while that answer was
     // on its way still asks.)
     const current = filterKey({ maxMinutes: time === 'any' ? undefined : time, difficulties, ...kindsRequest(kinds) })
-    if (!shown || loading || !narrowed || fromSearch || (shown.filtered && filterKey(shown.request) === current) || visible.length >= TOO_FEW) return
+    if (!shown || loading || !narrowed || fromSearch || inUse.size > 0 || (shown.filtered && filterKey(shown.request) === current) || visible.length >= TOO_FEW) return
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void ask({ ...shown.request, maxMinutes: time === 'any' ? undefined : time, difficulties, ...kindsRequest(kinds), refresh: undefined }, true)
-  }, [shown, loading, narrowed, fromSearch, visible.length, time, difficulties, kinds, ask])
+  }, [shown, loading, narrowed, fromSearch, visible.length, inUse, time, difficulties, kinds, ask])
 
   function changeFilter(apply: () => void) {
     apply()
+    releaseCards()
     // A new filter may ask again once more.
     setShown((s) => (s ? { ...s, filtered: false } : s))
   }
@@ -297,7 +305,9 @@ export function RecipesPage() {
   // Pull down at the top of the page for new ideas.
   const pullStart = useRef<number | null>(null)
   const onTouchStart = (e: TouchEvent) => {
-    pullStart.current = window.scrollY <= 0 ? e.touches[0].clientY : null
+    // Cooking mode and the photo viewer are portals: their touches bubble here in React, but not in the page.
+    const onPage = e.currentTarget.contains(e.target as Node)
+    pullStart.current = onPage && window.scrollY <= 0 ? e.touches[0].clientY : null
   }
   const onTouchEnd = (e: TouchEvent) => {
     if (pullStart.current !== null && e.changedTouches[0].clientY - pullStart.current > PULL) refresh()
@@ -353,7 +363,7 @@ export function RecipesPage() {
           ? t('recipes.forIngredients')
           : t(`recipes.forMeal.${shown.request.mealType}`)
 
-  if (items !== null && !hasFood) {
+  if (items !== null && !hasFood && inUse.size === 0) {
     return (
       <div className="flex flex-col gap-4">
         <PageHeader title={t('pages.recipes')} />
@@ -465,7 +475,10 @@ export function RecipesPage() {
               <button type="button" aria-pressed={kinds.meatless} aria-describedby="recipe-meatless-hint" onClick={() => changeFilter(() => setKinds((k) => ({ ...k, meatless: !k.meatless })))} className={`${PILL} ${kinds.meatless ? CHIP_ON : 'border-border text-text'}`}>
                 {t('recipes.meatless')}
               </button>
-              <button type="button" aria-pressed={oneToBuy} aria-describedby="recipe-onetobuy-hint" onClick={() => setOneToBuy((v) => !v)} className={`${PILL} ${oneToBuy ? CHIP_ON : 'border-border text-text'}`}>
+              <button type="button" aria-pressed={oneToBuy} aria-describedby="recipe-onetobuy-hint" onClick={() => {
+                releaseCards()
+                setOneToBuy((v) => !v)
+              }} className={`${PILL} ${oneToBuy ? CHIP_ON : 'border-border text-text'}`}>
                 {t('recipes.oneToBuy')}
               </button>
               <p id="recipe-nocook-hint" className="sr-only">
@@ -677,7 +690,7 @@ export function RecipesPage() {
                 <div key={section} className="flex flex-col gap-3">
                   {section !== 'have' && <h2 className="pt-2 text-lg font-bold">{t(`recipes.section.${section}`)}</h2>}
                   {list.map((r) => (
-                    <RecipeCard key={titleKey(r.title)} recipe={r} onAddMissing={addMissing} onHide={(x) => void hide(x)} disabled={!shopping.canEdit} />
+                    <RecipeCard key={titleKey(r.title)} recipe={r} onAddMissing={addMissing} onHide={(x) => void hide(x)} onUse={() => keepCard(r.title)} disabled={!shopping.canEdit} />
                   ))}
                 </div>
               )

@@ -11,11 +11,6 @@ export type ChefPick = {
   missing: number
 }
 
-/** Today in Québec time (YYYY-MM-DD): the day the server keeps suggestions for. */
-export function quebecToday(now = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
-}
-
 /**
  * The lunch or supper that uses the food expiring soonest, then the most food expiring soon, then
  * the fewest things to buy. Food past its date never counts: a recipe is not a reason to eat it.

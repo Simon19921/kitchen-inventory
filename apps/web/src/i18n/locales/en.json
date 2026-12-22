@@ -671,7 +671,6 @@
       "new": "Something new to explore"
     },
     "filtersTitle": "Filters",
-    "anyDifficulty": "any difficulty",
     "ideasTitle": "Quick ideas, seasons and holidays",
     "ideasShort": "Quick ideas",
     "moreFilters": "More filters",
@@ -777,6 +776,9 @@
     "saved": "Saved in your recipes.",
     "inFavorites": "In your favorites.",
     "unsave": "Remove from saved",
+    "unsaveQuestion": "Remove this recipe from the saved recipes?",
+    "unsavePlannedQuestion": "Remove this recipe from the saved recipes? Its planned meals leave the week plan too.",
+    "unsaveConfirm": "Remove",
     "substitute": "Instead: {{name}}",
     "substituteHave": "Instead: {{name}} (you have it)",
     "servingsLabel": "Servings",
@@ -1256,6 +1258,7 @@
     "addMissing_one": "Add {{count}} missing item",
     "addMissing_other": "Add {{count}} missing items",
     "allThere": "You have everything for the planned meals.",
+    "allListed": "The missing items are all on your shopping list.",
     "added": "Added to the shopping list.",
     "gen": {
       "title": "Plan with the AI",

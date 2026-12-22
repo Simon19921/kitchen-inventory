@@ -1,14 +1,15 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 
 type WakeLock = { release(): Promise<void> }
 type WakeLockNavigator = Navigator & { wakeLock?: { request(type: 'screen'): Promise<WakeLock> } }
 type AndroidApp = { KitchenAndroid?: { keepScreenOn?: (key: string, on: boolean) => void }; KitchenAndroidKey?: string }
 
 /**
- * Keeps the screen on while `active` (Screen Wake Lock API), as cooking mode does. The Android
- * app's WebView has no Wake Lock: the app keeps its own screen on instead.
+ * Keeps the screen on while `active` (Screen Wake Lock API); true once the phone said yes. The
+ * Android app's WebView has no Wake Lock: the app keeps its own screen on instead.
  */
-export function useWakeLock(active: boolean) {
+export function useWakeLock(active: boolean): boolean {
+  const [on, setOn] = useState(false)
   useEffect(() => {
     if (!active) return
     const app = window as AndroidApp
@@ -16,7 +17,12 @@ export function useWakeLock(active: boolean) {
     if (typeof keep === 'function') {
       const key = app.KitchenAndroidKey ?? ''
       keep.call(app.KitchenAndroid, key, true)
-      return () => keep.call(app.KitchenAndroid, key, false)
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setOn(true)
+      return () => {
+        keep.call(app.KitchenAndroid, key, false)
+        setOn(false)
+      }
     }
     const api = (navigator as WakeLockNavigator).wakeLock
     if (!api) return
@@ -27,9 +33,12 @@ export function useWakeLock(active: boolean) {
         .request('screen')
         .then((l) => {
           if (stopped) void l.release().catch(() => {})
-          else lock = l
+          else {
+            lock = l
+            setOn(true)
+          }
         })
-        .catch(() => {}) // Refused (battery saver): the screen dims as usual.
+        .catch(() => setOn(false)) // Refused (battery saver): the screen dims as usual.
     }
     ask()
     // The phone drops the lock when the app is hidden: ask again when it comes back.
@@ -41,6 +50,8 @@ export function useWakeLock(active: boolean) {
       stopped = true
       document.removeEventListener('visibilitychange', again)
       void lock?.release().catch(() => {})
+      setOn(false)
     }
   }, [active])
+  return on
 }

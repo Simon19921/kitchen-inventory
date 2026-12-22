@@ -6,67 +6,23 @@ import { clock, ingredientsIn, timersIn, type StepTimer } from '../lib/cookTimer
 import { titleKey } from '../lib/recipes'
 import { AskRecipe } from './AskRecipe'
 import { holdUpdates } from '../lib/appUpdate'
+import { useWakeLock } from '../lib/wakeLock'
 import { Button } from './ui'
 import { CloseIcon } from './icons'
 import { useBackToClose } from './useBackToClose'
 
-type WakeLock = { release(): Promise<void> }
-type WakeLockNavigator = Navigator & { wakeLock?: { request(type: 'screen'): Promise<WakeLock> } }
-
-type AndroidApp = { KitchenAndroid?: { keepScreenOn?: (key: string, on: boolean) => void }; KitchenAndroidKey?: string }
-
-/**
- * Keeps the screen on while `active` (Screen Wake Lock API); true once the phone said yes.
- * The Android app's WebView has no Wake Lock: the app keeps its own screen on instead.
- */
-function useWakeLock(active: boolean): boolean {
-  const [on, setOn] = useState(false)
-  useEffect(() => {
-    const app = window as AndroidApp
-    const keep = app.KitchenAndroid?.keepScreenOn
-    if (active && typeof keep === 'function') {
-      const key = app.KitchenAndroidKey ?? ''
-      keep.call(app.KitchenAndroid, key, true)
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setOn(true)
-      return () => {
-        keep.call(app.KitchenAndroid, key, false)
-        setOn(false)
-      }
-    }
-    const api = (navigator as WakeLockNavigator).wakeLock
-    if (!active || !api) return
-    let lock: WakeLock | null = null
-    let stopped = false
-    const ask = () => {
-      api
-        .request('screen')
-        .then((l) => {
-          if (stopped) void l.release()
-          else {
-            lock = l
-            setOn(true)
-          }
-        })
-        .catch(() => setOn(false))
-    }
-    ask()
-    // The phone drops the lock when the app is hidden: ask again when it comes back.
-    const again = () => {
-      if (document.visibilityState === 'visible') ask()
-    }
-    document.addEventListener('visibilitychange', again)
-    return () => {
-      stopped = true
-      document.removeEventListener('visibilitychange', again)
-      void lock?.release().catch(() => {})
-      setOn(false)
-    }
-  }, [active])
-  return on
-}
-
 type Running = { id: number; step: number; label: string; total: number; left: number; endsAt: number | null }
+
+const ticksKey = (title: string) => `cook:${titleKey(title)}:`
+
+/** The recipe was made: next time it starts with nothing ticked, at any number of servings. */
+export function clearCookTicks(title: string) {
+  try {
+    for (const key of Object.keys(sessionStorage)) if (key.startsWith(ticksKey(title))) sessionStorage.removeItem(key)
+  } catch {
+    // Private mode: nothing was kept.
+  }
+}
 
 /** Ticked ingredients and steps survive closing and reopening (this tab only). */
 function useTicks(key: string): [Set<string>, (id: string) => void] {
@@ -149,8 +105,7 @@ export function CookingMode({ recipe, onClose, onCooked }: { recipe: Recipe; onC
   useEffect(() => holdUpdates(), [])
   const box = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
-  const scroller = useRef<HTMLDivElement>(null)
-  const [ticks, toggle] = useTicks(`cook:${titleKey(recipe.title)}:${recipe.servings}`)
+  const [ticks, toggle] = useTicks(`${ticksKey(recipe.title)}${recipe.servings}`)
   const stepTimers = useMemo(() => recipe.steps.map((s) => timersIn(s)), [recipe.steps])
   const stepIngredients = useMemo(() => recipe.steps.map((s) => ingredientsIn(s, recipe.ingredients)), [recipe.steps, recipe.ingredients])
   const now = recipe.steps.findIndex((_, i) => !ticks.has(`s${i}`))
@@ -263,7 +218,7 @@ export function CookingMode({ recipe, onClose, onCooked }: { recipe: Recipe; onC
         </button>
       </nav>
 
-      <div ref={scroller} className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-page pt-2 pb-6">
+      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-page pt-2 pb-6">
         <section id="cook-ingredients" aria-labelledby="cook-ingredients-title" className="flex scroll-mt-2 flex-col gap-2">
           <h2 id="cook-ingredients-title" ref={heading} tabIndex={-1} className="text-base font-semibold text-accent outline-none">
             {t('cooking.ingredients', { count: recipe.servings })}

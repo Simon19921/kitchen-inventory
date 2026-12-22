@@ -266,6 +266,10 @@ describe('saved recipes: the list', () => {
     openMore(card)
     expect(within(card).queryByRole('button', { name: 'Don’t suggest again' })).not.toBeInTheDocument()
     fireEvent.click(within(card).getByRole('button', { name: 'Remove from saved' }))
+    // Asked first (2026-12-22).
+    expect(fake.state.savedRecipes).toHaveLength(3)
+    expect(within(card).getByRole('alertdialog')).toHaveTextContent('Remove this recipe from the saved recipes?')
+    fireEvent.click(within(card).getByRole('button', { name: 'Remove' }))
     expect(await screen.findByText('“Old soup” was removed from your saved recipes.')).toBeInTheDocument()
     expect(fake.state.savedRecipes.map((s) => s.recipe.title)).toEqual(['Chicken bowl', 'New soup'])
   })

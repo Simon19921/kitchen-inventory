@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import table from './lib/shelfLife.data.json'
-import { AISLES, aisleOf, estimateExpiry, expiryForChange, expiryForNew, findFood, normalizeFoodName, roughDuration, shelfLifeDays } from './lib/shelfLife'
+import { AISLES, aisleOf, estimateExpiry, expiryForChange, expiryForNew, findFood, normalizeFoodName, openedDays, openedUntil, roughDuration, shelfLifeDays } from './lib/shelfLife'
 import { CATEGORIES, LOCATIONS } from './services/types'
 import { fakeItem } from './test/fakeServices'
 
@@ -100,5 +100,73 @@ describe('estimated dates', () => {
     expect(roughDuration(21)).toEqual({ unit: 'weeks', count: 3 })
     expect(roughDuration(180)).toEqual({ unit: 'months', count: 6 })
     expect(roughDuration(730)).toEqual({ unit: 'years', count: 2 })
+  })
+})
+
+describe('once opened', () => {
+  // FoodKeeper: cheddar keeps 180 days in the fridge, 21 once opened; crackers 240 days in the
+  // pantry, 30 once opened.
+  const cheese = { name: 'Cheddar', category: 'dairy' as const }
+  const item = (p: Parameters<typeof fakeItem>[0]) =>
+    fakeItem({ name: 'Cheddar', category: 'dairy', location: 'fridge', addedAt: '2026-12-10T12:00:00Z', expiresOn: '2027-06-01', expiryEstimated: true, ...p })
+
+  it('has a time only where the table gives a shorter one; never in the freezer or for leftovers', () => {
+    expect(openedDays(cheese, 'fridge')).toBe(21)
+    expect(openedDays(cheese, 'freezer')).toBeNull()
+    expect(openedDays({ ...cheese, category: 'leftovers' }, 'fridge')).toBeNull()
+    // Already counted as opened (spaghetti sauce, hummus, mayonnaise), or no time (milk).
+    for (const name of ['Spaghetti sauce', 'Hummus', 'Mayonnaise', 'Milk']) expect(openedDays({ name, category: 'other' }, 'fridge'), name).toBeNull()
+    // FoodKeeper says 14 months for pastries: meant as 14 days.
+    expect(shelfLifeDays({ name: 'Croissant', category: 'bakery' }, 'fridge')).toBe(14)
+  })
+
+  it('counts across the end of a month and of a year', () => {
+    expect(openedUntil(cheese, 'fridge', '2026-12-31')).toBe('2027-01-21')
+    expect(openedUntil(cheese, 'fridge', '2027-02-15')).toBe('2027-03-08')
+  })
+
+  it('a new item: the earlier of the two; a typed date wins', () => {
+    const base = { ...cheese, quantity: 1, unit: 'block', location: 'fridge' as const }
+    expect(expiryForNew({ ...base, openedOn: '2026-12-18' }, today)).toEqual({ expiresOn: '2027-01-08', expiryEstimated: true })
+    expect(expiryForNew({ ...base, openedOn: '2026-12-18', expiresOn: '2027-03-03' }, today)).toEqual({ expiresOn: '2027-03-03', expiryEstimated: false })
+  })
+
+  it('setting the day brings an estimate forward, never back, and dates food that keeps', () => {
+    expect(expiryForChange(item({}), { openedOn: '2026-12-18' }, today)).toEqual({ expiresOn: '2027-01-08', expiryEstimated: true })
+    expect(expiryForChange(item({ expiresOn: '2026-12-20' }), { openedOn: '2026-12-18' }, today)).toEqual({ expiresOn: '2026-12-20', expiryEstimated: true })
+    const cocoa = item({ name: 'Cocoa', category: 'grains', location: 'pantry', expiresOn: null })
+    expect(expiryForChange(cocoa, { openedOn: '2026-12-18' }, today)).toEqual({ expiresOn: '2027-12-18', expiryEstimated: true })
+    // The person's own date never moves.
+    expect(expiryForChange(item({ expiryEstimated: false }), { openedOn: '2026-12-18' }, today)).toEqual({})
+  })
+
+  it('clearing or correcting the day counts again from the day added, never sooner for it', () => {
+    const opened = item({ openedOn: '2026-12-01', expiresOn: '2026-12-22' })
+    expect(expiryForChange(opened, { openedOn: null }, today)).toEqual({ expiresOn: '2027-06-08', expiryEstimated: true })
+    expect(expiryForChange(opened, { openedOn: '2026-12-11' }, today)).toEqual({ expiresOn: '2027-01-01', expiryEstimated: true })
+    expect(expiryForChange(item({ openedOn: '2026-12-01', expiresOn: '2028-01-01' }), { openedOn: null }, today)).toEqual({ expiresOn: '2028-01-01', expiryEstimated: true })
+  })
+
+  it('moving counts from the day opened, but time in the freezer doesn’t count', () => {
+    const crackers = item({ name: 'Crackers', category: 'snacks', location: 'fridge', openedOn: '2026-12-01', expiresOn: '2027-01-01' })
+    expect(expiryForChange(crackers, { location: 'pantry' }, today)).toEqual({ expiresOn: '2026-12-31', expiryEstimated: true })
+    const frozen = item({ location: 'freezer', openedOn: '2026-06-01', expiresOn: '2027-01-01' })
+    expect(expiryForChange(frozen, { location: 'fridge' }, today)).toEqual({ expiresOn: '2027-01-08', expiryEstimated: true })
+  })
+
+  it('renaming counts from the day added, then the time once opened', () => {
+    expect(expiryForChange(item({ name: 'Fromage X', openedOn: '2026-12-01' }), { name: 'Cheddar' }, today)).toEqual({ expiresOn: '2026-12-22', expiryEstimated: true })
+  })
+
+  it('a date given with its kind is put back as it was (Undo)', () => {
+    expect(expiryForChange(item({ openedOn: '2026-12-18' }), { openedOn: null, expiresOn: '2027-01-05', expiryEstimated: true }, today)).toEqual({ expiresOn: '2027-01-05', expiryEstimated: true })
+    expect(expiryForChange(item({}), { quantity: 1 }, today)).toEqual({})
+  })
+
+  it('an item cached without the field is not opened', () => {
+    const old = item({})
+    delete (old as Partial<typeof old>).openedOn
+    expect(expiryForChange(old, { quantity: 1 }, today)).toEqual({})
+    expect(expiryForChange(old, { openedOn: null }, today)).toEqual({})
   })
 })

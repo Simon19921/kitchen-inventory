@@ -5,11 +5,11 @@ import { PageHeader } from '../components/PageHeader'
 import { EmptyState } from '../components/EmptyState'
 import { ClearPlace } from '../components/ClearPlace'
 import { AlertPrompt } from '../components/ExpiryAlerts'
-import { FinishedBar, InventoryRow } from '../components/InventoryRow'
+import { FinishedBar, InventoryRow, type RowDone } from '../components/InventoryRow'
 import { CameraIcon, ChatIcon, ChevronRightIcon, FridgeIcon, PlusIcon, SearchIcon } from '../components/icons'
 import { Spinner } from '../components/ui'
 import { daysUntil, EXPIRING_SOON_DAYS, filterItems, sortBySoonestExpiry } from '../lib/inventory'
-import { CATEGORIES, LOCATIONS, type Category, type InventoryItem, type ItemLocation, type RemovedAs } from '../services/types'
+import { CATEGORIES, LOCATIONS, type Category, type InventoryItem, type ItemLocation } from '../services/types'
 import { useInventory } from '../state/inventory'
 
 type Filter = ItemLocation | 'all'
@@ -78,8 +78,8 @@ export function InventoryPage() {
     })
   const allFolded = groups.every(([c]) => folded.has(c))
   const foldAll = () => setFolded(allFolded ? new Set() : new Set(groups.map(([c]) => c)))
-  // The last food finished from its row, kept for Undo.
-  const [finished, setFinished] = useState<{ item: InventoryItem; as: RemovedAs; turn: number } | null>(null)
+  // The last food finished or halved from its row, kept for Undo.
+  const [finished, setFinished] = useState<{ item: InventoryItem; done: RowDone; turn: number } | null>(null)
   const empty = items !== null && sorted.length === 0
   const count = (f: Filter) => (f === 'all' ? sorted.length : sorted.filter((i) => i.location === f).length)
   const newLink = `/inventory/new${filter !== 'all' ? `?in=${filter}` : ''}`
@@ -231,7 +231,7 @@ export function InventoryPage() {
               </div>
               <ul id={`list-${category}`} hidden={!isOpen(category)} className="flex flex-col gap-2">
                 {list.map((item) => (
-                  <InventoryRow key={item.id} item={item} showPlace={filter === 'all'} canEdit={canEdit} onFinished={(as) => setFinished((last) => ({ item, as, turn: (last?.turn ?? 0) + 1 }))} />
+                  <InventoryRow key={item.id} item={item} showPlace={filter === 'all'} canEdit={canEdit} onFinished={(done) => setFinished((last) => ({ item, done, turn: (last?.turn ?? 0) + 1 }))} />
                 ))}
               </ul>
             </section>
@@ -249,7 +249,7 @@ export function InventoryPage() {
       {finished && <div className="h-16" aria-hidden="true" />}
 
       <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--spacing-nav)+env(safe-area-inset-bottom)+12px)] z-10 flex flex-col items-center gap-2 px-page">
-        {finished && <FinishedBar key={finished.turn} item={finished.item} as={finished.as} onClose={() => setFinished(null)} />}
+        {finished && <FinishedBar key={finished.turn} item={finished.item} done={finished.done} onClose={() => setFinished(null)} />}
         {canEdit && !empty ? (
           <Link
             to={newLink}

@@ -90,6 +90,13 @@ const COUNT_UNITS: Record<string, [string, string, string, string]> = {
   tray: ['tray', 'trays', 'barquette', 'barquettes'],
 }
 
+/** A unit that counts things (none, "pcs", "can"…), not a weight or a volume. */
+export function isCountUnit(unit: string | null): boolean {
+  if (!unit?.trim()) return true
+  const key = unit.trim().toLowerCase()
+  return key === 'doz' || Boolean(COUNT_UNITS[key] ?? COUNT_UNITS[key.replace(/(es|s)$/, '')] ?? COUNT_UNITS[key.replace(/s$/, '')])
+}
+
 /** A unit as the phone shows it: "bottle" is "bouteilles" for 2 in French; others unchanged. */
 export function unitLabel(unit: string | null, quantity: number | null, locale: string): string {
   if (!unit) return ''

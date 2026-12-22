@@ -1,0 +1,190 @@
+// "Opened on" in the item form and "½ left" on the inventory row (owner request 2026-12-22).
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import i18n from './i18n'
+import { buildExport } from './lib/exportData'
+import { photoOperations, type ReviewItem } from './lib/proposals'
+import { createFakeServices, fakeItem } from './test/fakeServices'
+import { renderApp } from './test/render'
+
+const signedIn = { signedIn: true, household: true }
+// Cheddar keeps 180 days in the fridge, 21 once opened.
+const cheese = { id: 'cheese', name: 'Cheddar', category: 'dairy' as const, quantity: 1, unit: 'block', expiresOn: '2027-05-01', expiryEstimated: true }
+
+function setOnline(value: boolean) {
+  Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => value })
+  act(() => {
+    window.dispatchEvent(new Event(value ? 'online' : 'offline'))
+  })
+}
+
+beforeEach(async () => {
+  vi.useFakeTimers({ now: new Date(2026, 11, 22, 12, 0), toFake: ['Date'] })
+  localStorage.clear()
+  setOnline(true)
+  await act(() => i18n.changeLanguage('en'))
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  setOnline(true)
+})
+
+const open = async (name: string) => {
+  fireEvent.click(await screen.findByRole('button', { name: `Used or thrown out: ${name}` }))
+  return screen.getByRole('group', { name: `Used or thrown out: ${name}` })
+}
+const choices = (group: HTMLElement) => within(group).getAllByRole('button').map((b) => b.textContent)
+
+describe('“½ left” on a row', () => {
+  it('halves the amount, marks a single package opened, and Undo puts it all back', async () => {
+    const fake = createFakeServices({ ...signedIn, items: [cheese] })
+    renderApp(fake.services, '/inventory')
+    const group = await open('Cheddar')
+    expect(choices(group)).toEqual(['½ left', 'Used it all', 'Threw it out'])
+    fireEvent.click(within(group).getByRole('button', { name: '½ left' }))
+    expect(await screen.findByText('Half left: Cheddar')).toBeInTheDocument()
+    expect(fake.state.items[0]).toMatchObject({ quantity: 0.5, openedOn: '2026-12-22', expiresOn: '2027-01-12', expiryEstimated: true })
+    expect(fake.state.outcomes).toEqual({ used: 0, thrown: 0 })
+    expect(screen.queryByRole('group', { name: 'Used or thrown out: Cheddar' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Used or thrown out: Cheddar' })).toHaveFocus()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(await screen.findByText('Cheddar: undone.')).toBeInTheDocument()
+    expect(fake.state.items[0]).toMatchObject({ quantity: 1, openedOn: null, expiresOn: '2027-05-01', expiryEstimated: true })
+  })
+
+  it('leaves the opened day alone for weights and for more than one', async () => {
+    const fake = createFakeServices({
+      ...signedIn,
+      items: [{ id: 'a', name: 'Flour', quantity: 1, unit: 'kg' }, { id: 'b', name: 'Eggs', quantity: 12, unit: null }],
+    })
+    renderApp(fake.services, '/inventory')
+    for (const [name, left] of [['Flour', 0.5], ['Eggs', 6]] as const) {
+      fireEvent.click(within(await open(name)).getByRole('button', { name: '½ left' }))
+      expect(await screen.findByText(`Half left: ${name}`)).toBeInTheDocument()
+      expect(fake.state.items.find((i) => i.name === name)).toMatchObject({ quantity: left, openedOn: null })
+    }
+  })
+
+  it('is not offered without an amount to halve', async () => {
+    const fake = createFakeServices({ ...signedIn, items: [{ name: 'Salt' }, { name: 'Zero', quantity: 0 }, { name: 'Pinch', quantity: 0.01, unit: 'g' }] })
+    renderApp(fake.services, '/inventory')
+    for (const name of ['Salt', 'Zero', 'Pinch']) expect(choices(await open(name))).toEqual(['Used it all', 'Threw it out'])
+  })
+
+  it('the row button and Escape close the choices; no button offline', async () => {
+    const fake = createFakeServices({ ...signedIn, items: [cheese] })
+    renderApp(fake.services, '/inventory')
+    const group = await open('Cheddar')
+    const closer = screen.getByRole('button', { name: 'Cancel: Cheddar' })
+    expect(closer).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(closer)
+    expect(group).not.toBeInTheDocument()
+
+    fireEvent.keyDown(within(await open('Cheddar')).getByRole('button', { name: '½ left' }), { key: 'Escape' })
+    expect(screen.queryByRole('group', { name: 'Used or thrown out: Cheddar' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Used or thrown out: Cheddar' })).toHaveFocus()
+    expect(fake.state.items[0].quantity).toBe(1)
+
+    setOnline(false)
+    expect(screen.queryByRole('button', { name: /^Used or thrown out/ })).not.toBeInTheDocument()
+  })
+
+  it('in French', async () => {
+    await act(() => i18n.changeLanguage('fr-CA'))
+    const fake = createFakeServices({ ...signedIn, items: [cheese] })
+    renderApp(fake.services, '/inventory')
+    fireEvent.click(await screen.findByRole('button', { name: 'Utilisé ou jeté\u00a0: Cheddar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reste ½' }))
+    expect(await screen.findByText(/Il en reste la moitié/)).toBeInTheDocument()
+    expect(fake.state.items[0]).toMatchObject({ quantity: 0.5, openedOn: '2026-12-22' })
+  })
+})
+
+describe('“Opened on” in the item form', () => {
+  it('“Opened today” shows the day and the new estimate, and saves only that', async () => {
+    const fake = createFakeServices({ ...signedIn, items: [cheese] })
+    const update = vi.spyOn(fake.services.inventory, 'update')
+    renderApp(fake.services, '/inventory/cheese')
+    fireEvent.click(await screen.findByRole('button', { name: 'Opened today' }))
+    const field = screen.getByLabelText('Opened on')
+    expect(field).toHaveValue('2026-12-22')
+    expect(field).toHaveAttribute('max', '2026-12-22')
+    await waitFor(() => expect(field).toHaveFocus())
+    expect(screen.getByText('Once opened, keeps about 3 weeks in the fridge.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Expiry date')).toHaveValue('2027-01-12')
+    // A day to come is not taken.
+    fireEvent.change(field, { target: { value: '2027-01-05' } })
+    expect(field).toHaveValue('2026-12-22')
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(fake.state.items[0].openedOn).toBe('2026-12-22'))
+    expect(update.mock.calls[0][1]).toEqual({ openedOn: '2026-12-22', expiresOn: '2027-01-12', expiryEstimated: true })
+  })
+
+  it('“Not opened” clears it and keeps the focus on the button that comes back', async () => {
+    const fake = createFakeServices({ ...signedIn, items: [{ ...cheese, openedOn: '2026-12-01', expiresOn: '2026-12-22' }] })
+    renderApp(fake.services, '/inventory/cheese')
+    fireEvent.click(await screen.findByRole('button', { name: 'Not opened' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Opened today' })).toHaveFocus())
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(fake.state.items[0].openedOn).toBeNull())
+    expect(fake.state.items[0].expiresOn! > '2026-12-22').toBe(true)
+  })
+
+  it('a new opened item gets the sooner estimate', async () => {
+    const fake = createFakeServices(signedIn)
+    renderApp(fake.services, '/inventory/new?in=pantry')
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Cereal' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Opened today' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add to inventory' }))
+    await waitFor(() => expect(fake.state.items).toMatchObject([{ openedOn: '2026-12-22', expiresOn: '2027-02-20', expiryEstimated: true }]))
+  })
+
+  it('offers the sooner date when the person’s own date is later', async () => {
+    const fake = createFakeServices({ ...signedIn, items: [{ ...cheese, expiryEstimated: false }] })
+    renderApp(fake.services, '/inventory/cheese')
+    fireEvent.click(await screen.findByRole('button', { name: 'Opened today' }))
+    expect(screen.getByLabelText('Expiry date')).toHaveValue('2027-05-01')
+    fireEvent.click(screen.getByRole('button', { name: 'Use Jan 12' }))
+    expect(screen.getByLabelText('Expiry date')).toHaveValue('2027-01-12')
+    expect(screen.getByLabelText('Expiry date')).toHaveFocus()
+    expect(screen.queryByRole('button', { name: /^Use / })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(fake.state.items[0]).toMatchObject({ expiresOn: '2027-01-12', expiryEstimated: false, openedOn: '2026-12-22' }))
+  })
+
+  it('is not offered in the freezer', async () => {
+    renderApp(createFakeServices(signedIn).services, '/inventory/new?in=freezer')
+    await screen.findByLabelText('Name')
+    expect(screen.queryByRole('button', { name: 'Opened today' })).not.toBeInTheDocument()
+  })
+
+  it('an item cached by an older app (no opened day) is not opened, and saving sends no change for it', async () => {
+    const fake = createFakeServices({ ...signedIn, items: [{ ...cheese, openedOn: undefined }] })
+    const update = vi.spyOn(fake.services.inventory, 'update')
+    renderApp(fake.services, '/inventory/cheese')
+    expect(await screen.findByRole('button', { name: 'Opened today' })).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '2' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(update).toHaveBeenCalled())
+    expect(update.mock.calls[0][1]).toEqual({ quantity: 2 })
+  })
+})
+
+describe('opened food elsewhere', () => {
+  it('is in the exported data', async () => {
+    const fake = createFakeServices({ ...signedIn, items: [{ ...cheese, openedOn: '2026-12-20' }] })
+    const data = await buildExport(fake.services, { household: fake.state.mine!.household, members: [] })
+    expect(data.inventory[0]).toMatchObject({ openedOn: '2026-12-20' })
+  })
+
+  it('bought food that moves an opened item clears the day; a top-up in place keeps it', () => {
+    const inventory = [fakeItem({ ...cheese, openedOn: '2026-12-20' })]
+    const bought = (location: 'fridge' | 'pantry') =>
+      ({ key: 'k', include: true, answered: true, bought: true, matchId: 'cheese', name: 'Cheddar', quantity: 1, unit: 'block', location }) as ReviewItem
+    expect(photoOperations([bought('fridge')], inventory)[0]).toMatchObject({ patch: { quantity: 2 } })
+    expect(photoOperations([bought('fridge')], inventory)[0]).not.toHaveProperty('patch.openedOn')
+    expect(photoOperations([bought('pantry')], inventory)[0]).toMatchObject({ patch: { openedOn: null } })
+  })
+})

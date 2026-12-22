@@ -1,11 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
-import { addAmounts, mergeDetected, photoOperations, planText, rematch, rematchBought, textOperations, type ReviewChange, type ReviewItem } from './lib/proposals'
+import { addAmounts, convertQuantity, mergeDetected, photoOperations, planText, rematch, rematchBought, textOperations, type ReviewChange, type ReviewItem } from './lib/proposals'
 import { runLimited } from './lib/photos'
 import { ServiceError, type ProposedItem } from './services/types'
 import { createFakeServices, fakeItem, proposedChange, proposedItem } from './test/fakeServices'
 import { renderApp } from './test/render'
+
+it('pounds and ounces add up (16 oz in a pound), and never mix with grams', () => {
+  expect(convertQuantity(8, 'oz', 'lb')).toBe(0.5)
+  expect(addAmounts({ quantity: 1, unit: 'lb' }, { quantity: 8, unit: 'oz' })).toMatchObject({ quantity: 1.5, unit: 'lb' })
+  expect(convertQuantity(1, 'lb', 'oz')).toBe(16)
+  expect(convertQuantity(500, 'g', 'lb')).toBeNull()
+})
 
 // jsdom has no canvas: photo preparation is replaced by a stand-in that keeps the place.
 vi.mock('./lib/photos', async (orig) => ({
@@ -306,7 +313,7 @@ describe('scan: photo, analysis, review', () => {
     // The photo it is about, which opens full screen.
     expect(within(question).getByRole('button', { name: 'Enlarge the photo of Container' })).toBeInTheDocument()
     fireEvent.click(within(question).getByRole('button', { name: 'Chili' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Put it in the freezer instead' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Freeze instead: / }))
     expect(confirm).toBeEnabled()
     fireEvent.click(confirm)
 
@@ -473,7 +480,7 @@ describe('scan: photo, analysis, review', () => {
     fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
     fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
     await screen.findByRole('heading', { name: 'Detected items' })
-    for (const b of screen.getAllByRole('button', { name: 'Put it in the freezer instead' })) fireEvent.click(b)
+    for (const b of screen.getAllByRole('button', { name: /^Freeze instead: / })) fireEvent.click(b)
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 2 items' }))
     await screen.findByRole('group', { name: 'Items' })
     // The bread in the freezer is updated; the soup is new in the freezer; the fridge keeps both.
@@ -545,7 +552,10 @@ describe('scan: photo, analysis, review', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Analyze 19 photos' }))
     expect(await screen.findByRole('heading', { name: 'Detected items' }, { timeout: 5000 })).toBeInTheDocument()
+    // What was found is only thrown away once confirmed.
     fireEvent.click(screen.getByRole('button', { name: 'Retake photos' }))
+    expect(screen.getByRole('heading', { name: 'Detected items' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, start over' }))
     expect(await screen.findByRole('button', { name: 'Choose photos' })).toBeEnabled()
     expect(screen.queryByRole('list', { name: 'Photos to analyze' })).not.toBeInTheDocument()
     expect(URL.revokeObjectURL).toHaveBeenCalledTimes(20)
@@ -583,14 +593,14 @@ describe('scan: photo, analysis, review', () => {
     fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
     fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
     const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent("Your household has used today's AI requests.")
+    expect(alert).toHaveTextContent('Your household has used today’s AI requests.')
     expect(within(alert).getByRole('link', { name: 'Add an item by hand instead' })).toHaveAttribute('href', '/inventory/new')
   })
 
   it('tells users photos are not kept, in French too', async () => {
     await act(() => i18n.changeLanguage('fr-CA'))
     renderApp(createFakeServices({ signedIn: true, household: true }).services, '/scan')
-    expect(await screen.findByText(/elles ne sont jamais enregistrées/)).toBeInTheDocument()
+    expect(await screen.findByText(/elle n’est jamais enregistrée/)).toBeInTheDocument()
   })
 
   it('gives tips for photos the AI reads well, in both languages, also once photos are added', async () => {
@@ -643,7 +653,7 @@ describe('groceries (M6)', () => {
     expect(screen.getByText('Saved as its own item: Eggs (12 pcs) uses another unit.')).toBeInTheDocument()
     // Fridge or freezer for bought food that freezes, kept in the cold; never for the pantry or apples.
     expect(screen.getAllByRole('radiogroup').map((g) => g.getAttribute('aria-label'))).toEqual(['Where to keep Milk 2%', 'Where to keep Chicken breasts'])
-    expect(screen.queryByRole('button', { name: 'Put it in the freezer instead' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Freeze instead: / })).not.toBeInTheDocument()
     fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Where to keep Chicken breasts' })).getByRole('radio', { name: 'Freezer' }))
     expect(fake.state.items).toHaveLength(2)
 
@@ -668,7 +678,8 @@ describe('groceries (M6)', () => {
       ['Rice', true],
     ])
     fireEvent.click(screen.getByRole('link', { name: 'Open the shopping list' }))
-    expect(await screen.findByRole('checkbox', { name: /Chicken/ })).toBeChecked()
+    fireEvent.click(await screen.findByRole('button', { name: 'In the cart (2)' }))
+    expect(screen.getByRole('checkbox', { name: /Chicken/ })).toBeChecked()
   })
 
   it('moving bought milk to the freezer adds it there, not to the fridge milk', async () => {
@@ -777,7 +788,7 @@ describe('typed updates', () => {
     renderApp(fake.services, '/inventory/update')
     fireEvent.change(await screen.findByLabelText('What did you eat, throw out or buy?'), { target: { value: 'two cans of chips and 2 L milk' } })
     fireEvent.click(screen.getByRole('button', { name: 'Read my change' }))
-    expect(await screen.findByText(/These units don't add up/)).toBeInTheDocument()
+    expect(await screen.findByText(/These units don’t add up/)).toBeInTheDocument()
     const blocked = screen.getByRole('checkbox', { name: 'Add 2 cans to Chips' })
     expect(blocked).toBeDisabled()
     expect(blocked).not.toBeChecked()

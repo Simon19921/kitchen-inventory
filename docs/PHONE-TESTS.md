@@ -157,10 +157,17 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 
   **You should see:** the name and size filled in; for the unknown one, a message to type its name.
 
+- [ ] **I7. Finishing a food from the list, and the same food on two phones** (3 minutes; **two people** for step 2)
+  1. Inventory: tap the small bin at the end of a row → **Used it all**, then **Undo**.
+  2. Open the same item on both phones. On one, change the amount and save. On the other, change only the
+     place and save.
+
+  **You should see:** the food gone, then back; after step 2, both changes kept.
+
 ## 3. Photo scans
 
 - [ ] **P1. A fridge photo, its questions and the zoom** (4 minutes)
-  1. **Scan** → **Fridge**: read the **Tips for good photos**, then photograph a shelf with an unlabelled
+  1. **Scan** → **Fridge**: open **Tips for good photos**, then photograph a shelf with an unlabelled
      container (leftovers in a tub). **Analyze 1 photo**.
   2. Tap the small photo on a question (**Enlarge the photo of …**). Tap **Next to check** if there are several.
   3. On an item the AI isn't sure about, tap **Something else**, erase the name, type a new one.
@@ -256,15 +263,15 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 
 - [ ] **R1. Suggestions and filters** (4 minutes; *already tested automatically*)
   1. Open **Recipes**, close and reopen it.
-  2. Tap **Under 20 min** and **Easy**; open the filters and pick **Starter**, then **No cooking**.
+  2. **Filters**: tap **Under 20 min** and **Easy**, pick **Starter**, then **No cooking**.
   3. Leave Recipes and come back.
 
-  **You should see:** ideas for the next meal (supper in the morning too) without typing, "Kept from
+  **You should see:** supper ideas, whatever the time, without typing, "Kept from
   earlier today" on reopening; only matching recipes; starters; with **No cooking**, microwave or
   toaster only and **Leftovers to reheat** first; the filters still set when you come back.
 
 - [ ] **R2. Quick ideas, holidays and the chat** (3 minutes; *already tested automatically*)
-  1. Tap a **Quick ideas** button, then pick a holiday (Valentine's Day), then **Just suggestions**.
+  1. **Quick ideas**: tap one, then a holiday (Valentine's Day), then **Just suggestions**.
   2. Ask something in the chat, in French. Then **More suggestions** at the bottom.
 
   **You should see:** the chosen button marked; Valentine's desserts with chocolate or red fruit in their
@@ -272,14 +279,14 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 
 - [ ] **R3. Recipes from the web** (5 minutes)
   1. Type "a lunch recipe from Ricardo": tap the button, pick a recipe, copy its link, come back, **Paste the copied link**.
-  2. **Choose ingredients**: type "riz" in the search box, tick two items, **Search the web**.
+  2. **Ingredients**: type "riz" in the search box, tick two items, **Search the web**.
   3. In Chrome on a recipe page: **⋮ → Share → Kitchen Inventory**. Then share the same page again.
 
   **You should see:** the recipe card with its site and link; rice found by "riz", Google opening with
   those items; the shared page read into a card, and opening at once the second time.
 
 - [ ] **R4. A recipe from text, a photo, two pages, cups** (5 minutes)
-  1. Add a recipe → paste a recipe's text from an email → **Read this recipe**.
+  1. **Saved recipes** → **Add a recipe** → paste a recipe's text from an email → **Read this recipe**.
   2. **Take a photo of a recipe** from a cookbook; then two photos of a recipe over two pages.
   3. Add an Allrecipes or Budget Bytes recipe (in cups and °F).
 
@@ -290,29 +297,31 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 - [ ] **R5. Servings, cooking mode and timers** (5 minutes)
   1. Open a recipe card, **More servings** twice, **Fewer servings** once. Set More → Food and recipes →
      **Usual portions** to 2 and open a new card.
-  2. **Cooking mode**: tick an ingredient and a step, **Start a 20 min timer**, lock the phone a minute.
+  2. **Cooking mode**: tick an ingredient and a step, start a timer, lock the phone a minute. Then press the
+     phone's **Back** button. Do the same with a scan photo opened full screen (P1).
 
   **You should see:** every amount follows the servings; new cards at 2 portions; full screen, the next
-  step marked **now**, the screen stays on, the time is right after unlocking, a beep and vibration at the end.
+  step marked **now**, the screen stays on, the time is right after unlocking, a beep and vibration at the end;
+  Back closes cooking mode (or the photo) and stays on the same page.
 
 - [ ] **R6. I made it, favorites, Last made** (4 minutes; *already tested automatically*)
   1. On a saved recipe: **I made it**, fix one amount, **All used** on another, **Update the inventory**.
   2. **Did you like it?** → **Yes, add to favorites**.
 
   **You should see:** the inventory updated; the recipe in favorites, its row saying "Last made today",
-  moved down the favorites when others are ready. **Don’t suggest again** on a suggestion puts it in
+  moved down the favorites when others are ready. **More** → **Don’t suggest again** on a suggestion puts it in
   More → Hidden recipes, where **Suggest again** brings it back.
 
 - [ ] **R7. Ask about the recipe** (3 minutes; *already tested automatically*)
-  1. On a card, **Ask about this recipe** → "Can I replace the cream?". Then in French: "Puis-je congeler les restes ?".
+  1. On a card, **More** → **Ask Chef Popote** → "Can I replace the cream?". Then in French: "Puis-je congeler les restes ?".
 
   **You should see:** an answer naming something you have, never expired, with "N of 40 recipe requests
   used today"; the French question answered in French; the same box in Cooking mode, after the steps.
 
 - [ ] **R8. Saved recipes, editing and meals without a recipe** (5 minutes; *already tested automatically*)
-  1. Star a suggestion and save another: both under **Saved recipes and favorites** (the other phone too).
-  2. **Edit the recipe**: change an amount, add a note "less salt", change its meal to lunch.
-  3. **New meal without a recipe**: a raclette with its cheese and potatoes.
+  1. Star a suggestion and save another: both under **Saved recipes** (the other phone too).
+  2. **More** → **Edit the recipe**: change an amount, add a note "less salt", change its meal to lunch.
+  3. **New meal**: a raclette with its cheese and potatoes.
   4. Search a word from an ingredient; try **Favorites**, **You have everything**, **Without a recipe**, a meal.
 
   **You should see:** the new amount and "Your note: less salt" (on the other phone after reopening); the
@@ -325,7 +334,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
   **You should see:** the recipe starts with thawing it; that evening Home says to take it out.
 
 - [ ] **R10. Ingredients and names in the household's language** (4 minutes; *already tested automatically*)
-  1. Household language **Français**, app in **English**: a suggestion → **Add N missing items to the list**.
+  1. Household language **Français**, app in **English**: a suggestion → **Add N to list**.
   2. More → **Food and recipes** → switch the language of food names → **Translate names**, uncheck one, **Rename N names**.
 
   **You should see:** French ingredients and French lines on the list; "N names renamed." in the
@@ -337,9 +346,9 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 ## 7. Week plan and Home
 
 - [ ] **W1. Plan the week** (5 minutes; *already tested automatically*)
-  1. On a recipe card, **Plan it** on a day. Then **Plan the week** → **Plan with the AI**: suppers every
+  1. On a recipe card, **Plan it** on a day. Then **Week plan** → **Plan with the AI**: suppers every
      day, **Make the plan**; then again with Lunch and **Workday lunches with no cooking**.
-  2. **Eating out** for today's supper, "Pizza". **Add N missing items for the week**.
+  2. **Add a meal** → **Eating out** for today's supper, "Pizza". **Add N missing items for the week**.
   3. Reopen the generator.
 
   **You should see:** each day as a date; 7 different suppers; weekday lunches with no stove and
@@ -370,11 +379,19 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
   **You should see:** both on the list (again says they're there already); the other phone sees the
   regulars; the share sheet with the list grouped by aisle.
 
+- [ ] **L2. Shopping with the list in hand** (5 minutes, at the store)
+  1. Put 5 or 6 items on the list, open **List** and leave the phone alone for two minutes.
+  2. Tick what you put in the cart. Remove one line by mistake, then tap **Undo**.
+  3. Start typing the name of something you bought before.
+
+  **You should see:** the screen stays on by itself; ticked items move to **In the cart** at the bottom;
+  Undo brings the line back; up to five names suggested under the box.
+
 ## 9. Price Check
 
 - [ ] **$1. Typed prices** (5 minutes; *already tested automatically*)
   1. With about 10 items on the list: **Compare prices**, type prices from three stores (one store at a
-     time: tap its name under **Prices by item**, **Save the prices**).
+     time: **Add or update prices** at the bottom, tap its name, **Save the prices**).
   2. Open it again the next day, and on the other phone.
 
   **You should see:** the best price per item, the cheapest store and the saving; **Where to buy each
@@ -382,12 +399,12 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
   its own (prices stay on each phone).
 
 - [ ] **$2. Online prices** (3 minutes)
-  1. Put chicken, milk and eggs on the list. **Where the prices come from** → choose your city.
-  2. **Add the price at** one store for milk. Add **saffron** to the list.
+  1. Put chicken, milk and eggs on the list. **City for online prices** → choose your city.
+  2. Open milk, then **Add the price at** one store. Add **saffron** to the list.
 
   **You should see:** prices at Maxi, IGA and the other ticked chains GroceryPulse follows (none at Metro
   or Super C), each "City estimate for the chain, read on <date> (GroceryPulse)", and a line under the
-  totals linking to GroceryPulse.ca; the card folds to one line with the city; your milk price replaces
+  totals linking to GroceryPulse.ca; the next time, the city is in one row at the bottom; your milk price replaces
   the online one; saffron asks you to type its price.
 
 - [ ] **$3. Super C and Metro estimated from your prices** (after a Super C receipt scan, P4; *already tested automatically*)
@@ -399,7 +416,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 
 - [ ] **$4. Chains, flyers and price history** (8 minutes, over two days)
   1. More → **Stores**: tick **Provigo**.
-  2. **Price Check** → **Scan a flyer** → **Maxi** → a screenshot of this week's maxi.ca flyer → **Keep N prices**.
+  2. **Price Check** → **Add or update prices** → **Scan a flyer** → **Maxi** → a screenshot of this week's maxi.ca flyer → **Keep N prices**.
   3. Type a price for an item one day, another the next day, then a lower one.
 
   **You should see:** 8 chains with no addresses, each saying if it has online prices, and a Provigo
@@ -458,6 +475,10 @@ Install it from the repo's Releases page → **Android app** (`android/README.md
 
 ## 12. Not on the phone
 
+- [ ] **Do first: ask GitHub Support to clear the old commits** (10 minutes). The history was already
+  rewritten; only GitHub can erase its stored copies. The helper bot answers first: open the form at
+  support.github.com/contact and choose a request about removing sensitive data. The text to paste is
+  in our conversation (never in this public file).
 - [ ] **Android app: signing key** (a computer, 10 minutes): make the key and add the two GitHub
   secrets (`android/README.md`, "Signing key"). Then tell me: I start the build, which publishes
   the APK on the repo's Releases page with the key's **signing certificate SHA-256** in its notes.
@@ -480,8 +501,6 @@ Install it from the repo's Releases page → **Android app** (`android/README.md
   the variable `SUPABASE_PROJECT_REF` (its README lists them), then Actions → **Backup** → **Run
   workflow**: a backup file appears on the run.
 - [ ] **Keep `BACKUP_PASSPHRASE` in your password manager**: without it no backup can be opened.
-- [ ] **Urgent:** ask GitHub Support (support.github.com → "Remove sensitive data") to clear the old,
-  replaced commits from their storage.
 - [ ] *Optional:* send me one receipt photo with only the item lines (no card number, no name), so the AI
   tests measure receipts too.
 

@@ -79,10 +79,19 @@ export function quebecToday(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
 }
 
+/** A short form of the diet (free text, too long for the key). The app computes the same one
+ *  to read today's suggestions (apps/web/src/lib/chefPick.ts, dietHash). */
+export function dietHash(diet: string): string {
+  let h = 0x811c9dc5
+  for (const c of diet.trim()) h = Math.imul(h ^ c.codePointAt(0)!, 0x01000193)
+  return (h >>> 0).toString(16).padStart(8, '0')
+}
+
 /** The key of a kept answer: same mode, prompt or occasion, meal, filters and language (and, for the
  *  default suggestions, whether they came in sections: the first favorite brings them). The
- *  household's food language counts when it is not the person's (ingredient names follow it). */
-export function keptKey(b: SuggestRecipesRequest, sections = false, foodLanguage: Language = b.language): string {
+ *  household's food language counts when it is not the person's (ingredient names follow it), and
+ *  its diet when it has one. */
+export function keptKey(b: SuggestRecipesRequest, sections = false, foodLanguage: Language = b.language, diet: string | null = null): string {
   let key = [b.mode, b.prompt_key ?? b.occasion ?? '', b.meal_type, b.max_minutes ?? '', [...(b.difficulties ?? [])].sort().join('+'), b.language].join(':')
   if (b.no_cook) key += ':nocook'
   // How recipe sites sort recipes (2026-12-21).
@@ -91,6 +100,7 @@ export function keptKey(b: SuggestRecipesRequest, sections = false, foodLanguage
   }
   if (b.meatless) key += ':meatless'
   if (foodLanguage !== b.language) key += `:food-${foodLanguage}`
+  if (diet?.trim()) key += `:diet-${dietHash(diet)}`
   return sections ? `${key}:sections` : key
 }
 
@@ -137,6 +147,7 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
     const filters: RecipeFilters = {
       mealType: b.meal_type,
       mealFixed: b.mode !== 'chat',
+      today,
       maxMinutes,
       difficulties: b.difficulties,
       noCook,
@@ -197,7 +208,7 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
 
     // ---- Kept for the day: suggestions, ready-made prompts and occasions ----
     const keepable = b.mode === 'suggest' || b.mode === 'prompt' || b.mode === 'occasion'
-    const key = keptKey(b, sections, ctx.foodLanguage)
+    const key = keptKey(b, sections, ctx.foodLanguage, ctx.dietaryPreference)
     const currentIds = ctx.inventory.map((i) => i.id)
     const more = (b.shown_titles?.length ?? 0) > 0
     if (keepable && !b.refresh && !more) {
@@ -226,7 +237,8 @@ export async function handleSuggestRecipes(req: Request, deps: RecipeDeps): Prom
       }
       throw e
     }
-    if (keepable && !more) {
+    // An empty answer is not kept: the next request tries again.
+    if (keepable && !more && recipes.length > 0) {
       await db
         .keep(ctx.householdId, key, { day: today, language: b.language, recipes, inventoryIds: currentIds })
         .catch((err) => log(`suggest-recipes keep failed: ${(err as Error)?.message}`))

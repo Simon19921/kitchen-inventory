@@ -55,6 +55,27 @@ describe('AI quota (database)', () => {
     expect(seen.data?.every((r) => r.household_id !== householdId)).toBe(true)
   })
 
+  it('a new household is not a new day of requests: the person’s own count stays (at most twice a household’s share)', async () => {
+    const zoe = await createTestUser('Zoe')
+    try {
+      const use = (p_household_id: string, n = 4) => zoe.client.rpc('use_ai_quota', { p_kind: 'photo', p_amount: n, p_household_id })
+      const first = (await createHousehold(zoe, 'One')).data.id
+      expect((await use(first)).data).toBe(4)
+      expect((await use(first)).data).toBe(8)
+      // From a second one: its own count until half of the person's passes it.
+      const { data: second, error } = await createHousehold(zoe, 'Two')
+      expect(error).toBeNull()
+      expect((await use(second.id)).data).toBe(6) // 12 in all, 4 here
+      expect((await zoe.client.rpc('delete_household', { p_household_id: second.id, p_confirm_name: 'Two' })).error).toBeNull()
+      const { data: third } = await createHousehold(zoe, 'Three')
+      expect((await use(third.id)).data).toBe(8) // 16 in all
+      await adminClient().rpc('refund_ai_quota', { p_user_id: zoe.id, p_kind: 'photo', p_amount: 4, p_household_id: third.id })
+      expect((await use(third.id, 2)).data).toBe(7) // 14 in all
+    } finally {
+      await deleteTestUsers([zoe])
+    }
+  })
+
   it('counts several photos at once (1 to 4), and the server gives them back the same way', async () => {
     expect((await eve.client.rpc('use_ai_quota', { p_kind: 'photo', p_amount: 3 })).data).toBe(4)
     expect((await eve.client.rpc('use_ai_quota', { p_kind: 'photo', p_amount: 0 })).error?.message).toBe('invalid_amount')

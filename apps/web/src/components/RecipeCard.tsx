@@ -1,16 +1,17 @@
 import { pictureUrl, recipePictureUrl } from '../lib/foodPictures'
-import { useMemo, useRef, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ServiceError, type Recipe } from '../services/types'
-import { Button, Segmented } from './ui'
+import { Button } from './ui'
 import { AskRecipe } from './AskRecipe'
 import { CookedReview } from './CookedReview'
 import { EatOffer } from './EatReminder'
 import { LeftoversPrompt } from './LeftoversPrompt'
 import { CookingMode } from './CookingMode'
 import { PlanButton } from './PlanButton'
-import { MinusIcon, PlusIcon, PotIcon, StarIcon } from './icons'
+import { Disclosure } from './Disclosure'
+import { ChevronRightIcon, MinusIcon, PlusIcon, PotIcon, StarIcon } from './icons'
 import { frozenIngredients, isSearchResult } from '../lib/recipes'
 import { MAX_SERVINGS, MIN_SERVINGS, scaleRecipe } from '../lib/scale'
 import { hasImperial, toMetric } from '../lib/metric'
@@ -20,9 +21,9 @@ import { useCan, useMyHousehold, useMyProfile } from '../state/household'
 
 /**
  * One recipe: time, difficulty, servings, its source, what the household has and what is
- * missing, short steps, the star (favorite), and the actions (cooking mode, I made it, add the
- * missing items to the shopping list, save, don't suggest again; on the saved list, remove from
- * saved), and a question about it answered with what the household has. The servings can be changed: amounts, cooking mode, I made it and the shopping list
+ * missing, short steps, the star (favorite), and the actions: one filled button (cooking mode, or
+ * I made it when there are no steps), then I made it and add the missing items, then Plan it, Save
+ * and More (a question about it, don't suggest again; on the saved list, edit and remove). The servings can be changed: amounts, cooking mode, I made it and the shopping list
  * follow; the recipe is saved as it came.
  */
 export function RecipeCard({
@@ -31,6 +32,7 @@ export function RecipeCard({
   onHide,
   onRemove,
   disabled = false,
+  inRow = false,
 }: {
   recipe: Recipe
   onAddMissing: (recipe: Recipe) => Promise<void>
@@ -38,6 +40,8 @@ export function RecipeCard({
   /** On the saved list: take it off the list. */
   onRemove?: (recipe: Recipe) => void
   disabled?: boolean
+  /** Opened under a row that already shows the picture and the title: not repeated. */
+  inRow?: boolean
 }) {
   const { t, i18n } = useTranslation()
   // Opens at the household's usual portions (More → Food and recipes), if it has one.
@@ -64,6 +68,8 @@ export function RecipeCard({
   const [saving, setSaving] = useState(false)
   const [adding, setAdding] = useState(false)
   const [added, setAdded] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const moreId = useId()
   const [error, setError] = useState<string | null>(null)
   /** I made it: reviewing what is left, then done (with how many items changed). */
   const [cooked, setCooked] = useState<'no' | 'review' | number>('no')
@@ -104,87 +110,138 @@ export function RecipeCard({
     }
   }
 
-  return (
-    <article className="flex flex-col gap-3 rounded-card bg-card p-4" aria-label={recipe.title}>
-      {/* The dish's picture, as in the mockup (2026-12-20): an illustration, never a made-up photo. */}
-      <div
-        className="-mx-4 -mt-4 flex h-24 items-center justify-center rounded-t-card bg-card-raised"
-        style={{ backgroundImage: 'radial-gradient(circle at 50% 70%, color-mix(in srgb, var(--color-accent) 30%, transparent), transparent 60%)' }}
-      >
-        <img src={recipePictureUrl(original.title, original.ingredients.map((g) => g.name))} alt="" width={80} height={80} loading="lazy" decoding="async" draggable={false} />
-      </div>
-      <div className="flex items-start gap-2">
-        <h3 className="flex-1 text-lg font-bold">{recipe.title}</h3>
-        {keepable && (
-          <button
-            type="button"
-            aria-pressed={starred}
-            aria-label={t('recipe.favorite')}
-            disabled={!kept.canEdit || saving}
-            onClick={() => void keep(!starred)}
-            className="-my-2 -mr-2 flex size-touch shrink-0 items-center justify-center rounded-pill text-accent disabled:opacity-50"
-          >
-            <StarIcon filled={starred} />
-          </button>
-        )}
-      </div>
-      <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted">
-        {recipe.kind === 'meal' ? (
-          <span>{t('meal.kind')}</span>
-        ) : (
-          <>
-            <span>{t('recipe.minutes', { count: recipe.minutes })}</span>
-            <span aria-hidden="true">·</span>
-            <span>{t(`recipes.difficulty.${recipe.difficulty}`)}</span>
-            {recipe.tags?.cuisine && recipe.tags.cuisine !== 'other' && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>{t(`recipes.cuisine.${recipe.tags.cuisine}`)}</span>
-              </>
-            )}
-          </>
-        )}
+  const star = keepable && (
+    <button
+      type="button"
+      aria-pressed={starred}
+      aria-label={t('recipe.favorite')}
+      disabled={!kept.canEdit || saving}
+      onClick={() => void keep(!starred)}
+      className="-my-2 -mr-2 flex size-touch shrink-0 items-center justify-center rounded-pill text-accent disabled:opacity-50"
+    >
+      <StarIcon filled={starred} />
+    </button>
+  )
+
+  // Where it comes from, on the time and difficulty line (a web page gets its own link below).
+  const from =
+    recipe.source || recipe.kind === 'meal' ? null : t(recipe.copied === 'photo' ? 'recipe.fromPhoto' : recipe.copied === 'text' ? 'recipe.fromText' : 'recipe.suggestedByAI')
+  const meta = (
+    <p className="flex min-w-0 flex-1 flex-wrap gap-x-2 text-sm text-muted">
+      {recipe.kind === 'meal' ? (
+        <span>{t('meal.kind')}</span>
+      ) : (
+        <>
+          <span>{t('recipe.minutes', { count: recipe.minutes })}</span>
+          <span aria-hidden="true">·</span>
+          <span>{t(`recipes.difficulty.${recipe.difficulty}`)}</span>
+          {recipe.tags?.cuisine && recipe.tags.cuisine !== 'other' && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>{t(`recipes.cuisine.${recipe.tags.cuisine}`)}</span>
+            </>
+          )}
+        </>
+      )}
+      {from && (
+        <>
+          {recipe.kind !== 'meal' && <span aria-hidden="true">·</span>}
+          <span>{from}</span>
+        </>
+      )}
+    </p>
+  )
+
+  const cookable = recipe.steps.length > 0
+  // Under a row there is no title heading in the card: its parts come one level up.
+  const Part = inRow ? 'h3' : 'h4'
+  // One filled button: cooking mode, or I made it when there are no steps to cook from.
+  const addButton =
+    missing.length > 0 &&
+    (added ? (
+      <p role="status" className="min-h-touch flex-auto content-center text-center text-sm">
+        {t('recipe.added')}
       </p>
-      {original.servings > 0 && (
-        <div role="group" aria-label={t('recipe.servingsLabel')} className="-my-1 flex items-center gap-1">
-          <button
-            type="button"
-            aria-label={t('recipe.fewer')}
-            disabled={servings <= MIN_SERVINGS}
-            onClick={() => setServings((n) => n - 1)}
-            className="flex size-touch items-center justify-center rounded-pill text-accent disabled:opacity-40"
+    ) : (
+      <Button
+        variant="secondary"
+        busy={adding}
+        disabled={disabled}
+        onClick={() => void addMissing()}
+        aria-label={t('recipe.addMissingLabel', { count: missing.length })}
+        className="flex-auto px-3! text-sm whitespace-nowrap"
+      >
+        {t('recipe.addMissing', { count: missing.length })}
+      </Button>
+    ))
+  const madeSecond = cookable && canCook
+
+  return (
+    <article className="flex flex-col gap-2 rounded-card bg-card p-4" aria-label={recipe.title}>
+      {inRow ? (
+        <div className="flex items-center gap-2">
+          {meta}
+          {star}
+        </div>
+      ) : (
+        <>
+          {/* The dish's picture, as in the mockup (2026-12-20): an illustration, never a made-up photo. */}
+          <div
+            className="-mx-4 -mt-4 flex h-20 items-center justify-center rounded-t-card bg-card-raised"
+            style={{ backgroundImage: 'radial-gradient(circle at 50% 70%, color-mix(in srgb, var(--color-accent) 30%, transparent), transparent 60%)' }}
           >
-            <MinusIcon width={20} height={20} />
-          </button>
-          <output aria-live="polite" className="min-w-24 text-center text-sm">
-            {t('recipe.servings', { count: servings })}
-          </output>
-          <button
-            type="button"
-            aria-label={t('recipe.more')}
-            disabled={servings >= MAX_SERVINGS}
-            onClick={() => setServings((n) => n + 1)}
-            className="flex size-touch items-center justify-center rounded-pill text-accent disabled:opacity-40"
-          >
-            <PlusIcon width={20} height={20} />
-          </button>
-          {servings !== original.servings && (
-            <button type="button" onClick={() => setServings(original.servings)} className="min-h-touch px-2 text-sm text-accent underline">
-              {t('recipe.servingsReset', { count: original.servings })}
-            </button>
+            <img src={recipePictureUrl(original.title, original.ingredients.map((g) => g.name))} alt="" width={64} height={64} loading="lazy" decoding="async" draggable={false} />
+          </div>
+          <div className="flex items-start gap-2">
+            <h3 className="flex-1 text-lg font-bold">{recipe.title}</h3>
+            {star}
+          </div>
+          {meta}
+        </>
+      )}
+      {(original.servings > 0 || convertible) && (
+        <div className="-my-1 flex flex-wrap items-center gap-x-1">
+          {original.servings > 0 && (
+            <div role="group" aria-label={t('recipe.servingsLabel')} className="flex items-center">
+              <button
+                type="button"
+                aria-label={t('recipe.fewer')}
+                disabled={servings <= MIN_SERVINGS}
+                onClick={() => setServings((n) => n - 1)}
+                className="-ml-3 flex size-touch items-center justify-center rounded-pill text-accent disabled:opacity-40"
+              >
+                <MinusIcon width={20} height={20} />
+              </button>
+              <output aria-live="polite" className="min-w-20 text-center text-sm">
+                {t('recipe.servings', { count: servings })}
+              </output>
+              <button
+                type="button"
+                aria-label={t('recipe.more')}
+                disabled={servings >= MAX_SERVINGS}
+                onClick={() => setServings((n) => n + 1)}
+                className="flex size-touch items-center justify-center rounded-pill text-accent disabled:opacity-40"
+              >
+                <PlusIcon width={20} height={20} />
+              </button>
+              {servings !== original.servings && (
+                <button
+                  type="button"
+                  aria-label={t('recipe.servingsReset', { count: original.servings })}
+                  onClick={() => setServings(original.servings)}
+                  className="min-h-touch min-w-touch px-1 text-sm whitespace-nowrap text-accent"
+                >
+                  ↺ {original.servings}
+                </button>
+              )}
+            </div>
+          )}
+          {convertible && (
+            <Button variant="ghost" onClick={() => setAsWritten((w) => !w)} className="ml-auto px-2! text-sm whitespace-nowrap">
+              {t(asWritten ? 'recipe.showMetric' : 'recipe.showWritten')}
+            </Button>
           )}
         </div>
-      )}
-      {convertible && (
-        <Segmented
-          label={t('recipe.unitsLabel')}
-          value={asWritten ? 'written' : 'metric'}
-          options={[
-            { value: 'metric', label: t('recipe.metric') },
-            { value: 'written', label: t('recipe.asWritten') },
-          ]}
-          onChange={(v) => setAsWritten(v === 'written')}
-        />
       )}
       {recipe.tip && (
         <div className="flex items-start gap-3 rounded-card bg-card-raised p-3 text-sm">
@@ -199,27 +256,23 @@ export function RecipeCard({
           <span className="font-semibold">{t('recipe.note')}</span> {recipe.note}
         </p>
       )}
-      {recipe.source ? (
+      {recipe.source && (
         <p className="text-sm">
           <a
             href={recipe.source.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="font-semibold text-accent underline"
+            className="inline-block min-h-touch content-center font-semibold text-accent underline"
           >
             {t('recipe.openSource', { site: recipe.source.site })}
           </a>
-        </p>
-      ) : recipe.kind === 'meal' ? null : (
-        <p className="text-sm text-muted">
-          {t(recipe.copied === 'photo' ? 'recipe.fromPhoto' : recipe.copied === 'text' ? 'recipe.fromText' : 'recipe.suggestedByAI')}
         </p>
       )}
 
       <div className="grid gap-3 sm:grid-cols-2">
         {(have.length > 0 || staples.length > 0) && (
           <div>
-            <h4 className="font-semibold">{t('recipe.have')}</h4>
+            <Part className="font-semibold">{t('recipe.have')}</Part>
             <ul className="list-disc pl-5">
               {have.map((g, i) => (
                 <li key={i}>{frozen.has(g.name) ? t('recipe.frozenLine', { line: line(g) }) : line(g)}</li>
@@ -229,7 +282,7 @@ export function RecipeCard({
           </div>
         )}
         <div>
-          <h4 className="font-semibold text-warn">{t('recipe.missing')}</h4>
+          <Part className="font-semibold text-warn">{t('recipe.missing')}</Part>
           {missing.length ? (
             <ul className="list-disc pl-5">
               {missing.map((g, i) => (
@@ -256,17 +309,14 @@ export function RecipeCard({
       )}
 
       {recipe.steps.length > 0 && (
-        <details className="rounded-card bg-card-raised p-3">
-          <summary className="min-h-touch cursor-pointer content-center font-semibold">{t('recipe.steps')}</summary>
-          <ol className="mt-2 flex list-decimal flex-col gap-1 pl-5">
+        <Disclosure level={null} title={t('recipe.steps')} className="rounded-card bg-card-raised px-3">
+          <ol className="flex list-decimal flex-col gap-1 pl-5">
             {recipe.steps.map((s, i) => (
               <li key={i}>{s}</li>
             ))}
           </ol>
-        </details>
+        </Disclosure>
       )}
-
-      <AskRecipe recipe={recipe} />
 
       {cooking && (
         <CookingMode
@@ -328,32 +378,54 @@ export function RecipeCard({
       )}
 
       {cooked === 'no' && (
-        <div className="flex flex-col gap-1">
-          {recipe.steps.length > 0 && (
-            <Button ref={cookButton} variant="secondary" onClick={() => setCooking(true)}>
+        <div className="flex flex-col gap-2">
+          {cookable ? (
+            <Button ref={cookButton} onClick={() => setCooking(true)}>
               <PotIcon width={20} height={20} />
               {t('cooking.open')}
             </Button>
-          )}
-          {canCook && (
-            <Button variant="secondary" disabled={disabled} onClick={() => setCooked('review')}>
-              {t('cooked.button')}
-            </Button>
-          )}
-          {missing.length > 0 &&
-            (added ? (
-              <p role="status" className="min-h-touch content-center text-sm">
-                {t('recipe.added')}
-              </p>
-            ) : (
-              <Button variant="secondary" busy={adding} disabled={disabled} onClick={() => void addMissing()} className="text-center">
-                {t('recipe.addMissing', { count: missing.length })}
+          ) : (
+            canCook && (
+              <Button disabled={disabled} onClick={() => setCooked('review')}>
+                {t('cooked.button')}
               </Button>
-            ))}
-          {keepable && <PlanButton recipe={original} />}
-          {keepable &&
-            (savedCopy ? (
-              onRemove ? (
+            )
+          )}
+          {(madeSecond || addButton) && (
+            <div className="flex flex-wrap gap-2">
+              {madeSecond && (
+                <Button variant="secondary" disabled={disabled} onClick={() => setCooked('review')} className="flex-auto px-3! text-sm whitespace-nowrap">
+                  {t('cooked.button')}
+                </Button>
+              )}
+              {addButton}
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-x-1 gap-y-2">
+            {keepable && <PlanButton recipe={original} />}
+            {keepable &&
+              (savedCopy ? (
+                !onRemove && (
+                  <p className="min-h-touch flex-auto content-center text-center text-sm whitespace-nowrap text-muted">
+                    <span aria-hidden="true">{t(starred ? 'recipe.favoriteState' : 'recipe.savedState')}</span>
+                    <span className="sr-only">{t(starred ? 'recipe.inFavorites' : 'recipe.saved')}</span>
+                  </p>
+                )
+              ) : (
+                <Button variant="ghost" busy={saving} disabled={!kept.canEdit} onClick={() => void keep(false)} aria-label={t('recipe.save')} className="flex-auto px-2! text-sm whitespace-nowrap">
+                  {t('recipe.saveShort')}
+                </Button>
+              ))}
+            <Button variant="ghost" aria-expanded={moreOpen} aria-controls={moreId} onClick={() => setMoreOpen((o) => !o)} className="flex-auto px-2! text-sm whitespace-nowrap">
+              {t('recipe.moreActions')}
+              <ChevronRightIcon width={18} height={18} className={`transition-transform ${moreOpen ? '-rotate-90' : 'rotate-90'}`} />
+            </Button>
+          </div>
+          {/* Kept mounted when folded, so a question and its answer stay. */}
+          <div id={moreId} hidden={!moreOpen}>
+            <div className="flex flex-col gap-1 border-t border-border pt-2">
+              <AskRecipe recipe={recipe} />
+              {keepable && savedCopy && onRemove && (
                 <>
                   <Link
                     to={`/recipes/saved/${savedCopy.id}/edit`}
@@ -365,19 +437,14 @@ export function RecipeCard({
                     {t('recipe.unsave')}
                   </Button>
                 </>
-              ) : (
-                <p className="min-h-touch content-center text-center text-sm text-muted">{t(starred ? 'recipe.inFavorites' : 'recipe.saved')}</p>
-              )
-            ) : (
-              <Button variant="secondary" busy={saving} disabled={!kept.canEdit} onClick={() => void keep(false)}>
-                {t('recipe.save')}
-              </Button>
-            ))}
-          {!onRemove && (
-            <Button variant="ghost" disabled={disabled} onClick={() => onHide(original)}>
-              {t('recipe.hide')}
-            </Button>
-          )}
+              )}
+              {!onRemove && (
+                <Button variant="ghost" disabled={disabled} onClick={() => onHide(original)}>
+                  {t('recipe.hide')}
+                </Button>
+              )}
+            </div>
+          </div>
         </div>
       )}
       {error && (

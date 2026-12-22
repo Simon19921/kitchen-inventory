@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { SavedRecipeRow } from '../components/SavedRecipeRow'
 import { SavedGoneNotice } from '../components/SavedGoneNotice'
-import { Button, Segmented, SelectField, Spinner, TextField } from '../components/ui'
+import { Button, Fold, Segmented, SelectField, Spinner, TextField } from '../components/ui'
 import { CloseIcon } from '../components/icons'
 import { RecipeIcon } from '../components/FoodIcon'
 import { PlanGenerator } from '../components/PlanGenerator'
@@ -17,6 +17,8 @@ import { useShopping } from '../state/shopping'
 import { missingForList, withInventory } from '../lib/recipes'
 import { dayLabel, nextDays } from '../lib/week'
 import { forHousehold } from '../lib/scale'
+
+type Place = 'days' | 'ai' | 'add'
 
 /**
  * The household's week plan: saved recipes picked for the next 7 days, shared by its members.
@@ -37,14 +39,21 @@ export function WeekPlanPage() {
 
   const week = nextDays()
   const [recipeId, setRecipeId] = useState('')
-  const [day, setDay] = useState(week[0])
+  // '' until a day is picked. A day that has gone by (the page left open overnight) means today.
+  const [pickedDay, setDay] = useState('')
+  const day = week.includes(pickedDay) ? pickedDay : week[0]
   const [meal, setMeal] = useState<PlanMeal>('supper')
   const [kind, setKind] = useState<'recipe' | 'out'>('recipe')
   const [outName, setOutName] = useState('')
   const [busy, setBusy] = useState<'plan' | 'list' | null>(null)
-  const [message, setMessage] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const fail = (e: unknown) => setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
+  // Each message shows beside what was tapped: the days, the AI plan or the form.
+  const [note, setNote] = useState<{ at: Place; text: string; failed: boolean } | null>(null)
+  const say = (at: Place, text: string) => setNote({ at, text, failed: false })
+  const fail = (at: Place, e: unknown) => setNote({ at, text: t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`), failed: true })
+  // The AI fold starts open when nothing is planned; decided once, when the plan is known.
+  const [aiOpen, setAiOpen] = useState<boolean | null>(null)
+  const [addOpen, setAddOpen] = useState(false)
+  const [generating, setGenerating] = useState(false)
 
   // Changes made on the other phone show when the page opens.
   const { reload } = plan
@@ -70,6 +79,8 @@ export function WeekPlanPage() {
     [plan.plan, today, byId],
   )
   const days = [...new Set([...week, ...upcoming.map((p) => p.day)])].sort()
+  const loaded = saved !== null && plan.plan !== null
+  if (loaded && aiOpen === null) setAiOpen(upcoming.length === 0)
 
   // Everything the upcoming meals are missing, each food once (by name).
   const missing = useMemo(() => {
@@ -94,18 +105,21 @@ export function WeekPlanPage() {
   const out = kind === 'out' || choices.length === 0
   async function add() {
     if (!out && !chosen) return
+    // Checked again at the tap: the date may have changed since the screen was drawn.
+    const now = nextDays()
+    const on = now.includes(pickedDay) ? pickedDay : now[0]
     setBusy('plan')
-    setError(null)
+    setNote(null)
     try {
       if (out) {
-        await plan.addRestaurant(day, meal, outName.trim() || null)
+        await plan.addRestaurant(on, meal, outName.trim() || null)
         setOutName('')
       } else {
-        await plan.add(chosen!.recipe, day, { meal })
+        await plan.add(chosen!.recipe, on, { meal })
       }
-      setMessage(t('plan.done', { day: label(day) }))
+      say('add', t('plan.done', { day: label(on) }))
     } catch (e) {
-      fail(e)
+      fail('add', e)
     } finally {
       setBusy(null)
     }
@@ -113,12 +127,12 @@ export function WeekPlanPage() {
 
   async function addMissing() {
     setBusy('list')
-    setError(null)
+    setNote(null)
     try {
       await shopping.add(missing)
-      setMessage(t('plan.added'))
+      say('days', t('plan.added'))
     } catch (e) {
-      fail(e)
+      fail('days', e)
     } finally {
       setBusy(null)
     }
@@ -126,12 +140,12 @@ export function WeekPlanPage() {
 
   const outTitle = (p: PlannedMeal) => p.name || t('plan.out')
   async function remove(id: string, title: string, d: string) {
-    setError(null)
+    setNote(null)
     try {
       await plan.remove(id)
-      setMessage(t('plan.removed', { title, day: label(d) }))
+      say('days', t('plan.removed', { title, day: label(d) }))
     } catch (e) {
-      fail(e)
+      fail('days', e)
     }
   }
 
@@ -141,32 +155,124 @@ export function WeekPlanPage() {
   async function hide(recipe: Recipe) {
     try {
       await recipes.hide(household.id, recipe.title)
-      setMessage(t('recipe.hidden', { title: recipe.title }))
+      say('days', t('recipe.hidden', { title: recipe.title }))
     } catch (e) {
-      fail(e)
+      fail('days', e)
     }
   }
+
+  const noteAt = (at: Place) =>
+    note?.at === at &&
+    (note.failed ? (
+      <p role="alert" className="text-sm text-warn">
+        {note.text}
+      </p>
+    ) : (
+      <p role="status" className="rounded-card bg-card p-3 text-sm">
+        {note.text}
+      </p>
+    ))
 
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title={t('plan.title')} back backTo="/recipes" />
-      <p className="text-muted">{t('plan.intro')}</p>
       <SavedGoneNotice />
 
       {saved === null || plan.plan === null ? (
         <Spinner className="self-center text-accent" />
       ) : (
         <>
-          <PlanGenerator
-            onMessage={(text) => {
-              setError(null)
-              setMessage(text)
-            }}
-            onError={fail}
-          />
-          {choices.length === 0 && <p className="rounded-card bg-card p-4 text-muted">{t('plan.noSaved')}</p>}
+          {upcoming.length > 0 &&
+            (missing.length > 0 ? (
+              <Button variant="secondary" busy={busy === 'list'} disabled={!shopping.canEdit} onClick={() => void addMissing()} className="text-center">
+                {t('plan.addMissing', { count: missing.length })}
+              </Button>
+            ) : (
+              <p className="text-center text-sm text-ok">{t('plan.allThere')}</p>
+            ))}
+
+          {noteAt('days')}
+
+          {days.map((d) => {
+            const lines = upcoming.filter((p) => p.day === d)
+            if (lines.length === 0) {
+              return (
+                <section key={d} aria-labelledby={`day-${d}`}>
+                  <h2 className="text-sm text-muted">
+                    <span id={`day-${d}`} className="inline-block font-semibold first-letter:uppercase">
+                      {label(d)}
+                    </span>
+                    <span aria-hidden="true"> · </span>
+                    <span>{t('plan.nothing')}</span>
+                  </h2>
+                </section>
+              )
+            }
+            return (
+              <section key={d} aria-labelledby={`day-${d}`} className="flex flex-col gap-2">
+                <h2 id={`day-${d}`} className="font-semibold first-letter:uppercase">
+                  {label(d)}
+                </h2>
+                  <ul className="flex flex-col gap-2">
+                    {lines.map((p) => {
+                      if (!p.savedId) {
+                        const title = outTitle(p)
+                        return (
+                          <li key={p.id} className="flex items-center gap-3 rounded-card bg-card py-2 pr-2 pl-4">
+                            <RecipeIcon title={p.name ?? ''} />
+                            <div className="flex min-w-0 flex-1 flex-col">
+                              <span className="text-sm font-medium text-accent">{`${t(`recipes.meal.${p.meal}`)} · ${t('plan.outShort')}`}</span>
+                              <span className="font-semibold wrap-anywhere">{title}</span>
+                            </div>
+                            <button
+                              type="button"
+                              aria-label={t('plan.remove', { title, day: label(d) })}
+                              disabled={!plan.canEdit}
+                              onClick={() => void remove(p.id, title, d)}
+                              className="flex size-touch shrink-0 items-center justify-center rounded-pill text-muted disabled:opacity-50"
+                            >
+                              <CloseIcon width={20} height={20} />
+                            </button>
+                          </li>
+                        )
+                      }
+                      const s = byId.get(p.savedId)!
+                      return (
+                        <SavedRecipeRow
+                          freezer={!p.leftovers}
+                          key={p.id}
+                          label={t(`recipes.meal.${p.meal}`) + (p.leftovers ? ` · ${t('plan.leftovers')}` : '')}
+                          saved={s}
+                          onAddMissing={addOneMissing}
+                          onHide={(r) => void hide(r)}
+                          disabled={!shopping.canEdit}
+                          trailing={
+                            <button
+                              type="button"
+                              aria-label={t('plan.remove', { title: s.recipe.title, day: label(d) })}
+                              disabled={!plan.canEdit}
+                              onClick={() => void remove(p.id, s.recipe.title, d)}
+                              className="flex size-touch shrink-0 items-center justify-center rounded-pill text-muted disabled:opacity-50"
+                            >
+                              <CloseIcon width={20} height={20} />
+                            </button>
+                          }
+                        />
+                      )
+                    })}
+                  </ul>
+              </section>
+            )
+          })}
+
+          <Fold id="plan-ai" title={t('plan.gen.title')} open={aiOpen === true} onToggle={() => !generating && setAiOpen(!aiOpen)}>
+            <PlanGenerator onMessage={(text) => say('ai', text)} onError={(e) => fail('ai', e)} onBusy={setGenerating} />
+          </Fold>
+          {noteAt('ai')}
+          <Fold id="plan-add" title={t('plan.addMeal')} open={addOpen} onToggle={() => setAddOpen(!addOpen)}>
+          {choices.length === 0 && <p className="text-muted">{t('plan.noSaved')}</p>}
           <form
-            className="flex flex-col gap-3 rounded-card bg-card p-4"
+            className="flex flex-col gap-3"
             onSubmit={(e) => {
               e.preventDefault()
               void add()
@@ -230,88 +336,8 @@ export function WeekPlanPage() {
             </Button>
           </form>
 
-          {message && (
-            <p role="status" className="rounded-card bg-card p-3 text-sm">
-              {message}
-            </p>
-          )}
-          {error && (
-            <p role="alert" className="text-sm text-warn">
-              {error}
-            </p>
-          )}
-
-          {upcoming.length > 0 &&
-            (missing.length > 0 ? (
-              <Button variant="secondary" busy={busy === 'list'} disabled={!shopping.canEdit} onClick={() => void addMissing()} className="text-center">
-                {t('plan.addMissing', { count: missing.length })}
-              </Button>
-            ) : (
-              <p className="text-center text-sm text-ok">{t('plan.allThere')}</p>
-            ))}
-
-          {days.map((d) => {
-            const lines = upcoming.filter((p) => p.day === d)
-            return (
-              <section key={d} aria-labelledby={`day-${d}`} className="flex flex-col gap-2">
-                <h2 id={`day-${d}`} className="font-semibold first-letter:uppercase">
-                  {label(d)}
-                </h2>
-                {lines.length === 0 ? (
-                  <p className="text-sm text-muted">{t('plan.nothing')}</p>
-                ) : (
-                  <ul className="flex flex-col gap-2">
-                    {lines.map((p) => {
-                      if (!p.savedId) {
-                        const title = outTitle(p)
-                        return (
-                          <li key={p.id} className="flex items-center gap-3 rounded-card bg-card py-2 pr-2 pl-4">
-                            <RecipeIcon title={p.name ?? ''} />
-                            <div className="flex min-w-0 flex-1 flex-col">
-                              <span className="text-sm font-medium text-accent">{`${t(`recipes.meal.${p.meal}`)} · ${t('plan.outShort')}`}</span>
-                              <span className="font-semibold wrap-anywhere">{title}</span>
-                            </div>
-                            <button
-                              type="button"
-                              aria-label={t('plan.remove', { title, day: label(d) })}
-                              disabled={!plan.canEdit}
-                              onClick={() => void remove(p.id, title, d)}
-                              className="flex size-touch shrink-0 items-center justify-center rounded-pill text-muted disabled:opacity-50"
-                            >
-                              <CloseIcon width={20} height={20} />
-                            </button>
-                          </li>
-                        )
-                      }
-                      const s = byId.get(p.savedId)!
-                      return (
-                        <SavedRecipeRow
-                          freezer={!p.leftovers}
-                          key={p.id}
-                          label={t(`recipes.meal.${p.meal}`) + (p.leftovers ? ` · ${t('plan.leftovers')}` : '')}
-                          saved={s}
-                          onAddMissing={addOneMissing}
-                          onHide={(r) => void hide(r)}
-                          disabled={!shopping.canEdit}
-                          trailing={
-                            <button
-                              type="button"
-                              aria-label={t('plan.remove', { title: s.recipe.title, day: label(d) })}
-                              disabled={!plan.canEdit}
-                              onClick={() => void remove(p.id, s.recipe.title, d)}
-                              className="flex size-touch shrink-0 items-center justify-center rounded-pill text-muted disabled:opacity-50"
-                            >
-                              <CloseIcon width={20} height={20} />
-                            </button>
-                          }
-                        />
-                      )
-                    })}
-                  </ul>
-                )}
-              </section>
-            )
-          })}
+          </Fold>
+          {noteAt('add')}
         </>
       )}
     </div>

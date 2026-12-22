@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { StrictMode } from 'react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { BrowserRouter } from 'react-router-dom'
 import i18n from './i18n'
 import { createFakeServices, fakeRecipe } from './test/fakeServices'
+import { Root } from './Root'
 import { renderApp } from './test/render'
 
 beforeEach(async () => {
@@ -47,7 +50,7 @@ describe('servings', () => {
     expect(within(card).getByText('Chicken (1000 g)')).toBeInTheDocument()
     expect(within(card).getByText('Leek (2)')).toBeInTheDocument()
 
-    fireEvent.click(within(card).getByRole('button', { name: /^Add 1 missing/ }))
+    fireEvent.click(within(card).getByRole('button', { name: /^Add 1 to list/ }))
     await waitFor(() => expect(fake.state.shoppingItems.map((i) => [i.name, i.quantity])).toEqual([['Leek', '2']]))
 
     fireEvent.click(within(card).getByRole('button', { name: 'I made it' }))
@@ -106,7 +109,7 @@ describe('cooking mode', () => {
       const card = await screen.findByRole('article', { name: 'Chicken soup' })
       fireEvent.click(within(card).getByRole('button', { name: 'Cooking mode' }))
       const dialog = screen.getByRole('dialog', { name: 'Cooking mode: Chicken soup' })
-      fireEvent.click(within(dialog).getByRole('button', { name: 'Read step 1 aloud' }))
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Read aloud, step 1' }))
       expect(spoken).toHaveLength(1)
       expect(spoken[0].lang).toBe('en-CA')
       expect(spoken[0].text.length).toBeGreaterThan(0)
@@ -242,8 +245,45 @@ describe('cooking mode', () => {
     expect(within(dialog).getByRole('heading', { name: 'Étapes' })).toBeInTheDocument()
     expect(within(dialog).queryByText(/écran reste allumé/)).not.toBeInTheDocument() // no Wake Lock here
     expect(within(dialog).getByRole('button', { name: 'Minuterie de 20 min' })).toBeInTheDocument()
-    expect(within(dialog).queryByRole('button', { name: 'J’ai fait cette recette' })).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: 'J’ai cuisiné' })).not.toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Terminé' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})
+
+describe('Android Back while cooking', () => {
+  const overlay = () => (window.history.state as { overlay?: string } | null)?.overlay
+
+  it('closes cooking mode only, with the real browser router and StrictMode', async () => {
+    window.history.replaceState(null, '', '/')
+    window.history.pushState(null, '', '/recipes')
+    const fake = createFakeServices({ signedIn: true, household: true, items: [{ id: 'chicken', name: 'Chicken', location: 'fridge' }] })
+    fake.state.recipeAnswers = [[recipe]]
+    render(
+      <StrictMode>
+        <BrowserRouter>
+          <Root services={fake.services} />
+        </BrowserRouter>
+      </StrictMode>,
+    )
+    const card = await screen.findByRole('article', { name: 'Chicken soup' })
+    const before = window.history.length
+    fireEvent.click(within(card).getByRole('button', { name: 'Cooking mode' }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(overlay()).toBeTruthy()
+    expect(window.history.length).toBe(before + 1)
+
+    act(() => window.history.back())
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(window.location.pathname).toBe('/recipes')
+    expect(screen.getByRole('article', { name: 'Chicken soup' })).toBeInTheDocument()
+
+    // Closed with the button: the entry goes too, so the next Back leaves the page at once.
+    fireEvent.click(within(card).getByRole('button', { name: 'Cooking mode' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close cooking mode' }))
+    await waitFor(() => expect(overlay()).toBeUndefined())
+    expect(window.location.pathname).toBe('/recipes')
+    act(() => window.history.back())
+    await waitFor(() => expect(window.location.pathname).toBe('/'))
   })
 })

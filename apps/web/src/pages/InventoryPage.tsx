@@ -5,12 +5,11 @@ import { PageHeader } from '../components/PageHeader'
 import { EmptyState } from '../components/EmptyState'
 import { ClearPlace } from '../components/ClearPlace'
 import { AlertPrompt } from '../components/ExpiryAlerts'
-import { ExpiryLabel } from '../components/ExpiryLabel'
-import { FoodIcon } from '../components/FoodIcon'
+import { FinishedBar, InventoryRow } from '../components/InventoryRow'
 import { CameraIcon, ChatIcon, ChevronRightIcon, FridgeIcon, PlusIcon, SearchIcon } from '../components/icons'
 import { Spinner } from '../components/ui'
-import { daysUntil, EXPIRING_SOON_DAYS, filterItems, formatQuantity, sortBySoonestExpiry } from '../lib/inventory'
-import { CATEGORIES, LOCATIONS, type Category, type InventoryItem, type ItemLocation } from '../services/types'
+import { daysUntil, EXPIRING_SOON_DAYS, filterItems, sortBySoonestExpiry } from '../lib/inventory'
+import { CATEGORIES, LOCATIONS, type Category, type InventoryItem, type ItemLocation, type RemovedAs } from '../services/types'
 import { useInventory } from '../state/inventory'
 
 type Filter = ItemLocation | 'all'
@@ -79,6 +78,9 @@ export function InventoryPage() {
     })
   const allFolded = groups.every(([c]) => folded.has(c))
   const foldAll = () => setFolded(allFolded ? new Set() : new Set(groups.map(([c]) => c)))
+  // The last food finished from its row, kept for Undo.
+  const [finished, setFinished] = useState<{ item: InventoryItem; as: RemovedAs } | null>(null)
+  const empty = items !== null && sorted.length === 0
   const count = (f: Filter) => (f === 'all' ? sorted.length : sorted.filter((i) => i.location === f).length)
   const newLink = `/inventory/new${filter !== 'all' ? `?in=${filter}` : ''}`
   const scanLink = `/scan${filter !== 'all' ? `?in=${filter}` : ''}`
@@ -89,7 +91,7 @@ export function InventoryPage() {
         title={t('pages.inventory')}
         back
         action={
-          canEdit ? (
+          canEdit && !empty ? (
             <Link to={scanLink} className="flex min-h-touch items-center gap-2 rounded-pill px-3 font-semibold text-accent">
               <CameraIcon />
               {t('inventory.scan')}
@@ -104,13 +106,13 @@ export function InventoryPage() {
         </p>
       )}
 
-      {canEdit && (
+      {canEdit && !empty && (
         <Link
           to="/inventory/update"
-          className="flex min-h-touch items-center gap-3 rounded-card border border-border bg-card px-4 py-3 text-muted active:bg-card-raised"
+          className="flex min-h-touch items-center gap-3 rounded-card border border-border bg-card px-4 text-muted active:bg-card-raised"
         >
           <ChatIcon className="shrink-0 text-accent" />
-          <span>{t('inventory.typeChange')}</span>
+          <span className="truncate">{t('inventory.typeChange')}</span>
         </Link>
       )}
 
@@ -123,38 +125,41 @@ export function InventoryPage() {
         </div>
       )}
 
-      <AlertPrompt />
+      {!empty && (
+        <>
+          <div className="relative">
+            <SearchIcon className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" width={20} height={20} />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setParam('q', e.target.value)}
+              placeholder={t('inventory.search')}
+              aria-label={t('inventory.search')}
+              className="min-h-touch w-full rounded-pill border border-border bg-card pr-4 pl-11 text-base text-text placeholder:text-muted focus:border-accent focus:outline-none"
+            />
+          </div>
 
-      <div className="relative">
-        <SearchIcon className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" width={20} height={20} />
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setParam('q', e.target.value)}
-          placeholder={t('inventory.search')}
-          aria-label={t('inventory.search')}
-          className="min-h-touch w-full rounded-pill border border-border bg-card pr-4 pl-11 text-base text-text placeholder:text-muted focus:border-accent focus:outline-none"
-        />
-      </div>
-
-      {/* All four places in view (they wrap), with room before the list. */}
-      <div role="radiogroup" aria-label={t('inventory.filterLabel')} className="flex flex-wrap gap-2 pb-1">
-        {FILTERS.map((f) => {
-          const active = f === filter
-          return (
-            <button
-              key={f}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              onClick={() => setParam('in', f)}
-              className={`min-h-touch shrink-0 rounded-pill px-4 font-medium ${active ? 'bg-accent text-on-accent' : 'bg-card text-text'}`}
-            >
-              {t(`location.${f}`)} <span className={active ? '' : 'text-muted'}>{count(f)}</span>
-            </button>
-          )
-        })}
-      </div>
+          {/* All four places on one row: each as wide as its name, the count under it. */}
+          <div role="radiogroup" aria-label={t('inventory.filterLabel')} className="flex gap-1.5">
+            {FILTERS.map((f) => {
+              const active = f === filter
+              return (
+                <button
+                  key={f}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setParam('in', f)}
+                  className={`flex min-h-touch min-w-touch flex-auto flex-col items-center justify-center rounded-card px-1 text-sm leading-tight font-medium ${active ? 'bg-accent text-on-accent' : 'bg-card text-text'}`}
+                >
+                  <span>{t(`location.${f}`)}</span>{' '}
+                  <span className={`text-xs ${active ? '' : 'text-muted'}`}>{count(f)}</span>
+                </button>
+              )
+            })}
+          </div>
+        </>
+      )}
 
       {items === null ? (
         <div className="flex justify-center py-10">
@@ -165,18 +170,21 @@ export function InventoryPage() {
         <>
           <EmptyState icon={<FridgeIcon width={32} height={32} />}>{t('empty.inventory')}</EmptyState>
           {canEdit && (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1">
               <Link to={scanLink} className="flex min-h-touch items-center justify-center gap-2 rounded-pill bg-accent px-4 font-semibold text-on-accent">
                 <CameraIcon width={20} height={20} />
                 {t('inventory.scanPhoto')}
               </Link>
-              <Link
-                to="/inventory/update"
-                className="flex min-h-touch items-center justify-center gap-2 rounded-pill border border-accent px-4 font-semibold text-accent"
-              >
-                <ChatIcon width={20} height={20} />
-                {t('inventory.addByText')}
-              </Link>
+              <div className="flex flex-wrap justify-center gap-x-4">
+                <Link to="/inventory/update" className="flex min-h-touch items-center gap-2 px-3 font-semibold text-accent">
+                  <ChatIcon width={20} height={20} />
+                  {t('inventory.addByText')}
+                </Link>
+                <Link to={newLink} className="flex min-h-touch items-center gap-2 px-3 font-semibold text-accent">
+                  <PlusIcon width={20} height={20} />
+                  {t('inventory.add')}
+                </Link>
+              </div>
             </div>
           )}
         </>
@@ -185,59 +193,45 @@ export function InventoryPage() {
       ) : (
         // Grouped by type, in the order of the categories; soonest to expire first in each.
         <div role="group" aria-label={t('inventory.listLabel')} className="flex flex-col gap-3">
-          {!searching && groups.length > 1 && (
-            <button type="button" onClick={foldAll} className="-mb-2 min-h-touch self-end px-1 text-sm font-medium text-accent">
-              {allFolded ? t('inventory.unfoldAll') : t('inventory.foldAll')}
-            </button>
-          )}
-          {groups.map(([category, list]) => (
+          {groups.map(([category, list], index) => (
             <section key={category} aria-labelledby={`cat-${category}`} className="flex flex-col gap-2">
-              <h2 className="text-base font-semibold">
-                {searching ? (
-                  <span id={`cat-${category}`} className="flex items-baseline gap-2">
-                    {t(`category.${category}`)}
-                    <span className="text-sm font-normal text-muted">{list.length}</span>
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    id={`cat-${category}`}
-                    aria-expanded={isOpen(category)}
-                    aria-controls={`list-${category}`}
-                    onClick={() => toggle(category)}
-                    className="flex min-h-touch w-full items-center gap-2 text-left"
-                  >
-                    <ChevronRightIcon
-                      width={18}
-                      height={18}
-                      aria-hidden="true"
-                      className={`shrink-0 text-muted transition-transform motion-reduce:transition-none ${isOpen(category) ? 'rotate-90' : ''}`}
-                    />
-                    {t(`category.${category}`)}{' '}
-                    <span className="text-sm font-normal text-muted">{list.length}</span>
-                    {!isOpen(category) && <SoonNote list={list} />}
+              <div className="flex items-center gap-2">
+                <h2 className="min-w-0 flex-1 text-base font-semibold">
+                  {searching ? (
+                    <span id={`cat-${category}`} className="flex items-baseline gap-2">
+                      {t(`category.${category}`)}
+                      <span className="text-sm font-normal text-muted">{list.length}</span>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      id={`cat-${category}`}
+                      aria-expanded={isOpen(category)}
+                      aria-controls={`list-${category}`}
+                      onClick={() => toggle(category)}
+                      className="flex min-h-touch w-full items-center gap-2 text-left"
+                    >
+                      <ChevronRightIcon
+                        width={18}
+                        height={18}
+                        aria-hidden="true"
+                        className={`shrink-0 text-muted transition-transform motion-reduce:transition-none ${isOpen(category) ? 'rotate-90' : ''}`}
+                      />
+                      {t(`category.${category}`)}{' '}
+                      <span className="text-sm font-normal text-muted">{list.length}</span>
+                      {!isOpen(category) && <SoonNote list={list} />}
+                    </button>
+                  )}
+                </h2>
+                {index === 0 && !searching && groups.length > 1 && (
+                  <button type="button" onClick={foldAll} className="min-h-touch shrink-0 px-1 text-sm font-medium text-accent">
+                    {allFolded ? t('inventory.unfoldAll') : t('inventory.foldAll')}
                   </button>
                 )}
-              </h2>
+              </div>
               <ul id={`list-${category}`} hidden={!isOpen(category)} className="flex flex-col gap-2">
                 {list.map((item) => (
-                  <li key={item.id}>
-                    <Link to={`/inventory/${item.id}`} className="flex items-center gap-3 rounded-card bg-card p-2 pr-3 active:bg-card-raised">
-                      <FoodIcon category={item.category} name={item.name} canonicalName={item.canonicalName} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold">{item.name}</span>
-                        <span className="block text-sm">
-                          <ExpiryLabel expiresOn={item.expiresOn} />
-                        </span>
-                        <span className="block text-sm text-muted">
-                          {[formatQuantity(item, locale), filter === 'all' ? t(`location.${item.location}`) : '']
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </span>
-                      </span>
-                      <ChevronRightIcon width={20} height={20} className="shrink-0 text-muted" />
-                    </Link>
-                  </li>
+                  <InventoryRow key={item.id} item={item} showPlace={filter === 'all'} canEdit={canEdit} onFinished={(as) => setFinished({ item, as })} />
                 ))}
               </ul>
             </section>
@@ -245,11 +239,18 @@ export function InventoryPage() {
         </div>
       )}
 
+      {/* Asked below the list, so the food comes first. */}
+      <AlertPrompt />
+
       {/* Big cleanup: empty one place, with a strong confirmation. Keyed so another tab starts fresh. */}
       {canEdit && items !== null && filter !== 'all' && <ClearPlace key={filter} location={filter} count={count(filter)} />}
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--spacing-nav)+env(safe-area-inset-bottom)+12px)] z-10 flex justify-center">
-        {canEdit ? (
+      {/* Room for the Undo bar, so it never hides the last row. */}
+      {finished && <div className="h-16" aria-hidden="true" />}
+
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--spacing-nav)+env(safe-area-inset-bottom)+12px)] z-10 flex flex-col items-center gap-2 px-page">
+        {finished && <FinishedBar key={finished.item.id} {...finished} onClose={() => setFinished(null)} />}
+        {canEdit && !empty ? (
           <Link
             to={newLink}
             className="pointer-events-auto flex min-h-touch items-center gap-2 rounded-pill bg-accent px-6 font-semibold text-on-accent shadow-lg"

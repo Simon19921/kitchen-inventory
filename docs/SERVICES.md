@@ -10,7 +10,7 @@ Free-tier limits change often. Re-check this page at the start of M3 and M8 (Dev
 
 | Service | What the app uses | Free limit | Cost |
 | --- | --- | --- | --- |
-| Supabase (Free) | One small database (a household is a few hundred rows; no photos, no prices), sign-in, live sync, 8 Edge Functions, an hourly expiry job and daily clean-up jobs | See below (500 MB database, 500,000 function calls a month, 50,000 monthly users) | $0 |
+| Supabase (Free) | One small database (a household is a few hundred rows; no photos, no prices), sign-in, live sync, 9 Edge Functions, an hourly expiry job and daily clean-up jobs | See below (500 MB database, 500,000 function calls a month, 50,000 monthly users) | $0 |
 | Cloudflare Workers (Free) | The app's files | 100,000 requests a day | $0 |
 | Gemini API (free tier) | Photos, typed changes, recipes, shared links; per-household daily limits in the app | Per model, per day (table below) | $0 (no billing account on the project) |
 | Cloudflare Workers AI (Free) | The second AI: only when every Gemini model is busy or down | 10,000 "neurons" a day (about a few hundred photos or typed changes) | $0 |

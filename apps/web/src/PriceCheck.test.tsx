@@ -22,6 +22,16 @@ const withList = (...items: ShoppingItem[]) => {
 const price = (store: string, item: string, value: number, extra: { size?: string; onSale?: boolean } = {}) =>
   setManualPrice('h1', store, item, { price: value, size: extra.size ?? null, onSale: extra.onSale ?? false })
 
+/** Each item is one closed row: opens it and returns its region. */
+async function openItem(name: string) {
+  const region = await screen.findByRole('region', { name })
+  const row = within(region).getByRole('button', { name: new RegExp(`^${name}`) })
+  if (row.getAttribute('aria-expanded') === 'false') fireEvent.click(row)
+  return region
+}
+/** A store's line in the Summary. */
+const total = (store: string) => within(screen.getByRole('list', { name: 'Total by store' })).getByText(store).closest('li')!
+
 describe('Price Check', () => {
   it('compares typed prices: best price per item, totals, the cheapest store and the saving from splitting', async () => {
     const fake = withList(line('m', 'Milk 2%'), line('e', 'Eggs'), line('x', 'Bread', true))
@@ -33,7 +43,8 @@ describe('Price Check', () => {
     renderApp(fake.services, '/prices')
 
     const summary = await screen.findByRole('region', { name: 'Summary' })
-    expect(within(summary).getByText('Cheapest single store: Maxi, $10.28')).toBeInTheDocument()
+    expect(total('Maxi')).toHaveTextContent('Maxi Cheapest $10.28')
+    expect(within(summary).getAllByText('Cheapest')).toHaveLength(1)
     expect(within(summary).getByText('Each item where it’s cheapest: $9.78')).toBeInTheDocument()
     expect(within(summary).getByText('Splitting the list saves $0.50.')).toBeInTheDocument()
     expect(within(summary).getByText('1 without a price')).toBeInTheDocument() // IGA: no milk price; Super C has none
@@ -41,13 +52,18 @@ describe('Price Check', () => {
 
     // A checked item is already bought: not compared.
     expect(screen.queryByRole('region', { name: 'Bread' })).not.toBeInTheDocument()
-    const milk = screen.getByRole('region', { name: 'Milk 2%' })
+    // One closed row per item, with its best price.
+    expect(screen.queryByRole('button', { name: /^Change the price/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Milk 2% $5.99 at Maxi' })).toHaveAttribute('aria-expanded', 'false')
+    const milk = await openItem('Milk 2%')
+    await openItem('Eggs')
     expect(within(milk).getByRole('button', { name: /^Change the price at Maxi .*\$5\.99 Best price$/ })).toBeInTheDocument()
     expect(within(milk).getByText('4 L · $1.50/L · On sale')).toBeInTheDocument()
     expect(within(milk).getByRole('button', { name: /^Add the price at Super C/ })).toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'Eggs' })).getByRole('button', { name: /^Change the price at IGA .*\$3\.79 Best price$/ })).toBeInTheDocument()
 
     // Each store's site opens in the browser, to check the flyer.
+    fireEvent.click(screen.getByRole('button', { name: 'Add or update prices' }))
     expect(screen.getByRole('link', { name: 'Metro website (opens in your browser)' })).toHaveAttribute('href', 'https://www.metro.ca')
   })
 
@@ -78,7 +94,10 @@ describe('Price Check', () => {
     const fake = withList(line('m', 'Milk 2%'))
     price('st-maxi', 'Milk 2%', 5.99)
     renderApp(fake.services, '/prices')
-    await screen.findByText('Cheapest single store: Maxi, $5.99')
+    await screen.findByRole('button', { name: 'Milk 2% $5.99 at Maxi' })
+    expect(total('Maxi')).toHaveTextContent('Cheapest $5.99')
+    // Splitting saves nothing: nothing is said about it.
+    expect(screen.queryByText(/Splitting the list|Each item where/)).not.toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Where to buy each item' })).not.toBeInTheDocument()
   })
 
@@ -87,7 +106,7 @@ describe('Price Check', () => {
     price('st-maxi', 'Milk 2%', 4.29, { size: '2 L' })
     price('st-metro', 'Milk 2%', 6.49, { size: '4 L' })
     renderApp(fake.services, '/prices')
-    const milk = await screen.findByRole('region', { name: 'Milk 2%' })
+    const milk = await openItem('Milk 2%')
     expect(within(milk).getByRole('button', { name: /^Change the price at Maxi .*Best price$/ })).toBeInTheDocument()
     expect(within(milk).getByRole('button', { name: /^Change the price at Metro .*Best per litre$/ })).toBeInTheDocument()
   })
@@ -98,7 +117,7 @@ describe('Price Check', () => {
     setManualPrice('h1', 'st-maxi', 'Milk 2%', { price: 4.29, size: null, onSale: true }, at)
     setManualPrice('h1', 'st-metro', 'Milk 2%', { price: 6.49, size: null, onSale: false }, at)
     renderApp(fake.services, '/prices')
-    const milk = await screen.findByRole('region', { name: 'Milk 2%' })
+    const milk = await openItem('Milk 2%')
     expect(within(milk).getByText(/the sale may be over$/)).toBeInTheDocument()
     expect(within(milk).queryByText(/maybe out of date$/)).not.toBeInTheDocument()
   })
@@ -109,7 +128,8 @@ describe('Price Check', () => {
     price('st-metro', 'Eggs', 4.99)
     renderApp(fake.services, '/prices')
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Type the prices at Metro' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Add or update prices' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Type the prices at Metro' }))
     const form = screen.getByRole('form', { name: 'Prices at Metro' })
     expect(screen.queryByRole('region', { name: 'Milk 2%' })).not.toBeInTheDocument()
     expect(within(form).getByLabelText('Bread')).toHaveValue('3.50')
@@ -123,7 +143,9 @@ describe('Price Check', () => {
     fireEvent.change(within(form).getByLabelText('Eggs'), { target: { value: '' } })
     fireEvent.click(within(form).getByRole('button', { name: 'Save the prices' }))
 
-    const milk = await screen.findByRole('region', { name: 'Milk 2%' })
+    const milk = await openItem('Milk 2%')
+    await openItem('Eggs')
+    await openItem('Bread')
     expect(within(milk).getByRole('button', { name: /^Change the price at Metro .*\$6\.49/ })).toBeInTheDocument()
     expect(within(milk).getByText('On sale')).toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'Eggs' })).getByRole('button', { name: /^Add the price at Metro/ })).toBeInTheDocument()
@@ -136,7 +158,7 @@ describe('Price Check', () => {
     renderApp(fake.services, '/prices')
     expect(await screen.findByText('No store has a price for every item yet.')).toBeInTheDocument()
 
-    const milk = screen.getByRole('region', { name: 'Milk 2%' })
+    const milk = await openItem('Milk 2%')
     fireEvent.click(within(milk).getByRole('button', { name: /^Add the price at Super C/ }))
     const form = within(milk).getByRole('form', { name: 'Milk 2% at Super C' })
     fireEvent.change(within(form).getByLabelText('Price ($)'), { target: { value: 'cheap' } })
@@ -147,7 +169,7 @@ describe('Price Check', () => {
     fireEvent.change(within(form).getByLabelText('Size (optional)'), { target: { value: '4 L' } })
     fireEvent.click(within(form).getByRole('button', { name: 'Save' }))
     expect(await within(milk).findByRole('button', { name: /^Change the price at Super C .*\$5\.49 Best price$/ })).toBeInTheDocument()
-    expect(screen.getByText('Cheapest single store: Super C, $5.49')).toBeInTheDocument()
+    expect(total('Super C')).toHaveTextContent('Cheapest $5.49')
     expect(JSON.stringify(fake.state)).not.toContain('5.49') // never sent to the household's server
 
     fireEvent.click(within(milk).getByRole('button', { name: /^Change the price at Super C/ }))
@@ -170,15 +192,16 @@ describe('Price Check', () => {
     const fake = withList(line('c', 'Chicken breasts'), line('s', 'Saffron'))
     renderApp(fake.services, '/prices')
 
-    const source = await screen.findByRole('group', { name: 'Where the prices come from' })
-    expect(source).toHaveAttribute('open')
-    fireEvent.change(within(source).getByLabelText('City for online prices'), { target: { value: 'montreal' } })
-    // Once a city is chosen, the explanation folds to one line so the prices come first.
-    expect(source).not.toHaveAttribute('open')
-    expect(source.querySelector('summary')).toHaveTextContent('Montréal')
+    // No city yet: the choice is in view, the long note folded.
+    const source = await screen.findByRole('region', { name: 'Where the prices come from' })
+    const note = source.querySelector('details')!
+    expect(note).not.toHaveAttribute('open')
+    const select = within(source).getByLabelText('City for online prices')
+    expect(note).not.toContainElement(select)
+    fireEvent.change(select, { target: { value: 'montreal' } })
     expect(within(source).getByRole('link', { name: /GroceryPulse/ })).toHaveAttribute('href', 'https://grocerypulse.ca')
 
-    const chicken = await screen.findByRole('region', { name: 'Chicken breasts' })
+    const chicken = await openItem('Chicken breasts')
     expect(await within(chicken).findByRole('button', { name: /^Change the price at Maxi .*\$11\.50.*Best price/ })).toBeInTheDocument()
     expect(within(chicken).getByRole('button', { name: /^Change the price at IGA .*\$13\.00/ })).toBeInTheDocument()
     expect(within(chicken).getAllByText(/^City estimate for the chain, read on .+ \(GroceryPulse\)$/)).toHaveLength(3)
@@ -186,7 +209,7 @@ describe('Price Check', () => {
     const summary = screen.getByRole('region', { name: 'Summary' })
     expect(within(summary).getByText(/^Online prices are city-level estimates/)).toBeInTheDocument()
     expect(within(summary).getByRole('link', { name: 'GroceryPulse.ca' })).toHaveAttribute('href', 'https://grocerypulse.ca')
-    const saffron = screen.getByRole('region', { name: 'Saffron' })
+    const saffron = await openItem('Saffron')
     expect(within(saffron).getByRole('button', { name: /^Add the price at Maxi/ })).toBeInTheDocument()
     expect(fetcher).toHaveBeenCalledTimes(1)
     expect(savedCity()).toBe('montreal')
@@ -208,13 +231,13 @@ describe('Price Check', () => {
     const fake = withList(line('c', 'Chicken breasts'))
     renderApp(fake.services, '/prices')
 
-    const chicken = await screen.findByRole('region', { name: 'Chicken breasts' })
+    const chicken = await openItem('Chicken breasts')
     // 5.20/5.49, 4.50/4.79 and 3.60/3.79 agree: Super C runs about 5 % under Maxi; 11.50 × 0.947 = 10.89.
     const superC = await within(chicken).findByRole('button', { name: /^Add the price at Super C .*≈ \$10\.89/ })
     expect(within(superC).getByText('Estimate: your prices here run about 5 % under Maxi’s (3 foods compared)')).toBeInTheDocument()
     // Metro has no prices of its own on this phone: nothing to estimate from.
     expect(within(chicken).getByRole('button', { name: /^Add the price at Metro .*No price/ })).toBeInTheDocument()
-    expect(within(screen.getByRole('region', { name: 'Summary' })).getByText(/^≈ An estimate/)).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Summary' })).getByText(/^≈ Estimated from/)).toBeInTheDocument()
   })
 
   it('makes no estimate when the store’s prices don’t follow the chain’s', async () => {
@@ -230,7 +253,7 @@ describe('Price Check', () => {
     price('st-superc', 'Butter', 6.9)
     price('st-superc', 'Eggs', 3.6)
     renderApp(withList(line('c', 'Chicken breasts')).services, '/prices')
-    const chicken = await screen.findByRole('region', { name: 'Chicken breasts' })
+    const chicken = await openItem('Chicken breasts')
     await within(chicken).findByRole('button', { name: /^Change the price at Maxi/ })
     await act(() => new Promise((r) => setTimeout(r, 50)))
     expect(within(chicken).getByRole('button', { name: /^Add the price at Super C .*No price/ })).toBeInTheDocument()
@@ -240,7 +263,7 @@ describe('Price Check', () => {
     const fake = withList(line('e', 'Eggs'))
     setManualPrice('h1', 'st-metro', 'Eggs', { price: 3.99, size: null, onSale: false }, new Date(Date.now() - 20 * 86_400_000))
     renderApp(fake.services, '/prices')
-    const eggs = await screen.findByRole('region', { name: 'Eggs' })
+    const eggs = await openItem('Eggs')
     expect(within(eggs).getByText(/^Typed .+, maybe out of date$/)).toBeInTheDocument()
   })
 
@@ -252,9 +275,9 @@ describe('Price Check', () => {
 
     await act(() => i18n.changeLanguage('fr-CA'))
     price('st-maxi', 'Eggs', 3.5)
-    fireEvent.click(within(await screen.findByRole('region', { name: 'Eggs' })).getByRole('button', { name: /^Ajouter le prix chez Metro/ }))
+    fireEvent.click(within(await openItem('Eggs')).getByRole('button', { name: /^Ajouter le prix chez Metro/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))
-    await waitFor(() => expect(screen.getByText(/Magasin le moins cher pour tout : Maxi, 3,50/)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole('list', { name: 'Total par magasin' })).toHaveTextContent(/Maxi Le moins cher 3,50/))
   })
 
   it('shows the usual price, the saving and the last price paid, from this phone’s history', async () => {
@@ -265,7 +288,7 @@ describe('Price Check', () => {
     setManualPrice('h1', 'st-metro', 'Eggs', { price: 4.99, size: null, onSale: false, from: 'receipt' }, ago(7))
     setManualPrice('h1', 'st-metro', 'Eggs', { price: 3.49, size: null, onSale: true })
     renderApp(fake.services, '/prices')
-    const metro = await within(await screen.findByRole('region', { name: 'Eggs' })).findByRole('button', { name: /Metro/ })
+    const metro = await within(await openItem('Eggs')).findByRole('button', { name: /^Change the price at Metro/ })
     expect(metro).toHaveTextContent('22% less than usual ($4.49)')
     expect(metro).toHaveTextContent(/Last paid \$4\.99 on /)
   })
@@ -276,8 +299,8 @@ describe('Price Check', () => {
     const until = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10)
     setManualPrice('h1', 'st-maxi', 'Butter', { price: 4.44, size: '454 g', onSale: true, from: 'flyer', until })
     renderApp(fake.services, '/prices')
-    expect(await within(await screen.findByRole('region', { name: 'Eggs' })).findByRole('button', { name: /Metro/ })).toHaveTextContent(/From a receipt, /)
-    expect(within(screen.getByRole('region', { name: 'Butter' })).getByRole('button', { name: /Maxi/ })).toHaveTextContent(/Flyer price until /)
+    expect(await within(await openItem('Eggs')).findByRole('button', { name: /^Change the price at Metro/ })).toHaveTextContent(/From a receipt, /)
+    expect(within(await openItem('Butter')).getByRole('button', { name: /^Change the price at Maxi/ })).toHaveTextContent(/Flyer price until /)
   })
 
   it('an empty list points back to it', async () => {

@@ -22,6 +22,7 @@ const ctx = await browser.newContext({ ...devices['Pixel 7'] })
 const p = await ctx.newPage()
 p.on('pageerror', (e) => console.log('PAGE ERROR', e.message))
 await p.goto(APP)
+await p.getByText('Already have an account?').click()
 await p.getByLabel('Email').fill(email)
 await p.getByRole('button', { name: 'Send me a code' }).click()
 await p.getByLabel('6-digit code').fill(await codeFor(email))
@@ -50,8 +51,8 @@ const t0 = Date.now(); await p.getByRole('group', { name: 'Items' }).getByText('
 console.log('offline reload with expired token: inventory shown =', await p.getByText(/You are offline/).isVisible())
 await p.screenshot({ path: (process.argv[2] ?? os.tmpdir()) + '/offline-reload.png' })
 await p.goto(APP + '/').catch(() => {})
-await p.getByRole('region', { name: 'Sync status' }).waitFor()
-console.log('home sync status:', (await p.getByRole('region', { name: 'Sync status' }).textContent()))
+await p.getByRole('region', { name: 'Update status' }).waitFor()
+console.log('home sync status:', (await p.getByRole('region', { name: 'Update status' }).textContent()))
 
 // Back online: token refreshes and editing returns.
 await ctx.setOffline(false)

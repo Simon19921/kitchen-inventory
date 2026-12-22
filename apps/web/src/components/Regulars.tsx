@@ -6,6 +6,7 @@ import { useMyHousehold } from '../state/household'
 import { useShopping } from '../state/shopping'
 import { normalizeFoodName } from '../lib/shelfLife'
 import { Button, TextField } from './ui'
+import { Disclosure } from './Disclosure'
 import { CloseIcon } from './icons'
 import { shoppingPictureUrl } from '../lib/foodPictures'
 
@@ -13,7 +14,7 @@ import { shoppingPictureUrl } from '../lib/foodPictures'
  * Regulars (owner idea, 2026-12-18): the household's weekly basics (milk, bread, eggs), shared,
  * added to the shopping list in one tap; those already on it (not ticked) are skipped.
  */
-export function Regulars() {
+export function Regulars({ onChange }: { onChange?: (regulars: RegularItem[]) => void } = {}) {
   const { t } = useTranslation()
   const { shopping: service } = useServices()
   const { household } = useMyHousehold()
@@ -24,6 +25,10 @@ export function Regulars() {
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const canEdit = shopping.canEdit
+  // The list page suggests them while an item is typed.
+  useEffect(() => {
+    if (regulars) onChange?.(regulars)
+  }, [regulars, onChange])
   // A load that ends after a change made here would bring back the old list: it is dropped.
   const changes = useRef(0)
 
@@ -77,13 +82,9 @@ export function Regulars() {
   }
 
   return (
-    <section aria-label={t('regulars.title')} className="flex flex-col gap-2 rounded-card bg-card p-4">
+    <section aria-label={t('regulars.title')} className="flex flex-col gap-2 rounded-card bg-card px-4 py-2">
       {/* The regulars fold away; adding them to the list stays in view (owner request 2026-12-19). */}
-      <details>
-        <summary className="min-h-touch cursor-pointer content-center font-semibold">
-          {regulars?.length ? t('regulars.titleCount', { count: regulars.length }) : t('regulars.title')}
-        </summary>
-        <div className="mt-2 flex flex-col gap-3">
+      <Disclosure level={null} title={regulars?.length ? t('regulars.titleCount', { count: regulars.length }) : t('regulars.title')}>
           <p className="text-sm text-muted">{t('regulars.intro')}</p>
           {regulars === null ? (
             <p className="text-sm text-muted">{t('regulars.offline')}</p>
@@ -124,14 +125,13 @@ export function Regulars() {
                 <div className="min-w-0 flex-1">
                   <TextField label={t('regulars.addLabel')} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} disabled={!canEdit} />
                 </div>
-                <Button type="submit" variant="secondary" disabled={!canEdit || busy || !name.trim()}>
-                  {t('regulars.add')}
+                <Button type="submit" variant="secondary" className="shrink-0 whitespace-nowrap" aria-label={t('regulars.add')} disabled={!canEdit || busy || !name.trim()}>
+                  {t('regulars.addShort')}
                 </Button>
               </form>
             </>
           )}
-        </div>
-      </details>
+      </Disclosure>
       {regulars && regulars.length > 0 && missing.length > 0 && (
         <Button disabled={!canEdit} busy={busy} onClick={addAll}>
           {t('regulars.addAll', { count: missing.length })}

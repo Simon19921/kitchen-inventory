@@ -25,6 +25,7 @@ async function codeFor(email) {
 
 async function signIn(page, email) {
   await page.goto(APP)
+  await page.getByText('Already have an account?').click()
   await page.getByLabel('Email').fill(email)
   await page.getByRole('button', { name: 'Send me a code' }).click()
   await page.getByLabel('6-digit code').fill(await codeFor(email))
@@ -52,7 +53,7 @@ await fillName(b, 'Bob')
 await b.getByLabel('Invitation code').fill(code)
 await b.getByRole('button', { name: 'Join household' }).click()
 await b.getByRole('heading', { name: 'Welcome, Bob!' }).waitFor()
-await b.getByRole('region', { name: 'Sync status' }).getByText('Up to date').waitFor()
+await b.getByRole('region', { name: 'Update status' }).getByText('Up to date').waitFor()
 
 await a.goto(`${APP}/inventory`)
 await b.goto(`${APP}/inventory`)
@@ -109,7 +110,7 @@ await timed('remove (Alice → Bob)', () => a.getByRole('group', { name: 'Remove
 
 if (shots) {
   await b.goto(APP)
-  await b.getByRole('region', { name: 'Sync status' }).getByText('Up to date').waitFor()
+  await b.getByRole('region', { name: 'Update status' }).getByText('Up to date').waitFor()
   await b.screenshot({ path: `${shots}/home-b.png`, fullPage: true })
   await b.goto(`${APP}/inventory/new`)
   await b.screenshot({ path: `${shots}/add-item.png` })
@@ -120,3 +121,4 @@ if (shots) {
 await browser.close()
 const worst = Math.max(...results.filter(([l]) => !l.startsWith('catch-up')).map(([, ms]) => ms))
 console.log(worst < 2000 ? `PASS: every live change arrived in under 2 s (worst ${worst} ms)` : `FAIL: worst ${worst} ms`)
+if (!(worst < 2000)) process.exit(1)

@@ -1,8 +1,10 @@
 import { useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { Disclosure } from '../components/Disclosure'
 import { PageHeader } from '../components/PageHeader'
 import { CameraIcon, ImageIcon } from '../components/icons'
+import { LoadError } from '../components/LoadError'
 import { Button, Spinner } from '../components/ui'
 import { useServices } from '../services/ServicesContext'
 import { MAX_FLYER_PAGES, ServiceError, type FlyerDeal, type Language, type Store } from '../services/types'
@@ -21,6 +23,12 @@ type Step = { kind: 'pick' } | { kind: 'reading' } | { kind: 'review'; deals: Fl
  * chain's sale prices on this phone, until the flyer's last day. The pages are never saved.
  */
 export function FlyerScanPage() {
+  // Trying again is opening the screen again: the stores are asked for once more.
+  const [attempt, setAttempt] = useState(0)
+  return <FlyerScan key={attempt} onRetry={() => setAttempt((n) => n + 1)} />
+}
+
+function FlyerScan({ onRetry }: { onRetry: () => void }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const { ai } = useServices()
@@ -28,7 +36,7 @@ export function FlyerScanPage() {
   const { editInventory } = useCan()
   const online = useOnline()
   const { items } = useShopping()
-  const { stores } = useStores(household.id)
+  const { stores, failed } = useStores(household.id)
   const [storeId, setStoreId] = useState<string | null>(null)
   const [step, setStep] = useState<Step>({ kind: 'pick' })
   const [error, setError] = useState<string | null>(null)
@@ -115,14 +123,13 @@ export function FlyerScanPage() {
           </>
         )}
         {others.length > 0 && (
-          <details className="rounded-card bg-card p-4">
-            <summary className="min-h-touch cursor-pointer py-2 font-semibold">{t('flyer.others', { count: others.length })}</summary>
-            <ul className="mt-2 flex flex-col gap-1 text-sm">
+          <Disclosure level={null} title={t('flyer.others', { count: others.length })} className="rounded-card bg-card px-4">
+            <ul className="flex flex-col gap-1 text-sm">
               {others.map((d, i) => (
                 <li key={i}>{dealText(d)}</li>
               ))}
             </ul>
-          </details>
+          </Disclosure>
         )}
         <div className="flex flex-col gap-2">
           {matched.length > 0 && (
@@ -150,7 +157,11 @@ export function FlyerScanPage() {
       )}
 
       {!stores ? (
-        online && <Spinner className="self-center text-accent" />
+        failed ? (
+          <LoadError error={failed} onRetry={onRetry} />
+        ) : (
+          online && <Spinner className="self-center text-accent" />
+        )
       ) : (
         <fieldset className="flex flex-col gap-1">
           <legend className="mb-2 font-semibold">{t('flyer.whichChain')}</legend>

@@ -17,50 +17,58 @@ const CHIP_OFF = 'border-border bg-card-raised text-text'
 const CHOICE_KEY = 'plan:generator'
 type Stored = { weekdays: number[]; meals: PlanMeal[]; leftovers: boolean; noCookLunches?: boolean }
 const weekday = (day: string) => new Date(`${day}T12:00:00Z`).getUTCDay()
+const weekdayShort = (day: string, locale: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(locale, { weekday: 'short', timeZone: 'UTC' })
 
-function loadChoice(week: string[]): PlanChoice {
+// Kept as weekdays, not dates, so a screen left open overnight still shows and plans the right days.
+function loadChoice(): Stored {
   try {
     const s = JSON.parse(localStorage.getItem(CHOICE_KEY) ?? 'null') as Stored | null
     if (s && Array.isArray(s.weekdays) && Array.isArray(s.meals)) {
-      return { days: week.filter((d) => s.weekdays.includes(weekday(d))), meals: PLAN_MEALS.filter((m) => s.meals.includes(m)), leftovers: s.leftovers === true, noCookLunches: s.noCookLunches === true }
+      return { weekdays: s.weekdays, meals: PLAN_MEALS.filter((m) => s.meals.includes(m)), leftovers: s.leftovers === true, noCookLunches: s.noCookLunches === true }
     }
   } catch {
     // A damaged value: start again from the default.
   }
   // First time: suppers for the 7 days, with leftovers for workday lunches.
-  return { days: week, meals: ['supper'], leftovers: true }
+  return { weekdays: [0, 1, 2, 3, 4, 5, 6], meals: ['supper'], leftovers: true }
 }
+const onWeek = (s: Stored, week: string[]): PlanChoice => ({ ...s, days: week.filter((d) => s.weekdays.includes(weekday(d))) })
 
 /**
  * The week plan generator (owner request 2026-12-19): the AI fills the chosen days and meals
  * that are still empty, from the inventory, in one request per meal (at most 7 recipes each).
  * The recipes are saved for the week only (removed after their day unless starred).
  */
-export function PlanGenerator({ onMessage, onError }: { onMessage: (text: string) => void; onError: (e: unknown) => void }) {
+export function PlanGenerator({ onMessage, onError, onBusy }: { onMessage: (text: string) => void; onError: (e: unknown) => void; onBusy: (busy: boolean) => void }) {
   const { t, i18n } = useTranslation()
   const { recipes } = useServices()
   const { household } = useMyHousehold()
   const plan = usePlan()
   const { saved } = useSavedRecipes()
   const week = nextDays()
-  const [choice, setChoice] = useState<PlanChoice>(() => loadChoice(week))
+  const [stored, setStored] = useState<Stored>(loadChoice)
+  const choice = onWeek(stored, week)
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
 
   const work = planWork(choice, plan.plan ?? [])
   const recipeCount = work.requests.reduce((n, r) => n + r.days.length, 0)
 
   function change(next: PlanChoice) {
-    setChoice(next)
-    const stored: Stored = { weekdays: next.days.map(weekday), meals: next.meals, leftovers: next.leftovers, noCookLunches: next.noCookLunches === true }
-    localStorage.setItem(CHOICE_KEY, JSON.stringify(stored))
+    const kept: Stored = { weekdays: next.days.map(weekday), meals: next.meals, leftovers: next.leftovers, noCookLunches: next.noCookLunches === true }
+    setStored(kept)
+    localStorage.setItem(CHOICE_KEY, JSON.stringify(kept))
   }
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
 
   async function make() {
+    // Worked out again at the tap: the date may have changed since the screen was drawn.
+    const work = planWork(onWeek(stored, nextDays()), plan.plan ?? [])
+    const recipeCount = work.requests.reduce((n, r) => n + r.days.length, 0)
     const total = recipeCount + work.leftovers.length
     let done = 0
     let empty = 0
     setProgress({ done, total })
+    onBusy(true)
     const suppers = new Map<string, Recipe>()
     // What the week has already, and what each request brings, so the week doesn't repeat a recipe.
     const titleOf = new Map((saved ?? []).map((s) => [s.id, s.recipe.title]))
@@ -94,6 +102,7 @@ export function PlanGenerator({ onMessage, onError }: { onMessage: (text: string
       onError(e instanceof ServiceError ? e : new ServiceError('unknown'))
     } finally {
       setProgress(null)
+      onBusy(false)
     }
   }
 
@@ -105,16 +114,14 @@ export function PlanGenerator({ onMessage, onError }: { onMessage: (text: string
   ].join(' · ')
 
   return (
-    <section aria-labelledby="plan-gen" className="flex flex-col gap-3 rounded-card bg-card p-4">
-      <h2 id="plan-gen" className="text-lg font-semibold">
-        {t('plan.gen.title')}
-      </h2>
+    <section aria-label={t('plan.gen.title')} className="flex flex-col gap-3">
       <p className="text-sm text-muted">{t('plan.gen.intro')}</p>
       <div role="group" aria-labelledby="plan-gen-days" className="flex flex-col gap-2">
         <h3 id="plan-gen-days" className="font-medium">
           {t('plan.gen.days')}
         </h3>
-        <div className="flex flex-wrap gap-2">
+        {/* One row of seven: a little into the card's padding, so each stays 44 px at 360 px. */}
+        <div className="-mx-3 grid grid-cols-7 gap-0.5">
           {week.map((d) => {
             const on = choice.days.includes(d)
             return (
@@ -122,11 +129,14 @@ export function PlanGenerator({ onMessage, onError }: { onMessage: (text: string
                 key={d}
                 type="button"
                 aria-pressed={on}
+                // The name starts with what is written on the button (voice control).
+                aria-label={`${weekdayShort(d, i18n.language)} ${Number(d.slice(8))} (${dayLabel(d, i18n.language)})`}
                 disabled={busy}
                 onClick={() => change({ ...choice, days: toggle(choice.days, d) })}
-                className={`${CHIP} ${on ? CHIP_ON : CHIP_OFF}`}
+                className={`flex min-h-14 min-w-0 flex-col items-center justify-center rounded-card border leading-tight disabled:opacity-50 ${on ? CHIP_ON : CHIP_OFF}`}
               >
-                {dayLabel(d, i18n.language, true)}
+                <span className="text-xs">{weekdayShort(d, i18n.language)}</span>{' '}
+                <span className="font-semibold">{Number(d.slice(8))}</span>
               </button>
             )
           })}

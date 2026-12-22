@@ -108,6 +108,8 @@ export function TextUpdatePage() {
   useEffect(() => {
     if (!autoRead.current || !canEdit) return
     autoRead.current = false
+    // Kept: the sentence, so Back shows it again; not the order to read it, which would offer the same change twice.
+    navigate(routerLocation.pathname, { replace: true, state: { text: sent?.text } satisfies TellState })
     void read()
     // Only on arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -168,6 +170,8 @@ export function TextUpdatePage() {
   const showChanges = changes && (changes.length > 0 || (!wish && cooked.length === 0))
   // What the changes on the page take care of: the cooked dish leaves those items alone.
   const covered = [...new Set([...handled, ...itemsInChanges(changes ?? [])])]
+  // Once there is a result, the how-to is in the way.
+  const answered = changes !== null || updated
 
   return (
     <div className="flex flex-col gap-4">
@@ -183,12 +187,14 @@ export function TextUpdatePage() {
         <label htmlFor="change-text" className="font-medium">
           {t('textUpdate.label')}
         </label>
-        <p id="change-text-hint" className="-mt-2 text-sm text-muted">
-          {t('textUpdate.hint')}
-        </p>
+        {!answered && (
+          <p id="change-text-hint" className="-mt-2 text-sm text-muted">
+            {t('textUpdate.hint')}
+          </p>
+        )}
         <textarea
           id="change-text"
-          aria-describedby="change-text-hint"
+          aria-describedby={answered ? undefined : 'change-text-hint'}
           value={text}
           onChange={(e) => setText(e.target.value)}
           maxLength={500}
@@ -196,13 +202,15 @@ export function TextUpdatePage() {
           placeholder={examples[0]}
           className="rounded-card border border-border bg-card-raised p-4 text-base text-text placeholder:text-muted focus:border-accent focus:outline-none"
         />
-        <div className="flex flex-wrap gap-2" aria-label={t('textUpdate.examples')}>
-          {examples.map((ex) => (
-            <button key={ex} type="button" onClick={() => setText(ex)} className="min-h-touch rounded-pill bg-card px-4 text-left text-sm text-muted">
-              {ex}
-            </button>
-          ))}
-        </div>
+        {!text && (
+          <div className="flex flex-wrap gap-2" aria-label={t('textUpdate.examples')}>
+            {examples.map((ex) => (
+              <button key={ex} type="button" onClick={() => setText(ex)} className="min-h-touch rounded-pill bg-card px-4 text-left text-sm text-muted">
+                {ex}
+              </button>
+            ))}
+          </div>
+        )}
         <Button type="submit" busy={reading} disabled={!text.trim() || !canEdit}>
           {t('textUpdate.read')}
         </Button>

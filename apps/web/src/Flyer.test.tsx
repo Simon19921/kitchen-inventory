@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import i18n from './i18n'
 import { manualPrice } from './lib/prices'
 import { ServiceError, type FlyerDeal, type Member } from './services/types'
@@ -44,7 +44,8 @@ describe('Scan a flyer', () => {
   it('reads a flyer page for one chain, and keeps the ticked deals as sale prices until the flyer ends', async () => {
     const fake = flyerFake()
     renderApp(fake.services, '/prices')
-    fireEvent.click(await screen.findByRole('link', { name: /^Scan a flyer/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Add or update prices' }))
+    fireEvent.click(screen.getByRole('link', { name: /^Scan a flyer/ }))
     expect(await screen.findByRole('heading', { name: 'Scan a flyer' })).toBeInTheDocument()
     // Nothing to read until a chain is picked.
     expect(screen.getByRole('button', { name: 'Choose screenshots' })).toBeDisabled()
@@ -70,7 +71,9 @@ describe('Scan a flyer', () => {
     expect(manualPrice('h1', maxi, 'Butter')).toMatchObject({ price: 4.44, size: '454 g', onSale: true, from: 'flyer', until: inDays(4) })
     expect(manualPrice('h1', maxi, 'Chicken breasts')).toMatchObject({ price: 13.21, size: '1 kg', onSale: true })
     expect(manualPrice('h1', maxi, 'Eggs')).toBeNull()
-    expect(await within(await screen.findByRole('region', { name: 'Butter' })).findByRole('button', { name: /Maxi/ })).toHaveTextContent(/Flyer price until /)
+    const row = await screen.findByRole('region', { name: 'Butter' })
+    fireEvent.click(within(row).getByRole('button', { name: /^Butter/ }))
+    expect(await within(row).findByRole('button', { name: /^Change the price at Maxi/ })).toHaveTextContent(/Flyer price until /)
   })
 
   it('says so when no deal is on the list, and offers another page', async () => {
@@ -106,7 +109,7 @@ describe('Scan a flyer', () => {
     fake.state.shoppingItems = [line('1', 'Butter')]
     renderApp(fake.services, '/prices')
     expect(await screen.findByRole('heading', { name: 'Price Check' })).toBeInTheDocument()
-    await waitFor(() => expect(screen.getByText(/Cheapest single store|No store has a price/)).toBeInTheDocument())
+    fireEvent.click(await screen.findByRole('button', { name: 'Add or update prices' }))
     expect(screen.queryByRole('link', { name: /^Scan a flyer/ })).not.toBeInTheDocument()
   })
 
@@ -116,7 +119,7 @@ describe('Scan a flyer', () => {
     expect(await screen.findByRole('heading', { name: 'Numériser une circulaire' })).toBeInTheDocument()
     await scan('Maxi')
     expect(await screen.findByRole('heading', { name: 'Circulaire\u00a0: Maxi' })).toBeInTheDocument()
-    expect(screen.getByText('1 autre solde sur cette page')).toBeInTheDocument()
+    expect(screen.getByText('1 autre rabais sur cette page')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Garder 3 prix' })).toBeInTheDocument()
   })
 })

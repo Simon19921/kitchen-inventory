@@ -66,10 +66,11 @@ describe('inventory helpers', () => {
     const items = [
       fakeItem({ name: 'Old', expiresOn: '2026-12-10' }),
       fakeItem({ name: 'Soon', expiresOn: '2026-12-19' }),
-      fakeItem({ name: 'Later', expiresOn: '2026-12-30' }),
+      fakeItem({ name: 'Last day counted', expiresOn: '2026-12-20' }),
+      fakeItem({ name: 'Day after', expiresOn: '2026-12-21' }),
       fakeItem({ name: 'Undated' }),
     ]
-    expect(expiringSoon(items, 3, today).map((i) => i.name)).toEqual(['Old', 'Soon'])
+    expect(expiringSoon(items, 3, today).map((i) => i.name)).toEqual(['Old', 'Soon', 'Last day counted'])
   })
 })
 
@@ -374,8 +375,8 @@ describe('clear a place (big cleanup)', () => {
     const { services, state } = stocked()
     renderApp(services, '/inventory?in=freezer')
     fireEvent.click(await screen.findByRole('button', { name: 'Vider le congélateur…' }))
-    const dialog = screen.getByRole('alertdialog', { name: 'Vider le congélateur ?' })
-    expect(dialog).toHaveAccessibleDescription('Ceci retire les 2 aliments du congélateur, pour tout le ménage.')
+    const dialog = screen.getByRole('alertdialog', { name: 'Vider le congélateur\u00a0?' })
+    expect(dialog).toHaveAccessibleDescription('Ceci retire les 2 aliments du congélateur, pour tout le foyer.')
     fireEvent.change(within(dialog).getByLabelText('Pour confirmer, écrivez « Congélateur »'), { target: { value: 'congelateur' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Retirer 2 aliments' }))
     expect(await screen.findByRole('status')).toHaveTextContent('2 aliments retirés du congélateur.')
@@ -406,9 +407,10 @@ describe('clear a place (big cleanup)', () => {
 describe('sync status and offline use', () => {
   it('shows the real sync state on Home', async () => {
     renderApp(createFakeServices({ signedIn: true, household: true }).services)
-    const status = await screen.findByRole('region', { name: 'Sync status' })
+    const status = await screen.findByRole('region', { name: 'Update status' })
     await waitFor(() => expect(status).toHaveTextContent('Up to date'))
-    expect(status).toHaveTextContent(/Last synchronized today at/)
+    // All well: one quiet line.
+    expect(status).toHaveTextContent(/Up to date · today at/)
 
     setOnline(false)
     expect(status).toHaveTextContent('Offline')

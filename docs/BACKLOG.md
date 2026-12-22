@@ -1,6 +1,6 @@
 # Backlog
 
-Ideas on hold. Nothing here is built until the owner asks for it.
+Ideas on hold, and owner tests that wait for something. An idea is only built when the owner asks; the ones built since say so in their title.
 
 ## Owner test: joining with the invitation code (added 2026-12-18, not urgent)
 
@@ -15,7 +15,7 @@ The feature is live since 2026-12-18 and passes all automated tests; this is the
 
 No grocery photos for now (owner, 2026-12-18). M6 is built and tested with the existing fridge photos and stand-in AI answers. Its last "Done when" check (a real groceries photo updates the inventory after confirmation) and the grocery accuracy run in the AI eval wait for 3 to 5 real photos of groceries on the counter after shopping. Nothing after M6 depends on them.
 
-## Store receipts → inventory (requested 2026-12-17, on hold)
+## Store receipts → inventory (requested 2026-12-17; **built** 2026-12-18, see PROGRESS)
 
 **Request:** photograph a grocery receipt; the app reads it and proposes the new food that was bought.
 
@@ -60,7 +60,7 @@ No grocery photos for now (owner, 2026-12-18). M6 is built and tested with the e
 **Today:** the app is an installable web app (PWA). On Android it installs from Chrome, updates itself and costs nothing. Store publishing is optional (plan M10). Store rules and prices change often: check them again before starting.
 
 **Google Play (Android)**
-- **How:** wrap the existing app as a Trusted Web Activity (Bubblewrap or PWABuilder). Same code, same updates from the website; the site publishes a small `assetlinks.json` file to prove it owns the app.
+- **How:** the Android app built since (`android/`, a WebView around the live site; plan in `docs/PLAN-ANDROID-RELEASE.md`). Before the store, its target must follow Google's yearly minimum (API 36 as of August 2026).
 - **Cost:** a Google Play developer account, 25 USD once.
 - **Rules to plan for:** new personal developer accounts must run a closed test with a minimum number of testers (12 for 14 days at the time of writing) before going public. Also needed: a privacy policy page, the Data safety form, content rating, store listing in English and French with screenshots, an in-app and web way to delete the account and its data, and a yearly update to the required Android version.
 - **Effort:** small (a day or two of work), plus the 14-day test.
@@ -78,7 +78,7 @@ No grocery photos for now (owner, 2026-12-18). M6 is built and tested with the e
 
 **Total to start:** about 25 USD once (Google) and 99 USD a year (Apple). Everything else can stay on the free tiers for a small number of users.
 
-## Idea: tick bought items off the shopping list (noted 2026-12-18, not planned)
+## Idea: tick bought items off the shopping list (**built** 2026-12-18, see PROGRESS)
 
 After a groceries scan, items on the shopping list with the same name could be offered for ticking off. Not in the Spec; it would fit M7 (full shopping list). Waiting for the owner.
 

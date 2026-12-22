@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Disclosure } from './Disclosure'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type Member, type Role } from '../services/types'
 import { useHousehold, useMyHousehold, useMyRole } from '../state/household'
@@ -121,9 +122,8 @@ export function MemberPanel({ member, onClose }: { member: Member; onClose: () =
 export function LevelsHelp() {
   const { t } = useTranslation()
   return (
-    <details className="rounded-card bg-card-raised p-3">
-      <summary className="min-h-touch cursor-pointer content-center font-semibold">{t('roles.whatCan')}</summary>
-      <dl className="mt-2 flex flex-col gap-2">
+    <Disclosure level={null} title={t('roles.whatCan')} className="rounded-card bg-card-raised px-3">
+      <dl className="flex flex-col gap-2">
         {ROLES.map((r) => (
           <div key={r}>
             <dt className="font-medium">{t(`roles.${r}`)}</dt>
@@ -131,6 +131,6 @@ export function LevelsHelp() {
           </div>
         ))}
       </dl>
-    </details>
+    </Disclosure>
   )
 }

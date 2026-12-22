@@ -230,6 +230,14 @@ Bottom bar with four tabs: **Home**, **Recipes**, **List**, **More**. Settings l
 
 **First run and empty states.** The mockup shows only a filled app. Design the first-run path (sign in, create or join a household with an invite code, then an empty Inventory that points to “Scan” and “Add by text”) and an empty state for every list, Shopping List and Recipes included.
 
+### Crisp screens (owner request 2026-12-22)
+
+The owner asked for screens that "feel crisp" and are not "cumbersome and overcrowded". On every screen: one filled button, what the person came for first, and the rest behind a folded row (always the same arrow). So the build now also differs from the picture here:
+
+- **Home:** Expiring soon comes right under the tiles, then today's menu, Chef Popote's pick, leftovers and the month. "Last synchronized" is one quiet line lower down while all is well; it becomes a full card when offline or when something is wrong.
+- **Price Check:** one row per item with its best price; its stores open below. Store sites, flyers and typing prices are under **Add or update prices**.
+- **Recipe card:** cooking mode is the filled button; the question, "Don't suggest again", edit and remove are under **More**.
+
 ### Added to scope from the mockup
 
 - **Dietary preferences:** a simple household setting passed to recipe prompts, in the MVP. Allergies stay out of scope.

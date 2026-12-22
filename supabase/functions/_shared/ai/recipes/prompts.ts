@@ -17,6 +17,9 @@ export type RecipeInventoryItem = {
   location: 'fridge' | 'freezer' | 'pantry'
   /** YYYY-MM-DD, or null when it doesn't expire. */
   expiresOn: string | null
+  /** The app guessed the date (nobody typed it). */
+  estimated?: boolean
+  category?: string | null
 }
 
 /** Closest to expiry first; items without a date last. */

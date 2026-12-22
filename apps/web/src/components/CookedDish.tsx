@@ -42,7 +42,7 @@ export function CookedDish({ dish, exclude }: { dish: string; exclude: string[] 
   const options: Option[] = useMemo(() => {
     const seen = new Set<string>()
     const list: Option[] = []
-    for (const s of fromSaved) list.push({ key: `s:${s.id}`, recipe: withInventory(forHousehold(s.recipe, household.defaultServings), items ?? []), saved: true })
+    for (const s of fromSaved) list.push({ key: `s:${s.id}`, recipe: withInventory(forHousehold(s.recipe, household.defaultServings), items ?? [], true), saved: true })
     for (const r of found?.recipes ?? []) list.push({ key: `f:${titleKey(r.title)}`, recipe: r, saved: Boolean(kept.find(r.title)) })
     return list.filter((o) => !seen.has(titleKey(o.recipe.title)) && seen.add(titleKey(o.recipe.title)))
   }, [fromSaved, found, items, household.defaultServings, kept])

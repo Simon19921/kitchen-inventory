@@ -73,26 +73,34 @@ export const recipesJsonSchema = {
   required: ['recipes'],
 } as const
 
-const text = (max: number) => z.string().trim().min(1).max(max)
 const optText = (max: number) =>
   z.string().trim().max(max).nullish().transform((v) => (v ? v : undefined))
 
+/** An over-long text in an answer is cut (between characters), never a reason to reject it. */
+const cut = (s: string, max: number) => {
+  const chars = Array.from(s)
+  return chars.length > max ? `${chars.slice(0, max - 1).join('').trimEnd()}…` : s
+}
+const outText = (max: number) => z.string().trim().min(1).transform((v) => cut(v, max))
+const optOutText = (max: number) =>
+  z.string().trim().nullish().transform((v) => (v ? cut(v, max) : undefined))
+
 export const ingredientOut = z.object({
-  name: text(120),
-  quantity: optText(40),
+  name: outText(120),
+  quantity: optOutText(40),
   item_id: optText(64),
   staple: z.boolean().nullish().transform((v) => v ?? false),
-  substitute: optText(80),
+  substitute: optOutText(80),
   substitute_item_id: optText(64),
 })
 export const recipeOut = z.object({
-  title: text(200),
+  title: outText(200),
   meal_type: z.enum(MEAL_TYPES).catch('supper'),
   total_minutes: z.number().int().min(1).max(24 * 60),
   difficulty: z.enum(DIFFICULTIES).catch('medium'),
   servings: z.number().int().min(1).max(50).catch(4),
   ingredients: z.array(ingredientOut).min(1).max(40),
-  steps: z.array(text(600)).min(1).max(25),
+  steps: z.array(outText(600)).min(1).max(25),
   section: z.enum(SECTIONS).nullish().catch(undefined).transform((v) => v ?? undefined),
   // Tags (2026-12-21): optional, so an answer without them still works (the filters then drop it).
   cuisine: z.enum(CUISINES).nullish().catch(undefined).transform((v) => v ?? undefined),

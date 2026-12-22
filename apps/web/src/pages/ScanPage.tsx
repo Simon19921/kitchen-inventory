@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { PhotoReview } from '../components/PhotoReview'
 import { CameraIcon, ImageIcon } from '../components/icons'
+import { Disclosure } from '../components/Disclosure'
 import { Button, Segmented, Spinner } from '../components/ui'
 import { AIErrorMessage } from '../components/AIErrorMessage'
 import { MAX_PHOTOS_PER_SCAN, PARALLEL_REQUESTS, REQUESTS_PER_MINUTE, preparePhoto, runLimited } from '../lib/photos'
@@ -167,19 +168,6 @@ export function ScanPage() {
         </p>
       )}
 
-      <div className="flex flex-col gap-2">
-        <Button onClick={() => cameraInput.current?.click()} disabled={analyzing || shots.length >= MAX_PHOTOS_PER_SCAN}>
-          <CameraIcon width={20} height={20} />
-          {t('scan.takePhoto')}
-        </Button>
-        <Button variant="secondary" onClick={() => galleryInput.current?.click()} disabled={analyzing || shots.length >= MAX_PHOTOS_PER_SCAN}>
-          <ImageIcon width={20} height={20} />
-          {t('scan.choosePhotos')}
-        </Button>
-        <input ref={cameraInput} type="file" accept="image/*" capture="environment" className="hidden" onChange={addFiles} data-testid="camera-input" />
-        <input ref={galleryInput} type="file" accept="image/*" multiple className="hidden" onChange={addFiles} data-testid="gallery-input" />
-      </div>
-
       {shots.length > 0 && (
         <ul className="grid grid-cols-3 gap-2" aria-label={t('scan.photosLabel')}>
           {shots.map((s, i) => (
@@ -214,21 +202,9 @@ export function ScanPage() {
         </ul>
       )}
 
-      {/* What makes the AI find the most food (golden-photo eval, 2026-12-18): close, labels readable. */}
-      <section aria-labelledby="photo-tips" className="rounded-card bg-card px-4 py-3 text-sm">
-        <h2 id="photo-tips" className="mb-1 font-medium">
-          {t('scan.tips.title')}
-        </h2>
-        <ul className="list-disc space-y-1 pl-5 text-muted">
-          <li>{location === 'groceries' || location === 'receipt' ? t(`scan.tips.${location}`) : t('scan.tips.shelf')}</li>
-          <li>{t('scan.tips.labels')}</li>
-          <li>{t('scan.tips.light')}</li>
-          <li>{t('scan.tips.place', { max: MAX_PHOTOS_PER_SCAN })}</li>
-        </ul>
-      </section>
-
       {error && <AIErrorMessage error={error} />}
 
+      {/* With photos, Analyze is the one filled button, right under them. */}
       {analyzing ? (
         <div role="status" className="flex items-center justify-center gap-3 py-2">
           <Spinner className="text-accent" />
@@ -238,10 +214,48 @@ export function ScanPage() {
           </span>
         </div>
       ) : (
-        <Button onClick={() => void analyze()} disabled={shots.length === 0 || !canEdit}>
-          {t('scan.analyze', { count: shots.length })}
-        </Button>
+        shots.length > 0 && (
+          <Button onClick={() => void analyze()} disabled={!canEdit}>
+            {t('scan.analyze', { count: shots.length })}
+          </Button>
+        )
       )}
+
+      {/* Side by side once there are photos; they stack when the words don't fit (French, 360 px). */}
+      <div className={shots.length > 0 ? 'flex flex-wrap gap-2' : 'flex flex-col gap-2'}>
+        <Button
+          variant={shots.length > 0 ? 'secondary' : 'primary'}
+          className="flex-auto px-3 whitespace-nowrap"
+          onClick={() => cameraInput.current?.click()}
+          disabled={analyzing || shots.length >= MAX_PHOTOS_PER_SCAN}
+        >
+          <CameraIcon width={20} height={20} />
+          {t('scan.takePhoto')}
+        </Button>
+        <Button
+          variant="secondary"
+          className="flex-auto px-3 whitespace-nowrap"
+          onClick={() => galleryInput.current?.click()}
+          disabled={analyzing || shots.length >= MAX_PHOTOS_PER_SCAN}
+        >
+          <ImageIcon width={20} height={20} />
+          {t('scan.choosePhotos')}
+        </Button>
+        <input ref={cameraInput} type="file" accept="image/*" capture="environment" className="hidden" onChange={addFiles} data-testid="camera-input" />
+        <input ref={galleryInput} type="file" accept="image/*" multiple className="hidden" onChange={addFiles} data-testid="gallery-input" />
+      </div>
+
+      {/* What makes the AI find the most food (golden-photo eval, 2026-12-18): close, labels readable. */}
+      <section aria-labelledby="photo-tips" className="rounded-card bg-card px-4 text-sm">
+        <Disclosure id="photo-tips" title={t('scan.tips.title')} titleClass="font-medium">
+          <ul className="list-disc space-y-1 pl-5 text-muted">
+            <li>{location === 'groceries' || location === 'receipt' ? t(`scan.tips.${location}`) : t('scan.tips.shelf')}</li>
+            <li>{t('scan.tips.labels')}</li>
+            <li>{t('scan.tips.light')}</li>
+            <li>{t('scan.tips.place', { max: MAX_PHOTOS_PER_SCAN })}</li>
+          </ul>
+        </Disclosure>
+      </section>
 
       <p className="text-xs text-muted">{t('scan.privacy')}</p>
 

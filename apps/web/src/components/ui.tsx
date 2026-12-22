@@ -148,6 +148,7 @@ export function ConfirmAction({
   cancelLabel,
   onConfirm,
   disabled = false,
+  quiet = false,
 }: {
   label: string
   question: ReactNode
@@ -155,12 +156,14 @@ export function ConfirmAction({
   cancelLabel: string
   onConfirm: () => Promise<void>
   disabled?: boolean
+  /** A plain text button instead of the red-outlined one, for what is less than destructive. */
+  quiet?: boolean
 }) {
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
   if (!asking) {
     return (
-      <Button variant="secondary" className="border-warn text-warn" disabled={disabled} onClick={() => setAsking(true)}>
+      <Button variant={quiet ? 'ghost' : 'secondary'} className={quiet ? 'text-muted' : 'border-warn text-warn'} disabled={disabled} onClick={() => setAsking(true)}>
         {label}
       </Button>
     )
@@ -170,7 +173,7 @@ export function ConfirmAction({
       <p>{question}</p>
       <div className="flex flex-wrap gap-2">
         <Button
-          className="flex-1 bg-warn text-on-accent"
+          className="flex-auto bg-warn text-on-accent"
           busy={busy}
           onClick={async () => {
             setBusy(true)
@@ -184,7 +187,7 @@ export function ConfirmAction({
         >
           {confirmLabel}
         </Button>
-        <Button variant="ghost" className="flex-1" onClick={() => setAsking(false)}>
+        <Button variant="ghost" className="flex-auto" onClick={() => setAsking(false)}>
           {cancelLabel}
         </Button>
       </div>

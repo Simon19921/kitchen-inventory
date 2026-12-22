@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, TextField } from './ui'
 import { TrashIcon } from './icons'
+import { Disclosure } from './Disclosure'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type HiddenRecipe, type RecipeSite } from '../services/types'
 import { useMyHousehold, useCan } from '../state/household'
@@ -96,6 +97,7 @@ export function RecipeSitesCard() {
       )}
       {!manage && <p className="text-sm text-muted">{t('roles.managersOnly')}</p>}
       {manage && (
+      <Disclosure level={3} title={t('recipeSites.addOpen')} titleClass="font-semibold text-accent" className="-mb-4">
       <form onSubmit={(e) => void add(e)} className="flex flex-col gap-3">
           <TextField id="site-name" label={t('recipeSites.nameLabel')} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
           <TextField
@@ -115,6 +117,7 @@ export function RecipeSitesCard() {
             {t('recipeSites.add')}
           </Button>
         </form>
+      </Disclosure>
       )}
       {error && (
         <p role="alert" className="text-sm text-warn">
@@ -155,8 +158,8 @@ export function HiddenRecipesCard() {
   }
 
   return (
-    <Card className="flex flex-col gap-3">
-      <h2 className="font-semibold">{t('hiddenRecipes.title')}</h2>
+    <Card className="py-0">
+      <Disclosure title={t('hiddenRecipes.title')}>
       <p className="text-sm text-muted">{t('hiddenRecipes.intro')}</p>
       {hidden && hidden.length === 0 && <p className="text-muted">{t('hiddenRecipes.none')}</p>}
       {hidden && hidden.length > 0 && (
@@ -171,6 +174,7 @@ export function HiddenRecipesCard() {
           ))}
         </ul>
       )}
+      </Disclosure>
       {error && (
         <p role="alert" className="text-sm text-warn">
           {error}

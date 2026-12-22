@@ -95,7 +95,7 @@ All text exists in English and Québec French. The app follows the phone's langu
  │ Cloudflare Workers    │    │ Supabase (Canada)                        │
  │ serves the app's      │    │  Postgres database + security rules      │
  │ files at *.workers.dev│    │  Auth (sign-in)   Realtime (live sync)   │
- └───────────────────────┘    │  Edge Functions (8) ──► Google Gemini    │
+ └───────────────────────┘    │  Edge Functions (9) ──► Google Gemini    │
                               │                     └─► Cloudflare       │
                               │                         Workers AI       │
                               │  Cron (6 jobs)  Vault (push keys)        │

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { boxRect, zoomOn, ZOOM_ASPECT, type Box, type Rect } from '../lib/zoom'
 import { CloseIcon, ExpandIcon } from './icons'
+import { useBackToClose } from './useBackToClose'
 
 const pct = (v: number) => `${v * 100}%`
 const place = (r: Rect): CSSProperties => ({ left: pct(r.left), top: pct(r.top), width: pct(r.width), height: pct(r.height) })
@@ -80,6 +81,7 @@ export function PhotoZoom({ src, box, name, caption }: { src: string; box?: Box;
 function PhotoViewer({ src, box, name, caption, onClose }: { src: string; box?: Box; name: string; caption?: string | null; onClose: () => void }) {
   const { t } = useTranslation()
   const close = useRef<HTMLButtonElement>(null)
+  useBackToClose(onClose)
 
   useEffect(() => {
     close.current?.focus()

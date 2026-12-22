@@ -67,7 +67,7 @@ export function SavedRecipeRow({
       </button>
       {trailing}
       </div>
-      {open && <RecipeCard recipe={recipe} onAddMissing={onAddMissing} onHide={onHide} onRemove={onRemove} disabled={disabled} />}
+      {open && <RecipeCard recipe={recipe} onAddMissing={onAddMissing} onHide={onHide} onRemove={onRemove} disabled={disabled} inRow />}
     </li>
   )
 }

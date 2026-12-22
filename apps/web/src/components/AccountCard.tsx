@@ -1,12 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { usePushDevice } from '../lib/push'
 import { useOnline } from '../lib/online'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type Language } from '../services/types'
-import { forgetThisPhone } from '../state/pushAlerts'
-import { stopAndroidAlerts } from '../lib/androidAlerts'
 import { useSignedInSession } from '../state/session'
+import { useSignOut } from '../state/signOut'
 import { Button, Card, ConfirmAction, TextField } from './ui'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -18,18 +16,14 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
  */
 export function AccountCard() {
   const { t } = useTranslation()
-  const { auth, push } = useServices()
-  const device = usePushDevice()
   const session = useSignedInSession()
-  const [signingOut, setSigningOut] = useState(false)
+  const { signOut, signingOut, signOutError } = useSignOut()
 
-  async function signOut() {
-    setSigningOut(true)
-    // This phone stops getting this person's alerts (the next person to sign in decides for themselves).
-    await forgetThisPhone(device, push)
-    stopAndroidAlerts()
-    await auth.signOut()
-  }
+  const signOutAlert = signOutError && (
+    <p role="alert" className="text-sm text-warn">
+      {signOutError}
+    </p>
+  )
 
   if (!session.anonymous) {
     return (
@@ -38,6 +32,7 @@ export function AccountCard() {
         <Button variant="secondary" busy={signingOut} onClick={() => void signOut()}>
           {t('account.signOut')}
         </Button>
+        {signOutAlert}
       </Card>
     )
   }
@@ -52,6 +47,7 @@ export function AccountCard() {
         cancelLabel={t('common.cancel')}
         onConfirm={signOut}
       />
+      {signOutAlert}
     </Card>
   )
 }

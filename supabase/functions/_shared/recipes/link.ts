@@ -68,7 +68,11 @@ export async function handleReadRecipeLink(req: Request, deps: RecipeDeps): Prom
     const amount = photos?.length ?? 1
     const used = await db.useRecipeQuota(ctx.householdId, kind, amount)
     const limit = DAILY_LIMITS[kind]
-    if (used > limit) return fail(429, 'household_limit', { limit })
+    if (used > limit) {
+      // Refused, not read: the photos that would still have fitted today stay available.
+      await db.refundRecipeQuota(ctx.householdId, kind, amount).catch((err) => log(`read-recipe-link refund failed: ${(err as Error)?.message}`))
+      return fail(429, 'household_limit', { limit })
+    }
 
     const input: RecipeInput = {
       ask: {

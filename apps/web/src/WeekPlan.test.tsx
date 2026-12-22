@@ -16,6 +16,12 @@ const [todayDay, tomorrowDay] = nextDays(2)
 const TODAY = dayLabel(todayDay, 'en')
 const TOMORROW = dayLabel(tomorrowDay, 'en')
 
+/** Opens one of the week plan's folds ("Plan with the AI", "Add a meal"). */
+const unfold = async (name: string) => {
+  const button = await screen.findByRole('button', { name })
+  if (button.getAttribute('aria-expanded') !== 'true') fireEvent.click(button)
+}
+
 const food = [{ id: 'chicken', name: 'Chicken', location: 'fridge' as const }]
 const have = { name: 'Chicken', quantity: '500 g', status: 'have' as const, itemId: 'chicken' }
 const leek = { name: 'Leek', quantity: '1', status: 'missing' as const, itemId: null }
@@ -51,7 +57,7 @@ describe('week plan: on a recipe card', () => {
     await waitFor(() => expect(screen.getAllByRole('article').length).toBeGreaterThan(1))
     const first = screen.getAllByRole('article')[0]
     const title = first.getAttribute('aria-label')!
-    expect(screen.getByRole('link', { name: 'Plan the week' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Week plan' })).toBeInTheDocument()
 
     fireEvent.click(within(first).getByRole('button', { name: 'Plan it' }))
     const days = within(first).getByRole('group', { name: 'Which day?' })
@@ -61,7 +67,7 @@ describe('week plan: on a recipe card', () => {
     expect(await within(first).findByText(`Planned: ${TOMORROW}.`)).toBeInTheDocument()
     expect(fake.state.savedRecipes.map((s) => [s.recipe.title, s.starred])).toEqual([[title, false]])
     expect(fake.state.mealPlan.map((p) => [p.day, p.savedId])).toEqual([[nextDays(2)[1], fake.state.savedRecipes[0].id]])
-    expect(screen.getByRole('link', { name: 'Week plan: 1 meal planned' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Week plan (1)' })).toBeInTheDocument()
   })
 })
 
@@ -79,7 +85,7 @@ describe('week plan: the page', () => {
     const todaySection = await screen.findByRole('region', { name: TODAY })
     expect(within(todaySection).getByRole('button', { name: /^Supper Leek pie/ })).toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: TOMORROW })).getByRole('button', { name: /^Supper Lime chicken/ })).toBeInTheDocument()
-    expect(screen.getAllByText('Nothing planned.')).toHaveLength(5)
+    expect(screen.getAllByText('Nothing planned')).toHaveLength(5)
 
     // Lime is in both recipes: it goes to the list once.
     fireEvent.click(screen.getByRole('button', { name: 'Add 2 missing items for the week' }))
@@ -89,13 +95,14 @@ describe('week plan: the page', () => {
     fireEvent.click(within(todaySection).getByRole('button', { name: `Take Leek pie off the plan (${TODAY})` }))
     expect(await screen.findByText('Leek pie is off the plan.')).toBeInTheDocument()
     expect(fake.state.mealPlan.map((p) => p.id)).toEqual(['p2'])
-    expect(within(todaySection).getByText('Nothing planned.')).toBeInTheDocument()
+    expect(within(todaySection).getByText('Nothing planned')).toBeInTheDocument()
   })
 
   it('plans a saved recipe from the form, favorites first in the list', async () => {
     const fake = createFakeServices({ signedIn: true, household: true, items: food })
     fake.state.savedRecipes = [saved('Plain chicken', [have]), saved('Leek pie', [have, leek], true)]
     renderApp(fake.services, '/recipes/week')
+    await unfold('Add a meal')
     const recipe = await screen.findByRole('combobox', { name: 'Recipe' })
     expect(within(recipe).getAllByRole('option').map((o) => o.textContent)).toEqual(['★ Leek pie', 'Plain chicken'])
     fireEvent.change(recipe, { target: { value: 's-Plain chicken' } })
@@ -109,6 +116,7 @@ describe('week plan: the page', () => {
   it('says to save a recipe first when none is saved', async () => {
     const fake = createFakeServices({ signedIn: true, household: true, items: food })
     renderApp(fake.services, '/recipes/week')
+    await unfold('Add a meal')
     expect(await screen.findByText('Save or star a recipe first (on its card), then plan it here.')).toBeInTheDocument()
     // Only a meal out can be planned then.
     expect(screen.queryByRole('combobox', { name: 'Recipe' })).not.toBeInTheDocument()
@@ -123,6 +131,7 @@ describe('week plan: the page', () => {
     const fake = createFakeServices({ signedIn: true, household: true, items: food })
     fake.state.savedRecipes = [saved('Leek pie', [have, leek])]
     renderApp(fake.services, '/recipes/week')
+    await unfold('Add a meal')
     fireEvent.click(within(await screen.findByRole('radiogroup', { name: 'What to plan' })).getByRole('radio', { name: 'Eating out' }))
     expect(screen.queryByRole('combobox', { name: 'Recipe' })).not.toBeInTheDocument()
     fireEvent.change(screen.getByRole('textbox', { name: 'Name (optional)' }), { target: { value: '  Sushi place ' } })
@@ -157,7 +166,7 @@ describe('week plan: the page', () => {
     fake.state.savedRecipes = [saved('Tarte aux poireaux', [have, leek])]
     fake.state.mealPlan = [{ id: 'p1', day: nextDays(1)[0], savedId: 's-Tarte aux poireaux', meal: 'supper', leftovers: false }]
     renderApp(fake.services, '/recipes/week')
-    expect(await screen.findByRole('heading', { name: 'Plan de la semaine' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Ma semaine' })).toBeInTheDocument()
     expect(await screen.findByRole('region', { name: dayLabel(todayDay, 'fr-CA') })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Ajouter 1 aliment manquant pour la semaine' })).toBeInTheDocument()
   })
@@ -208,6 +217,7 @@ describe('week plan: made by the AI (owner request, 2026-12-19)', () => {
     const week = nextDays(8)
     fake.state.mealPlan = [{ id: 'out1', day: week[1], savedId: null, meal: 'supper', leftovers: false, restaurant: true, name: 'Pizza' }]
     renderApp(fake.services, '/recipes/week')
+    await unfold('Plan with the AI')
     const gen = await screen.findByRole('region', { name: 'Plan with the AI' })
     expect(within(gen).getByText(/^6 new recipes · 1 AI request/)).toBeInTheDocument()
     fireEvent.click(within(gen).getByRole('button', { name: 'Make the plan' }))

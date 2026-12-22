@@ -15,10 +15,9 @@ export const formatInviteCode = (code: string) => `${code.slice(0, 4)}-${code.sl
 export function HouseholdCard() {
   const { t, i18n } = useTranslation()
   const { households } = useServices()
-  const { household, members, all } = useMyHousehold()
-  const { reload, patch } = useHousehold()
+  const { household, members } = useMyHousehold()
+  const { patch } = useHousehold()
   const session = useSignedInSession()
-  const owner = useAmIOwner()
   const { manage } = useCan()
   const [managing, setManaging] = useState<string | null>(null)
   const online = useOnline()
@@ -73,27 +72,6 @@ export function HouseholdCard() {
       setBusy(false)
     }
   }
-
-  async function leave() {
-    setError(null)
-    try {
-      await households.leave(household.id)
-      await reload() // Opens another household, or the setup screen when none is left.
-    } catch (e) {
-      explain(e)
-    }
-  }
-
-  const others = members.filter((m) => m.userId !== session.userId)
-  // The server hands over to the longest-standing manager first, then member.
-  const rank = (m: (typeof others)[number]) => ['manager', 'member', 'recipes'].indexOf(m.role)
-  const nextOwner = owner && others.length > 0 ? [...others].sort((a, b) => rank(a) - rank(b))[0].displayName : null
-  const leaveQuestion =
-    others.length === 0
-      ? t('household.leaveLast')
-      : nextOwner
-        ? t(all.length > 1 ? 'household.leaveOwnerSeveral' : 'household.leaveOwner', { name: nextOwner })
-        : t(all.length > 1 ? 'household.leaveMemberSeveral' : 'household.leaveMember')
 
   async function share() {
     setCopied((await shareText(t('app.name'), message)) === 'copied')
@@ -197,22 +175,63 @@ export function HouseholdCard() {
         )}
       </div>
 
-      <div className="border-t border-border pt-4">
-        <ConfirmAction
-          label={t('household.leave')}
-          question={leaveQuestion}
-          confirmLabel={t('household.leaveConfirm')}
-          cancelLabel={t('common.cancel')}
-          disabled={!online}
-          onConfirm={leave}
-        />
-      </div>
-
       {error && (
         <p role="alert" className="text-sm text-warn">
           {error}
         </p>
       )}
     </Card>
+  )
+}
+
+/** Leaving the household: at the very bottom of the page, after everything used more often. */
+export function LeaveHousehold() {
+  const { t } = useTranslation()
+  const { households } = useServices()
+  const { household, members, all } = useMyHousehold()
+  const { reload } = useHousehold()
+  const session = useSignedInSession()
+  const owner = useAmIOwner()
+  const online = useOnline()
+  const [error, setError] = useState<string | null>(null)
+  const explain = (e: unknown) => setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
+
+  async function leave() {
+    setError(null)
+    try {
+      await households.leave(household.id)
+      await reload() // Opens another household, or the setup screen when none is left.
+    } catch (e) {
+      explain(e)
+    }
+  }
+
+  const others = members.filter((m) => m.userId !== session.userId)
+  // The server hands over to the longest-standing manager first, then member.
+  const rank = (m: (typeof others)[number]) => ['manager', 'member', 'recipes'].indexOf(m.role)
+  const nextOwner = owner && others.length > 0 ? [...others].sort((a, b) => rank(a) - rank(b))[0].displayName : null
+  const leaveQuestion =
+    others.length === 0
+      ? t('household.leaveLast')
+      : nextOwner
+        ? t(all.length > 1 ? 'household.leaveOwnerSeveral' : 'household.leaveOwner', { name: nextOwner })
+        : t(all.length > 1 ? 'household.leaveMemberSeveral' : 'household.leaveMember')
+
+  return (
+    <div className="flex flex-col gap-2">
+      <ConfirmAction
+        label={t('household.leave')}
+        question={leaveQuestion}
+        confirmLabel={t('household.leaveConfirm')}
+        cancelLabel={t('common.cancel')}
+        disabled={!online}
+        onConfirm={leave}
+      />
+      {error && (
+        <p role="alert" className="text-sm text-warn">
+          {error}
+        </p>
+      )}
+    </div>
   )
 }

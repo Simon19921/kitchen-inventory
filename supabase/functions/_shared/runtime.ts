@@ -135,7 +135,7 @@ function recipeDb(authorization: string): RecipeDb {
       const [household, items, hidden, sites, favorites] = await Promise.all([
         sb.from('households').select('dietary_preference, language').eq('id', householdId).single(),
         sb.from('inventory_items')
-          .select('id, name, canonical_name, quantity, unit, location, expires_on')
+          .select('id, name, canonical_name, quantity, unit, location, expires_on, expiry_estimated, category')
           .eq('household_id', householdId).is('deleted_at', null).neq('status', 'used_up')
           .order('expires_on', { ascending: true, nullsFirst: false }).limit(300),
         sb.from('hidden_recipes').select('title').eq('household_id', householdId).order('created_at', { ascending: false }).limit(500),
@@ -155,6 +155,8 @@ function recipeDb(authorization: string): RecipeDb {
           unit: r.unit,
           location: r.location,
           expiresOn: r.expires_on,
+          estimated: r.expiry_estimated,
+          category: r.category,
         })),
         hiddenTitles: (check(hidden) ?? []).map((h) => h.title as string),
         sites: (check(sites) ?? []) as { name: string; domain: string }[],

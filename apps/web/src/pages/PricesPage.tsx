@@ -4,7 +4,9 @@ import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyState } from '../components/EmptyState'
 import { CameraIcon, ChevronRightIcon, TagIcon } from '../components/icons'
-import { Button, Spinner, TextField } from '../components/ui'
+import { Disclosure } from '../components/Disclosure'
+import { LoadError } from '../components/LoadError'
+import { Button, Fold, Spinner, TextField } from '../components/ui'
 import type { ShoppingItem, Store } from '../services/types'
 import { withEstimates } from '../lib/priceEstimates'
 import { buyingPlan, compare, GROCERYPULSE, manualPrice, parsePrice, priceHistory, priceInsight, quoteStale, quotesFor, setManualPrice, type PriceInsight, type PriceQuote, type Quotes, type UnitPrice } from '../lib/prices'
@@ -21,15 +23,25 @@ import { useStores } from '../state/stores'
  * what splitting the list saves. Prices are typed on this phone (docs/PRICES.md).
  */
 export function PricesPage() {
+  // Trying again is opening the screen again: the stores are asked for once more.
+  const [attempt, setAttempt] = useState(0)
+  return <PriceCheck key={attempt} onRetry={() => setAttempt((n) => n + 1)} />
+}
+
+function PriceCheck({ onRetry }: { onRetry: () => void }) {
   const { t, i18n } = useTranslation()
   const { household } = useMyHousehold()
   const { editInventory } = useCan()
   const { items } = useShopping()
-  const { stores } = useStores(household.id)
+  const { stores, failed } = useStores(household.id)
   const [quotes, setQuotes] = useState<Quotes | null>(null)
   const [version, setVersion] = useState(0)
   const [editing, setEditing] = useState<{ item: ShoppingItem; store: Store } | null>(null)
   const [city, setCity] = useState<City | null>(savedCity)
+  // With no city when the screen opens, the choice is near the top; it stays put once chosen.
+  const [askCity] = useState(() => !savedCity())
+  const [updating, setUpdating] = useState(false)
+  const [openItems, setOpenItems] = useState<ReadonlySet<string>>(new Set())
   const [bulk, setBulk] = useState<Store | null>(null)
   const [shared, setShared] = useState<'copied' | 'failed' | null>(null)
 
@@ -73,6 +85,60 @@ export function PricesPage() {
 
   const perUnit = (u: UnitPrice) => t(u.per === 'kg' ? 'prices.perKg' : u.per === 'L' ? 'prices.perL' : 'prices.perUnit', { price: money.format(u.value) })
 
+  const saves = result?.saving != null && result.saving > 0
+
+  const citySelect = (
+    <label className="flex flex-col gap-1">
+      <span className="text-sm font-medium">{t('prices.cityLabel')}</span>
+      <select
+        value={city ?? ''}
+        onChange={(e) => {
+          const next = (e.target.value || null) as City | null
+          saveCity(next)
+          setCity(next)
+          setVersion((v) => v + 1)
+        }}
+        className="min-h-touch rounded-pill border border-border bg-card-raised px-4 text-base text-text"
+      >
+        <option value="">{t('prices.noCity')}</option>
+        {CITIES.map(([slug, name]) => (
+          <option key={slug} value={slug}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+  const sourceNotes = (
+    <>
+      <p className="text-sm text-muted">{t('prices.onlineNote')}</p>
+      <p className="text-sm text-muted">{t('prices.manualNote')}</p>
+      {city && (
+        <p className="text-xs text-muted">
+          {t('prices.privacyNote')}{' '}
+          <a href={GROCERYPULSE} target="_blank" rel="noopener noreferrer" className="text-accent underline">
+            GroceryPulse.ca
+          </a>
+        </p>
+      )}
+    </>
+  )
+  const source = askCity ? (
+    <section aria-label={t('prices.sourceTitle')} className="rounded-card border border-accent/40 bg-card px-4 pt-3">
+      {citySelect}
+      <Disclosure title={t('prices.sourceTitle')} titleClass="text-sm font-medium">
+        {sourceNotes}
+      </Disclosure>
+    </section>
+  ) : (
+    <section aria-label={t('prices.sourceTitle')} className="rounded-card bg-card px-4">
+      <Disclosure title={t('prices.sourceTitle')}>
+        {citySelect}
+        {sourceNotes}
+      </Disclosure>
+    </section>
+  )
+
   if (items !== null && toBuy.length === 0) {
     return (
       <>
@@ -90,50 +156,11 @@ export function PricesPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title={t('pages.prices')} back />
-      {/* Open until a city is chosen; then one line, so the prices come first. */}
-      <details open={!city} aria-labelledby="prices-source" className="group flex flex-col gap-2 rounded-card border border-accent/40 bg-card p-4">
-        <summary className="flex min-h-touch cursor-pointer items-center justify-between gap-2 font-semibold">
-          <span>
-            <span id="prices-source">{t('prices.sourceTitle')}</span>
-            {city && <span className="block text-sm font-normal text-muted">{CITIES.find(([slug]) => slug === city)?.[1]}</span>}
-          </span>
-          <ChevronRightIcon width={20} height={20} className="shrink-0 text-muted transition-transform group-open:rotate-90" />
-        </summary>
-        <div className="mt-2 flex flex-col gap-2">
-          <p className="text-sm text-muted">{t('prices.onlineNote')}</p>
-          <label className="flex flex-col gap-1">
-            <span className="text-sm font-medium">{t('prices.cityLabel')}</span>
-            <select
-              value={city ?? ''}
-              onChange={(e) => {
-                const next = (e.target.value || null) as City | null
-                saveCity(next)
-                setCity(next)
-                setVersion((v) => v + 1)
-              }}
-              className="min-h-touch rounded-pill border border-border bg-card-raised px-4 text-base text-text"
-            >
-              <option value="">{t('prices.noCity')}</option>
-              {CITIES.map(([slug, name]) => (
-                <option key={slug} value={slug}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p className="text-sm text-muted">{t('prices.manualNote')}</p>
-          {city && (
-            <p className="text-xs text-muted">
-              {t('prices.privacyNote')}{' '}
-              <a href={GROCERYPULSE} target="_blank" rel="noopener noreferrer" className="text-accent underline">
-                GroceryPulse.ca
-              </a>
-            </p>
-          )}
-        </div>
-      </details>
+      {askCity && source}
 
-      {!stores || !result ? (
+      {!stores && failed ? (
+        <LoadError error={failed} onRetry={onRetry} />
+      ) : !stores || !result ? (
         <Spinner className="self-center text-accent" />
       ) : stores.length === 0 ? (
         <div className="flex flex-col gap-3 rounded-card bg-card p-4">
@@ -144,43 +171,29 @@ export function PricesPage() {
         </div>
       ) : (
         <>
-          {editInventory && (
-            <Link to="/prices/flyer" className="flex min-h-touch items-center gap-3 rounded-card bg-card px-4 py-3">
-              <CameraIcon width={22} height={22} className="shrink-0 text-accent" />
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold">{t('flyer.open')}</span>
-                <span className="block text-sm text-muted">{t('flyer.openHint')}</span>
-              </span>
-              <ChevronRightIcon width={20} height={20} className="shrink-0 text-muted" />
-            </Link>
-          )}
           <section aria-labelledby="price-summary" className="flex flex-col gap-2 rounded-card bg-card p-4">
             <h2 id="price-summary" className="font-semibold">
               {t('prices.summary')}
             </h2>
-            <p className="font-semibold">
-              {result.cheapestStore ? t('prices.cheapest', { store: result.cheapestStore.store.name, total: money.format(result.cheapestStore.total) }) : t('prices.noCheapest')}
-            </p>
-            {result.split.priced > 0 && (
-              <p>
-                {result.split.priced === toBuy.length
-                  ? t('prices.split', { total: money.format(result.split.total) })
-                  : t('prices.splitPartial', { total: money.format(result.split.total), count: toBuy.length - result.split.priced })}
-              </p>
-            )}
-            {result.saving !== null && <p className="text-accent">{result.saving > 0 ? t('prices.saving', { amount: money.format(result.saving) }) : t('prices.noSaving')}</p>}
-            <h3 className="mt-2 text-sm font-semibold text-muted">{t('prices.totals')}</h3>
-            <ul className="flex flex-col gap-1">
+            {!result.cheapestStore && <p>{t('prices.noCheapest')}</p>}
+            <ul className="flex flex-col gap-1" aria-label={t('prices.totals')}>
               {result.totals.map((s) => (
-                <li key={s.store.id} className="flex justify-between gap-2">
-                  <span>{s.store.name}</span>
-                  <span className="text-right">
-                    {s.priced > 0 ? money.format(s.total) : '—'}
-                    {s.missing > 0 && <span className="block text-sm text-muted">{t('prices.missing', { count: s.missing })}</span>}
-                  </span>
+                <li key={s.store.id} className="flex flex-wrap items-baseline gap-x-2">
+                  <span className={result.cheapestStore?.store.id === s.store.id ? 'font-semibold' : ''}>{s.store.name}</span>{' '}
+                  {result.cheapestStore?.store.id === s.store.id && (
+                    <span className="rounded-pill bg-accent px-2 text-xs font-semibold text-on-accent">{t('prices.cheapestTag')}</span>
+                  )}{' '}
+                  {s.missing > 0 && <span className="text-sm text-muted">{t('prices.missing', { count: s.missing })}</span>}{' '}
+                  <span className="ml-auto">{s.priced > 0 ? money.format(s.total) : '—'}</span>
                 </li>
               ))}
             </ul>
+            {saves && (
+              <>
+                <p>{t('prices.split', { total: money.format(result.split.total) })}</p>
+                <p className="text-accent">{t('prices.saving', { amount: money.format(result.saving!) })}</p>
+              </>
+            )}
             {estimated && <p className="text-xs text-muted">{t('prices.estimatedNote')}</p>}
             {online && (
               <p className="text-xs text-muted">
@@ -226,55 +239,43 @@ export function PricesPage() {
           )}
 
           <h2 className="font-semibold">{t('prices.items')}</h2>
-          <section aria-labelledby="price-by-store" className="flex flex-col gap-2">
-            <h3 id="price-by-store" className="text-sm font-semibold text-muted">
-              {t('prices.byStore')}
-            </h3>
-            <ul className="flex flex-wrap gap-2">
-              {stores.map((store) => (
-                <li key={store.id}>
+          {!bulk && toBuy.map((item) => {
+            const open = openItems.has(item.id)
+            const bestIds = result.best.get(item.id) ?? []
+            const lowest = bestIds.length ? (quotes?.get(bestIds[0])?.get(item.id) ?? null) : null
+            const where = stores.filter((s) => bestIds.includes(s.id)).map((s) => s.name).join(', ')
+            return (
+              <section key={item.id} aria-labelledby={`price-item-${item.id}`} className="flex flex-col rounded-card bg-card px-4">
+                {/* One row per item: its best price; the stores open below. */}
+                <h3>
                   <button
                     type="button"
-                    aria-pressed={bulk?.id === store.id}
-                    aria-label={t('prices.byStoreOpen', { store: store.name })}
+                    aria-expanded={open}
                     onClick={() => {
                       setEditing(null)
-                      setBulk(bulk?.id === store.id ? null : store)
+                      setOpenItems((prev) => {
+                        const next = new Set(prev)
+                        if (!next.delete(item.id)) next.add(item.id)
+                        return next
+                      })
                     }}
-                    className={`flex min-h-touch items-center rounded-pill border px-4 ${bulk?.id === store.id ? 'border-accent bg-accent font-semibold text-on-accent' : 'border-border text-accent'}`}
+                    className="flex min-h-touch w-full items-center gap-3 py-2 text-left"
                   >
-                    {store.name}
+                    <img src={shoppingPictureUrl(item.name)} alt="" width={32} height={32} draggable={false} loading="lazy" decoding="async" className="shrink-0" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold wrap-anywhere">
+                        <span id={`price-item-${item.id}`}>{item.name}</span>
+                        {item.quantity && <span className="font-normal text-muted"> · {item.quantity}</span>}
+                      </span>{' '}
+                      <span className="block text-sm text-muted">
+                        {lowest ? t('prices.itemBest', { price: `${lowest.estimate ? '≈ ' : ''}${money.format(lowest.price)}`, store: where }) : t('prices.noPrice')}
+                      </span>
+                    </span>
+                    <ChevronRightIcon width={20} height={20} className={`shrink-0 text-accent transition-transform ${open ? 'rotate-90' : ''}`} />
                   </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-          {bulk && (
-            <StorePriceForm
-              key={bulk.id}
-              householdId={household.id}
-              store={bulk}
-              items={toBuy}
-              quotes={quotes}
-              money={money}
-              onDone={(saved) => {
-                setBulk(null)
-                if (saved) setVersion((v) => v + 1)
-              }}
-            />
-          )}
-          {!bulk && toBuy.map((item) => (
-            <section key={item.id} aria-labelledby={`price-item-${item.id}`} className="flex flex-col gap-2 rounded-card bg-card p-4">
-              <div className="flex items-center gap-3">
-                <span className="flex size-14 shrink-0 items-center justify-center rounded-card bg-card-raised">
-                  <img src={shoppingPictureUrl(item.name)} alt="" width={44} height={44} draggable={false} loading="lazy" decoding="async" />
-                </span>
-                <h3 id={`price-item-${item.id}`} className="min-w-0 font-semibold wrap-anywhere">
-                  {item.name}
-                  {item.quantity && <span className="font-normal text-muted"> · {item.quantity}</span>}
                 </h3>
-              </div>
-              <ul className="flex flex-col gap-1">
+                {open && (
+              <ul className="flex flex-col gap-1 pb-4">
                 {stores.map((store) => {
                   const quote = quotes?.get(store.id)?.get(item.id) ?? null
                   const best = result.best.get(item.id)?.includes(store.id) ?? false
@@ -326,9 +327,63 @@ export function PricesPage() {
                   )
                 })}
               </ul>
-            </section>
-          ))}
+                )}
+              </section>
+            )
+          })}
 
+          <Fold id="price-update" title={t('prices.update')} open={updating || bulk !== null} onToggle={() => {
+            setUpdating(!(updating || bulk !== null))
+            setBulk(null)
+          }}>
+            {editInventory && (
+              <Link to="/prices/flyer" className="flex min-h-touch items-center gap-3 rounded-card bg-card-raised px-4 py-3">
+                <CameraIcon width={22} height={22} className="shrink-0 text-accent" />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{t('flyer.open')}</span>
+                  <span className="block text-sm text-muted">{t('flyer.openHint')}</span>
+                </span>
+                <ChevronRightIcon width={20} height={20} className="shrink-0 text-muted" />
+              </Link>
+            )}
+            <section aria-labelledby="price-by-store" className="flex flex-col gap-2">
+              <h3 id="price-by-store" className="text-sm font-semibold text-muted">
+                {t('prices.byStore')}
+              </h3>
+              <ul className="flex flex-wrap gap-2">
+                {stores.map((store) => (
+                  <li key={store.id}>
+                    <button
+                      type="button"
+                      aria-pressed={bulk?.id === store.id}
+                      aria-label={t('prices.byStoreOpen', { store: store.name })}
+                      onClick={() => {
+                        setEditing(null)
+                        setUpdating(true)
+                        setBulk(bulk?.id === store.id ? null : store)
+                      }}
+                      className={`flex min-h-touch items-center rounded-pill border px-4 ${bulk?.id === store.id ? 'border-accent bg-accent font-semibold text-on-accent' : 'border-border text-accent'}`}
+                    >
+                      {store.name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+            {bulk && (
+              <StorePriceForm
+                key={bulk.id}
+                householdId={household.id}
+                store={bulk}
+                items={toBuy}
+                quotes={quotes}
+                money={money}
+                onDone={(saved) => {
+                  setBulk(null)
+                  if (saved) setVersion((v) => v + 1)
+                }}
+              />
+            )}
           <section aria-labelledby="store-sites">
             <h2 id="store-sites" className="mb-2 text-sm font-semibold text-muted">
               {t('prices.websites')}
@@ -351,8 +406,11 @@ export function PricesPage() {
                 ))}
             </ul>
           </section>
+          </Fold>
         </>
       )}
+
+      {!askCity && source}
     </div>
   )
 }

@@ -70,7 +70,7 @@ export function HomePage() {
       <section>
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold">{t('home.expiringSoon')}</h2>
-          <Link to="/inventory" className="flex min-h-touch items-center gap-1 text-accent">
+          <Link to={soon.length ? '/inventory?soon=1' : '/inventory'} className="flex min-h-touch items-center gap-1 text-accent">
             {t('home.viewAll')}
             <ChevronRightIcon width={18} height={18} />
           </Link>

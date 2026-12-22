@@ -127,6 +127,7 @@ Prices are **not** stored here. They live in the on-device cache. Quantities are
 | Recipes shown one at a time as the AI writes them | 2026-12-22 |
 | Money saved this month, an estimate made on the phone | 2026-12-22 |
 | App icon shortcuts (Android): Shopping list, Take photos, Type a change | 2026-12-22 |
+| Inventory: an Expires soon filter, with the places and the search | 2026-12-22 |
 
 ## 6. AI behavior requirements
 

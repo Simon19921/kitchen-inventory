@@ -171,9 +171,10 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
      container (leftovers in a tub). **Analyze 1 photo**.
   2. Tap the small photo on a question (**Enlarge the photo of …**). Tap **Next to check** if there are several.
   3. On an item the AI isn't sure about, tap **Something else**, erase the name, type a new one.
-  4. **Confirm**.
+  4. Before confirming, tap the phone's **Back** button, then **Scan** again.
+  5. **Confirm**.
 
-  **You should see:** nothing in the inventory before **Confirm**; each food says "AI …% sure", one under
+  **You should see:** the same review again after step 4; nothing in the inventory before **Confirm**; each food says "AI …% sure", one under
   80% asks **Check this one** before Confirm; the photo opens full screen with the item outlined, pinch to
   zoom; the photo stays while you type in step 3.
   **If there is no question:** the AI was sure of everything; try a less clear container.

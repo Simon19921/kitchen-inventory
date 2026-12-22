@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useServices } from '../services/ServicesContext'
-import type { PlanMeal, PlannedMeal, Recipe } from '../services/types'
+import { ServiceError, type PlanMeal, type PlannedMeal, type Recipe } from '../services/types'
 import { readCache, writeCache } from '../lib/cache'
 import { useOnline } from '../lib/online'
 import { useSavedRecipes } from './saved'
@@ -117,11 +117,15 @@ export function PlanProvider({ householdId, children }: { householdId: string; c
       const saved = find(recipe.title) ?? (await save(recipe, false, opts.generated ? day : undefined))
       // A generated recipe planned for a later day (its leftovers, or again) stays until then.
       if (saved.plannedUntil && saved.plannedUntil < day) await keepUntil(saved.id, day)
-      const line = await recipes.planMeal(householdId, saved.id, day, opts.meal ?? 'supper', opts.leftovers ?? false)
+      const line = await recipes.planMeal(householdId, saved.id, day, opts.meal ?? 'supper', opts.leftovers ?? false).catch((e: unknown) => {
+        // Removed on the other phone: "the list is up to date now" has to be true.
+        if (e instanceof ServiceError && e.code === 'saved_gone') void reloadSaved()
+        throw e
+      })
       setPlan((prev) => byDay([...(prev ?? []).filter((p) => p.id !== line.id), line]))
       return line
     },
-    [find, save, keepUntil, recipes, householdId],
+    [find, save, keepUntil, recipes, householdId, reloadSaved],
   )
 
   const addRestaurant = useCallback(

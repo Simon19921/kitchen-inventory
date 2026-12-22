@@ -1522,7 +1522,7 @@ From the similar apps in `docs/PLAN-PUBLIC.md` §10 (Kitche shows the food and m
 **Owner checks**
 - [ ] PHONE-TESTS W3 (the pick) and A3 (the signed alert).
 
-## Crisp screens and the A-to-Z review (owner request 2026-12-22, merge pending)
+## Crisp screens and the A-to-Z review (owner request 2026-12-22, merged 2026-12-22: CI 50968825146)
 
 **Built**
 - **Every screen lighter:** one filled button, what you came for first, the rest behind a folded row. Nothing was removed. Why and how: `docs/DECISIONS.md`, "Crisp screens".
@@ -1537,3 +1537,31 @@ From the similar apps in `docs/PLAN-PUBLIC.md` §10 (Kitche shows the food and m
 
 **Owner checks**
 - [ ] PHONE-TESTS I7 (finishing a food; the same food on two phones), L2 (the list in the store), R5 (the phone's Back button).
+
+## Second review pass, after the merge (owner request 2026-12-22, merge pending)
+
+Six reviews of the merged app: the screens, the code (two), the texts and documents, security, and someone using the app by hand on two phones. No lost data, no way into another household's data and no leaked secret found. What they did find is fixed:
+
+**Fixed**
+- **A photo review is no longer lost** when you leave the screen before Confirm (Back, another tab): it is there when you come back, for 2 hours, while the app stays open.
+- **Undo** works again the second time a food is finished; "Ate a portion" and "All eaten" on leftovers have an Undo. Leftovers not counted in portions say **All eaten**.
+- **Recipes:** a card being used no longer disappears or moves when the inventory changes; scrolling in cooking mode no longer asks for new ideas; cooking ticks start fresh after "I made it"; **Remove from saved** asks first and says when planned meals go with it.
+- **Week plan:** "Add missing items" leaves out what is on the list already; leaving the page while the AI plans the week no longer allows a second run.
+- **Shopping list** says when it can't load, with Try again, instead of waiting forever.
+- **Two deals for one line** on a flyer: only the cheapest is ticked. An online price is no longer filled in as if typed by hand.
+- **Groceries photo:** what was saved is ticked off the list even when the rest failed.
+- **Android app:** its planned alerts stop when you sign out or leave the household.
+- **Item form:** moving a food clears its old estimated date; ".5" is accepted, an impossible amount is refused at the field.
+- **Less crowded:** one filled button per screen where two were left, the alerts question at the bottom of the inventory, more room for the text in the photo review.
+- **Texts:** the privacy page lists everything the app really keeps and sends; Help says that official guides give leftovers 3 to 4 days, less than the app's week.
+- **Security:** `docs/DECISIONS.md`, "Security review, second pass".
+- **Documents** matched to the app; `docs/SPEC.md` has a table of what was added after the plan.
+
+**Verified here**
+- App 699 tests, functions 260, `ai/` 129, database 207; lint and types. New automatic checks: no photo is ever stored or logged, no names or emails go to the AI, the expired-food rule is in every recipe request, usage counts are cleaned up. Every screen audited in English and French at 412 px and 360 px. Scan, live sync and offline in a real browser.
+
+**Known and left as is**
+- An expired food named only in a recipe's *steps* is not caught by the app; the AI is told never to use one, and the ingredient itself is shown as missing.
+
+**Owner checks**
+- [ ] PHONE-TESTS P1 step 4 (leave the photo review and come back).

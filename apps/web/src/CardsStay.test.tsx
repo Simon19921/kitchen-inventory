@@ -89,7 +89,7 @@ it('week plan: a second tap does not add the missing items again', async () => {
   fake.state.savedRecipes = [saved('Stew', [leek])]
   fake.state.mealPlan = [{ id: 'p1', day: nextDays()[1], savedId: 's-Stew', meal: 'supper', leftovers: false }]
   renderApp(fake.services, '/recipes/week')
-  fireEvent.click(await screen.findByRole('button', { name: 'Add 1 missing item for the week' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Add 1 missing item' }))
   expect(await screen.findByText('The missing items are all on your shopping list.')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /missing item/ })).not.toBeInTheDocument()
   expect(fake.state.shoppingItems.map((i) => i.name)).toEqual(['Leek'])

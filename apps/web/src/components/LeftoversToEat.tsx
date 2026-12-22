@@ -104,7 +104,7 @@ export function LeftoversToEat({ reheat = false }: { reheat?: boolean }) {
                   </Link>
                   <div className="flex gap-2">
                     <Button
-                      className="flex-1 px-3"
+                      className="flex-auto px-3 whitespace-nowrap"
                       busy={busy === item.id}
                       disabled={!canEdit || (busy !== null && busy !== item.id)}
                       onClick={() => void ate(item)}
@@ -114,7 +114,7 @@ export function LeftoversToEat({ reheat = false }: { reheat?: boolean }) {
                     </Button>
                     <Button
                       variant="secondary"
-                      className="flex-1 px-3"
+                      className="flex-auto px-3 whitespace-nowrap"
                       disabled={!canEdit || busy !== null}
                       onClick={() => void run(item, () => update(item.id, { location: 'freezer' }).then(() => undefined), t('leftovers.frozen', { name: item.name }))}
                       aria-label={t('leftovers.freezeLabel', { name: item.name })}

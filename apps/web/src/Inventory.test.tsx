@@ -409,7 +409,8 @@ describe('sync status and offline use', () => {
     renderApp(createFakeServices({ signedIn: true, household: true }).services)
     const status = await screen.findByRole('region', { name: 'Update status' })
     await waitFor(() => expect(status).toHaveTextContent('Up to date'))
-    expect(status).toHaveTextContent(/Updated today at/)
+    // All well: one quiet line.
+    expect(status).toHaveTextContent(/Up to date · today at/)
 
     setOnline(false)
     expect(status).toHaveTextContent('Offline')

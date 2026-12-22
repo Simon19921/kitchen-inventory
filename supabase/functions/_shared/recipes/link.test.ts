@@ -25,6 +25,7 @@ function setup(opts: { provider?: AIProvider | null; household?: boolean; severa
     askRecipe: fake.askRecipe.bind(fake),
     readFlyer: fake.readFlyer.bind(fake),
     suggestRecipes: fake.suggestRecipes.bind(fake),
+    streamRecipes: fake.streamRecipes.bind(fake),
     searchRecipe: fake.searchRecipe.bind(fake),
     readRecipePage: (i, url) => {
       calls.urls.push(url)

@@ -189,5 +189,8 @@ function recipeDb(authorization: string): RecipeDb {
 }
 
 export function recipeDeps(): RecipeDeps {
-  return { provider: providerFromEnv(), db: recipeDb, log: (l) => console.log(l) }
+  // Supabase's runtime: work still running after the response is not cut off.
+  const { EdgeRuntime } = globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } }
+  const background = EdgeRuntime?.waitUntil ? (p: Promise<unknown>) => EdgeRuntime.waitUntil!(p) : undefined
+  return { provider: providerFromEnv(), db: recipeDb, log: (l) => console.log(l), background }
 }

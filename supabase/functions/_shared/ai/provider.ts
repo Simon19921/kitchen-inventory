@@ -55,11 +55,18 @@ export type PageResult = { recipes: RecipeOut[]; retrieved: UrlRetrieval[] }
 /** photos: one to three, pages of the same recipe in order (2026-12-19). */
 export type CopiedRecipe = { text: string } | { photos: string[] }
 
+export type OnRecipe = (recipe: RecipeOut) => void | Promise<void>
+export type StreamResult = { model: string; complete: boolean }
+
 export interface AIProvider {
   detectItems(photos: PhotoInput[], context: DetectContext): Promise<AIResult<DetectedItemOut[]>>
   parseInventoryText(text: string, context: TextContext): Promise<AIResult<TextOut>>
   /** Recipes the AI writes itself from the inventory (no web search). */
   suggestRecipes(input: RecipeInput): Promise<AIResult<RecipeOut[]>>
+  /** The same recipes, each handed over as soon as the AI has written it, in order. Resolves when
+   *  the answer ends: `complete` is false when it broke after at least one recipe. Rejects with an
+   *  AIError when none could be handed over. */
+  streamRecipes(input: RecipeInput, onRecipe: OnRecipe): Promise<StreamResult>
   /** False when no search model is set: "from <site>" then opens a browser search at once. */
   readonly canSearch: boolean
   /** One real recipe from `site`, found with Google Search; the source comes from `grounding`. */

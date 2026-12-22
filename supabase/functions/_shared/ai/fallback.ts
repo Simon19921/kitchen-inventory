@@ -1,7 +1,7 @@
 // The first AI, then the second one when the first is busy or down (owner answer 2026-12-18:
 // Cloudflare Workers AI after Gemini). Photos, flyers, typed changes, translations and recipes the AI
 // writes can fall back; Google Search and shared links need Gemini's tools and never do.
-import { AIError, type AIProvider, type AIResult, type CopiedRecipe, type DetectContext, type PageResult, type PhotoInput, type RecipeInput, type SearchResult, type TextContext } from './provider.ts'
+import { AIError, type AIProvider, type AIResult, type CopiedRecipe, type DetectContext, type OnRecipe, type PageResult, type PhotoInput, type RecipeInput, type SearchResult, type TextContext } from './provider.ts'
 import type { TextOut, DetectedItemOut, ItemCheck, ItemToCheck, Language, TranslatedName } from './schemas.ts'
 import type { RecipeQuestion } from './recipes/ask.ts'
 import type { FlyerContext, FlyerDealOut } from './flyer.ts'
@@ -45,7 +45,7 @@ export class FallbackProvider implements AIProvider {
     return this.first.canSearch
   }
 
-  private async either<T>(task: string, first: () => Promise<AIResult<T>>, second: (timeoutMs: number) => Promise<AIResult<T>>): Promise<AIResult<T>> {
+  private async either<R>(task: string, first: () => Promise<R>, second: (timeoutMs: number) => Promise<R>): Promise<R> {
     const started = this.now()
     try {
       return await first()
@@ -83,6 +83,19 @@ export class FallbackProvider implements AIProvider {
 
   suggestRecipes(input: RecipeInput) {
     return this.either('recipes', () => this.first.suggestRecipes(input), (ms) => this.second.suggestRecipes(input, ms))
+  }
+
+  /** The second AI is not streamed: its recipes are handed over one after another. */
+  streamRecipes(input: RecipeInput, onRecipe: OnRecipe) {
+    return this.either(
+      'recipes',
+      () => this.first.streamRecipes(input, onRecipe),
+      async (ms) => {
+        const r = await this.second.suggestRecipes(input, ms)
+        for (const recipe of r.value) await onRecipe(recipe)
+        return { model: r.model, complete: true }
+      },
+    )
   }
 
   askRecipe(q: RecipeQuestion) {

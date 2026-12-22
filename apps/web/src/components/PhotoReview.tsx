@@ -4,7 +4,7 @@ import { PageHeader } from './PageHeader'
 import { FoodIcon } from './FoodIcon'
 import { Button, ConfirmAction, Segmented, SelectField, TextField } from './ui'
 import { formatQuantity, parseQuantity } from '../lib/inventory'
-import { matchedUpdate, needsAnswer, photoOperations, rematch, rematchBought, toCheck, type ReviewItem } from '../lib/proposals'
+import { changeReviewed, freeze, itemsUsed, matchedUpdate, needsAnswer, photoOperations, toCheck, type ReviewItem } from '../lib/proposals'
 import { CATEGORIES, LOCATIONS, ServiceError, type Category, type ItemSuggestion } from '../services/types'
 import { useInventory } from '../state/inventory'
 import { ApplyError, useApplyOperations } from '../state/applyOperations'
@@ -56,22 +56,12 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
   const [priceStore, setPriceStore] = useState('')
   const priced = items.filter((i) => i.include && i.price)
 
-  // A new name (an answer or an edit) or a new place ("Freeze it") is a different item: it updates
-  // the item with that name in that place, if no other reviewed item already does.
+  // A new name (an answer or an edit) or a new place is a different item: it updates the item with
+  // that name in that place, if no other reviewed item already does.
+  const takenBy = (key: string) => new Set(items.flatMap((o) => (o.key !== key && o.include ? itemsUsed(o) : [])))
   const set = (key: string, patch: Partial<ReviewItem>) =>
-    onChange(
-      items.map((i) => {
-        if (i.key !== key) return i
-        const next = { ...i, ...patch }
-        const renamed = patch.name !== undefined && patch.name !== i.name
-        const moved = patch.location !== undefined && patch.location !== i.location
-        if (!renamed && !moved) return next
-        const taken = new Set(items.flatMap((o) => (o.key !== key && o.include && o.matchId ? [o.matchId] : [])))
-        // Renamed bought food may top up the same food in another place; a place the user picks stays.
-        if (next.bought && !moved) return { ...next, ...rematchBought(next, next.name, inventory ?? [], taken) }
-        return { ...next, matchId: rematch(next, next.name, inventory ?? [], taken) }
-      }),
-    )
+    onChange(items.map((i) => (i.key === key ? changeReviewed(i, patch, inventory ?? [], takenBy(key)) : i)))
+  const freezeItem = (key: string) => onChange(items.map((i) => (i.key === key ? freeze(i, inventory ?? [], takenBy(key)) : i)))
   const included = items.filter((i) => i.include)
   const open = items.filter(needsAnswer).length
   // A name erased while editing: nothing to save under until one is typed.
@@ -153,7 +143,7 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
           <p className="text-muted">{t(items.some((i) => i.bought) ? 'review.introGroceries' : 'review.intro')}</p>
           <ul className="flex flex-col gap-2" aria-label={t('review.listLabel')}>
             {items.map((item) => (
-              <ReviewRow key={item.key} item={item} photoUrl={photoUrls[item.photo]} sizes={sizes.get(item.key)} onChange={(p) => set(item.key, p)} />
+              <ReviewRow key={item.key} item={item} photoUrl={photoUrls[item.photo]} sizes={sizes.get(item.key)} onChange={(p) => set(item.key, p)} onFreeze={() => freezeItem(item.key)} />
             ))}
           </ul>
           {open > 0 && (
@@ -221,7 +211,7 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
   )
 }
 
-function ReviewRow({ item, photoUrl, sizes, onChange }: { item: ReviewItem; photoUrl?: string; sizes?: PackageSize[]; onChange: (p: Partial<ReviewItem>) => void }) {
+function ReviewRow({ item, photoUrl, sizes, onChange, onFreeze }: { item: ReviewItem; photoUrl?: string; sizes?: PackageSize[]; onChange: (p: Partial<ReviewItem>) => void; onFreeze: () => void }) {
   const { t, i18n } = useTranslation()
   const { items: inventory } = useInventory()
   const [editing, setEditing] = useState(false)
@@ -290,7 +280,7 @@ function ReviewRow({ item, photoUrl, sizes, onChange }: { item: ReviewItem; phot
           {item.include && !item.bought && item.couldFreeze && item.location === 'fridge' && !editing && (
             <button
               type="button"
-              onClick={() => onChange({ location: 'freezer' })}
+              onClick={onFreeze}
               aria-label={t('review.freezeItem', { name: item.name })}
               className="min-h-touch min-w-touch rounded-pill px-3 text-sm text-muted underline"
             >
@@ -299,7 +289,14 @@ function ReviewRow({ item, photoUrl, sizes, onChange }: { item: ReviewItem; phot
           )}
         </div>
       </div>
-      {match && !item.bought && (
+      {item.freezing && update && (
+        <p className="text-sm text-ok">
+          {update.moves
+            ? t('review.freezes', { name: update.existing.name, qty: formatQuantity(update.next, locale) || '—' })
+            : t('review.addsTo', { name: update.existing.name, qty: formatQuantity(update.existing, locale) || '—', total: formatQuantity(update.next, locale) || '—' })}
+        </p>
+      )}
+      {match && !item.bought && !item.freezing && (
         <p className="text-sm text-ok">
           {t('review.updates', { name: match.name, qty: formatQuantity(match, locale) || '—' })}
         </p>

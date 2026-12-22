@@ -229,6 +229,12 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 
   **You should see:** the app in English, the food named "Lait 2 %"; questions in English, their choices in French.
 
+- [ ] **P7. Freeze a food you already have (2026-12-22)** (3 minutes)
+  1. Scan a fridge photo with a food that is already in the inventory's fridge, such as meat or bread. On the review, tap **Freeze**, then confirm.
+  2. Inventory → **Add item**: a food you have in the freezer, same name, place **Freezer**, with an amount.
+
+  **You should see:** a green line saying what will happen before you save; the food listed once, in the freezer; in step 2, the two amounts added up.
+
 ## 4. Tell the app (the line on Home)
 
 - [ ] **T1. Eaten, thrown out, bought** (2 minutes; *already tested automatically*)
@@ -366,6 +372,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 - [ ] **R12. Read aloud and 1 to buy (2026-12-21).** Open a recipe's Cooking mode and tap **Read aloud** on a step. You should hear it in the app's language; closing cooking mode stops the voice. In Recipes → Filters, **At most 1 to buy** leaves only recipes with 0 or 1 missing ingredient.
 - [ ] **R13. Chef Popote (2026-12-21).** Open Recipes: each new suggestion shows **Chef Popote’s tip** (the chef's picture and one sentence) under the steps, in the app's language. The question button says **Ask Chef Popote** (**Demander à Chef Popote** in French).
 - [ ] **R14. Recipes one at a time (2026-12-22).** Recipes → **More suggestions**. You should see: the first recipe after a few seconds, the others under it one by one, and the first one usable meanwhile. If they all appear at once at the end, tell me. Then look at the usage page (aistudio.google.com/usage, same project): one set of ideas should count as **one** request.
+- [ ] **R15. A timer outside cooking mode (2026-12-22).** Cooking mode → start a short timer → close cooking mode → open **List**. You should see: a thin bar at the top with the time left, the dish and the step; the screen stays on; a beep and a vibration at the end, then **Time’s up** until you tap the ✕.
 ## 7. Week plan and Home
 
 - [ ] **W1. Plan the week** (5 minutes; *already tested automatically*)

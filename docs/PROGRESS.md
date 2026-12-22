@@ -1658,3 +1658,13 @@ Six reviews of the merged app: the screens, the code (two), the texts and docume
 
 **Verified here**
 - Each of the 13 files of the start made to fail once and twice: the app opens, or says so. Added to `e2e/offline.mjs`, so GitHub checks it at each change.
+
+## Timers outside cooking mode, one entry for frozen food (owner answers 2026-12-22)
+
+**Built**
+- Step timers go on after leaving cooking mode: a thin bar at the top of every screen shows the time left, the dish and the step, and rings there.
+- **Freeze** in the scan review joins the food already in the freezer, or moves its fridge entry there. A food typed into the freezer adds to the same one. The line under the food says what will happen before saving.
+
+**Verified here:** 800 app tests, types and lint; every screen in English and French with the accessibility check, including a timer that survives a change of page and a reload.
+
+**Owner checks:** R15 and P7 in `docs/PHONE-TESTS.md`.

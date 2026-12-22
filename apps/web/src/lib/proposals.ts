@@ -75,6 +75,12 @@ export type ReviewItem = ProposedItem & {
   include: boolean
   /** The question was answered (a choice picked, or the item edited by hand). */
   answered: boolean
+  /**
+   * "Freeze" was pressed: the food goes from the fridge to the freezer. `from` is its entry in the
+   * fridge, if it has one. It joins the same food in the freezer, else that entry moves there
+   * (owner decision 2026-12-22): never a second entry.
+   */
+  freezing?: { from: string | null }
 }
 
 /**
@@ -108,6 +114,33 @@ export function rematch(item: Pick<ReviewItem, 'location'>, name: string, invent
   )
   return same.length === 1 ? same[0].id : null
 }
+
+/**
+ * "Freeze" on a reviewed item: the same food in the freezer, which it joins, else its own entry in
+ * the fridge, which moves. Also after a rename, with `from` found again under the new name.
+ */
+export function freeze(item: ReviewItem, inventory: InventoryItem[], taken: ReadonlySet<string>, from = item.matchId): ReviewItem {
+  const there = rematch({ location: 'freezer' }, item.name, inventory, taken)
+  return { ...item, location: 'freezer', freezing: { from }, matchId: there ?? from }
+}
+
+/** The reviewed item with a change made by the user. `taken` are items other reviewed items update. */
+export function changeReviewed(item: ReviewItem, patch: Partial<ReviewItem>, inventory: InventoryItem[], taken: ReadonlySet<string>): ReviewItem {
+  const next = { ...item, ...patch }
+  const renamed = patch.name !== undefined && patch.name !== item.name
+  const moved = patch.location !== undefined && patch.location !== item.location
+  if (!renamed && !moved) return next
+  if (item.freezing && !moved) return freeze(next, inventory, taken, rematch({ location: 'fridge' }, next.name, inventory, taken))
+  // Not frozen after all: back to its entry in the fridge.
+  const back = item.freezing && !renamed && next.location === 'fridge' ? item.freezing.from : null
+  delete next.freezing
+  // Renamed bought food may top up the same food in another place; a place the user picks stays.
+  if (next.bought && !moved) return { ...next, ...rematchBought(next, next.name, inventory, taken) }
+  return { ...next, matchId: back ?? rematch(next, next.name, inventory, taken) }
+}
+
+/** The inventory items a reviewed item changes. */
+export const itemsUsed = (i: ReviewItem) => [i.matchId, i.freezing?.from].filter((id): id is string => Boolean(id))
 
 /**
  * The same for bought food after a rename: the food in that place first, else the one item with
@@ -152,10 +185,22 @@ export function addAmounts(existing: Amount, added: Amount): Amount | null {
 /**
  * The existing item a reviewed photo item updates, and the amount it will have: what the AI saw
  * replaces the amount, and bought groceries add to it. null when it is saved as its own item (no
- * match, the item is gone, or bought in a unit that does not convert).
+ * match, the item is gone, or bought in a unit that does not convert). Frozen food (see `freezing`)
+ * adds to the same food in the freezer and leaves the fridge (`leaves`), or its entry `moves`.
  */
-export function matchedUpdate(item: ReviewItem, inventory: InventoryItem[]): { existing: InventoryItem; next: Amount } | null {
+export function matchedUpdate(
+  item: ReviewItem,
+  inventory: InventoryItem[],
+): { existing: InventoryItem; next: Amount; moves?: boolean; leaves?: string } | null {
   const existing = item.matchId ? inventory.find((i) => i.id === item.matchId) : undefined
+  if (item.freezing) {
+    const from = inventory.find((i) => i.id === item.freezing!.from)
+    // An amount the AI did not read: the one its entry in the fridge has.
+    const amount: Amount = item.quantity !== null || !from ? item : from
+    const sum = existing && existing !== from ? addAmounts(existing, amount) : null
+    if (existing && sum) return { existing, next: sum, ...(from ? { leaves: from.id } : {}) }
+    return from ? { existing: from, next: { quantity: amount.quantity, unit: amount.unit }, moves: true } : null
+  }
   if (!existing) return null
   if (!item.bought) return { existing, next: item.quantity !== null ? { quantity: item.quantity, unit: item.unit } : existing }
   const next = addAmounts(existing, item)
@@ -171,20 +216,30 @@ export function photoOperations(items: ReviewItem[], inventory: InventoryItem[])
   const updated = new Set<string>()
   return items
     .filter((i) => i.include)
-    .map((i): Operation => {
-      const m = i.matchId && !updated.has(i.matchId) ? matchedUpdate(i, inventory) : null
+    .flatMap((i): Operation[] => {
+      const m = itemsUsed(i).some((id) => updated.has(id)) ? null : matchedUpdate(i, inventory)
       if (m) {
         updated.add(m.existing.id)
+        if (m.moves) return [{ kind: 'update', source: i.key, id: m.existing.id, patch: { location: 'freezer', ...m.next } }]
+        if (i.freezing) {
+          // In the freezer first, then out of the fridge: stopped between the two, no food is lost.
+          const join: Operation = { kind: 'update', source: i.key, id: m.existing.id, patch: m.next }
+          if (!m.leaves) return [join]
+          updated.add(m.leaves)
+          return [join, { kind: 'remove', source: i.key, id: m.leaves }]
+        }
         const amount = i.bought ? m.next : i.quantity !== null ? { quantity: i.quantity, unit: i.unit } : {}
         // The place is left alone: a match is always in the item's own place, so another one here
         // means it was moved on another phone during the review.
-        return { kind: 'update', source: i.key, id: m.existing.id, patch: amount }
+        return [{ kind: 'update', source: i.key, id: m.existing.id, patch: amount }]
       }
-      return {
-        kind: 'add',
-        source: i.key,
-        item: { name: i.name, canonicalName: i.canonicalName, category: i.category, quantity: i.quantity, unit: i.unit, location: i.location },
-      }
+      return [
+        {
+          kind: 'add',
+          source: i.key,
+          item: { name: i.name, canonicalName: i.canonicalName, category: i.category, quantity: i.quantity, unit: i.unit, location: i.location },
+        },
+      ]
     })
 }
 

@@ -12,6 +12,14 @@ export function fromMemory<T>(key: string, maxAgeMs: number): T | null {
   return entry && Date.now() - entry.at < maxAgeMs ? (entry.value as T) : null
 }
 
+const alsoClear: (() => void)[] = []
+
+/** What else lives in memory and must go on sign-out. */
+export function onClearMemory(clear: () => void) {
+  alsoClear.push(clear)
+}
+
 export function clearMemory() {
   kept.clear()
+  for (const clear of alsoClear) clear()
 }

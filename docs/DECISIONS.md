@@ -885,3 +885,9 @@ On the four cases where the second look ran, it found much more with right still
 - **Plan it** uses the recipe's own meal (breakfast or lunch), supper otherwise. A supper with leftovers planned for the next day opens with 2 more portions, the number the AI is asked for.
 - **I made it** takes what one container doesn't hold from the next one of the same food, the soonest to expire first.
 - **The start checks itself** (`apps/web/src/start-check.js`, sent in `lang-preload.js`): the app's own code can't report that it didn't arrive. One automatic reload for each opening at most, never while offline, then a message with a button.
+
+## Timers outside cooking mode, and one entry for frozen food (2026-12-22, owner: "Yes for both")
+- **Timers go on after leaving cooking mode**, in a thin bar at the top of every screen (the bottom has the navigation and floating buttons). They are kept on the phone, so a reload doesn't lose them, and go on sign-out. This replaces "they run only while cooking mode is open". While one runs, the screen stays on and updates wait. The app must still be open for it to ring.
+- **Freeze** on a scanned food: it joins the same food in the freezer (the amounts add up and the fridge entry goes), else its fridge entry moves to the freezer. This replaces "adds one in the freezer and leaves the fridge's". Units that don't add up: the entry moves and stays its own item. The older expiry date is kept, to be safe. The freezer is saved before the fridge entry is removed, so nothing is lost if the connection drops, and the removal isn't counted as used or thrown out.
+- **Add item** typed into the freezer adds to the food of the same name there, said before saving; one with its own date or opened stays apart.
+- **Not changed:** correcting the place with **Edit** (the photo was labelled wrong) doesn't move the matched item, and new groceries put in the freezer stay apart from the same food in the fridge: they are in two places.

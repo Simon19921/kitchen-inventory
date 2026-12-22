@@ -628,3 +628,30 @@ describe('settings', () => {
     expect(screen.queryByRole('button', { name: 'Remove Alex' })).not.toBeInTheDocument()
   })
 })
+
+describe('more of a food already in the freezer (2026-12-22)', () => {
+  async function addPeas(change: () => void) {
+    const fake = createFakeServices({ signedIn: true, household: true, items: [{ id: 'p1', name: 'Peas', quantity: 1, unit: 'kg', location: 'freezer' }] })
+    renderApp(fake.services, '/inventory/new?in=freezer')
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'peas' } })
+    fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '500' } })
+    fireEvent.change(screen.getByLabelText('Unit'), { target: { value: 'g' } })
+    change()
+    return fake
+  }
+  const save = () => fireEvent.click(screen.getByRole('button', { name: 'Add to inventory' }))
+
+  it('adds to it, and says so before saving', async () => {
+    const fake = await addPeas(() => undefined)
+    expect(await screen.findByText('Adds to Peas (1 kg): 1.5 kg after saving.')).toBeInTheDocument()
+    save()
+    await waitFor(() => expect(fake.state.items.map((i) => [i.id, i.quantity])).toEqual([['p1', 1.5]]))
+  })
+
+  it('stays its own item in another place or with its own date', async () => {
+    const fake = await addPeas(() => fireEvent.click(screen.getByRole('radio', { name: 'Fridge' })))
+    expect(screen.queryByText(/^Adds to Peas/)).toBeNull()
+    save()
+    await waitFor(() => expect(fake.state.items).toHaveLength(2))
+  })
+})

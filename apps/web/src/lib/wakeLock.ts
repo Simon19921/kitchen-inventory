@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 
 type WakeLock = { release(): Promise<void> }
 type WakeLockNavigator = Navigator & { wakeLock?: { request(type: 'screen'): Promise<WakeLock> } }
+/** In the Android app: how many parts of the page keep the screen on (cooking mode, a running timer). */
+let androidHolds = 0
+
 type AndroidApp = { KitchenAndroid?: { keepScreenOn?: (key: string, on: boolean) => void }; KitchenAndroidKey?: string }
 
 /**
@@ -16,11 +19,11 @@ export function useWakeLock(active: boolean): boolean {
     const keep = app.KitchenAndroid?.keepScreenOn
     if (typeof keep === 'function') {
       const key = app.KitchenAndroidKey ?? ''
-      keep.call(app.KitchenAndroid, key, true)
+      if (androidHolds++ === 0) keep.call(app.KitchenAndroid, key, true)
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setOn(true)
       return () => {
-        keep.call(app.KitchenAndroid, key, false)
+        if (--androidHolds === 0) keep.call(app.KitchenAndroid, key, false)
         setOn(false)
       }
     }

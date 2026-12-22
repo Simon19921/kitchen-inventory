@@ -74,7 +74,7 @@ Everything planned up to M9 is live, and most of M10. Detailed history: [`docs/P
 | Inventory, photo, receipt and barcode scans, typed changes, live sync, offline reading | Live |
 | Expiry dates, morning alerts, leftovers, evening reminder | Live |
 | Recipes, saved recipes, week plan, cooking mode, Chef Popote | Live. Recipes found *inside* a website stay off: Google Search isn't free for this project |
-| Shopping list, Price Check | Live. Online prices are city estimates per chain; Metro and Super C have none (typed, receipt or flyer prices) |
+| Shopping list, Price Check | Live. The list follows the order of your store’s aisles. Online prices are city estimates per chain; Metro and Super C have none (typed, receipt or flyer prices) |
 | Several households, member levels, guests by invitation code | Live |
 | Android app (APK) | Built and tested, **not published yet**: waits for the signing key |
 | iPhone, public release, app stores | Plans only ([`PLANS-M10`](docs/PLANS-M10.md), [`PLAN-PUBLIC`](docs/PLAN-PUBLIC.md)) |

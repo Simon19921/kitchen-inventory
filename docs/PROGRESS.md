@@ -1635,7 +1635,7 @@ Six reviews of the merged app: the screens, the code (two), the texts and docume
 **Owner checks**
 - [ ] PHONE-TESTS L3.
 
-## Fixes from the review (2026-12-22, merged 2026-12-22: Deploy Supabase and app live)
+## Fixes from the review (2026-12-22, merged 2026-12-22: CI 51131218085)
 
 **Built** (why: `docs/DECISIONS.md`, "Fixes from the review of 2026-12-22")
 - **List and prices:** buying peanut butter no longer ticks "Butter"; an old sale price stops winning; a slow price site no longer hides the prices typed on the phone; adding a recipe's missing items twice no longer doubles them; a failed tick is said at the bottom of the screen.
@@ -1648,7 +1648,7 @@ Six reviews of the merged app: the screens, the code (two), the texts and docume
 **Owner checks**
 - [ ] PHONE-TESTS T4.
 
-## No more black screen when a file doesn't come (2026-12-22)
+## No more black screen when a file doesn’t come (2026-12-22, merged 2026-12-22: CI 51131218085)
 
 **Why:** GitHub's screen check failed twice in a day (CI 51122293395 and 51126934568) on a page that stayed empty. Not reproduced here in 1,849 openings, so its exact cause isn't proven. Looking for it showed a real gap: when one of the app's first files fails to download (a first opening on a weak signal), the screen stayed black for good.
 

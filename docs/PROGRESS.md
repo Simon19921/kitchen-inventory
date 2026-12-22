@@ -1538,7 +1538,7 @@ From the similar apps in `docs/PLAN-PUBLIC.md` §10 (Kitche shows the food and m
 **Owner checks**
 - [ ] PHONE-TESTS I7 (finishing a food; the same food on two phones), L2 (the list in the store), R5 (the phone's Back button).
 
-## Second review pass, after the merge (owner request 2026-12-22, merge pending)
+## Second review pass, after the merge (owner request 2026-12-22, merged 2026-12-22: CI 50972646763)
 
 Six reviews of the merged app: the screens, the code (two), the texts and documents, security, and someone using the app by hand on two phones. No lost data, no way into another household's data and no leaked secret found. What they did find is fixed:
 

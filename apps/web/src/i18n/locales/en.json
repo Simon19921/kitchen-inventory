@@ -815,7 +815,7 @@
     "title": "Your favorites",
     "pageTitle": "Saved recipes and favorites",
     "others": "Other saved recipes",
-    "none": "No saved recipes yet. Tap Save recipe or the star on a recipe to keep it here.",
+    "none": "No saved recipes yet. Tap Save or the star on a recipe to keep it here.",
     "haveAll": "You have everything",
     "missing_one": "{{count}} to buy",
     "missing_other": "{{count}} to buy",

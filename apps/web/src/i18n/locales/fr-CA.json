@@ -827,7 +827,7 @@
     "title": "Vos favoris",
     "pageTitle": "Recettes enregistrées et favoris",
     "others": "Autres recettes enregistrées",
-    "none": "Aucune recette enregistrée pour l’instant. Touchez Enregistrer la recette ou l’étoile d’une recette pour la garder ici.",
+    "none": "Aucune recette enregistrée pour l’instant. Touchez Enregistrer ou l’étoile d’une recette pour la garder ici.",
     "haveAll": "Vous avez tout",
     "missing_one": "{{count}} à acheter",
     "missing_many": "{{count}} à acheter",

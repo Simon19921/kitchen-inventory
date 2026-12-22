@@ -20,6 +20,8 @@ steps toward Google's 2027 developer registration and the Play Store: `docs/PLAN
   or the page's text. The AI reads that text (one recipe request), and the card's source is the
   page. A page you saved already opens without the AI. The page itself is not sent to the app's
   server: only that text and the page's address.
+- Touch and hold the app's icon: **Shopping list**, **Take photos**, **Type a change** (the same as the
+  installed web app; kept the same by a test).
 - Share → Kitchen Inventory from Chrome or any app sends a link or a recipe's text, like the
   installed web app.
 - Photo buttons: Take a photo opens the camera; the others open the phone's photo picker.

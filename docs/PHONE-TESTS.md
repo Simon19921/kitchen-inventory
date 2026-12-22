@@ -109,6 +109,8 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
   Read the app in French as you go and tell me anything that sounds odd.
 - [ ] **H11. Food saved this month (2026-12-21).** After removing a few items as eaten or thrown out, Home → **This month** shows the share eaten, like "75% eaten rather than thrown out" (with last month's share from February on).
 - [ ] **H12. The app opens faster (2026-12-22).** Close the app completely and open it again. You should see: your food almost at once, without a spinner first. Each tab opens without a wait, also in airplane mode.
+- [ ] **H13. Money saved this month (2026-12-22).** Remove a food that expires in the next 3 days as used up (like milk), then open Home → **This month**. You should see: a line like "About $5 saved". Tap it: the explanation opens. Tell me if an amount looks silly.
+- [ ] **H14. Icon shortcuts (2026-12-22).** Touch and hold the app's icon on the phone's home screen. You should see: **Shopping list**, **Take photos** and **Type a change**, in the app's language; each opens its screen. Chrome can take a day or more to add them to an app already installed (open the app once, then wait).
 
 ## 2. Inventory
 

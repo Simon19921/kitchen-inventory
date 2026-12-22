@@ -792,6 +792,7 @@ On the four cases where the second look ran, it found much more with right still
 
 ## Food saved, without money (2026-12-21)
 - **What:** This month on Home shows the share of removed food that was eaten rather than thrown out, and last month's share.
+- **Changed 2026-12-22:** the owner asked for the estimate; see "Money saved, an estimate".
 - **Why no money saved (Kitche shows one):** prices are kept only on the phone (Spec: no prices in the shared database) and the monthly counts hold no food names, so a dollar amount could only be a guess. It can come back if the owner wants an estimate (an average price per item, clearly labelled).
 
 ## Opus plans and reviews, Sonnet subagents do the work (owner decision 2026-12-22)
@@ -855,3 +856,14 @@ On the four cases where the second look ran, it found much more with right still
 - **Opened in the pantry, meant for the fridge:** food that keeps months in the pantry (90 days or more) but at most 30 days in the fridge (cans, broth, plant drinks, sauces) takes its fridge time once opened, and the item form says to keep it in the fridge. Rice, oil, coffee and the like keep their pantry times.
 - **An error never replaces a screen in use:** opened from the phone's copy, the app stays on it and asks the server again every 30 seconds.
 - **`color-scheme: dark`** on the page: the phone's own parts (date picker, tick boxes, drop-down lists) are drawn dark. Google's search links keep a light frame, or the browser paints a white block behind them.
+
+## Money saved, an estimate (owner request 2026-12-22)
+- **Saved = food finished in its last 3 days, before its date** (the same 3 days as Expiring soon). Counting everything eaten would claim savings on food that was never at risk. Food eaten past its date is not counted: the app shouldn't reward it.
+- **Prices:** the last price typed or scanned on this phone (not a flyer's: it wasn't paid), else Statistics Canada's average for Québec, October 2026. GroceryPulse is not asked: its terms are for a real shopping list. Food without a price is left out, and the explanation says how many have one.
+- **The rule "no prices in the shared database" holds:** the phone reads the food removed in the last 7 days (the database already keeps it that long for Undo), works out the amounts and keeps only those, without names. So it needs no database change, and Undo and the other phone's removals are counted too.
+- **Limits:** a phone that doesn't open Home for a week misses what was removed before; two phones can differ, since typed prices stay on each; only the amount left when a food is finished counts, not what was used before. The weight of "1 pack" or "3 onions" is a usual weight.
+
+## App icon shortcuts (owner request 2026-12-22)
+- **Three:** Shopping list, Take photos, Type a change. Chrome on Android shows three at most (web.dev, read 2026-12-22). iPhone doesn't show a web app's shortcuts.
+- **In the app's language and colour:** a manifest has one language, so each colour has an English and a French one; the manifest's fixed `id` keeps it the same app, as for the colours.
+- **The Android app** has the same three; a test keeps names and pages the same.

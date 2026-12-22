@@ -183,6 +183,7 @@ supabase/
 android/               The Android app: a WebView shell around the live site with Use this recipe (Java, no libraries)
 ai/                    AI eval: typed-update and recipe cases, scoring (the golden photos are in the private repo)
 data/foodkeeper/       USDA FoodKeeper source data and build_shelf_life.py (makes apps/web/src/lib/shelfLife.data.json)
+data/typical-prices/   build_typical_prices.py (makes apps/web/src/lib/typicalPrices.data.json from Statistics Canada's average prices)
 e2e/                   Browser checks run against the local stack (Playwright)
 docs/                  Spec, progress, decisions, service limits, UI mockup
 .claude/skills/        Instructions Claude follows every session: milestone-done, local-stack, ai-eval, add-ui-text,

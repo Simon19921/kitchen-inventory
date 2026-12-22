@@ -183,6 +183,10 @@ Other: Gemini Embedding 1/2: 100 RPM, 30K TPM, 1K RPD (possibly useful for produ
 - **How the app keeps to it**: only when the person picks a city; one request per product per day per phone (kept on the phone); the date is shown on each price; no price is stored on the server.
 - **Dashboard**: none. If it stops answering, Price Check falls back to typed prices without an error.
 
+## Statistics Canada (open data): average food prices for the money saved estimate (2026-12-22)
+- Table [18-10-0245-01](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810024501), monthly average retail prices, 110 products, Québec. Free, no key, Open Licence (name the source).
+- The app never calls it: `data/typical-prices/build_typical_prices.py` downloads the table and writes 98 foods in the app. Now October 2026. Run it again once or twice a year.
+
 ## Open Food Facts (free, open data): barcodes and package sizes (2026-12-18, sizes 2026-12-19)
 
 - **What**: `GET https://world.openfoodfacts.org/api/v2/product/<barcode>.json` (barcode scan) and the full-text search `GET /cgi/search.pl?search_terms=<brand and food>&json=1&fields=quantity,countries_tags` (package sizes on the review screen). Called from the phone, never from the server.

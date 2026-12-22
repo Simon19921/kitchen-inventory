@@ -454,6 +454,20 @@ async function run(lang) {
   await kept.getByRole('button', { name: t('leftovers.ate'), exact: false }).click()
   await kept.waitFor({ state: 'detached' })
 
+  // Money saved this month (2026-12-22), with stand-in food removed in its last days.
+  const removedFood = (url) => url.pathname.endsWith('/inventory_items') && url.searchParams.has('removed_as')
+  const gone = (id, name, category, quantity, unit, removed_as) => {
+    const now = new Date()
+    return { id, name, canonical_name: null, category, quantity, unit, expires_on: new Date(+now + 86_400_000).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }), deleted_at: now.toISOString(), removed_as }
+  }
+  await page.route(removedFood, (route) =>
+    route.fulfill({ json: [gone('m1', 'Milk', 'dairy', 4, 'L', 'used'), gone('m2', 'Chicken breasts', 'meat', 1, 'kg', 'used'), gone('m3', 'Lettuce', 'produce', 1, null, 'thrown')], headers: { 'access-control-allow-origin': '*' } }),
+  )
+  await page.goto(APP + '/')
+  await page.getByRole('region', { name: t('home.thisMonth') }).locator('summary').click()
+  await audit(page, lang, 'home: money saved this month')
+  await page.unroute(removedFood)
+
   // Favorites and saved recipes (M7): star one suggestion, save another.
   await page.goto(APP + '/recipes')
   await page.getByRole('article').first().waitFor()

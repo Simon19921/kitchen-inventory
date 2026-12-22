@@ -1034,7 +1034,7 @@
     "aiTitle": "What goes to Google’s AI",
     "ai": "Food photos, receipt photos (only the list of items: fold away the card number and anything personal), photos of recipes, flyer pages and screenshots, typed changes, the names of the food in your inventory and on your list (to match items, suggest recipes, check the category and amount of a food you rename, find flyer deals for your list, and translate names when you change the household’s language), the household’s diet, and the recipe links and recipe text you share or paste are sent to Google’s Gemini AI to get an answer (when Gemini is busy, to Cloudflare’s AI instead, which doesn’t use them for training). Photos are never saved. On the free service, Google may use what is sent to improve its products, so photograph only food, flyers and recipes. Names and emails are never sent.",
     "phoneTitle": "What stays on this phone",
-    "phone": "The prices you type or scan in Price Check and their history (the last 8 per item and store, for a year), and a copy of your lists so the app opens without a connection, and the names you’ve put on the shopping list, to suggest them as you type. Signing out clears them.",
+    "phone": "The prices you type or scan in Price Check and their history (the last 8 per item and store, for a year), a copy of your lists so the app opens without a connection, and the names you’ve put on the shopping list, to suggest them as you type. Signing out clears them.",
     "exportTitle": "Export your data",
     "exportIntro": "Saves a file with everything of your household in the app, and the prices kept on this phone with their history. Keep it as a backup.",
     "export": "Export data",

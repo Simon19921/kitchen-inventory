@@ -1,11 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
-import { addAmounts, mergeDetected, photoOperations, planText, rematch, rematchBought, textOperations, type ReviewChange, type ReviewItem } from './lib/proposals'
+import { addAmounts, convertQuantity, mergeDetected, photoOperations, planText, rematch, rematchBought, textOperations, type ReviewChange, type ReviewItem } from './lib/proposals'
 import { runLimited } from './lib/photos'
 import { ServiceError, type ProposedItem } from './services/types'
 import { createFakeServices, fakeItem, proposedChange, proposedItem } from './test/fakeServices'
 import { renderApp } from './test/render'
+
+it('pounds and ounces add up (16 oz in a pound), and never mix with grams', () => {
+  expect(convertQuantity(8, 'oz', 'lb')).toBe(0.5)
+  expect(addAmounts({ quantity: 1, unit: 'lb' }, { quantity: 8, unit: 'oz' })).toMatchObject({ quantity: 1.5, unit: 'lb' })
+  expect(convertQuantity(1, 'lb', 'oz')).toBe(16)
+  expect(convertQuantity(500, 'g', 'lb')).toBeNull()
+})
 
 // jsdom has no canvas: photo preparation is replaced by a stand-in that keeps the place.
 vi.mock('./lib/photos', async (orig) => ({

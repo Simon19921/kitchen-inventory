@@ -66,7 +66,8 @@ const FALLBACK: Record<Language, { isThis: (n: string) => string; which: (n: str
   },
 }
 
-const key = (s: string | null | undefined) => (s ?? '').trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
+/** How names are compared: no capitals or accents, and œ as oe. */
+const key = (s: string | null | undefined) => (s ?? '').replace(/œ/gi, 'oe').replace(/æ/gi, 'ae').trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
 
 /** Every leftover shares this canonical key: it never says which dish. */
 const LEFTOVERS = 'leftovers'

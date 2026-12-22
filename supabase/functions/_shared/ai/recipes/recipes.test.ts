@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { GeminiProvider } from '../gemini.ts'
 import type { RecipeInput } from '../provider.ts'
 import { pickSource, sameSite, searchSuggestions } from './grounding.ts'
-import { inventoryChanged, isMeat, keep, normalizeRecipes, usesHeat, type RecipeFilters } from './normalize.ts'
+import { inventoryChanged, isMeat, keep, normalizeRecipes, toRecipe, usesHeat, type RecipeFilters } from './normalize.ts'
 import { inventoryLines, linkSystemPrompt, MEATLESS_RULE, NO_COOK_RULE, OCCASION_DETAIL, READY_PROMPTS, recipeSystemPrompt, recipeUserText, searchSystemPrompt, type RecipeAsk, type RecipeInventoryItem } from './prompts.ts'
 import { OCCASIONS, recipesOut, suggestRecipesRequest, type RecipeOut } from './schemas.ts'
 import { findSite, searchLink, searchWords, titleKey } from './sites.ts'
@@ -246,6 +246,12 @@ describe('checking the AI answer', () => {
       ['Ghost', 'missing', null],
     ])
     expect(r.source).toBeNull()
+  })
+
+  it('"Oeufs" in a recipe is the "Œufs" in the fridge, without the AI’s id', () => {
+    const eggs: RecipeInventoryItem[] = [{ id: 'eggs', name: 'Œufs', canonicalName: null, quantity: 3, unit: null, location: 'fridge', expiresOn: null }]
+    const r = toRecipe({ title: 'Omelette', meal_type: 'breakfast', total_minutes: 10, difficulty: 'easy', servings: 2, ingredients: [{ name: 'Oeufs', quantity: '3' }], steps: ['Battre.'] } as RecipeOut, eggs)
+    expect(r.ingredients[0]).toMatchObject({ status: 'have', itemId: 'eggs' })
   })
 
   it('an ingredient named like an inventory item is that item even without its id; "(to buy)" leaves a substitute', () => {

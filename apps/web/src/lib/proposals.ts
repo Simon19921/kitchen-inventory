@@ -1,8 +1,9 @@
+import { twoLetters } from './letters'
 import { normalizeFoodName } from './shelfLife'
 import type { InventoryItem, ItemPatch, NewItem, ProposedChange, ProposedItem, RemovedAs } from '../services/types'
 
-/** Lower case, no accents, trimmed: how names are compared. */
-export const fold = (s: string | null | undefined) => (s ?? '').trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
+/** Lower case, no accents, œ as oe, trimmed: how names are compared. */
+export const fold = (s: string | null | undefined) => twoLetters(s ?? '').trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
 
 /**
  * Merges results of several photo requests: the same product in the same place once. Compared

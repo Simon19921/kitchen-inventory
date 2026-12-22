@@ -12,6 +12,10 @@ export function titleKey(title: string): string {
     .slice(0, 200)
 }
 
+/** How food names are compared: like titleKey, and "Œufs" is "Oeufs" (owner report 2026-12-22).
+ *  titleKey itself is saved in the database, so it can't change. */
+export const foodKey = (name: string) => titleKey(name.replace(/œ/gi, 'oe').replace(/æ/gi, 'ae'))
+
 export type RecipeSite = { name: string; domain: string }
 
 /** The household site named in a chat sentence ("a recipe from Ricardo", "sur allrecipes.com"). */

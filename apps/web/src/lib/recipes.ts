@@ -2,9 +2,11 @@
 // (supabase/functions/_shared/ai/recipes/sites.ts) and are tested with the same cases.
 import type { Difficulty, InventoryItem, Language, MealType, NewShoppingItem, Recipe, RecipeKinds, RecipeRequest, SavedRecipe } from '../services/types'
 import { todayIso } from './inventory'
+import { twoLetters } from './letters'
 import { findFood, normalizeFoodName } from './shelfLife'
 
-/** Lowercase, no accents, no punctuation, single spaces: "Pâté chinois!" → "pate chinois". */
+/** Lowercase, no accents, no punctuation, single spaces: "Pâté chinois!" → "pate chinois".
+ *  Saved in the database with recipes and disliked foods, so it can't change; œ stays œ. */
 export function titleKey(title: string): string {
   return title
     .normalize('NFD')
@@ -259,9 +261,9 @@ export function savedMatches(s: SavedRecipe, items: InventoryItem[], f: SavedFil
   if (f.show === 'meals' && r.kind !== 'meal') return false
   if (f.meal !== 'any' && r.mealType !== f.meal) return false
   if (f.show === 'haveAll' && missingCount(withInventory(r, items)) > 0) return false
-  const words = titleKey(f.query).split(' ').filter(Boolean)
+  const words = titleKey(twoLetters(f.query)).split(' ').filter(Boolean)
   if (!words.length) return true
-  const text = ` ${titleKey([r.title, ...r.ingredients.map((g) => g.name)].join(' | '))}`
+  const text = ` ${titleKey(twoLetters([r.title, ...r.ingredients.map((g) => g.name)].join(' | ')))}`
   return words.every((w) => text.includes(` ${w}`))
 }
 
@@ -275,7 +277,7 @@ export function frozenIngredients(recipe: Recipe, items: InventoryItem[]): strin
 /** Little words that say nothing about a dish, in English and French. */
 const DISH_FILLER = new Set(['a', 'an', 'the', 'of', 'with', 'and', 'my', 'our', 'homemade', 'de', 'du', 'des', 'la', 'le', 'les', 'l', 'd', 'au', 'aux', 'a', 'et', 'en', 'un', 'une', 'maison'])
 const dishWords = (s: string) =>
-  titleKey(s)
+  titleKey(twoLetters(s))
     .split(' ')
     .filter((w) => w.length > 1 && !DISH_FILLER.has(w))
     .map((w) => w.replace(/oes$/, 'o').replace(/(s|x)$/, ''))

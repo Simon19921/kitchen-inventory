@@ -1521,3 +1521,19 @@ From the similar apps in `docs/PLAN-PUBLIC.md` §10 (Kitche shows the food and m
 
 **Owner checks**
 - [ ] PHONE-TESTS W3 (the pick) and A3 (the signed alert).
+
+## Crisp screens and the A-to-Z review (owner request 2026-12-22, merge pending)
+
+**Built**
+- **Every screen lighter:** one filled button, what you came for first, the rest behind a folded row. Nothing was removed. Why and how: `docs/DECISIONS.md`, "Crisp screens".
+  - Home: Expiring soon right under the tiles, one line for "Up to date". Inventory: finish a food from its row, with Undo. Scan and review: Confirm always in reach. Recipe card: Cooking mode first, the less used actions under More. Price Check: one row per item. Shopping list: cards by aisle, what is in the cart at the bottom, suggestions while typing, screen kept on. Week plan: the days first. Settings: folded sections.
+- **Bugs found and fixed,** the main ones: a change made on another phone while an item was open was overwritten; a meal planned on another phone showed no recipe; Android's Back button left the page instead of closing cooking mode or a photo; Price Check could load forever offline; signing out could leave the phone's alerts on; a left household stayed on the phone.
+- **Food safety:** corrected keeping times, and leftovers no longer matched to the wrong food.
+- **Security:** see `docs/DECISIONS.md`, "Security review (2026-12-22)".
+- **Docs:** shorter README, the features in `docs/GUIDE.md`, phone checks reworded for the new screens.
+
+**Verified here**
+- App 677 tests, functions, `ai/` and database tests, lint, types. Every screen audited in English and French at 412 px and 360 px. Scan, live sync, offline and invitation flows in a real browser. CI 50967930296.
+
+**Owner checks**
+- [ ] PHONE-TESTS I7 (finishing a food; the same food on two phones), L2 (the list in the store), R5 (the phone's Back button).

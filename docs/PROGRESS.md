@@ -1416,7 +1416,7 @@ The owner chose the name **Chef Popote** from the proposed ideas.
 **Built**
 - Every suggested recipe card shows **Chef Popote’s tip** with the chef's picture (Fluent Emoji 3D cook, MIT, like the food pictures): one short, practical sentence for that dish (a technique, a timing, a swap; never a health claim), in the household's language. The AI writes it with the recipe (prompt r9), so it costs no extra request. Saved recipes keep their tip, also after editing.
 - The question box on cards and in cooking mode is now **Ask Chef Popote** / **Demander à Chef Popote**.
-- Push notifications are not signed (the Spec would allow it: it only asks for the food's name and the days left).
+- Push notifications: signed since 2026-12-22, see “Chef Popote signs the alerts and picks a recipe” below.
 
 **Verified here**
 - App 571 tests, functions 231 tests, recipe eval scoring 11 (a suggested recipe without a tip fails the eval case), lint, types.
@@ -1452,3 +1452,16 @@ From the similar apps in `docs/PLAN-PUBLIC.md` §10 (Kitche shows the food and m
 
 **Owner checks**
 - [ ] PHONE-TESTS D3 (help and feedback) and, with the Android app, N3.
+
+## Chef Popote signs the alerts and picks a recipe (owner request 2026-12-22, built 2026-12-22)
+
+**Built**
+- **Expiry alerts** end with Chef Popote: “Expires tomorrow. Chef Popote has ideas for it.” The food still comes first (phones cut long texts). Web push and the Android app say the same. Not signed: the leftovers alert (it says to freeze them) and the evening reminder.
+- **The alert screen** has **See Chef Popote's ideas**: Recipes opens at Choose ingredients with that food ticked. The AI is asked for that food only on **Suggest with the AI**.
+- **Home → Chef Popote's pick:** one lunch or supper out of the suggestions already kept for today: the one using the food that expires soonest, then the fewest things to buy. Food past its date never counts. It opens the full card (save, plan, I made it, Don't suggest again). **No AI request, ever:** with no suggestions yet today, Home shows a link to them instead. Hidden when supper is already planned or there is no food. Works offline with what the phone saw earlier that day.
+
+**Verified here**
+- App 612 tests, functions 234, database 199 (the pick's query: only today's default suggestions, only in one's own household), lint, types, every screen audited in English and French, phone-size pictures looked at in both. The audit found a skipped heading level on the pick's page: fixed.
+
+**Owner checks**
+- [ ] PHONE-TESTS W3 (the pick) and A3 (the signed alert).

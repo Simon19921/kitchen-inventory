@@ -16,6 +16,7 @@ import { SavedRecipesPage } from './pages/SavedRecipesPage'
 import { SavedRecipeEditPage } from './pages/SavedRecipeEditPage'
 import { WeekPlanPage } from './pages/WeekPlanPage'
 import { RecipeLinkPage } from './pages/RecipeLinkPage'
+import { ChefPickPage } from './pages/ChefPickPage'
 import { RecipesPage } from './pages/RecipesPage'
 import { ShoppingListPage } from './pages/ShoppingListPage'
 
@@ -31,6 +32,7 @@ export function App() {
         <Route path="recipes/saved/new" element={<SavedRecipeEditPage />} />
         <Route path="recipes/saved/:id/edit" element={<SavedRecipeEditPage />} />
         <Route path="recipes/week" element={<WeekPlanPage />} />
+        <Route path="recipes/pick" element={<ChefPickPage />} />
         <Route path="recipes/link" element={<RecipeLinkPage />} />
         <Route path="list" element={<ShoppingListPage />} />
         <Route path="more" element={<MorePage />} />

@@ -391,6 +391,14 @@ export function createFakeServices(opts: FakeOptions = {}) {
       if (keepable && !more) state.keptRecipes.set(key, made)
       return { recipes: made, cached: false, usage: { used: state.recipeAiCalls, limit: 40 }, searchSuggestionsHtml: null, fallback: null }
     },
+    keptToday: async (_h, _day, language) => {
+      online()
+      const hidden = new Set(state.hiddenRecipes.map((h) => titleKey(h.title)))
+      return [...state.keptRecipes]
+        .filter(([key]) => key.startsWith('suggest:') && key.includes(`:${language}`))
+        .flatMap(([, list]) => list)
+        .filter((r) => !hidden.has(titleKey(r.title)))
+    },
     readLink: async (householdId, text): Promise<LinkAnswer> => {
       online()
       state.aiHouseholds.push(householdId)

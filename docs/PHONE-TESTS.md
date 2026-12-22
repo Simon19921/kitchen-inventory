@@ -246,6 +246,12 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
   **You should see:** "Did you eat anything from the inventory today?" within the hour after that time;
   the yogurt leaves the inventory. Until you open that screen, Home asks too.
 
+- [ ] **A3. The alert signed by Chef Popote (2026-12-22)** (1 minute)
+  1. With food expiring soon: **More → Expiry alerts → Send a test now**. Tap the alert, then **See Chef Popote's ideas**.
+
+  **You should see:** the food first, then “Chef Popote has ideas”; Recipes opens at **Choose
+  ingredients** with that food ticked.
+
 ## 6. Recipes
 
 - [ ] **R1. Suggestions and filters** (4 minutes; *already tested automatically*)
@@ -346,6 +352,13 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
   **You should see:** "On the menu today" saying whether you have everything (tap: the week plan);
   **We're back: any leftovers?** → 2 portions → **Add**, then under **Leftovers to eat**, not asked
   again. Home reads well and the person button at the top right opens your household.
+
+- [ ] **W3. Chef Popote's pick (2026-12-22)** (2 minutes; *already tested automatically*)
+  1. Open **Recipes** once and wait for the suggestions. Go back to **Home**, on a day with no planned supper.
+  2. Tap the recipe under **Chef Popote's pick**.
+
+  **You should see:** a recipe that uses the food expiring soonest, with its name and when; the full
+  card when you tap it. Before Recipes is opened that day (by anyone), Home shows only **See Chef Popote's ideas**.
 
 ## 8. Shopping list
 

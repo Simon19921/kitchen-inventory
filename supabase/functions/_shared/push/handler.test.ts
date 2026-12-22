@@ -169,12 +169,12 @@ describe('expiry messages', () => {
   it('one item, in English and French', () => {
     expect(expiryNotice('en', [{ id: 'a', name: 'Milk', daysLeft: 0 }])).toEqual({
       title: 'Milk is expiring soon!',
-      body: 'Expires today.',
+      body: 'Expires today. Chef Popote has ideas for it.',
       url: '/alert?items=a',
       tag: 'expiry',
     })
-    expect(expiryNotice('fr-CA', [{ id: 'a', name: 'Lait', daysLeft: 3 }])?.body).toBe('Expire dans 3 jours.')
-    expect(expiryNotice('fr-CA', [{ id: 'a', name: 'Lait', daysLeft: 1 }])?.body).toBe('Expire demain.')
+    expect(expiryNotice('fr-CA', [{ id: 'a', name: 'Lait', daysLeft: 3 }])?.body).toBe('Expire dans 3 jours. Chef Popote a des idées.')
+    expect(expiryNotice('fr-CA', [{ id: 'a', name: 'Lait', daysLeft: 1 }])?.body).toBe('Expire demain. Chef Popote a des idées.')
   })
 
   it('leftovers: eat them by tomorrow or on their last day, or freeze them', () => {
@@ -197,11 +197,11 @@ describe('expiry messages', () => {
     const items = ['A', 'B', 'C', 'D', 'E', 'F'].map((n, i) => ({ id: n.toLowerCase(), name: n, daysLeft: i % 3 }))
     const en = expiryNotice('en', items)!
     expect(en.title).toBe('6 items expire soon')
-    expect(en.body).toBe('A (today), B (tomorrow), C (in 2 days), D (today) and 2 more.')
+    expect(en.body).toBe('A (today), B (tomorrow), C (in 2 days), D (today) and 2 more. Chef Popote has ideas.')
     expect(en.url).toBe('/alert?items=a,b,c,d,e,f')
     const fr = expiryNotice('fr-CA', items.slice(0, 5))!
     expect(fr.title).toBe('5 aliments expirent bientôt')
-    expect(fr.body).toBe('A (aujourd’hui), B (demain), C (dans 2 jours), D (aujourd’hui) et 1 autre.')
+    expect(fr.body).toBe('A (aujourd’hui), B (demain), C (dans 2 jours), D (aujourd’hui) et 1 autre. Chef Popote a des idées.')
   })
 
   it('names the household of each item when they come from more than one', () => {
@@ -209,10 +209,10 @@ describe('expiry messages', () => {
       { id: 'a', name: 'Milk', daysLeft: 0, household: 'Maison' },
       { id: 'b', name: 'Bread', daysLeft: 1, household: 'Chalet' },
     ]
-    expect(expiryNotice('en', items)!.body).toBe('Milk (Maison, today), Bread (Chalet, tomorrow).')
-    expect(expiryNotice('fr-CA', items)!.body).toBe('Milk (Maison, aujourd’hui), Bread (Chalet, demain).')
+    expect(expiryNotice('en', items)!.body).toBe('Milk (Maison, today), Bread (Chalet, tomorrow). Chef Popote has ideas.')
+    expect(expiryNotice('fr-CA', items)!.body).toBe('Milk (Maison, aujourd’hui), Bread (Chalet, demain). Chef Popote a des idées.')
     // One household: no need to say which.
-    expect(expiryNotice('en', items.map((i) => ({ ...i, household: 'Maison' })))!.body).toBe('Milk (today), Bread (tomorrow).')
+    expect(expiryNotice('en', items.map((i) => ({ ...i, household: 'Maison' })))!.body).toBe('Milk (today), Bread (tomorrow). Chef Popote has ideas.')
   })
 
   it('links at most 20 items and nothing when nothing expires', () => {

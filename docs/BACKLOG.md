@@ -82,6 +82,15 @@ No grocery photos for now (owner, 2026-12-18). M6 is built and tested with the e
 
 After a groceries scan, items on the shopping list with the same name could be offered for ticking off. Not in the Spec; it would fit M7 (full shopping list). Waiting for the owner.
 
+## Idea: the weekly Fridge rescue (detailed 2026-12-22 at the owner's request, not decided)
+- **What:** each Monday, Chef Popote names up to 3 foods to save this week: the ones expiring in the next 7 days, soonest first. The household saves them together: a food counts as saved when it is eaten or moved to the freezer, on any phone. Fewer than 2 candidates: no rescue that week, and nothing is shown.
+- **On Home:** the Expiring Soon section becomes the rescue (“2 of 3 saved”, a check on each saved food), so Home gets no new card. Other food expiring soon stays listed under it.
+- **At the end:** on Sunday, one line on Home until it is closed: “3 of 3 saved this week. Well done!” or “2 of 3 saved.” Never a scolding, no points, no ranking between members, no streak to lose.
+- **Fair play:** used up by mistake and undone, the food goes back on the list. Food past its date is not a rescue: it leaves the list, and throwing it out is never discouraged.
+- **Needs:** a small shared table (household, week, the foods and what became of each), because the monthly counts hold no food names and both phones must show the same 3. Rows deleted after 8 weeks. No AI request, no photo, no price.
+- **Steps:** (1) the list and the count on Home; (2) after a few weeks, if it is liked: “Cook all 3” (Choose ingredients with them ticked) and a line in Monday's alert, which must not become a second notification.
+- **Against it:** it repeats part of what Expiring Soon and This month already say, and a goal can feel like a chore. Off by default or a switch in More → Expiry alerts.
+
 ## Before May 7, 2027: Gemini 3.1 Flash-Lite retirement (noted 2026-12-19)
 
 Google lists May 7, 2027 as the earliest shutdown of `gemini-3.1-flash-lite`, the first model for photos and typed changes. The app already falls back to `gemini-3.5-flash-lite` (second in both lists) when a model is gone. Before that date: run the AI eval with 3.5 Flash-Lite first and move it to the top if it scores as well (`docs/SERVICES.md`, "Model retirements").

@@ -587,11 +587,11 @@
     "whenTomorrow": "demain",
     "whenDays_one": "dans {{count}} jour",
     "whenDays_other": "dans {{count}} jours",
-    "expiresWhen": "Expire {{when}}.",
+    "expiresWhen": "Expire {{when}}. Chef Popote a des idées.",
     "itemWhen": "{{name}} ({{when}})",
-    "list": "{{list}}.",
-    "listMore_one": "{{list}} et {{count}} autre.",
-    "listMore_other": "{{list}} et {{count}} autres.",
+    "list": "{{list}}. Chef Popote a des idées.",
+    "listMore_one": "{{list}} et {{count}} autre. Chef Popote a des idées.",
+    "listMore_other": "{{list}} et {{count}} autres. Chef Popote a des idées.",
     "testTitle": "Les alertes fonctionnent",
     "testNothingToday": "Rien n’expire aujourd’hui.",
     "testNothingTomorrow": "Rien n’expire aujourd’hui ni demain.",
@@ -1476,5 +1476,12 @@
     "cookedHeading_one": "Ce que vous avez cuisiné",
     "cookedHeading_other": "Ce que vous avez cuisiné",
     "cookedHeading_many": "Ce que vous avez cuisiné"
+  },
+  "chefPick": {
+    "title": "Le choix de Chef Popote",
+    "uses": "À utiliser : {{name}} (expire {{when}})",
+    "ideas": "Voir les idées de Chef Popote",
+    "none": "Aucun choix pour l’instant. Chef Popote choisit parmi les idées de recettes du jour, dès qu’il y en a.",
+    "today": "La recette du jour"
   }
 }

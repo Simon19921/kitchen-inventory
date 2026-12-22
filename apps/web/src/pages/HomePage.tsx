@@ -14,6 +14,7 @@ import { ExpiryLabel } from '../components/ExpiryLabel'
 import { FoodIcon } from '../components/FoodIcon'
 import { ThisMonth } from '../components/ThisMonth'
 import { LeftoversToEat } from '../components/LeftoversToEat'
+import { ChefPickCard } from '../components/ChefPickCard'
 import { TodayMeals } from '../components/TodayMeals'
 import { EatLine } from '../components/EatReminder'
 import { TellBar } from '../components/TellBar'
@@ -67,6 +68,7 @@ export function HomePage() {
 
       <EatLine />
       <TodayMeals />
+      <ChefPickCard />
       <LeftoversToEat />
 
       <InstallGuide dismissible />

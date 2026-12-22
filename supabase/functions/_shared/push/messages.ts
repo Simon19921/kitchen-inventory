@@ -19,7 +19,9 @@ function when(lang: Language, days: number): string {
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
-/** One notification for a person's morning digest (null when nothing expires). */
+/** One notification for a person's morning digest (null when nothing expires). Chef Popote signs
+ *  it at the end (owner request 2026-12-22): the food comes first, as phones cut long texts. The
+ *  alert screen has the button to the ideas. Same words as alerts.* in the app (Android app). */
 export function expiryNotice(lang: Language, items: AlertItem[]): Notice | null {
   if (items.length === 0) return null
   const url = `/alert?items=${items.slice(0, MAX_IDS).map((i) => i.id).join(',')}`
@@ -32,8 +34,8 @@ export function expiryNotice(lang: Language, items: AlertItem[]): Notice | null 
         : { title: i.daysLeft <= 0 ? `${i.name}: last day` : `${i.name}: eat by tomorrow`, body: 'Or freeze them: they keep about 2 months.', url, tag: 'expiry' }
     }
     return lang === 'fr-CA'
-      ? { title: `${i.name} expire bientôt !`, body: `Expire ${when(lang, i.daysLeft)}.`, url, tag: 'expiry' }
-      : { title: `${i.name} is expiring soon!`, body: `Expires ${when(lang, i.daysLeft)}.`, url, tag: 'expiry' }
+      ? { title: `${i.name} expire bientôt !`, body: `Expire ${when(lang, i.daysLeft)}. Chef Popote a des idées.`, url, tag: 'expiry' }
+      : { title: `${i.name} is expiring soon!`, body: `Expires ${when(lang, i.daysLeft)}. Chef Popote has ideas for it.`, url, tag: 'expiry' }
   }
   // Items from more than one household: each names its household.
   const several = new Set(items.map((i) => i.household ?? '')).size > 1
@@ -41,8 +43,8 @@ export function expiryNotice(lang: Language, items: AlertItem[]): Notice | null 
   const more = items.length - listed.length
   const tail = more > 0 ? (lang === 'fr-CA' ? ` et ${more} autre${more > 1 ? 's' : ''}` : ` and ${more} more`) : ''
   return lang === 'fr-CA'
-    ? { title: `${items.length} aliments expirent bientôt`, body: `${listed.join(', ')}${tail}.`, url, tag: 'expiry' }
-    : { title: `${items.length} items expire soon`, body: `${listed.join(', ')}${tail}.`, url, tag: 'expiry' }
+    ? { title: `${items.length} aliments expirent bientôt`, body: `${listed.join(', ')}${tail}. Chef Popote a des idées.`, url, tag: 'expiry' }
+    : { title: `${items.length} items expire soon`, body: `${listed.join(', ')}${tail}. Chef Popote has ideas.`, url, tag: 'expiry' }
 }
 
 /** The answer to "Send a test now" when nothing is about to expire. */

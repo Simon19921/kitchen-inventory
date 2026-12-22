@@ -204,8 +204,13 @@ async function run(lang) {
     const ids = await householdItems(route)
     chiliId = ids.Chili ?? null
     milkId = ids['Milk 2%'] ?? null
-    return route.fulfill({ json: recipeAnswer(route.request().postDataJSON()) })
+    const json = recipeAnswer(route.request().postDataJSON())
+    // The function keeps the default suggestions for the day; Chef Popote's pick reads them.
+    if (route.request().postDataJSON().mode === 'suggest') keptToday = json.recipes
+    return route.fulfill({ json })
   })
+  let keptToday = null
+  await page.route('**/rest/v1/recipe_suggestions**', (route) => (keptToday ? route.fulfill({ json: [{ recipes: keptToday }] }) : route.fallback()))
   const email = `a11y-${lang.toLowerCase()}-${Math.random().toString(36).slice(2, 8)}@test.local`
 
   await page.goto(APP)
@@ -341,6 +346,15 @@ async function run(lang) {
   await page.goto(APP + '/recipes')
   await page.getByRole('article').first().waitFor()
   await audit(page, lang, 'recipes: suggestions')
+  // Chef Popote's pick on Home, out of the suggestions just made (2026-12-22).
+  await page.goto(APP + '/')
+  await page.getByRole('heading', { name: t('chefPick.title') }).waitFor()
+  await audit(page, lang, 'home: the chef’s pick')
+  await page.goto(APP + '/recipes/pick')
+  await page.getByRole('article').first().waitFor()
+  await audit(page, lang, 'the chef’s pick')
+  await page.goto(APP + '/recipes')
+  await page.getByRole('article').first().waitFor()
   // Servings and cooking mode (owner ideas, 2026-12-18).
   await page.getByRole('article').first().getByRole('button', { name: t('recipe.more') }).click()
   await page.getByRole('article').first().getByRole('button', { name: t('cooking.open') }).click()
@@ -713,7 +727,8 @@ async function runGuest(lang) {
 }
 
 try {
-  for (const lang of ['en', 'fr-CA']) {
+  // A11Y_LANG=en or fr-CA: only that language (two runs side by side take half the time).
+  for (const lang of process.env.A11Y_LANG ? [process.env.A11Y_LANG] : ['en', 'fr-CA']) {
     await run(lang)
     await runGuest(lang)
   }
@@ -726,4 +741,4 @@ if (problems.length) {
   for (const p of problems) console.error(`- [${p.impact}] ${p.id} (${p.lang}, ${p.screen}): ${p.help}\n    ${p.target}\n    ${p.html}`)
   process.exit(1)
 }
-console.log('\nNo accessibility problems on any screen, in English and French.')
+console.log(`\nNo accessibility problems on any screen, in ${process.env.A11Y_LANG ?? 'English and French'}.`)

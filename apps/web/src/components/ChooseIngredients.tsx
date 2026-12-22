@@ -23,6 +23,7 @@ export function ChooseIngredients({
   meal,
   onSuggest,
   onBrowserSearch,
+  initial = [],
   disabled = false,
 }: {
   items: InventoryItem[]
@@ -31,12 +32,14 @@ export function ChooseIngredients({
   onSuggest: (itemIds: string[], site: string | null) => void
   /** The search opened in the browser: the page then offers to bring the recipe back (M10). */
   onBrowserSearch?: () => void
+  /** Ticked at the start (food from an expiry alert). */
+  initial?: string[]
   disabled?: boolean
 }) {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? 'en'
   const sorted = useMemo(() => sortBySoonestExpiry(items, locale), [items, locale])
-  const [picked, setPicked] = useState<string[]>([])
+  const [picked, setPicked] = useState<string[]>(() => initial.filter((id) => items.some((i) => i.id === id)).slice(0, MAX_PICKED))
   const [showAll, setShowAll] = useState(false)
   const [site, setSite] = useState('')
   const [nudge, setNudge] = useState(false)

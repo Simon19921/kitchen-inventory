@@ -783,7 +783,7 @@ On the four cases where the second look ran, it found much more with right still
 ## Chef Popote, a named chef (owner decision 2026-12-21)
 - **Name:** the owner chose **Chef Popote** ("popote" is Québec slang for home cooking; the same name in English and French).
 - **Built:** a one-sentence tip on each recipe, written in the same AI answer as the recipe (no extra request; prompt r9), and the Ask box renamed after the chef. Picture: the Fluent Emoji 3D cook (MIT), no new library.
-- **Not built:** a signature on push notifications (possible: the Spec only asks for the food's name and the days left, not an exact wording; corrected 2026-12-22); a weekly "fridge rescue" challenge and a "Chef's pick of the day" on Home (the second needs no extra request if it reuses the suggestions already kept for the day; corrected 2026-12-22). Both stay ideas for the owner.
+- **Built 2026-12-22 (owner request):** the signed expiry alerts and Chef Popote's pick on Home, see the entry of that date. **Still an idea:** the weekly "fridge rescue" challenge, detailed in `docs/BACKLOG.md`.
 
 ## Food saved, without money (2026-12-21)
 - **What:** This month on Home shows the share of removed food that was eaten rather than thrown out, and last month's share.
@@ -796,3 +796,8 @@ On the four cases where the second look ran, it found much more with right still
 ## Feedback and crash reports in the app's own database (2026-12-22)
 - **Feedback** goes to a private table (`support.feedback`) the app can add to but never read, not to an email service or an outside form: free, nothing new to sign up for, and no other company gets people's words. The email is kept only when the person asks for an answer.
 - **Android crashes** use the same error log instead of a crash service such as Sentry or Firebase: no library in the app and no new data processor. To look at again before a public release (`docs/PLAN-PUBLIC.md` section 8).
+
+## Chef Popote's pick and the signed alerts (owner request 2026-12-22)
+- **The pick is chosen by code, not by the AI,** out of the suggestions the household already has for the day. Opening Home never costs a request. The app reads them itself (members may read them already): no new function, no database change.
+- **Only lunches and suppers, and never because of food past its date:** a recipe must not be a reason to eat it.
+- **The signature is at the end of the text, not in the title,** so the food's name is never cut. The alert screen got a button so that the promise leads somewhere; it ticks the food in Choose ingredients instead of asking the AI by itself.

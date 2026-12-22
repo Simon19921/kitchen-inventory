@@ -1,6 +1,6 @@
 import { LeftoversToEat } from '../components/LeftoversToEat'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type TouchEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyState } from '../components/EmptyState'
@@ -136,7 +136,11 @@ export function RecipesPage() {
   useEffect(() => saveRecipeFilters({ meal, time, difficulties, noCook, kinds, oneToBuy }), [meal, time, difficulties, noCook, kinds, oneToBuy])
   const forMeal = useMemo(() => ({ mealType: meal, ...(noCook ? { noCook: true } : {}) }), [meal, noCook])
   const [text, setText] = useState('')
-  const [choosing, setChoosing] = useState(false)
+  // Opened from an expiry alert (/recipes?use=id,id): Choose ingredients, with that food ticked.
+  const [params] = useSearchParams()
+  const [use] = useState(() => (params.get('use') ?? '').split(',').filter(Boolean))
+  const [choosing, setChoosing] = useState(use.length > 0)
+  const chooser = useRef<HTMLDivElement>(null)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [ideasOpen, setIdeasOpen] = useState(false)
   // A recipe search opened in the browser: offer to bring the recipe back (M10).
@@ -155,6 +159,12 @@ export function RecipesPage() {
   const [more, setMore] = useState<'idle' | 'loading' | 'none' | ServiceError>('idle')
   const ticket = useRef(0)
   const hasFood = (items?.length ?? 0) > 0
+
+  // From an alert: straight to the ticked food (it is below the filters and ideas).
+  const arrive = use.length > 0 && items !== null
+  useEffect(() => {
+    if (arrive) chooser.current?.scrollIntoView?.({ block: 'start' })
+  }, [arrive])
 
   const ask = useCallback(
     async (request: RecipeRequest, filtered = false) => {
@@ -586,27 +596,30 @@ export function RecipesPage() {
         </section>
       </Fold>
 
-      <Card className="flex flex-col gap-3 py-1">
-        <button
-          type="button"
-          aria-expanded={choosing}
-          onClick={() => setChoosing((c) => !c)}
-          className="flex min-h-touch w-full items-center justify-between gap-2 font-semibold text-accent"
-        >
-          {t('choose.title')}
-          <ChevronRightIcon width={20} height={20} className={`shrink-0 transition-transform ${choosing ? 'rotate-90' : ''}`} />
-        </button>
-        {choosing && (
-          <ChooseIngredients
-            items={items ?? []}
-            sites={sites}
-            meal={meal}
-            disabled={loading}
-            onSuggest={(itemIds, site) => void ask({ mode: 'ingredients', ...forMeal, itemIds, site: site ?? undefined })}
-            onBrowserSearch={() => setSearched(true)}
-          />
-        )}
-      </Card>
+      <div ref={chooser} className="scroll-mt-4">
+        <Card className="flex flex-col gap-3 py-1">
+          <button
+            type="button"
+            aria-expanded={choosing}
+            onClick={() => setChoosing((c) => !c)}
+            className="flex min-h-touch w-full items-center justify-between gap-2 font-semibold text-accent"
+          >
+            {t('choose.title')}
+            <ChevronRightIcon width={20} height={20} className={`shrink-0 transition-transform ${choosing ? 'rotate-90' : ''}`} />
+          </button>
+          {choosing && items !== null && (
+            <ChooseIngredients
+              items={items}
+              initial={use}
+              sites={sites}
+              meal={meal}
+              disabled={loading}
+              onSuggest={(itemIds, site) => void ask({ mode: 'ingredients', ...forMeal, itemIds, site: site ?? undefined })}
+              onBrowserSearch={() => setSearched(true)}
+            />
+          )}
+        </Card>
+      </div>
 
       {searched && <FoundRecipe onClose={() => setSearched(false)} />}
 

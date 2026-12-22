@@ -13,6 +13,10 @@ times, then "after opening" (jars and bottles kept in the fridge are usually ope
 Times that are a rule rather than a number ("package use-by date", "when ripe") or "not
 recommended" are left out: the app then uses the category default for that place.
 
+Ready-to-eat food from the fridge (READY_TO_EAT below) is the exception: the app counts from the
+day it was added and can't know whether the package is open, so it takes the safer time, once
+opened.
+
 Run: python3 data/foodkeeper/build_shelf_life.py   (no dependencies)
 """
 import hashlib
@@ -66,6 +70,23 @@ HC = {
     'leftover_poultry_fish': {'fridge': 3, 'freezer': 120},
     'soup': {'fridge': 2, 'freezer': 120},
 }
+
+# Refrigerated ready-to-eat foods whose unopened time is far too long for an open package
+# (dips, deli meat, smoked fish, pesto and similar; opened dairy is not in this list). FoodKeeper
+# ID → fridge days. None: FoodKeeper's own "after opening" time. A number: Health Canada's, where
+# FoodKeeper has none (canada.ca pages read 2026-12-22).
+READY_TO_EAT = {
+    98: None,   # hot dogs
+    147: None,  # caviar
+    181: None,  # hummus
+    192: None,  # deli meat
+    354: None,  # pesto
+    # "Guidance Document on Ready-to-Eat Smoked Fish": at most 14 days from packaging.
+    167: 14,    # smoked fish
+    # "Safe food storage", opened lunch meat: 3 to 5 days.
+    665: 3,     # pastrami
+}
+
 
 class AISLE(str):
     """Marks where the entries after it are found in a Québec grocery store (M7: the shopping
@@ -192,7 +213,8 @@ FOODS = [
     (['potato salad', 'salade de patates', 'salade de pommes de terre'], 191),
     (['pasta salad', 'salade de pates'], 420),
     (['egg salad', 'salade aux oeufs'], 190),
-    (['chicken salad', 'salade de poulet'], 418),
+    # Tuna salad keeps like the other deli salads (Health Canada: 3 to 5 days).
+    (['chicken salad', 'salade de poulet', 'tuna salad', 'salade de thon'], 418),
     (['coleslaw', 'salade de chou'], 603),
     (['fresh salsa', 'salsa fraiche', 'pico de gallo'], 572),
     (['quiche'], 211),
@@ -491,6 +513,13 @@ def main():
             p = products[source]
             entry = {place: days_for(p, place) for place in FIELDS}
             src = f'FK{source}'
+            if source in READY_TO_EAT:
+                days = READY_TO_EAT[source]
+                if days is None:
+                    opened = {k: v for k, v in p.items() if k.startswith('Refrigerate_After_Opening')}
+                    days = days_for(opened, 'fridge')
+                assert isinstance(days, int) and days < entry['fridge'], (source, days)
+                entry['fridge'] = days
         elif isinstance(source, str):
             entry = {'fridge': HC[source]['fridge'], 'freezer': HC[source]['freezer'], 'pantry': None}
             src = f'HC:{source}'

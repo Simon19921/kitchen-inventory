@@ -36,6 +36,7 @@ import {
   type FoodOutcomes,
   type Feedback,
 } from '../services/types'
+import { dietHash, keptForDiet } from '../lib/chefPick'
 import { findLink, titleKey } from '../lib/recipes'
 
 /** A made-up public push key (65 bytes, base64url), as the server would give. */
@@ -371,9 +372,11 @@ export function createFakeServices(opts: FakeOptions = {}) {
           searchSuggestionsHtml: '<div class="chip"><a href="https://www.google.com/search?q=x">x</a></div>',
         }
       }
+      const diet = state.mine?.household.id === householdId ? state.mine.household.dietaryPreference?.trim() : null
+      const dietMark = diet ? `:diet-${dietHash(diet)}` : ''
       // With a favorite, the default suggestions come in three sections (as the function does).
       const sections = r.mode === 'suggest' && state.savedRecipes.some((x) => x.starred)
-      const key = [r.mode, r.promptKey ?? r.occasion ?? '', r.mealType, r.maxMinutes ?? '', [...(r.difficulties ?? [])].sort().join('+'), language].join(':') + (sections ? ':sections' : '') + JSON.stringify([r.cuisines, r.mains, r.dishes, r.methods, r.meatless])
+      const key = [r.mode, r.promptKey ?? r.occasion ?? '', r.mealType, r.maxMinutes ?? '', [...(r.difficulties ?? [])].sort().join('+'), language].join(':') + (sections ? ':sections' : '') + dietMark + JSON.stringify([r.cuisines, r.mains, r.dishes, r.methods, r.meatless])
       const keepable = r.mode === 'suggest' || r.mode === 'prompt' || r.mode === 'occasion'
       const more = (r.shownTitles?.length ?? 0) > 0
       const kept = keepable && !r.refresh && !more ? state.keptRecipes.get(key) : undefined
@@ -388,14 +391,14 @@ export function createFakeServices(opts: FakeOptions = {}) {
         .map((x, n) => (sections && !next ? { ...x, title: n < 3 ? x.title : `${n < 5 ? 'Like your favorites' : 'Something new'} ${n + 1}`, section: n < 3 ? 'have' : n < 5 ? 'like' : 'new' } as Recipe : x))
         .filter((x) => !hidden.has(titleKey(x.title)) && !(sections && favorites.has(titleKey(x.title))))
         .filter((x) => !r.shownTitles?.some((s) => titleKey(s) === titleKey(x.title)))
-      if (keepable && !more) state.keptRecipes.set(key, made)
+      if (keepable && !more && made.length) state.keptRecipes.set(key, made)
       return { recipes: made, cached: false, usage: { used: state.recipeAiCalls, limit: 40 }, searchSuggestionsHtml: null, fallback: null }
     },
-    keptToday: async (_h, _day, language) => {
+    keptToday: async (_h, _day, language, diet) => {
       online()
       const hidden = new Set(state.hiddenRecipes.map((h) => titleKey(h.title)))
       return [...state.keptRecipes]
-        .filter(([key]) => key.startsWith('suggest:') && key.includes(`:${language}`))
+        .filter(([key]) => key.startsWith('suggest:') && key.includes(`:${language}`) && keptForDiet(key, diet))
         .flatMap(([, list]) => list)
         .filter((r) => !hidden.has(titleKey(r.title)))
     },

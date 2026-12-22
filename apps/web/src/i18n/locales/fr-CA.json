@@ -611,12 +611,12 @@
       "snack": "Collation"
     },
     "forMeal": {
-      "breakfast": "Idées de déjeuner avec ce que vous avez",
-      "lunch": "Idées de dîner avec ce que vous avez",
-      "supper": "Idées de souper avec ce que vous avez",
-      "starter": "Idées d’entrée avec ce que vous avez",
-      "dessert": "Idées de dessert avec ce que vous avez",
-      "snack": "Idées de collation avec ce que vous avez"
+      "breakfast": "Idées de déjeuner",
+      "lunch": "Idées de dîner",
+      "supper": "Idées de souper",
+      "starter": "Idées d’entrée",
+      "dessert": "Idées de dessert",
+      "snack": "Idées de collation"
     },
     "timeLabel": "Temps",
     "time": {
@@ -631,8 +631,7 @@
       "hard": "Difficile"
     },
     "askLabel": "Demander une recette",
-    "askPlaceholder": "ex. avec le reste de poulet",
-    "askHint": "Nommez un site, comme Ricardo, pour y chercher.",
+    "askPlaceholder": "Poulet, ou un site : Ricardo",
     "ask": "Demander",
     "promptsLabel": "Idées rapides",
     "prompt": {
@@ -674,6 +673,9 @@
     "filtersTitle": "Filtres",
     "anyDifficulty": "toutes les difficultés",
     "ideasTitle": "Idées rapides, saisons et fêtes",
+    "ideasShort": "Idées rapides",
+    "moreFilters": "Plus de filtres",
+    "moreFiltersCount": "Plus de filtres ({{n}})",
     "resetFilters": "Effacer les filtres",
     "justSuggestions": "Suggestions seulement",
     "inSeasonShort": "(de saison)",
@@ -740,7 +742,7 @@
     "meatless": "Sans viande",
     "meatlessHint": "Ni viande, ni volaille, ni poisson. Les œufs et les produits laitiers sont permis.",
     "kindsHint": "Choisissez-en autant que vous voulez : une recette doit correspondre à un choix par rangée.",
-    "oneToBuy": "Au plus 1 chose à acheter",
+    "oneToBuy": "Au plus 1 à acheter",
     "oneToBuyHint": "Seulement les recettes faisables maintenant, ou avec un seul achat."
   },
   "recipe": {
@@ -756,14 +758,23 @@
     "staples": "Base : {{list}}",
     "noneMissing": "Rien ne manque.",
     "steps": "Étapes",
-    "addMissing_one": "Ajouter {{count}} ingrédient manquant à la liste",
-    "addMissing_other": "Ajouter {{count}} ingrédients manquants à la liste",
+    "addMissing_one": "Ajouter {{count}} à la liste",
+    "addMissing_other": "Ajouter {{count}} à la liste",
+    "addMissingLabel_one": "Ajouter {{count}} à la liste : l’ingrédient manquant",
+    "addMissingLabel_many": "Ajouter {{count}} à la liste : les ingrédients manquants",
+    "addMissingLabel_other": "Ajouter {{count}} à la liste : les ingrédients manquants",
     "added": "Ajouté à la liste d’épicerie.",
     "hide": "Ne plus suggérer",
     "hidden": "« {{title}} » ne sera plus suggérée.",
     "undo": "Annuler",
     "favorite": "Favori",
     "save": "Enregistrer la recette",
+    "saveShort": "Enregistrer",
+    "savedState": "Enregistrée",
+    "favoriteState": "Favori",
+    "moreActions": "Plus",
+    "showWritten": "D’origine",
+    "showMetric": "En métrique",
     "saved": "Enregistrée dans vos recettes.",
     "inFavorites": "Dans vos favoris.",
     "unsave": "Retirer des recettes enregistrées",
@@ -779,15 +790,12 @@
     "edit": "Modifier la recette",
     "chefTip": "Le conseil de Chef Popote :",
     "note": "Votre note :",
-    "unitsLabel": "Mesures",
-    "metric": "Métriques",
-    "asWritten": "D’origine",
     "frozenLine": "{{line}}, au congélateur",
     "thawTitle": "Du congélateur : {{list}}",
     "thawHint": "Décongelez au frigo la veille, ou le jour même dans l’eau froide ou au micro-ondes."
   },
   "cooked": {
-    "button": "J’ai fait cette recette",
+    "button": "J’ai cuisiné",
     "title": "Que reste-t-il après la recette ?",
     "intro": "Les quantités sont estimées d’après la recette : corrigez-les au besoin. 0 retire l’aliment de l’inventaire.",
     "nothing": "Aucun ingrédient de cette recette n’est encore dans l’inventaire.",
@@ -826,17 +834,18 @@
     "missing_other": "{{count}} à acheter",
     "removed": "« {{title}} » a été retirée de vos recettes enregistrées.",
     "fromLink": "Ajouter une recette : lien, texte ou photo",
+    "addShort": "Ajouter une recette",
     "gone": "« {{title}} » a été retirée des recettes enregistrées, peut-être sur un autre téléphone. La liste est maintenant à jour.",
     "lastMade": "Fait {{when}}",
-    "link_one": "Recettes enregistrées et favoris ({{count}})",
-    "link_other": "Recettes enregistrées et favoris ({{count}})",
-    "link_many": "Recettes enregistrées et favoris ({{count}})",
-    "linkEmpty": "Recettes enregistrées et favoris"
+    "link_one": "Mes recettes ({{count}})",
+    "link_other": "Mes recettes ({{count}})",
+    "link_many": "Mes recettes ({{count}})",
+    "linkEmpty": "Mes recettes"
   },
   "link": {
     "title": "Ajouter une recette",
     "label": "Lien vers une page de recette",
-    "hint": "Collez le lien, ou partagez une page de recette depuis votre navigateur : ⋮ → Partager → Kitchen (l’icône de l’app). L’app lit la recette et vérifie ce que vous avez.",
+    "hint": "Collez le lien, ou partagez une page de recette de votre navigateur vers l’app.",
     "read": "Lire la recette",
     "result": "Recette du lien",
     "loading": "Lecture de la page de recette…",
@@ -846,11 +855,11 @@
     "open": "Ouvrir la page sur {{site}}",
     "copyTitle": "Pas de lien, ou la page ne se lit pas ?",
     "textLabel": "Collez le texte de la recette",
-    "textHint": "Copiez les ingrédients et les étapes d’une page, d’un courriel ou d’un message. Sur un téléphone : touchez longuement un mot, glissez pour sélectionner la recette, puis Copier.",
+    "textHint": "Copiez les ingrédients et les étapes d’une page, d’un courriel ou d’un message.",
     "readText": "Lire cette recette",
     "textShort": "Collez toute la recette : ses ingrédients et ses étapes.",
     "photo": "Photographier une recette",
-    "photoHint": "Une page de livre ou de magazine, ou une fiche de recette. Une recette sur deux pages : choisissez jusqu’à {{count}} photos à la fois, dans l’ordre. Les photos sont lues une fois et jamais gardées ; chacune compte pour une photo.",
+    "photoHint": "Une page de livre ou une fiche de recette, jusqu’à {{count}} photos, lues une fois et jamais gardées.",
     "loadingCopied": "Lecture de la recette…",
     "notRecipeCopied": "Aucune recette trouvée. Vérifiez que les ingrédients et les étapes y sont, ou que la photo est nette.",
     "tryCopy": "Vous pouvez quand même copier la recette de la page et la coller plus bas, ou la photographier.",
@@ -875,6 +884,7 @@
   },
   "choose": {
     "title": "Choisir des ingrédients",
+    "short": "Ingrédients",
     "intro": "Cochez quelques aliments, puis cherchez sur le Web ou demandez à l’IA des recettes qui les utilisent tous.",
     "itemsLabel": "Aliments, ceux qui expirent bientôt en premier",
     "picked_one": "{{count}} aliment choisi",
@@ -1179,7 +1189,7 @@
     "resume": "Reprendre",
     "timersNote": "Les minuteries sonnent tant que l’app est ouverte, et s’arrêtent si vous fermez le mode cuisine.",
     "readAloud": "Lire à voix haute",
-    "readAloudStep": "Lire l’étape {{n}} à voix haute"
+    "readAloudStep": "Lire à voix haute, étape {{n}}"
   },
   "regulars": {
     "title": "Habituels",
@@ -1229,9 +1239,9 @@
   "plan": {
     "title": "Plan de la semaine",
     "intro": "Choisissez des recettes enregistrées pour les prochains jours, puis ajoutez ce qui manque à la liste d’épicerie d’un seul geste.",
-    "link_one": "Plan de la semaine : {{count}} repas prévu",
-    "link_other": "Plan de la semaine : {{count}} repas prévus",
-    "linkEmpty": "Planifier la semaine",
+    "link_one": "Ma semaine ({{count}})",
+    "link_other": "Ma semaine ({{count}})",
+    "linkEmpty": "Ma semaine",
     "button": "Planifier",
     "pickDay": "Quel jour ?",
     "done": "Prévue : {{day}}.",
@@ -1319,6 +1329,7 @@
   },
   "meal": {
     "newLink": "Nouveau repas sans recette : fondue, raclette…",
+    "newShort": "Nouveau repas",
     "newTitle": "Nouveau repas",
     "editTitle": "Modifier le repas",
     "intro": "Pour un repas qu’on assemble plutôt qu’on cuisine, comme une fondue ou une raclette. Notez ce qu’il faut : l’app vérifie ce que vous avez, et le reste peut aller sur la liste d’épicerie.",
@@ -1337,6 +1348,7 @@
   },
   "savedFilters": {
     "search": "Chercher par nom ou ingrédient",
+    "searchShort": "Chercher",
     "showLabel": "Afficher",
     "show": {
       "all": "Toutes",
@@ -1390,7 +1402,7 @@
   },
   "eaten": {
     "title": "Quelque chose à mettre à jour ?",
-    "intro": "Ce qui a été mangé sans « J’ai fait cette recette » (une collation, le dernier yogourt) est encore dans l’inventaire.",
+    "intro": "Ce qui a été mangé sans « J’ai cuisiné » (une collation, le dernier yogourt) est encore dans l’inventaire.",
     "type": "L’écrire",
     "typeHint": "Écrivez ce que vous avez mangé, ex. « on a fini le lait ».",
     "pick": "Choisir dans l’inventaire",

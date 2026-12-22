@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import { createFakeServices, fakeRecipe } from './test/fakeServices'
+import { openMore } from './test/more'
 import { renderApp } from './test/render'
 import type { SavedRecipe } from './services/types'
 
@@ -23,6 +24,7 @@ const saved = (title: string, p: Partial<SavedRecipe['recipe']> = {}): SavedReci
 
 async function openEditor(title: string) {
   fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${title}`) }))
+  openMore(screen.getByRole('article', { name: title }))
   fireEvent.click(within(screen.getByRole('article', { name: title })).getByRole('link', { name: 'Edit the recipe' }))
   return screen.findByRole('heading', { name: 'Edit the recipe' })
 }

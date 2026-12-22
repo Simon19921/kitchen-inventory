@@ -5,6 +5,7 @@ import { todayIso } from './lib/inventory'
 import { browserSearchLink, cleanDomain, filterRecipes, missingForList, titleKey } from './lib/recipes'
 import { ServiceError } from './services/types'
 import { createFakeServices, fakeRecipe } from './test/fakeServices'
+import { openMore } from './test/more'
 import { renderApp } from './test/render'
 
 const isoIn = (days: number) => todayIso(new Date(Date.now() + days * 86_400_000))
@@ -92,7 +93,7 @@ describe('Recipes tab', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(at(8))
     const fake = openRecipes()
-    expect(await screen.findByRole('heading', { name: 'Supper ideas from what you have' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Supper ideas' })).toBeInTheDocument()
     await waitFor(() => expect(cards()).toHaveLength(4))
     expect(fake.state.recipeCalls[0]).toMatchObject({ mode: 'suggest', mealType: 'supper' })
     // Closest to expiry first; each card shows time, difficulty, servings and its source.
@@ -105,7 +106,7 @@ describe('Recipes tab', () => {
     expect(within(first).getByText('Onion (1)')).toBeInTheDocument()
     // The folded filters say what is chosen.
     expect(screen.getByRole('button', { name: /^Filters/ })).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.getByRole('button', { name: /^Filters/ })).toHaveTextContent(/Supper · .* · any difficulty/)
+    expect(screen.getByRole('button', { name: /^Filters/ })).toHaveTextContent(/^Filters Supper$/)
     fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
     expect(screen.getByRole('radio', { name: 'Supper' })).toHaveAttribute('aria-checked', 'true')
   })
@@ -127,7 +128,7 @@ describe('Recipes tab', () => {
     const card = await screen.findByRole('article', { name: 'Rice bowl' })
     expect(within(card).getByText('Riz (250 g)')).toBeInTheDocument()
     expect(within(card).queryByText(/Riz blanc/)).not.toBeInTheDocument()
-    expect(within(card).getByRole('button', { name: /Add 1 missing item to the list/ })).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: /Add 1 to list/ })).toBeInTheDocument()
   })
 
   it("shows Chef Popote's tip with the chef's picture when the recipe has one (2026-12-21)", async () => {
@@ -143,7 +144,7 @@ describe('Recipes tab', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(at(23))
     const late = openRecipes()
-    await screen.findByRole('heading', { name: 'Supper ideas from what you have' })
+    await screen.findByRole('heading', { name: 'Supper ideas' })
     await waitFor(() => expect(late.state.recipeCalls[0]?.mealType).toBe('supper'))
   })
 
@@ -177,12 +178,55 @@ describe('Recipes tab', () => {
     expect(fake.state.recipeCalls.at(-1)?.refresh).toBe(true)
   })
 
+  it('one panel open at a time; Choose ingredients keeps its ticks; the other kinds are under More filters', async () => {
+    openRecipes()
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    const filters = screen.getByRole('button', { name: /^Filters/ })
+    const choose = screen.getByRole('button', { name: 'Choose ingredients' })
+    fireEvent.click(choose)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Rice/ }))
+    fireEvent.click(filters)
+    expect(choose).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('checkbox', { name: /Rice/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Cuisine' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'More filters' }))
+    fireEvent.click(within(screen.getByRole('group', { name: 'Cuisine' })).getByRole('button', { name: 'Thai' }))
+    expect(screen.getByRole('button', { name: 'More filters (1)' })).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(choose)
+    expect(filters).toHaveAttribute('aria-expanded', 'false')
+    expect(filters).toHaveTextContent('Supper · +1')
+    expect(screen.getByRole('checkbox', { name: /Rice/ })).toBeChecked()
+    // A filter left on: More filters is open when the panel comes back after a restart.
+    cleanup()
+    openRecipes()
+    fireEvent.click(await screen.findByRole('button', { name: /^Filters/ }))
+    expect(screen.getByRole('group', { name: 'Cuisine' })).toBeInTheDocument()
+  })
+
+  it('a card has one filled button, two under it, and the rest under More', async () => {
+    openRecipes()
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    const card = within(cards()[0])
+    const filled = card.getAllByRole('button').filter((b) => b.className.split(' ').includes('bg-accent'))
+    expect(filled.map((b) => b.textContent)).toEqual(['Cooking mode'])
+    expect(card.getByRole('button', { name: 'I made it' })).toBeInTheDocument()
+    expect(card.getByRole('button', { name: 'Add 1 to list: the missing item' })).toHaveTextContent('Add 1 to list')
+    expect(card.queryByRole('button', { name: 'Ask Chef Popote' })).not.toBeInTheDocument()
+    expect(card.queryByRole('button', { name: 'Don’t suggest again' })).not.toBeInTheDocument()
+    const more = card.getByRole('button', { name: 'More' })
+    expect(more).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(more)
+    expect(more).toHaveAttribute('aria-expanded', 'true')
+    expect(card.getByRole('button', { name: 'Ask Chef Popote' })).toBeInTheDocument()
+    expect(card.getByRole('button', { name: 'Don’t suggest again' })).toBeInTheDocument()
+  })
+
   it('a meal type asks for that meal', async () => {
     const fake = openRecipes()
     await waitFor(() => expect(cards()).toHaveLength(4))
     fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
     fireEvent.click(screen.getByRole('radio', { name: 'Dessert' }))
-    await screen.findByRole('heading', { name: 'Dessert ideas from what you have' })
+    await screen.findByRole('heading', { name: 'Dessert ideas' })
     expect(fake.state.recipeCalls.at(-1)).toMatchObject({ mode: 'suggest', mealType: 'dessert' })
   })
 
@@ -217,6 +261,7 @@ describe('Recipes tab', () => {
     // Each card says its cuisine.
     expect(cards()[0]).toHaveTextContent('Italian')
     fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'More filters' }))
     const cuisine = screen.getByRole('group', { name: 'Cuisine' })
     expect(within(cuisine).queryByRole('button', { name: 'Other' })).toBeNull()
     fireEvent.click(within(cuisine).getByRole('button', { name: 'Thai' }))
@@ -228,7 +273,7 @@ describe('Recipes tab', () => {
     fireEvent.click(within(screen.getByRole('group', { name: 'Cooked in' })).getByRole('button', { name: 'Slow cooker' }))
     fireEvent.click(screen.getByRole('button', { name: 'Meatless' }))
     await waitFor(() => expect(fake.state.recipeCalls.at(-1)).toMatchObject({ cuisines: ['thai'], dishes: ['soup'], methods: ['slow_cooker'], meatless: true }))
-    expect(screen.getByRole('button', { name: /^Filters/ })).toHaveAccessibleName(/Thai · Soups · Slow cooker · Meatless/)
+    expect(screen.getByRole('button', { name: /^Filters/ })).toHaveAccessibleName('Filters Supper · +4')
     expect(JSON.parse(localStorage.getItem('recipeFilters')!).kinds).toEqual({ cuisines: ['thai'], mains: [], dishes: ['soup'], methods: ['slow_cooker'], meatless: true })
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
     expect(within(screen.getByRole('group', { name: 'Cuisine' })).getByRole('button', { name: 'Thai' })).toHaveAttribute('aria-pressed', 'false')
@@ -297,7 +342,7 @@ describe('Recipes tab', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
     fireEvent.click(screen.getByRole('radio', { name: 'Dessert' }))
     fireEvent.click(screen.getByRole('button', { name: 'Hard' }))
-    await screen.findByRole('heading', { name: 'Dessert ideas from what you have' })
+    await screen.findByRole('heading', { name: 'Dessert ideas' })
     cleanup()
 
     const again = openRecipes()
@@ -320,7 +365,7 @@ describe('Recipes tab', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
     fireEvent.click(screen.getByRole('button', { name: 'No cooking' }))
     await waitFor(() => expect(fake.state.recipeCalls.at(-1)).toMatchObject({ mode: 'suggest', noCook: true }))
-    expect(screen.getByRole('button', { name: /^Filters.*No cooking/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Filters/ })).toHaveAccessibleName('Filters Supper · +1')
     const reheat = screen.getByRole('region', { name: 'Leftovers to reheat' })
     fireEvent.click(within(reheat).getByRole('button', { expanded: false }))
     expect(within(reheat).getByText('Leftovers: Chili')).toBeInTheDocument()
@@ -518,6 +563,7 @@ describe('Recipes tab', () => {
   it('a hidden recipe disappears, can be undone, and is not suggested again', async () => {
     const fake = openRecipes()
     await waitFor(() => expect(cards()).toHaveLength(4))
+    openMore(cards()[1])
     fireEvent.click(within(cards()[1]).getByRole('button', { name: 'Don’t suggest again' }))
     expect(await screen.findByText('“Soup with Broccoli” won’t be suggested again.')).toBeInTheDocument()
     expect(titles()).not.toContain('Soup with Broccoli')
@@ -527,6 +573,7 @@ describe('Recipes tab', () => {
     await waitFor(() => expect(titles()).toContain('Soup with Broccoli'))
     expect(fake.state.hiddenRecipes).toHaveLength(0)
 
+    openMore(cards()[1])
     fireEvent.click(within(cards()[1]).getByRole('button', { name: 'Don’t suggest again' }))
     await screen.findByText('“Soup with Broccoli” won’t be suggested again.')
     fireEvent.click(screen.getByRole('button', { name: 'New ideas' }))
@@ -538,7 +585,7 @@ describe('Recipes tab', () => {
   it('adds the missing ingredients to the shopping list', async () => {
     const fake = openRecipes()
     await waitFor(() => expect(cards()).toHaveLength(4))
-    fireEvent.click(within(cards()[0]).getByRole('button', { name: 'Add 1 missing item to the list' }))
+    fireEvent.click(within(cards()[0]).getByRole('button', { name: 'Add 1 to list: the missing item' }))
     expect(await within(cards()[0]).findByText('Added to the shopping list.')).toBeInTheDocument()
     expect(fake.state.shoppingItems).toMatchObject([{ name: 'Onion', quantity: '1', recipeTitle: 'Skillet with Chicken', checked: false }])
   })
@@ -614,11 +661,11 @@ describe('Recipes tab', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(at(12))
     const fake = openRecipes()
-    expect(await screen.findByRole('heading', { name: 'Idées de souper avec ce que vous avez' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Idées de souper' })).toBeInTheDocument()
     await waitFor(() => expect(cards()).toHaveLength(4))
     fireEvent.click(screen.getByRole('button', { name: /^Filtres/ }))
     expect(screen.getByRole('radio', { name: 'Souper' })).toBeInTheDocument()
-    expect(within(cards()[0]).getByRole('button', { name: 'Ajouter 1 ingrédient manquant à la liste' })).toBeInTheDocument()
+    expect(within(cards()[0]).getByRole('button', { name: 'Ajouter 1 à la liste\u00a0: l’ingrédient manquant' })).toBeInTheDocument()
     expect(fake.state.recipeCalls[0]).toMatchObject({ mode: 'suggest', mealType: 'supper' })
   })
 })

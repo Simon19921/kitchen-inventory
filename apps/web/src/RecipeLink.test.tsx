@@ -164,7 +164,7 @@ describe('a recipe without a link (owner request, 2026-12-19)', () => {
     renderApp(fake.services, '/recipes/link')
     const input = await screen.findByTestId('recipe-photo-input')
     expect(input).toHaveAttribute('multiple')
-    expect(screen.getByText(/A recipe on two pages: choose up to 3 photos at once, in order/)).toBeInTheDocument()
+    expect(screen.getByText(/up to 3 photos, read once and never kept/)).toBeInTheDocument()
     const page = (n: number) => new File(['x'], `page${n}.jpg`, { type: 'image/jpeg' })
     fireEvent.change(input, { target: { files: [page(1), page(2)] } })
     await screen.findByRole('article', { name: 'Recipe from the photo' })

@@ -25,7 +25,7 @@ function clipboardReader(): (() => Promise<string>) | null {
   return null
 }
 
-export function PasteLinkButton({ onLink }: { onLink: (url: string) => void }) {
+export function PasteLinkButton({ onLink, quiet = false }: { onLink: (url: string) => void; quiet?: boolean }) {
   const { t } = useTranslation()
   const [problem, setProblem] = useState<'none' | 'denied' | null>(null)
   const read = clipboardReader()
@@ -44,7 +44,7 @@ export function PasteLinkButton({ onLink }: { onLink: (url: string) => void }) {
 
   return (
     <div className="flex flex-col gap-1">
-      <Button type="button" variant="secondary" onClick={() => void paste()}>
+      <Button type="button" variant={quiet ? 'ghost' : 'secondary'} onClick={() => void paste()}>
         {t('found.paste')}
       </Button>
       {problem && (

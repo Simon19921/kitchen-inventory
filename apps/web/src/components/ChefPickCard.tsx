@@ -17,7 +17,7 @@ export function ChefPickCard() {
   const { t } = useTranslation()
   const { items } = useInventory()
   const { plan } = usePlan()
-  const pick = useChefPick()
+  const { pick } = useChefPick()
   const [today] = nextDays(1)
   const planned = (plan ?? []).some((p) => p.day === today && p.meal === 'supper')
   if (!items?.length || planned || pick === undefined) return null

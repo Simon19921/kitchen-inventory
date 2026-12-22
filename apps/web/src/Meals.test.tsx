@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import { createFakeServices, fakeRecipe } from './test/fakeServices'
+import { openMore } from './test/more'
 import { renderApp } from './test/render'
 
 beforeEach(async () => {
@@ -48,7 +49,7 @@ describe('a meal without a recipe (fondue, raclette)', () => {
     expect(within(card).getByText('Meal without a recipe')).toBeInTheDocument()
     expect(within(card).queryByText('Steps')).not.toBeInTheDocument()
     expect(within(card).queryByRole('button', { name: 'Cooking mode' })).not.toBeInTheDocument()
-    expect(within(card).getByRole('button', { name: 'Add 1 missing item to the list' })).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Add 1 to list: the missing item' })).toBeInTheDocument()
 
     const [s] = fake.state.savedRecipes
     expect(s.starred).toBe(true)
@@ -77,6 +78,7 @@ describe('a meal without a recipe (fondue, raclette)', () => {
     const meal = fake.state.savedRecipes.find((s) => s.recipe.title === 'Chinese fondue')
     expect(meal?.starred).toBe(false)
 
+    openMore(screen.getByRole('article', { name: 'Chinese fondue' }))
     fireEvent.click(within(screen.getByRole('article', { name: 'Chinese fondue' })).getByRole('link', { name: 'Edit the meal' }))
     expect(await screen.findByRole('heading', { name: 'Edit the meal' })).toBeInTheDocument()
     expect(screen.queryByLabelText('Time (minutes)')).not.toBeInTheDocument()

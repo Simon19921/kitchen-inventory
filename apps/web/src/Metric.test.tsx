@@ -85,21 +85,21 @@ describe('metric: on the recipe card', () => {
     renderApp(fake.services, '/recipes/saved')
     fireEvent.click(await screen.findByRole('button', { name: /^Pancakes/ }))
     const card = screen.getByRole('article', { name: 'Pancakes' })
-    const measures = within(card).getByRole('radiogroup', { name: 'Measures' })
-    expect(within(measures).getByRole('radio', { name: 'Metric' })).toBeChecked()
+    // One button that says what tapping it gives.
+    expect(within(card).queryByRole('button', { name: 'In metric' })).not.toBeInTheDocument()
     expect(within(card).getByText('Flour (375 mL)')).toBeInTheDocument()
     expect(within(card).getByText('Cook 60 mL of batter at a time.')).toBeInTheDocument()
 
     fireEvent.click(within(card).getByRole('button', { name: 'More servings' }))
     expect(within(card).getByText('Milk (315 mL)')).toBeInTheDocument()
 
-    fireEvent.click(within(measures).getByRole('radio', { name: 'As written' }))
+    fireEvent.click(within(card).getByRole('button', { name: 'As written' }))
     expect(within(card).getByText('Milk (1 ¼ cup)')).toBeInTheDocument()
     expect(within(card).getByText('Cook ¼ cup of batter at a time.')).toBeInTheDocument()
 
     // The list gets what is shown.
-    fireEvent.click(within(measures).getByRole('radio', { name: 'Metric' }))
-    fireEvent.click(within(card).getByRole('button', { name: 'Add 2 missing items to the list' }))
+    fireEvent.click(within(card).getByRole('button', { name: 'In metric' }))
+    fireEvent.click(within(card).getByRole('button', { name: 'Add 2 to list: the missing items' }))
     await waitFor(() => expect(fake.state.shoppingItems.map((i) => [i.name, i.quantity])).toEqual([['Flour', '470 mL'], ['Milk', '315 mL']]))
     // The saved recipe stays as written.
     expect(fake.state.savedRecipes[0].recipe.ingredients[0].quantity).toBe('1 1/2 cups')
@@ -113,11 +113,11 @@ describe('metric: on the recipe card', () => {
     ]
     renderApp(fake.services, '/recipes/saved')
     fireEvent.click(await screen.findByRole('button', { name: /^Soup/ }))
-    expect(within(screen.getByRole('article', { name: 'Soup' })).queryByRole('radiogroup', { name: 'Measures' })).not.toBeInTheDocument()
+    expect(within(screen.getByRole('article', { name: 'Soup' })).queryByRole('button', { name: 'As written' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /^Pancakes/ }))
     await act(() => i18n.changeLanguage('fr-CA'))
     const card = screen.getByRole('article', { name: 'Pancakes' })
-    expect(within(card).getByRole('radiogroup', { name: 'Mesures' })).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'D’origine' })).toBeInTheDocument()
     expect(within(card).getByText('Flour (375 ml)')).toBeInTheDocument()
   })
 

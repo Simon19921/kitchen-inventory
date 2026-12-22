@@ -5,18 +5,20 @@ import { PageHeader } from '../components/PageHeader'
 import { SavedRecipeRow } from '../components/SavedRecipeRow'
 import { SavedGoneNotice } from '../components/SavedGoneNotice'
 import { Button, Segmented, Spinner } from '../components/ui'
-import { ChevronRightIcon, SearchIcon } from '../components/icons'
+import { SearchIcon } from '../components/icons'
 import { MEAL_TYPES, ServiceError, type MealType, type Recipe } from '../services/types'
 import { useServices } from '../services/ServicesContext'
 import { useMyHousehold } from '../state/household'
 import { useSavedRecipes } from '../state/saved'
 import { useShopping } from '../state/shopping'
 import { missingForList, pinnedFavorites, SAVED_SHOWS, savedMatches, type SavedShow } from '../lib/recipes'
+import { forgetFromChefPick } from '../state/chefPick'
 import { useInventory } from '../state/inventory'
 
 const FILTERS_KEY = 'savedFilters'
 type Kept = { show: SavedShow; meal: MealType | 'any' }
 const PLAIN: Kept = { show: 'all', meal: 'any' }
+const ADD = 'flex min-h-touch items-center justify-center rounded-pill border border-accent px-2 text-center text-sm font-semibold text-accent'
 
 /** The filters chosen last time on this phone (the search starts empty). */
 function readFilters(): Kept {
@@ -69,6 +71,7 @@ export function SavedRecipesPage() {
   async function hide(recipe: Recipe) {
     try {
       await recipes.hide(household.id, recipe.title)
+      forgetFromChefPick(household.id, recipe.title)
       setMessage(t('recipe.hidden', { title: recipe.title }))
     } catch (e) {
       fail(e)
@@ -102,14 +105,14 @@ export function SavedRecipesPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title={t('favorites.pageTitle')} back />
-      <Link to="/recipes/link" className="flex min-h-touch items-center gap-1 self-start text-accent">
-        {t('favorites.fromLink')}
-        <ChevronRightIcon width={18} height={18} />
-      </Link>
-      <Link to="/recipes/saved/new" className="-mt-3 flex min-h-touch items-center gap-1 self-start text-accent">
-        {t('meal.newLink')}
-        <ChevronRightIcon width={18} height={18} />
-      </Link>
+      <div className="grid grid-cols-2 gap-2">
+        <Link to="/recipes/link" aria-label={t('favorites.fromLink')} className={ADD}>
+          {t('favorites.addShort')}
+        </Link>
+        <Link to="/recipes/saved/new" aria-label={t('meal.newLink')} className={ADD}>
+          {t('meal.newShort')}
+        </Link>
+      </div>
       <SavedGoneNotice />
       {message && (
         <p role="status" className="rounded-card bg-card p-3 text-sm">
@@ -128,26 +131,34 @@ export function SavedRecipesPage() {
       ) : (
         <>
           <div className="flex flex-col gap-2">
-            <div className="relative">
-              <SearchIcon className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" width={20} height={20} />
-              <input
-                type="search"
-                value={query}
-                maxLength={100}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t('savedFilters.search')}
-                aria-label={t('savedFilters.search')}
-                className="min-h-touch w-full rounded-pill border border-border bg-card-raised pr-4 pl-11 text-base text-text placeholder:text-muted focus:border-accent focus:outline-none"
-              />
+            <div className="flex gap-2">
+              <div className="relative min-w-0 flex-1">
+                <SearchIcon className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" width={20} height={20} />
+                <input
+                  type="search"
+                  value={query}
+                  maxLength={100}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={t('savedFilters.searchShort')}
+                  aria-label={t('savedFilters.search')}
+                  className="min-h-touch w-full rounded-pill border border-border bg-card-raised pr-4 pl-11 text-base text-text placeholder:text-muted focus:border-accent focus:outline-none"
+                />
+              </div>
+              <select
+                value={meal}
+                aria-label={t('recipes.mealLabel')}
+                onChange={(e) => setMeal(e.target.value as MealType | 'any')}
+                className={`min-h-touch max-w-[45%] shrink-0 rounded-pill border bg-card-raised px-3 text-sm text-text focus:border-accent focus:outline-none ${meal === 'any' ? 'border-border' : 'border-accent'}`}
+              >
+                <option value="any">{t('savedFilters.anyMeal')}</option>
+                {MEAL_TYPES.map((m) => (
+                  <option key={m} value={m}>
+                    {t(`recipes.meal.${m}`)}
+                  </option>
+                ))}
+              </select>
             </div>
             <Segmented scroll label={t('savedFilters.showLabel')} value={show} onChange={setShow} options={SAVED_SHOWS.map((v) => ({ value: v, label: t(`savedFilters.show.${v}`) }))} />
-            <Segmented
-              scroll
-              label={t('recipes.mealLabel')}
-              value={meal}
-              onChange={setMeal}
-              options={[{ value: 'any' as const, label: t('savedFilters.anyMeal') }, ...MEAL_TYPES.map((m) => ({ value: m, label: t(`recipes.meal.${m}`) }))]}
-            />
           </div>
           {shown.length === 0 && (
             <div className="flex flex-col items-start gap-1 rounded-card bg-card p-4">

@@ -32,10 +32,25 @@ export function PlanButton({ recipe }: { recipe: Recipe }) {
     }
   }
 
+  // Laid out by the card's wrapping row: the button sits in it, the day picker and the messages
+  // take the whole width under it (basis-full, after the row's other buttons).
   return (
-    <div className="flex flex-col gap-1">
-      {picking ? (
-        <fieldset className="flex flex-col gap-2 rounded-card bg-card-raised p-3">
+    <>
+      <Button
+        variant="ghost"
+        aria-expanded={picking}
+        disabled={!plan.canEdit}
+        onClick={() => {
+          setMessage(null)
+          setPicking((p) => !p)
+        }}
+        className="flex-auto px-2! text-sm whitespace-nowrap"
+      >
+        <CalendarIcon width={20} height={20} />
+        {t('plan.button')}
+      </Button>
+      {picking && (
+        <fieldset className="order-last flex basis-full flex-col gap-2 rounded-card bg-card-raised p-3">
           <legend className="float-left mb-1 font-medium">{t('plan.pickDay')}</legend>
           <div className="flex flex-wrap gap-2">
             {nextDays().map((day) => (
@@ -48,29 +63,17 @@ export function PlanButton({ recipe }: { recipe: Recipe }) {
             {t('common.cancel')}
           </Button>
         </fieldset>
-      ) : (
-        <Button
-          variant="ghost"
-          disabled={!plan.canEdit}
-          onClick={() => {
-            setMessage(null)
-            setPicking(true)
-          }}
-        >
-          <CalendarIcon width={20} height={20} />
-          {t('plan.button')}
-        </Button>
       )}
       {message && (
-        <p role="status" className="text-center text-sm">
+        <p role="status" className="order-last basis-full text-center text-sm">
           {message}
         </p>
       )}
       {error && (
-        <p role="alert" className="text-sm text-warn">
+        <p role="alert" className="order-last basis-full text-sm text-warn">
           {error}
         </p>
       )}
-    </div>
+    </>
   )
 }

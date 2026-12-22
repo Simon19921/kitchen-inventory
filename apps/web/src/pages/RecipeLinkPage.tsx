@@ -11,6 +11,7 @@ import { cleanDomain, findLink, missingForList, withInventory } from '../lib/rec
 import { useServices } from '../services/ServicesContext'
 import { MAX_RECIPE_PHOTOS, ServiceError, type CopiedRecipe, type LinkAnswer, type Recipe } from '../services/types'
 import { useMyHousehold } from '../state/household'
+import { forgetFromChefPick } from '../state/chefPick'
 import { useInventory } from '../state/inventory'
 import { useSavedRecipes } from '../state/saved'
 import { useShopping } from '../state/shopping'
@@ -197,6 +198,7 @@ export function RecipeLinkPage() {
   async function hide(recipe: Recipe) {
     try {
       await recipes.hide(household.id, recipe.title)
+      forgetFromChefPick(household.id, recipe.title)
       setMessage(t('recipe.hidden', { title: recipe.title }))
     } catch (e) {
       setError(e instanceof ServiceError ? e : new ServiceError('unknown'))
@@ -230,6 +232,7 @@ export function RecipeLinkPage() {
         </Button>
       </form>
       <PasteLinkButton
+        quiet
         onLink={(url) => {
           setText(url)
           void read(url)

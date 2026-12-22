@@ -369,7 +369,11 @@ async function run(lang) {
   await audit(page, lang, 'cooking mode: steps and a timer')
   await page.getByRole('button', { name: t('cooking.close') }).click()
   await page.getByRole('dialog').waitFor({ state: 'detached' })
-  await page.getByRole('button', { name: t('recipe.hide') }).nth(2).click()
+  // "More" on the card: a question and Don't suggest again.
+  const third = page.getByRole('article').nth(2)
+  await third.getByRole('button', { name: t('recipe.moreActions'), exact: true }).click()
+  await audit(page, lang, 'recipes: a card with More open')
+  await third.getByRole('button', { name: t('recipe.hide') }).click()
   await page.getByRole('button', { name: t('recipe.undo') }).waitFor()
   await audit(page, lang, 'recipes: hidden, with undo')
   await page.getByRole('button', { name: t('choose.title') }).click()
@@ -377,14 +381,18 @@ async function run(lang) {
   await audit(page, lang, 'recipes: choose ingredients')
   await page.getByRole('button', { name: new RegExp('^' + t('recipes.filtersTitle')) }).click()
   await page.getByRole('radiogroup', { name: t('recipes.mealLabel') }).waitFor()
-  await page.getByRole('button', { name: new RegExp('^' + t('recipes.ideasTitle')) }).click()
+  await audit(page, lang, 'recipes: filters open')
+  await page.getByRole('button', { name: t('recipes.moreFilters') }).click()
+  await audit(page, lang, 'recipes: more filters open')
+  await page.getByRole('button', { name: t('recipes.ideasTitle') }).click()
   await page.getByRole('region', { name: t('recipes.occasionsLabel') }).waitFor()
-  await audit(page, lang, 'recipes: filters and ideas open')
+  await audit(page, lang, 'recipes: ideas open')
   await page.getByRole('button', { name: t('recipes.occasion.christmas') }).click()
   await page.getByRole('heading', { name: t('recipes.occasion.christmas') }).waitFor()
   await page.getByRole('article').first().waitFor()
   await audit(page, lang, 'recipes: a holiday')
   // No cooking (2026-12-20): the leftovers to reheat come first; then off again.
+  await page.getByRole('button', { name: new RegExp('^' + t('recipes.filtersTitle')) }).click()
   await page.getByRole('button', { name: t('recipes.noCook'), exact: true }).click()
   const reheat = page.getByRole('region', { name: t('leftovers.reheatTitle') })
   await reheat.waitFor()
@@ -436,22 +444,24 @@ async function run(lang) {
   await page.getByRole('heading', { name: t('favorites.others') }).waitFor()
   await audit(page, lang, 'saved recipes')
   await page.getByRole('region', { name: t('favorites.title') }).getByRole('button', { expanded: false }).first().click()
+  await page.getByRole('article').getByRole('button', { name: t('recipe.moreActions'), exact: true }).click()
   await page.getByRole('button', { name: t('recipe.unsave') }).waitFor()
   await audit(page, lang, 'saved recipes: one open')
   // Edit a saved recipe (2026-12-19): the editor, then the card with its note.
   await page.getByRole('link', { name: t('recipe.edit') }).click()
   await page.getByRole('heading', { name: t('editRecipe.title') }).waitFor()
   await page.getByLabel(t('editRecipe.note'), { exact: true }).fill(lang === 'en' ? 'Less salt.' : 'Moins de sel.')
-  // An amount in cups: the card then offers Metric or As written (2026-12-19).
+  // An amount in cups: the card then offers Metric to show it as written (2026-12-19).
   await page.getByLabel(t('editRecipe.amountN', { n: 1 }), { exact: true }).fill('1 1/2 cups')
   await audit(page, lang, 'saved recipe: edit')
   await page.getByRole('button', { name: t('editRecipe.save') }).click()
   await page.getByRole('heading', { name: t('favorites.others') }).waitFor()
   await page.getByRole('region', { name: t('favorites.title') }).getByRole('button', { expanded: false }).first().click()
   await page.getByText(t('recipe.note')).waitFor()
-  await page.getByRole('radiogroup', { name: t('recipe.unitsLabel') }).waitFor()
+  await page.getByRole('button', { name: t('recipe.showWritten') }).waitFor()
   await audit(page, lang, 'saved recipes: a note on the card')
   // Ask about the recipe (2026-12-19): the question box, then an answer.
+  await page.getByRole('article').getByRole('button', { name: t('recipe.moreActions'), exact: true }).click()
   await page.getByRole('button', { name: t('ask.open') }).first().click()
   await page.getByLabel(t('ask.label'), { exact: true }).fill(lang === 'en' ? 'Can I replace the cream?' : 'Puis-je remplacer la crème ?')
   await audit(page, lang, 'recipe: ask a question')
@@ -638,7 +648,7 @@ async function run(lang) {
   // Settings with alerts on (a stand-in subscription: no push service in this browser).
   await page.addInitScript(() => {
     Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'granted' })
-    const fake = { endpoint: 'https://push.example.test/a11y', options: {}, toJSON: () => ({ keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) } }), unsubscribe: async () => true }
+    const fake = { endpoint: 'https://fcm.googleapis.com/fcm/send/a11y', options: {}, toJSON: () => ({ keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) } }), unsubscribe: async () => true }
     PushManager.prototype.getSubscription = async () => fake
   })
   await page.goto(APP + '/more/alerts')

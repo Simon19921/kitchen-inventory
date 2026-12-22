@@ -3,6 +3,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import { ServiceError } from './services/types'
 import { createFakeServices, fakeRecipe } from './test/fakeServices'
+import { openMore } from './test/more'
 import { renderApp } from './test/render'
 
 beforeEach(async () => {
@@ -33,6 +34,7 @@ describe('ask about the recipe', () => {
   it('sends the question with the recipe as shown and shows the answer; another question can follow', async () => {
     const { fake, card } = await openCard()
     fireEvent.click(within(card).getByRole('button', { name: 'More servings' }))
+    openMore(card)
     fireEvent.click(within(card).getByRole('button', { name: 'Ask Chef Popote' }))
     const panel = within(card).getByRole('region', { name: 'A question for Chef Popote' })
     const ask = within(panel).getByRole('button', { name: 'Ask' })
@@ -64,6 +66,7 @@ describe('ask about the recipe', () => {
 
   it('says when the day’s recipe requests are used up, or the AI is busy, and keeps the question', async () => {
     const { fake, card } = await openCard()
+    openMore(card)
     fireEvent.click(within(card).getByRole('button', { name: 'Ask Chef Popote' }))
     const box = within(card).getByRole('textbox', { name: 'Your question' })
     fake.state.askAnswers = [new ServiceError('household_limit'), new ServiceError('ai_busy')]
@@ -78,6 +81,7 @@ describe('ask about the recipe', () => {
   it('in French', async () => {
     await act(() => i18n.changeLanguage('fr-CA'))
     const { card } = await openCard()
+    openMore(card)
     fireEvent.click(within(card).getByRole('button', { name: 'Demander à Chef Popote' }))
     const panel = within(card).getByRole('region', { name: 'Une question pour Chef Popote' })
     fireEvent.change(within(panel).getByRole('textbox', { name: 'Votre question' }), { target: { value: 'Puis-je remplacer la crème?' } })

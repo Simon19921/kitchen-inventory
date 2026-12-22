@@ -3,10 +3,11 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { RecipeCard } from '../components/RecipeCard'
+import { Spinner } from '../components/ui'
 import { missingForList, withInventory } from '../lib/recipes'
 import { ServiceError, type Recipe } from '../services/types'
 import { useServices } from '../services/ServicesContext'
-import { useChefPick } from '../state/chefPick'
+import { forgetFromChefPick, useChefPick } from '../state/chefPick'
 import { useMyHousehold } from '../state/household'
 import { useInventory } from '../state/inventory'
 import { useShopping } from '../state/shopping'
@@ -19,7 +20,7 @@ export function ChefPickPage() {
   const { household } = useMyHousehold()
   const { items } = useInventory()
   const shopping = useShopping()
-  const pick = useChefPick()
+  const { pick, loading } = useChefPick()
   // The recipe opened stays on screen: cooking it changes the inventory, and so the pick.
   const [opened, setOpened] = useState<Recipe | null>(pick?.recipe ?? null)
   if (!opened && pick) setOpened(pick.recipe)
@@ -28,6 +29,7 @@ export function ChefPickPage() {
   async function hide(recipe: Recipe) {
     try {
       await recipes.hide(household.id, recipe.title)
+      forgetFromChefPick(household.id, recipe.title)
       navigate('/', { replace: true })
     } catch (e) {
       setError(e instanceof ServiceError ? e : new ServiceError('unknown'))
@@ -56,6 +58,8 @@ export function ChefPickPage() {
             disabled={!shopping.canEdit}
           />
         </section>
+      ) : loading ? (
+        <Spinner className="self-center text-accent" />
       ) : (
         <p className="text-muted">{t('chefPick.none')}</p>
       )}

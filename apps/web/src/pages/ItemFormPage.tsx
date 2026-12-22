@@ -6,7 +6,7 @@ import { FoodIcon } from '../components/FoodIcon'
 import { Button, Segmented, SelectField, TextField } from '../components/ui'
 import { parseQuantity, unitSuggestions } from '../lib/inventory'
 import { normalizeFoodName, roughDuration, shelfLifeDays } from '../lib/shelfLife'
-import { CATEGORIES, LOCATIONS, ServiceError, type Category, type InventoryItem, type ItemLocation, type ItemSuggestion, type NewItem, type RemovedAs } from '../services/types'
+import { CATEGORIES, LOCATIONS, ServiceError, type Category, type InventoryItem, type ItemLocation, type ItemPatch, type ItemSuggestion, type NewItem, type RemovedAs } from '../services/types'
 import { useMyProfile } from '../state/household'
 import { useInventory } from '../state/inventory'
 import { useShopping } from '../state/shopping'
@@ -44,6 +44,9 @@ function ItemForm({ item }: { item?: InventoryItem }) {
   const { canEdit, allowed, add, update, remove } = useInventory()
   const units = useMyProfile()?.units ?? 'metric'
 
+  // What the form opened with: only what the person changes is saved, so a change made on
+  // another phone meanwhile is not overwritten.
+  const [opened] = useState(item)
   const startLocation = (LOCATIONS as readonly string[]).includes(params.get('in') ?? '') ? (params.get('in') as ItemLocation) : 'fridge'
   const [name, setName] = useState(item?.name ?? '')
   const [location, setLocation] = useState<ItemLocation>(item?.location ?? startLocation)
@@ -73,7 +76,7 @@ function ItemForm({ item }: { item?: InventoryItem }) {
   const [quantityError, setQuantityError] = useState<string | null>(null)
   const [fromBarcode, setFromBarcode] = useState(false)
   const showQuantity = (n: number) => String(n).replace('.', i18n.resolvedLanguage === 'fr-CA' ? ',' : '.')
-  const rename = useRenameCheck(item?.name, canEdit)
+  const rename = useRenameCheck(opened?.name, canEdit)
   const suggestionRef = useRef<HTMLParagraphElement>(null)
   const checkName = () => {
     const q = parseQuantity(quantity)
@@ -140,8 +143,10 @@ function ItemForm({ item }: { item?: InventoryItem }) {
     }
     try {
       // A renamed item's old simple name (from a scan) may no longer fit: the AI then goes by the name.
-      if (item) await update(item.id, values.name === item.name ? values : { ...values, canonicalName: null })
-      else await add(values)
+      if (opened) {
+        const patch = changedFields(opened, values)
+        if (Object.keys(patch).length > 0) await update(opened.id, patch.name === undefined ? patch : { ...patch, canonicalName: null })
+      } else await add(values)
       done()
     } catch (err) {
       fail(err)
@@ -178,22 +183,6 @@ function ItemForm({ item }: { item?: InventoryItem }) {
 
       <fieldset disabled={!canEdit || busy} className="flex flex-col gap-5">
         {!item && canEdit && canScanBarcodes() && <BarcodeScan onFound={fill} />}
-        {/* Leftovers (2026-12-20): counted in portions in the fridge, with the leftovers keeping time. */}
-        {!item && canEdit && category !== 'leftovers' && (
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setCategory('leftovers')
-              setCategoryPicked(true)
-              setCategoryGuessed(false)
-              setUnit(PORTION)
-              setLocation('fridge')
-              requestAnimationFrame(() => document.getElementById('item-name')?.focus())
-            }}
-          >
-            {t('leftovers.formButton')}
-          </Button>
-        )}
         {fromBarcode && (
           <p role="status" className="text-sm text-muted">
             {t('barcode.filled')}
@@ -215,6 +204,23 @@ function ItemForm({ item }: { item?: InventoryItem }) {
             />
           </div>
         </div>
+        {/* Leftovers (2026-12-20): counted in portions in the fridge, with the leftovers keeping time. */}
+        {!item && canEdit && category !== 'leftovers' && (
+          <button
+            type="button"
+            className="-mt-3 min-h-touch self-start text-sm font-semibold text-accent"
+            onClick={() => {
+              setCategory('leftovers')
+              setCategoryPicked(true)
+              setCategoryGuessed(false)
+              setUnit(PORTION)
+              setLocation('fridge')
+              requestAnimationFrame(() => document.getElementById('item-name')?.focus())
+            }}
+          >
+            {t('leftovers.formButton')}
+          </button>
+        )}
         <RenameSuggestion state={rename.state} onApply={applySuggestion} onKeep={() => rename.answer(false)} headingRef={suggestionRef} />
 
         <div className="flex flex-col gap-2">
@@ -308,6 +314,18 @@ function ItemForm({ item }: { item?: InventoryItem }) {
   )
 }
 
+/** The fields that differ from the item as the form opened it. */
+function changedFields(opened: InventoryItem, values: NewItem): ItemPatch {
+  const patch: ItemPatch = {}
+  if (values.name !== opened.name.trim()) patch.name = values.name
+  if (values.location !== opened.location) patch.location = values.location
+  if (values.category !== opened.category) patch.category = values.category
+  if (values.quantity !== opened.quantity) patch.quantity = values.quantity
+  if (values.unit !== (opened.unit?.trim() || null)) patch.unit = values.unit
+  if (values.expiresOn !== undefined && values.expiresOn !== opened.expiresOn) patch.expiresOn = values.expiresOn
+  return patch
+}
+
 /** The shopping list line already there for this food (unticked), if any. */
 function useListed(name: string) {
   const { items } = useShopping()
@@ -332,7 +350,7 @@ function ToShoppingList({ item }: { item: InventoryItem }) {
   return (
     <>
       <Button
-        variant="secondary"
+        variant="ghost"
         busy={busy}
         disabled={!shopping.canEdit}
         onClick={async () => {
@@ -384,7 +402,7 @@ function RemoveItem({
 
   if (!asking) {
     return (
-      <Button variant="secondary" className="border-warn text-warn" disabled={disabled} onClick={() => setAsking(true)}>
+      <Button variant="ghost" className="text-warn" disabled={disabled} onClick={() => setAsking(true)}>
         {t('item.remove')}
       </Button>
     )
@@ -412,7 +430,7 @@ function RemoveItem({
           {t('item.alsoList')}
         </label>
       )}
-      <Button busy={busy === 'used'} disabled={busy !== null} onClick={() => void go('used')}>
+      <Button variant="secondary" busy={busy === 'used'} disabled={busy !== null} onClick={() => void go('used')}>
         {t('item.usedUp')}
       </Button>
       <Button variant="secondary" className="border-warn text-warn" busy={busy === 'thrown'} disabled={busy !== null} onClick={() => void go('thrown')}>

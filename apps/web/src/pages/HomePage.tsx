@@ -45,8 +45,8 @@ export function HomePage() {
       <InvitationWaiting />
 
       <div className="text-center">
-        <h1 className="text-2xl font-bold">{t('home.welcome', { name })}</h1>
-        <p className="mt-1 text-muted">{t('app.tagline')}</p>
+        <h1 className="text-xl font-bold">{t('home.welcome', { name })}</h1>
+        <p className="text-sm text-muted">{t('app.tagline')}</p>
       </div>
 
       <TellBar />
@@ -67,16 +67,8 @@ export function HomePage() {
       </ul>
 
       <EatLine />
-      <TodayMeals />
-      <ChefPickCard />
-      <LeftoversToEat />
-
-      <InstallGuide dismissible />
-
-      <SyncStatus />
-
       <section>
-        <div className="mb-2 flex items-center justify-between">
+        <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold">{t('home.expiringSoon')}</h2>
           <Link to="/inventory" className="flex min-h-touch items-center gap-1 text-accent">
             {t('home.viewAll')}
@@ -84,10 +76,7 @@ export function HomePage() {
           </Link>
         </div>
         {soon.length === 0 ? (
-          <div className="flex items-center gap-3 rounded-card bg-card p-4 text-muted">
-            <BellIcon className="text-muted" />
-            <p>{t('home.nothingExpiring')}</p>
-          </div>
+          <p className="text-sm text-muted">{t('home.nothingExpiring')}</p>
         ) : (
           <ul className="flex flex-col gap-2" aria-label={t('home.expiringSoon')}>
             {soon.map((item) => (
@@ -108,7 +97,12 @@ export function HomePage() {
         )}
       </section>
 
+      <TodayMeals />
+      <ChefPickCard />
+      <LeftoversToEat />
       <ThisMonth />
+      <SyncStatus />
+      <InstallGuide dismissible />
     </div>
   )
 }

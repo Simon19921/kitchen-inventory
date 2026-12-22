@@ -35,6 +35,7 @@ import {
   type RegularItem,
   type FoodOutcomes,
   type Feedback,
+  type RemovedAs,
 } from '../services/types'
 import { findLink, titleKey } from '../lib/recipes'
 
@@ -140,6 +141,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
     items: (opts.items ?? []).map(fakeItem),
     /** Items removed by clearLocation, kept so restore can bring them back. */
     removedItems: [] as InventoryItem[],
+    removedAs: new Map<string, RemovedAs>(),
     /** What the fake AI answers (per call for photos: one entry per request; an error fails that request). */
     aiItems: [] as (ProposedItem[] | ServiceError)[],
     /** Inventory writes (add, update, remove) left before the next one fails like a dropped connection. */
@@ -838,6 +840,9 @@ export function createFakeServices(opts: FakeOptions = {}) {
       },
       remove: async (id, as) => {
         write()
+        const removed = state.items.filter((i) => i.id === id)
+        state.removedItems.push(...removed)
+        if (as && removed.length) state.removedAs.set(id, as)
         state.items = state.items.filter((i) => i.id !== id)
         if (as) state.outcomes = { ...state.outcomes, [as]: state.outcomes[as] + 1 }
       },
@@ -855,6 +860,12 @@ export function createFakeServices(opts: FakeOptions = {}) {
       restore: async (ids) => {
         write()
         const back = state.removedItems.filter((i) => ids.includes(i.id))
+        // Like the database: an item brought back is taken off the month's count again.
+        for (const i of back) {
+          const as = state.removedAs.get(i.id)
+          if (as) state.outcomes = { ...state.outcomes, [as]: state.outcomes[as] - 1 }
+          state.removedAs.delete(i.id)
+        }
         state.removedItems = state.removedItems.filter((i) => !ids.includes(i.id))
         state.items = [...state.items, ...back]
         return back

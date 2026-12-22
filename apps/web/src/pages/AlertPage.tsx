@@ -84,7 +84,7 @@ export function AlertPage() {
             {t('chefPick.ideas')}
           </Link>
         )}
-        <Button variant="secondary" onClick={() => navigate('/', { replace: true })}>
+        <Button variant="ghost" onClick={() => navigate('/', { replace: true })}>
           {t('alerts.dismiss')}
         </Button>
       </div>

@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "Inventaire cuisine",
-    "tagline": "Suivez vos aliments. Gaspillez moins. Cuisinez mieux."
+    "tagline": "Suivez. Gaspillez moins. Cuisinez mieux."
   },
   "nav": {
     "label": "Navigation principale",
@@ -53,6 +53,7 @@
   "sync": {
     "label": "État de la mise à jour",
     "synced": "À jour",
+    "syncedAt": "À jour · {{when}}",
     "syncing": "Mise à jour…",
     "lastSynced": "Mise à jour : {{when}}",
     "offline": "Hors ligne",
@@ -285,7 +286,12 @@
     "scan": "Photo",
     "scanPhoto": "Prendre une photo",
     "addByText": "Écrire",
-    "typeChange": "Écrivez un changement, ex. « on a fini le lait »",
+    "typeChange": "Écrivez un changement…",
+    "finishLabel": "Utilisé ou jeté : {{name}}",
+    "finishedUsed": "{{name}} : tout utilisé.",
+    "finishedThrown": "{{name}} : jeté.",
+    "finishedUndone": "{{name}} : de retour dans l’inventaire.",
+    "finishedClose": "Fermer",
     "ticked_one": "Coché sur la liste d’épicerie : {{list}}.",
     "ticked_other": "Cochés sur la liste d’épicerie ({{count}}) : {{list}}.",
     "openList": "Ouvrir la liste d’épicerie",
@@ -1228,14 +1234,14 @@
   },
   "plan": {
     "title": "Plan de la semaine",
-    "intro": "Choisissez des recettes enregistrées pour les prochains jours, puis ajoutez ce qui manque à la liste d’épicerie d’un seul geste.",
+    "addMeal": "Ajouter un repas",
     "link_one": "Plan de la semaine : {{count}} repas prévu",
     "link_other": "Plan de la semaine : {{count}} repas prévus",
     "linkEmpty": "Planifier la semaine",
     "button": "Planifier",
     "pickDay": "Quel jour ?",
     "done": "Prévue : {{day}}.",
-    "nothing": "Rien de prévu.",
+    "nothing": "Rien de prévu",
     "remove": "Retirer {{title}} du plan ({{day}})",
     "removed": "La recette {{title}} est retirée du plan.",
     "recipe": "Recette",

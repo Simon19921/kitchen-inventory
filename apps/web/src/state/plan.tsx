@@ -53,6 +53,29 @@ export function PlanProvider({ householdId, children }: { householdId: string; c
 
   // A recipe unsaved (here or on the other phone) leaves the plan with it.
   const savedIds = useMemo(() => (kept.saved ? new Set(kept.saved.map((s) => s.id)) : null), [kept.saved])
+  // A meal planned on another phone may use a recipe this phone has not loaded yet: load the
+  // saved recipes once for it. One that is really gone is not asked for again.
+  const { reload: reloadSaved } = kept
+  const askedFor = useRef(new Set<string>())
+  useEffect(() => {
+    if (!online || !plan || !savedIds) return
+    const unknown = plan.flatMap((p) => (p.savedId !== null && !savedIds.has(p.savedId) && !askedFor.current.has(p.savedId) ? [p.savedId] : []))
+    if (unknown.length === 0) return
+    for (const id of unknown) askedFor.current.add(id)
+    void reloadSaved()
+  }, [online, plan, savedIds, reloadSaved])
+
+  // Back in front (the phone was on another app): catch up with the other phone.
+  useEffect(() => {
+    if (!online) return
+    const catchUp = () => {
+      if (document.visibilityState !== 'visible') return
+      void reload()
+      void reloadSaved()
+    }
+    document.addEventListener('visibilitychange', catchUp)
+    return () => document.removeEventListener('visibilitychange', catchUp)
+  }, [online, reload, reloadSaved])
   const shown = useMemo(() => (plan && savedIds ? plan.filter((p) => p.restaurant || (p.savedId !== null && savedIds.has(p.savedId))) : plan), [plan, savedIds])
 
   const { find, save, keepUntil } = kept

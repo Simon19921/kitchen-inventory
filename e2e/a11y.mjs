@@ -232,6 +232,9 @@ async function run(lang) {
   await page.getByRole('button', { name: t('setup.create') }).click()
   await page.getByRole('heading', { name: t('home.welcome', { name: 'Sam' }) }).waitFor()
   await audit(page, lang, 'home')
+  // The install guide is one row on Home: opened into its steps.
+  await page.getByRole('button', { name: t('install.title'), exact: true }).click()
+  await audit(page, lang, 'home: the install steps')
 
   const settings = ['household', 'food', 'stores', 'look', 'alerts', 'help', 'privacy', 'account'].map((s) => `/more/${s}`)
   for (const path of ['/inventory', '/inventory/new', '/recipes', '/list', '/prices', '/more', ...settings]) {
@@ -284,6 +287,11 @@ async function run(lang) {
   await page.getByRole('group', { name: t('inventory.listLabel'), exact: true }).getByText('Chili').waitFor()
   await page.getByRole('heading', { name: t('alerts.promptTitle') }).waitFor()
   await audit(page, lang, 'inventory with items (and the alerts question)')
+  // Finishing a food from its row: the choices, in place.
+  await page.getByRole('button', { name: t('inventory.finishLabel', { name: 'Milk 2%' }) }).click()
+  await page.getByRole('button', { name: t('item.usedUp') }).waitFor()
+  await audit(page, lang, 'inventory: finishing a food from its row')
+  await page.getByRole('button', { name: t('common.cancel') }).click()
   await page.getByRole('group', { name: t('inventory.listLabel'), exact: true }).getByRole('link').first().click()
   await page.getByRole('button', { name: t('item.save') }).waitFor()
   await audit(page, lang, 'item form')
@@ -470,10 +478,12 @@ async function run(lang) {
   await page.getByRole('region', { name: planDay(1, lang) }).getByRole('button', { expanded: false }).waitFor()
   await audit(page, lang, 'week plan')
   // The week plan generator (2026-12-19): suppers for the week, with leftovers.
+  await page.getByRole('button', { name: t('plan.gen.title'), exact: true }).click()
   await page.getByRole('button', { name: t('plan.gen.make') }).click()
   await page.getByText(new RegExp(t('plan.gen.done_other', { count: 99 }).split('99')[1].split('.')[0])).waitFor()
   await audit(page, lang, 'week plan: made by the AI')
   // A meal out (2026-12-20): today's lunch, from the form; then We're back on Home.
+  await page.getByRole('button', { name: t('plan.addMeal'), exact: true }).click()
   await page.getByRole('radio', { name: t('plan.kindOut') }).click()
   await page.getByLabel(t('plan.outName'), { exact: true }).fill('Sushi')
   await page.getByRole('combobox', { name: t('plan.meal') }).selectOption('lunch')

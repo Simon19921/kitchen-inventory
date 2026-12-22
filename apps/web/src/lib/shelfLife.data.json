@@ -115,6 +115,9 @@
    ],
    "fridge": 180,
    "freezer": 180,
+   "opened": {
+    "fridge": 21
+   },
    "aisle": "dairy",
    "src": "FK3"
   },
@@ -189,6 +192,9 @@
     "fromage cottage"
    ],
    "fridge": 14,
+   "opened": {
+    "fridge": 7
+   },
    "aisle": "dairy",
    "src": "FK9"
   },
@@ -266,6 +272,9 @@
     "kefir"
    ],
    "fridge": 7,
+   "opened": {
+    "fridge": 1
+   },
    "aisle": "dairy",
    "src": "FK25"
   },
@@ -349,6 +358,9 @@
     "ricotta"
    ],
    "fridge": 14,
+   "opened": {
+    "fridge": 7
+   },
    "aisle": "dairy",
    "src": "FK490"
   },
@@ -419,6 +431,9 @@
     "lait en poudre"
    ],
    "pantry": 1095,
+   "opened": {
+    "pantry": 90
+   },
    "aisle": "dairy",
    "src": "FK465"
   },
@@ -793,6 +808,9 @@
    ],
    "fridge": 14,
    "freezer": 60,
+   "opened": {
+    "fridge": 7
+   },
    "aisle": "meat",
    "src": "FK431"
   },
@@ -1310,7 +1328,7 @@
     "viennoiserie",
     "patisserie"
    ],
-   "fridge": 420,
+   "fridge": 14,
    "pantry": 5,
    "aisle": "bakery",
    "src": "FK204"
@@ -1649,6 +1667,9 @@
    ],
    "fridge": 180,
    "pantry": 180,
+   "opened": {
+    "pantry": 30
+   },
    "aisle": "produce",
    "src": "FK379"
   },
@@ -1927,6 +1948,9 @@
     "melange printanier"
    ],
    "fridge": 3,
+   "opened": {
+    "fridge": 2
+   },
    "aisle": "produce",
    "src": "FK415"
   },
@@ -2228,6 +2252,9 @@
     "poudre a pate"
    ],
    "pantry": 180,
+   "opened": {
+    "pantry": 90
+   },
    "aisle": "pantry",
    "src": "FK212"
   },
@@ -2237,6 +2264,9 @@
     "bicarbonate de soude"
    ],
    "pantry": 730,
+   "opened": {
+    "pantry": 180
+   },
    "aisle": "pantry",
    "src": "FK213"
   },
@@ -2279,6 +2309,9 @@
     "chocolat chaud"
    ],
    "pantry": "never",
+   "opened": {
+    "pantry": 365
+   },
    "aisle": "pantry",
    "src": "FK217"
   },
@@ -2304,6 +2337,9 @@
    ],
    "fridge": 120,
    "pantry": 180,
+   "opened": {
+    "pantry": 90
+   },
    "aisle": "pantry",
    "src": "FK227"
   },
@@ -2313,6 +2349,9 @@
     "enduit a cuisson"
    ],
    "pantry": 730,
+   "opened": {
+    "pantry": 365
+   },
    "aisle": "pantry",
    "src": "FK229"
   },
@@ -2323,6 +2362,9 @@
     "crisco"
    ],
    "pantry": 365,
+   "opened": {
+    "pantry": 180
+   },
    "aisle": "pantry",
    "src": "FK230"
   },
@@ -2365,6 +2407,9 @@
     "sucre a glacer"
    ],
    "pantry": "never",
+   "opened": {
+    "pantry": 540
+   },
    "aisle": "pantry",
    "src": "FK240"
   },
@@ -2394,6 +2439,9 @@
     "extrait de vanille"
    ],
    "pantry": 730,
+   "opened": {
+    "pantry": 360
+   },
    "aisle": "pantry",
    "src": "FK530"
   },
@@ -2423,6 +2471,9 @@
     "nouilles de riz"
    ],
    "pantry": 730,
+   "opened": {
+    "pantry": 365
+   },
    "aisle": "pantry",
    "src": "FK335"
   },
@@ -2432,6 +2483,9 @@
     "nouilles aux oeufs"
    ],
    "pantry": 730,
+   "opened": {
+    "pantry": 30
+   },
    "aisle": "pantry",
    "src": "FK336"
   },
@@ -2461,6 +2515,9 @@
    ],
    "fridge": 180,
    "pantry": 730,
+   "opened": {
+    "pantry": 365
+   },
    "aisle": "pantry",
    "src": "FK338"
   },
@@ -2501,6 +2558,9 @@
     "flocons d avoine"
    ],
    "pantry": 360,
+   "opened": {
+    "pantry": 180
+   },
    "aisle": "pantry",
    "src": "FK375"
   },
@@ -2510,6 +2570,9 @@
     "cereale"
    ],
    "pantry": 180,
+   "opened": {
+    "pantry": 60
+   },
    "aisle": "pantry",
    "src": "FK374"
   },
@@ -2617,6 +2680,9 @@
    "fridge": 90,
    "freezer": 90,
    "pantry": 240,
+   "opened": {
+    "pantry": 30
+   },
    "aisle": "pantry",
    "src": "FK377"
   },
@@ -2627,6 +2693,9 @@
     "croustilles"
    ],
    "pantry": 60,
+   "opened": {
+    "pantry": 7
+   },
    "aisle": "pantry",
    "src": "FK392"
   },
@@ -2636,6 +2705,9 @@
     "bretzels"
    ],
    "pantry": 120,
+   "opened": {
+    "pantry": 21
+   },
    "aisle": "pantry",
    "src": "FK394"
   },
@@ -2645,6 +2717,9 @@
     "mais souffle"
    ],
    "pantry": 180,
+   "opened": {
+    "pantry": 1
+   },
    "aisle": "pantry",
    "src": "FK391"
   },
@@ -2660,6 +2735,9 @@
    "fridge": 120,
    "freezer": 180,
    "pantry": 365,
+   "opened": {
+    "pantry": 60
+   },
    "aisle": "pantry",
    "src": "FK386"
   },
@@ -2736,6 +2814,9 @@
     "beurre d arachide"
    ],
    "pantry": 180,
+   "opened": {
+    "pantry": 60
+   },
    "aisle": "pantry",
    "src": "FK387"
   },
@@ -2765,6 +2846,9 @@
     "guimauve"
    ],
    "pantry": 365,
+   "opened": {
+    "pantry": 30
+   },
    "aisle": "pantry",
    "src": "FK381"
   },
@@ -2794,6 +2878,9 @@
    ],
    "fridge": 7,
    "freezer": 60,
+   "opened": {
+    "fridge": 3
+   },
    "aisle": "pantry",
    "src": "FK486"
   },
@@ -2814,6 +2901,9 @@
     "puree instantanee"
    ],
    "pantry": 300,
+   "opened": {
+    "pantry": 180
+   },
    "aisle": "pantry",
    "src": "FK393"
   },
@@ -2878,6 +2968,9 @@
     "raifort"
    ],
    "fridge": 360,
+   "opened": {
+    "fridge": 90
+   },
    "aisle": "pantry",
    "src": "FK346"
   },
@@ -3138,6 +3231,9 @@
     "melasse"
    ],
    "pantry": 365,
+   "opened": {
+    "pantry": 180
+   },
    "aisle": "pantry",
    "src": "FK384"
   },
@@ -3220,6 +3316,9 @@
    "fridge": 30,
    "freezer": 180,
    "pantry": 730,
+   "opened": {
+    "pantry": 14
+   },
    "aisle": "beverages",
    "src": "FK541"
   },
@@ -3239,6 +3338,9 @@
     "cafe instantane"
    ],
    "pantry": 365,
+   "opened": {
+    "pantry": 60
+   },
    "aisle": "beverages",
    "src": "FK402"
   },
@@ -3252,6 +3354,9 @@
     "herbal tea"
    ],
    "pantry": 540,
+   "opened": {
+    "pantry": 180
+   },
    "aisle": "beverages",
    "src": "FK410"
   },
@@ -3267,6 +3372,9 @@
    ],
    "fridge": 8,
    "pantry": 21,
+   "opened": {
+    "pantry": 7
+   },
    "aisle": "beverages",
    "src": "FK404"
   },

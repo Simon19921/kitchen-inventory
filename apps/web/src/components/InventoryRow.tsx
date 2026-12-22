@@ -5,13 +5,17 @@ import { ExpiryLabel } from './ExpiryLabel'
 import { FoodIcon } from './FoodIcon'
 import { CloseIcon, TrashIcon } from './icons'
 import { Button } from './ui'
-import { formatQuantity } from '../lib/inventory'
-import { ServiceError, type InventoryItem, type RemovedAs } from '../services/types'
+import { formatQuantity, isCountUnit, todayIso } from '../lib/inventory'
+import { ServiceError, type InventoryItem, type ItemPatch, type RemovedAs } from '../services/types'
 import { useInventory } from '../state/inventory'
+
+/** What was done from a row, for the bar that follows: finished, or halved (with what Undo saves). */
+export type RowDone = { as: RemovedAs } | { as: 'half'; undo: ItemPatch }
 
 /**
  * One food in the inventory list, on two lines. The row opens the item; the button at its end
- * finishes it without opening it (used it all or threw it out, counted for the month).
+ * finishes it without opening it (used it all or threw it out, counted for the month) or says
+ * half is left (not counted).
  */
 export function InventoryRow({
   item,
@@ -22,25 +26,57 @@ export function InventoryRow({
   item: InventoryItem
   showPlace: boolean
   canEdit: boolean
-  onFinished: (as: RemovedAs) => void
+  onFinished: (done: RowDone) => void
 }) {
   const { t, i18n } = useTranslation()
-  const { remove } = useInventory()
+  const { remove, update } = useInventory()
   const [asking, setAsking] = useState(false)
-  const [busy, setBusy] = useState<RemovedAs | null>(null)
+  const [busy, setBusy] = useState<RemovedAs | 'half' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const opener = useRef<HTMLButtonElement>(null)
   const first = useRef<HTMLButtonElement>(null)
+  const group = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (asking) first.current?.focus()
+    if (!asking) return
+    first.current?.focus({ preventScroll: true })
+    // Near the bottom, the choices would open behind the "Add item" button and the menu.
+    group.current?.scrollIntoView?.({ block: 'nearest' })
   }, [asking])
+
+  const half = item.quantity !== null && item.quantity > 0 ? Math.round(item.quantity * 50) / 100 : 0
+  const canHalve = half > 0 && half < (item.quantity ?? 0)
+
+  function close() {
+    setAsking(false)
+    setError(null)
+    opener.current?.focus()
+  }
+
+  async function halve() {
+    setBusy('half')
+    setError(null)
+    // Less than one whole of something counted: the package is certainly open.
+    const opening = isCountUnit(item.unit) && half < 1 && !item.openedOn
+    const undo: ItemPatch = {
+      quantity: item.quantity,
+      ...(opening ? { openedOn: null, expiresOn: item.expiresOn, expiryEstimated: item.expiryEstimated } : {}),
+    }
+    try {
+      await update(item.id, { quantity: half, ...(opening ? { openedOn: todayIso() } : {}) })
+      close()
+      onFinished({ as: 'half', undo })
+    } catch (e) {
+      setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
+    }
+    setBusy(null)
+  }
 
   async function finish(as: RemovedAs) {
     setBusy(as)
     setError(null)
     try {
       await remove(item.id, as)
-      onFinished(as)
+      onFinished({ as })
     } catch (e) {
       setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
       setBusy(null)
@@ -50,7 +86,12 @@ export function InventoryRow({
   const details = [formatQuantity(item, i18n.resolvedLanguage ?? 'en'), showPlace ? t(`location.${item.location}`) : ''].filter(Boolean)
 
   return (
-    <li className="flex flex-col gap-2">
+    <li
+      className="flex flex-col gap-2"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && asking && busy === null) close()
+      }}
+    >
       <div className="flex items-center rounded-card bg-card pr-1">
         <Link to={`/inventory/${item.id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-card p-2 active:bg-card-raised">
           <FoodIcon category={item.category} name={item.name} canonicalName={item.canonicalName} size={32} />
@@ -71,40 +112,42 @@ export function InventoryRow({
           <button
             ref={opener}
             type="button"
-            aria-label={t('inventory.finishLabel', { name: item.name })}
+            aria-label={t(asking ? 'inventory.finishCancelLabel' : 'inventory.finishLabel', { name: item.name })}
             aria-expanded={asking}
-            onClick={() => setAsking(!asking)}
+            onClick={() => {
+              if (busy !== null) return
+              if (asking) close()
+              else setAsking(true)
+            }}
             className="flex size-touch shrink-0 items-center justify-center rounded-pill text-muted"
           >
-            <TrashIcon width={20} height={20} />
+            {asking ? <CloseIcon width={20} height={20} /> : <TrashIcon width={20} height={20} />}
           </button>
         )}
       </div>
       {asking && canEdit && (
-        <div role="group" aria-label={t('inventory.finishLabel', { name: item.name })} className="flex flex-wrap gap-2">
-          <Button ref={first} variant="secondary" className="flex-auto px-3 whitespace-nowrap" busy={busy === 'used'} disabled={busy !== null} onClick={() => void finish('used')}>
+        <div
+          ref={group}
+          role="group"
+          aria-label={t('inventory.finishLabel', { name: item.name })}
+          className="flex scroll-mb-[calc(var(--spacing-nav)+env(safe-area-inset-bottom)+68px)] flex-wrap gap-2"
+        >
+          {canHalve && (
+            <Button ref={first} variant="secondary" className="flex-auto px-2! whitespace-nowrap" busy={busy === 'half'} disabled={busy !== null} onClick={() => void halve()}>
+              {t('item.halfLeft')}
+            </Button>
+          )}
+          <Button ref={canHalve ? undefined : first} variant="secondary" className="flex-auto px-2! whitespace-nowrap" busy={busy === 'used'} disabled={busy !== null} onClick={() => void finish('used')}>
             {t('item.usedUp')}
           </Button>
           <Button
             variant="secondary"
-            className="flex-auto border-warn px-3 whitespace-nowrap text-warn"
+            className="flex-auto border-warn px-2! whitespace-nowrap text-warn"
             busy={busy === 'thrown'}
             disabled={busy !== null}
             onClick={() => void finish('thrown')}
           >
             {t('item.thrownOut')}
-          </Button>
-          <Button
-            variant="ghost"
-            className="flex-auto px-3"
-            disabled={busy !== null}
-            onClick={() => {
-              setAsking(false)
-              setError(null)
-              opener.current?.focus()
-            }}
-          >
-            {t('common.cancel')}
           </Button>
         </div>
       )}
@@ -117,24 +160,32 @@ export function InventoryRow({
   )
 }
 
-/** After a food is finished from its row: says so, with Undo (which also takes it off the month's count). */
-export function FinishedBar({ item, as, onClose }: { item: InventoryItem; as: RemovedAs; onClose: () => void }) {
+/** After a food is finished or halved from its row: says so, with Undo (which also takes a finished
+ *  food off the month's count). `item` is the food as it was before. */
+export function FinishedBar({ item, done, onClose }: { item: InventoryItem; done: RowDone; onClose: () => void }) {
   const { t } = useTranslation()
-  const { restore } = useInventory()
+  const { restore, update } = useInventory()
   const [busy, setBusy] = useState(false)
   const [undone, setUndone] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const undoButton = useRef<HTMLButtonElement>(null)
-  // The row (and the focus in it) is gone: the focus comes here.
+  // A finished food's row (and the focus in it) is gone: the focus comes here. A halved one stays.
+  const gone = done.as !== 'half'
   useEffect(() => {
-    undoButton.current?.focus({ preventScroll: true })
-  }, [])
+    if (gone) undoButton.current?.focus({ preventScroll: true })
+  }, [gone])
+  const said = {
+    used: ['inventory.finishedUsed', 'inventory.finishedUndone'],
+    thrown: ['inventory.finishedThrown', 'inventory.finishedUndone'],
+    half: ['inventory.finishedHalf', 'inventory.finishedHalfUndone'],
+  }[done.as]
 
   async function undo() {
     setBusy(true)
     setError(null)
     try {
-      await restore([item.id])
+      if (done.as === 'half') await update(item.id, done.undo)
+      else await restore([item.id])
       setUndone(true)
     } catch (e) {
       setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
@@ -146,7 +197,7 @@ export function FinishedBar({ item, as, onClose }: { item: InventoryItem; as: Re
   return (
     <div className="pointer-events-auto flex w-full max-w-[448px] items-center gap-1 rounded-card border border-border bg-card-raised py-1 pr-1 pl-4 shadow-lg">
       <p role="status" className="min-w-0 flex-1 text-sm">
-        {error ?? t(undone ? 'inventory.finishedUndone' : as === 'used' ? 'inventory.finishedUsed' : 'inventory.finishedThrown', { name: item.name })}
+        {error ?? t(said[undone ? 1 : 0], { name: item.name })}
       </p>
       {!undone && (
         <Button ref={undoButton} variant="ghost" className="shrink-0 px-3 font-semibold" busy={busy} onClick={() => void undo()}>

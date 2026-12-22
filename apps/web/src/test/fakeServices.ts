@@ -89,6 +89,7 @@ export function fakeItem(p: Partial<InventoryItem> = {}): InventoryItem {
     expiresOn: null,
     expiryEstimated: false,
     status: 'ok',
+    openedOn: null,
     confirmed: true,
     updatedAt: '2026-12-01T12:00:00Z',
     ...p,

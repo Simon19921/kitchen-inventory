@@ -92,6 +92,8 @@ export type InventoryItem = {
   status: ItemStatus
   confirmed: boolean
   updatedAt: string
+  /** The day the package was opened (YYYY-MM-DD). Missing in lists cached by an older app: null. */
+  openedOn: string | null
 }
 
 export type NewItem = Pick<InventoryItem, 'name' | 'category' | 'quantity' | 'unit' | 'location'> & {
@@ -101,6 +103,7 @@ export type NewItem = Pick<InventoryItem, 'name' | 'category' | 'quantity' | 'un
   expiresOn?: string | null
   /** Set by the app with the date (see lib/shelfLife.ts). */
   expiryEstimated?: boolean
+  openedOn?: string | null
 }
 
 export type ItemPatch = Partial<NewItem & Pick<InventoryItem, 'status'>>

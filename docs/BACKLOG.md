@@ -82,7 +82,7 @@ No grocery photos for now (owner, 2026-12-18). M6 is built and tested with the e
 
 After a groceries scan, items on the shopping list with the same name could be offered for ticking off. Not in the Spec; it would fit M7 (full shopping list). Waiting for the owner.
 
-## Idea: the weekly Fridge rescue (detailed 2026-12-22 at the owner's request, not decided)
+## Idea: the weekly Fridge rescue (detailed 2026-12-22; the owner chose to leave it as an idea)
 - **What:** each Monday, Chef Popote names up to 3 foods to save this week: the ones expiring in the next 7 days, soonest first. The household saves them together: a food counts as saved when it is eaten or moved to the freezer, on any phone. Fewer than 2 candidates: no rescue that week, and nothing is shown.
 - **On Home:** the Expiring Soon section becomes the rescue (“2 of 3 saved”, a check on each saved food), so Home gets no new card. Other food expiring soon stays listed under it.
 - **At the end:** on Sunday, one line on Home until it is closed: “3 of 3 saved this week. Well done!” or “2 of 3 saved.” Never a scolding, no points, no ranking between members, no streak to lose.

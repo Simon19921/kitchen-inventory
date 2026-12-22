@@ -47,3 +47,17 @@ export function chefPick(recipes: readonly Recipe[], items: readonly InventoryIt
   const best = ranked[0]
   return best ? { recipe: best.recipe, uses: best.soon[0] ?? null, missing: best.missing } : null
 }
+
+/** The diet as it appears in a kept answer's key: the same as dietHash in
+ *  supabase/functions/_shared/recipes/handler.ts. */
+export function dietHash(diet: string): string {
+  let h = 0x811c9dc5
+  for (const c of diet.trim()) h = Math.imul(h ^ c.codePointAt(0)!, 0x01000193)
+  return (h >>> 0).toString(16).padStart(8, '0')
+}
+
+/** Whether a kept answer was made for the household's diet as it is now (none: no diet in the key). */
+export function keptForDiet(cacheKey: string, diet: string | null | undefined): boolean {
+  const mark = /:diet-([0-9a-f]{8})/.exec(cacheKey)?.[1]
+  return mark === (diet?.trim() ? dietHash(diet) : undefined)
+}

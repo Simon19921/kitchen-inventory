@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { aiLanguage } from '../lib/aiLanguage'
 import { readCache, writeCache } from '../lib/cache'
-import { chefPick, quebecToday, type ChefPick } from '../lib/chefPick'
+import { chefPick, dietHash, quebecToday, type ChefPick } from '../lib/chefPick'
 import { useServices } from '../services/ServicesContext'
 import type { Recipe } from '../services/types'
 import { useMyHousehold } from './household'
@@ -20,14 +20,16 @@ export function useChefPick(): ChefPick | null | undefined {
   const language = aiLanguage(i18n.resolvedLanguage)
   const { household } = useMyHousehold()
   const { items } = useInventory()
-  const key = `chefPick:${household.id}:${language}`
+  const diet = household.dietaryPreference?.trim() || null
+  // What this phone kept is per diet too: a changed diet drops the old pick.
+  const key = `chefPick:${household.id}:${language}${diet ? `:${dietHash(diet)}` : ''}`
   const [loaded, setLoaded] = useState<{ key: string; kept: Kept } | null>(null)
 
   useEffect(() => {
     let gone = false
     const day = quebecToday()
     recipes
-      .keptToday(household.id, day, language)
+      .keptToday(household.id, day, language, diet)
       .then((list) => {
         const kept = { day, recipes: list }
         writeCache(key, kept)
@@ -38,7 +40,7 @@ export function useChefPick(): ChefPick | null | undefined {
     return () => {
       gone = true
     }
-  }, [recipes, household.id, language, key])
+  }, [recipes, household.id, language, diet, key])
 
   const cached = useMemo(() => readCache<Kept>(key), [key])
   const kept = loaded?.key === key ? loaded.kept : cached

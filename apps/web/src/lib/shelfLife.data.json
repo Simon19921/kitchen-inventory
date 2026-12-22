@@ -561,7 +561,7 @@
     "wiener",
     "saucisse a hot dog"
    ],
-   "fridge": 14,
+   "fridge": 7,
    "freezer": 30,
    "aisle": "meat",
    "src": "FK98"
@@ -610,7 +610,7 @@
     "jambon tranche",
     "dinde tranchee"
    ],
-   "fridge": 14,
+   "fridge": 3,
    "freezer": 30,
    "aisle": "meat",
    "src": "FK192"
@@ -631,7 +631,7 @@
    "names": [
     "pastrami"
    ],
-   "fridge": 40,
+   "fridge": 3,
    "aisle": "meat",
    "src": "FK665"
   },
@@ -867,7 +867,7 @@
     "saumon fume",
     "poisson fume"
    ],
-   "fridge": 21,
+   "fridge": 14,
    "freezer": 270,
    "aisle": "meat",
    "src": "FK167"
@@ -932,7 +932,7 @@
    "names": [
     "caviar"
    ],
-   "fridge": 7,
+   "fridge": 2,
    "aisle": "meat",
    "src": "FK147"
   },
@@ -979,7 +979,7 @@
     "hummus",
     "houmous"
    ],
-   "fridge": 90,
+   "fridge": 7,
    "aisle": "produce",
    "src": "FK181"
   },
@@ -1102,7 +1102,9 @@
   {
    "names": [
     "chicken salad",
-    "salade de poulet"
+    "salade de poulet",
+    "tuna salad",
+    "salade de thon"
    ],
    "fridge": 3,
    "aisle": "other",
@@ -2973,7 +2975,7 @@
    "names": [
     "pesto"
    ],
-   "fridge": 180,
+   "fridge": 3,
    "freezer": 30,
    "aisle": "pantry",
    "src": "FK354"

@@ -43,6 +43,8 @@ export type RecipeFilters = {
   mealFixed: boolean
   maxMinutes?: number
   difficulties?: Difficulty[]
+  /** Today in Québec, YYYY-MM-DD: food expired before it is never "have". */
+  today?: string
   /** Title keys of the household's hidden recipes (all of them). */
   hiddenKeys: Set<string>
   /** Chosen ingredients: each recipe must use all of them. */
@@ -105,12 +107,18 @@ const STAPLES = new Set(['water', 'eau', 'salt', 'sel', 'pepper', 'poivre', 'oil
 /** "(à acheter)", "(to buy)" and the like that the AI sometimes adds to a substitute's name. */
 const TO_BUY = /\s*\([^()]*(?:acheter|to buy)[^()]*\)\s*/giu
 
-export function toRecipe(r: RecipeOut, inventory: RecipeInventoryItem[]): Recipe {
+/** Past its expiry date (`today` as YYYY-MM-DD; the day itself is still good). */
+const expired = (i: RecipeInventoryItem, today: string | undefined) => Boolean(today && i.expiresOn && i.expiresOn < today)
+
+/** With `today`, food past its date is left out: an ingredient is never "have" because of it. */
+export function toRecipe(r: RecipeOut, all: RecipeInventoryItem[], today?: string): Recipe {
+  const inventory = all.filter((i) => !expired(i, today))
   const ids = new Set(inventory.map((i) => i.id))
   // An ingredient named exactly like an inventory item is that item, even when the AI forgot its
   // id (owner report 2026-12-19: "Riz" missing with 10 kg of Riz in the pantry).
   const byName = new Map<string, string>()
-  for (const i of inventory) for (const n of [i.name, i.canonicalName]) if (n && !byName.has(titleKey(n))) byName.set(titleKey(n), i.id)
+  // The key all leftovers share names no dish.
+  for (const i of inventory) for (const n of [i.name, i.canonicalName === 'leftovers' ? null : i.canonicalName]) if (n && !byName.has(titleKey(n))) byName.set(titleKey(n), i.id)
   return {
     title: r.title,
     mealType: r.meal_type,
@@ -165,10 +173,13 @@ export function keep(r: Recipe, f: RecipeFilters): boolean {
 export function normalizeRecipes(out: RecipeOut[], inventory: RecipeInventoryItem[], f: RecipeFilters): Recipe[] {
   const seen = new Set<string>()
   const result: Recipe[] = []
+  // A chosen ingredient that is expired shows as missing; it must not drop every recipe.
+  const gone = new Set(inventory.filter((i) => expired(i, f.today)).map((i) => i.id))
+  const filters = f.mustUse ? { ...f, mustUse: f.mustUse.filter((id) => !gone.has(id)) } : f
   for (const r of out) {
-    const recipe = toRecipe(r, inventory)
+    const recipe = toRecipe(r, inventory, f.today)
     const key = titleKey(recipe.title)
-    if (seen.has(key) || !keep(recipe, f)) continue
+    if (seen.has(key) || !keep(recipe, filters)) continue
     seen.add(key)
     result.push(recipe)
   }

@@ -1,6 +1,7 @@
 // Recipe helpers for the app. titleKey and the search link match the function's copies
 // (supabase/functions/_shared/ai/recipes/sites.ts) and are tested with the same cases.
 import type { Difficulty, InventoryItem, Language, MealType, NewShoppingItem, Recipe, RecipeKinds, RecipeRequest, SavedRecipe } from '../services/types'
+import { todayIso } from './inventory'
 import { findFood, normalizeFoodName } from './shelfLife'
 
 /** Lowercase, no accents, no punctuation, single spaces: "Pâté chinois!" → "pate chinois". */
@@ -123,17 +124,21 @@ function sameFood(a: string, b: string): boolean {
   return f !== null && f === findFood(b)
 }
 
-/** The inventory item that is this food (by its name or the AI's English name). */
+/** The inventory item that is this food (by its name or the AI's English name; not the key
+ *  all leftovers share, which names no dish). */
 function matching(name: string, inventory: InventoryItem[]): InventoryItem | undefined {
-  return inventory.find((i) => [i.name, i.canonicalName].some((n) => n && sameFood(name, n)))
+  return inventory.find((i) => [i.name, i.canonicalName === 'leftovers' ? null : i.canonicalName].some((n) => n && sameFood(name, n)))
 }
 
 /**
  * A kept recipe against the inventory as it is now: an ingredient is "have" when its item is
  * still there, or when an item is the same food ("chicken" and "chicken thighs", see sameFood).
- * Basics stay basics.
+ * Basics stay basics. Food past its date does not count, except when saying what was used
+ * in a dish already cooked (`expiredToo`).
  */
-export function withInventory(recipe: Recipe, inventory: InventoryItem[]): Recipe {
+export function withInventory(recipe: Recipe, all: InventoryItem[], expiredToo = false): Recipe {
+  const today = todayIso()
+  const inventory = expiredToo ? all : all.filter((i) => !i.expiresOn || i.expiresOn >= today)
   const ids = new Set(inventory.map((i) => i.id))
   return {
     ...recipe,

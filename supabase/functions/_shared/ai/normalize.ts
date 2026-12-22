@@ -68,11 +68,36 @@ const FALLBACK: Record<Language, { isThis: (n: string) => string; which: (n: str
 
 const key = (s: string | null | undefined) => (s ?? '').trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
 
-/** Inventory items that are the same food: same canonical key, or same name. */
-function sameFood(inventory: InventoryContextItem[], canonical: string, name: string): InventoryContextItem[] {
-  const c = key(canonical)
-  const n = key(name)
-  return inventory.filter((i) => (i.canonicalName && key(i.canonicalName) === c) || key(i.name) === n)
+/** Every leftover shares this canonical key: it never says which dish. */
+const LEFTOVERS = 'leftovers'
+const saysLeftovers = (name: string) => /\b(left[- ]?overs?|restes?|restants?)\b/.test(key(name))
+/** Words around a leftover's dish ("the leftover chili", "Restes : chili", "reste de soupe"). */
+const AROUND_DISH = new Set('left over overs leftover leftovers reste restes restant restants the some of de du des d la le les l'.split(' '))
+const dishName = (name: string) =>
+  key(name)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w && !AROUND_DISH.has(w))
+    .map((w) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w))
+    .join(' ')
+
+/**
+ * Inventory items that are the same food: same name, or same canonical key. Leftovers match by
+ * dish name only, never another dish's. `anyDish`: "the leftovers", with no dish named, can be
+ * any of them (the one there is, or a question).
+ */
+function sameFood(inventory: InventoryContextItem[], food: { canonical_name: string; name: string; category: Category }, anyDish = false): InventoryContextItem[] {
+  const c = key(food.canonical_name)
+  const n = key(food.name)
+  const leftovers = c === LEFTOVERS || food.category === 'leftovers' || saysLeftovers(food.name)
+  const dish = dishName(food.name)
+  return inventory.filter((i) => {
+    if (key(i.name) === n) return true
+    const stored = i.category === 'leftovers' || key(i.canonicalName) === LEFTOVERS || saysLeftovers(i.name)
+    if (leftovers && stored) return dish ? dishName(i.name) === dish : anyDish
+    // "Leftover lasagna" is not the frozen lasagna.
+    if (c === LEFTOVERS || saysLeftovers(food.name)) return false
+    return Boolean(i.canonicalName) && key(i.canonicalName) === c
+  })
 }
 
 /**
@@ -82,24 +107,27 @@ function sameFood(inventory: InventoryContextItem[], canonical: string, name: st
  */
 export function normalizeDetected(raw: DetectedItemOut[], inventory: InventoryContextItem[], language: Language, sources: readonly PhotoSource[]): ProposedItem[] {
   const byId = new Map(inventory.map((i) => [i.id, i]))
-  const seen = new Set<string>()
+  // Name and place → the photo it was first seen in.
+  const seen = new Map<string, number>()
   // An inventory item is updated by one detected item at most; the others are added as new.
   const matched = new Set<string>()
   const out: ProposedItem[] = []
   for (const r of raw) {
-    // Same product named twice (from two photos): keep one. Different products with the same
-    // simple name ("Milk 2%", "Skim milk") both stay.
-    const dedupe = `${key(r.name)}|${r.location}`
-    if (seen.has(dedupe)) continue
-    seen.add(dedupe)
-
     const photo = Math.min(r.photo, Math.max(0, sources.length - 1))
+    // Same product named twice (from two photos): keep one. Different products with the same
+    // simple name ("Milk 2%", "Skim milk") both stay. So do two lines of bought food in one
+    // photo (two jugs on a receipt): the app adds up their amounts.
+    const dedupe = `${key(r.name)}|${r.location}`
+    const first = seen.get(dedupe)
+    if (first !== undefined && !(first === photo && (sources[photo] === 'groceries' || sources[photo] === 'receipt'))) continue
+    seen.set(dedupe, photo)
+
     const receipt = sources[photo] === 'receipt'
     const bought = sources[photo] === 'groceries' || receipt
     const given = r.match_id ? byId.get(r.match_id) : undefined
     let matchId = given && (bought || given.location === r.location) && !matched.has(given.id) ? given.id : null
     if (!matchId) {
-      const same = sameFood(inventory, r.canonical_name, r.name)
+      const same = sameFood(inventory, r)
       const here = same.filter((i) => i.location === r.location)
       const pick = here.length === 1 ? here[0] : bought && here.length === 0 && same.length === 1 ? same[0] : undefined
       if (pick && !matched.has(pick.id)) matchId = pick.id
@@ -147,7 +175,7 @@ export function normalizeChanges(raw: ChangeOut[], inventory: InventoryContextIt
     // Every leftover shares the "leftovers" key: one is never another dish's leftovers.
     const newLeftovers = r.action === 'add' && r.category === 'leftovers'
     if (!itemId && candidateIds.length === 0 && !newLeftovers) {
-      const same = sameFood(inventory, r.canonical_name, r.name)
+      const same = sameFood(inventory, r, needsItem)
       if (same.length === 1 && (needsItem || same[0].location === (r.location ?? same[0].location))) itemId = same[0].id
       else if (same.length > 1 && needsItem) candidateIds = same.map((i) => i.id)
     }

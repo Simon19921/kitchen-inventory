@@ -72,8 +72,37 @@ export function aisleOf(name: string): Aisle {
 
 type FoodLike = { name: string; canonicalName?: string | null; category: Category }
 
+/** The matching key leftovers share (lib/leftovers.ts): it says nothing about which food. */
+const LEFTOVERS = 'leftovers'
+
+/** Table entries that are a prepared food, not an ingredient: found anywhere in a name. */
+const PREPARED = new Set([
+  'HC:soup', 'HC:leftover_meat', 'HC:leftover_poultry_fish',
+  'FK177', 'FK178', 'FK180', 'FK190', 'FK191', 'FK211', 'FK418', 'FK420', 'FK572', 'FK603',
+])
+
+/**
+ * The one leftovers rule (Leftovers category). Leftovers and cooked dishes keep a week in the
+ * fridge (owner decision 2026-12-20), but a food typed as itself ("egg salad", "quiche", "rice")
+ * keeps its own table time when that is shorter. A name that says leftovers ("Leftovers: soup",
+ * "Restes : soupe") is a cooked meal's leftovers: the leftovers time. An ingredient inside a
+ * dish's name doesn't count: "Pulled pork" is not raw pork.
+ */
+function leftoverDays(food: FoodLike, location: ItemLocation): number {
+  const entry = findFood(LEFTOVERS)?.[location]
+  const cap = typeof entry === 'number' ? entry : (table.categories as Record<Category, Record<ItemLocation, number>>).leftovers[location]
+  if (/\b(leftover|left over|reste|restant)\b/.test(normalizeFoodName(food.name))) return cap
+  const named = findFood(food.name)
+  const exact = named !== null && foods().get(normalizeFoodName(food.name)) === named
+  const simple = food.canonicalName === LEFTOVERS ? null : findFood(food.canonicalName)
+  const own = named && (exact || PREPARED.has(named.src)) ? named : simple && PREPARED.has(simple.src) ? simple : null
+  const days = own?.[location]
+  return typeof days === 'number' ? Math.min(days, cap) : cap
+}
+
 /** Days the food keeps in that place, 'never', from the table or the category default. */
 export function shelfLifeDays(food: FoodLike, location: ItemLocation): Days {
+  if (food.category === 'leftovers') return leftoverDays(food, location)
   const found = findFood(food.canonicalName) ?? findFood(food.name)
   const days = found?.[location]
   if (days !== undefined) return days

@@ -94,6 +94,9 @@ export type ReviewChange = ProposedChange & { key: string; include: boolean }
 
 export const needsChoice = (c: ReviewChange) => c.include && !c.itemId && c.action !== 'add'
 
+/** The item's simple name, to compare with a typed one. The key all leftovers share names no dish. */
+const simpleName = (i: InventoryItem) => (i.canonicalName && fold(i.canonicalName) !== 'leftovers' ? fold(i.canonicalName) : null)
+
 /**
  * The existing item a reviewed item updates after the user renamed it or changed its place: the
  * one item in that place with that name, or none. `taken` are items other reviewed items update.
@@ -101,7 +104,7 @@ export const needsChoice = (c: ReviewChange) => c.include && !c.itemId && c.acti
 export function rematch(item: Pick<ReviewItem, 'location'>, name: string, inventory: InventoryItem[], taken: ReadonlySet<string> = new Set()): string | null {
   const n = fold(name)
   const same = inventory.filter(
-    (i) => !taken.has(i.id) && i.location === item.location && (fold(i.name) === n || (i.canonicalName && fold(i.canonicalName) === n)),
+    (i) => !taken.has(i.id) && i.location === item.location && (fold(i.name) === n || simpleName(i) === n),
   )
   return same.length === 1 ? same[0].id : null
 }
@@ -117,7 +120,7 @@ export function rematchBought(
   taken: ReadonlySet<string> = new Set(),
 ): { matchId: string | null; location: ReviewItem['location'] } {
   const n = fold(name)
-  const same = inventory.filter((i) => !taken.has(i.id) && (fold(i.name) === n || (i.canonicalName && fold(i.canonicalName) === n)))
+  const same = inventory.filter((i) => !taken.has(i.id) && (fold(i.name) === n || simpleName(i) === n))
   const here = same.filter((i) => i.location === item.location)
   const pick = here.length === 1 ? here[0] : here.length === 0 && same.length === 1 ? same[0] : undefined
   return pick ? { matchId: pick.id, location: pick.location } : { matchId: null, location: item.location }

@@ -479,3 +479,11 @@ describe('Gemini recipes', () => {
     expect(recipeSystemPrompt(ask)).toContain('a tip from Chef Popote')
   })
 })
+
+it('cuts an over-long field instead of rejecting the answer', () => {
+  const long = 'é'.repeat(700)
+  const r = recipesOut.parse({
+    recipes: [{ title: long, meal_type: 'supper', total_minutes: 10, difficulty: 'easy', servings: 2, ingredients: [{ name: long, quantity: long, substitute: long }], steps: [long] }],
+  }).recipes[0]
+  expect([r.title.length, r.ingredients[0].name.length, r.ingredients[0].quantity!.length, r.ingredients[0].substitute!.length, r.steps[0].length]).toEqual([200, 120, 40, 80, 600])
+})

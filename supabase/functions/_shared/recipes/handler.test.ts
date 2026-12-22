@@ -3,7 +3,7 @@ import { FakeProvider } from '../ai/fake.ts'
 import { AIError, type AIProvider } from '../ai/provider.ts'
 import type { RecipeInventoryItem } from '../ai/recipes/prompts.ts'
 import { DAILY_LIMITS } from '../limits.ts'
-import { handleSuggestRecipes, keptKey, quebecToday, type KeptAnswer, type RecipeContext, type RecipeDb } from './handler.ts'
+import { dietHash, handleSuggestRecipes, keptKey, quebecToday, type KeptAnswer, type RecipeContext, type RecipeDb } from './handler.ts'
 
 const CHICKEN = '11111111-1111-4111-8111-111111111111'
 const RICE = '22222222-2222-4222-8222-222222222222'
@@ -454,5 +454,42 @@ describe('suggest-recipes: sections and substitutes (M7)', () => {
       { name: 'Paneer', itemId: null },
       null,
     ])
+  })
+})
+
+describe('what is kept, and expired food', () => {
+  const plain = { language: 'en', mode: 'suggest', meal_type: 'supper' } as never
+
+  it('a diet is part of the key only when the household has one', () => {
+    expect(keptKey(plain, false, 'en', null)).toBe('suggest::supper:::en')
+    expect(keptKey(plain, false, 'en', '  ')).toBe('suggest::supper:::en')
+    expect(dietHash('vegetarian')).toBe('d2cc9629')
+    expect(keptKey(plain, false, 'en', 'vegetarian')).toBe('suggest::supper:::en:diet-d2cc9629')
+  })
+
+  it('changing the diet asks again', async () => {
+    const s = setup()
+    await call(s, {})
+    s.ctx.dietaryPreference = 'vegetarian'
+    const r = await call(s, {})
+    expect(r.body.cached).toBe(false)
+    expect(s.calls.provider).toBe(2)
+  })
+
+  it('an empty answer is not kept for the day', async () => {
+    const s = setup()
+    s.deps.provider!.suggestRecipes = async () => ({ value: [], model: 'fake' })
+    expect((await call(s, {})).body.recipes).toEqual([])
+    expect(s.kept.size).toBe(0)
+  })
+
+  it('food past its date is never "have"', async () => {
+    const s = setup()
+    s.deps.today = () => '2026-12-20'
+    const r = await call(s, {})
+    const chicken = r.body.recipes.flatMap((x: { ingredients: { itemId: string | null }[] }) => x.ingredients).filter((g: { itemId: string | null }) => g.itemId === CHICKEN)
+    expect(chicken).toEqual([])
+    const chosen = await call(s, { mode: 'ingredients', item_ids: [CHICKEN] })
+    expect(chosen.body.recipes.length).toBeGreaterThan(0)
   })
 })

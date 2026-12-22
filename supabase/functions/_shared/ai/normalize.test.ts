@@ -247,3 +247,49 @@ describe('rename check', () => {
     expect(normalizeCheck({ category: 'other', quantity_ok: true, why: 'x' }, item)).toBeNull()
   })
 })
+
+describe('leftovers are matched by dish name only', () => {
+  const left = [
+    inv({ id: 'chili', name: 'Leftovers: chili', canonicalName: 'leftovers', category: 'leftovers' }),
+    inv({ id: 'frozen', name: 'Lasagna', canonicalName: 'lasagna', category: 'frozen', location: 'freezer' }),
+  ]
+  const out = (p: Record<string, unknown>, items = left) =>
+    normalizeChanges([chg({ action: 'remove', canonical_name: 'leftovers', category: 'leftovers', ...p })], items, 'en')[0]
+
+  it('never takes another dish’s leftovers ("threw out the leftover lasagna")', () => {
+    expect(out({ name: 'Leftovers: lasagna' })).toMatchObject({ itemId: null, candidateIds: [], unmatched: true })
+    expect(out({ name: 'leftover lasagna', canonical_name: 'lasagna' })).toMatchObject({ itemId: null, unmatched: true })
+    const french = [inv({ id: 'soupe', name: 'Restes : soupe', canonicalName: 'leftovers', category: 'leftovers' })]
+    expect(out({ name: 'Restes : ragoût' }, french)).toMatchObject({ itemId: null, unmatched: true })
+    expect(out({ name: 'reste de soupe' }, french).itemId).toBe('soupe')
+  })
+
+  it('finds its own dish, and asks which when no dish is named and there are several', () => {
+    expect(out({ name: 'the leftover chili' }).itemId).toBe('chili')
+    expect(out({ name: 'Chili', canonical_name: 'chili' }).itemId).toBe('chili')
+    expect(out({ name: 'the leftovers' }).itemId).toBe('chili')
+    const two = [...left, inv({ id: 'stew', name: 'Leftovers: stew', canonicalName: 'leftovers', category: 'leftovers' })]
+    expect(out({ name: 'the leftovers' }, two)).toMatchObject({ itemId: null, candidateIds: ['chili', 'stew'] })
+  })
+
+  it('a photo never updates another dish’s leftovers', () => {
+    const [a] = normalizeDetected([det({ name: 'Leftovers', canonical_name: 'leftovers', category: 'leftovers' })], left, 'en', ['fridge'])
+    expect(a.matchId).toBeNull()
+  })
+})
+
+describe('the same line twice', () => {
+  const jug = { name: 'Lait 2 %', canonical_name: 'milk', category: 'dairy', quantity: 4, unit: 'L' }
+
+  it('keeps both lines of bought food in one photo', () => {
+    for (const source of ['receipt', 'groceries'] as const) {
+      const items = normalizeDetected([det(jug), det(jug)], inventory, 'fr-CA', [source])
+      expect(items.map((i) => [i.quantity, i.matchId])).toEqual([[4, 'milk'], [4, null]])
+    }
+  })
+
+  it('keeps one for the same thing in two photos, or twice in a photo of a place', () => {
+    expect(normalizeDetected([det(jug), det({ ...jug, photo: 1 })], [], 'en', ['groceries', 'groceries'])).toHaveLength(1)
+    expect(normalizeDetected([det(jug), det(jug)], [], 'en', ['fridge'])).toHaveLength(1)
+  })
+})

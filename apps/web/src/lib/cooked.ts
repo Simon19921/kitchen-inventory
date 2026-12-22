@@ -3,7 +3,8 @@
 // edits them before anything is saved.
 import type { InventoryItem, Recipe } from '../services/types'
 import { convertQuantity, fold, type Operation } from './proposals'
-import { parseQuantity } from './inventory'
+import { parseQuantity, todayIso } from './inventory'
+import { pastDate } from './recipes'
 
 /** A recipe amount read from its text ("200 g", "1 ½ cups"). unit null: a count ("2", "2 eggs"). */
 export type RecipeAmount = { quantity: number; unit: string | null }
@@ -81,16 +82,32 @@ function namesItem(word: string, item: Pick<InventoryItem, 'name' | 'canonicalNa
   )
 }
 
-/** What is left of an item after using an amount, or null when the units don't compare. */
-export function leftAfter(item: Pick<InventoryItem, 'quantity' | 'unit' | 'name' | 'canonicalName'>, used: RecipeAmount): number | null {
+type Stock = Pick<InventoryItem, 'quantity' | 'unit' | 'name' | 'canonicalName'>
+
+/** A recipe's amount in the item's unit, or null when the units don't compare. */
+function amountIn(item: Stock, used: RecipeAmount): number | null {
   if (item.quantity === null) return null
-  let amount: number | null = null
-  if (used.unit === null) amount = isCount(item.unit) ? used.quantity : null
-  else if (item.unit && singular(used.unit) === singular(item.unit)) amount = used.quantity
-  else if (item.unit && convertQuantity(used.quantity, used.unit, item.unit) !== null) amount = convertQuantity(used.quantity, used.unit, item.unit)
-  else if (isCount(item.unit) && namesItem(used.unit, item)) amount = used.quantity
-  if (amount === null) return null
-  return Math.max(0, Math.round((item.quantity - amount) * 1000) / 1000)
+  if (used.unit === null) return isCount(item.unit) ? used.quantity : null
+  if (item.unit && singular(used.unit) === singular(item.unit)) return used.quantity
+  const converted = item.unit ? convertQuantity(used.quantity, used.unit, item.unit) : null
+  if (converted !== null) return converted
+  return isCount(item.unit) && namesItem(used.unit, item) ? used.quantity : null
+}
+
+const thousandths = (n: number) => Math.round(n * 1000) / 1000
+
+/** What is left of an item after using an amount, or null when the units don't compare. */
+export function leftAfter(item: Stock, used: RecipeAmount): number | null {
+  const amount = amountIn(item, used)
+  if (item.quantity === null || amount === null) return null
+  return Math.max(0, thousandths(item.quantity - amount))
+}
+
+/** Another container of the same food: the same name, or the same English name (not the key all
+ *  leftovers share). Stricter than recipe matching, since an amount is taken off it. */
+function sameContainerFood(a: InventoryItem, b: InventoryItem): boolean {
+  const english = a.canonicalName === 'leftovers' ? null : a.canonicalName
+  return fold(a.name) === fold(b.name) || (!!english && fold(english) === fold(b.canonicalName ?? ''))
 }
 
 /** One inventory item the recipe uses, with what the recipe takes and what would be left. */
@@ -115,11 +132,42 @@ export function planCooked(recipe: Recipe, inventory: InventoryItem[]): CookedRo
     row.amounts.push(parseRecipeAmount(g.quantity))
     rows.set(item.id, row)
   }
-  return [...rows.values()].map(({ item, uses, amounts }) => {
-    let left: number | null = item.quantity
-    for (const a of amounts) left = a && left !== null ? leftAfter({ ...item, quantity: left }, a) : null
-    return { item, uses, left }
-  })
+  // What a container doesn't hold, to take from the next one.
+  const short: { item: InventoryItem; uses: string; amount: RecipeAmount }[] = []
+  const planned = new Map(
+    [...rows.values()].map(({ item, uses, amounts }) => {
+      let left: number | null = item.quantity
+      const over: typeof short = []
+      for (const [n, a] of amounts.entries()) {
+        const amount = a && left !== null ? amountIn({ ...item, quantity: left }, a) : null
+        if (left === null || amount === null) {
+          left = null
+          continue
+        }
+        if (amount > left) over.push({ item, uses: uses[n], amount: { quantity: thousandths(amount - left), unit: item.unit } })
+        left = Math.max(0, thousandths(left - amount))
+      }
+      if (left !== null) short.push(...over)
+      return [item.id, { item, uses, left }]
+    }),
+  )
+  // Every ingredient's own item first (above), then the rest: the soonest to expire first.
+  const today = todayIso()
+  const soonest = inventory.filter((i) => !pastDate(i, today)).sort((a, b) => (a.expiresOn ?? '9999').localeCompare(b.expiresOn ?? '9999'))
+  for (const s of short) {
+    let need = s.amount.quantity
+    for (const item of soonest) {
+      if (need <= 0) break
+      if (item.id === s.item.id || !sameContainerFood(s.item, item)) continue
+      const row = planned.get(item.id) ?? { item, uses: [], left: item.quantity }
+      const amount = row.left === null ? null : amountIn(item, { quantity: need, unit: s.amount.unit })
+      if (row.left === null || row.left <= 0 || amount === null) continue
+      const taken = Math.min(row.left, amount)
+      planned.set(item.id, { item, uses: row.uses.includes(s.uses) ? row.uses : [...row.uses, s.uses], left: thousandths(row.left - taken) })
+      need = thousandths(need * (1 - taken / amount))
+    }
+  }
+  return [...planned.values()]
 }
 
 /**

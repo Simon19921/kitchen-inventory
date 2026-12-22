@@ -40,6 +40,8 @@ export function ShoppingListPage() {
   const [quantity, setQuantity] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // A failed tick is said at the bottom: the top of a long list is out of sight.
+  const [tickError, setTickError] = useState<string | null>(null)
   const [shared, setShared] = useState<'copied' | 'failed' | null>(null)
   const [removed, setRemoved] = useState<Removed | null>(null)
   // Kept on the phone: in a store without signal, a line still goes in the aisle picked for it.
@@ -70,12 +72,13 @@ export function ShoppingListPage() {
   // An emptied cart forgets whether it was open.
   if (cartOpen !== null && items && checked.length === 0) setCartOpen(null)
 
-  async function run(action: () => Promise<unknown>) {
+  async function run(action: () => Promise<unknown>, show = setError) {
     setError(null)
+    setTickError(null)
     try {
       await action()
     } catch (e) {
-      setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
+      show(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
     }
   }
 
@@ -138,7 +141,7 @@ export function ShoppingListPage() {
           type="checkbox"
           checked={item.checked}
           disabled={!canEdit}
-          onChange={(e) => void run(() => setChecked(item.id, e.target.checked))}
+          onChange={(e) => void run(() => setChecked(item.id, e.target.checked), setTickError)}
           className="size-6 shrink-0 accent-[var(--color-accent)]"
         />
         <img
@@ -324,16 +327,23 @@ export function ShoppingListPage() {
 
       {!regularsFirst && regularsCard}
 
-      {/* Stays above the bottom bar, wherever the line that was taken off was. */}
-      <div role="status" className="sticky bottom-[calc(var(--spacing-nav)+env(safe-area-inset-bottom)+8px)] z-[5] empty:-mt-4">
-        {removed && (
-          <div className="flex items-center justify-between gap-2 rounded-card border border-border bg-card-raised py-1 pr-2 pl-4 shadow-lg">
-            <span className="min-w-0 truncate">{t('shopping.removed', { name: removed.line.name })}</span>
-            <Button variant="ghost" className="shrink-0 px-3 font-semibold" disabled={!canEdit} onClick={undo}>
-              {t('shopping.undo')}
-            </Button>
-          </div>
+      {/* Stays above the bottom bar, wherever the line that was taken off or ticked was. */}
+      <div className={`sticky bottom-[calc(var(--spacing-nav)+env(safe-area-inset-bottom)+8px)] z-[5] flex flex-col gap-2 ${removed || tickError ? '' : '-mt-4'}`}>
+        {tickError && (
+          <p role="alert" className="rounded-card border border-warn bg-card-raised px-4 py-3 text-sm text-warn shadow-lg">
+            {tickError}
+          </p>
         )}
+        <div role="status">
+          {removed && (
+            <div className="flex items-center justify-between gap-2 rounded-card border border-border bg-card-raised py-1 pr-2 pl-4 shadow-lg">
+              <span className="min-w-0 truncate">{t('shopping.removed', { name: removed.line.name })}</span>
+              <Button variant="ghost" className="shrink-0 px-3 font-semibold" disabled={!canEdit} onClick={undo}>
+                {t('shopping.undo')}
+              </Button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )

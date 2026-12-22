@@ -414,7 +414,7 @@ For each recipe site (Ricardo, Trois fois par jour, Coup de Pouce, Allrecipes) a
 - **Why an item leaves** is asked in the Remove panel (used it all, threw it out, added by mistake): a mistake is not counted. I made it counts as used. Typed changes ("no more milk") and clearing a place are not counted, since they don't say whether the food was eaten or thrown out.
 - **The monthly count is kept by the database** (`food_outcomes`, one row per household and month, Québec time), written only by a trigger on the inventory, because removed items are deleted for good after 7 days. Undo takes the item off the count. Members read it; nobody writes it directly.
 - **Regulars are a shared table** (`regular_items`, names and an optional amount, at most 100), usable by every level that uses the list. "Add to the list" skips names already on the list and not ticked.
-- **Ticking off after a groceries photo** is done by the app after saving: a list line is ticked when every word of it (amounts and units aside) is in the bought food's name or the AI's English name, so "Milk" matches "Milk 2%" bought but "Cream cheese" doesn't match "Cheese". The inventory then says which lines were ticked; a wrong tick is undone on the list.
+- **Ticking off after a groceries photo** is done by the app after saving: a list line is ticked when every word of it (amounts and units aside) is in the bought food's name or the AI's English name, so "Milk" matches "Milk 2%" bought but "Cream cheese" doesn't match "Cheese". Since 2026-12-22, two names the food table knows as different foods don't match ("Butter" and "Peanut butter"), except cuts of one meat and a few families (cheeses, creams, juices, tomatoes). The inventory then says which lines were ticked; a wrong tick is undone on the list.
 
 
 ## Recipe ingredients in the household's language (2026-12-18, owner answer: "Yes" to recipe shopping lines following the household language)
@@ -491,7 +491,7 @@ On the four cases where the second look ran, it found much more with right still
 ## Week plan (2026-12-19, from the owner's list of smaller ideas)
 - A planned meal is a **saved recipe** of the household (Plan it saves it first). It then opens, scales, cooks and adds its missing items like any saved recipe, and the database ties each plan line to a recipe of the same household (composite key), so a line can never point at another household's recipe. Unsaving a recipe takes it off the plan.
 - **7 days** are offered (today and the next 6), in Québec time like the rest of the app's days; the database takes yesterday to two weeks ahead, at most 40 lines per household, and deletes days more than a week old each morning. No other limit is needed: it holds only ids and dates.
-- "Add N missing items for the week" checks each planned recipe against the inventory as it is now and adds each missing food once (by name). The amounts aren't added up across recipes: the units often differ ("1 cup", "200 g"), and a person reads the list anyway.
+- "Add N missing items for the week" checks each planned recipe against the inventory as it is now and adds each missing food once (by name). The amounts aren't added up across recipes: the units often differ ("1 cup", "200 g"). Since 2026-12-22 they are listed side by side ("200 g + 1 cup"), so the second meal's amount isn't forgotten.
 - No live updates between phones for the plan (it reloads when its page opens): two people rarely plan at the same minute, and it saves a Realtime channel.
 - The morning email digest (the other remaining idea) is not built: owner, 2026-12-19, "No, just notifications is enough". The golden set has no receipt photo and no full-size originals yet (owner, 2026-12-19: "Don't have them yet").
 
@@ -875,3 +875,12 @@ On the four cases where the second look ran, it found much more with right still
 - **Names find their aisle first** (`apps/web/src/lib/aisles.ts`): of 260 everyday groceries in English and French, 74 landed in Other before, 1 now. New aisle: **Household and care** (paper, cleaning, care, pets).
 - **An aisle can be picked by hand** on a regular; a line of the list with the same name follows it. Not offered on each line, to keep the list light: a food bought often enough to matter belongs in the regulars.
 - **"Tomatoes" is now the same food as "tomato"** (and potatoes, mangoes): the plural was cut wrongly. Prices saved under the old name still count.
+
+## Fixes from the review of 2026-12-22
+- **An old sale doesn't win:** a sale price typed without an end date is left out of the comparisons after 7 days. It still shows at its store ("the sale may be over"), unless an online price can replace it.
+- **A scan never moves food back:** the review leaves an item's place alone, since another phone may have moved it meanwhile.
+- **Only a part moved** ("I froze 4 of the 6 eggs") is two changes: the amount that stays, and a new item in the new place.
+- **Home's Expiring Soon** shows what can still be eaten in time first, then what is past its date: a few forgotten foods used to fill its three lines. The inventory keeps the oldest first.
+- **Undo after several quick removals** goes back one by one, the last one first.
+- **Plan it** uses the recipe's own meal (breakfast or lunch), supper otherwise. A supper with leftovers planned for the next day opens with 2 more portions, the number the AI is asked for.
+- **I made it** takes what one container doesn't hold from the next one of the same food, the soonest to expire first.

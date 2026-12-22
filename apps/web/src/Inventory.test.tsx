@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
-import { todayIso, daysUntil, sortBySoonestExpiry, parseQuantity, expiringSoon, formatQuantity } from './lib/inventory'
+import { todayIso, daysUntil, sortBySoonestExpiry, parseQuantity, expiringSoon, inTimeFirst, formatQuantity } from './lib/inventory'
 import { createFakeServices, fakeItem } from './test/fakeServices'
 import { renderApp } from './test/render'
 
@@ -75,6 +75,7 @@ describe('inventory helpers', () => {
       fakeItem({ name: 'Undated' }),
     ]
     expect(expiringSoon(items, 3, today).map((i) => i.name)).toEqual(['Old', 'Soon', 'Last day counted'])
+    expect(inTimeFirst(expiringSoon(items, 3, today), today).map((i) => i.name)).toEqual(['Soon', 'Last day counted', 'Old'])
   })
 })
 

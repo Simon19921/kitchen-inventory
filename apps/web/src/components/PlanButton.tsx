@@ -4,6 +4,7 @@ import { ServiceError, type Recipe } from '../services/types'
 import { Button } from './ui'
 import { CalendarIcon } from './icons'
 import { dayLabel, nextDays } from '../lib/week'
+import { mealFor } from '../lib/plan'
 import { usePlan } from '../state/plan'
 
 /**
@@ -22,7 +23,7 @@ export function PlanButton({ recipe }: { recipe: Recipe }) {
     setBusy(day)
     setError(null)
     try {
-      await plan.add(recipe, day)
+      await plan.add(recipe, day, { meal: mealFor(recipe) })
       setPicking(false)
       setMessage(t('plan.done', { day: dayLabel(day, i18n.language) }))
     } catch (e) {

@@ -9,7 +9,7 @@ import { HouseholdSwitcher } from '../components/HouseholdSwitcher'
 import { InvitationWaiting } from '../components/InvitationWaiting'
 import { useMyDisplayName } from '../state/household'
 import { useInventory } from '../state/inventory'
-import { EXPIRING_SOON_DAYS, expiringSoon } from '../lib/inventory'
+import { EXPIRING_SOON_DAYS, expiringSoon, inTimeFirst } from '../lib/inventory'
 import { ExpiryLabel } from '../components/ExpiryLabel'
 import { FoodIcon } from '../components/FoodIcon'
 import { ThisMonth } from '../components/ThisMonth'
@@ -32,7 +32,7 @@ export function HomePage() {
   const { t } = useTranslation()
   const name = useMyDisplayName()
   const { items } = useInventory()
-  const soon = expiringSoon(items ?? [], EXPIRING_SOON_DAYS).slice(0, 3)
+  const soon = inTimeFirst(expiringSoon(items ?? [], EXPIRING_SOON_DAYS)).slice(0, 3)
   return (
     <div className="flex flex-col gap-5">
       <header className="flex items-center gap-3 pt-2">

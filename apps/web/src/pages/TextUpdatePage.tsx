@@ -11,7 +11,7 @@ import { Button, Spinner } from '../components/ui'
 import { aiLanguage } from '../lib/aiLanguage'
 import { formatQuantity } from '../lib/inventory'
 import { needsChoice, planText, type ChangeProblem, type ReviewChange } from '../lib/proposals'
-import { missingForList, titleKey } from '../lib/recipes'
+import { titleKey } from '../lib/recipes'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type AIUsage, type InventoryItem, type Recipe, type RecipeWish, type RemovedAs } from '../services/types'
 import { useInventory } from '../state/inventory'
@@ -158,9 +158,7 @@ export function TextUpdatePage() {
     <RecipeCard
       key={r.title}
       recipe={r}
-      onAddMissing={async (recipe) => {
-        await shopping.add(missingForList(recipe))
-      }}
+      onAddMissing={shopping.addMissing}
       onHide={(recipe) => void hide(recipe)}
       disabled={!shopping.canEdit}
     />

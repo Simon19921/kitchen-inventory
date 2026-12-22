@@ -169,6 +169,8 @@ type Answer = { day: string; byStore: Record<string, OnlinePrice> }
 const today = () => new Date().toISOString().slice(0, 10)
 const cacheKey = (city: City, id: number) => `gp:${city}:${id}`
 const inFlight = new Map<string, Promise<Answer | null>>()
+/** Under the 8 s a store gets (lib/prices quotesFor), so a weak signal doesn't lose the typed prices too. */
+const ASK_TIMEOUT_MS = 5000
 
 type StoreRow = {
   key: string
@@ -180,9 +182,17 @@ type StoreRow = {
 }
 
 async function ask(city: City, id: number, fetcher: typeof fetch): Promise<Answer | null> {
-  const res = await fetcher(`${API}?city=${encodeURIComponent(city)}&items=${id}`, { headers: { accept: 'application/json' } })
-  if (!res.ok) return null
-  const body = (await res.json()) as { stores?: StoreRow[] }
+  // A timer rather than AbortSignal.timeout, which older phones lack. It covers reading the answer too.
+  const abort = new AbortController()
+  const timer = setTimeout(() => abort.abort(), ASK_TIMEOUT_MS)
+  let body: { stores?: StoreRow[] }
+  try {
+    const res = await fetcher(`${API}?city=${encodeURIComponent(city)}&items=${id}`, { headers: { accept: 'application/json' }, signal: abort.signal })
+    if (!res.ok) return null
+    body = (await res.json()) as { stores?: StoreRow[] }
+  } finally {
+    clearTimeout(timer)
+  }
   const byStore: Record<string, OnlinePrice> = {}
   for (const s of body.stores ?? []) {
     if (!s.pricedItemIds?.includes(id) || typeof s.totalCad !== 'number') continue

@@ -44,8 +44,8 @@ export function CookedReview({
   const apply = useApplyOperations()
   // The plan is made once, when the panel opens: later changes on another phone don't reset what is typed.
   const [rows, setRows] = useState(() =>
-    planCooked(recipe, inventory ?? [])
-      .filter((r) => !exclude.includes(r.item.id))
+    // Left out before planning, so their share is not carried on to another container.
+    planCooked(recipe, (inventory ?? []).filter((i) => !exclude.includes(i.id)))
       .map((r) => {
         const shown = r.left ?? r.item.quantity
         const text = amountText(shown, locale)

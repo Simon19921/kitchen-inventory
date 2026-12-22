@@ -7,17 +7,17 @@ import { Button, Fold, Segmented, SelectField, Spinner, TextField } from '../com
 import { CloseIcon } from '../components/icons'
 import { RecipeIcon } from '../components/FoodIcon'
 import { PlanGenerator } from '../components/PlanGenerator'
-import { PLAN_MEALS, RESTAURANT_NAME_MAX, ServiceError, type NewShoppingItem, type PlanMeal, type PlannedMeal, type Recipe } from '../services/types'
+import { PLAN_MEALS, RESTAURANT_NAME_MAX, ServiceError, type PlanMeal, type PlannedMeal, type Recipe } from '../services/types'
 import { useServices } from '../services/ServicesContext'
-import { useMyHousehold } from '../state/household'
+import { useMyHousehold, useMyProfile } from '../state/household'
 import { useInventory } from '../state/inventory'
 import { usePlan, usePlanRun } from '../state/plan'
 import { useSavedRecipes } from '../state/saved'
 import { useShopping } from '../state/shopping'
-import { missingForList, withInventory } from '../lib/recipes'
+import { missingForList } from '../lib/recipes'
+import { extraPortions, mealFor, weekMissing } from '../lib/plan'
 import { dayLabel, nextDays } from '../lib/week'
 import { normalizeFoodName } from '../lib/shelfLife'
-import { forHousehold } from '../lib/scale'
 
 type Place = 'days' | 'ai' | 'add'
 
@@ -43,7 +43,8 @@ export function WeekPlanPage() {
   // '' until a day is picked. A day that has gone by (the page left open overnight) means today.
   const [pickedDay, setDay] = useState('')
   const day = week.includes(pickedDay) ? pickedDay : week[0]
-  const [meal, setMeal] = useState<PlanMeal>('supper')
+  // null until the person picks a meal: the recipe's own meal is shown until then.
+  const [pickedMeal, setMeal] = useState<PlanMeal | null>(null)
   const [kind, setKind] = useState<'recipe' | 'out'>('recipe')
   const [outName, setOutName] = useState('')
   const [busy, setBusy] = useState<'plan' | 'list' | null>(null)
@@ -70,6 +71,9 @@ export function WeekPlanPage() {
     [saved, i18n.language],
   )
   const chosen = byId.get(recipeId) ?? choices[0]
+  // With no saved recipe, only a meal out can be planned.
+  const out = kind === 'out' || choices.length === 0
+  const meal = pickedMeal ?? (!out && chosen ? mealFor(chosen.recipe) : 'supper')
 
   // Today and the 6 days after, plus any later day the plan already holds.
   const today = week[0]
@@ -84,30 +88,16 @@ export function WeekPlanPage() {
   const loaded = saved !== null && plan.plan !== null
   if (loaded && aiOpen === null) setAiOpen(upcoming.length === 0)
 
-  // Everything the upcoming meals are missing, each food once (by name).
-  const missing = useMemo(() => {
-    const seen = new Set<string>()
-    const out: NewShoppingItem[] = []
-    for (const p of upcoming) {
-      // Leftovers need nothing more: their supper counted already. A meal out needs nothing.
-      if (p.leftovers || !p.savedId) continue
-      const s = byId.get(p.savedId)
-      if (!s) continue
-      for (const line of missingForList(withInventory(forHousehold(s.recipe, household.defaultServings), items ?? []))) {
-        const key = normalizeFoodName(line.name)
-        if (seen.has(key)) continue
-        seen.add(key)
-        out.push(line)
-      }
-    }
-    return out
-  }, [upcoming, byId, items, household.defaultServings])
+  // Everything the upcoming meals are missing, each food once (by name), in the person's units.
+  const metric = (useMyProfile()?.units ?? 'metric') === 'metric' ? (i18n.resolvedLanguage?.startsWith('fr') ? 'fr' : 'en') : null
+  const missing = useMemo(
+    () => weekMissing(upcoming, byId, items ?? [], household.defaultServings, metric, today),
+    [upcoming, byId, items, household.defaultServings, metric, today],
+  )
   // Not what is on the list already (unticked), so a second tap adds nothing twice.
   const listed = new Set((shopping.items ?? []).filter((l) => !l.checked).map((l) => normalizeFoodName(l.name)))
   const toAdd = missing.filter((m) => !listed.has(normalizeFoodName(m.name)))
 
-  // With no saved recipe, only a meal out can be planned.
-  const out = kind === 'out' || choices.length === 0
   async function add() {
     if (!out && !chosen) return
     // Checked again at the tap: the date may have changed since the screen was drawn.
@@ -250,6 +240,7 @@ export function WeekPlanPage() {
                           key={p.id}
                           label={t(`recipes.meal.${p.meal}`) + (p.leftovers ? ` · ${t('plan.leftovers')}` : '')}
                           saved={s}
+                          extraServings={extraPortions(p, upcoming)}
                           onAddMissing={addOneMissing}
                           onHide={(r) => void hide(r)}
                           disabled={!shopping.canEdit}

@@ -4,6 +4,9 @@ import { ServiceError, type NewShoppingItem, type ShoppingChange, type ShoppingI
 import { readCache, writeCache } from '../lib/cache'
 import { useOnline } from '../lib/online'
 import { rememberNames } from '../lib/usedNames'
+import { missingForList } from '../lib/recipes'
+import { normalizeFoodName } from '../lib/shelfLife'
+import type { Recipe } from '../services/types'
 
 type ShoppingContextValue = {
   /** null until the first load (from the server or the offline cache). Oldest first. */
@@ -14,6 +17,8 @@ type ShoppingContextValue = {
   /** Changes need the connection: the list is read-only offline (as the inventory). */
   canEdit: boolean
   add: (items: NewShoppingItem[]) => Promise<ShoppingItem[]>
+  /** A recipe's missing ingredients, without those already to buy in the same amount. */
+  addMissing: (recipe: Recipe) => Promise<void>
   setChecked: (id: string, checked: boolean) => Promise<void>
   remove: (ids: string[]) => Promise<void>
 }
@@ -102,6 +107,16 @@ export function ShoppingProvider({ householdId, children }: { householdId: strin
     [guard, shopping, householdId],
   )
 
+  const addMissing = useCallback(
+    async (recipe: Recipe) => {
+      const key = (l: NewShoppingItem) => JSON.stringify([normalizeFoodName(l.name), l.quantity ?? null])
+      const listed = new Set((items ?? []).filter((i) => !i.checked).map(key))
+      const lines = missingForList(recipe).filter((l) => !listed.has(key(l)))
+      if (lines.length) await add(lines)
+    },
+    [add, items],
+  )
+
   const setChecked = useCallback(
     async (id: string, checked: boolean) => {
       guard()
@@ -131,7 +146,7 @@ export function ShoppingProvider({ householdId, children }: { householdId: strin
     [guard, shopping, householdId, items],
   )
 
-  const value = useMemo(() => ({ items, loadError: items ? null : loadError, reload, canEdit: online, add, setChecked, remove }), [items, loadError, reload, online, add, setChecked, remove])
+  const value = useMemo(() => ({ items, loadError: items ? null : loadError, reload, canEdit: online, add, addMissing, setChecked, remove }), [items, loadError, reload, online, add, addMissing, setChecked, remove])
   return <ShoppingContext.Provider value={value}>{children}</ShoppingContext.Provider>
 }
 

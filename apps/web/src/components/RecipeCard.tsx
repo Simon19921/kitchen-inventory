@@ -36,6 +36,7 @@ export function RecipeCard({
   onUse,
   disabled = false,
   inRow = false,
+  extraServings = 0,
 }: {
   recipe: Recipe
   onAddMissing: (recipe: Recipe) => Promise<void>
@@ -47,11 +48,13 @@ export function RecipeCard({
   disabled?: boolean
   /** Opened under a row that already shows the picture and the title: not repeated. */
   inRow?: boolean
+  /** Portions on top of the usual ones (kept as leftovers). */
+  extraServings?: number
 }) {
   const { t, i18n } = useTranslation()
   // Opens at the household's usual portions (More → Food and recipes), if it has one.
   const usual = useMyHousehold().household.defaultServings
-  const [servings, setServings] = useState(() => (original.servings > 0 && usual ? usual : original.servings))
+  const [servings, setServings] = useState(() => (original.servings > 0 && usual ? Math.min(MAX_SERVINGS, usual + extraServings) : original.servings))
   // Cups, ounces and °F shown in metric for a person whose units are metric (2026-12-19); the
   // switch shows the recipe as written. Cooking mode, I made it and the list follow what is shown.
   const metricUser = (useMyProfile()?.units ?? 'metric') === 'metric'

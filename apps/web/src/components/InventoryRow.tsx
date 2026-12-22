@@ -173,7 +173,7 @@ export function InventoryRow({
 
 /** After a food is finished or halved from its row: says so, with Undo (which also takes a finished
  *  food off the month's count). `item` is the food as it was before. */
-export function FinishedBar({ item, done, onClose }: { item: InventoryItem; done: RowDone; onClose: () => void }) {
+export function FinishedBar({ item, done, onUndone, onClose }: { item: InventoryItem; done: RowDone; onUndone: () => void; onClose: () => void }) {
   const { t } = useTranslation()
   const { restore, update } = useInventory()
   const [busy, setBusy] = useState(false)
@@ -198,6 +198,7 @@ export function FinishedBar({ item, done, onClose }: { item: InventoryItem; done
       if (done.as === 'half') await update(item.id, done.undo)
       else await restore([item.id])
       setUndone(true)
+      onUndone()
     } catch (e) {
       setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
     } finally {

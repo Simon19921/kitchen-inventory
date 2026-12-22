@@ -7,7 +7,7 @@ import { RecipeCard } from '../components/RecipeCard'
 import { Button, Spinner } from '../components/ui'
 import { aiLanguage } from '../lib/aiLanguage'
 import { preparePhoto } from '../lib/photos'
-import { cleanDomain, findLink, missingForList, withInventory } from '../lib/recipes'
+import { cleanDomain, findLink, withInventory } from '../lib/recipes'
 import { useServices } from '../services/ServicesContext'
 import { MAX_RECIPE_PHOTOS, ServiceError, type CopiedRecipe, type LinkAnswer, type Recipe } from '../services/types'
 import { useMyHousehold } from '../state/household'
@@ -192,9 +192,6 @@ export function RecipeLinkPage() {
     e.preventDefault()
     void read(text)
   }
-  async function addMissing(recipe: Recipe) {
-    await shopping.add(missingForList(recipe))
-  }
   async function hide(recipe: Recipe) {
     try {
       await recipes.hide(household.id, recipe.title)
@@ -279,7 +276,7 @@ export function RecipeLinkPage() {
           </div>
         ) : answer?.recipe ? (
           <>
-            <RecipeCard recipe={answer.recipe} onAddMissing={addMissing} onHide={(r) => void hide(r)} disabled={!shopping.canEdit} />
+            <RecipeCard recipe={answer.recipe} onAddMissing={shopping.addMissing} onHide={(r) => void hide(r)} disabled={!shopping.canEdit} />
             {answer.usage && <p className="text-sm text-muted">{t(answer.kind === 'photo' ? 'link.photoUsage' : 'recipes.usage', answer.usage)}</p>}
           </>
         ) : null}

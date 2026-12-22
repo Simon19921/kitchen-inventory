@@ -21,6 +21,7 @@ export function SavedRecipeRow({
   label,
   freezer = false,
   onOpen,
+  extraServings,
 }: {
   saved: SavedRecipe
   onAddMissing: (recipe: Recipe) => Promise<void>
@@ -35,6 +36,8 @@ export function SavedRecipeRow({
   freezer?: boolean
   /** Told while the card is open (true), and when it is folded or gone (false). */
   onOpen?: (id: string, open: boolean) => void
+  /** Portions on top of the usual ones (the week plan: a supper with leftovers for lunch). */
+  extraServings?: number
 }) {
   const { t, i18n } = useTranslation()
   const { items } = useInventory()
@@ -75,7 +78,7 @@ export function SavedRecipeRow({
       </button>
       {trailing}
       </div>
-      {open && <RecipeCard recipe={recipe} onAddMissing={onAddMissing} onHide={onHide} onRemove={onRemove} disabled={disabled} inRow />}
+      {open && <RecipeCard recipe={recipe} onAddMissing={onAddMissing} onHide={onHide} onRemove={onRemove} disabled={disabled} inRow extraServings={extraServings} />}
     </li>
   )
 }

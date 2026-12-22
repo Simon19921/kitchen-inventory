@@ -100,6 +100,13 @@ function sameFood(inventory: InventoryContextItem[], food: { canonical_name: str
   })
 }
 
+/** The only item, or the only one with exactly that name ("Milk 2%" beside "Skim milk"). */
+function theOne(items: InventoryContextItem[], name: string): InventoryContextItem | undefined {
+  if (items.length === 1) return items[0]
+  const named = items.filter((i) => key(i.name) === key(name))
+  return named.length === 1 ? named[0] : undefined
+}
+
 /**
  * `sources` says what each photo shows, in order. A photo of a place matches items in that place.
  * A photo of groceries matches the same food in any place (the one in the proposed place first),
@@ -129,7 +136,7 @@ export function normalizeDetected(raw: DetectedItemOut[], inventory: InventoryCo
     if (!matchId) {
       const same = sameFood(inventory, r)
       const here = same.filter((i) => i.location === r.location)
-      const pick = here.length === 1 ? here[0] : bought && here.length === 0 && same.length === 1 ? same[0] : undefined
+      const pick = here.length > 0 ? theOne(here, r.name) : bought ? theOne(same, r.name) : undefined
       if (pick && !matched.has(pick.id)) matchId = pick.id
     }
     if (matchId) matched.add(matchId)

@@ -8,7 +8,7 @@ import { AlertPrompt } from '../components/ExpiryAlerts'
 import { FinishedBar, InventoryRow, type RowDone } from '../components/InventoryRow'
 import { CameraIcon, ChatIcon, ChevronRightIcon, FridgeIcon, PlusIcon, SearchIcon } from '../components/icons'
 import { Spinner } from '../components/ui'
-import { daysUntil, EXPIRING_SOON_DAYS, filterItems, sortBySoonestExpiry } from '../lib/inventory'
+import { EXPIRING_SOON_DAYS, expiringSoon, filterItems, sortBySoonestExpiry } from '../lib/inventory'
 import { CATEGORIES, LOCATIONS, type Category, type InventoryItem, type ItemLocation } from '../services/types'
 import { useInventory } from '../state/inventory'
 
@@ -41,9 +41,6 @@ function useFolded() {
   return [folded, setFolded] as const
 }
 
-/** Food in the list to use soon (or past its date): shown on a folded category. */
-const soonCount = (list: InventoryItem[]) => list.filter((i) => i.expiresOn !== null && daysUntil(i.expiresOn) <= EXPIRING_SOON_DAYS).length
-
 export function InventoryPage() {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? 'en'
@@ -52,6 +49,8 @@ export function InventoryPage() {
   const [params, setParams] = useSearchParams()
   const filter: Filter = (FILTERS as string[]).includes(params.get('in') ?? '') ? (params.get('in') as Filter) : 'all'
   const query = params.get('q') ?? ''
+  // Only what expires soon (or is past its date), in the chosen place (owner request 2026-12-22).
+  const soonOnly = params.get('soon') === '1'
   // After a groceries photo: the shopping list lines ticked off.
   const ticked = (useLocation().state as { ticked?: string[] } | null)?.ticked ?? []
 
@@ -63,7 +62,9 @@ export function InventoryPage() {
   }
 
   const sorted = useMemo(() => sortBySoonestExpiry(items ?? [], locale), [items, locale])
-  const shown = useMemo(() => filterItems(sorted, filter, query), [sorted, filter, query])
+  const soon = useMemo(() => expiringSoon(sorted, EXPIRING_SOON_DAYS, new Date(), locale), [sorted, locale])
+  const pool = soonOnly ? soon : sorted
+  const shown = useMemo(() => filterItems(pool, filter, query), [pool, filter, query])
   const groups = useMemo(() => byCategory(shown), [shown])
   const [folded, setFolded] = useFolded()
   // A search shows every match: folding waits until the search is cleared.
@@ -81,7 +82,11 @@ export function InventoryPage() {
   // The last food finished or halved from its row, kept for Undo.
   const [finished, setFinished] = useState<{ item: InventoryItem; done: RowDone; turn: number } | null>(null)
   const empty = items !== null && sorted.length === 0
-  const count = (f: Filter) => (f === 'all' ? sorted.length : sorted.filter((i) => i.location === f).length)
+  // Each number is what a tap on that button would show.
+  const count = (f: Filter, list = pool) => filterItems(list, f, '').length
+  const row = (item: InventoryItem) => (
+    <InventoryRow key={item.id} item={item} showPlace={filter === 'all'} canEdit={canEdit} onFinished={(done) => setFinished((last) => ({ item, done, turn: (last?.turn ?? 0) + 1 }))} />
+  )
   const newLink = `/inventory/new${filter !== 'all' ? `?in=${filter}` : ''}`
   const scanLink = `/scan${filter !== 'all' ? `?in=${filter}` : ''}`
 
@@ -127,7 +132,8 @@ export function InventoryPage() {
 
       {!empty && (
         <>
-          <div className="relative">
+          <div className="flex gap-1.5">
+            <div className="relative min-w-0 flex-1">
             <SearchIcon className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" width={20} height={20} />
             <input
               type="search"
@@ -137,6 +143,16 @@ export function InventoryPage() {
               aria-label={t('inventory.search')}
               className="min-h-touch w-full rounded-pill border border-border bg-card pr-4 pl-11 text-base text-text placeholder:text-muted focus:border-accent focus:outline-none"
             />
+          </div>
+          <button
+            type="button"
+            aria-pressed={soonOnly}
+            onClick={() => setParam('soon', soonOnly ? '' : '1')}
+            className={`flex min-h-touch shrink-0 flex-col items-center justify-center rounded-card px-3 text-sm leading-tight font-medium ${soonOnly ? 'bg-accent text-on-accent' : 'bg-card text-text'}`}
+          >
+            <span>{t('inventory.soon')}</span>{' '}
+            <span className={`text-xs ${soonOnly ? '' : 'text-muted'}`}>{count(filter, soon)}</span>
+          </button>
           </div>
 
           {/* All four places on one row: each as wide as its name, the count under it. */}
@@ -189,7 +205,12 @@ export function InventoryPage() {
           )}
         </>
       ) : shown.length === 0 ? (
-        <EmptyState icon={<SearchIcon width={32} height={32} />}>{t('inventory.noMatch')}</EmptyState>
+        <EmptyState icon={<SearchIcon width={32} height={32} />}>{t(soonOnly && !searching ? 'inventory.noneSoon' : 'inventory.noMatch', { count: EXPIRING_SOON_DAYS })}</EmptyState>
+      ) : soonOnly ? (
+        // One list, the soonest first whatever its type, and nothing folded away.
+        <ul aria-label={t('inventory.listLabel')} className="flex flex-col gap-2">
+          {shown.map(row)}
+        </ul>
       ) : (
         // Grouped by type, in the order of the categories; soonest to expire first in each.
         <div role="group" aria-label={t('inventory.listLabel')} className="flex flex-col gap-3">
@@ -230,17 +251,16 @@ export function InventoryPage() {
                 )}
               </div>
               <ul id={`list-${category}`} hidden={!isOpen(category)} className="flex flex-col gap-2">
-                {list.map((item) => (
-                  <InventoryRow key={item.id} item={item} showPlace={filter === 'all'} canEdit={canEdit} onFinished={(done) => setFinished((last) => ({ item, done, turn: (last?.turn ?? 0) + 1 }))} />
-                ))}
+                {list.map(row)}
               </ul>
             </section>
           ))}
         </div>
       )}
 
-      {/* Big cleanup: empty one place, with a strong confirmation. Keyed so another tab starts fresh. */}
-      {canEdit && items !== null && filter !== 'all' && <ClearPlace key={filter} location={filter} count={count(filter)} />}
+      {/* Big cleanup: empty one place, with a strong confirmation. Keyed so another tab starts fresh.
+          Not beside Expires soon: it empties the whole place, not the few foods shown. */}
+      {canEdit && items !== null && filter !== 'all' && !soonOnly && <ClearPlace key={filter} location={filter} count={count(filter)} />}
 
       {/* Asked last, so the food comes first. */}
       <AlertPrompt />
@@ -267,7 +287,7 @@ export function InventoryPage() {
 /** On a folded category: how many of its foods to use soon, so none is forgotten. */
 function SoonNote({ list }: { list: InventoryItem[] }) {
   const { t } = useTranslation()
-  const soon = soonCount(list)
+  const soon = expiringSoon(list, EXPIRING_SOON_DAYS).length
   if (!soon) return null
   return (
     <>

@@ -141,6 +141,32 @@ describe('inventory screen', () => {
     expect(screen.getByText('Nothing matches.')).toBeInTheDocument()
   })
 
+  it('Expires soon: one list, soonest first, with the places and the search; Home’s View all opens it', async () => {
+    const items = [
+      { name: 'Milk', category: 'dairy' as const, location: 'fridge' as const, expiresOn: isoIn(2) },
+      { name: 'Ham', category: 'meat' as const, location: 'fridge' as const, expiresOn: isoIn(-1) },
+      { name: 'Peas', category: 'frozen' as const, location: 'freezer' as const, expiresOn: isoIn(3) },
+      { name: 'Cheese', category: 'dairy' as const, location: 'fridge' as const, expiresOn: isoIn(9) },
+      { name: 'Rice', category: 'grains' as const, location: 'pantry' as const },
+    ]
+    localStorage.setItem('inventory.folded', '["dairy"]')
+    renderApp(createFakeServices({ signedIn: true, household: true, items }).services, '/')
+    await screen.findByText('Ham')
+    fireEvent.click(within(screen.getByRole('heading', { name: 'Expiring Soon' }).parentElement!).getByRole('link', { name: 'View all' }))
+    const soon = await screen.findByRole('button', { name: 'Expires soon 3' })
+    expect(soon).toHaveAttribute('aria-pressed', 'true')
+    const shown = () => within(screen.getByRole('list', { name: 'Items' })).getAllByRole('link').map((l) => l.querySelector('.font-semibold')?.textContent)
+    expect(shown()).toEqual(['Ham', 'Milk', 'Peas'])
+    // The places count what they would show; emptying a place isn't offered here.
+    fireEvent.click(screen.getByRole('radio', { name: 'Freezer 1' }))
+    expect(shown()).toEqual(['Peas'])
+    expect(screen.queryByRole('button', { name: /Empty|Clear/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: 'Pantry 0' }))
+    expect(screen.getByText('Nothing expires in the next 3 days.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Expires soon 0' }))
+    expect(names()).toEqual(['Rice'])
+  })
+
   it('folds a category (kept on the phone), shows what to use soon in it, unfolds everything for a search', async () => {
     const items = [
       { name: 'Rice', location: 'pantry' as const, category: 'grains' as const },

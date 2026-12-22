@@ -109,8 +109,8 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
   Read the app in French as you go and tell me anything that sounds odd.
 - [ ] **H11. Food saved this month (2026-12-21).** After removing a few items as eaten or thrown out, Home → **This month** shows the share eaten, like "75% eaten rather than thrown out" (with last month's share from February on).
 - [ ] **H12. The app opens faster (2026-12-22).** Close the app completely and open it again. You should see: your food almost at once, without a spinner first. Each tab opens without a wait, also in airplane mode.
-- [ ] **H13. Money saved this month (2026-12-22).** Remove a food that expires in the next 3 days as used up (like milk), then open Home → **This month**. You should see: a line like "About $5 saved". Tap it: the explanation opens. Tell me if an amount looks silly.
-- [ ] **H14. Icon shortcuts (2026-12-22).** Touch and hold the app's icon on the phone's home screen. You should see: **Shopping list**, **Take photos** and **Type a change**, in the app's language; each opens its screen. Chrome can take a day or more to add them to an app already installed (open the app once, then wait).
+- [x] **H13. Money saved this month (2026-12-22).** Remove a food that expires in the next 3 days as used up (like milk), then open Home → **This month**. You should see: a line like "About $5 saved". Tap it: the explanation opens. Tell me if an amount looks silly. (owner, 2026-12-22: works)
+- [x] **H14. Icon shortcuts (2026-12-22).** Touch and hold the app's icon on the phone's home screen. You should see: **Shopping list**, **Take photos** and **Type a change**, in the app's language; each opens its screen. Chrome can take a day or more to add them to an app already installed (open the app once, then wait). (owner, 2026-12-22: works)
 
 ## 2. Inventory
 
@@ -173,6 +173,11 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 
   **You should see:** half the amount, today under **Opened on** and a sooner expiry date (about 3 weeks for
   cheese; 3 days for milk or yogurt, Health Canada's time).
+- [ ] **I9. Expires soon (2026-12-22)** (1 minute; *already tested automatically*)
+  Inventory: tap **Expires soon** beside the search, then **Freezer**, then **Expires soon** again. On Home, tap
+  **View all** under Expiring Soon.
+
+  **You should see:** only the food past its date or within 3 days, the soonest first; with Freezer, only the freezer's.
 
 ## 3. Photo scans
 

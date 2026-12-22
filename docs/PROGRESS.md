@@ -1607,4 +1607,16 @@ Six reviews of the merged app: the screens, the code (two), the texts and docume
 - App 771 tests, the database tests, lint and types; every screen audited in English and French; the scan flow in a real browser; the Android app builds (run 51110607783).
 
 **Owner checks**
-- [ ] PHONE-TESTS H13 (money saved) and H14 (icon shortcuts).
+- [x] PHONE-TESTS H13 (money saved) and H14 (icon shortcuts) (owner, 2026-12-22: both work).
+
+## Expires soon filter in the inventory (owner request 2026-12-22)
+
+**Built**
+- **Expires soon** beside the inventory's search: only the food past its date or within 3 days, the soonest first, together with the places and the search. **View all** under Home's Expiring Soon opens it.
+- While it is on, **Clear the fridge…** is hidden: it empties the whole place, not the few foods shown.
+
+**Verified here**
+- App 772 tests, lint and types; every screen audited in English and French. The app tests also pass with the date set to New Year's Eve, New Year's Day, both clock changes and February 29.
+
+**Owner checks**
+- [ ] PHONE-TESTS I9.

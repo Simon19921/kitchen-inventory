@@ -468,6 +468,24 @@ async function run(lang) {
   await audit(page, lang, 'home: money saved this month')
   await page.unroute(removedFood)
 
+  // The inventory's Expires soon filter (2026-12-22), with the real food's dates brought closer.
+  const listed = (url) => url.pathname.endsWith('/inventory_items') && !url.searchParams.has('removed_as')
+  await page.route(listed, async (route) => {
+    if (route.request().method() !== 'GET') return route.continue()
+    const response = await route.fetch()
+    const rows = await response.json()
+    if (!Array.isArray(rows)) return route.fulfill({ response })
+    const inDays = (n) => new Date(Date.now() + n * 86_400_000).toLocaleDateString('en-CA')
+    return route.fulfill({ response, json: rows.map((r, i) => (i < 3 ? { ...r, expires_on: inDays(i - 1) } : r)) })
+  })
+  await page.goto(APP + '/inventory')
+  await page.getByRole('button', { name: `${t('inventory.soon')} 3` }).waitFor()
+  await audit(page, lang, 'inventory: beside the search, Expires soon')
+  await page.getByRole('button', { name: `${t('inventory.soon')} 3` }).click()
+  await page.getByRole('list', { name: t('inventory.listLabel'), exact: true }).waitFor()
+  await audit(page, lang, 'inventory: only what expires soon')
+  await page.unroute(listed)
+
   // Favorites and saved recipes (M7): star one suggestion, save another.
   await page.goto(APP + '/recipes')
   await page.getByRole('article').first().waitFor()

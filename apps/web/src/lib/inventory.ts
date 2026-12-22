@@ -38,8 +38,8 @@ export function filterItems(items: InventoryItem[], location: ItemLocation | 'al
 }
 
 /** Items to show under "Expiring soon": past or within `days` days, soonest first. */
-export function expiringSoon(items: InventoryItem[], days: number, today: Date = new Date()): InventoryItem[] {
-  return sortBySoonestExpiry(items.filter((i) => i.expiresOn !== null && daysUntil(i.expiresOn, today) <= days))
+export function expiringSoon(items: InventoryItem[], days: number, today: Date = new Date(), locale = 'en'): InventoryItem[] {
+  return sortBySoonestExpiry(items.filter((i) => i.expiresOn !== null && daysUntil(i.expiresOn, today) <= days), locale)
 }
 
 export const EXPIRING_SOON_DAYS = 3

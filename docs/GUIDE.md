@@ -4,7 +4,7 @@ Everything the app does and where to find it. To install it, sign in or invite s
 
 ## Inventory (from M2)
 
-- **Home → Inventory**: everything in the fridge, freezer and pantry, soonest expiry first. Filter with **All / Fridge / Freezer / Pantry**, or search by name (accents don't matter).
+- **Home → Inventory**: everything in the fridge, freezer and pantry, soonest expiry first. Filter with **All / Fridge / Freezer / Pantry**, or search by name (accents don't matter). **Expires soon** (2026-12-22), beside the search, keeps only the food past its date or within 3 days, the soonest first; it works together with the places and the search. **View all** under Home's Expiring Soon opens it.
 - **Add item**: name, where it is, category (sets the picture), approximate quantity and unit, optional expiry date (left empty, the app estimates it, from M4). Tap an item to edit it, **move** it (change Fridge/Freezer/Pantry), or **remove** it. The small bin at the end of a row finishes a food without opening it: **Used it all** or **Threw it out**, with **Undo**. **½ left** there halves the amount (2026-12-22); when that leaves less than one whole package, the food is also marked as opened today.
 - Changes show up on the other phones of the household within about a second (live sync). Home shows **Expiring Soon** (past date or within 3 days) and the sync state with the last sync time.
 - **Offline**: the app opens with the last saved household and inventory, read-only, and catches up when the connection returns.

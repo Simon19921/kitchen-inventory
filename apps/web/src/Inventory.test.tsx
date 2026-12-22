@@ -374,8 +374,8 @@ describe('clear a place (big cleanup)', () => {
     const { services, state } = stocked()
     renderApp(services, '/inventory?in=freezer')
     fireEvent.click(await screen.findByRole('button', { name: 'Vider le congélateur…' }))
-    const dialog = screen.getByRole('alertdialog', { name: 'Vider le congélateur ?' })
-    expect(dialog).toHaveAccessibleDescription('Ceci retire les 2 aliments du congélateur, pour tout le ménage.')
+    const dialog = screen.getByRole('alertdialog', { name: 'Vider le congélateur\u00a0?' })
+    expect(dialog).toHaveAccessibleDescription('Ceci retire les 2 aliments du congélateur, pour tout le foyer.')
     fireEvent.change(within(dialog).getByLabelText('Pour confirmer, écrivez « Congélateur »'), { target: { value: 'congelateur' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Retirer 2 aliments' }))
     expect(await screen.findByRole('status')).toHaveTextContent('2 aliments retirés du congélateur.')
@@ -406,9 +406,9 @@ describe('clear a place (big cleanup)', () => {
 describe('sync status and offline use', () => {
   it('shows the real sync state on Home', async () => {
     renderApp(createFakeServices({ signedIn: true, household: true }).services)
-    const status = await screen.findByRole('region', { name: 'Sync status' })
+    const status = await screen.findByRole('region', { name: 'Update status' })
     await waitFor(() => expect(status).toHaveTextContent('Up to date'))
-    expect(status).toHaveTextContent(/Last synchronized today at/)
+    expect(status).toHaveTextContent(/Updated today at/)
 
     setOnline(false)
     expect(status).toHaveTextContent('Offline')

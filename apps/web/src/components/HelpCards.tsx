@@ -25,7 +25,7 @@ const QUESTIONS: { id: string; names: Record<string, string> }[] = [
   { id: 'scan', names: { review: 'review.title', edit: 'review.edit', add: 'inventory.add', text: 'inventory.addByText' } },
   { id: 'expiry', names: { clear: 'item.clearDate' } },
   { id: 'invite', names: { more: 'nav.more', household: 'settings.household', create: 'household.createCode', share: 'household.share', next: 'inviteLink.continue' } },
-  { id: 'alerts', names: { alerts: 'alerts.title', turnOn: 'alerts.turnOn', test: 'alerts.test' } },
+  { id: 'alerts', names: { more: 'nav.more', alerts: 'alerts.title', turnOn: 'alerts.turnOn', test: 'alerts.test' } },
   { id: 'limit', names: {} },
   { id: 'offline', names: {} },
   { id: 'prices', names: { prices: 'pages.prices', city: 'prices.cityLabel' } },

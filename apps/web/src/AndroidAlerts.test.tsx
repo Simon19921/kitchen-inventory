@@ -70,7 +70,7 @@ describe('Android app alerts: the plan', () => {
     const stew = fakeItem({ id: 's', name: 'Restes : Ragoût', category: 'leftovers', location: 'freezer', expiresOn: '2026-12-21' })
     const plan = planAlerts(fr(), [chili, stew], '08:00', 0, now)
     expect(plan).toEqual([
-      { at: new Date(2026, 11, 20, 8, 0).getTime(), title: 'Restes : Chili : à manger d’ici demain', body: 'Ou congelez-les : ils se gardent environ 2 mois.', url: '/alert?items=c' },
+      { at: new Date(2026, 11, 20, 8, 0).getTime(), title: 'Restes : Chili\u00a0: à manger d’ici demain', body: 'Ou congelez-les\u00a0: ils se gardent environ 2 mois.', url: '/alert?items=c' },
       // The frozen stew is ordinary food: on its own day, with the chili's last day.
       { at: new Date(2026, 11, 21, 8, 0).getTime(), title: '2 aliments expirent bientôt', body: expect.stringContaining('Restes : Chili'), url: '/alert?items=c,s' },
     ])

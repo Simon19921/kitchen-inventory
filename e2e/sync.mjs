@@ -52,7 +52,7 @@ await fillName(b, 'Bob')
 await b.getByLabel('Invitation code').fill(code)
 await b.getByRole('button', { name: 'Join household' }).click()
 await b.getByRole('heading', { name: 'Welcome, Bob!' }).waitFor()
-await b.getByRole('region', { name: 'Sync status' }).getByText('Up to date').waitFor()
+await b.getByRole('region', { name: 'Update status' }).getByText('Up to date').waitFor()
 
 await a.goto(`${APP}/inventory`)
 await b.goto(`${APP}/inventory`)
@@ -109,7 +109,7 @@ await timed('remove (Alice → Bob)', () => a.getByRole('group', { name: 'Remove
 
 if (shots) {
   await b.goto(APP)
-  await b.getByRole('region', { name: 'Sync status' }).getByText('Up to date').waitFor()
+  await b.getByRole('region', { name: 'Update status' }).getByText('Up to date').waitFor()
   await b.screenshot({ path: `${shots}/home-b.png`, fullPage: true })
   await b.goto(`${APP}/inventory/new`)
   await b.screenshot({ path: `${shots}/add-item.png` })

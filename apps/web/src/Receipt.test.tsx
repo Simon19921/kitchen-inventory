@@ -38,7 +38,7 @@ function receiptFake() {
 
 async function scanReceipt() {
   fireEvent.click(await screen.findByRole('radio', { name: 'Receipt' }))
-  expect(screen.getByRole('note')).toHaveTextContent('Photograph only the list of items. Fold or cover the rest of the receipt: card number, name')
+  expect(screen.getByRole('note')).toHaveTextContent('Photograph only the list of items. Hide the card number, name')
   expect(screen.getByRole('region', { name: 'Tips for good photos' })).toHaveTextContent('A long receipt takes one photo per part')
   fireEvent.change(screen.getByTestId('camera-input'), { target: { files: [photo()] } })
   expect(screen.getByRole('img', { name: 'Photo 1, Receipt' })).toBeInTheDocument()

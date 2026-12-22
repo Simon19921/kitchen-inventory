@@ -116,7 +116,7 @@ describe('Scan a flyer', () => {
     expect(await screen.findByRole('heading', { name: 'Numériser une circulaire' })).toBeInTheDocument()
     await scan('Maxi')
     expect(await screen.findByRole('heading', { name: 'Circulaire\u00a0: Maxi' })).toBeInTheDocument()
-    expect(screen.getByText('1 autre solde sur cette page')).toBeInTheDocument()
+    expect(screen.getByText('1 autre rabais sur cette page')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Garder 3 prix' })).toBeInTheDocument()
   })
 })

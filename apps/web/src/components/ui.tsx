@@ -170,7 +170,7 @@ export function ConfirmAction({
       <p>{question}</p>
       <div className="flex flex-wrap gap-2">
         <Button
-          className="flex-1 bg-warn text-on-accent"
+          className="flex-auto bg-warn text-on-accent"
           busy={busy}
           onClick={async () => {
             setBusy(true)
@@ -184,7 +184,7 @@ export function ConfirmAction({
         >
           {confirmLabel}
         </Button>
-        <Button variant="ghost" className="flex-1" onClick={() => setAsking(false)}>
+        <Button variant="ghost" className="flex-auto" onClick={() => setAsking(false)}>
           {cancelLabel}
         </Button>
       </div>

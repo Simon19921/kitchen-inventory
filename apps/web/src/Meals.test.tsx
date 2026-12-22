@@ -96,6 +96,6 @@ describe('a meal without a recipe (fondue, raclette)', () => {
     expect(await screen.findByRole('heading', { name: 'Nouveau repas' })).toBeInTheDocument()
     expect(screen.getByLabelText('Portions')).toHaveValue('6')
     expect(screen.getByRole('button', { name: 'Enregistrer le repas' })).toBeInTheDocument()
-    expect(screen.getByRole('checkbox', { name: 'Favori : le suggérer de temps en temps' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Favori\u00a0: le suggérer de temps en temps' })).toBeChecked()
   })
 })

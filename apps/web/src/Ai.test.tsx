@@ -583,14 +583,14 @@ describe('scan: photo, analysis, review', () => {
     fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
     fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
     const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent("Your household has used today's AI requests.")
+    expect(alert).toHaveTextContent('Your household has used today’s AI requests.')
     expect(within(alert).getByRole('link', { name: 'Add an item by hand instead' })).toHaveAttribute('href', '/inventory/new')
   })
 
   it('tells users photos are not kept, in French too', async () => {
     await act(() => i18n.changeLanguage('fr-CA'))
     renderApp(createFakeServices({ signedIn: true, household: true }).services, '/scan')
-    expect(await screen.findByText(/elles ne sont jamais enregistrées/)).toBeInTheDocument()
+    expect(await screen.findByText(/elle n’est jamais enregistrée/)).toBeInTheDocument()
   })
 
   it('gives tips for photos the AI reads well, in both languages, also once photos are added', async () => {
@@ -777,7 +777,7 @@ describe('typed updates', () => {
     renderApp(fake.services, '/inventory/update')
     fireEvent.change(await screen.findByLabelText('What did you eat, throw out or buy?'), { target: { value: 'two cans of chips and 2 L milk' } })
     fireEvent.click(screen.getByRole('button', { name: 'Read my change' }))
-    expect(await screen.findByText(/These units don't add up/)).toBeInTheDocument()
+    expect(await screen.findByText(/These units don’t add up/)).toBeInTheDocument()
     const blocked = screen.getByRole('checkbox', { name: 'Add 2 cans to Chips' })
     expect(blocked).toBeDisabled()
     expect(blocked).not.toBeChecked()

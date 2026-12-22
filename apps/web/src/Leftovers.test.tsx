@@ -174,8 +174,8 @@ describe('leftovers: Home', () => {
     await act(() => i18n.changeLanguage('fr-CA'))
     open()
     const card = await unfold('Restes à manger')
-    expect(within(card).getByRole('button', { name: 'Portion mangée : Restes : Chili' })).toBeInTheDocument()
-    expect(within(card).getByRole('button', { name: 'Congeler : Restes : Soupe' })).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Portion mangée\u00a0: Restes : Chili' })).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Congeler\u00a0: Restes : Soupe' })).toBeInTheDocument()
   })
 })
 

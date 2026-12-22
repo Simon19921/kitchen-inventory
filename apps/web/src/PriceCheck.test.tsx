@@ -214,7 +214,7 @@ describe('Price Check', () => {
     expect(within(superC).getByText('Estimate: your prices here run about 5 % under Maxi’s (3 foods compared)')).toBeInTheDocument()
     // Metro has no prices of its own on this phone: nothing to estimate from.
     expect(within(chicken).getByRole('button', { name: /^Add the price at Metro .*No price/ })).toBeInTheDocument()
-    expect(within(screen.getByRole('region', { name: 'Summary' })).getByText(/^≈ An estimate/)).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Summary' })).getByText(/^≈ Estimated from/)).toBeInTheDocument()
   })
 
   it('makes no estimate when the store’s prices don’t follow the chain’s', async () => {

@@ -126,7 +126,7 @@ describe('tell the app in French', () => {
     const fake = createFakeServices({ signedIn: true, household: true, items: [{ id: 'y', name: 'Yogourt' }] })
     fake.state.aiChanges = [proposedChange({ action: 'remove', itemId: 'y', name: 'yogourt', removedAs: 'thrown' })]
     renderApp(fake.services)
-    fireEvent.change(await screen.findByRole('textbox', { name: 'Dites à l’appli ce que vous avez mangé, jeté ou acheté' }), {
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Dites à l’app ce que vous avez mangé, jeté ou acheté' }), {
       target: { value: 'On a jeté le yogourt' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Envoyer' }))

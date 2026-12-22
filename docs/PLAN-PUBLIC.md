@@ -23,7 +23,7 @@ Prices and rules change often. Every figure has a source and a date (end of this
 | What would it cost? | About **US$0** for 10 households, about **$45–60 a month** for 100, **$80–160** for 500 and **$145–310** for 1,000. The lower number in each range is a freemium model, where only paying households use the AI freely. See §5. |
 | Can it pay for itself? | Yes, if about **10 % of households** pay about C$4 a month. Break-even is around 500 households at 10 %, or about 5,000 at 5 %. These are estimates (§7). |
 | Does paid AI give better results? | Text and recipes are already right in the evals (23/23 and 20/20). Photos would gain the most from a bigger model, which only the paid plan offers. Measure it with the eval before switching (§6). |
-| Crash reports and support? | The error log exists. Branch `help-and-crashes` adds the kind of app, uncaught errors, Android crashes and a **Help and feedback** page. iPhone crashes come with the iPhone app (§8). |
+| Crash reports and support? | Built 2026-12-22: the error log with the kind of app, uncaught errors and Android crashes, and a **Help and feedback** page. iPhone crashes come with the iPhone app (§8). |
 | Stores? | Android: free and private now (50 phones). Play Store: US$25 once, plus a closed test with 12 testers for 14 days. iPhone: US$99 a year, and Apple may refuse an app that is "only a website" (§4). |
 | Marketing? | Free channels first: Québec communities, local press and short French videos. Then a small paid test (about $100) once we know what a paying household is worth (§9). |
 | Similar apps? | Many exist, from about 100,000 to several million downloads (§10). None found combines Québec French, shelf photos, shared households, leftovers and Québec grocery prices. |
@@ -205,7 +205,7 @@ Net per paying household is about **US$2.45 a month** after store or Stripe fees
   - The owner reads it with the private repo's "Error log" workflow.
 - **The crash screen** offers Reload and Home instead of a blank page.
 
-### Being built (branch `help-and-crashes`, not merged)
+### Built 2026-12-22 (`help-and-crashes`)
 - The log notes the **kind of app**: Android app, installed app, or browser, with the phone's system.
 - It also catches **errors outside a screen**: background tasks and uncaught promise errors.
 - **Android crashes:** the Android app saves the crash type and code lines, and sends them the next time it opens.
@@ -422,7 +422,7 @@ The code is in a public GitHub repo (owner decision 2026-12-19, for free Actions
 ## 12. Roadmap: what to do, in order
 
 ### A. Useful even if the app stays private (Claude can do it, no cost)
-1. Merge **`help-and-crashes`** (crash reports and Help and feedback). Being built.
+1. ~~Merge **`help-and-crashes`** (crash reports and Help and feedback).~~ Done 2026-12-22.
 2. **"Delete my account"** in the app, plus a public web page explaining how. Both stores need it.
 3. A **public privacy page and terms** (English and French) on the app's site, with the person in charge of privacy. Claude drafts; the owner reviews.
 4. **Store-ready Android work** (`docs/PLAN-ANDROID-RELEASE.md` stage 2): the AAB file, target API 36, the listing drafts and the Data safety answers.

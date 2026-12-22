@@ -407,6 +407,11 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 
   **You should see:** a file saved on the phone that opens, with your household's food and recipes.
 
+- [ ] **D3. Help and feedback (2026-12-22)** (3 minutes; *already tested automatically*)
+  1. More → **Help and feedback**: open a few questions. Is each answer clear, and true on your phone?
+  2. **Send feedback**: write a short test and send it. You should see "Thank you! Your message was sent."
+  3. Supabase dashboard → Table Editor → schema **support** → `feedback`: your message is there.
+
 ## 11. The Android app (once it is published, see part 12)
 
 Install it from the repo's Releases page → **Android app** (`android/README.md`, "Install on the phone").
@@ -433,6 +438,10 @@ Install it from the repo's Releases page → **Android app** (`android/README.md
   in two households, other households' food too); the screen stays on and the timer beeps; **No connection** then the app.
 
 ---
+
+- [ ] **N3. The app restarts its own screen (2026-12-22)** (as you use it)
+  If the phone closes the page to free memory (often after the camera), the app should come back by itself
+  instead of closing. If the app ever closes suddenly, open it again and tell me: the next opening sends the crash.
 
 ## 12. Not on the phone
 

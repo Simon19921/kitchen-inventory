@@ -792,3 +792,7 @@ On the four cases where the second look ran, it found much more with right still
 ## Opus plans and reviews, Sonnet subagents do the work (owner decision 2026-12-22)
 - **What:** the rules are in `CLAUDE.md`, "Models and subagents". Small tasks stay in the main session: a subagent starts with no context, so briefing it would cost more than the work.
 - **Why the model is named on each call** and not set with `CLAUDE_CODE_SUBAGENT_MODEL`: that variable would also move the code review helpers to Sonnet, and it doesn't change the built-in Explore and Plan agents (Claude Code docs, read 2026-12-22).
+
+## Feedback and crash reports in the app's own database (2026-12-22)
+- **Feedback** goes to a private table (`support.feedback`) the app can add to but never read, not to an email service or an outside form: free, nothing new to sign up for, and no other company gets people's words. The email is kept only when the person asks for an answer.
+- **Android crashes** use the same error log instead of a crash service such as Sentry or Firebase: no library in the app and no new data processor. To look at again before a public release (`docs/PLAN-PUBLIC.md` section 8).

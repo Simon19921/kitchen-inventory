@@ -259,7 +259,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
   2. Tap **Under 20 min** and **Easy**; open the filters and pick **Starter**, then **No cooking**.
   3. Leave Recipes and come back.
 
-  **You should see:** ideas for the next meal (supper in the morning too) without typing, "Kept from
+  **You should see:** supper ideas, whatever the time, without typing, "Kept from
   earlier today" on reopening; only matching recipes; starters; with **No cooking**, microwave or
   toaster only and **Leftovers to reheat** first; the filters still set when you come back.
 
@@ -304,7 +304,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
   More → Hidden recipes, where **Suggest again** brings it back.
 
 - [ ] **R7. Ask about the recipe** (3 minutes; *already tested automatically*)
-  1. On a card, **Ask about this recipe** → "Can I replace the cream?". Then in French: "Puis-je congeler les restes ?".
+  1. On a card, **Ask Chef Popote** → "Can I replace the cream?". Then in French: "Puis-je congeler les restes ?".
 
   **You should see:** an answer naming something you have, never expired, with "N of 40 recipe requests
   used today"; the French question answered in French; the same box in Cooking mode, after the steps.
@@ -458,6 +458,10 @@ Install it from the repo's Releases page → **Android app** (`android/README.md
 
 ## 12. Not on the phone
 
+- [ ] **Do first: ask GitHub Support to clear the old commits** (10 minutes). The history was already
+  rewritten; only GitHub can erase its stored copies. The helper bot answers first: open the form at
+  support.github.com/contact and choose a request about removing sensitive data. The text to paste is
+  in our conversation (never in this public file).
 - [ ] **Android app: signing key** (a computer, 10 minutes): make the key and add the two GitHub
   secrets (`android/README.md`, "Signing key"). Then tell me: I start the build, which publishes
   the APK on the repo's Releases page with the key's **signing certificate SHA-256** in its notes.
@@ -480,8 +484,6 @@ Install it from the repo's Releases page → **Android app** (`android/README.md
   the variable `SUPABASE_PROJECT_REF` (its README lists them), then Actions → **Backup** → **Run
   workflow**: a backup file appears on the run.
 - [ ] **Keep `BACKUP_PASSPHRASE` in your password manager**: without it no backup can be opened.
-- [ ] *Optional:* ask GitHub Support (support.github.com → "Remove sensitive data") to clear the old,
-  replaced commits from their storage.
 - [ ] *Optional:* send me one receipt photo with only the item lines (no card number, no name), so the AI
   tests measure receipts too.
 

@@ -174,7 +174,7 @@ The AI planner already has **Cook extra at supper for the next workday's lunch**
 ### AI changes
 - **Prompt:** a no-cook rule. When "no cooking" is asked, no step may use heat other than a microwave or toaster, and the total time is at most 10 minutes. The leftovers are named as leftovers and used first.
 - **Checked in code, not trusted:** a recipe whose steps mention bake, fry, boil, roast, simmer, grill or sauté (in English or French) is dropped from a "no cooking" answer. The cases for this check are tested.
-- The recipe prompt version goes up (r5 → r6), and new AI eval cases are added: a no-cook lunch in English and in French, a lunch from leftovers, and the case with no leftovers. The eval can run from January 1 (the private repo's Actions minutes); until then the change is only tested with the fake AI.
+- The recipe prompt version goes up (r5 → r6), and new AI eval cases are added: a no-cook lunch in English and in French, a lunch from leftovers, and the case with no leftovers. (Done: the eval ran in the public repo on 2026-12-20.)
 
 ---
 

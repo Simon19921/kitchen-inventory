@@ -134,7 +134,7 @@ Today the app is **invitation only**: only people the owner (or a member) invite
 | **Email** | Brevo, 300 a day | Enough for about 100 sign-ups a day; more costs money |
 | **Database** | Free plan, 500 MB, no backups | Fine for hundreds of households; backups become essential (plan 5) |
 | **Recipe sites and stores** | Private use | Same rules, now public: no reading of sites that forbid it (already the case) |
-| **The GitHub repo** | Private, holds the owner's fridge photos | Stays private (the photos and the store address near home) |
+| **The GitHub repo** | Public since 2026-12-19, code only; the fridge photos are in the private repo | The same |
 
 ### What it adds
 - Anyone can install the app from the link and start their own household, without an invitation.

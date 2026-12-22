@@ -404,6 +404,14 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
   **You should see:** the screen stays on by itself; ticked items move to **In the cart** at the bottom;
   Undo brings the line back; up to five names suggested under the box.
 
+- [ ] **L3. Usual amounts and your store's order (2026-12-22)** (3 minutes; *already tested automatically*)
+  1. **List** → **Regulars**: add one with an amount (like Milk, 4 L), then tap it and change the amount. Add the
+     regulars to the list.
+  2. Tap **Aisle order** and put the aisles in the order of your store: drag one by its handle, move one with its arrows.
+
+  **You should see:** the amounts on the list; the list and the regulars in your store's order, on the other phone too
+  once it opens the list. Tell me if a food sits in the wrong aisle.
+
 ## 9. Price Check
 
 - [ ] **$1. Typed prices** (5 minutes; *already tested automatically*)

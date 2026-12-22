@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import table from './lib/shelfLife.data.json'
-import { AISLES, aisleOf, estimateExpiry, expiryForChange, expiryForNew, findFood, normalizeFoodName, openedDays, openedUntil, roughDuration, shelfLifeDays } from './lib/shelfLife'
+import { aisleOf } from './lib/aisles'
+import { AISLES, estimateExpiry, expiryForChange, expiryForNew, findFood, normalizeFoodName, openedDays, openedUntil, roughDuration, shelfLifeDays } from './lib/shelfLife'
 import { CATEGORIES, LOCATIONS } from './services/types'
 import { fakeItem } from './test/fakeServices'
 

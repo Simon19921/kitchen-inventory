@@ -10,7 +10,10 @@ import { Button, Fold, Spinner, TextField } from '../components/ui'
 import { ServiceError, type RegularItem, type ShoppingItem } from '../services/types'
 import { useShopping } from '../state/shopping'
 import { useInventory } from '../state/inventory'
-import { AISLES, aisleOf, normalizeFoodName } from '../lib/shelfLife'
+import { normalizeFoodName } from '../lib/shelfLife'
+import { byAisle, pickedAisles } from '../lib/aisles'
+import { readCache, writeCache } from '../lib/cache'
+import { useAisleOrder } from '../state/aisles'
 import { Regulars } from '../components/Regulars'
 import { shareText } from '../lib/share'
 import { shoppingPictureUrl } from '../lib/foodPictures'
@@ -24,7 +27,8 @@ type Removed = { line: ShoppingItem; known: Set<string> }
 
 /**
  * The household's shopping list: add, tick, remove, live on both phones (M5), grouped by store
- * aisle (M7, from the shelf-life table's foods). Ticked items gather at the bottom.
+ * aisle (M7), in the order of the household's store (owner request 2026-12-22). Ticked items
+ * gather at the bottom.
  */
 export function ShoppingListPage() {
   const { t } = useTranslation()
@@ -38,8 +42,17 @@ export function ShoppingListPage() {
   const [error, setError] = useState<string | null>(null)
   const [shared, setShared] = useState<'copied' | 'failed' | null>(null)
   const [removed, setRemoved] = useState<Removed | null>(null)
-  const [regulars, setRegulars] = useState<RegularItem[]>([])
-  const onRegulars = useCallback((list: RegularItem[]) => setRegulars(list), [])
+  // Kept on the phone: in a store without signal, a line still goes in the aisle picked for it.
+  const regularsKey = `regulars:${household.id}`
+  const [regulars, setRegulars] = useState<RegularItem[]>(() => readCache<RegularItem[]>(regularsKey) ?? [])
+  const onRegulars = useCallback(
+    (list: RegularItem[]) => {
+      setRegulars(list)
+      writeCache(regularsKey, list)
+    },
+    [regularsKey],
+  )
+  const { order } = useAisleOrder()
   /** null until the person opens or closes it: then open only when nothing is left to buy. */
   const [cartOpen, setCartOpen] = useState<boolean | null>(null)
   const nameInput = useRef<HTMLInputElement>(null)
@@ -47,14 +60,9 @@ export function ShoppingListPage() {
   const checked = items?.filter((i) => i.checked) ?? []
   // In the store, the list stays readable without touching the screen.
   useWakeLock(toBuy > 0)
-  // By store aisle (M7), in the order of a Québec grocery store.
   const groups = useMemo(
-    () =>
-      AISLES.map((aisle) => ({
-        aisle,
-        list: (items ?? []).filter((i) => !i.checked && aisleOf(i.name) === aisle),
-      })).filter((g) => g.list.length > 0),
-    [items],
+    () => byAisle((items ?? []).filter((i) => !i.checked), order, pickedAisles(regulars)),
+    [items, order, regulars],
   )
 
   const suggestions = suggest(name, household.id, regulars, inventory?.map((i) => i.name) ?? [], items ?? [])
@@ -165,7 +173,7 @@ export function ShoppingListPage() {
 
   // Above the list while it is empty (the quickest way to fill it), below it once it has items.
   const regularsFirst = items !== null && items.length === 0
-  const regularsCard = <Regulars key="regulars" onChange={onRegulars} />
+  const regularsCard = <Regulars key="regulars" onChange={onRegulars} order={order} orderLink={toBuy === 0} />
   const link = 'flex min-h-touch items-center justify-center gap-2 rounded-card bg-card px-3 py-2 text-center text-sm font-semibold text-accent'
 
   return (
@@ -252,9 +260,14 @@ export function ShoppingListPage() {
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm text-muted">{t('shopping.toBuy', { count: toBuy })}</p>
             {toBuy > 0 && (
-              <Button variant="ghost" onClick={() => void share()} className="px-2 text-sm">
-                {t('shopping.share')}
-              </Button>
+              <span className="flex shrink-0">
+                <Link to="/list/aisles" className="flex min-h-touch items-center px-2 text-sm text-accent">
+                  {t('aisles.link')}
+                </Link>
+                <Button variant="ghost" onClick={() => void share()} className="px-2! text-sm">
+                  {t('shopping.share')}
+                </Button>
+              </span>
             )}
           </div>
           {shared && (

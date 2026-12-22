@@ -677,7 +677,7 @@ describe('Shopping list', () => {
     expect(await screen.findByText('Your shopping list is empty.')).toBeInTheDocument()
 
     fireEvent.change(screen.getByLabelText('Add an item'), { target: { value: 'Milk' } })
-    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '2 L' } })
+    fireEvent.change(screen.getAllByLabelText('Amount')[0], { target: { value: '2 L' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
     const list = await screen.findByRole('list', { name: 'Dairy and eggs' })
     expect(within(list).getByText('Milk')).toBeInTheDocument()
@@ -713,10 +713,10 @@ describe('Shopping list', () => {
     const fake = createFakeServices({ signedIn: true, household: true })
     const at = (n: number) => new Date(Date.UTC(2026, 11, 18, 10, n)).toISOString()
     const line = (id: string, name: string, n: number, checked = false) => ({ id, name, quantity: null, recipeTitle: null, checked, createdAt: at(n) })
-    fake.state.shoppingItems = [line('a', 'Lait 2 %', 1, true), line('b', 'Frozen peas', 2), line('c', 'Carrots', 3), line('d', 'Cheddar', 4), line('e', 'Mystery sauce', 5)]
+    fake.state.shoppingItems = [line('a', 'Lait 2 %', 1, true), line('b', 'Frozen peas', 2), line('c', 'Carrots', 3), line('d', 'Cheddar', 4), line('e', 'Mystery box', 5)]
     renderApp(fake.services, '/list')
     await screen.findByRole('heading', { name: 'Dairy and eggs' })
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Fruits and vegetables', 'Dairy and eggs', 'Frozen', 'Other'])
+    expect([...document.querySelectorAll('main h2[id^="aisle-"]')].map((h) => h.textContent)).toEqual(['Fruits and vegetables', 'Dairy and eggs', 'Frozen', 'Other'])
     const dairy = screen.getByRole('list', { name: 'Dairy and eggs' })
     expect(within(dairy).getAllByRole('checkbox').map((c) => c.closest('label')!.textContent)).toEqual(['Cheddar'])
     // What is ticked waits in the cart, below the aisles.

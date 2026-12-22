@@ -583,7 +583,13 @@ export type NewShoppingItem = { name: string; quantity?: string | null; recipeTi
 export type ShoppingChange = { type: 'upsert'; item: ShoppingItem } | { type: 'remove'; id: string }
 
 /** The household's weekly basics, added to the list in one tap. */
-export type RegularItem = { id: string; name: string; quantity: string | null }
+export type RegularItem = {
+  id: string
+  name: string
+  quantity: string | null
+  /** Picked by hand (lib/aisles.ts); null: the app places it from its name. */
+  aisle?: string | null
+}
 
 export interface ShoppingService {
   list(householdId: string): Promise<ShoppingItem[]>
@@ -595,7 +601,12 @@ export interface ShoppingService {
   regulars(householdId: string): Promise<RegularItem[]>
   /** ServiceError 'regular_exists' (same name) or 'regulars_full' (100). */
   addRegular(householdId: string, item: { name: string; quantity?: string | null }): Promise<RegularItem>
+  /** ServiceError 'regular_exists' when another regular has the new name. */
+  updateRegular(id: string, patch: Partial<Omit<RegularItem, 'id'>>): Promise<RegularItem>
   removeRegular(id: string): Promise<void>
+  /** The household's aisles in the order of its store; empty when never changed. */
+  aisleOrder(householdId: string): Promise<string[]>
+  setAisleOrder(householdId: string, order: string[]): Promise<void>
   /** Live changes, as for the inventory. */
   subscribe(householdId: string, onChange: (c: ShoppingChange) => void, onStatus: (s: FeedStatus) => void): () => void
 }

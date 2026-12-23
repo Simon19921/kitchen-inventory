@@ -70,6 +70,7 @@ A request the AI fails is given back to the household. Before opening to everyon
 - An unread groceries photo tried again: the same food as one already on the review is saved as its own item (the total is right, in two entries).
 - "Look again" on a photo that was read but gave nothing: a food typed by hand there can come back as a second row.
 - A cooked dish taken from two containers, half saved, then the page left: coming back proposes too much off the second one (shown, can be corrected).
+- A price from a receipt is kept without the size of the package, so 1 L of milk can look like a better price than 4 L elsewhere. The AI would have to say how many packages a line stands for (a change to the AI's instructions, with the photo eval).
 
 ## With the next Android version
 
@@ -78,6 +79,3 @@ A request the AI fails is given back to the household. Before opening to everyon
 ## Households and food names, small points (2026-12-23)
 
 - "Jujubes aux fraises" and "Boisson aux fraises" are dated like fresh strawberries (too early, never too late).
-
-## New ideas, round of 2026-12-23 (wait for the owner)
-

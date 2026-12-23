@@ -6,8 +6,7 @@ import { ServiceError, type RegularItem } from '../services/types'
 import { useMyHousehold } from '../state/household'
 import { useShopping } from '../state/shopping'
 import { useInventory } from '../state/inventory'
-import { atHome, runningOut, type AtHome } from '../lib/atHome'
-import { formatQuantity } from '../lib/inventory'
+import { amountAtHome, atHome, runningOut, type AtHome } from '../lib/atHome'
 import { ExpiryLabel } from './ExpiryLabel'
 import { datedOn } from '../lib/bestBefore'
 import { normalizeFoodName } from '../lib/shelfLife'
@@ -242,7 +241,7 @@ export function Regulars({ onChange, order, orderLink = false }: { onChange?: (r
 /** What is at home of a regular; in the warn colour when there is too little left. */
 function AtHomeLine({ id, have, low }: { id: string; have: AtHome; low: boolean }) {
   const { t, i18n } = useTranslation()
-  const amount = have.amount && formatQuantity(have.amount, i18n.resolvedLanguage ?? 'en')
+  const amount = amountAtHome(have, t, i18n.resolvedLanguage ?? 'en')
   return (
     <span id={id} className={`block text-sm ${low ? 'text-warn [&_span]:text-warn' : 'text-muted'}`}>
       {amount ? t('regulars.atHome', { amount }) : t('regulars.atHomeNoAmount')}

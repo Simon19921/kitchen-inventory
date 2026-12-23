@@ -1349,7 +1349,8 @@
     "allHome": "You have all your regulars at home.",
     "outOnList": "What’s running out is on the list already.",
     "atHome": "At home: {{amount}}",
-    "atHomeNoAmount": "At home"
+    "atHomeNoAmount": "At home",
+    "more": "more"
   },
   "translate": {
     "intoEn": "English",

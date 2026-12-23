@@ -1381,7 +1381,8 @@
     "allHome": "Vous avez tous vos habituels à la maison.",
     "outOnList": "Ce qui manque est déjà sur la liste.",
     "atHome": "À la maison : {{amount}}",
-    "atHomeNoAmount": "À la maison"
+    "atHomeNoAmount": "À la maison",
+    "more": "d’autre"
   },
   "translate": {
     "intoEn": "anglais",

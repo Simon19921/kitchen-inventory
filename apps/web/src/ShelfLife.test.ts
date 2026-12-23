@@ -401,6 +401,13 @@ describe('dishes and food kept cold (food safety, 2026-12-23)', () => {
     }
   })
 
+  it.each([
+    ['Burgers de dinde', 'turkey'], ['Turkey patties', 'turkey'], ['Burgers d’agneau', 'lamb'], ['Galettes d’agneau', 'lamb'], ['Burgers de dinde', 'burger'],
+  ])('"%s" with the short matching name "%s" keeps like ground meat too', (name, canonicalName) => {
+    expect(shelfLifeDays({ name, canonicalName, category: 'meat' }, 'fridge')).toBe(1)
+    expect(shelfLifeDays({ name: canonicalName === 'lamb' ? 'Agneau' : 'Dinde', canonicalName, category: 'meat' }, 'fridge')).toBeGreaterThan(1)
+  })
+
   it('the meat itself and the buns keep their own time', () => {
     expect(['Turkey', 'Dinde', 'Lamb', 'Agneau'].map((name) => shelfLifeDays({ name, category: 'meat' }, 'fridge'))).toEqual([2, 2, 3, 3])
     for (const name of ['Turkey burger buns', 'Lamb burger buns', 'Turkey burger brioche buns']) expect(findFood(name)?.names[0], name).toBe('bread')

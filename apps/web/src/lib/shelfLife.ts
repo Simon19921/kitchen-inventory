@@ -237,6 +237,8 @@ function knownFood(food: FoodLike): Food | null {
   const [key, name] = [findFood(food.canonicalName), findFood(food.name)]
   const hidden = name && (name.aisle === 'meat' || name.names[0] === 'fresh pasta')
   if (key && hidden && (isPasta(key) || /sandwich$|^spice$/.test(key.names[0])) && fridgeDays(name) < fridgeDays(key)) return name
+  // "Burgers de dinde" with the key "turkey": ground meat, whatever the key.
+  if (key?.aisle === 'meat' && name && /^ground /.test(name.names[0]) && fridgeDays(name) < fridgeDays(key)) return name
   return key ?? name
 }
 

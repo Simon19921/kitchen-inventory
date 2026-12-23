@@ -183,15 +183,50 @@ export function substitutesFor(
   return [...list.filter((s) => s.have), ...list.filter((s) => !s.have)].slice(0, MAX_SUBSTITUTES)
 }
 
+/** The ingredient a replaced line first had, its amount as written, and for how many servings. */
+export type Origin = { ingredient: RecipeIngredient; servings: number }
+
+/** The original ingredient at the servings shown. */
+export const originAt = (o: Origin, servings: number): RecipeIngredient =>
+  o.servings > 0 && servings > 0 ? { ...o.ingredient, quantity: scaleQuantity(o.ingredient.quantity, servings / o.servings) } : o.ingredient
+
+/** Where each line of a changed recipe comes from: lines of the same name keep what they had. The
+ *  replaced one is the new line named like the food chosen, else the only new line; when the
+ *  answer doesn't make it clear, none is marked. */
+export function carryOrigins(before: RecipeIngredient[], origins: (Origin | null)[], after: RecipeIngredient[], swapped?: { food: string; origin: Origin }): (Origin | null)[] {
+  const left = before.map((g, i) => ({ name: fold(g.name), origin: origins[i] ?? null }))
+  const carried = after.map((g) => {
+    const at = left.findIndex((x) => x.name === fold(g.name))
+    return at < 0 ? undefined : left.splice(at, 1)[0].origin
+  })
+  const fresh = carried.flatMap((o, i) => (o === undefined ? [i] : []))
+  const target = swapped && (fresh.find((i) => same(after[i].name, swapped.food)) ?? (fresh.length === 1 ? fresh[0] : undefined))
+  return carried.map((o, i) => (swapped && i === target && !same(after[i].name, swapped.origin.ingredient.name) ? swapped.origin : (o ?? null)))
+}
+
+/** For a line already replaced: the original ingredient first, then its other substitutes, with
+ *  the amounts worked out from the original's. */
+function substitutesOfReplaced(index: number, original: RecipeIngredient, recipe: Recipe, items: InventoryItem[], disliked: readonly string[], language: 'en' | 'fr'): Substitute[] {
+  const now = recipe.ingredients[index]
+  const asBefore = { ...recipe, ingredients: recipe.ingredients.map((g, i) => (i === index ? original : g)) }
+  const others = substitutesFor(original, asBefore, items, disliked, language).filter((s) => !same(s.name, now.name) && !(s.have && s.have.id === now.itemId))
+  const have = items.find((i) => i.status === 'ok' && !isLeftovers(i) && !pastDate(i) && itemNames(i).some((n) => same(n, original.name))) ?? null
+  const back: Substitute = { name: original.name, quantity: original.quantity, note: null, have, ratio: 1, local: !needsAi(original.name) }
+  return [back, ...others].map((s) => ({ ...s, local: s.local && !needsAi(now.name) }))
+}
+
 /** Keeps "250 g" on one line. */
 const glued = (q: string | null) => q && q.replace(/([\d\u00bc-\u00be\u2150-\u215e])\s+(?=[^\s(])/g, '$1\u00a0')
 
 /** The substitutes of each ingredient, with the amounts at the servings shown; `metric`: shown in
- *  metric, as on the card. */
-export function recipeSubstitutes(recipe: Recipe, servings: number, metric: boolean, items: InventoryItem[] | null, disliked: readonly string[], language: 'en' | 'fr'): Substitute[][] {
+ *  metric, as on the card; `origins`: what the lines already replaced first had. */
+export function recipeSubstitutes(recipe: Recipe, servings: number, metric: boolean, items: InventoryItem[] | null, disliked: readonly string[], language: 'en' | 'fr', origins: (Origin | null)[] = []): Substitute[][] {
   const written = scaleRecipe(recipe, servings)
-  return written.ingredients.map((g) => {
-    const list = substitutesFor(g, written, items ?? [], disliked, language)
+  return written.ingredients.map((g, i) => {
+    const origin = origins[i]
+    const list = origin
+      ? substitutesOfReplaced(i, originAt(origin, servings), written, items ?? [], disliked, language)
+      : substitutesFor(g, written, items ?? [], disliked, language)
     return list.map((s) => ({ ...s, quantity: glued(metric ? metricQuantity(s.quantity, language) : s.quantity) }))
   })
 }

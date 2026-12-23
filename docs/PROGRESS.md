@@ -717,3 +717,13 @@ A hunt started by the owner's bread report: where else does only one of the pack
 - **Export data:** every month of food used and thrown out (it had two), planned leftovers marked, and lists past 1,000 rows come whole.
 
 **Tests:** the app broken on purpose in 89 places; the 21 breaks nobody noticed now have a test each. Tests that looked too early on a busy computer now wait.
+
+## A replaced ingredient can be replaced again (2026-12-23) — on branch `claude/swap-button`
+
+- **Fault:** once butter was replaced by vegetable oil, the line lost its two small arrows: another substitute meant going "Back to the original" first.
+- **Now:** a replaced line keeps its arrows. Its list is the original ingredient's: the original first, then its other substitutes, with
+  the amounts worked out from the original's. It stays when another ingredient is replaced afterwards, or after a typed food.
+- **The original chosen again,** when it is the only ingredient changed: the recipe as it was, without using a recipe request.
+- **Known limits:** when the AI writes one ingredient as several lines (an egg as flaxseed and water), those lines have the arrows only if
+  they have substitutes of their own. After "Keep this version", the new food is the recipe's own ingredient.
+- **Owner check:** `docs/PHONE-TESTS.md`, R21.

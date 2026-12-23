@@ -36,6 +36,7 @@ describe('Export data', () => {
     fake.state.regulars = [{ id: 'r', name: 'Bread', quantity: null }]
     fake.state.sites = [{ id: 'site', name: 'Ricardo', domain: 'ricardocuisine.com' }]
     fake.state.outcomes = { used: 4, thrown: 1 }
+    fake.state.exactFoods = [{ id: 'x', name: 'Pain fesse' }]
     setManualPrice('h1', 'st-metro', 'Eggs', { price: 3.99, size: null, onSale: false })
     fake.state.savedRecipes = [{ id: 'sr', recipe: fakeRecipe({ title: 'Leek pie' }), starred: true, createdAt: '2026-12-18T00:00:00Z' }]
     fake.state.mealPlan = [{ id: 'p', day: '2026-12-19', savedId: 'sr', meal: 'supper', leftovers: false }]
@@ -50,6 +51,7 @@ describe('Export data', () => {
       shoppingList: [expect.objectContaining({ name: 'Eggs', quantity: '12' })],
       regulars: [{ name: 'Bread', quantity: null }],
       thisMonth: { used: 4, thrown: 1 },
+      countedOnlyByTheirName: ['Pain fesse'],
       stores: expect.arrayContaining([expect.objectContaining({ name: 'Metro' })]),
       weekPlan: [{ day: '2026-12-19', recipe: 'Leek pie' }],
       pricesOnThisPhone: { 'st-metro': { egg: expect.objectContaining({ price: 3.99 }) } },

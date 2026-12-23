@@ -106,3 +106,12 @@ describe('a food named inside another product', () => {
     expect([ticks('Jambon', 'Sandwich au jambon'), ticks('Macaroni', 'Macaroni au fromage')]).toEqual([false, false])
   })
 })
+
+describe('a bought food that counts only under its own name', () => {
+  it('ticks its own line, not a shorter one', () => {
+    const list = ['Pain', 'Pain fesse'].map((name) => ({ id: name, name, quantity: null, recipeTitle: null, checked: false, createdAt: '' }))
+    const ticked = (exact: string[]) => boughtLines(list, [{ name: 'Pain fesse' }], exact).map((l) => l.name)
+    expect(ticked([])).toEqual(['Pain', 'Pain fesse'])
+    expect(ticked(['Pain fesse'])).toEqual(['Pain fesse'])
+  })
+})

@@ -640,6 +640,9 @@ export type RegularItem = {
   aisle?: string | null
 }
 
+/** A food that counts only when the list says its own name ("Pain fesse" is not "Pain"). */
+export type ExactFood = { id: string; name: string }
+
 export interface ShoppingService {
   list(householdId: string): Promise<ShoppingItem[]>
   /** ServiceError 'list_full' past 300 items. `ids`: as for an inventory item, one for each. */
@@ -656,6 +659,10 @@ export interface ShoppingService {
   /** The household's aisles in the order of its store; empty when never changed. */
   aisleOrder(householdId: string): Promise<string[]>
   setAisleOrder(householdId: string, order: string[]): Promise<void>
+  exactFoods(householdId: string): Promise<ExactFood[]>
+  /** The one already there when the name was added before. */
+  addExactFood(householdId: string, name: string): Promise<ExactFood>
+  removeExactFood(id: string): Promise<void>
   /** Live changes, as for the inventory. */
   subscribe(householdId: string, onChange: (c: ShoppingChange) => void, onStatus: (s: FeedStatus) => void): () => void
 }

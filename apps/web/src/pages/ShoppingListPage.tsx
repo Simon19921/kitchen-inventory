@@ -7,14 +7,16 @@ import { EmptyState } from '../components/EmptyState'
 import { LoadError } from '../components/LoadError'
 import { CameraIcon, CartIcon, CloseIcon, EditIcon, TagIcon, TrashIcon } from '../components/icons'
 import { Button, Fold, Spinner, TextField } from '../components/ui'
-import { ServiceError, type InventoryItem, type RegularItem, type ShoppingItem } from '../services/types'
+import { ServiceError, type InventoryItem, type RegularItem, type RemovedAs, type ShoppingItem } from '../services/types'
 import { useShopping } from '../state/shopping'
 import { useInventory } from '../state/inventory'
 import { normalizeFoodName } from '../lib/shelfLife'
 import { byAisle, pickedAisles } from '../lib/aisles'
 import { byName } from '../lib/inventory'
 import { FinishedBar } from '../components/InventoryRow'
-import { amountAtHome, atHome } from '../lib/atHome'
+import { amountAtHome, atHome, notCounted } from '../lib/atHome'
+import { useExactFoods } from '../state/exactFoods'
+import { HomeMatches } from '../components/HomeMatches'
 import { readCache, writeCache } from '../lib/cache'
 import { useAisleOrder } from '../state/aisles'
 import { Regulars } from '../components/Regulars'
@@ -70,6 +72,8 @@ export function ShoppingListPage() {
     [regularsKey],
   )
   const { order } = useAisleOrder()
+  const { names: exact, reload: reloadExact } = useExactFoods()
+  useEffect(() => void reloadExact(), [reloadExact])
   /** null until the person opens or closes it: then open only when nothing is left to buy. */
   const [cartOpen, setCartOpen] = useState<boolean | null>(null)
   /** Being removed: the server has not answered yet. */
@@ -91,7 +95,9 @@ export function ShoppingListPage() {
 
   const typed = useSettled(name.trim(), TYPING_PAUSE_MS)
   // Said only while the box still holds that name: it never stays under another one.
-  const have = typed === name.trim() && typed.length >= 3 && inventory ? atHome(typed, inventory) : null
+  const settled = typed === name.trim() && typed.length >= 3
+  const have = settled && inventory ? atHome(typed, inventory, undefined, exact) : null
+  const others = settled && inventory ? notCounted(typed, inventory, exact) : []
   const haveAmount = have ? amountAtHome(have, t, i18n.resolvedLanguage ?? 'en') : ''
   const havePlace = have ? t(`location.${have.places[0].place}`).toLocaleLowerCase(i18n.resolvedLanguage) : ''
   // In several places, each amount has its place already.
@@ -99,14 +105,16 @@ export function ShoppingListPage() {
 
   // "None left" is about one food: with several (fridge and freezer), which one isn't known.
   const only = have?.items.length === 1 && canEditFood ? have.items[0] : null
-  /** The food at home said to be finished, while it was typed here. */
-  const [finished, setFinished] = useState<InventoryItem | null>(null)
+  /** The food at home said to be finished from here, for its Undo. `typing`: while it was typed. */
+  const [finished, setFinished] = useState<{ food: InventoryItem; as: RemovedAs; typing: boolean; n: number } | null>(null)
   const [finishing, setFinishing] = useState(false)
+  const finishCount = useRef(0)
+  const showFinished = useCallback((food: InventoryItem, as: RemovedAs, typing = false) => setFinished({ food, as, typing, n: ++finishCount.current }), [])
   async function noneLeft(food: InventoryItem) {
     setFinishing(true)
     await run(async () => {
       await removeFood(food.id, 'used')
-      setFinished(food)
+      showFinished(food, 'used', true)
       nameInput.current?.focus()
     })
     setFinishing(false)
@@ -299,7 +307,7 @@ export function ShoppingListPage() {
 
   // Above the list while it is empty (the quickest way to fill it), below it once it has items.
   const regularsFirst = items !== null && items.length === 0
-  const regularsCard = <Regulars key="regulars" onChange={onRegulars} order={order} orderLink={toBuy === 0} />
+  const regularsCard = <Regulars key="regulars" onChange={onRegulars} onFinished={showFinished} order={order} orderLink={toBuy === 0} />
 
   return (
     <div className="flex flex-col gap-4">
@@ -356,17 +364,29 @@ export function ShoppingListPage() {
             {t('shopping.add')}
           </Button>
         </form>
-        <div className={only ? 'flex flex-wrap items-center gap-x-3' : 'contents'}>
-          <p role="status" className={have ? 'px-1 text-sm text-muted' : 'sr-only'}>
-            {haveText}
-          </p>
-          {/* Buying more because it is finished: the inventory is put right on the spot (2026-12-23). */}
-          {only && (
-            <button type="button" disabled={finishing} onClick={() => void noneLeft(only)} aria-label={t('shopping.noneLeftLabel', { name: only.name })} className="min-h-touch px-1 text-sm font-semibold text-accent disabled:opacity-50">
-              {t('shopping.noneLeft')}
-            </button>
-          )}
-        </div>
+        {/* The box's text is read out; tapping it lists the food it is about. */}
+        <HomeMatches
+          asked={typed}
+          counted={have?.items ?? []}
+          others={others}
+          line={haveText || null}
+          tone="text-muted"
+          lineClass="px-1"
+          status
+          onFinished={(food, as) => {
+            showFinished(food, as, true)
+            nameInput.current?.focus()
+          }}
+          fallback={() => nameInput.current?.focus()}
+          after={
+            // Buying more because it is finished: the inventory is put right on the spot (2026-12-23).
+            only && (
+              <button type="button" disabled={finishing} onClick={() => void noneLeft(only)} aria-label={t('shopping.noneLeftLabel', { name: only.name })} className="min-h-touch px-1 text-sm font-semibold text-accent disabled:opacity-50">
+                {t('shopping.noneLeft')}
+              </button>
+            )
+          }
+        />
         {canEdit && suggestions.length > 0 && (
           <ul className="flex flex-wrap gap-2" aria-label={t('shopping.suggestions')}>
             {suggestions.map((s) => (
@@ -475,7 +495,7 @@ export function ShoppingListPage() {
             {tickError}
           </p>
         )}
-        {finished && <FinishedBar key={finished.id} item={finished} done={{ as: 'used' }} typing onUndone={() => {}} onClose={() => setFinished(null)} />}
+        {finished && <FinishedBar key={finished.n} item={finished.food} done={{ as: finished.as }} typing={finished.typing} onUndone={() => {}} onClose={() => setFinished(null)} />}
         <div role="status" className="flex flex-col gap-2">
           {gone && <p className="rounded-card border border-border bg-card-raised px-4 py-3 text-sm shadow-lg">{t('shopping.lineGone', { name: gone })}</p>}
           {removed && (

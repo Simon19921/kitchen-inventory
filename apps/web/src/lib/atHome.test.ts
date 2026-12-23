@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fakeItem } from '../test/fakeServices'
 import i18n from '../i18n'
-import { amountAtHome, atHome, runningOut } from './atHome'
+import { amountAtHome, atHome, notCounted, runningOut } from './atHome'
 
 const today = '2026-12-23'
 const item = (name: string, p: Parameters<typeof fakeItem>[0] = {}) => fakeItem({ id: name, name, canonicalName: null, ...p })
@@ -118,5 +118,23 @@ describe('runningOut', () => {
     expect(runningOut({ name: 'Eggs', quantity: '12 eggs' }, eggs(8, null), today)).toBe(false)
     expect(runningOut({ name: 'Eggs', quantity: '12' }, eggs(1, 'dozen'), today)).toBe(false)
     expect(runningOut({ name: 'Eggs', quantity: '2 dozen' }, eggs(6, null), today)).toBe(true)
+  })
+})
+
+describe('a food that counts only under its own name', () => {
+  const have = [item('Pain', { canonicalName: 'bread' }), item('Pain fesse', { canonicalName: 'bread' })]
+  const exact = ['Pain fesse']
+  const names = (found: { name: string }[] | undefined) => found?.map((i) => i.name)
+
+  it('counts only for that name, whatever the plural or accents', () => {
+    expect(names(atHome('Pain', have, today, exact)?.items)).toEqual(['Pain'])
+    expect(names(atHome('Pains fesses', have, today, exact)?.items)).toContain('Pain fesse')
+    expect(names(notCounted('Pain', have, exact, today))).toEqual(['Pain fesse'])
+    expect(notCounted('Pain fesse', have, exact, today)).toEqual([])
+  })
+
+  it('leaves a regular running out when it is all there is', () => {
+    expect(runningOut({ name: 'Pain', quantity: null }, [have[1]], today)).toBe(false)
+    expect(runningOut({ name: 'Pain', quantity: null }, [have[1]], today, exact)).toBe(true)
   })
 })

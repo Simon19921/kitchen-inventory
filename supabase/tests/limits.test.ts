@@ -28,6 +28,12 @@ describe('rows per household', () => {
     expect((await olga.client.from('disliked_foods').insert(rows(other, 1))).error).toBeNull()
   })
 
+  it('foods counted only under their own name: 200', async () => {
+    psql(`insert into public.exact_foods (household_id, name, name_key) select '${home}', 'F' || g, 'f' || g from generate_series(1, 200) g`)
+    const r = await ann.client.from('exact_foods').insert({ household_id: home, name: 'One more', name_key: 'one more' })
+    expect(r.error?.message).toContain('too_many_rows')
+  })
+
   it('hidden recipes: 2000', async () => {
     psql(`insert into public.hidden_recipes (household_id, title, title_key) select '${home}', 'R' || g, 'r' || g from generate_series(1, 2000) g`)
     const r = await ann.client.from('hidden_recipes').insert({ household_id: home, title: 'One more', title_key: 'one more' })

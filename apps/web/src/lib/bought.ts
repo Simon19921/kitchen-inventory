@@ -5,6 +5,7 @@
 // knows as different foods don't match ("Butter" isn't "Peanut butter"), but a cut is still its meat.
 // Nor is a food that only flavours or fills another one ("Sauce aux tomates" isn't "Tomates").
 import type { ShoppingItem } from '../services/types'
+import { countsFor } from './atHome'
 import { findFood, normalizeFoodName } from './shelfLife'
 
 const UNIT = /^(\d.*|l|ml|g|kg|lb|lbs|oz|x|pack|paquet|dozen|douzaine|format|de|of|d|du|des|la|le|the|a)$/
@@ -70,12 +71,12 @@ function onlyAnIngredient(line: string, name: string): boolean {
   })
 }
 
-/** The unchecked lines that the bought food covers. */
-export function boughtLines(list: readonly ShoppingItem[], bought: readonly { name: string; canonicalName?: string | null }[]): ShoppingItem[] {
+/** The unchecked lines that the bought food covers. `exact`: foods that count only under their own name. */
+export function boughtLines(list: readonly ShoppingItem[], bought: readonly { name: string; canonicalName?: string | null }[], exact: readonly string[] = []): ShoppingItem[] {
   const items = bought.map((b) => {
     const names = [b.name, b.canonicalName ?? ''].filter(Boolean)
     // Either name may tell the food: in "Yogourts à la vanille" the table reads vanilla, in the English name yogurt.
-    return { names, words: names.map((n) => new Set(core(n))), foods: names.map((n) => findFood(n)).filter((f) => f !== null) }
+    return { name: b.name, names, words: names.map((n) => new Set(core(n))), foods: names.map((n) => findFood(n)).filter((f) => f !== null) }
   })
   return list.filter((line) => {
     if (line.checked) return false
@@ -85,6 +86,7 @@ export function boughtLines(list: readonly ShoppingItem[], bought: readonly { na
       words.length > 0 &&
       items.some(
         (i) =>
+          countsFor(line.name, i.name, exact) &&
           i.words.some((n) => words.every((w) => n.has(w))) &&
           !(food && i.foods.length && !i.foods.some((f) => sameKind(f, food))) &&
           // Either name may give it away: the other one must not bring the tick back.

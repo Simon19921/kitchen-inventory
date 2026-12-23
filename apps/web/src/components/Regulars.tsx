@@ -2,11 +2,13 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useServices } from '../services/ServicesContext'
-import { ServiceError, type RegularItem } from '../services/types'
+import { ServiceError, type InventoryItem, type RegularItem, type RemovedAs } from '../services/types'
 import { useMyHousehold } from '../state/household'
 import { useShopping } from '../state/shopping'
 import { useInventory } from '../state/inventory'
-import { amountAtHome, atHome, runningOut, type AtHome } from '../lib/atHome'
+import { amountAtHome, atHome, notCounted, runningOut, type AtHome } from '../lib/atHome'
+import { useExactFoods } from '../state/exactFoods'
+import { HomeMatches } from './HomeMatches'
 import { ExpiryLabel } from './ExpiryLabel'
 import { datedOn } from '../lib/bestBefore'
 import { normalizeFoodName } from '../lib/shelfLife'
@@ -22,7 +24,18 @@ import { shoppingPictureUrl } from '../lib/foodPictures'
  * its usual amount, and they are grouped by aisle like the list (owner request 2026-12-22).
  * The main button adds only what is running out, so what is still in the fridge isn't bought twice.
  */
-export function Regulars({ onChange, order, orderLink = false }: { onChange?: (regulars: RegularItem[]) => void; order: readonly Aisle[]; orderLink?: boolean }) {
+export function Regulars({
+  onChange,
+  onFinished,
+  order,
+  orderLink = false,
+}: {
+  onChange?: (regulars: RegularItem[]) => void
+  /** A food at home was said to be finished, from what is listed under a regular. */
+  onFinished: (item: InventoryItem, as: RemovedAs) => void
+  order: readonly Aisle[]
+  orderLink?: boolean
+}) {
   const { t } = useTranslation()
   const { shopping: service } = useServices()
   const { household } = useMyHousehold()
@@ -83,8 +96,9 @@ export function Regulars({ onChange, order, orderLink = false }: { onChange?: (r
 
   // Until the inventory is loaded, nothing is known: every regular counts as needed.
   const inventory = useInventory().items
-  const home = new Map((regulars ?? []).map((r) => [r.id, inventory ? atHome(r.name, inventory) : null]))
-  const low = new Set((regulars ?? []).filter((r) => !inventory || runningOut(r, inventory)).map((r) => r.id))
+  const { names: exact } = useExactFoods()
+  const home = new Map((regulars ?? []).map((r) => [r.id, inventory ? atHome(r.name, inventory, undefined, exact) : null]))
+  const low = new Set((regulars ?? []).filter((r) => !inventory || runningOut(r, inventory, undefined, exact)).map((r) => r.id))
   const out = missing.filter((r) => low.has(r.id))
 
   function addToList(wanted: RegularItem[]) {
@@ -146,30 +160,45 @@ export function Regulars({ onChange, order, orderLink = false }: { onChange?: (r
                       <ul className="divide-y divide-border" aria-labelledby={`regulars-${aisle}`}>
                         {list.map((r) => {
                           const have = home.get(r.id)
+                          const others = inventory ? notCounted(r.name, inventory, exact) : []
                           return (
                           <li key={r.id}>
                             {editing === r.id ? (
                               <EditRegular regular={r} busy={busy} disabled={!canEdit} onSave={(patch) => change(r.id, patch)} onRemove={() => removeRegular(r.id)} onCancel={() => setEditing(null)} />
                             ) : (
-                              <button
-                                type="button"
-                                disabled={!canEdit}
-                                aria-label={t('regulars.edit', { name: r.quantity ? `${r.name}, ${r.quantity}` : r.name })}
-                                aria-describedby={have ? `at-home-${r.id}` : undefined}
-                                onClick={() => {
-                                  setError(null)
-                                  setEditing(r.id)
-                                }}
-                                className="flex min-h-touch w-full items-center gap-2 text-left"
-                              >
-                                <img src={shoppingPictureUrl(r.name)} alt="" width={24} height={24} draggable={false} loading="lazy" decoding="async" className="shrink-0" />
-                                <span className="min-w-0 flex-1 py-1 wrap-anywhere">
-                                  {r.name}
-                                  {r.quantity && <span className="text-muted"> · {r.quantity}</span>}
-                                  {have && <AtHomeLine id={`at-home-${r.id}`} have={have} low={low.has(r.id)} />}
-                                </span>
-                                <EditIcon width={18} height={18} className="shrink-0 text-muted" />
-                              </button>
+                              <>
+                                <button
+                                  id={`regular-${r.id}`}
+                                  type="button"
+                                  disabled={!canEdit}
+                                  aria-label={t('regulars.edit', { name: r.quantity ? `${r.name}, ${r.quantity}` : r.name })}
+                                  aria-describedby={have || others.length ? `at-home-${r.id}` : undefined}
+                                  onClick={() => {
+                                    setError(null)
+                                    setEditing(r.id)
+                                  }}
+                                  className="flex min-h-touch w-full items-center gap-2 text-left"
+                                >
+                                  <img src={shoppingPictureUrl(r.name)} alt="" width={24} height={24} draggable={false} loading="lazy" decoding="async" className="shrink-0" />
+                                  <span className="min-w-0 flex-1 py-1 wrap-anywhere">
+                                    {r.name}
+                                    {r.quantity && <span className="text-muted"> · {r.quantity}</span>}
+                                  </span>
+                                  <EditIcon width={18} height={18} className="shrink-0 text-muted" />
+                                </button>
+                                <HomeMatches
+                                  asked={r.name}
+                                  counted={have?.items ?? []}
+                                  others={others}
+                                  line={have && <AtHomeLine have={have} />}
+                                  lineId={`at-home-${r.id}`}
+                                  tone={low.has(r.id) ? 'text-warn [&_span]:text-warn' : 'text-muted'}
+                                  // Under the name, past the picture.
+                                  lineClass="w-full pl-8"
+                                  onFinished={onFinished}
+                                  fallback={() => document.getElementById(`regular-${r.id}`)?.focus()}
+                                />
+                              </>
                             )}
                           </li>
                           )
@@ -238,12 +267,12 @@ export function Regulars({ onChange, order, orderLink = false }: { onChange?: (r
   )
 }
 
-/** What is at home of a regular; in the warn colour when there is too little left. */
-function AtHomeLine({ id, have, low }: { id: string; have: AtHome; low: boolean }) {
+/** What is at home of a regular. */
+function AtHomeLine({ have }: { have: AtHome }) {
   const { t, i18n } = useTranslation()
   const amount = amountAtHome(have, t, i18n.resolvedLanguage ?? 'en')
   return (
-    <span id={id} className={`block text-sm ${low ? 'text-warn [&_span]:text-warn' : 'text-muted'}`}>
+    <>
       {amount ? t('regulars.atHome', { amount }) : t('regulars.atHomeNoAmount')}
       {have.expiresOn && (
         <>
@@ -251,7 +280,7 @@ function AtHomeLine({ id, have, low }: { id: string; have: AtHome; low: boolean 
           <ExpiryLabel item={datedOn(have.items, have.expiresOn)} />
         </>
       )}
-    </span>
+    </>
   )
 }
 

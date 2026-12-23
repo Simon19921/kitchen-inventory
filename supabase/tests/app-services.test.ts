@@ -3,7 +3,7 @@
 // the screens' tests use stand-in services, so this checks the queries, column names and error
 // codes the app relies on. A guest signs in through the app's own code, as a tester does.
 // Run: npm run test:rls (local Supabase stack).
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createSupabaseServices } from '../../apps/web/src/services/supabase'
 import { ServiceError, type Services } from '../../apps/web/src/services/types'
 import { adminClient, appInvite, createHousehold, createTestUser, deleteTestUsers, type TestUser } from './helpers'
@@ -367,6 +367,46 @@ describe('the app’s database code, against the real database', () => {
     expect(await app.recipes.hidden(h)).toHaveLength(1000)
     await adminClient().from('inventory_items').delete().eq('household_id', h).like('name', 'Many %')
     await adminClient().from('hidden_recipes').delete().eq('household_id', h).like('title', 'Hidden %')
+  })
+
+  it('a long list changed while its pages are read: nothing is skipped, and the order stays', async () => {
+    // Half on the same instant, half a few microseconds apart.
+    const at = (i: number) => `2026-12-01T10:00:00.${String(i < 600 ? 100 : i).padStart(6, '0')}Z`
+    const foods = Array.from({ length: 1200 }, (_, i) => ({ household_id: h, name: `Long ${i}`, location: 'pantry', added_at: at(i) }))
+    const titles = Array.from({ length: 1200 }, (_, i) => ({ household_id: h, title: `Long ${i}`, title_key: `long ${i}`, created_at: at(i) }))
+    expect((await adminClient().from('inventory_items').insert(foods)).error).toBeNull()
+    expect((await adminClient().from('hidden_recipes').insert(titles)).error).toBeNull()
+
+    /** Reads the list, and once its first page is there, removes the first row of that page. */
+    const readWhileRemoving = async <T extends { id: string }>(table: string, read: () => Promise<T[]>, remove: (id: string) => PromiseLike<{ error: unknown }>) => {
+      const real = globalThis.fetch
+      let removed: string | undefined
+      const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+        const answer = await real(input, init)
+        const url = input instanceof Request ? input.url : String(input)
+        if (removed === undefined && url.includes(`/rest/v1/${table}?`)) {
+          removed = ((await answer.clone().json()) as { id: string }[])[0].id
+          expect((await remove(removed)).error).toBeNull()
+        }
+        return answer
+      })
+      const rows = await read().finally(() => spy.mockRestore())
+      expect(removed).toBeDefined()
+      return rows.map((r) => r.id)
+    }
+
+    const items = (await app.inventory.list(h)).map((i) => i.id)
+    expect(items.length).toBeGreaterThanOrEqual(1200)
+    expect(await readWhileRemoving('inventory_items', () => app.inventory.list(h), (id) =>
+      adminClient().from('inventory_items').update({ deleted_at: new Date().toISOString() }).eq('id', id))).toEqual(items)
+
+    const hidden = (await app.recipes.hidden(h)).map((r) => r.id)
+    expect(hidden.length).toBeGreaterThanOrEqual(1200)
+    expect(await readWhileRemoving('hidden_recipes', () => app.recipes.hidden(h), (id) =>
+      adminClient().from('hidden_recipes').delete().eq('id', id))).toEqual(hidden)
+
+    await adminClient().from('inventory_items').delete().eq('household_id', h).like('name', 'Long %')
+    await adminClient().from('hidden_recipes').delete().eq('household_id', h).like('title', 'Long %')
   })
 
   it('deleting the household needs its exact name', async () => {

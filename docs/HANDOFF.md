@@ -31,9 +31,6 @@ Asked on 2026-12-23, no answer yet. Don't build them before a yes.
 | **Weighed pack first** | "I made it" may pick "1 pack" over "900 g", and the amount has to be typed | Small |
 | **Unread groceries photo tried again** | The same food shows as two entries (the total is right) | Small |
 
-**Built, waiting for the owner's yes to merge:** scan a written grocery list (branch `claude/happy-sagan-i7qv6i`). Merge its first
-commit (the server function `read-list`) and wait for its deploy, then the rest.
-
 Never asked, from the "first day in the app" round (move or fold, nothing removed without a yes): the alerts row on Home, the
 two examples on the typed page, "What was found in each photo" below the list, member levels described twice, hiding
 **Regulars** while the list is empty, **Usual portions** higher in the settings, **Recipe sites** folded.
@@ -69,20 +66,14 @@ The full list, with steps, is [`PHONE-TESTS.md`](PHONE-TESTS.md). The ones with 
 Noted during reviews. Check each one in the code before fixing it: some may have changed since. More of them, with
 details, are in [`BACKLOG.md`](BACKLOG.md); ideas there are built only when the owner asks.
 
-**Recipes and cooking**
-- **[TAKEN 2026-12-23, branch `claude/timer-note`]** The timer note in cooking mode is tall at 150% text; the timer bar's height is measured only when the number of timers changes.
-
 **Food names and dates**
 - **[TAKEN 2026-12-23, branch `claude/turkey-burgers`]** Turkey and lamb burgers keep 2 to 3 days: compare with ground meat's 1 day.
-- **[TAKEN 2026-12-23, branch `claude/search-names`]** Searching "berries" doesn't find "Strawberry". On the list, a French name doesn't find a food that has only an English name.
 
 **Two phones, and rare cases**
 - **[TAKEN 2026-12-23, branch `claude/regular-form`]** The form of a regular is rebuilt if the other phone moves that regular while it is open.
-- **[TAKEN 2026-12-23, branch `claude/long-lists`]** A household with more than 1,000 rows: a food can be skipped if the list changes while its pages are read.
-- **[TAKEN 2026-12-23, branch `claude/estimated-test`]** No test for a merged amount losing its "estimated" mark.
 
 **Upkeep**
-- Used only by tests: `leftAfter`, `photoOperations`, `textOperations`.
+- **[TAKEN 2026-12-23, branch `claude/unused-code`]** Used only by tests: `leftAfter`, `photoOperations`, `textOperations`.
 - Before turning Google Search back on: the web search limits must not come from the caller (`docs/DECISIONS.md`, `use_web_search`).
 - Before the Play Store: Android target 36.
 

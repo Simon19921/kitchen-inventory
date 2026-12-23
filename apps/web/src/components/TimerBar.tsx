@@ -24,13 +24,22 @@ export function TimerBar() {
   const opener = useRef<HTMLElement | null>(null)
   // What the app scrolls to stops under this bar, not behind it.
   const bar = useRef<HTMLElement>(null)
+  const shown = timers.length > 0
   useEffect(() => {
-    if (!timers.length) return
+    const el = bar.current
+    if (!shown || !el) return
     const page = document.documentElement
-    page.style.scrollPaddingTop = `${bar.current?.offsetHeight ?? 0}px`
-    return () => void page.style.removeProperty('scroll-padding-top')
-  }, [timers.length])
-  if (!timers.length && !open) return null
+    const fit = () => void (page.style.scrollPaddingTop = `${el.offsetHeight}px`)
+    fit()
+    // Its height also changes with the text size and when the phone is turned (the notch's room is padding).
+    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null
+    watch?.observe(el, { box: 'border-box' })
+    return () => {
+      watch?.disconnect()
+      page.style.removeProperty('scroll-padding-top')
+    }
+  }, [shown])
+  if (!shown && !open) return null
   return (
     <>
       {open && (
@@ -42,7 +51,7 @@ export function TimerBar() {
           onClose={() => setOpen(null)}
         />
       )}
-      {timers.length > 0 && <section ref={bar} aria-label={t('cooking.timers')} className="sticky top-0 z-10 border-b border-border bg-card pt-[env(safe-area-inset-top)]">
+      {shown && <section ref={bar} aria-label={t('cooking.timers')} className="sticky top-0 z-10 border-b border-border bg-card pt-[env(safe-area-inset-top)]">
         <ul className="mx-auto max-w-[480px] px-page">
           {timers.map((x) => (
             <li key={x.id} className="flex items-center gap-3">

@@ -766,3 +766,10 @@ A hunt started by the owner's bread report: where else does only one of the pack
 - **Result** (Gemini 3.1 Flash-Lite, prompt unchanged): 2 of 2. A first run showed 0 of 2 because the cases wrongly wanted the beef in every
   recipe; its meatballs started by thawing too. Four requests in all; the other recipe cases were not run.
 - The app itself is unchanged.
+
+## Online prices: no more price of another food (handoff item, 2026-12-23)
+
+Price Check gave "Petit lait" (whey) the price of milk and "Jaune d'œuf" the price of a dozen eggs: "petit" and "jaune"
+counted as words that only describe a food. Same fault, same fix: "Petits pains" (bread) and "Petit beurre" (butter).
+These names now have no online price; a typed price still works. "Petits œufs", "Oignons jaunes" and "Petits pains à
+hamburger" keep theirs. Tested with both apostrophes, "oe" and "œ", one or several.

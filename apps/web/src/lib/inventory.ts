@@ -27,11 +27,16 @@ export function sortBySoonestExpiry(items: InventoryItem[], locale = 'en'): Inve
   })
 }
 
-/** Match on the name without minding capitals or accents; "oeuf" finds "Œufs". */
+/** Match on the name without minding capitals, accents, plurals or word order: "oeufs" finds "Œuf",
+ *  and "poitrine poulet" finds "Poitrines de poulet". */
 export function matchesSearch(item: InventoryItem, query: string): boolean {
   const norm = (s: string) => twoLetters(s).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
-  const q = norm(query.trim())
-  return !q || norm(item.name).includes(q) || (item.canonicalName ? norm(item.canonicalName).includes(q) : false)
+  const words = norm(query).split(/\s+/).filter(Boolean)
+  // Every word in the same name: the one shown, or the AI's simple one.
+  return [item.name, item.canonicalName ?? ''].some((name) => {
+    const n = norm(name)
+    return words.every((w) => n.includes(w) || (w.length > 3 && n.includes(w.replace(/[sx]$/, ''))))
+  })
 }
 
 export function filterItems(items: InventoryItem[], location: ItemLocation | 'all', query: string): InventoryItem[] {

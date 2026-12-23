@@ -20,6 +20,7 @@ type ShoppingContextValue = {
   /** A recipe's missing ingredients, without those already to buy in the same amount. */
   addMissing: (recipe: Recipe) => Promise<void>
   setChecked: (id: string, checked: boolean) => Promise<void>
+  change: (id: string, patch: { name: string; quantity: string | null }) => Promise<void>
   remove: (ids: string[]) => Promise<void>
 }
 
@@ -135,6 +136,16 @@ export function ShoppingProvider({ householdId, children }: { householdId: strin
     [guard, shopping, items],
   )
 
+  const change = useCallback(
+    async (id: string, patch: { name: string; quantity: string | null }) => {
+      guard()
+      const updated = await shopping.update(id, patch)
+      if (updated) rememberNames(householdId, [updated.name])
+      setItems((prev) => apply(prev ?? [], updated ? { type: 'upsert', item: updated } : { type: 'remove', id }))
+    },
+    [guard, shopping, householdId],
+  )
+
   const remove = useCallback(
     async (ids: string[]) => {
       guard()
@@ -146,7 +157,7 @@ export function ShoppingProvider({ householdId, children }: { householdId: strin
     [guard, shopping, householdId, items],
   )
 
-  const value = useMemo(() => ({ items, loadError: items ? null : loadError, reload, canEdit: online, add, addMissing, setChecked, remove }), [items, loadError, reload, online, add, addMissing, setChecked, remove])
+  const value = useMemo(() => ({ items, loadError: items ? null : loadError, reload, canEdit: online, add, addMissing, setChecked, change, remove }), [items, loadError, reload, online, add, addMissing, setChecked, change, remove])
   return <ShoppingContext.Provider value={value}>{children}</ShoppingContext.Provider>
 }
 

@@ -1,5 +1,6 @@
 // Recipe helpers for the app. titleKey and the search link match the function's copies
 // (supabase/functions/_shared/ai/recipes/sites.ts) and are tested with the same cases.
+import { anyFood, foodsOfKind } from './anyFood'
 import type { Difficulty, InventoryItem, Language, MealType, NewShoppingItem, Recipe, RecipeKinds, RecipeRequest, SavedRecipe } from '../services/types'
 import { todayIso } from './inventory'
 import { twoLetters } from './letters'
@@ -158,6 +159,9 @@ export function withInventory(recipe: Recipe, all: InventoryItem[], expiredToo =
       if (g.itemId && ids.has(g.itemId)) return { ...g, status: 'have' as const }
       const item = matching(g.name, inventory)
       if (item) return { ...g, status: 'have' as const, itemId: item.id }
+      // Just "meat": any of the household's will do. Which one is asked on the card, so no item yet.
+      const any = anyFood(g.name)
+      if (any && foodsOfKind(any, inventory).length > 0) return { ...g, status: 'have' as const, itemId: null }
       // Still missing: is the substitute in the inventory now?
       const sub = g.substitute && { name: g.substitute.name, itemId: g.substitute.itemId && ids.has(g.substitute.itemId) ? g.substitute.itemId : (matching(g.substitute.name, inventory)?.id ?? null) }
       return { ...g, status: 'missing' as const, itemId: null, ...(sub ? { substitute: sub } : {}) }

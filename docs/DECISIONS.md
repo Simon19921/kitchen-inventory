@@ -913,7 +913,7 @@ On the four cases where the second look ran, it found much more with right still
 - **It works on what the form shows,** with what was already changed by hand, and can be repeated. While the AI works the form is locked, so nothing typed is lost.
 - **The inventory helps to choose a replacement, it never limits the change** (the eval refused to double a recipe for lack of chicken before this rule). The household's diet and disliked foods count.
 - **The recipe keeps its own language;** the list of changes is in the person's language. The language is worked out in code from the recipe's words, because the AI gave some English recipes a French title.
-- **Its own function (`edit-recipe`, prompt e1)**, one of the day's 40 recipe requests, given back when the AI fails; Workers AI as the fallback; nothing is stored or logged.
+- **Its own function (`edit-recipe`, prompt e1, e2 since 2026-12-23)**, one of the day's 40 recipe requests, given back when the AI fails; Workers AI as the fallback; nothing is stored or logged.
 - **Only for saved recipes:** a suggestion is saved first. A new meal has nothing to change yet.
 
 ## œ and oe are the same letters (owner report 2026-12-22)
@@ -923,3 +923,17 @@ On the four cases where the second look ran, it found much more with right still
 ## Back to the current step in cooking mode (owner request 2026-12-22)
 - A floating **Back to step N** button at the bottom, above the timers, only while the current step (the first one not ticked) is out of view, in either direction; its arrow says which way.
 - Before any step is ticked, it shows only once you scroll past step 1: while reading the ingredients there is nothing to go back to.
+
+## "Which meat?" and other general ingredients (owner requests 2026-12-23)
+- A recipe that says only "meat", "poultry", "fish" or "protein" asks on its card which one, because the time and the safe temperature depend on it. "Vegetables", "fruit", "cheese", "pasta", "beans", "nuts", "herbs" and "broth" are one folded line, so cards stay short; several vegetables, fruits, cheeses, nuts or herbs can be picked.
+- **For this time:** the card, cooking mode, "I made it" and the shopping list use the adjusted recipe; the saved one isn't changed (Edit the recipe does that). It is kept until the app closes, so folding the card doesn't cost a second request. A suggestion that isn't saved yet is saved as adjusted.
+- **It reuses the "change by asking" function** (`edit-recipe`): no new function and no database change.
+- **Which names are general** is a word list in code (`lib/anyFood.ts`), not the AI: "smoked meat", "green beans", "fromage blanc" and "mixed vegetables" are foods of their own.
+- Any food of that kind at home counts as "You have"; none is taken out of the inventory until one is chosen.
+- **Safe temperatures are Health Canada's** (chart read 2026-12-23), given to the AI for suggestions (prompt r11), questions (q3) and changes (e2): left to itself it gave the American 63 °C for pork, where Canada says 71 °C. Suggestions also name each food instead of "meat". Recipes read from a page or a photo keep what they say.
+
+## Small gaps (2026-12-23)
+- **New food on an item past its date:** the review of a photo, a receipt or a typed change says so, and **The old one is gone** replaces it with a new estimated date. By default the amounts still add up and the older date stays (safer).
+- **Inventory search:** every word typed must be in the name, in any order, plurals ignored.
+- **Shopping list:** a line to buy has a pencil (name, amount, Remove) where the trash can was, as the regulars do: still one button per line. Ticked lines keep the trash can.
+- **Price Check:** an item whose only price is an old sale shows it with "the sale may be over" instead of "No price".

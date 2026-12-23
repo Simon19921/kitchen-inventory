@@ -528,6 +528,12 @@
     "sizesSold": "{{brand}} is sold in these sizes (Open Food Facts). Tap one if the package is full:",
     "sizesLabel": "Package sizes for {{name}}"
   },
+  "oldDate": {
+    "label": "The {{name}} you had",
+    "past": "What you have is past its date ({{date}}).",
+    "replaced": "Replaces the old {{name}}, with a new date.",
+    "gone": "The old one is gone"
+  },
   "textUpdate": {
     "title": "Tell the app",
     "label": "What did you eat, throw out or buy?",
@@ -955,6 +961,7 @@
     "add": "Add",
     "suggestions": "Suggestions",
     "forRecipe": "For {{title}}",
+    "edit": "Change {{name}} on the list",
     "remove": "Remove {{name}}",
     "removed": "Removed: {{name}}.",
     "removedMany_one": "{{count}} item removed.",
@@ -1008,6 +1015,7 @@
     "missing_other": "{{count}} without a price",
     "totals": "Total by store",
     "items": "Prices by item",
+    "itemOldSale": "{{price}} at {{store}}, the sale may be over",
     "itemBest": "{{price}} at {{store}}",
     "update": "Add or update prices",
     "best": "Best price",
@@ -1372,6 +1380,45 @@
     "note": "Your note",
     "noteHint": "Shown on the recipe for everyone in the household, e.g. “less salt”.",
     "save": "Save the changes"
+  },
+  "whichFood": {
+    "which": {
+      "meat": "Which meat will you use?",
+      "poultry": "Which poultry will you use?",
+      "fish": "Which fish or seafood will you use?",
+      "protein": "Which meat or fish will you use?",
+      "vegetables": "Which vegetables will you use?",
+      "fruit": "Which fruit will you use?",
+      "cheese": "Which cheese will you use?",
+      "pasta": "Which pasta will you use?",
+      "beans": "Which beans will you use?",
+      "nuts": "Which nuts will you use?",
+      "herbs": "Which herbs will you use?",
+      "broth": "Which broth will you use?"
+    },
+    "example": {
+      "meat": "e.g. Pork chops",
+      "poultry": "e.g. Chicken thighs",
+      "fish": "e.g. Salmon",
+      "protein": "e.g. Chicken",
+      "vegetables": "e.g. Broccoli and carrots",
+      "fruit": "e.g. Apples",
+      "cheese": "e.g. Cheddar",
+      "pasta": "e.g. Penne",
+      "beans": "e.g. Chickpeas",
+      "nuts": "e.g. Almonds",
+      "herbs": "e.g. Basil",
+      "broth": "e.g. Chicken broth"
+    },
+    "hint": "Chef Popote adjusts the amounts, the steps and the cooking time. It counts as one of today’s recipe requests.",
+    "other": "Another one",
+    "name": "What you will use",
+    "use": "Use it",
+    "busy": "Adjusting the recipe for {{food}}…",
+    "done": "Adjusted for this time: {{food}}",
+    "back": "Back to the original recipe",
+    "request": "Use “{{food}}” as the “{{any}}” and name it in the ingredients. Adjust the amount, the steps and the cooking time to it. Keep the servings.",
+    "requestCooked": "Use “{{food}}” as the “{{any}}” and name it in the ingredients. Adjust the amount, cut, steps, cooking time and safe inside temperature to it. Keep the servings."
   },
   "changeRecipe": {
     "label": "Ask Chef Popote to change it",

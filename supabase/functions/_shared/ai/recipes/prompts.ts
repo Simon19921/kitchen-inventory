@@ -3,7 +3,12 @@
 import type { Language } from '../schemas.ts'
 import type { Cuisine, Difficulty, Dish, Main, MealType, Method, Occasion, PromptKey } from './schemas.ts'
 
-export const RECIPE_PROMPT_VERSION = 'r10'
+export const RECIPE_PROMPT_VERSION = 'r11'
+
+/** Health Canada's chart, read 2026-12-23 (canada.ca, "Safe cooking temperatures"). Left to itself the
+ *  AI gave the American 63 °C for pork, or none. Shared by the suggestions, questions and changes. */
+export const SAFE_TEMPERATURES =
+  'Safe inside temperatures in Canada (Health Canada), the only ones to give, in °C: poultry pieces and ground poultry 74, whole poultry 82; pork 71; ground beef, veal, lamb or pork 71; whole cuts of beef, veal or lamb 63 medium-rare, 71 medium, 77 well done; fish 70; shellfish 74; egg dishes, game and leftovers 74.'
 
 const LANGUAGE_NAME: Record<Language, string> = { en: 'English', 'fr-CA': 'Canadian French (Québec)' }
 
@@ -112,7 +117,9 @@ ${limits.join('\n')}
 - Water, salt, pepper and cooking oil: mark them staple and give no item_id.
 - For a missing ingredient, give one common substitute when there is a good one, preferably an inventory item (then give its substitute_item_id). Leave it out otherwise.
 - Quantities in metric units (g, kg, mL, L) or pieces, spoons and cups.
-- Steps: short and clear, at most 10.
+- Steps: short and clear, at most 10. The step that cooks meat, poultry or fish through says its safe inside temperature.
+- ${SAFE_TEMPERATURES}
+- Name each food ("chicken thighs", "carrots"), never just "meat" or "vegetables", unless the inventory item says no more.
 - Give every recipe a tip from Chef Popote, the app's chef: one short, practical sentence that makes this dish better or easier (a technique, a timing, a swap), never a health claim.
 - Tag every recipe honestly: its cuisine, main ingredient, kind of dish, the equipment it needs (methods) and whether it is meatless.
 - An inventory item in the freezer needs thawing: when a recipe uses one, its first step says so (in the fridge the day before, or the same day in cold water or the microwave), unless it is cooked from frozen (frozen vegetables, for example). A night in the fridge is not part of the total time.

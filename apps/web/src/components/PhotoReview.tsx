@@ -10,6 +10,7 @@ import { useInventory } from '../state/inventory'
 import { ApplyError, useApplyOperations } from '../state/applyOperations'
 import { useShopping } from '../state/shopping'
 import { boughtLines } from '../lib/bought'
+import { OldDate, pastItsDate } from './OldDate'
 import { PhotoZoom } from './PhotoZoom'
 import { RenameSuggestion, useRenameCheck } from './RenameCheck'
 import { useMyHousehold } from '../state/household'
@@ -297,12 +298,15 @@ function ReviewRow({ item, photoUrl, sizes, update, onChange }: { item: ReviewIt
             : t('review.addsTo', { name: update.existing.name, qty: formatQuantity(update.existing, locale) || '—', total: formatQuantity(update.next, locale) || '—' })}
         </p>
       )}
-      {match && update && !item.bought && !item.freezing && (
+      {match && update && !item.freezing && item.include && pastItsDate(match) && (
+        <OldDate item={match} replaced={Boolean(update.fresh)} onChange={(on) => onChange({ replaces: on ? match.id : undefined })} />
+      )}
+      {match && update && !update.fresh && !item.bought && !item.freezing && (
         <p className="text-sm text-ok">
           {t('review.updates', { name: match.name, qty: formatQuantity(match, locale) || '—' })}
         </p>
       )}
-      {match && item.bought && update && (
+      {match && item.bought && update && !update.fresh && (
         <p className="text-sm text-ok">
           {t('review.addsTo', { name: match.name, qty: formatQuantity(match, locale) || '—', total: formatQuantity(update.next, locale) || '—' })}
         </p>

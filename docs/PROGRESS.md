@@ -1717,3 +1717,16 @@ An independent review of everything merged today found four bugs; the rest are g
 **Verified here:** 814 app tests (one new: when it shows, where it goes, when it leaves), types and lint; the real scrolling in a browser in English and French, with the accessibility check.
 
 **Owner check:** R18 in `docs/PHONE-TESTS.md`.
+
+## "Which meat?" and small gaps (owner requests 2026-12-23)
+
+**Built:**
+- **Which meat?** A recipe that only says "meat", "poultry" or "fish" asks which one, with the household's first; the AI adjusts the amount, steps, time and safe temperature, for this time only. "Vegetables", "fruit", "cheese", "pasta", "beans", "nuts", "herbs" and "broth" ask on one small line. Any food of that kind at home counts as "You have".
+- **Health Canada's safe temperatures** in the AI's instructions for suggestions, questions and changes (it gave the American 63 °C for pork).
+- **Shopping list:** a pencil on each line to change its name or amount.
+- **New food on an item past its date:** the review says so; **The old one is gone** replaces it with a new date.
+- **Inventory search** in any word order, plurals ignored; **Price Check** says when an item's only price is an old sale.
+
+**Verified here:** 824 app tests and 302 function tests, types and lint; the new screens in a browser in English and French, with the accessibility check; the real AI on recipe changes, 16 of 18 (all four "Which …?" cases, with 74 °C for chicken and 71 °C for beef and pork), and questions, all cases.
+
+**Owner checks:** R19, L4 and I11 in `docs/PHONE-TESTS.md`.

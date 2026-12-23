@@ -124,11 +124,25 @@ describe('shopping list', () => {
     expect(screen.queryByText('Removed: Milk.')).not.toBeInTheDocument()
   })
 
+  it('the amount and the name of a line can be changed in place', async () => {
+    const fake = signedIn()
+    fake.state.shoppingItems = [line('a', 'Milk', false, '2 L')]
+    renderApp(fake.services, '/list')
+    fireEvent.click(await screen.findByRole('button', { name: 'Change Milk on the list' }))
+    const form = screen.getByRole('form', { name: 'Milk' })
+    fireEvent.change(within(form).getByLabelText('Amount'), { target: { value: ' 4 L ' } })
+    fireEvent.click(within(form).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(fake.state.shoppingItems).toMatchObject([{ id: 'a', name: 'Milk', quantity: '4 L', checked: false }]))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Change Milk on the list' })).toHaveFocus())
+    expect(screen.queryByRole('form', { name: 'Milk' })).not.toBeInTheDocument()
+  })
+
   it('Undo adds nothing when the other phone has already put it back', async () => {
     const fake = signedIn()
     fake.state.shoppingItems = [line('a', 'Milk')]
     renderApp(fake.services, '/list')
-    fireEvent.click(await screen.findByRole('button', { name: 'Remove Milk' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Change Milk on the list' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Milk' }))
     await screen.findByText('Removed: Milk.')
     act(() => fake.remoteShoppingChange({ type: 'upsert', item: line('other', 'milk') }))
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))

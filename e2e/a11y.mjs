@@ -200,7 +200,9 @@ async function run(lang) {
   await page.route('**/functions/v1/edit-recipe', (route) => {
     if (route.request().method() !== 'POST') return route.fallback()
     const r = route.request().postDataJSON().recipe
-    const ingredients = r.ingredients.map((g, i) => (i ? { ...g, status: 'missing', itemId: null } : { name: 'Tofu', quantity: '600 g', status: 'missing', itemId: null }))
+    // "Which meat?" replaces the meat; any other request, the first ingredient.
+    const meat = r.ingredients.findIndex((g) => /^(Meat|Viande)$/.test(g.name))
+    const ingredients = r.ingredients.map((g, i) => (i !== Math.max(meat, 0) ? { ...g, status: 'missing', itemId: null } : { name: 'Tofu', quantity: '600 g', status: 'missing', itemId: null }))
     return route.fulfill({
       json: {
         recipe: { title: r.title, mealType: r.meal_type, minutes: r.minutes, difficulty: r.difficulty, servings: 6, ingredients, steps: r.steps, source: null },
@@ -563,6 +565,24 @@ async function run(lang) {
   await audit(page, lang, 'recipe: the answer')
   await page.getByRole('button', { name: t('ask.close'), exact: true }).click()
 
+  // Just "meat" in a recipe (2026-12-23): which one, then the recipe made for it, then back.
+  await page.getByRole('article').getByRole('button', { name: t('recipe.moreActions'), exact: true }).click().catch(() => undefined)
+  if (!(await page.getByRole('link', { name: t('recipe.edit') }).isVisible())) await page.getByRole('article').getByRole('button', { name: t('recipe.moreActions'), exact: true }).click()
+  await page.getByRole('link', { name: t('recipe.edit') }).click()
+  await page.getByLabel(t('editRecipe.ingredientN', { n: 3 }), { exact: true }).fill(lang === 'en' ? 'Meat' : 'Viande')
+  await page.getByRole('button', { name: t('editRecipe.save') }).click()
+  await page.getByRole('heading', { name: t('favorites.others') }).waitFor()
+  await page.getByRole('region', { name: t('favorites.title') }).getByRole('button', { expanded: false }).first().click()
+  const which = page.getByRole('region', { name: t('whichFood.which.meat') })
+  await which.waitFor()
+  await audit(page, lang, 'recipe: which meat')
+  await which.getByRole('textbox').fill('Tofu')
+  await which.getByRole('button', { name: t('whichFood.use') }).click()
+  await page.getByText(t('whichFood.done', { food: 'Tofu' })).waitFor()
+  await audit(page, lang, 'recipe: made for the meat chosen')
+  await page.getByRole('button', { name: t('whichFood.back') }).click()
+  await which.waitFor()
+
   // Week plan: plan a saved recipe from its card, then the page.
   await page.getByRole('button', { name: t('plan.button') }).first().click()
   await page.getByRole('group', { name: t('plan.pickDay') }).waitFor()
@@ -698,6 +718,12 @@ async function run(lang) {
   // Price Check (M8): a price typed for one item, then the form open for another store.
   await page.getByLabel(t('shopping.addLabel')).fill('Cheddar')
   await page.getByRole('button', { name: t('shopping.add'), exact: true }).click()
+  // A line changed in place (2026-12-23).
+  await page.getByRole('button', { name: t('shopping.edit', { name: 'Cheddar' }) }).click()
+  await page.locator('#line-edit-amount').fill('400 g')
+  await audit(page, lang, 'shopping list: changing a line')
+  await page.getByRole('form', { name: 'Cheddar' }).getByRole('button', { name: t('common.save'), exact: true }).click()
+  await page.getByRole('form', { name: 'Cheddar' }).waitFor({ state: 'detached' })
   await page.getByRole('checkbox', { name: /Cheddar/ }).waitFor()
   await page.goto(APP + '/prices')
   await page.getByRole('button', { name: /^Cheddar/ }).click()

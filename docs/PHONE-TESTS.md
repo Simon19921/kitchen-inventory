@@ -180,6 +180,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
   **You should see:** only the food past its date or within 3 days, the soonest first; with Freezer, only the freezer's.
 - [ ] **I10. "oeuf" finds "Œufs" (2026-12-22)** (1 minute; *already tested automatically*)
   In the inventory, search "oeuf". You should see: your "Œufs".
+- [ ] **I11. New food on an old date (2026-12-23).** Pick a food in your inventory that is past its date (or set an old date on one), then in **Tell the app** type that you bought some of it. You should see: "What you have is past its date"; **The old one is gone** replaces it, with a new date, and without it the amounts add up as before. Search also finds "poitrine poulet" and "oeufs" now.
 
 ## 3. Photo scans
 
@@ -378,6 +379,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 - [ ] **R16. Foods we don't like (2026-12-22).** **More** → **Food and recipes** → **Foods we don't like**: add two, separated by a comma, one of them in your inventory. Open **Recipes**. You should see: new suggestions without them. Then type a request that names one: the recipe uses it.
 - [ ] **R17. Change a recipe by asking (2026-12-22).** Open a saved recipe → **More** → **Edit the recipe**. At the top, type "Make it vegetarian, for 6 people" and tap **Make the change**. You should see: a short list of what changed, and the form below filled in to match (ingredients, amounts, steps, servings). Tap **Undo this change**: the form is as before. Ask again, then **Save the changes**: the card shows the new recipe.
 - [ ] **R18. Back to the current step (2026-12-22).** In Cooking mode, tick step 1, then scroll up to the ingredients or far down. You should see: a **Back to step 2** bubble at the bottom; tapping it brings step 2 back to the middle of the screen, and the bubble goes away.
+- [ ] **R19. Which meat? (2026-12-23).** Edit a saved recipe and rename its meat to just **Viande** (or **Meat**), save, and open the recipe. You should see: **Which meat will you use?** with the meat you have; tap one, and the amounts, steps, cooking time and safe temperature follow, for this time only (**Back to the original recipe** undoes it). "Vegetables", "cheese" and "pasta" ask on one small line; you can pick several vegetables.
 ## 7. Week plan and Home
 
 - [ ] **W1. Plan the week** (5 minutes; *already tested automatically*)
@@ -426,6 +428,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
   1. **List** → **Regulars**: add one with an amount (like Milk, 4 L), then tap it and change the amount. Add the
      regulars to the list.
   2. Tap **Aisle order** and put the aisles in the order of your store: drag one by its handle, move one with its arrows.
+- [ ] **L4. Change a line of the list (2026-12-23).** Tap the pencil on a line. You should see: its name and amount to change, with **Save** and **Remove**. (Ticked lines keep the trash can.)
 
   **You should see:** the amounts on the list; the list and the regulars in your store's order, on the other phone too
   once it opens the list. Tell me if a food sits in the wrong aisle.

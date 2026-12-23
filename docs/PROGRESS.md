@@ -593,7 +593,7 @@ So that nothing is bought twice, and less is wasted.
 
 **Verified here:** 1,505 app tests, 225 database tests (12 skipped), lint and types.
 
-## Where the food is, on every change the AI suggests (owner request 2026-12-23)
+## Where the food is, on every change the AI suggests (owner request 2026-12-23) — live (merged 2026-12-23)
 
 **Built:** the same food can be in the fridge and in the freezer, and the suggested change didn't say which one it was about. Now it does:
 - **Tell the app:** the place under each change to a food at home; for a move, "Now: Fridge".

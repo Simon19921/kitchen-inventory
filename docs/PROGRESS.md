@@ -718,6 +718,14 @@ A hunt started by the owner's bread report: where else does only one of the pack
 
 **Tests:** the app broken on purpose in 89 places; the 21 breaks nobody noticed now have a test each. Tests that looked too early on a busy computer now wait.
 
+## "I made it": garlic cloves are not whole garlics (handoff item, 2026-12-23)
+
+- **Fault:** "2 garlic cloves" (or "2" of "Garlic cloves") against 1 garlic at home was read as 2 whole garlics: "I made it" proposed
+  0 left, which removes it. The same for slices of bread and stalks of celery.
+- **Now:** a clove, slice or stalk is only taken off food counted that way ("6 cloves"). Otherwise the amount stays as it was and the
+  person says what is left, as for "3 cloves". One new test, which fails without the fix.
+- **Owner check:** [ ] With 1 garlic at home, open a recipe that uses garlic cloves → I made it: the garlic is not at 0.
+
 ## Online prices: no more price of another food (handoff item, 2026-12-23)
 
 Price Check gave "Petit lait" (whey) the price of milk and "Jaune d'œuf" the price of a dozen eggs: "petit" and "jaune"

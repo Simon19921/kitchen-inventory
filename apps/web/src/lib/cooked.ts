@@ -1,7 +1,7 @@
 // Marking a recipe as cooked (M6, Spec "Using up items"): the inventory items the recipe uses,
 // what would be left of each, and the saves. Deductions are approximate: the user checks and
 // edits them before anything is saved.
-import type { InventoryItem, Recipe } from '../services/types'
+import type { InventoryItem, Recipe, RecipeIngredient } from '../services/types'
 import { sameAmount } from './noAnswer'
 import { convertQuantity, fold, type Operation } from './proposals'
 import { parseQuantity, todayIso } from './inventory'
@@ -83,6 +83,19 @@ function namesItem(word: string, item: Pick<InventoryItem, 'name' | 'canonicalNa
   )
 }
 
+/** A piece of a food, not the whole: "2 garlic cloves" is not 2 garlics. "Céleri en branches" is a whole one.
+ *  Read with its accents: "pain tranché" is a loaf. */
+const PART = /\b((?:en|in|into) )?(cloves?|gousses?|slices?|tranches?|stalks?|branches?)\b/i
+
+/** An ingredient's amount for this item. A count of pieces ("2 garlic cloves", or "2" of "Garlic cloves")
+ *  gets the piece as its unit, so it is never taken off as whole ones. */
+function amountOf(g: Pick<RecipeIngredient, 'name' | 'quantity'>, item: InventoryItem): RecipeAmount | null {
+  const amount = parseRecipeAmount(g.quantity)
+  if (!amount || (amount.unit !== null && !namesItem(amount.unit, item))) return amount
+  const part = `${g.quantity} ${g.name}`.normalize('NFC').match(PART)
+  return part && !part[1] ? { ...amount, unit: part[2] } : amount
+}
+
 type Stock = Pick<InventoryItem, 'quantity' | 'unit' | 'name' | 'canonicalName'>
 
 const GRAMS: Record<string, number> = { g: 1, kg: 1000, lb: 453.6, oz: 28.35 }
@@ -144,7 +157,7 @@ export function planCooked(recipe: Recipe, inventory: InventoryItem[]): CookedRo
     if (!item) continue
     const row = rows.get(item.id) ?? { item, uses: [], amounts: [] }
     row.uses.push(g.quantity ?? g.name)
-    row.amounts.push(parseRecipeAmount(g.quantity))
+    row.amounts.push(amountOf(g, item))
     rows.set(item.id, row)
   }
   // What a container doesn't hold, to take from the next one.

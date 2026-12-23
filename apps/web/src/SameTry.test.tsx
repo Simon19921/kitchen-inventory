@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { noteTried, planPhotos, planText, type Operation, type ReviewChange, type ReviewItem } from './lib/proposals'
 import { sameTry } from './lib/sameTry'
 import { hasPatch } from './lib/noAnswer'
@@ -107,6 +107,8 @@ describe('an amount that may be saved although no answer came', () => {
 })
 
 describe('on a bad connection', () => {
+  // Each test starts without the list the one before kept on the phone.
+  beforeEach(() => localStorage.clear())
   const start = (items: NonNullable<Parameters<typeof fakeItem>[0]>[] = []) => createFakeServices({ signedIn: true, household: true, items })
   const amounts = (fake: ReturnType<typeof start>) => fake.state.items.map((i) => i.quantity).sort()
   const chili = { id: 'c', name: 'Chili', category: 'other' as const, location: 'fridge' as const, quantity: 4, unit: 'cups' }
@@ -179,8 +181,7 @@ describe('on a bad connection', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     const typed = todayIso()
     act(() => fake.remoteChange({ type: 'upsert', item: { ...fake.state.items[0], expiresOn: typed, expiryEstimated: false } }))
-    // With its new date, the food moves up the list and its choices close.
-    await halve()
+    fireEvent.click(screen.getByRole('button', { name: '½ left' }))
     expect(await screen.findByRole('button', { name: 'Undo' })).toBeInTheDocument()
     expect(fake.state.items[0]).toMatchObject({ quantity: 0.5, expiresOn: typed, expiryEstimated: false, openedOn: todayIso() })
   })

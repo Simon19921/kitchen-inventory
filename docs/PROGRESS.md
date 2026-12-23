@@ -444,7 +444,7 @@ Things are moved, grouped, shortened or folded; nothing is taken away.
 
 **Verified here:** 1,040 app tests, 305 server-function tests, the scan, accessibility (English and French) and narrow-phone browser checks (also with wide letters), types and lint; the no-cooking ideas tried on the real AI in both languages.
 
-## Substitutes (owner request 2026-12-23)
+## Substitutes (owner request 2026-12-23, live 2026-12-23: CI 51265905831)
 
 - **On a recipe,** an ingredient that can be replaced ends with two small arrows. A tap opens its substitutes under the line: the amount, a short note, and "You have it" first. Something else can be typed.
 - **After the choice,** Chef Popote changes the ingredients, the steps and the time. A box lists the changes; several can follow each other. "Back to the original" undoes them, and "Keep this version" saves them on a saved recipe, with "Undo".

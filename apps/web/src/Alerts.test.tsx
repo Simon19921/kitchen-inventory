@@ -1,5 +1,5 @@
 // M4: expiry alerts on this phone (Settings, the Inventory question, sign-out) and the alert screen.
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import i18n from './i18n'
 import { todayIso } from './lib/inventory'
@@ -192,6 +192,23 @@ describe('Settings: expiry alerts', () => {
     await waitFor(() => expect(state.session).toBeNull())
     expect(state.pushAddresses).toEqual([])
     expect(d.address).toBeNull()
+  })
+
+  it('signing out closes the alerts still on screen: they name the food', async () => {
+    const shown = { close: vi.fn() }
+    const worker = Object.assign(new EventTarget(), { getRegistration: async () => ({ getNotifications: async () => [shown] }) })
+    Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: worker })
+    try {
+      const { services, state, device } = setup({ permission: 'granted', subscribed: true })
+      renderApp(services, '/more/account', device)
+      const out = await screen.findByRole('button', { name: 'Sign out' })
+      expect(shown.close).not.toHaveBeenCalled()
+      fireEvent.click(out)
+      await waitFor(() => expect(state.session).toBeNull())
+      await waitFor(() => expect(shown.close).toHaveBeenCalled())
+    } finally {
+      delete (navigator as { serviceWorker?: unknown }).serviceWorker
+    }
   })
 
   it('opening the app with alerts on saves this phone again', async () => {

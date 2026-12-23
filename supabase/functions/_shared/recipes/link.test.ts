@@ -12,7 +12,7 @@ const inventory: RecipeInventoryItem[] = [
   { id: BEEF, name: 'Ground beef', canonicalName: 'beef', quantity: 450, unit: 'g', location: 'fridge', expiresOn: '2026-12-20' },
 ]
 
-function setup(opts: { provider?: AIProvider | null; household?: boolean; several?: boolean; used?: number } = {}) {
+function setup(opts: { provider?: AIProvider | null; household?: boolean; several?: boolean; used?: number; recipesLevel?: boolean } = {}) {
   const calls = { quota: 0, refunds: 0, urls: [] as string[], households: [] as string[], kinds: [] as string[], copied: [] as string[] }
   const fake = new FakeProvider()
   const provider: AIProvider = {
@@ -47,6 +47,7 @@ function setup(opts: { provider?: AIProvider | null; household?: boolean; severa
     kept: async () => null,
     keep: async () => undefined,
     useRecipeQuota: async (h, kind = 'recipe', amount = 1) => {
+      if (opts.recipesLevel && kind === 'photo') throw new Error('not_allowed')
       calls.households.push(h)
       calls.kinds.push(amount === 1 ? kind : `${kind} ×${amount}`)
       return opts.used ?? ++calls.quota
@@ -186,6 +187,14 @@ describe('a copied or photographed recipe (owner request, 2026-12-19)', () => {
     expect(s.calls.copied).toEqual(['text'])
     expect(s.calls.kinds).toEqual(['recipe'])
     expect(s.calls.urls).toEqual([])
+  })
+
+  it('the "recipes and list" level: text yes, a photo is refused with its own answer, the AI is not asked', async () => {
+    const s = setup({ recipesLevel: true })
+    expect((await send(s, { text: RECIPE })).status).toBe(200)
+    expect(await send(s, { photo: 'A'.repeat(200) })).toEqual({ status: 403, body: { error: 'not_allowed' } })
+    expect(s.calls.copied).toEqual(['text'])
+    expect(s.calls.refunds).toBe(0)
   })
 
   it('reads a photo of a recipe; it counts as a photo request', async () => {

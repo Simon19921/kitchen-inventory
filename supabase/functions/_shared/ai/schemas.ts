@@ -95,7 +95,8 @@ export const detectedItemOut = z.object({
   price_per: z.enum(['item', 'kg']).nullish().catch(undefined).transform((v) => v ?? undefined),
 })
 export const detectOut = z.object({
-  items: z.array(detectedItemOut).max(100),
+  // Room for four crowded photos: a longer answer is refused whole.
+  items: z.array(detectedItemOut).max(250),
   unnamed: z.number().int().min(0).max(50).nullish().catch(undefined).transform((v) => v ?? undefined),
 })
 export type DetectedItemOut = z.infer<typeof detectedItemOut>
@@ -177,7 +178,8 @@ export const changeOut = z.object({
 export const recipeWishOut = z.object({ dish: z.string().trim().min(1).transform((d) => d.slice(0, 120)), save: z.boolean().nullish().transform((v) => v ?? false) })
 const cookedDishOut = z.object({ dish: z.string().trim().min(1).transform((d) => d.slice(0, 120)) })
 export const textOut = z.object({
-  changes: z.array(changeOut).max(50),
+  // A typed message (500 characters) can name about 100 foods.
+  changes: z.array(changeOut).max(150),
   // A recipe wish the model can't give cleanly is dropped, not a failure: the changes still count.
   recipe: recipeWishOut.nullish().catch(undefined).transform((v) => v ?? null),
   // Dishes cooked at home (owner request 2026-12-21): the app finds the recipe and takes its

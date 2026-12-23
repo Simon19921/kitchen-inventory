@@ -93,7 +93,7 @@ const ITEM_COLUMNS =
   'id, household_id, name, canonical_name, category, quantity, unit, location, added_at, expires_on, expiry_estimated, status, confirmed, updated_at, deleted_at, opened_on'
 
 const KNOWN_DB_ERRORS = [
-  'already_in_household', 'already_member', 'too_many_households', 'choose_household', 'invalid_invite', 'not_in_household', 'not_owner', 'not_allowed', 'too_many_invites', 'too_many_sites', 'list_full', 'saved_full', 'too_many_stores', 'wrong_name', 'regulars_full', 'plan_full', 'plan_day', 'invalid_endpoint', 'feedback_limit',
+  'already_in_household', 'already_member', 'too_many_households', 'choose_household', 'invalid_invite', 'not_in_household', 'not_owner', 'not_allowed', 'too_many_invites', 'too_many_sites', 'list_full', 'saved_full', 'too_many_stores', 'wrong_name', 'regulars_full', 'plan_full', 'plan_day', 'invalid_endpoint', 'feedback_limit', 'too_many_rows',
 ] as const
 
 /** The first day of this month in Québec time, as the database counts months (food_outcomes). */

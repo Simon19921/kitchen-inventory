@@ -11,7 +11,7 @@ import { preparePhoto } from '../lib/photos'
 import { cleanDomain, findLink, withInventory } from '../lib/recipes'
 import { useServices } from '../services/ServicesContext'
 import { MAX_RECIPE_PHOTOS, ServiceError, type CopiedRecipe, type LinkAnswer, type Recipe } from '../services/types'
-import { useMyHousehold } from '../state/household'
+import { useCan, useMyHousehold } from '../state/household'
 import { forgetFromChefPick } from '../state/chefPick'
 import { useInventory } from '../state/inventory'
 import { useSavedRecipes } from '../state/saved'
@@ -49,6 +49,8 @@ const KEEP_MS = 2 * 60 * 60 * 1000
 type Kept = { answer: LinkAnswer; message: string | null; text: string; shared: string; at: number }
 
 export function RecipeLinkPage() {
+  // The "recipes and list" level uses no photo requests.
+  const canUsePhotos = useCan().editInventory
   const { t, i18n } = useTranslation()
   const language = aiLanguage(i18n.resolvedLanguage)
   const { recipes } = useServices()
@@ -290,7 +292,7 @@ export function RecipeLinkPage() {
         ) : answer && !answer.recipe ? (
           <div role="status" className="flex flex-col gap-3 rounded-card border border-border p-4">
             <p>{answer.site === null ? t('link.notRecipeCopied') : t(`link.${answer.reason ?? 'unreadable'}`, { site: answer.site })}</p>
-            {answer.site !== null && <p className="text-sm text-muted">{t('link.tryCopy')}</p>}
+            {answer.site !== null && <p className="text-sm text-muted">{t(canUsePhotos ? 'link.tryCopy' : 'link.tryCopyText')}</p>}
             {link && answer.site !== null && (
               <a
                 href={link}
@@ -339,14 +341,18 @@ export function RecipeLinkPage() {
             {t('link.readText')}
           </Button>
         </form>
-        <input ref={photoInput} type="file" accept="image/*" multiple className="hidden" onChange={(e) => void photoChosen(e)} data-testid="recipe-photo-input" />
-        <Button variant="secondary" disabled={loading !== null} onClick={() => photoInput.current?.click()} aria-describedby="recipe-photo-hint">
-          {t('link.photo')}
-        </Button>
-        <p id="recipe-photo-hint" className="text-sm text-muted">
-          {tooManyPhotos ? <span role="status" className="text-warn">{t('link.photosFirst', { count: MAX_RECIPE_PHOTOS })} </span> : null}
-          {t('link.photoHint', { count: MAX_RECIPE_PHOTOS })}
-        </p>
+        {canUsePhotos && (
+          <>
+            <input ref={photoInput} type="file" accept="image/*" multiple className="hidden" onChange={(e) => void photoChosen(e)} data-testid="recipe-photo-input" />
+            <Button variant="secondary" disabled={loading !== null} onClick={() => photoInput.current?.click()} aria-describedby="recipe-photo-hint">
+              {t('link.photo')}
+            </Button>
+            <p id="recipe-photo-hint" className="text-sm text-muted">
+              {tooManyPhotos ? <span role="status" className="text-warn">{t('link.photosFirst', { count: MAX_RECIPE_PHOTOS })} </span> : null}
+              {t('link.photoHint', { count: MAX_RECIPE_PHOTOS })}
+            </p>
+          </>
+        )}
       </section>
     </div>
   )

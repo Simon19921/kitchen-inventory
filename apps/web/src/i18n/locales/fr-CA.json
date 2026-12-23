@@ -238,7 +238,8 @@
     "plan_full": "Le plan de la semaine est plein (40 recettes). Retirez-en quelques-unes d’abord.",
     "plan_day": "Choisissez un jour dans les deux prochaines semaines.",
     "saved_exists": "Une autre recette enregistrée porte déjà ce nom.",
-    "feedback_limit": "Vous avez déjà envoyé 5 messages dans la dernière journée, le maximum. Réessayez plus tard."
+    "feedback_limit": "Vous avez déjà envoyé 5 messages dans la dernière journée, le maximum. Réessayez plus tard.",
+    "too_many_rows": "Votre foyer a atteint le maximum qu’il peut garder ici. Retirez-en, puis réessayez dans une semaine."
   },
   "shareApp": {
     "title": "Partager l’application",
@@ -937,6 +938,7 @@
     "loadingCopied": "Lecture de la recette…",
     "notRecipeCopied": "Aucune recette trouvée. Vérifiez que les ingrédients et les étapes y sont, ou que la photo est nette.",
     "tryCopy": "Vous pouvez quand même copier la recette de la page et la coller plus bas, ou la photographier.",
+    "tryCopyText": "Vous pouvez quand même copier la recette de la page et la coller plus bas.",
     "photoUsage": "{{used}} des {{limit}} photos utilisées aujourd’hui par votre foyer.",
     "alreadySaved": "Vous avez déjà enregistré cette recette : la voici, comparée à ce que vous avez maintenant. Aucune demande à l’IA n’a été utilisée.",
     "photosFirst": "Seules les {{count}} premières photos sont lues."

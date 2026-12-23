@@ -435,3 +435,17 @@ Things are moved, grouped, shortened or folded; nothing is taken away.
 **Kept as they are,** because the owner asked for them: Chef Popote's tip, and the box to ask for a change to a recipe.
 
 **Verified here:** 1,040 app tests, 305 server-function tests, the scan, accessibility (English and French) and narrow-phone browser checks (also with wide letters), types and lint; the no-cooking ideas tried on the real AI in both languages.
+
+## The shopping list knows what is at home (larger idea, 2026-12-23: waits for the owner's yes)
+
+So that nothing is bought twice, and less is wasted.
+
+- **Regulars:** the main button adds only what is running out ("Add the 3 running out"), with the names above it. Running out means none at home, or less than half of the usual amount. **Add all** stays, under it.
+- **Each regular** says what is at home: "At home: 2 L · Expires in 5 days".
+- **Adding a food by hand:** one line says when it is already there ("You have some: 2 L, fridge"). It never blocks.
+- When an amount is unknown, or can't be compared (a bag against grams), the food at home counts as enough. Food in the fridge past its date doesn't count.
+- No AI, nothing new kept anywhere: it reads the inventory already on the phone.
+
+**Limit:** a French name doesn't find a food whose only name is in English ("Lait" and "Milk 2%"). Food added by photo or by typing has both names.
+
+**Verified here:** 1,078 app tests, the accessibility (English and French) and narrow-phone browser checks, types and lint.

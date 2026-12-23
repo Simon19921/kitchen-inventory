@@ -1015,3 +1015,4 @@ On the four cases where the second look ran, it found much more with right still
 - **Old branches on GitHub:** a clean-up button (Actions), pressed by the owner, because cloud sessions may not delete branches.
 - **Code scan:** the owner is reminded to look after each scan of changed code, because a cloud session can't read the results.
 - **Main rules changed with the owner's yes (2026-12-23):** no waiting between milestones while `keep-improving` is on; the specialized helpers keep their own model; a standing go-ahead counts as the approval for database changes.
+- **The list knows what is at home (2026-12-23, on a branch until the owner's yes):** running out means none left, or under half of the usual amount; unknown or incomparable amounts count as enough, so the button never guesses. Food in the fridge past even a guessed date counts as gone. "Add all" stays for the weeks when everything is needed.

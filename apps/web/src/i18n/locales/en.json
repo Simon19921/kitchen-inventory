@@ -1005,7 +1005,9 @@
     "scanGroceries": "Back from the store? Scan your groceries",
     "share": "Share the list",
     "shareCopied": "Copied: paste it in a message.",
-    "shareFailed": "Couldn’t share the list."
+    "shareFailed": "Couldn’t share the list.",
+    "haveSome": "You have some: {{amount}}, {{place}}",
+    "haveSomePlace": "You have some: {{place}}"
   },
   "aisle": {
     "produce": "Fruits and vegetables",
@@ -1296,7 +1298,15 @@
     "remove": "Remove {{name}} from your regulars",
     "addLabel": "Add a regular",
     "add": "Add to regulars",
-    "addShort": "Add"
+    "addShort": "Add",
+    "addOut_one": "Add the one running out",
+    "addOut_other": "Add the {{count}} running out",
+    "addEvery_one": "Add it anyway",
+    "addEvery_other": "Add all ({{count}})",
+    "allHome": "You have all your regulars at home.",
+    "outOnList": "What’s running out is on the list already.",
+    "atHome": "At home: {{amount}}",
+    "atHomeNoAmount": "At home"
   },
   "translate": {
     "intoEn": "English",

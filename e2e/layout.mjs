@@ -123,7 +123,9 @@ async function fill(email) {
     ...wanted.map(([name, quantity], i) => ({ household_id, name, quantity, checked: false, recipe_title: i < 3 ? PIE_TITLE : null })),
     ...Array.from({ length: 55 }, (_, i) => ({ household_id, name: `Yogourt grec à la vanille ${i + 1}`, quantity: i % 3 ? '12 paquets' : null, checked: i > 48, recipe_title: null })),
   ])
-  await insert('regular_items', wanted.map(([name, quantity]) => ({ household_id, name, quantity })))
+  // Regulars not on the list: one at home (bread), the others to buy, so both buttons show.
+  const regulars = [...wanted, ['Pain', null], ['Œufs', '12'], ['Beurre', '454 g'], ['Jus d’orange', '1,75 L']]
+  await insert('regular_items', regulars.map(([name, quantity]) => ({ household_id, name, quantity })))
 
   const saved = await insert('saved_recipes', [PIE_TITLE, ONE_WORD, 'Chili'].map((title, i) => ({
     household_id, title, title_key: title.toLowerCase(), recipe: card, starred: i === 0,
@@ -458,6 +460,11 @@ async function fullHousehold(size, state) {
   // Shopping list and prices
   await screen('shopping list', () => go('/list'))
   await screen('shopping list: typing', () => page.getByLabel(t('shopping.addLabel')).first().fill('Yog'))
+  await screen('shopping list: typing a food at home', async () => {
+    await page.getByLabel(t('shopping.addLabel')).first().fill('Pain')
+    // Said once the typing pauses.
+    await page.getByRole('status').filter({ hasText: t(`location.pantry`).toLowerCase() }).waitFor()
+  })
   await screen('shopping list: editing a line', async () => {
     await go('/list')
     await button(t('shopping.edit', { name: COTTAGE })).click()
@@ -469,7 +476,7 @@ async function fullHousehold(size, state) {
   })
   await screen('shopping list: regulars', async () => {
     await go('/list')
-    await page.getByText(t('regulars.titleCount_other', { count: 6 })).click()
+    await page.getByText(t('regulars.titleCount_other', { count: 10 })).click()
     await button(t('regulars.edit', { name: `${COTTAGE}, 12 paquets` })).waitFor()
   })
   await screen('shopping list: editing a regular', () => button(t('regulars.edit', { name: `${COTTAGE}, 12 paquets` })).click())

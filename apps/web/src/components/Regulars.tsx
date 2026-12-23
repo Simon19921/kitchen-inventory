@@ -5,6 +5,10 @@ import { useServices } from '../services/ServicesContext'
 import { ServiceError, type RegularItem } from '../services/types'
 import { useMyHousehold } from '../state/household'
 import { useShopping } from '../state/shopping'
+import { useInventory } from '../state/inventory'
+import { atHome, runningOut, type AtHome } from '../lib/atHome'
+import { formatQuantity } from '../lib/inventory'
+import { ExpiryLabel } from './ExpiryLabel'
 import { normalizeFoodName } from '../lib/shelfLife'
 import { AISLES, byAisle, pickedAisles, type Aisle } from '../lib/aisles'
 import { Button, SelectField, TextField } from './ui'
@@ -16,6 +20,7 @@ import { shoppingPictureUrl } from '../lib/foodPictures'
  * Regulars (owner idea, 2026-12-18): the household's weekly basics (milk, bread, eggs), shared,
  * added to the shopping list in one tap; those already on it (not ticked) are skipped. Each has
  * its usual amount, and they are grouped by aisle like the list (owner request 2026-12-22).
+ * The main button adds only what is running out, so what is still in the fridge isn't bought twice.
  */
 export function Regulars({ onChange, order, orderLink = false }: { onChange?: (regulars: RegularItem[]) => void; order: readonly Aisle[]; orderLink?: boolean }) {
   const { t } = useTranslation()
@@ -76,10 +81,16 @@ export function Regulars({ onChange, order, orderLink = false }: { onChange?: (r
   const onList = new Set((shopping.items ?? []).filter((l) => !l.checked).map((l) => normalizeFoodName(l.name)))
   const missing = (regulars ?? []).filter((r) => !onList.has(normalizeFoodName(r.name)))
 
-  function addAll() {
+  // Until the inventory is loaded, nothing is known: every regular counts as needed.
+  const inventory = useInventory().items
+  const home = new Map((regulars ?? []).map((r) => [r.id, inventory ? atHome(r.name, inventory) : null]))
+  const low = new Set((regulars ?? []).filter((r) => !inventory || runningOut(r, inventory)).map((r) => r.id))
+  const out = missing.filter((r) => low.has(r.id))
+
+  function addToList(wanted: RegularItem[]) {
     void run(async () => {
-      await shopping.add(missing.map((r) => ({ name: r.name, quantity: r.quantity })))
-      setMessage(t('regulars.added', { count: missing.length }))
+      await shopping.add(wanted.map((r) => ({ name: r.name, quantity: r.quantity })))
+      setMessage(t('regulars.added', { count: wanted.length }))
     })
   }
 
@@ -133,7 +144,9 @@ export function Regulars({ onChange, order, orderLink = false }: { onChange?: (r
                         {t(`aisle.${aisle}`)}
                       </h3>
                       <ul className="divide-y divide-border" aria-labelledby={`regulars-${aisle}`}>
-                        {list.map((r) => (
+                        {list.map((r) => {
+                          const have = home.get(r.id)
+                          return (
                           <li key={r.id}>
                             {editing === r.id ? (
                               <EditRegular regular={r} busy={busy} disabled={!canEdit} onSave={(patch) => change(r.id, patch)} onRemove={() => removeRegular(r.id)} onCancel={() => setEditing(null)} />
@@ -142,6 +155,7 @@ export function Regulars({ onChange, order, orderLink = false }: { onChange?: (r
                                 type="button"
                                 disabled={!canEdit}
                                 aria-label={t('regulars.edit', { name: r.quantity ? `${r.name}, ${r.quantity}` : r.name })}
+                                aria-describedby={have ? `at-home-${r.id}` : undefined}
                                 onClick={() => {
                                   setError(null)
                                   setEditing(r.id)
@@ -149,15 +163,17 @@ export function Regulars({ onChange, order, orderLink = false }: { onChange?: (r
                                 className="flex min-h-touch w-full items-center gap-2 text-left"
                               >
                                 <img src={shoppingPictureUrl(r.name)} alt="" width={24} height={24} draggable={false} loading="lazy" decoding="async" className="shrink-0" />
-                                <span className="min-w-0 flex-1 wrap-anywhere">
+                                <span className="min-w-0 flex-1 py-1 wrap-anywhere">
                                   {r.name}
                                   {r.quantity && <span className="text-muted"> · {r.quantity}</span>}
+                                  {have && <AtHomeLine id={`at-home-${r.id}`} have={have} low={low.has(r.id)} />}
                                 </span>
                                 <EditIcon width={18} height={18} className="shrink-0 text-muted" />
                               </button>
                             )}
                           </li>
-                        ))}
+                          )
+                        })}
                       </ul>
                     </section>
                   ))}
@@ -182,11 +198,32 @@ export function Regulars({ onChange, order, orderLink = false }: { onChange?: (r
             </>
           )}
       </Disclosure>
-      {regulars && regulars.length > 0 && missing.length > 0 && (
-        <Button disabled={!canEdit} busy={busy} onClick={addAll}>
-          {t('regulars.addAll', { count: missing.length })}
-        </Button>
-      )}
+      {inventory === null
+        ? missing.length > 0 && (
+            <Button disabled={!canEdit} busy={busy} onClick={() => addToList(missing)}>
+              {t('regulars.addAll', { count: missing.length })}
+            </Button>
+          )
+        : missing.length > 0 && (
+            <>
+              {out.length > 0 ? (
+                <>
+                  <p className="line-clamp-2 text-sm text-muted wrap-anywhere">{out.map((r) => r.name).join(', ')}</p>
+                  <Button disabled={!canEdit} busy={busy} onClick={() => addToList(out)}>
+                    {t('regulars.addOut', { count: out.length })}
+                  </Button>
+                </>
+              ) : (
+                // Those running out may be on the list already: then "all at home" wouldn't be true.
+                !message && <p className="text-sm">{t(low.size === 0 ? 'regulars.allHome' : 'regulars.outOnList')}</p>
+              )}
+              {missing.length > out.length && (
+                <Button variant="ghost" disabled={!canEdit || busy} onClick={() => addToList(missing)}>
+                  {t('regulars.addEvery', { count: missing.length })}
+                </Button>
+              )}
+            </>
+          )}
       {message && (
         <p role="status" className="text-sm">
           {message}
@@ -198,6 +235,23 @@ export function Regulars({ onChange, order, orderLink = false }: { onChange?: (r
         </p>
       )}
     </section>
+  )
+}
+
+/** What is at home of a regular; in the warn colour when there is too little left. */
+function AtHomeLine({ id, have, low }: { id: string; have: AtHome; low: boolean }) {
+  const { t, i18n } = useTranslation()
+  const amount = have.amount && formatQuantity(have.amount, i18n.resolvedLanguage ?? 'en')
+  return (
+    <span id={id} className={`block text-sm ${low ? 'text-warn [&_span]:text-warn' : 'text-muted'}`}>
+      {amount ? t('regulars.atHome', { amount }) : t('regulars.atHomeNoAmount')}
+      {have.expiresOn && (
+        <>
+          {' · '}
+          <ExpiryLabel expiresOn={have.expiresOn} />
+        </>
+      )}
+    </span>
   )
 }
 

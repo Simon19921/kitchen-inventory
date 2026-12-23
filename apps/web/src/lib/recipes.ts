@@ -118,7 +118,7 @@ const SAME_FOOD = new Set(
 /** Two names for the same food: all the words of one are in the other, and the extra words only
  *  say the cut or state, or both names are the same food in the shelf-life table ("basmati rice"
  *  and "rice"). Not "butter" and "peanut butter", nor "chicken" and "chicken broth". */
-function sameFood(a: string, b: string): boolean {
+export function sameFood(a: string, b: string): boolean {
   const [x, y] = [words(a), words(b)]
   const [small, big] = x.size <= y.size ? [x, y] : [y, x]
   if (!within(small, big)) return false

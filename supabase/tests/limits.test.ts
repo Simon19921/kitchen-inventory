@@ -45,6 +45,10 @@ describe('rows per household', () => {
     expect(await kept()).toBe(300)
     const { data } = await ann.client.from('recipe_suggestions').select('cache_key').in('cache_key', ['k1', 'k2', 'k5', 'new'])
     expect(data?.map((r) => r.cache_key).sort()).toEqual(['k2', 'k5', 'new'])
+    // Sent together, each still makes its own room.
+    const together = await Promise.all(Array.from({ length: 40 }, (_, i) => keep(`p${i}`)))
+    expect(together.filter((r) => r.error)).toEqual([])
+    expect(await kept()).toBe(300)
   })
 
   it('inventory: 5000, the removed ones still kept for a week included', async () => {

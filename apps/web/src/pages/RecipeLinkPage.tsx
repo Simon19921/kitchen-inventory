@@ -292,7 +292,7 @@ export function RecipeLinkPage() {
         ) : answer && !answer.recipe ? (
           <div role="status" className="flex flex-col gap-3 rounded-card border border-border p-4">
             <p>{answer.site === null ? t('link.notRecipeCopied') : t(`link.${answer.reason ?? 'unreadable'}`, { site: answer.site })}</p>
-            {answer.site !== null && <p className="text-sm text-muted">{t('link.tryCopy')}</p>}
+            {answer.site !== null && <p className="text-sm text-muted">{t(canUsePhotos ? 'link.tryCopy' : 'link.tryCopyText')}</p>}
             {link && answer.site !== null && (
               <a
                 href={link}

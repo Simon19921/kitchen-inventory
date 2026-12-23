@@ -236,7 +236,8 @@
     "plan_full": "The week plan is full (40 recipes). Remove a few first.",
     "plan_day": "Pick a day in the next two weeks.",
     "saved_exists": "Another saved recipe already has this name.",
-    "feedback_limit": "You have already sent 5 messages in the last day, the most allowed. Try again later."
+    "feedback_limit": "You have already sent 5 messages in the last day, the most allowed. Try again later.",
+    "too_many_rows": "Your household has reached the most it can keep here. Remove some first, then try again in a week."
   },
   "shareApp": {
     "title": "Share the app",
@@ -917,6 +918,7 @@
     "loadingCopied": "Reading the recipe…",
     "notRecipeCopied": "No recipe was found in it. Check that the ingredients and steps are there, or that the photo is sharp.",
     "tryCopy": "You can still copy the recipe from the page and paste it below, or take a photo of it.",
+    "tryCopyText": "You can still copy the recipe from the page and paste it below.",
     "photoUsage": "{{used}} of {{limit}} photos used today by your household.",
     "alreadySaved": "You saved this recipe already: here it is, checked against what you have now. No AI request was used.",
     "photosFirst": "Only the first {{count}} photos are read."

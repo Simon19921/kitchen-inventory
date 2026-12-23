@@ -64,6 +64,7 @@ final class Alerts {
         NotificationManager shown = c.getSystemService(NotificationManager.class);
         if (next.length() == 0 && shown != null) {
             shown.cancel(MORNING);
+            shown.cancel(TEST);
             shown.cancel(EVENING);
         }
         scheduleNext(c);

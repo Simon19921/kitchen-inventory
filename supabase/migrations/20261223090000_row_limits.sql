@@ -37,7 +37,7 @@ revoke execute on function public.limit_hidden_recipes() from public, anon, auth
 create trigger hidden_recipes_limit before insert on public.hidden_recipes
   for each row execute function public.limit_hidden_recipes();
 
--- Kept answers are only a cache: past 300, the oldest makes room instead of an error.
+-- Kept answers are only a cache: past 300, the oldest make room instead of an error.
 create function public.limit_recipe_suggestions()
 returns trigger
 language plpgsql
@@ -48,14 +48,15 @@ begin
   if exists (select 1 from public.recipe_suggestions s where s.household_id = new.household_id and s.cache_key = new.cache_key) then
     return new;
   end if;
-  if (select count(*) from public.recipe_suggestions s where s.household_id = new.household_id) >= 300 then
-    delete from public.recipe_suggestions s
-    where s.household_id = new.household_id
-      and s.cache_key = (
-        select o.cache_key from public.recipe_suggestions o
-        where o.household_id = new.household_id order by o.day, o.created_at limit 1
-      );
-  end if;
+  -- One at a time per household: requests sent together would each make room for one only.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('recipe_suggestions:' || new.household_id::text, 0));
+  delete from public.recipe_suggestions s
+  where s.household_id = new.household_id
+    and s.cache_key in (
+      select o.cache_key from public.recipe_suggestions o
+      where o.household_id = new.household_id
+      order by o.day desc, o.created_at desc, o.cache_key offset 299
+    );
   return new;
 end;
 $$;

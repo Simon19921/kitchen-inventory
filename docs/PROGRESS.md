@@ -454,6 +454,8 @@ Two read-only reviews of everything added since 2026-12-21, one of the server an
 - **Signing out** closes the food alerts still showing on that phone (they name the food). On Android this comes with the next APK.
 - **The manual AI eval** gives the Gemini key only to the step that uses it, not to the packages' install scripts.
 
+An independent review of these fixes found four more points, fixed too: requests sent together could pass the limit on kept suggestions, that limit had no clear message, and two small texts and alerts.
+
 **Verified here:** 1,142 app tests, 307 function tests, 217 database tests; the new ones fail on the earlier code. **Not checked on a phone:** closing alerts on Android.
 
 ## Thirteen fixes from three bug hunts (upkeep 2026-12-23, live 2026-12-23: CI 51291316632)

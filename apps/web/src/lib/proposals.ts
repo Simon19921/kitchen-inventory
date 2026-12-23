@@ -1,11 +1,13 @@
 import { countUnitKeys, todayIso } from './inventory'
 import { twoLetters } from './letters'
 import { sameAmount } from './noAnswer'
+import { remember } from './remember'
 import { expiryForNew, normalizeFoodName } from './shelfLife'
 import type { InventoryItem, ItemPatch, NewItem, ProposedChange, ProposedItem, RemovedAs, ServiceError } from '../services/types'
 
 /** Lower case, no accents, œ as oe, trimmed: how names are compared. */
-export const fold = (s: string | null | undefined) => twoLetters(s ?? '').trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
+const folded = remember((s: string) => twoLetters(s).trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, ''))
+export const fold = (s: string | null | undefined) => folded(s ?? '')
 
 /**
  * Merges results of several photo requests: the same product in the same place once. Compared

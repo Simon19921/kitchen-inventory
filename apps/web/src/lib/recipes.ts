@@ -4,6 +4,7 @@ import { anyFood, foodsOfKind } from './anyFood'
 import type { Difficulty, InventoryItem, Language, MealType, NewShoppingItem, Recipe, RecipeKinds, RecipeRequest, SavedRecipe } from '../services/types'
 import { todayIso } from './inventory'
 import { twoLetters } from './letters'
+import { remember } from './remember'
 import { findFood, normalizeFoodName } from './shelfLife'
 
 /** Lowercase, no accents, no punctuation, single spaces: "Pâté chinois!" → "pate chinois".
@@ -107,8 +108,9 @@ export function isSearchResult(recipe: Recipe): boolean {
   }
 }
 
-const words = (s: string | null | undefined) => new Set(normalizeFoodName(s ?? '').split(' ').filter(Boolean))
-const within = (a: Set<string>, b: Set<string>) => a.size > 0 && [...a].every((w) => b.has(w))
+const wordsOf = remember((s): ReadonlySet<string> => new Set(normalizeFoodName(s).split(' ').filter(Boolean)))
+const words = (s: string | null | undefined) => wordsOf(s ?? '')
+const within = (a: ReadonlySet<string>, b: ReadonlySet<string>) => a.size > 0 && [...a].every((w) => b.has(w))
 
 /** Words that say which cut or what state, not which food: "chicken thighs" is still chicken.
  *  Normalized (no accents, no plural s). */

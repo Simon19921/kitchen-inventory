@@ -5,6 +5,7 @@ import { guessCategory } from './guessCategory'
 import { fold } from './proposals'
 import { pastDate, sameFood } from './recipes'
 import { metricQuantity } from './metric'
+import { remember } from './remember'
 import { scaleQuantity, scaleRecipe } from './scale'
 import { normalizeFoodName } from './shelfLife'
 import { SWAPS, type Swap, type SwapEntry } from './substitutes.table'
@@ -25,8 +26,8 @@ export type Substitute = {
 
 const MAX_SUBSTITUTES = 6
 
-const words = (s: string) => normalizeFoodName(s).split(' ').filter(Boolean)
-const wordSet = (s: string) => new Set(words(s))
+const words = remember((s: string): readonly string[] => normalizeFoodName(s).split(' ').filter(Boolean))
+const wordSet = remember((s: string): ReadonlySet<string> => new Set(words(s)))
 
 /** Words that say only the state, the cut or the fat content, not which food. Words that make
  *  another food ("glace", "coco", "arachide", "poudre", "moulu") are not here. */
@@ -57,7 +58,7 @@ function entryFor(name: string): SwapEntry | null {
 const ANOTHER_FOOD = wordSet(
   'dried séché séchée sec sèche powder poudre ground moulu lactose sweet douce green vert brown smoked fumé evaporated évaporé greek grec paste pâte sauce coconut coco soy soya oat avoine almond amande peanut arachide oil huile cream crème butter beurre milk lait juice jus broth bouillon flour farine cheese fromage vinegar vinaigre wine vin',
 )
-const marks = (s: string) => words(s).filter((w) => ANOTHER_FOOD.has(w)).sort().join(' ')
+const marks = remember((s) => words(s).filter((w) => ANOTHER_FOOD.has(w)).sort().join(' '))
 const same = (a: string, b: string) => marks(a) === marks(b) && sameFood(a, b)
 const itemNames = (i: InventoryItem) => [i.name, i.canonicalName === 'leftovers' ? null : i.canonicalName].filter((n): n is string => Boolean(n))
 
@@ -78,7 +79,7 @@ export function isMeatOrFish(name: string): boolean {
 const EGGS = /\b(eggs?|oeufs?)\b/
 const BEANS = /\b(beans?|lentils?|chickpeas?|haricots?|lentilles?|pois chiches?|feves?|legumineuses?)\b/
 /** Dry or raw beans ("haricots rouges secs"): hours of soaking and cooking, never a quick swap. */
-const isDryBeans = (name: string) => BEANS.test(fold(name)) && /\b(dried|dry|raw|uncooked|sec|secs|seche|seches|sechee|sechees|crus?|crues?|a cuire)\b/.test(fold(name))
+const isDryBeans = remember((name) => BEANS.test(fold(name)) && /\b(dried|dry|raw|uncooked|sec|secs|seche|seches|sechee|sechees|crus?|crues?|a cuire)\b/.test(fold(name)))
 
 /** The cooking or the safety depends on it: only the AI swaps it. */
 const needsAi = (...foods: string[]) => foods.some((n) => isMeatOrFish(n) || EGGS.test(fold(n)) || BEANS.test(fold(n)))
@@ -89,7 +90,7 @@ const NOT_THAT = /\b(frozen yogh?o?urt|yogh?o?urt glace|petits? suisses?)\b/
 const CHEESES = wordSet('cheese fromage cheddar mozzarella parmesan feta brie gouda gruyere swiss suisse provolone havarti bocconcini camembert emmental oka jarlsberg monterey jack colby romano asiago manchego edam raclette marbled marbré white blanc yellow jaune orange block bloc shredded')
 const PASTAS = wordSet('spaghetti spaghettini penne macaroni fusilli rotini linguine linguini fettuccine farfalle rigatoni tagliatelle orzo pasta noodle nouille vermicelli short long whole wheat courte longue de blé entier')
 /** Every word is of the kind or says its state: "penne", not "pasta water". */
-const only = (name: string, kind: Set<string>) => words(name).every((w) => kind.has(w) || SAYS_STATE.has(w) || /^\d+$/.test(w))
+const only = (name: string, kind: ReadonlySet<string>) => words(name).every((w) => kind.has(w) || SAYS_STATE.has(w) || /^\d+$/.test(w))
 
 /** The kind whose household food can stand in: cheeses, pasta, and cuts of meat or fish. The rest
  *  has the table only: "green beans" are no beans, and rosemary is no basil. */

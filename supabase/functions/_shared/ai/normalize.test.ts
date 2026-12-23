@@ -23,6 +23,12 @@ describe('photo results', () => {
     expect(a.choices).toEqual(['Sauce'])
   })
 
+  it('asks just under 0.6, not at 0.6', () => {
+    const asked = (confidence: number) => normalizeDetected([det({ confidence })], [], 'en', ['fridge'])[0].question
+    expect(asked(0.59)).toBe('Is this “X”?')
+    expect(asked(0.6)).toBeNull()
+  })
+
   it('keeps the model question and choices when given', () => {
     const [a] = normalizeDetected([det({ confidence: 0.3, question: 'Soup or chili?', choices: ['Soup', 'Chili', 'Soup'] })], [], 'en', ['fridge'])
     expect(a).toMatchObject({ question: 'Soup or chili?', choices: ['Soup', 'Chili'] })
@@ -184,16 +190,19 @@ describe('typed changes', () => {
 
   it('opened food: the day is kept for an update or an add only, and an amount that did not change is not sent (2026-12-23)', () => {
     const milk = inventory.find((i) => i.id === 'milk')!
-    const [same, left, gone, wrong] = normalizeChanges(
+    const [same, left, gone, wrong, eggs] = normalizeChanges(
       [
         chg({ action: 'update', name: 'milk', item_id: 'milk', opened_days_ago: 0, quantity: milk.quantity ?? undefined, unit: milk.unit ?? undefined }),
         chg({ action: 'update', name: 'milk', item_id: 'milk', opened_days_ago: 1, quantity: 0.25, unit: 'L' }),
         chg({ action: 'remove', name: 'milk', item_id: 'milk', opened_days_ago: 0 }),
         chg({ action: 'update', name: 'milk', item_id: 'milk', quantity: milk.quantity ?? undefined }),
+        // Opened, said with the amount there is: only the opening is news.
+        chg({ action: 'update', name: 'eggs', item_id: 'eggs', opened_days_ago: 0, quantity: 12, unit: 'pcs' }),
       ],
-      inventory,
+      [...inventory, inv({ id: 'eggs', name: 'Eggs', quantity: 12, unit: 'pcs' })],
       'en',
     )
+    expect(eggs).toMatchObject({ openedDaysAgo: 0, quantity: null, unit: null })
     expect(same).toMatchObject({ openedDaysAgo: 0, quantity: null })
     expect(left).toMatchObject({ openedDaysAgo: 1, quantity: 0.25, unit: 'L' })
     expect(gone.openedDaysAgo).toBeNull()
@@ -227,6 +236,16 @@ describe('typed changes', () => {
   it('flags a remove that matches nothing, and ignores made-up ids', () => {
     const [c] = normalizeChanges([chg({ action: 'remove', name: 'caviar', canonical_name: 'caviar', item_id: 'zzz' })], inventory, 'fr-CA')
     expect(c).toMatchObject({ itemId: null, unmatched: true, question: '« caviar » n’est pas dans l’inventaire. Vérifiez le nom.' })
+  })
+
+  it('the choice offered holds only items that exist, each once', () => {
+    const [c] = normalizeChanges([chg({ action: 'remove', name: 'chicken', candidate_ids: ['chk1', 'gone', 'chk2', 'chk1'] })], inventory, 'en')
+    expect(c.candidateIds).toEqual(['chk1', 'chk2'])
+  })
+
+  it('an unsure change still asks, even when it found its item', () => {
+    const [c] = normalizeChanges([chg({ action: 'remove', name: 'milk', item_id: 'milk', confidence: 0.4 })], inventory, 'en')
+    expect(c).toMatchObject({ itemId: 'milk', question: 'Is this “milk”?' })
   })
 
   it('cooked dishes come back once each, at most 3; a malformed list is dropped (2026-12-21)', () => {

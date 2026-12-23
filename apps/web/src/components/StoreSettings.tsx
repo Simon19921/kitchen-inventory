@@ -40,6 +40,8 @@ export function StoresCard() {
       }
     } catch (e) {
       setError(errorText(e))
+      // Ticked on another phone, or saved without an answer: show what the server has.
+      await service.list(household.id).then(setStores, () => undefined)
     } finally {
       setBusy(null)
     }

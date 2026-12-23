@@ -136,6 +136,18 @@ QC_OPENED = {
     'plant milk': 7,
 }
 
+# Sold and kept cold, by first name: a day in the pantry, so that a wrong place never gives the
+# months of its category (hummus: 90 days with the snacks, fresh pasta: a year with the dry one).
+COLD = {'sandwich', 'fish sandwich', 'fresh pasta', 'hummus', 'guacamole', 'fresh salsa', 'cheesecake', 'cookie dough'}
+
+# Entries found only by the whole name, never inside a longer one: "Macaroni au fromage et poulet" is
+# not the box, and dishIn (shelfLife.ts) decides when a longer name is a sandwich.
+WHOLE = {'sandwich', 'fish sandwich', 'mac and cheese', 'burger sauce'}
+
+# Dry food that is in the fridge once cooked, by first name: the cooked food's time (FoodKeeper's
+# "Pasta, cooked"), not the six months of its category.
+COOKED = {'pasta': 177, 'mac and cheese': 177, 'egg noodles': 177}
+
 # Plant drinks: how long the closed carton keeps (FoodKeeper only says "package use-by date"): the
 # app's own time for one in the pantry.
 # Yogurt and kefir: opened within FoodKeeper's 2 weeks from purchase, they get Québec's 2 weeks in full.
@@ -198,7 +210,11 @@ FOODS = [
     # Meat (raw): Health Canada wins for ground meat
     AISLE('meat'),
     (['ground beef', 'ground pork', 'ground veal', 'ground lamb', 'ground meat', 'minced meat',
-      'boeuf hache', 'porc hache', 'veau hache', 'agneau hache', 'viande hachee'], 'ground'),
+      'boeuf hache', 'porc hache', 'veau hache', 'agneau hache', 'viande hachee',
+      # Raw patties
+      'burger patty', 'burger patties', 'hamburger patty', 'hamburger patties', 'beef patty', 'beef patties', 'beef burger',
+      'boulette burger', 'boulette a burger', 'boulette de burger', 'boulette a hamburger', 'galette de boeuf', 'galette a burger',
+      'burger de boeuf', 'hamburger meat', 'burger meat', 'viande a hamburger', 'viande a burger'], 'ground'),
     (['ground chicken', 'ground turkey', 'poulet hache', 'dinde hachee'], 'ground'),
     (['beef', 'steak', 'roast beef', 'beef roast', 'stewing beef', 'boeuf', 'bifteck', 'roti de boeuf',
       'cubes de boeuf', 'boeuf a ragout'], 40),
@@ -213,7 +229,7 @@ FOODS = [
     (['sausage', 'raw sausage', 'saucisse', 'saucisses'], 102),
     (['smoked sausage', 'kielbasa', 'saucisse fumee'], 103),
     (['pepperoni', 'salami', 'saucisson'], 104),
-    (['deli meat', 'cold cut', 'sliced turkey', 'sliced ham', 'charcuterie', 'viande froide',
+    (['deli meat', 'sandwich meat', 'viande a sandwich', 'viande sandwich', 'cold cut', 'sliced turkey', 'sliced ham', 'charcuterie', 'viande froide',
       'jambon tranche', 'dinde tranchee'], 192),
     (['corned beef', 'smoked meat', 'boeuf fume', 'viande fumee'], 81),
     (['pastrami'], 665),
@@ -264,7 +280,7 @@ FOODS = [
     (['tofu'], 168),
     (['miso'], 169),
     (['tempeh'], 328),
-    (['veggie burger', 'plant based burger', 'burger vegetarien', 'galette vegetarienne'], 327),
+    (['veggie burger', 'veggie burger patty', 'veggie burger patties', 'plant based burger', 'burger vegetarien', 'galette vegetarienne'], 327),
     (['hummus', 'houmous'], 181),
     # Leftovers and prepared food: Health Canada
     AISLE('other'),
@@ -286,6 +302,14 @@ FOODS = [
     (['rice pudding', 'pudding au riz', 'pouding au riz', 'riz au lait', 'creme brulee', 'creme caramel', 'flan'],
      {'fridge': 5, 'freezer': None, 'pantry': None}),
     (['cooked meat', 'viande cuite'], 'leftover_meat'),
+    # Health Canada, "Cooked meat, stews, egg or vegetable dishes": 3 to 4 days, 2 to 3 months frozen
+    # (page of 2024-04-11, read 2026-12-23); the same for an opened package of lunch meat. Québec says
+    # 5 to 7 days for cooked dishes, "around five" when they are not cooked and rich in protein.
+    # The app reads these in a longer name too (dishIn in shelfLife.ts).
+    (['sandwich', 'sandwiches', 'panini', 'sous marin', 'blt', 'grilled cheese', 'croque monsieur', 'croque madame',
+      'burger', 'hamburger', 'cheeseburger', 'omelette', 'omelet', 'frittata'], 'leftover_meat'),
+    # With fish that has no time of its own (canned tuna): two days, like the fish category.
+    (['fish sandwich', 'tuna sandwich', 'sandwich au thon'], {'fridge': 2, 'freezer': 60, 'pantry': None}),
     (['soup', 'broth', 'homemade soup', 'soupe', 'potage', 'bouillon maison'], 'soup'),
     (['cooked pasta', 'pates cuites'], 177),
     (['cooked rice', 'riz cuit'], 178),
@@ -308,7 +332,7 @@ FOODS = [
     AISLE('bakery'),
     (['bread', 'sliced bread', 'roll', 'bun', 'pita', 'naan', 'flatbread', 'english muffin', 'pain',
       'pain tranche', 'petit pain', 'pain pita', 'pain naan', 'muffin anglais', 'hamburger bun',
-      'hot dog bun', 'pain a hamburger', 'pain a hot dog'], 195),
+      'hot dog bun', 'pain a hamburger', 'pain a hot dog', 'sandwich bread', 'pain burger', 'pain hamburger'], 195),
     (['baguette', 'french bread', 'pain francais'], {'fridge': 3, 'freezer': 90, 'pantry': 2}),
     (['bagel'], 449),
     (['tortilla', 'wrap', 'tortillas'], 196),
@@ -433,9 +457,15 @@ FOODS = [
     (['vanilla', 'vanilla extract', 'vanille', 'extrait de vanille'], 530),
     (['yeast', 'levure'], 561),
     (['pasta', 'spaghetti', 'macaroni', 'penne', 'noodles', 'pates', 'nouilles', 'vermicelle',
-      'vermicelli', 'rice noodles', 'nouilles de riz'], 335),
+      'vermicelli', 'rice noodles', 'nouilles de riz', 'fusilli', 'rigatoni', 'linguine', 'fettuccine', 'rotini', 'farfalle',
+      'cavatappi', 'orzo', 'coquillettes'], 335),
+    # Boxes: like dry pasta, but another food (a recipe's macaroni is not Kraft Dinner).
+    (['mac and cheese', 'mac n cheese', 'macaroni and cheese', 'macaroni au fromage', 'mac cheese', 'macaroni cheese', 'macaroni et fromage', 'kraft dinner', 'hamburger helper'], 335),
     (['egg noodles', 'nouilles aux oeufs'], 336),
-    (['fresh pasta', 'pates fraiches', 'ravioli', 'tortellini', 'korean rice cake', 'fresh rice cake', 'tteok', 'tteokbokki'], 332),
+    # Without "fresh" in the name they may also be the dry ones of the pantry: that time stays there.
+    (['ravioli', 'tortellini'], 332),
+    (['fresh pasta', 'pates fraiches', 'fresh ravioli', 'fresh tortellini', 'ravioli frais', 'tortellini frais',
+      'fresh noodles', 'nouilles fraiches', 'korean rice cake', 'fresh rice cake', 'tteok', 'tteokbokki'], 332),
     (['rice', 'white rice', 'basmati rice', 'jasmine rice', 'riz', 'riz basmati', 'riz blanc',
       'minute rice', 'instant rice'], 338),
     (['brown rice', 'riz brun'], 339),
@@ -493,6 +523,7 @@ FOODS = [
     (['ketchup', 'chili sauce', 'cocktail sauce', 'sauce chili'], 348),
     (['marinade'], 349),
     (['mayonnaise', 'mayo'], 350),
+    (['burger sauce', 'hamburger sauce', 'sauce burger', 'sauce hamburger', 'sauce a burger', 'sauce a hamburger'], 350),
     (['mustard', 'dijon mustard', 'yellow mustard', 'moutarde', 'moutarde de dijon', 'moutarde a l ancienne'], 351),
     (['olive', 'olives'], 352),
     (['pickle', 'pickles', 'cornichon', 'cornichons', 'marinade a l aneth', 'pickled onion', 'pickled beet',
@@ -646,6 +677,12 @@ def main():
         else:
             entry = dict(source)
             src = 'app'
+        if names[0] in COLD:
+            assert 'pantry' not in opened and entry.get('pantry') is None, names[0]
+            entry['pantry'] = 1
+        if names[0] in COOKED:
+            assert entry['fridge'] is None and opened['pantry'], names[0]
+            entry['fridge'] = days_for(products[COOKED[names[0]]], 'fridge')
         kept = []
         for n in names:
             key = norm(n)
@@ -666,7 +703,7 @@ def main():
         if names[0] in QC_OPENED:
             assert 'fridge' not in opened and QC_OPENED[names[0]] <= entry['fridge'], names[0]
             opened['fridge'] = QC_OPENED[names[0]]
-        foods.append({'names': kept, **{k: v for k, v in entry.items() if v is not None}, **({'opened': opened} if opened else {}), **({'unopened': unopened} if unopened else {}), 'aisle': aisle, 'src': src})
+        foods.append({'names': kept, **{k: v for k, v in entry.items() if v is not None}, **({'opened': opened} if opened else {}), **({'unopened': unopened} if unopened else {}), **({'whole': True} if names[0] in WHOLE else {}), 'aisle': aisle, 'src': src})
     out = {
         'about': 'Generated by data/foodkeeper/build_shelf_life.py. Days per place; "never" = does not expire; '
                  'a missing place uses the category default.',

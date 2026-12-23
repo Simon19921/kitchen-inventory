@@ -47,7 +47,7 @@ export function eatenOperations(choices: readonly EatenChoice[], inventory: read
       ops.push({ kind: 'remove', source: current.id, id: current.id, as: 'used' })
       continue
     }
-    const left = parseQuantity(c.leftText)
+    const left = parseQuantity(c.leftText, c.item.unit)
     if (left === null || Number.isNaN(left) || left === current.quantity) continue
     if (left <= 0) ops.push({ kind: 'remove', source: current.id, id: current.id, as: 'used' })
     else ops.push({ kind: 'update', source: current.id, id: current.id, patch: { quantity: left } })

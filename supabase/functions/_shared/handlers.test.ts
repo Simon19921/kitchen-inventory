@@ -5,6 +5,7 @@ import { AIError, type AIProvider } from './ai/provider.ts'
 import { handleAnalyzePhoto, handleCheckItem, handleParseText, handleReadFlyer, handleTranslateNames, type Deps, type UserDb } from './handlers.ts'
 import { normalizeFlyer, flyerSystemPrompt, flyerUserText, type FlyerDealOut } from './ai/flyer.ts'
 import { quebecToday } from './recipes/handler.ts'
+import { detectedItemOut } from './ai/schemas.ts'
 import { DAILY_LIMITS } from './limits.ts'
 
 const PHOTO = 'A'.repeat(200)
@@ -232,6 +233,13 @@ describe('AI functions: results', () => {
     ])
   })
 
+  it('a second look never returns what is already listed, even when the model repeats it', async () => {
+    const jam = detectedItemOut.parse({ name: 'Jam', canonical_name: 'jam', category: 'condiments', location: 'fridge', confidence: 0.9, could_freeze: false, photo: 0 })
+    const repeats: AIProvider = { ...unused, parseInventoryText: () => Promise.reject(new Error('not used')), detectItems: async () => ({ value: [jam, { ...jam, name: 'Mustard' }], model: 'm' }) }
+    const r = await read(await handleAnalyzePhoto(post({ photos: [{ data: PHOTO, location: 'fridge' }], language: 'en', listed: ['jam'] }), deps({ provider: repeats }).d))
+    expect(r.body.items.map((i: { name: string }) => i.name)).toEqual(['Mustard'])
+  })
+
   it('refuses an unknown photo label', async () => {
     const r = await handleAnalyzePhoto(post({ photos: [{ data: PHOTO, location: 'garage' }], language: 'en' }), deps().d)
     expect(r.status).toBe(400)
@@ -343,6 +351,15 @@ describe('check-item: the category and amount after a rename', () => {
     expect(r.status).toBe(200)
     expect(r.body.suggestion).toEqual({ category: 'eggs', quantity: 12, unit: 'pcs', why: 'Les œufs se comptent à l’unité.' })
     expect(counted).toEqual([1])
+  })
+
+  it('sends the AI the item only, never the household’s id', async () => {
+    const sent: object[] = []
+    const provider: AIProvider = { ...unused, detectItems: () => Promise.reject(new Error('x')), parseInventoryText: () => Promise.reject(new Error('x')), checkItem: (item, language) => (sent.push(item), new FakeProvider().checkItem(item, language)) }
+    const r = await handleCheckItem(post({ ...body, household_id: '11111111-1111-4111-8111-111111111111' }), deps({ provider }).d)
+    expect(r.status).toBe(200)
+    expect(sent).toHaveLength(1)
+    expect(sent[0]).not.toHaveProperty('household_id')
   })
 
   it('answers null when everything fits', async () => {

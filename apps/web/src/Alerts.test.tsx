@@ -211,6 +211,22 @@ describe('Settings: expiry alerts', () => {
     }
   })
 
+  it('signing out gives up with a message when the server never answers', async () => {
+    const { services, state, device } = setup({ permission: 'granted', subscribed: true })
+    renderApp(services, '/more/account', device)
+    const out = await screen.findByRole('button', { name: 'Sign out' })
+    services.profiles.getMine = () => new Promise(() => undefined)
+    vi.useFakeTimers()
+    try {
+      fireEvent.click(out)
+      await act(() => vi.advanceTimersByTimeAsync(9000))
+      expect(screen.getByRole('alert')).toHaveTextContent(i18n.t('errors.network'))
+      expect(state.session).not.toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('opening the app with alerts on saves this phone again', async () => {
     const { services, state, device } = setup({ permission: 'granted', subscribed: true })
     state.pushAddresses = []

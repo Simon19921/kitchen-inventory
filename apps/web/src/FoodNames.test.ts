@@ -14,8 +14,8 @@ describe('food names (2026-12-23)', () => {
     }
     expect(pictureFor('pâté')).toBe('bacon')
     expect(matchProduct('pâté')).toBeNull()
-    for (const n of ['pâtes', 'Pates', 'pâtes au fromage']) {
-      expect(guessCategory(n)).toBe('grains')
+    for (const [n, category] of [['pâtes', 'grains'], ['Pates', 'grains'], ['pâtes au fromage', 'leftovers']]) {
+      expect(guessCategory(n)).toBe(category)
       expect(pictureFor(n)).not.toBe('bacon')
     }
     expect(matchProduct('pâtes')).not.toBeNull()

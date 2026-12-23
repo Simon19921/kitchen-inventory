@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { COOKED_BY_KIND, firstAnyFood, foodsOfKind, SEVERAL } from '../lib/anyFood'
 import { sortFood } from '../lib/inventory'
 import { pastDate } from '../lib/recipes'
+import type { Origin } from '../lib/substitutes'
 import { useAdapt } from '../lib/useAdapt'
 import { EDIT_REQUEST_MAX, type Recipe } from '../services/types'
 import { useInventory } from '../state/inventory'
@@ -19,6 +20,10 @@ export type Adapted = {
   /** Each line's amount as first written, and for how many servings: "Keep this version" starts
    *  from it, never from an amount already rounded for other servings. */
   written?: { quantity: string | null; servings: number }[]
+  /** For each line, the ingredient it first had, when a substitute replaced it. */
+  origins?: (Origin | null)[]
+  /** Every change so far was to one ingredient: choosing the original again undoes it all. */
+  oneLine?: boolean
 }
 
 const MAX_CHOICES = 6

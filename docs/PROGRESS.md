@@ -489,6 +489,16 @@ Three helpers each searched one area: the week plan and saved recipes, the list 
 
 **Owner check:** `docs/PHONE-TESTS.md`, R21.
 
+## A replaced ingredient can be replaced again (2026-12-23) — on branch `claude/swap-button`
+
+- **Fault:** once butter was replaced by vegetable oil, the line lost its two small arrows: another substitute meant going "Back to the original" first.
+- **Now:** a replaced line keeps its arrows. Its list is the original ingredient's: the original first, then its other substitutes, with
+  the amounts worked out from the original's. It stays when another ingredient is replaced afterwards, or after a typed food.
+- **The original chosen again,** when it is the only ingredient changed: the recipe as it was, without using a recipe request.
+- **Known limits:** when the AI writes one ingredient as several lines (an egg as flaxseed and water), those lines have the arrows only if
+  they have substitutes of their own. After "Keep this version", the new food is the recipe's own ingredient.
+- **Owner check:** `docs/PHONE-TESTS.md`, R21.
+
 ## An evening in the kitchen, and foods made from others (2026-12-23, live 2026-12-23: CI 51306142332)
 
 Two evenings were played through in the app like a person would (French, narrow phone, large text).

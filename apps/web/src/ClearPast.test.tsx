@@ -90,7 +90,7 @@ describe('clearing what is past its date', () => {
     await says('Thrown out: 2 foods')
     expect(fake.state.outcomes).toEqual({ used: 0, thrown: 2 })
     expect(ids(fake)).toEqual(['eggs', 'rice', 'soup', 'yogurt'])
-    expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus())
 
     open()
     fireEvent.click(box('Rice'))

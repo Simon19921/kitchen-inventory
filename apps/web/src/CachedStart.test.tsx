@@ -46,7 +46,7 @@ describe('opening the app again', () => {
     const field = await screen.findByLabelText('Dietary preference')
     expect(field).toHaveValue(mine.household.dietaryPreference ?? '')
     await act(async () => answer({ ...mine, household: { ...mine.household, dietaryPreference: 'no nuts' } }))
-    expect(field).toHaveValue('no nuts')
+    await waitFor(() => expect(field).toHaveValue('no nuts'))
   })
 
   it('an error while a screen is in use keeps the screen and what was typed', async () => {

@@ -270,6 +270,8 @@ export interface InventoryService {
   removeSeen(food: SeenFood, as: RemovedAs): Promise<boolean>
   /** How many items the household used up and threw out this month. */
   outcomes(householdId: string): Promise<FoodOutcomes>
+  /** The same counts for every month the household has, oldest first. */
+  monthlyOutcomes(householdId: string): Promise<{ month: string; used: number; thrown: number }[]>
   /** The food used up or thrown out in the last days (removed rows are kept 7 days). */
   removed(householdId: string): Promise<RemovedFood[]>
   /** Removes every current item in one place of the household (a big cleanup). Returns the ids removed, for undo. */
@@ -354,8 +356,9 @@ export interface AIService {
   /** After a rename (owner request 2026-12-19): what should change, or null. Nothing is saved. One typed request. */
   checkItem(householdId: string, item: ItemToCheck, language: Language): Promise<{ suggestion: ItemSuggestion | null; usage: AIUsage }>
   /** The deals on flyer pages (base64 JPEG, at most MAX_FLYER_PAGES), matched to the shopping
-   *  list's lines (A1, 2026-12-20). One photo request per page. Nothing is stored on the server. */
-  readFlyer(householdId: string, pagesJpegBase64: string[], list: string[], language: Language): Promise<{ deals: FlyerDeal[]; usage: AIUsage }>
+   *  list's lines (A1, 2026-12-20). One photo request per page. Nothing is stored on the server.
+   *  `ended`: how many were left out because they are over. */
+  readFlyer(householdId: string, pagesJpegBase64: string[], list: string[], language: Language): Promise<{ deals: FlyerDeal[]; ended: number; usage: AIUsage }>
 }
 
 export const MAX_FLYER_PAGES = 4

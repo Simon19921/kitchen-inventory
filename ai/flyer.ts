@@ -7,6 +7,8 @@ export type FlyerCase = {
   language: 'en' | 'fr-CA'
   today: string
   list: string[]
+  /** The flyer is over that day: its deals are read, and none is kept. */
+  over?: boolean
   expect: {
     from?: string
     until: string
@@ -18,6 +20,12 @@ export type FlyerCase = {
 
 /** Within 2 cents, or 1% for a per-kg price worked out from a per-lb one. */
 const close = (got: number, want: number) => Math.abs(got - want) <= Math.max(0.02, want * 0.01)
+
+/** A flyer already over: something was read, and all of it is left out. */
+export function scoreOver(read: number, deals: FlyerDeal[]): { passed: number; total: number; problems: string[] } {
+  const problems = [...(read === 0 ? ['nothing read'] : []), ...(deals.length > 0 ? [`${deals.length} deals kept, until ${[...new Set(deals.map((d) => d.until ?? 'none'))].join(', ')}`] : [])]
+  return { passed: 2 - problems.length, total: 2, problems }
+}
 
 /** Each check of a case, passed or not, with what went wrong. */
 export function scoreFlyer(expect: FlyerCase['expect'], deals: FlyerDeal[]): { passed: number; total: number; problems: string[] } {

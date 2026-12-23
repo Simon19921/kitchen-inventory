@@ -102,6 +102,18 @@ describe('regulars and what is at home', () => {
     expect(within(box).getByRole('button', { name: 'Change Butter' })).not.toHaveAccessibleDescription()
   })
 
+  it('counts the frozen loaf with the bag in the pantry', async () => {
+    renderApp(setup({ items: [
+      { name: 'Bread', location: 'pantry', quantity: 0.5, unit: 'bag' },
+      { name: 'Brown bread', location: 'freezer', quantity: 1, unit: null },
+    ] }).services, '/list')
+    const box = await card()
+    fireEvent.click(screen.getByText('Regulars (4)'))
+    expect(await within(box).findByText('At home: ½ bag (pantry) + 1 (freezer)')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Add an item'), { target: { value: 'Bread' } })
+    expect(await screen.findByText('You have some: ½ bag (pantry) + 1 (freezer)')).toBeInTheDocument()
+  })
+
   it('in French', async () => {
     await act(() => i18n.changeLanguage('fr-CA'))
     renderApp(setup().services, '/list')
@@ -158,7 +170,7 @@ describe('adding a food that is at home', () => {
     const two = [{ name: 'Milk', location: 'fridge' as const, quantity: 1, unit: 'L' }, { name: 'Milk', location: 'freezer' as const, quantity: 2, unit: 'L' }]
     const { unmount } = renderApp(setup({ items: two }).services, '/list')
     fireEvent.change(await screen.findByLabelText('Add an item'), { target: { value: 'Milk' } })
-    expect(await screen.findByText('You have some: 3 L, fridge')).toBeInTheDocument()
+    expect(await screen.findByText('You have some: 1 L (fridge) + 2 L (freezer)')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /None left/ })).not.toBeInTheDocument()
     unmount()
 

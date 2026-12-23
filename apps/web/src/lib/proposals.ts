@@ -22,6 +22,8 @@ export function mergeDetected(batches: ProposedItem[][], receiptPhotos: Readonly
   const seen = new Map<string, ProposedItem>()
   const all = batches.flat()
   const overlaps = receiptOverlaps(all, receiptPhotos)
+  // The lines added up into a row.
+  const parts = new Map<ProposedItem, ProposedItem[]>()
   for (const item of all) {
     if (overlaps.has(item)) continue
     // Bought food stays apart from food seen in a place (one tops up, the other replaces), and a sure
@@ -31,7 +33,14 @@ export function mergeDetected(batches: ProposedItem[][], receiptPhotos: Readonly
     if (prev && item.bought) {
       // The same food in two groceries photos (two bags): the amounts add up, or both stay.
       const sum = addAmounts(prev, item)
-      seen.set(sum ? key : `${key}|${seen.size}`, sum ? { ...lessSure(prev, item), ...sum } : item)
+      if (!sum) {
+        seen.set(`${key}|${seen.size}`, item)
+        continue
+      }
+      const lines = [...(parts.get(prev) ?? [prev]), item]
+      const row = { ...lessSure(prev, item), ...sum, price: onePrice(lines) }
+      parts.set(row, lines)
+      seen.set(key, row)
       continue
     }
     // The same object seen again in another photo of that place, named a bit differently
@@ -51,6 +60,18 @@ export function mergeDetected(batches: ProposedItem[][], receiptPhotos: Readonly
     if (item.matchId && (!has || (isDoubtful(has) && !isDoubtful(item)))) owner.set(item.matchId, item)
   }
   return rows.map((item) => (item.matchId && owner.get(item.matchId) !== item ? { ...item, matchId: null } : item))
+}
+
+/**
+ * The price of lines added up: none when they differ, or when a line without one is another size
+ * than those with one (a 1 L price is not the price of a 4 L; one can and two cans are the same size).
+ */
+function onePrice(lines: ProposedItem[]): ProposedItem['price'] {
+  const priced = lines.filter((l) => l.price)
+  const price = priced[0]?.price
+  const same = priced.every((l) => l.price!.amount === price!.amount && l.price!.per === price!.per)
+  const sizes = lines.every((l) => l.price || priced.some((p) => p.unit === l.unit && (p.quantity === l.quantity || !isMeasure(l.unit))))
+  return same && sizes ? price : undefined
 }
 
 /**

@@ -12,6 +12,8 @@ export const MAX_FLYER_LIST = 100
 export const MAX_FLYER_DEALS = 60
 /** A flyer's last day can be at most this far ahead (a weekly flyer, or a two-week one). */
 export const MAX_FLYER_DAYS = 21
+/** A deal whose last day passed this recently is over; a date further back is taken as misread. */
+const PAST_FLYER_DAYS = 60
 
 /** Base64 JPEG pages: up to 2048 px on the long side (small flyer text needs more than food photos). */
 const pageIn = z.string().min(100).max(3_000_000).regex(/^[A-Za-z0-9+/=]+$/)
@@ -75,7 +77,7 @@ Today is ${ctx.today}.
 - One entry per deal: the food's plain name in ${food} (no marketing words), the brand if shown, the sale price and the package size.
 - The price is for one package, or per kg for food sold by weight: use the "/kg" price when printed, else multiply the "/lb" price by 2.2046. For "2 for $5" or "2/5,00" give the price of one (2.50). Ignore "regular price", "save $X" and loyalty points; when a price needs a loyalty card or coupon, still give the sale price.
 - French prices use a comma ("3,99"): write numbers with a dot.
-- The flyer's dates are usually printed at the top or bottom of the page ("Du 18 au 24 décembre", "Valid Dec 18-24"): give the last day as "until", in the year that makes it today or later, at most ${MAX_FLYER_DAYS} days ahead. Leave it out when the page doesn't say.
+- The flyer's dates are usually printed at the top or bottom of the page ("Du 18 au 24 décembre", "Valid Dec 18-24"): give the last day as "until", exactly as printed, even when it is already past. When no year is printed, use the year that puts it closest to today. Leave it out only when the page doesn't say.
 - Give the first day of the flyer or deal as "from" the same way, when the page shows it.
 - Leave out anything that isn't food or drink (kitchenware, pharmacy, cleaning, pet food), and anything you can't read clearly.
 - Shopping-list lines are numbered: when a deal is clearly the same food as a line (another brand or size is fine), give that line's number as list_line. Never force a match.`
@@ -114,6 +116,14 @@ function flyerDay(text: string | undefined, start: number, first: number, last: 
   return null
 }
 
+/** Whether a deal is already over: its last day has passed, whatever year the AI gave it. One that
+ *  starts today or later can't be: its last day was misread. */
+export function flyerEnded(deal: FlyerDealOut, today: string): boolean {
+  const start = Date.parse(`${today}T12:00:00Z`)
+  if (flyerDay(deal.from, start, 0, MAX_FLYER_DAYS)) return false
+  return !flyerDay(deal.until, start, 0, MAX_FLYER_DAYS) && flyerDay(deal.until, start, -PAST_FLYER_DAYS, -1) !== null
+}
+
 /** Checks the AI's deals: sensible prices, real first and last days within three weeks, a real list line. */
 export function normalizeFlyer(deals: FlyerDealOut[], list: string[], today: string): FlyerDeal[] {
   const start = Date.parse(`${today}T12:00:00Z`)
@@ -123,6 +133,7 @@ export function normalizeFlyer(deals: FlyerDealOut[], list: string[], today: str
     if (!Number.isFinite(d.price) || d.price < 0.05 || d.price > 1000) continue
     const price = Math.round(d.price * 100) / 100
     const until = flyerDay(d.until, start, 0, MAX_FLYER_DAYS)
+    if (flyerEnded(d, today)) continue
     let from = flyerDay(d.from, start, -MAX_FLYER_DAYS, MAX_FLYER_DAYS)
     if (from && until && from > until) from = null
     const line = d.list_line !== undefined && d.list_line >= 1 && d.list_line <= list.length ? list[d.list_line - 1] : null

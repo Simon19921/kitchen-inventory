@@ -4,7 +4,7 @@ import { AIError, type AIProvider, type InventoryContextItem } from './ai/provid
 import { normalizeChanges, normalizeCheck, normalizeDetected, normalizeTranslations } from './ai/normalize.ts'
 import { analyzePhotoRequest, checkItemRequest, parseTextRequest, translateNamesRequest, type Language } from './ai/schemas.ts'
 import { DAILY_LIMITS, type QuotaKind } from './limits.ts'
-import { normalizeFlyer, readFlyerRequest } from './ai/flyer.ts'
+import { flyerEnded, normalizeFlyer, readFlyerRequest } from './ai/flyer.ts'
 import { quebecToday } from './recipes/handler.ts'
 import { CORS_HEADERS } from './cors.ts'
 
@@ -212,7 +212,7 @@ export async function handleReadFlyer(req: Request, deps: Deps): Promise<Respons
       const today = quebecToday()
       const foodLanguage = await p.db.foodLanguage(p.householdId)
       const r = await deps.provider!.readFlyer(p.body.pages, { language: p.body.language, foodLanguage, list: p.body.list, today })
-      return json(200, { deals: normalizeFlyer(r.value, p.body.list, today), model: r.model, used: p.used, limit: p.limit })
+      return json(200, { deals: normalizeFlyer(r.value, p.body.list, today), ended: r.value.filter((d) => flyerEnded(d, today)).length, model: r.model, used: p.used, limit: p.limit })
     } catch (e) {
       return await refundThenFail(e, p, 'photo', deps, 'read-flyer')
     }

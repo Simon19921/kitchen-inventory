@@ -59,6 +59,24 @@
         "noDeal": ["Beurre"],
         "notFood": ["paper", "towel", "essuie"]
       }
+    },
+    {
+      "id": "fr-over",
+      "pages": ["flyer-fr.jpg"],
+      "language": "fr-CA",
+      "today": "2026-12-28",
+      "list": ["Lait", "Poulet"],
+      "over": true,
+      "expect": { "until": "2026-12-24", "deals": [], "noDeal": [], "notFood": [] }
+    },
+    {
+      "id": "en-over-after-new-year",
+      "pages": ["flyer-en.jpg"],
+      "language": "en",
+      "today": "2027-01-05",
+      "list": ["Eggs", "Bread"],
+      "over": true,
+      "expect": { "until": "2027-01-01", "deals": [], "noDeal": [], "notFood": [] }
     }
   ]
 }

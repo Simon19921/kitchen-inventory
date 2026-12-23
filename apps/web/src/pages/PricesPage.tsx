@@ -221,7 +221,7 @@ function PriceCheck({ onRetry }: { onRetry: () => void }) {
                     {stop.items.map((l) => (
                       <li key={l.item.id} className="flex justify-between gap-2">
                         <span>{l.item.name}</span>{' '}
-                        <span>{money.format(l.price)}</span>
+                        <span>{l.derived ? `≈ ${money.format(l.price)}` : money.format(l.price)}</span>
                       </li>
                     ))}
                   </ul>
@@ -491,7 +491,11 @@ function PriceForm({ householdId, item, store, quote, onDone }: { householdId: s
       setError(t('prices.badPrice'))
       return
     }
-    setManualPrice(householdId, store.id, item.name, { price: value, size: size.trim().slice(0, 40) || null, onSale })
+    // Saved with the same price and tick, a flyer's or a receipt's price stays one, with its dates. An old one was
+    // checked: it becomes a price typed today.
+    const kept = quote && manualPrice(householdId, store.id, item.name)
+    const unchanged = kept && kept.from && kept.from !== 'typed' && kept.price === value && kept.onSale === onSale && !quoteStale(kept) ? kept : null
+    setManualPrice(householdId, store.id, item.name, { ...unchanged, price: value, size: size.trim().slice(0, 40) || null, onSale })
     onDone()
   }
 

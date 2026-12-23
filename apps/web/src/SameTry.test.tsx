@@ -36,6 +36,12 @@ describe('the numbers given to what is added', () => {
     expect(await sameTry(['b'], 1, send)).not.toEqual(tried[1])
   })
 
+  it('go by what is added, not only its kind: eggs after a failed milk are a new entry', async () => {
+    let milk: string[] = []
+    await expect(sameTry(['food', 'Milk'], 1, (ids) => ((milk = ids), lost()))).rejects.toThrow()
+    expect(await sameTry(['food', 'Eggs'], 1, (ids) => Promise.resolve(ids))).not.toEqual(milk)
+  })
+
   it('are forgotten after 10 minutes', async () => {
     vi.useFakeTimers()
     try {

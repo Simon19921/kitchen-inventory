@@ -116,6 +116,12 @@ describe('More → Account for a guest', () => {
     await screen.findByRole('button', { name: 'Sign out' })
     return screen.getByRole('main')
   }
+  const own = (name: string) => en.account.guestOwnerSignOutWarning_one.replace('{{names}}', `“${name}”`)
+  const openWarning = async () => {
+    const account = await accountCard()
+    fireEvent.click(within(account).getByRole('button', { name: 'Sign out' }))
+    return within(account).getByRole('alertdialog')
+  }
 
   it('adds an optional email with a code, then shows it like any account', async () => {
     const fake = guest()
@@ -156,7 +162,7 @@ describe('More → Account for a guest', () => {
     const account = await accountCard()
     fireEvent.click(within(account).getByRole('button', { name: 'Sign out' }))
     const dialog = within(account).getByRole('alertdialog')
-    expect(within(dialog).getByText(en.account.guestSignOutWarning)).toBeInTheDocument()
+    expect(within(dialog).getByText(own('Chez nous'))).toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: en.common.cancel }))
     expect(fake.state.session).not.toBeNull()
 
@@ -164,6 +170,51 @@ describe('More → Account for a guest', () => {
     fireEvent.click(within(account).getByRole('button', { name: en.account.signOutAnyway }))
     expect(await screen.findByRole('heading', { name: en.signIn.codeTitle })).toBeInTheDocument()
     expect(fake.state.session).toBeNull()
+  })
+
+
+  it('tells a guest who owns the household what signing out leaves behind, in French too', async () => {
+    const fake = guest()
+    renderApp(fake.services, '/more/account')
+    const dialog = await openWarning()
+    expect(within(dialog).getByText(own('Chez nous'))).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: en.account.signOutAnyway })).toBeEnabled()
+    await act(() => i18n.changeLanguage('fr-CA'))
+    expect(dialog).toHaveTextContent('Vous êtes propriétaire de « Chez nous »')
+  })
+
+  it('a guest who owns nothing gets the usual warning', async () => {
+    const fake = createFakeServices({ signedIn: true, guest: true, household: true, myRole: 'manager' })
+    renderApp(fake.services, '/more/account')
+    expect(within(await openWarning()).getByText(en.account.guestSignOutWarning)).toBeInTheDocument()
+  })
+
+  it('names every household the guest owns, not only the open one', async () => {
+    const fake = createFakeServices({ signedIn: true, guest: true, household: true, myRole: 'member' })
+    const me = { userId: 'u1', displayName: 'Jo', role: 'owner' as const }
+    const home = (id: string, name: string) => ({ household: { id, name, dietaryPreference: null, language: 'fr-CA' as const }, members: [me] })
+    fake.state.others = [home('h2', 'Chalet')]
+    const first = renderApp(fake.services, '/more/account')
+    expect(within(await openWarning()).getByText(own('Chalet'))).toBeInTheDocument()
+    first.unmount()
+    localStorage.clear()
+    fake.state.others = [home('h2', 'Chalet'), home('h3', 'Bureau')]
+    renderApp(fake.services, '/more/account')
+    const many = en.account.guestOwnerSignOutWarning_other.replace('{{names}}', '“Chalet” and “Bureau”')
+    expect(within(await openWarning()).getByText(many)).toBeInTheDocument()
+  })
+
+  it('on the first screen, with no household yet, asks a guest before signing out', async () => {
+    const fake = createFakeServices({ signedIn: true, guest: true })
+    renderApp(fake.services)
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
+    const dialog = screen.getByRole('alertdialog')
+    expect(within(dialog).getByText(en.account.guestSetupSignOutWarning)).toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('button', { name: en.common.cancel }))
+    expect(fake.state.session).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    fireEvent.click(screen.getByRole('button', { name: en.account.signOutAnyway }))
+    expect(await screen.findByRole('heading', { name: en.signIn.codeTitle })).toBeInTheDocument()
   })
 
   it('an email account signs out without the warning', async () => {

@@ -12,9 +12,9 @@ import { useShopping } from '../state/shopping'
 import { useInventory } from '../state/inventory'
 import { normalizeFoodName } from '../lib/shelfLife'
 import { byAisle, pickedAisles } from '../lib/aisles'
-import { byName, formatQuantity } from '../lib/inventory'
+import { byName } from '../lib/inventory'
 import { FinishedBar } from '../components/InventoryRow'
-import { atHome } from '../lib/atHome'
+import { amountAtHome, atHome } from '../lib/atHome'
 import { readCache, writeCache } from '../lib/cache'
 import { useAisleOrder } from '../state/aisles'
 import { Regulars } from '../components/Regulars'
@@ -92,7 +92,10 @@ export function ShoppingListPage() {
   const typed = useSettled(name.trim(), TYPING_PAUSE_MS)
   // Said only while the box still holds that name: it never stays under another one.
   const have = typed === name.trim() && typed.length >= 3 && inventory ? atHome(typed, inventory) : null
-  const haveAmount = have?.amount && formatQuantity(have.amount, i18n.resolvedLanguage ?? 'en')
+  const haveAmount = have ? amountAtHome(have, t, i18n.resolvedLanguage ?? 'en') : ''
+  const havePlace = have ? t(`location.${have.places[0].place}`).toLocaleLowerCase(i18n.resolvedLanguage) : ''
+  // In several places, each amount has its place already.
+  const haveText = !have ? '' : have.places.length > 1 ? t('shopping.haveSomePlace', { place: haveAmount }) : t(haveAmount ? 'shopping.haveSome' : 'shopping.haveSomePlace', { amount: haveAmount, place: havePlace })
 
   // "None left" is about one food: with several (fridge and freezer), which one isn't known.
   const only = have?.items.length === 1 && canEditFood ? have.items[0] : null
@@ -355,7 +358,7 @@ export function ShoppingListPage() {
         </form>
         <div className={only ? 'flex flex-wrap items-center gap-x-3' : 'contents'}>
           <p role="status" className={have ? 'px-1 text-sm text-muted' : 'sr-only'}>
-            {have && t(haveAmount ? 'shopping.haveSome' : 'shopping.haveSomePlace', { amount: haveAmount, place: t(`location.${have.place}`).toLocaleLowerCase(i18n.resolvedLanguage) })}
+            {haveText}
           </p>
           {/* Buying more because it is finished: the inventory is put right on the spot (2026-12-23). */}
           {only && (

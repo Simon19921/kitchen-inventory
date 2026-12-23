@@ -16,7 +16,7 @@ import { useCan, useMyHousehold } from '../state/household'
 import { useShopping } from '../state/shopping'
 import { useStores } from '../state/stores'
 
-type Step = { kind: 'pick' } | { kind: 'reading' } | { kind: 'review'; deals: FlyerDeal[]; ticked: Set<number> }
+type Step = { kind: 'pick' } | { kind: 'reading' } | { kind: 'review'; deals: FlyerDeal[]; ended: number; ticked: Set<number> }
 
 /** A read in flight: `send` reaches the screen, or what is kept in memory once it is left. */
 type Run = { send: (step: Step, error?: string) => void }
@@ -102,8 +102,8 @@ function FlyerScan({ onRetry }: { onRetry: () => void }) {
     try {
       // The pages stay in memory only: resized, sent once, then dropped.
       const pages = await Promise.all(files.map((f) => prepareImage(f, FLYER_MAX_SIDE)))
-      const { deals } = await ai.readFlyer(household.id, pages, toBuy.slice(0, MAX_LIST), language)
-      run.send({ kind: 'review', deals, ticked: new Set(cheapestDeals(deals)) })
+      const { deals, ended } = await ai.readFlyer(household.id, pages, toBuy.slice(0, MAX_LIST), language)
+      run.send({ kind: 'review', deals, ended, ticked: new Set(cheapestDeals(deals)) })
     } catch (err) {
       run.send({ kind: 'pick' }, t(`errors.${err instanceof ServiceError ? err.code : 'unknown'}`))
     }
@@ -132,11 +132,17 @@ function FlyerScan({ onRetry }: { onRetry: () => void }) {
     return (
       <div className="flex flex-col gap-4">
         <PageHeader title={t('flyer.reviewTitle', { store: store.name })} backTo="/prices" />
-        {matched.length === 0 ? (
+        {step.ended > 0 && (
+          <p role="status" className={step.deals.length ? 'text-sm text-muted' : 'rounded-card bg-card p-4'}>
+            {t('flyer.ended', { count: step.ended })}
+          </p>
+        )}
+        {matched.length === 0 && (step.deals.length > 0 || !step.ended) && (
           <p role="status" className="rounded-card bg-card p-4">
             {t(step.deals.length ? 'flyer.noneOnList' : 'flyer.noDeals')}
           </p>
-        ) : (
+        )}
+        {matched.length > 0 && (
           <>
             <p className="text-sm text-muted">{t('flyer.reviewIntro')}</p>
             <ul className="flex flex-col gap-2" aria-label={t('flyer.onYourList')}>

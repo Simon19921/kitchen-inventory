@@ -198,7 +198,11 @@
     "addEmailSent": "We sent a 6-digit code to {{email}}. Type it below. The email may come from a “brevosend.com” address; check your spam folder if you don’t see it.",
     "addEmailConfirm": "Add this email",
     "guestSignOutWarning": "You haven’t added an email. If you sign out, you can’t come back to this account: you would need a new invitation. Add your email first?",
-    "signOutAnyway": "Sign out anyway"
+    "guestSetupSignOutWarning": "Without an email, you can’t come back to this account: you would need a new invitation.",
+    "signOutAnyway": "Sign out anyway",
+    "ownedName": "“{{name}}”",
+    "guestOwnerSignOutWarning_one": "You haven’t added an email: if you sign out, you can’t come back to this account. You own {{names}}: add your email first, or make someone else the owner. If you’re alone in it, its food is lost.",
+    "guestOwnerSignOutWarning_other": "You haven’t added an email: if you sign out, you can’t come back to this account. You own {{names}}: add your email first, or make someone else the owner of each. Where you’re alone, the food is lost."
   },
   "errors": {
     "network": "No connection. Check your internet and try again.",
@@ -1345,7 +1349,8 @@
     "allHome": "You have all your regulars at home.",
     "outOnList": "What’s running out is on the list already.",
     "atHome": "At home: {{amount}}",
-    "atHomeNoAmount": "At home"
+    "atHomeNoAmount": "At home",
+    "more": "more"
   },
   "translate": {
     "intoEn": "English",
@@ -1650,6 +1655,8 @@
     "noUntil": "End date not shown: checked again after 7 days",
     "noneOnList": "None of these deals is on your shopping list.",
     "noDeals": "No food deals could be read. Try a sharper photo, or one page at a time.",
+    "ended_one": "{{count}} deal is already over: left out.",
+    "ended_other": "{{count}} deals are already over: left out.",
     "others_one": "{{count}} other deal on this page",
     "others_other": "{{count}} other deals on this page",
     "save_one": "Keep {{count}} price",

@@ -19,7 +19,7 @@ import type { RecipeToEdit } from '../supabase/functions/_shared/ai/recipes/edit
 import { scoreEdit, type EditCase } from './edit.ts'
 import type { RecipeInventoryItem } from '../supabase/functions/_shared/ai/recipes/prompts.ts'
 import { quebecToday } from '../supabase/functions/_shared/recipes/handler.ts'
-import { scoreFlyer, type FlyerCase } from './flyer.ts'
+import { scoreFlyer, scoreOver, type FlyerCase } from './flyer.ts'
 import { normalizeFlyer } from '../supabase/functions/_shared/ai/flyer.ts'
 import { droppedRecipes, recording, runRecipeCase, scoreRecipes, type CaseItem, type RecipeCase } from './recipes.ts'
 import type { RecipeSite } from '../supabase/functions/_shared/ai/recipes/sites.ts'
@@ -484,13 +484,13 @@ if (only.has('flyer')) {
       try {
         const raw = await retryBusy(() => provider.readFlyer(pages, { language: c.language, list: c.list, today: c.today }))
         const deals = normalizeFlyer(raw.value, c.list, c.today)
-        const r = scoreFlyer(c.expect, deals)
+        const r = c.over ? scoreOver(raw.value.length, deals) : scoreFlyer(c.expect, deals)
         passed += r.passed
         total += r.total
         const shown = deals.filter((d) => d.listItem).map((d) => `${d.listItem} ← ${d.name} ${d.price}/${d.per}`).join('; ')
         rows.push(`| ${c.id} | ${r.passed}/${r.total} | ${((Date.now() - started) / 1000).toFixed(1)} s | ${shown.replace(/\|/g, '/')} | ${r.problems.join('; ').replace(/\|/g, '/')} |`)
       } catch (e) {
-        total += c.expect.deals.length + c.expect.noDeal.length + 2
+        total += c.over ? 2 : c.expect.deals.length + c.expect.noDeal.length + 2
         rows.push(`| ${c.id} | error | | | ${errorText(e)} |`)
       }
       await sleep(pauseMs(model))

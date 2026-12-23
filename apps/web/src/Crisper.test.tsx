@@ -74,6 +74,16 @@ describe('finishing a food from its row', () => {
     expect(fake.state.outcomes[as]).toBe(0)
   })
 
+  it('a line ticked off before is not “on the list”: Add to the shopping list adds one to buy', async () => {
+    const fake = stocked()
+    fake.state.shoppingItems = [{ id: '1', name: 'Milk', quantity: null, recipeTitle: null, checked: true, createdAt: '2026-12-18T00:00:00Z' }]
+    renderApp(fake.services, '/inventory')
+    fireEvent.click(await screen.findByRole('button', { name: 'Used or thrown out: Milk' }))
+    fireEvent.click(within(screen.getByRole('group', { name: 'Used or thrown out: Milk' })).getByRole('button', { name: 'Used it all' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Add to the shopping list' }))
+    await waitFor(() => expect(fake.state.shoppingItems.map((l) => [l.name, l.checked])).toEqual([['Milk', true], ['Milk', false]]))
+  })
+
   it('the same food finished again after Undo can be undone again', async () => {
     const fake = stocked()
     renderApp(fake.services, '/inventory')

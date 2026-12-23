@@ -59,7 +59,7 @@ const PRODUCTS: [number, string, string][] = [
   [4, '400 g', 'cheese|fromage|cheddar'],
   [5, '750 g', 'yogurt|yoghurt|yogourt|yaourt|greek yogurt|yogourt grec'],
   [6, '250 g', 'cream cheese|fromage a la creme|philadelphia'],
-  [7, '1 kg', 'chicken|poulet|chicken breast|chicken breasts|poitrine de poulet|poitrines de poulet|blanc de poulet'],
+  [7, '1 kg', 'chicken|poulet|chicken breast|chicken breasts|poitrine de poulet|poitrines de poulet|blanc de poulet|chicken breast fillet|chicken breast filet|filet de poitrine de poulet|filets de poitrine de poulet'],
   [8, '1 kg', 'ground beef|boeuf hache|beef|boeuf|steak hache'],
   [9, '1 kg', 'pork|porc|pork chop|pork chops|cotelette de porc|cotelettes de porc|cotes de porc'],
   [10, '375 g', 'bacon|bacon tranche'],
@@ -156,7 +156,7 @@ function table(): Entry[] {
 }
 
 /**
- * Words that may sit beside a product's name without making it another food: size, cut, how it
+ * Words that may sit beside a product's name without making it another food: size, how it
  * is prepared or packed. Anything else ("broth", "coconut", "paste", "ground") means no price:
  * a wrong price is worse than none. Narrower than lib/recipes.ts's sameFood, which is about what
  * can be cooked with, not what costs the same.
@@ -164,15 +164,29 @@ function table(): Entry[] {
 const HARMLESS = new Set(
   normalizeFoodName(
     'fresh organic natural local quebec canadian ripe raw baby whole large small medium big jumbo extra lean ' +
-      'boneless skinless bone in skin on sliced chopped fillet filet thigh breast leg yellow plain firm gala mcintosh cortland empire clove head bunch bag pack package dozen ' +
+      'sliced chopped yellow plain firm gala mcintosh cortland empire clove head bunch bag pack package dozen ' +
       'salted unsalted skim skimmed partly homogenized granulated all purpose virgin atlantic old mild sharp of the ' +
       'g kg ml l lb lbs oz x ' +
       'frais fraiche biologique bio québécois canadien mûr cru entier entière gros grosse petit petite moyen moyenne maigre mi ' +
-      'désossé désossée sans avec peau tranché tranchée tranche cuisse poitrine jaune nature ferme gousse sac paquet douzaine ' +
+      'sans avec tranché tranchée tranche jaune nature ferme gousse sac paquet douzaine ' +
       'salé salée non demi sel écrémé écrémée partiellement homogénéisé granulé tout usage vierge atlantique fort doux ' +
       'de du des d le la les a',
   ).split(' '),
 )
+/** A cut's words and phrases, by product: beside any other food they make it something else
+ *  ("beef filet", "chicken skin"). */
+const BONES = 'boneless|skinless|désossé|désossée|sans os|avec os|sans peau|avec peau|bone in|skin on'
+const CUTS: Record<number, string> = {
+  7: `${BONES}|breast|poitrine`,
+  9: 'boneless|skinless|désossé|désossée|sans os|avec os|bone in',
+  11: `${BONES}|fillet|filet`,
+  50: `${BONES}|fillet|filet`,
+  120: 'sans peau|avec peau|bone in|skin on|skinless',
+  121: 'sans peau|avec peau|bone in|skin on',
+}
+/** Meat and fish: a whole one is not what is priced (whole milk is). */
+const MEAT = new Set([7, 8, 9, 10, 11, 12, 50, 120, 121, 122, 123, 124])
+const WHOLE = new Set(['whole', 'entier', 'entiere'])
 /** "2", "454g", "1l": a size or a percentage. */
 const SIZE = /^\d+(g|kg|ml|l|lb|oz|x)?$/
 
@@ -182,8 +196,9 @@ export function matchProduct(name: string): { id: number; size: string } | null 
   const hit = table().find((e) => {
     if (!text.includes(e.words)) return false
     // The other words: another name of the same product ("cheddar cheese"), or harmless.
-    const rest = table().reduce((left, other) => (other.id === e.id ? left.split(other.words).join(' ') : left), text)
-    return rest.split(' ').every((w) => !w || HARMLESS.has(w) || SIZE.test(w))
+    let rest = table().reduce((left, other) => (other.id === e.id ? left.split(other.words).join(' ') : left), text)
+    for (const cut of CUTS[e.id]?.split('|') ?? []) rest = rest.split(` ${normalizeFoodName(cut)} `).join(' ')
+    return rest.split(' ').every((w) => !w || (HARMLESS.has(w) && !(MEAT.has(e.id) && WHOLE.has(w))) || SIZE.test(w))
   })
   return hit ? { id: hit.id, size: hit.size } : null
 }

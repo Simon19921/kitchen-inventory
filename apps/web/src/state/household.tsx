@@ -223,11 +223,3 @@ export function useCan(): { editInventory: boolean; manage: boolean } {
   const role = useMyRole()
   return { editInventory: role !== 'recipes', manage: role === 'owner' || role === 'manager' }
 }
-
-/** For screens outside the household gate: true while unknown. */
-export function useCanEditInventoryIfLoaded(): boolean {
-  const { state } = useHousehold()
-  const session = useSignedInSession()
-  if (state.status !== 'ready') return true
-  return state.data.members.find((m) => m.userId === session.userId)?.role !== 'recipes'
-}

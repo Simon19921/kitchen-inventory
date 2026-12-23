@@ -6,7 +6,10 @@ import { todayIso, daysUntil, sortBySoonestExpiry, parseQuantity, expiringSoon, 
 import { createFakeServices, fakeItem, moreFoods } from './test/fakeServices'
 import { renderApp } from './test/render'
 
-const isoIn = (days: number) => todayIso(new Date(Date.now() + days * 86_400_000))
+const isoIn = (days: number) => {
+  const d = new Date()
+  return todayIso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + days))
+}
 
 function setOnline(value: boolean) {
   Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => value })

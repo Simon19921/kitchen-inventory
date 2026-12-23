@@ -118,7 +118,8 @@ function replaced(old: ManualPrice | undefined, price: ManualPrice | null, today
       return prior ? { ...price, prior } : price
     }
     // This week's flyer read after next week's: next week's stays on top.
-    if (old && notStarted(old, today) && price.until && price.until < old.startsOn!) return { ...old, prior: replaced(old.prior, price, today) }
+    // The same when this week's is saved again, though the two overlap.
+    if (old && notStarted(old, today) && price.until && (price.until < old.startsOn! || price.until === inEffect(old, today)?.until)) return { ...old, prior: replaced(old.prior, price, today) }
     const regular = regularOf(old)
     return regular ? { ...price, prior: regular } : price
   }
@@ -152,7 +153,7 @@ export function setManualPrice(
   householdId: string,
   storeId: string,
   itemName: string,
-  price: (Omit<ManualPrice, 'at' | 'from'> & { from?: PriceFrom }) | null,
+  price: (Omit<ManualPrice, 'at' | 'from'> & { from?: PriceFrom; at?: string }) | null,
   now = new Date(),
 ) {
   const book = readBook(householdId, now.getTime())
@@ -160,7 +161,7 @@ export function setManualPrice(
   if (!key) return
   let saved: ManualPrice | null = null
   if (price) {
-    saved = { price: price.price, size: price.size, onSale: price.onSale, at: now.toISOString(), from: price.from ?? 'typed' }
+    saved = { price: price.price, size: price.size, onSale: price.onSale, at: price.at ?? now.toISOString(), from: price.from ?? 'typed' }
     if (price.until) saved.until = price.until
     if (price.startsOn) saved.startsOn = price.startsOn
   }
@@ -171,6 +172,8 @@ export function setManualPrice(
   writeCache(bookKey(householdId), book)
   // A flyer that hasn't started is not a price seen yet.
   if (saved && notStarted(saved, today)) return
+  // A price of an earlier day saved again: only its size can be new.
+  if (saved && quebecDay(new Date(saved.at)) !== today) return resizeHistory(householdId, storeId, key, saved, now)
   // Removing a flyer's price brings the regular one back, in today's history too if typed today.
   const back = saved ?? inEffect(next, today)
   recordHistory(householdId, storeId, key, back && quebecDay(new Date(back.at)) === today ? back : null, now)
@@ -211,6 +214,14 @@ function recordHistory(householdId: string, storeId: string, key: string, price:
   writeCache(historyKey(householdId), history)
 }
 
+function resizeHistory(householdId: string, storeId: string, key: string, price: ManualPrice, now: Date) {
+  const history = readHistory(householdId, now.getTime())
+  const point = history[storeId]?.[key]?.find((p) => p.at === price.at)
+  if (!point) return
+  point.size = price.size
+  writeCache(historyKey(householdId), history)
+}
+
 /** The prices kept for an item at a store, oldest first. */
 export function priceHistory(householdId: string, storeId: string, itemName: string, now = Date.now()): PricePoint[] {
   return readHistory(householdId, now)[storeId]?.[itemKey(itemName)] ?? []
@@ -237,9 +248,6 @@ export function lastPrice(householdId: string, itemName: string, now = Date.now(
   const points = Object.values(readHistory(householdId, now)).flatMap((byItem) => (byItem[key] ?? []).filter((p) => p.from !== 'flyer'))
   return points.reduce<PricePoint | null>((last, p) => (!last || p.at > last.at ? p : last), null)
 }
-
-/** Everything kept on this phone, for Export data. */
-export const priceHistoryForExport = (householdId: string) => readHistory(householdId)
 
 export type PriceInsight = {
   /** The middle regular price of the same size, from at least two days. */

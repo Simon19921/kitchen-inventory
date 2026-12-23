@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fakeItem } from '../test/fakeServices'
-import { atHome, runningOut } from './atHome'
+import i18n from '../i18n'
+import { amountAtHome, atHome, runningOut } from './atHome'
 
 const today = '2026-12-23'
 const item = (name: string, p: Parameters<typeof fakeItem>[0] = {}) => fakeItem({ id: name, name, canonicalName: null, ...p })
@@ -16,6 +17,8 @@ describe('atHome', () => {
     ['Œufs', 'Oeufs', 'eggs'],
     ['Chicken', 'Chicken thighs', null],
     ['Poulet', 'Poitrines de poulet', 'chicken breast'],
+    ['Pain', 'Pain brun', 'brown bread'],
+    ['Bread', 'Brown bread', 'brown bread'],
   ])('%s is %s', (name, have, canonical) => {
     expect(at(name, item(have, { canonicalName: canonical }))).not.toBeNull()
   })
@@ -33,6 +36,7 @@ describe('atHome', () => {
     ['Milk', 'Chocolate milk', 'milk'],
     ['Lait', 'Lait au chocolat', 'milk'],
     ['Sugar', 'Brown sugar', 'brown sugar'],
+    ['Sucre', 'Cassonade', 'brown sugar'],
     ['Bread', 'Breadcrumbs', 'breadcrumbs'],
   ])('%s is not %s', (name, have, canonical) => {
     expect(at(name, item(have, { canonicalName: canonical }))).toBeNull()
@@ -45,19 +49,38 @@ describe('atHome', () => {
     expect(at('Rice', item('Rice', { category: 'leftovers', canonicalName: 'leftovers' }))).toBeNull()
   })
 
-  it('adds up two packages, the soonest date and its place first', () => {
+  it('adds up two packages in one place; several places stay apart, the soonest date first', () => {
     const home = at(
       'Milk',
       item('Milk', { quantity: 1, unit: 'L', expiresOn: '2027-01-05', location: 'pantry' }),
       item('Milk 2%', { quantity: 500, unit: 'mL', expiresOn: '2026-12-28', location: 'fridge' }),
+      item('Milk 1%', { quantity: 1, unit: 'L', expiresOn: '2026-12-29', location: 'fridge' }),
     )
-    expect(home).toMatchObject({ amount: { quantity: 1500, unit: 'mL' }, expiresOn: '2026-12-28', place: 'fridge' })
+    expect(home).toMatchObject({
+      expiresOn: '2026-12-28',
+      places: [
+        { place: 'fridge', amounts: [{ quantity: 1500, unit: 'mL' }] },
+        { place: 'pantry', amounts: [{ quantity: 1, unit: 'L' }] },
+      ],
+    })
   })
 
-  it('shows the first amount when they can’t be added up', () => {
-    const home = at('Milk', item('Milk', { quantity: 1, unit: 'L', expiresOn: '2026-12-28' }), item('Milk 2%', { quantity: 1, unit: 'carton' }))
-    expect(home?.amount).toEqual({ quantity: 1, unit: 'L' })
-    expect(at('Milk', item('Milk', { quantity: null }))?.amount).toBeNull()
+  const said = (name: string, ...items: ReturnType<typeof item>[]) => amountAtHome(at(name, ...items)!, i18n.t, i18n.resolvedLanguage ?? 'en')
+
+  it('says every amount, also those that can’t be added up, with the place when there are several', async () => {
+    const bag = item('Pain', { canonicalName: 'bread', quantity: 0.5, unit: 'bag', location: 'pantry', expiresOn: '2027-01-01' })
+    const frozen = (p: Parameters<typeof fakeItem>[0] = {}) => item('Pain brun', { canonicalName: 'brown bread', quantity: 1, unit: null, location: 'freezer', ...p })
+    expect(said('Pain', bag, frozen())).toBe('½ bag (pantry) + 1 (freezer)')
+    expect(said('Pain', bag, frozen({ unit: 'bag' }))).toBe('½ bag (pantry) + 1 bag (freezer)')
+    expect(said('Pain', bag, frozen({ quantity: null }))).toBe('½ bag (pantry) + freezer')
+    expect(said('Pain', frozen())).toBe('1')
+    const milk = item('Milk', { quantity: 1, unit: 'L', expiresOn: '2026-12-28' })
+    expect(said('Milk', milk, item('Milk 2%', { quantity: 1, unit: 'carton' }))).toBe('1 L + 1 carton')
+    expect(said('Milk', milk, item('Milk 2%', { quantity: null }))).toBe('1 L + more')
+    expect(said('Milk', item('Milk', { quantity: null }))).toBe('')
+    await i18n.changeLanguage('fr-CA')
+    expect(said('Pain', bag, frozen())).toBe('½ sac (garde-manger) + 1 (congélateur)')
+    await i18n.changeLanguage('en')
   })
 })
 

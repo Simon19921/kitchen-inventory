@@ -137,6 +137,20 @@ describe('a cooked dish and the rest of the sentence', () => {
     expect(screen.queryByRole('checkbox', { name: /Tomatoes/ })).not.toBeInTheDocument()
   })
 
+  it('food the sentence already covers gives the dish no share from another container', async () => {
+    const fake = createFakeServices({ ...signedIn, items: [{ id: 'on', name: 'Onions', quantity: 3 }, { id: 'bag', name: 'Onions', quantity: 6 }] })
+    fake.state.aiChanges = [proposedChange({ action: 'update', itemId: 'on', name: 'onions', quantity: 1 })]
+    fake.state.aiCooked = ['onion soup']
+    fake.state.recipeAnswers.push([soup()])
+    renderApp(fake.services)
+    await send('I made onion soup, 1 onion left')
+    fireEvent.click(await screen.findByRole('button', { name: /Confirm 1 change/ }))
+    await screen.findByText('Inventory updated.')
+    fireEvent.click(screen.getByRole('radio', { name: /Onion soup/ }))
+    await screen.findByLabelText('Portions made', { exact: false })
+    expect(screen.queryByRole('checkbox', { name: /Onions/ })).not.toBeInTheDocument()
+  })
+
   it('a change that can’t be saved leaves its food to the dish', async () => {
     const fake = createFakeServices({ ...signedIn, items: [{ id: 'on', name: 'Onions', quantity: 6, openedOn: day(-3) }] })
     fake.state.aiChanges = [proposedChange({ action: 'update', itemId: 'on', name: 'onions', quantity: null, openedDaysAgo: 0 })]

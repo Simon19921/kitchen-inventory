@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, TextField } from '../components/ui'
+import { Button, Card, ConfirmAction, TextField } from '../components/ui'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type InviteKind } from '../services/types'
 import { useHousehold } from '../state/household'
@@ -163,9 +163,21 @@ export function HouseholdSetupPage() {
         </section>
       )}
 
-      <Button variant="ghost" busy={signingOut} onClick={() => void signOut()}>
-        {t('account.signOut')}
-      </Button>
+      {anonymous ? (
+        // A guest can't come back to this account: ask first, as More does.
+        <ConfirmAction
+          quiet
+          label={t('account.signOut')}
+          question={t('account.guestSetupSignOutWarning')}
+          confirmLabel={t('account.signOutAnyway')}
+          cancelLabel={t('common.cancel')}
+          onConfirm={signOut}
+        />
+      ) : (
+        <Button variant="ghost" busy={signingOut} onClick={() => void signOut()}>
+          {t('account.signOut')}
+        </Button>
+      )}
       {signOutError && (
         <p role="alert" className="text-center text-sm text-warn">
           {signOutError}

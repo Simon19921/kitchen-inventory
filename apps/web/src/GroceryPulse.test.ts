@@ -58,6 +58,24 @@ describe('matching a list line to a GroceryPulse product', () => {
     for (const [name, id] of lines) expect(matchProduct(name)?.id, name).toBe(id)
   })
 
+  it.each([
+    // Cut words go with the products they describe; anything else is another food.
+    ['Filet de boeuf', null], ['Beef filet', null], ['Poitrine de boeuf', null], ['Beef brisket breast', null], ['Boneless beef', null], ['Whole beef', null],
+    ['Filet de porc', null], ['Cuisse de porc', null], ['Pork leg', null], ['Pork fillet', null],
+    ['Filet de thon', null], ['Tuna fillet', null],
+    ['Whole chicken', null], ['Poulet entier', null], ['Chicken leg', null], ['Cuisse de porc désossée', null], ['Chicken fillet', null],
+    ['Chicken bones', null], ['Os de poulet', null], ['Chicken skin', null], ['Peau de poulet', null], ['Saumon entier', null], ['Salmon skin', null],
+    ['Chicken breast', 7], ['Poitrines de poulet', 7], ['Poulet, poitrines', 7], ['Boneless skinless chicken breasts', 7], ['Bone-in skin-on chicken breasts', 7],
+    ['Poitrines de poulet avec peau', 7], ['Chicken breast fillets', 7], ['Chicken breast filets', 7], ['Chicken thigh fillets', 50], ['Filets de poitrine de poulet', 7],
+    ['Chicken thighs', 50], ['Cuisses de poulet', 50], ['Hauts de cuisse désossés', 50], ['Skin-on drumsticks', 120], ['Pilons de poulet avec peau', 120],
+    ['Boneless pork chops', 9], ['Côtelettes de porc désossées', 9], ['Boneless skinless pork chops', 9],
+    ['Salmon fillet', 11], ['Filets de saumon', 11], ['Filet de saumon sans peau', 11], ['Skinless salmon fillets', 11],
+    ['Poitrine de porc', 123],
+    ['Whole wheat bread', 14], ['Pain de blé entier', 14], ['Whole milk', 1], ['Lait entier', 1],
+  ])('%s: %s', (name, id) => {
+    expect(matchProduct(name)?.id ?? null).toBe(id)
+  })
+
   it('a date without a time is that day here, not UTC midnight', () => {
     const d = parseDay('2026-12-17')
     expect([d.getDate(), d.getHours()]).toEqual([17, 12])

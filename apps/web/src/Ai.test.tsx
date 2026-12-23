@@ -248,6 +248,24 @@ describe('proposal logic', () => {
     expect(mergeDetected([[milk(0)], [milk(1)]]).map((i) => i.quantity)).toEqual([8])
   })
 
+  it('lines added together at different prices keep none; the same price stays', () => {
+    const milk = (quantity: number, amount?: number, per: 'item' | 'kg' = 'item') =>
+      proposedItem({ name: 'Milk 2%', quantity, unit: 'L', bought: true, ...(amount ? { price: { amount, per } } : {}) })
+    const price = (...lines: ReturnType<typeof milk>[]) => mergeDetected([lines]).map((i) => [i.quantity, i.price?.amount ?? null])
+    expect(price(milk(1, 2.49), milk(4, 7.29))).toEqual([[5, null]])
+    expect(price(milk(1, 2.49), milk(1, 2.49, 'kg'))).toEqual([[2, null]])
+    // Once dropped, a later line doesn't bring one back.
+    expect(price(milk(1, 2.49), milk(1, 2.99), milk(2, 5.49))).toEqual([[4, null]])
+    expect(price(milk(1, 2.49), milk(4))).toEqual([[5, null]])
+    expect(price(milk(4), milk(1, 2.49))).toEqual([[5, null]])
+    expect(price(milk(4, 7.29), milk(4, 7.29))).toEqual([[8, 7.29]])
+    expect(price(milk(4, 7.29), milk(4))).toEqual([[8, 7.29]])
+    expect(price(milk(4), milk(4, 7.29), milk(4, 7.29))).toEqual([[12, 7.29]])
+    // A count is not a size: two cans and one can cost the same each.
+    const cans = (quantity: number, amount?: number) => proposedItem({ name: 'Beans', quantity, unit: 'can', bought: true, ...(amount ? { price: { amount, per: 'item' as const } } : {}) })
+    expect(price(cans(2, 1.29), cans(1))).toEqual([[3, 1.29]])
+  })
+
   it('photo items: one inventory item is updated once at most', () => {
     const merged = mergeDetected([
       [proposedItem({ name: 'Milk 2%', canonicalName: 'milk', matchId: 'milk' })],
@@ -362,6 +380,13 @@ describe('groceries: amounts and matches', () => {
     // Both to check: one row, as sure as the less sure one.
     expect(mergeDetected([[unsure], [{ ...unsure, photo: 2, confidence: 0.3 }]])).toEqual([expect.objectContaining({ quantity: 2, confidence: 0.3, question: 'Sausages?' })])
     expect(mergeDetected([[sure], [{ ...sure, photo: 1, confidence: 0.85 }]])).toEqual([expect.objectContaining({ quantity: 2, confidence: 0.85 })])
+    // The question, its choices and the picture of the doubtful one stay, whichever came first.
+    const box = [1, 2, 3, 4] as const
+    const asked = { ...unsure, box: [...box] as [number, number, number, number] }
+    const dim = { ...sure, confidence: 0.5 }
+    for (const batches of [[[dim], [asked]], [[asked], [dim]]]) {
+      expect(mergeDetected(batches)).toEqual([expect.objectContaining({ quantity: 2, question: 'Sausages?', choices: ['Sausages', 'Hot dogs'], photo: 1, box: [...box] })])
+    }
   })
 
   it('a name typed letter by letter past the name of a food kept elsewhere leaves the row where it was', () => {
@@ -783,6 +808,8 @@ describe('scan: photo, analysis, review', () => {
     await waitFor(() => expect(fake.state.shoppingItems.map((i) => i.checked)).toEqual([true, false]))
     fireEvent.click(await screen.findByRole('button', { name: 'Confirm 1 item' }))
     await waitFor(() => expect(fake.state.shoppingItems.map((i) => i.checked)).toEqual([true, true]))
+    // Both lines are named, the one ticked before the failure too.
+    expect(await screen.findByText('Ticked off on the shopping list (2): Eggs, Butter.')).toBeInTheDocument()
   })
 
   it('a photo can be removed before sending; at most 20 per scan; Retake starts over and frees the photos', async () => {

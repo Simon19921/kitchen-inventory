@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useOnline } from '../lib/online'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type Language } from '../services/types'
+import { useMyHousehold } from '../state/household'
 import { useSignedInSession } from '../state/session'
 import { useSignOut } from '../state/signOut'
 import { Button, Card, ConfirmAction, TextField } from './ui'
@@ -15,8 +16,16 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
  * before signing out, which would lose the account.
  */
 export function AccountCard() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const session = useSignedInSession()
+  const { household, all } = useMyHousehold()
+  // A guest who owns a household leaves it with an owner nobody can be.
+  const owned = all
+    .filter((h) => h.role === 'owner')
+    .map((h) => t('account.ownedName', { name: h.id === household.id ? household.name : h.name }))
+  const warning = owned.length
+    ? t('account.guestOwnerSignOutWarning', { count: owned.length, names: new Intl.ListFormat(i18n.resolvedLanguage).format(owned) })
+    : t('account.guestSignOutWarning')
   const { signOut, signingOut, signOutError } = useSignOut()
 
   const signOutAlert = signOutError && (
@@ -42,7 +51,7 @@ export function AccountCard() {
       <AddEmail />
       <ConfirmAction
         label={t('account.signOut')}
-        question={t('account.guestSignOutWarning')}
+        question={warning}
         confirmLabel={t('account.signOutAnyway')}
         cancelLabel={t('common.cancel')}
         onConfirm={signOut}

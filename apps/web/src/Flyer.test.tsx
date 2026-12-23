@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
+import { clearMemory } from './lib/memory'
 import { manualPrice } from './lib/prices'
 import { ServiceError, type FlyerDeal, type Member } from './services/types'
 import { createFakeServices } from './test/fakeServices'
@@ -41,6 +42,24 @@ async function scan(chain = 'Maxi') {
 }
 
 describe('Scan a flyer', () => {
+  it('a flyer already over says so, instead of asking for a sharper photo', async () => {
+    const fake = flyerFake()
+    fake.state.aiFlyerEnded = 2
+    const first = renderApp(fake.services, '/prices/flyer')
+    await scan()
+    // Some deals are over: said beside the others.
+    expect(await screen.findByText('2 deals are already over: left out.')).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'On your list' })).toBeInTheDocument()
+    first.unmount()
+
+    clearMemory()
+    fake.state.aiFlyerDeals = []
+    renderApp(fake.services, '/prices/flyer')
+    await scan()
+    expect(await screen.findByText('2 deals are already over: left out.')).toBeInTheDocument()
+    expect(screen.queryByText(/sharper photo/)).not.toBeInTheDocument()
+  })
+
   it('two brands for one line: only the cheapest is ticked, by weight when it can be; one at a time', async () => {
     const fake = flyerFake()
     fake.state.aiFlyerDeals = [

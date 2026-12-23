@@ -8,7 +8,10 @@ import { ServiceError, type PushAddress } from './services/types'
 import { createFakeServices, FAKE_PUSH_KEY, fakeItem } from './test/fakeServices'
 import { renderApp } from './test/render'
 
-const isoIn = (days: number) => todayIso(new Date(Date.now() + days * 86_400_000))
+const isoIn = (days: number) => {
+  const d = new Date()
+  return todayIso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + days))
+}
 const PHONE: PushAddress = { endpoint: 'https://push.example.test/phone-1', p256dh: 'p', auth: 'a' }
 
 /** A phone: `answer` is what the person picks when the phone asks. */

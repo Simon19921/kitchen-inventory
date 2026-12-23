@@ -3,7 +3,8 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import { createFakeServices } from './test/fakeServices'
 import { renderApp } from './test/render'
-import type { Member } from './services/types'
+import en from './i18n/locales/en.json'
+import { ServiceError, type Member } from './services/types'
 
 const alex: Member = { userId: 'u2', displayName: 'Alex', role: 'member' }
 const food = [{ id: 'rice', name: 'Rice', location: 'pantry' as const }]
@@ -121,5 +122,69 @@ describe('the member panel', () => {
     expect(dialog).toHaveTextContent('You become a manager')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Make owner' }))
     await waitFor(() => expect(fake.state.mine!.members.map((m) => [m.userId, m.role])).toEqual([['u1', 'manager'], ['u2', 'owner']]))
+  })
+
+  /** The change is saved, then its answer is lost on the way back. */
+  const loseAnswer = <A extends unknown[]>(save: (...a: A) => Promise<void>) => async (...a: A) => {
+    await save(...a)
+    throw new ServiceError('network')
+  }
+  const handOver = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Manage Alex' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Make Alex the owner' }))
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Make owner' }))
+  }
+  const members = () => screen.getByRole('list', { name: 'Members' })
+
+  it('a hand-over saved without an answer: the screen shows the new owner, with nothing left to retry', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, otherMembers: [alex] })
+    fake.services.households.setMemberRole = loseAnswer(fake.services.households.setMemberRole)
+    renderApp(fake.services, '/more/household')
+    await handOver()
+    await waitFor(() => expect(within(members()).getByText('Manager')).toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument())
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('a removal saved without an answer: the person is gone from the list', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, otherMembers: [alex] })
+    fake.services.households.removeMember = loseAnswer(fake.services.households.removeMember)
+    renderApp(fake.services, '/more/household')
+    fireEvent.click(await screen.findByRole('button', { name: 'Manage Alex' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Alex' }))
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove' }))
+    await waitFor(() => expect(within(members()).queryByText('Alex')).not.toBeInTheDocument())
+  })
+
+  it('a level saved without an answer is shown, with the error', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, otherMembers: [alex] })
+    fake.services.households.setMemberRole = loseAnswer(fake.services.households.setMemberRole)
+    renderApp(fake.services, '/more/household')
+    fireEvent.click(await screen.findByRole('button', { name: 'Manage Alex' }))
+    fireEvent.click(screen.getByRole('radio', { name: /Recipes and list/ }))
+    await waitFor(() => expect(screen.getByRole('radio', { name: /Recipes and list/ })).toBeChecked())
+    expect(screen.getByRole('alert')).toHaveTextContent(en.errors.network)
+  })
+
+  it('no longer allowed: the panel closes, and a reload that fails keeps the first error', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, myRole: 'manager', otherMembers: [alex] })
+    renderApp(fake.services, '/more/household')
+    fireEvent.click(await screen.findByRole('button', { name: 'Manage Alex' }))
+    fake.services.households.setMemberRole = async () => {
+      fake.state.offline = true
+      throw new ServiceError('not_allowed')
+    }
+    fireEvent.click(screen.getByRole('radio', { name: /Recipes and list/ }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(en.errors.not_allowed)
+
+    // Now with the server answering: I was made a plain member meanwhile.
+    fake.state.offline = false
+    fake.services.households.setMemberRole = async () => {
+      fake.state.mine!.members = fake.state.mine!.members.map((m) => (m.userId === 'u1' ? { ...m, role: 'member' } : m))
+      throw new ServiceError('not_allowed')
+    }
+    fireEvent.click(screen.getByRole('radio', { name: /Recipes and list/ }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument())
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

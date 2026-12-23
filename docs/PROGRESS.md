@@ -626,7 +626,7 @@ So that nothing is bought twice, and less is wasted.
 **Owner check:**
 - [ ] With 2 foods past their date: **Inventory** → **Expires soon** → **Clear them**, tick both, **Threw it out**, then **Undo**.
 
-## What to take out of the freezer, as an evening alert (owner request, 2026-12-23)
+## What to take out of the freezer, as an evening alert (owner request, 2026-12-23) — live (merged 2026-12-23)
 
 **Built:** in **More → Expiry alerts**, the evening card has a second box, **Tell me what to take out of the freezer for tomorrow**, off at the start and set by each person. The evening before a meal of the week plan that needs food from the freezer, a notification names the food and the meal. Nothing to take out, no notification. Database change: the setting, and who gets the alert.
 
@@ -636,3 +636,24 @@ So that nothing is bought twice, and less is wasted.
 
 **Owner check:**
 - [ ] R22 in `docs/PHONE-TESTS.md`.
+
+## "At home" counts every place (owner report, 2026-12-23)
+
+- **Fault:** with half a bag of bread in the pantry and one in the freezer, the shopping list said only "At home: ½ bag". Amounts in
+  different units can't be added up, and only the first one was shown. "Brown bread" didn't count as bread either.
+- **Now:** every amount is said, with its place when there are several: "½ bag (pantry) + 1 (freezer)". The same when typing a food
+  already at home.
+- **Owner check:** [ ] More than one place: Shopping list → Regulars → bread shows the pantry and the freezer.
+
+## Prices, receipts, signing out and Export data: faults from two bug hunts (2026-12-23)
+
+**Fixed, each with a test:**
+- **Flyer:** a flyer already over was offered as a current sale; its deals are now left out, and the app says so (the instructions to the AI asked only for a last day still to come; flyer eval 28 of 28, and two flyers already over added to it). Opening a flyer's price and saving it unchanged took away its last day and the usual price under it; the same for a receipt's price, which became "typed".
+- **Online prices:** a cut of meat got another product's price ("filet de boeuf" that of ground beef, a whole chicken that of chicken breasts). A cut is now recognized only for the product it describes; otherwise, no online price.
+- **Receipt:** the same food twice at different prices (milk, 1 L and 4 L) kept the first price for both. No price is kept then.
+- **Where to buy each item:** an estimated price has its ≈ there too.
+- **Signing out without an email:** someone who owns a household is told so first, by its name. On the first screen, the question is asked too.
+- **Household:** when the answer to "Make owner", "Remove" or a level is lost, the list shows what was really saved.
+- **Export data:** every month of food used and thrown out (it had two), planned leftovers marked, and lists past 1,000 rows come whole.
+
+**Tests:** the app broken on purpose in 89 places; the 21 breaks nobody noticed now have a test each. Tests that looked too early on a busy computer now wait.

@@ -95,7 +95,7 @@ its own today; it becomes interesting only together with Workers AI (combination
 pages, translates saved names.
 
 **How it is doing:** the best free option measured. Photos: about 80–85% of what it names is right (target
-80%), and it finds about three quarters of the food on a shelf (`docs/PROGRESS.md`). Recipes 100% on the
+80%), and it finds about three quarters of the food on a shelf (`docs/archive/PROGRESS-to-2026-12-21.md`). Recipes 100% on the
 eval cases.
 
 **Gaps**

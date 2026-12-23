@@ -280,7 +280,7 @@ export function ShoppingListPage() {
             {item.name}
             {item.quantity ? <span className="text-muted"> · {item.quantity}</span> : null}
           </span>
-          {item.recipeTitle && <span className="block truncate text-sm text-muted">{t('shopping.forRecipe', { title: item.recipeTitle })}</span>}
+          {item.recipeTitle && <span className="line-clamp-2 text-sm text-muted">{t('shopping.forRecipe', { title: item.recipeTitle })}</span>}
         </span>
       </label>
       {/* Off the list in one tap (owner request 2026-12-23), with Undo below. In the cart there is nothing to change. */}
@@ -398,7 +398,7 @@ export function ShoppingListPage() {
                     nameInput.current?.focus()
                     void addLine({ name: s.name, quantity: quantity.trim() || s.quantity })
                   }}
-                  className="min-h-touch rounded-pill bg-card-raised px-4 text-left"
+                  className="min-h-touch rounded-3xl bg-card-raised px-4 py-2 text-left wrap-anywhere"
                 >
                   {s.name}
                   {s.quantity && <span className="text-muted"> ({s.quantity})</span>}
@@ -435,14 +435,9 @@ export function ShoppingListPage() {
           <div className="flex flex-wrap items-center justify-between">
             <p className="text-sm text-muted">{t('shopping.toBuy', { count: toBuy })}</p>
             {toBuy > 0 && (
-              <span className="-mr-2 ml-auto flex flex-wrap justify-end">
-                <Link to="/list/aisles" className="flex min-h-touch items-center px-2 text-sm text-accent">
-                  {t('aisles.link')}
-                </Link>
-                <Button variant="ghost" onClick={() => void share()} className="px-2! text-sm">
-                  {t('shopping.share')}
-                </Button>
-              </span>
+              <Button variant="ghost" onClick={() => void share()} className="-mr-2 ml-auto px-2! text-sm">
+                {t('shopping.share')}
+              </Button>
             )}
           </div>
           {shared && (
@@ -460,6 +455,12 @@ export function ShoppingListPage() {
               </ul>
             </section>
           ))}
+          {/* Set once: under the aisles, so the list starts higher. */}
+          {toBuy > 0 && (
+            <Link to="/list/aisles" className="-my-2 flex min-h-touch items-center self-start px-1 text-sm text-accent">
+              {t('aisles.link')}
+            </Link>
+          )}
           {checked.length > 0 && (
             <Fold
               id="in-cart"
@@ -499,14 +500,16 @@ export function ShoppingListPage() {
         <div role="status" className="flex flex-col gap-2">
           {gone && <p className="rounded-card border border-border bg-card-raised px-4 py-3 text-sm shadow-lg">{t('shopping.lineGone', { name: gone })}</p>}
           {removed && (
-            <div className="flex items-center rounded-card border border-border bg-card-raised py-1 pr-1 pl-4 shadow-lg">
-              <span className="min-w-0 flex-1 truncate">{removed.lines.length === 1 ? t('shopping.removed', { name: removed.lines[0].name }) : t('shopping.removedMany', { count: removed.lines.length })}</span>
-              <Button variant="ghost" className="shrink-0 px-3 font-semibold" disabled={!canEdit} onClick={undo}>
-                {t('shopping.undo')}
-              </Button>
-              <button type="button" aria-label={t('inventory.finishedClose')} onClick={() => setRemovals([])} className={rowButton}>
-                <CloseIcon width={20} height={20} />
-              </button>
+            <div className="flex flex-wrap items-center rounded-card border border-border bg-card-raised py-1 pr-1 pl-4 shadow-lg">
+              <span className="line-clamp-3 min-w-[8rem] flex-1 wrap-anywhere">{removed.lines.length === 1 ? t('shopping.removed', { name: removed.lines[0].name }) : t('shopping.removedMany', { count: removed.lines.length })}</span>
+              <span className="ml-auto flex">
+                <Button variant="ghost" className="shrink-0 px-3 font-semibold" disabled={!canEdit} onClick={undo}>
+                  {t('shopping.undo')}
+                </Button>
+                <button type="button" aria-label={t('inventory.finishedClose')} onClick={() => setRemovals([])} className={rowButton}>
+                  <CloseIcon width={20} height={20} />
+                </button>
+              </span>
             </div>
           )}
         </div>
@@ -564,8 +567,8 @@ function EditLine({ line, disabled, onSave, onRemove, onCancel }: {
 
   return (
     <form aria-label={line.name} onSubmit={(e) => void save(e)} className="flex flex-col gap-3 py-3">
-      <div className="flex gap-2">
-        <div className="min-w-0 flex-1">
+      <div className="flex flex-wrap gap-2">
+        <div className="min-w-[8rem] flex-1">
           <TextField id="line-edit-name" label={t('shopping.addLabel')} value={name} maxLength={120} autoComplete="off" onChange={(e) => setName(e.target.value)} className="w-full" />
         </div>
         <div className="w-28 shrink-0">

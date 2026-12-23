@@ -637,6 +637,21 @@ So that nothing is bought twice, and less is wasted.
 **Owner check:**
 - [ ] R22 in `docs/PHONE-TESTS.md`.
 
+## A lighter grocery list (2026-12-23) — built, not live yet
+
+From a look at the list in French, on narrow phones and with large text. Nothing was removed, only moved, folded or shortened.
+
+- **Built:** longer names in the Undo bar (up to 3 lines), whole ones on **Aisle order** and in the suggestions; a recipe's name under a line takes up to 2
+  lines. The form that changes a line no longer squeezes the name. The **Aisle order** link is under the aisles, so the list starts higher.
+  **Regulars** say "Running out" in words before the amount at home (it was only amber, like a date warning), and name everything the button will add.
+- **Closing a regular's form** (Cancel, Save, Remove or Escape) puts the focus back on it, or on the one beside it once removed. A slow save no longer
+  closes another regular opened meanwhile.
+- **Decided:** with the regulars open, the "Add the … running out" button stays below them. Closed, it is in view at once; open, it comes after what was
+  just read, and nothing jumps when the card opens.
+- **Verified here:** 1938 app tests, 360 function tests, 239 database tests, every screen audited in both languages, narrow phones and large text. An aisle
+  dragged in a real browser in both languages, at 320 px, 360 px and 150% text: it lands where it is dropped, and is still there after a reload.
+- **Owner check:** L2 in `docs/PHONE-TESTS.md`, already there.
+
 ## A dead signal no longer freezes a screen (2026-12-23) — live (merged 2026-12-23)
 
 Found while following up on the review below: the app's requests had no time limit, so on a signal that connects but answers nothing, a

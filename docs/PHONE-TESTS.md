@@ -121,7 +121,7 @@ site, or your own judgement.
 
 - [ ] **L2. The list in the store** (while shopping; also covers L3)
   1. Open **List** and leave the phone alone for two minutes. Tick what you put in the cart.
-  2. If the order is wrong: **Aisle order**, drag an aisle by its handle.
+  2. If the order is wrong: **Aisle order** (under the aisles), drag an aisle by its handle.
 
   **You should see:** the screen staying on; dragging that feels right.
   **Tell me:** any food in the wrong aisle.

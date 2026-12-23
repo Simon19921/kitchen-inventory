@@ -104,7 +104,7 @@ export function LeftoversToEat({ reheat = false }: { reheat?: boolean }) {
     run(item, async () => {
       let was: ItemPatch = {}
       await update(item.id, (now) => {
-        was = { location: now.location, expiresOn: now.expiresOn, expiryEstimated: now.expiryEstimated }
+        was = { location: now.location, expiresOn: now.expiresOn, expiryEstimated: now.expiryEstimated, daysLeft: now.daysLeft ?? null }
         return { location: 'freezer' }
       })
       return { said: t('leftovers.frozen', { name: item.name }), back: () => update(item.id, was) }

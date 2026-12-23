@@ -245,9 +245,26 @@ describe('once opened', () => {
       expect(thaw(closed).expiresOn).toBe(estimateExpiry(closed, 'fridge', '2027-02-10'))
     })
 
+    it('several changes in one save, and undone or replaced food', () => {
+      const frozen = freeze(opened, '2026-12-11')
+      expect(change(frozen, '2027-01-05', { name: 'Vieux cheddar', openedOn: '2026-11-26' }).daysLeft).toBe(6)
+      // The opened day corrected after thawing, then "Not opened": still from the day it was thawed.
+      const fixed = change(thaw(frozen), '2027-02-10', { openedOn: '2026-12-03' })
+      expect(change(fixed, '2027-02-10', { openedOn: null }).expiresOn).toBe(change(thaw(frozen), '2027-02-10', { openedOn: null }).expiresOn)
+      // Replaced in the freezer by one opened two days ago (Tell the app): its own days.
+      const fresh = { name: 'Cheddar', category: 'dairy' as const, location: 'freezer' as const, quantity: 1, unit: null, openedOn: '2027-01-08' }
+      expect(change(frozen, '2027-01-10', { openedOn: '2027-01-08', ...expiryForNew(fresh, on('2027-01-10')) }).daysLeft).toBe(19)
+      // An older app marked it "Not opened" and left the days: they don't count.
+      const stale = { ...freeze(item({}), '2026-12-11'), daysLeft: -1 }
+      expect(change(stale, '2027-01-20', { openedOn: '2027-01-20' }).daysLeft).toBeNull()
+      // A year typed wrong never goes past what the database takes.
+      expect(change(item({}), '2026-12-11', { openedOn: '0202-12-01', location: 'freezer' }).daysLeft).toBe(-9999)
+    })
+
     it('added to the freezer already opened', () => {
       const cream = { name: 'Cheddar', category: 'dairy' as const, location: 'freezer' as const, quantity: 1, unit: null, openedOn: '2026-12-08' }
       expect(expiryForNew(cream, today).daysLeft).toBe(11)
+      expect(expiryForNew({ ...cream, name: 'Tomato paste', category: 'canned', openedOn: '2026-12-14' }, today).daysLeft).toBe((shelfLifeDays({ name: 'Tomato paste', category: 'canned' }, 'fridge') as number) - 4)
       expect(expiryForNew({ ...cream, openedOn: null }, today)).not.toHaveProperty('daysLeft')
     })
   })

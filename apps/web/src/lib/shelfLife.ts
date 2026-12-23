@@ -351,6 +351,9 @@ type Expiry = { expiresOn: string | null; expiryEstimated: boolean; daysLeft?: n
 
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)
 
+/** Within what the database takes: a year typed wrong ("0202") never stops a save. */
+const kept = (daysLeft: number) => Math.min(Math.max(daysLeft, -9999), 9999)
+
 /** From today, the days left, but never more than the food keeps in its place (once opened, when known). */
 function withDaysLeft(left: number, food: FoodLike, location: ItemLocation, today: string): string {
   const most = openedDays(food, location) ?? shelfLifeDays(food, location)
@@ -364,8 +367,8 @@ export function expiryForNew(item: NewItem, today: Date = new Date()): Expiry {
   const estimate = estimateExpiry(item, item.location, todayIso(today))
   const expiry = { expiresOn: withOpened(estimate, item, item.location, item.openedOn ?? null, todayIso(today)), expiryEstimated: true }
   // Put in the freezer already opened: the days it would have in the fridge.
-  const keeps = item.location === 'freezer' && item.openedOn ? openedDays(item, 'fridge') : null
-  return keeps === null ? expiry : { ...expiry, daysLeft: daysBetween(todayIso(today), addDays(item.openedOn!, keeps)) }
+  const keeps = item.location === 'freezer' && item.openedOn ? (openedDays(item, 'fridge') ?? shelfLifeDays(item, 'fridge')) : NEVER
+  return keeps === NEVER ? expiry : { ...expiry, daysLeft: kept(daysBetween(todayIso(today), addDays(item.openedOn!, keeps))) }
 }
 
 /**
@@ -380,7 +383,7 @@ export function expiryForChange(current: InventoryItem, patch: ItemPatch, today:
   // Both given: put back as they were (Undo).
   const noDaysLeft = (current.daysLeft ?? null) === null ? {} : { daysLeft: null }
   if (patch.expiresOn !== undefined && patch.expiryEstimated !== undefined)
-    return { expiresOn: patch.expiresOn, expiryEstimated: patch.expiryEstimated, ...(patch.openedOn === undefined ? {} : noDaysLeft) }
+    return { expiresOn: patch.expiresOn, expiryEstimated: patch.expiryEstimated, ...(patch.openedOn === undefined || patch.daysLeft !== undefined ? {} : noDaysLeft) }
   if (patch.expiresOn !== undefined) return { expiresOn: patch.expiresOn, expiryEstimated: false, ...noDaysLeft }
   if (!current.expiryEstimated) return {}
   const next = { ...current, ...patch }
@@ -395,14 +398,18 @@ export function expiryForChange(current: InventoryItem, patch: ItemPatch, today:
   if (openedOn && left !== null) {
     // Opened, and frozen at some point since. A corrected day moves the days left as much.
     const more = daysBetween(wasOpened!, openedOn)
-    if (current.location === 'freezer' && !moved && !renamed) return { daysLeft: left + more }
+    if (current.location === 'freezer' && !moved && !renamed) return { daysLeft: kept(left + more) }
     if (current.location === 'freezer' && moved) return { expiresOn: withDaysLeft(left + more, next, next.location, now), expiryEstimated: true }
     if (current.location !== 'freezer' && next.location !== 'freezer' && current.expiresOn)
-      return { expiresOn: withDaysLeft(daysBetween(now, current.expiresOn) + more, next, next.location, now), expiryEstimated: true }
+      return {
+        expiresOn: withDaysLeft(daysBetween(now, current.expiresOn) + more, next, next.location, now),
+        expiryEstimated: true,
+        ...(more ? { daysLeft: kept(left + more) } : {}),
+      }
   }
   if (openedOn && moved && next.location === 'freezer') {
     const before = openedOn === wasOpened ? current.expiresOn : (expiryForChange(current, { openedOn }, today).expiresOn ?? current.expiresOn)
-    return { expiresOn: estimateExpiry(next, 'freezer', now), expiryEstimated: true, daysLeft: before ? daysBetween(now, before) : null }
+    return { expiresOn: estimateExpiry(next, 'freezer', now), expiryEstimated: true, daysLeft: before ? kept(daysBetween(now, before)) : null }
   }
   let from = countedFrom(current, today)
   // No longer opened: counted from the day it was thawed.
@@ -428,7 +435,9 @@ export function expiryForChange(current: InventoryItem, patch: ItemPatch, today:
     // Unless the date came from that opening.
     if (estimate && current.expiresOn && current.expiresOn > estimate && current.expiresOn !== openedUntil(current, current.location, wasOpened)) estimate = current.expiresOn
   }
-  return { expiresOn: withOpened(estimate, next, next.location, openedFrom, from), expiryEstimated: true, ...(openedOn ? {} : noDaysLeft) }
+  // Renamed in the freezer with its opened day corrected; else forgotten when it is not, or was not, opened.
+  const daysLeft = openedOn && left !== null ? { daysLeft: kept(left + daysBetween(wasOpened!, openedOn)) } : noDaysLeft
+  return { expiresOn: withOpened(estimate, next, next.location, openedFrom, from), expiryEstimated: true, ...daysLeft }
 }
 
 /** "about 3 days", "about 2 weeks"…: the unit and count to show for a number of days. */

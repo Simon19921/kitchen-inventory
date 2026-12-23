@@ -114,7 +114,9 @@ export function PhotoReview({ items, unread, onRetryUnread, retrying = false, ph
     if (!priceStore) return
     for (const item of priced.filter((i) => !saved || saved.includes(i.key))) {
       const { amount, per } = item.price!
-      const names = new Set([item.name, ...(shopping.items ? boughtLines(shopping.items, [item]).map((l) => l.name) : [])])
+      // Lines already ticked in the store count too: Price Check keeps the price under their names.
+      const lines = (shopping.items ?? []).map((l) => ({ ...l, checked: false }))
+      const names = new Set([item.name, ...boughtLines(lines, [item]).map((l) => l.name)])
       for (const name of names) setManualPrice(householdId, priceStore, name, { price: amount, size: per === 'kg' ? '1 kg' : null, onSale: false, from: 'receipt' })
     }
   }

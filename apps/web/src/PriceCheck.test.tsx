@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import { saveCity, savedCity } from './lib/grocerypulse'
-import { setManualPrice } from './lib/prices'
+import { manualPrice, setManualPrice } from './lib/prices'
 import type { ShoppingItem } from './services/types'
 import { createFakeServices } from './test/fakeServices'
 import { renderApp } from './test/render'
@@ -163,6 +163,23 @@ describe('Price Check', () => {
     expect(within(screen.getByRole('region', { name: 'Eggs' })).getByRole('button', { name: /^Add the price at Metro/ })).toBeInTheDocument()
     // The size typed before stays.
     expect(within(screen.getByRole('region', { name: 'Bread' })).getByText(/^675 g/)).toBeInTheDocument()
+  })
+
+  it('a price changed on the store’s screen forgets the old size; the sale tick alone keeps it', async () => {
+    const fake = withList(line('m', 'Milk 2%'), line('b', 'Bread'))
+    price('st-metro', 'Milk 2%', 6.49, { size: '4 L' })
+    price('st-metro', 'Bread', 3.5, { size: '675 g' })
+    renderApp(fake.services, '/prices')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Add or update prices' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Type the prices at Metro' }))
+    const form = within(screen.getByRole('form', { name: 'Prices at Metro' }))
+    fireEvent.change(form.getByLabelText('Milk 2%'), { target: { value: '3,29' } })
+    fireEvent.click(within(form.getByLabelText('Bread').closest('li')!).getByRole('checkbox', { name: 'On sale' }))
+    fireEvent.click(form.getByRole('button', { name: 'Save the prices' }))
+
+    expect(manualPrice('h1', 'st-metro', 'Milk 2%')).toMatchObject({ price: 3.29, size: null })
+    expect(manualPrice('h1', 'st-metro', 'Bread')).toMatchObject({ price: 3.5, size: '675 g', onSale: true })
   })
 
   it('types a price, changes it and removes it; it stays on this phone only', async () => {

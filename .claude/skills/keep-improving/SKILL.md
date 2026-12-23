@@ -41,7 +41,8 @@ usage limit, a restart, an ended turn). Find it with the scheduled-task tools by
 
 ## Kinds of rounds
 
-**First choice (owner, 2026-12-23):** simpler screens, then new ideas. The others still come round.
+**First choice (owner, 2026-12-23):** simpler screens (Recipes, then Home and scanning: move and fold,
+remove nothing without their yes), then new ideas. The others still come round.
 
 | Kind | What it means |
 |---|---|

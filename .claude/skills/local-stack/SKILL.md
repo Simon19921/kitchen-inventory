@@ -66,7 +66,7 @@ node e2e/layout.mjs <scratchpad>/layout
 ```
 
 Add `HEADERS_FILE=apps/web/dist/_headers` to `e2e/ai.mjs` to apply the live app's security headers.
-In a git worktree, use another port, and remove its links to `node_modules` before deleting it.
+In a git worktree, use another port (a second preview also needs `--bypass-lock`), and remove its links to `node_modules` before deleting it.
 
 Other scripts (see the comment at the top of each): `e2e/sync.mjs` (two users, real-time),
 `e2e/offline.mjs` (read-only offline), `e2e/invite.mjs` (invite links),

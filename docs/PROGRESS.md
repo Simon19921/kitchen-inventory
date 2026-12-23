@@ -396,14 +396,21 @@ An independent review of everything merged today found four bugs; the rest are g
 
 ## Nothing counted twice on a bad connection (upkeep, 2026-12-23)
 
-When the food was saved but the answer got lost on the way back, the app says it didn't work and the person tries again.
+When the food was saved but the answer got lost on the way back, the app said it didn't work, and the person tried again. Now the app looks at what was really saved before saying so.
 
 **Fixed:**
 - **Added food and grocery lines** were there twice.
-- **Amounts added** to food you have (groceries, typed changes) could count twice.
+- **Amounts added** to food you have (groceries, typed changes, the Add item form) could count twice, and "½ left" could halve twice.
 - **"Freeze"** could double the amount, then remove the food from the inventory.
 - **Opening one of several packages** could open two.
 
-**Verified here:** 1,017 app tests (6 fail without the fixes), 212 database tests, types and lint.
+**Also:**
+- **Cooking mode:** the "current step" bubble no longer covers the last button.
+- **Household:** a very long member name no longer runs off a narrow phone.
+- **Code scan:** 4 of the 6 findings fixed in the code. The two others were false alarms.
+- **Checks on GitHub** now include narrow phones with large text.
+- **Clean-up button** for old branches (see the README, "Deploy").
+
+**Verified here:** 1,027 app tests, 305 server-function tests, 212 database tests, the scan and narrow-phone browser checks, the Android build, types and lint.
 
 **Owner checks:** none, all tested automatically.

@@ -81,7 +81,8 @@ export function AislesPage() {
           {error}
         </p>
       )}
-      <ol ref={rows} aria-label={t('aisles.title')} className="divide-y divide-border rounded-card bg-card pr-1">
+      {/* Rows all as tall as the tallest: dragging counts on it. */}
+      <ol ref={rows} aria-label={t('aisles.title')} className="grid auto-rows-fr divide-y divide-border rounded-card bg-card pr-1">
         {shown.map((aisle, i) => {
           const name = t(`aisle.${aisle}`)
           return (
@@ -96,7 +97,7 @@ export function AislesPage() {
               >
                 <GripIcon width={20} height={20} />
               </span>
-              <span className="min-w-0 flex-1 truncate">{name}</span>
+              <span className="min-w-0 flex-1 wrap-anywhere">{name}</span>
               <button type="button" disabled={!canEdit || i === 0} aria-label={t('aisles.up', { aisle: name })} onClick={() => move(aisle, i - 1)} className={arrow}>
                 <ChevronRightIcon width={20} height={20} className="-rotate-90" />
               </button>

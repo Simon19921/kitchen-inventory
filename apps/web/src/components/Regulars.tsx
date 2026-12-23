@@ -122,12 +122,24 @@ export function Regulars({
     })
   }
 
+  /** The form is closed: back on that regular, or on the one beside it, unless the person went elsewhere. */
+  function close(id: string) {
+    const ids = [...document.querySelectorAll('[id^="regular-row-"]')].map((row) => row.id.slice('regular-row-'.length))
+    const beside = ids[ids.indexOf(id) + 1] ?? ids[ids.indexOf(id) - 1]
+    setEditing(null)
+    requestAnimationFrame(() => {
+      if (document.activeElement !== document.body) return
+      const there = document.getElementById(`regular-${id}`) ?? document.getElementById(`regular-${beside}`)
+      there?.focus()
+    })
+  }
+
   function change(id: string, patch: Partial<Omit<RegularItem, 'id'>>) {
     void run(async () => {
       const saved = await service.updateRegular(id, patch)
       changes.current++
       setRegulars((prev) => (prev ?? []).map((r) => (r.id === id ? saved : r)))
-      setEditing(null)
+      close(id)
     })
   }
 
@@ -135,8 +147,8 @@ export function Regulars({
     void run(async () => {
       await service.removeRegular(id)
       changes.current++
+      close(id)
       setRegulars((prev) => (prev ?? []).filter((r) => r.id !== id))
-      setEditing(null)
     })
   }
 
@@ -162,9 +174,15 @@ export function Regulars({
                           const have = home.get(r.id)
                           const others = inventory ? notCounted(r.name, inventory, exact) : []
                           return (
-                          <li key={r.id}>
+                          <li
+                            key={r.id}
+                            id={`regular-row-${r.id}`}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Escape' && editing === r.id && !busy) close(r.id)
+                            }}
+                          >
                             {editing === r.id ? (
-                              <EditRegular regular={r} busy={busy} disabled={!canEdit} onSave={(patch) => change(r.id, patch)} onRemove={() => removeRegular(r.id)} onCancel={() => setEditing(null)} />
+                              <EditRegular regular={r} busy={busy} disabled={!canEdit} onSave={(patch) => change(r.id, patch)} onRemove={() => removeRegular(r.id)} onCancel={() => close(r.id)} />
                             ) : (
                               <>
                                 <button
@@ -190,9 +208,9 @@ export function Regulars({
                                   asked={r.name}
                                   counted={have?.items ?? []}
                                   others={others}
-                                  line={have && <AtHomeLine have={have} />}
+                                  line={have && <AtHomeLine have={have} low={low.has(r.id)} />}
                                   lineId={`at-home-${r.id}`}
-                                  tone={low.has(r.id) ? 'text-warn [&_span]:text-warn' : 'text-muted'}
+                                  tone={have && low.has(r.id) ? 'text-warn [&_span]:text-warn' : 'text-muted'}
                                   // Under the name, past the picture.
                                   lineClass="w-full pl-8"
                                   onFinished={onFinished}
@@ -237,7 +255,7 @@ export function Regulars({
             <>
               {out.length > 0 ? (
                 <>
-                  <p className="line-clamp-2 text-sm text-muted wrap-anywhere">{out.map((r) => r.name).join(', ')}</p>
+                  <p className="text-sm text-muted wrap-anywhere">{out.map((r) => r.name).join(', ')}</p>
                   <Button disabled={!canEdit} busy={busy} onClick={() => addToList(out)}>
                     {t('regulars.addOut', { count: out.length })}
                   </Button>
@@ -267,12 +285,13 @@ export function Regulars({
   )
 }
 
-/** What is at home of a regular. */
-function AtHomeLine({ have }: { have: AtHome }) {
+/** What is at home of a regular. `low`: not enough, said in words before the color. */
+function AtHomeLine({ have, low }: { have: AtHome; low: boolean }) {
   const { t, i18n } = useTranslation()
   const amount = amountAtHome(have, t, i18n.resolvedLanguage ?? 'en')
   return (
     <>
+      {low && `${t('regulars.low')} · `}
       {amount ? t('regulars.atHome', { amount }) : t('regulars.atHomeNoAmount')}
       {have.expiresOn && (
         <>

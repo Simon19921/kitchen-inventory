@@ -1328,7 +1328,7 @@
     "title": "Regulars",
     "titleCount_one": "Regulars ({{count}})",
     "titleCount_other": "Regulars ({{count}})",
-    "intro": "The basics you buy every week, like milk, bread and eggs. Tap one to change it. Shared with your household.",
+    "intro": "What you buy every week. Shared with your household.",
     "offline": "Your regulars show when the phone is connected.",
     "addAll_one": "Add {{count}} regular to the list",
     "addAll_other": "Add {{count}} regulars to the list",
@@ -1350,6 +1350,7 @@
     "addEvery_other": "Add all ({{count}})",
     "allHome": "You have all your regulars at home.",
     "outOnList": "What’s running out is on the list already.",
+    "low": "Running out",
     "atHome": "At home: {{amount}}",
     "atHomeNoAmount": "At home",
     "more": "more"

@@ -73,11 +73,10 @@ export function inTimeFirst(items: InventoryItem[], today: Date = new Date()): I
   return [...items.filter((i) => !past.includes(i)), ...past.reverse()]
 }
 
-const COUNT_SUGGESTIONS = ['pcs', 'pack', 'can', 'jar', 'bottle', 'box', 'bag', 'doz']
-
 /** Unit suggestions for the quantity field. Free text is still allowed. */
 export function unitSuggestions(units: Units): string[] {
-  return units === 'imperial' ? ['oz', 'lb', 'fl oz', 'cup', 'qt', 'gal', ...COUNT_SUGGESTIONS] : ['g', 'kg', 'mL', 'L', ...COUNT_SUGGESTIONS]
+  const common = ['pcs', 'pack', 'can', 'jar', 'bottle', 'box', 'bag', 'doz']
+  return units === 'imperial' ? ['oz', 'lb', 'fl oz', 'cup', 'qt', 'gal', ...common] : ['g', 'kg', 'mL', 'L', ...common]
 }
 
 /** "1.5" → 1.5, "1,5" → 1.5 (French keyboards), ".5" → 0.5, "½", "1 ½" and "1 1/2" → 1.5, "" → null.
@@ -175,13 +174,18 @@ export function unitText(unit: string | null, locale: string): string {
   return locale.startsWith('fr') ? unitLabel(unit, 1, locale) : (unit ?? '')
 }
 
-/** The unit to save for what the form holds: the one stored (`was`) when the text still means it. */
+/**
+ * The unit to save for what the form holds: the one stored (or suggested) when the text still says
+ * it, the code of a French count unit that can only mean one ("conserves" is "can"), else as typed:
+ * "boîte" is a box or a can, "pot" a jar or a tub.
+ */
 export function unitFromText(text: string, was: string | null, locale: string): string | null {
   const typed = text.trim()
   if (!typed) return null
-  const same = (code: string) => [1, 2].some((n) => unitLabel(code, n, locale).toLowerCase() === typed.toLowerCase())
-  if (was && locale.startsWith('fr') && same(was)) return was
-  return (locale.startsWith('fr') && COUNT_SUGGESTIONS.find(same)) || typed
+  if (!locale.startsWith('fr')) return typed
+  if (was && [1, 2].some((n) => unitLabel(was, n, locale).toLowerCase() === typed.toLowerCase())) return was
+  const keys = [...new Set(countUnitKeys(typed))]
+  return keys.length === 1 ? (keys[0] === 'pc' ? 'pcs' : keys[0]) : typed
 }
 
 export function formatQuantity(item: Pick<InventoryItem, 'quantity' | 'unit'>, locale: string): string {

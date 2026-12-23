@@ -231,17 +231,17 @@ describe('one package opened out of several (evening walkthrough 2026-12-23)', (
     expect(fake.state.items.find((i) => i.id !== 'beans')).toMatchObject({ quantity: 1, location: 'fridge', openedOn: '2026-12-22', expiresOn: '2026-12-24', expiryEstimated: false })
   })
 
-  it('saving again after the second half failed does not take another one', async () => {
+  it('refused by the server: nothing is taken, even when the form was left meanwhile', async () => {
     const fake = createFakeServices({ ...signedIn, items: [beans] })
-    vi.spyOn(fake.services.inventory, 'add').mockRejectedValueOnce(new ServiceError('unknown'))
+    let refuse = () => {}
+    vi.spyOn(fake.services.inventory, 'openOne').mockImplementationOnce(() => new Promise((_, no) => (refuse = () => no(new ServiceError('unknown')))))
     renderApp(fake.services, '/inventory/beans')
     await openToday()
     save()
-    expect(await screen.findByRole('alert')).toBeInTheDocument()
-    expect(screen.getByText('One is opened; the other 3 stay closed and keep their date.')).toBeInTheDocument()
-    save()
-    await waitFor(() => expect(fake.state.items).toHaveLength(2))
-    expect(fake.state.items.map((i) => i.quantity).sort()).toEqual([1, 3])
+    await waitFor(() => expect(fake.services.inventory.openOne).toHaveBeenCalled())
+    fireEvent.click(screen.getByRole('link', { name: 'Recipes' }))
+    await act(async () => refuse())
+    expect(fake.state.items).toMatchObject([{ id: 'beans', quantity: 4, openedOn: null }])
   })
 
   it('an answer lost on the way: saving again takes one, not two', async () => {
@@ -256,6 +256,48 @@ describe('one package opened out of several (evening walkthrough 2026-12-23)', (
     save()
     await waitFor(() => expect(fake.state.items).toHaveLength(2))
     expect(fake.state.items.map((i) => i.quantity).sort()).toEqual([1, 3])
+  })
+
+  it('an answer lost, then the form changed: still four cans, with what was changed', async () => {
+    const fake = createFakeServices({ ...signedIn, items: [beans] })
+    renderApp(fake.services, '/inventory/beans')
+    await openToday()
+    fake.state.lostAnswers = 1
+    fake.state.noReads = true
+    save()
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    fake.state.noReads = false
+    fireEvent.click(screen.getByRole('radio', { name: 'Fridge' }))
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Black beans' } })
+    save()
+    await waitFor(() => expect(fake.state.items.map((i) => i.name)).toEqual(['Black beans', 'Black beans']))
+    expect(fake.state.items.find((i) => i.id === 'beans')).toMatchObject({ quantity: 3, location: 'pantry', openedOn: null })
+    expect(fake.state.items.find((i) => i.id !== 'beans')).toMatchObject({ quantity: 1, location: 'fridge', openedOn: '2026-12-22' })
+  })
+
+  it.each([1, 3])('what the other phone changed meanwhile stays: its name and place (%i left)', async (quantity) => {
+    const fake = createFakeServices({ ...signedIn, items: [beans] })
+    renderApp(fake.services, '/inventory/beans')
+    await openToday()
+    act(() => {
+      fake.state.items[0] = { ...fake.state.items[0], quantity, name: 'Red beans', location: 'fridge' }
+      fake.remoteChange({ type: 'upsert', item: fake.state.items[0] })
+    })
+    save()
+    await waitFor(() => expect(fake.state.items.some((i) => i.openedOn)).toBe(true))
+    expect(fake.state.items).toHaveLength(quantity === 1 ? 1 : 2)
+    for (const i of fake.state.items) expect(i).toMatchObject({ name: 'Red beans', location: 'fridge' })
+  })
+
+  it('renamed and opened at once: the date shown is the one saved', async () => {
+    const fake = createFakeServices({ ...signedIn, items: [{ ...cheese, quantity: 3, unit: 'pack', addedAt: '2026-12-22T10:00:00Z' }] })
+    renderApp(fake.services, '/inventory/cheese')
+    await openToday()
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Smoked salmon' } })
+    const shown = (screen.getByLabelText('Expiry date') as HTMLInputElement).value
+    save()
+    await waitFor(() => expect(fake.state.items).toHaveLength(2))
+    expect(fake.state.items.find((i) => i.openedOn)).toMatchObject({ name: 'Smoked salmon', expiresOn: shown })
   })
 
   it('the other phone used all but one meanwhile: that one is the one opened', async () => {
@@ -292,6 +334,10 @@ describe('one package opened out of several (evening walkthrough 2026-12-23)', (
     expect(unitFromText('pots', 'tub', 'fr-CA')).toBe('tub')
     expect(unitFromText('Bouteilles', 'can', 'fr-CA')).toBe('bottle')
     expect(unitFromText('gousses', null, 'fr-CA')).toBe('gousses')
+    // A box or a can, a jar or a tub: kept as typed, so more of it still adds up.
+    expect(unitFromText('boîte', 'can', 'fr-CA')).toBe('boîte')
+    expect(unitFromText('pots', null, 'fr-CA')).toBe('pots')
+    expect(unitFromText('unités', null, 'fr-CA')).toBe('pcs')
     expect(unitFromText('cans', 'can', 'en')).toBe('cans')
   })
 })

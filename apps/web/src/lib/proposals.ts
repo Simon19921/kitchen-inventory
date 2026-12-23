@@ -295,7 +295,7 @@ function newDate({ name, canonicalName, category, quantity, unit, location }: In
  * date is the packages' own when that comes first. It keeps the day they were counted from, or
  * "Not opened", a corrected day or a new name would count again from today.
  */
-export function openedOne(from: InventoryItem, openedOn: string | null, today: Date = new Date()): NewItem {
+export function openedOne(from: InventoryItem, openedOn: string, today: Date = new Date()): NewItem {
   const { name, canonicalName, category, unit, location, expiresOn, expiryEstimated } = from
   const [y, m, d] = packageDay(from, today).split('-').map(Number)
   const item: NewItem = { name, canonicalName, category, quantity: 1, unit, location, openedOn, addedAt: new Date(y, m - 1, d, 12).toISOString() }

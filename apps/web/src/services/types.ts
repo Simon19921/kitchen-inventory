@@ -250,6 +250,9 @@ export interface InventoryService {
   /** `id`: its number, chosen by the app. Already there (a try whose answer got lost): given back, not added twice. */
   add(householdId: string, item: NewItem, id: string): Promise<InventoryItem>
   update(id: string, patch: ItemPatch): Promise<InventoryItem>
+  /** One package opened out of several, in one step: `rest` is saved on the closed ones, one fewer (of
+   *  its amount when it has one), and `opened` becomes its own item, `newId`. The same `newId` again takes nothing more. */
+  openOne(id: string, newId: string, rest: ItemPatch, opened: NewItem): Promise<InventoryItem[]>
   /** `as`: used up or thrown out, counted for the month (nothing said: not counted). */
   remove(id: string, as?: RemovedAs): Promise<void>
   /** How many items the household used up and threw out this month. */

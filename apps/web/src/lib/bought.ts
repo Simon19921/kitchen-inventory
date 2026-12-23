@@ -37,6 +37,8 @@ const PRODUCTS = [
 ]
 /** "Conserve de thon", "Fromage de chèvre", "Noix de cajou": the food is what follows. */
 const KIND_OF = /^(?:conserve|fromage|noix?)$/ // "noix" is cleaned up to "noi"
+/** So is a bar of chocolate, butter or cheese, and a meat patty. */
+const SHAPE_OF = /^(?:barre d[eu]? (?:chocolat|beurre|fromage)|galette d[eu]? (?:boeuf|porc|veau|dinde|poulet|viande))\b/
 /** Named like a butter, but another food; the table has no entry for it. */
 const NOT_BUTTER = /\b(?:beurre d erable|maple butter)\b/
 
@@ -56,6 +58,7 @@ function onlyAnIngredient(line: string, name: string): boolean {
     const added = flipped ? before : after
     last = link.index + link[0].length
     if (words.some((w) => core(flipped ? after : before).includes(w))) return false
+    if (link.index === full.search(LINK) && SHAPE_OF.test(full)) return false
     if (KIND_OF.test(product) && /^d[eu]?s?$/.test(link[0])) return false
     const made = findFood(product)
     if (made ? food && sameKind(made, food) : !PRODUCTS.includes(product.split(' ')[0])) return false

@@ -92,6 +92,9 @@ describe('a food named inside another product', () => {
     ['Fromage', 'Fromage en tranches', 'sliced cheese'],
     ['Galettes de riz', 'Galettes de riz', 'rice cakes'],
     ['Barres', 'Barres tendres', 'granola bars'],
+    ['Chocolat', 'Barre de chocolat aux amandes', 'chocolate bar'],
+    ['Beurre', 'Barre de beurre', 'butter'],
+    ['Boeuf haché', 'Galettes de boeuf haché', 'beef patties'],
     ['Purée de pommes', 'Purée de pommes', 'applesauce'],
   ])('“%s” is ticked by “%s” (%s)', (wanted, name, canonicalName) => {
     expect(ticked([wanted], name, canonicalName)).toEqual([wanted])

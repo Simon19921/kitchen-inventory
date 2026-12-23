@@ -939,6 +939,22 @@ export function createFakeServices(opts: FakeOptions = {}) {
         state.items = state.items.map((i) => (i.id === id ? updated : i))
         return answer(updated)
       },
+      openOne: async (id, newId, rest, opened) => {
+        write()
+        const now = state.items.find((i) => i.id === id)
+        if (!now) throw new ServiceError('item_gone')
+        const again = state.items.find((i) => i.id === newId)
+        const amount = rest.quantity !== undefined ? rest.quantity : now.quantity
+        const left = again && rest.quantity === undefined ? amount : amount === null ? null : amount - 1
+        if (left === null || left < 1) throw new ServiceError('unknown', 'not_several')
+        const { addedAt, ...details } = opened
+        const pair = [
+          { ...now, ...rest, location: now.location, openedOn: now.openedOn, quantity: kept(left) },
+          again ? { ...again, ...details, quantity: again.quantity } : fakeItem({ ...opened, id: newId, quantity: 1, expiresOn: opened.expiresOn ?? null, householdId: now.householdId, addedAt: addedAt ?? new Date().toISOString() }),
+        ]
+        state.items = [...state.items.filter((i) => i.id !== id && i.id !== newId), ...pair]
+        return answer(pair)
+      },
       remove: async (id, as) => {
         write()
         const removed = state.items.filter((i) => i.id === id)

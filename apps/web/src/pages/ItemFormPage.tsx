@@ -35,7 +35,8 @@ type Typed = {
   dateTouched: boolean
   openedOn: string | null
   tried: Tried[]
-  taken: InventoryItem | null
+  openId: string
+  unitWas: string | null
 }
 
 /** Add (/inventory/new) or edit (/inventory/:id) one item. Moving = changing its location. */
@@ -66,7 +67,7 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
   const navigate = useNavigate()
   const routerLocation = useLocation()
   const [params] = useSearchParams()
-  const { items, canEdit, allowed, latest, add, update, remove } = useInventory()
+  const { items, canEdit, allowed, latest, add, update, openOne, remove } = useInventory()
   const units = useMyProfile()?.units ?? 'metric'
 
   // What the form opened with: only what the person changes is saved, so a change made on
@@ -93,7 +94,13 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
   }
   const [quantity, setQuantity] = useState(before ? before.quantity : item?.quantity === null || item?.quantity === undefined ? '' : String(item.quantity).replace('.', i18n.resolvedLanguage === 'fr-CA' ? ',' : '.'))
   const [unit, setUnit] = useState(before?.unit ?? unitText(item?.unit ?? null, locale))
-  const unitToSave = unitFromText(unit, item?.unit ?? null, locale)
+  // The unit the text stands for: stored, or filled in for the person ("pot" is a jar or a tub).
+  const [unitWas, setUnitWas] = useState<string | null>(before?.unitWas ?? item?.unit ?? null)
+  const fillUnit = (code: string | null) => {
+    setUnit(unitText(code, locale))
+    setUnitWas(code)
+  }
+  const unitToSave = unitFromText(unit, unitWas, locale)
   const [expiresOn, setExpiresOn] = useState(before?.expiresOn ?? item?.expiresOn ?? '')
   // Only a date the person picks or clears is saved as theirs; otherwise the app estimates it.
   const [dateTouched, setDateTouched] = useState(before?.dateTouched ?? false)
@@ -110,9 +117,9 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
   const [error, setError] = useState<string | null>(null)
   // More of a food already there whose saving got no answer, not to add it twice.
   const [tried, setTried] = useState<Tried[]>(before?.tried ?? [])
-  // One package taken out of several to be opened, and not saved on its own yet: not taken twice.
-  const [taken, setTaken] = useState<InventoryItem | null>(before?.taken ?? null)
-  useKeepTyped(typedName, { opened, name, location, category, categoryPicked, categoryGuessed, placePicked, quantity, unit, expiresOn, dateTouched, openedOn, tried, taken } satisfies Typed, busy)
+  // The opened package's own number, when it is one of several: saving again never takes a second one.
+  const [openId] = useState(() => before?.openId ?? crypto.randomUUID())
+  useKeepTyped(typedName, { opened, name, location, category, categoryPicked, categoryGuessed, placePicked, quantity, unit, expiresOn, dateTouched, openedOn, tried, openId, unitWas } satisfies Typed, busy)
   const [nameError, setNameError] = useState<string | null>(null)
   const [quantityError, setQuantityError] = useState<string | null>(null)
   const [fromBarcode, setFromBarcode] = useState(false)
@@ -127,7 +134,7 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
     if (s.category) setCategory(s.category)
     if (s.quantity !== undefined) {
       setQuantity(showQuantity(s.quantity))
-      setUnit(unitText(s.unit ?? null, locale))
+      fillUnit(s.unit ?? null)
       setQuantityError(null)
     }
     rename.answer(true)
@@ -141,6 +148,7 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
       setCategoryGuessed(false)
       setQuantity(p.quantity === null ? '' : String(p.quantity).replace('.', i18n.resolvedLanguage === 'fr-CA' ? ',' : '.'))
       setUnit(unitText(p.unit ?? null, locale))
+      setUnitWas(p.unit ?? null)
       setNameError(null)
       setFromBarcode(true)
     },
@@ -193,27 +201,21 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
       const joins = !item && location === 'freezer' ? joinsIn(await latest()) : null
       // A renamed item's old simple name (from a scan) may no longer fit: the AI then goes by the name.
       if (opened && opening) {
-        // The others first: they stay closed, where they are, with their date. A corrected name,
-        // category, amount or unit is for all of them.
-        let from = taken
-        if (!from) {
-          const shared = changedFields(opened, { ...values, location: opened.location, openedOn: undefined, expiresOn: undefined })
-          if (shared.name !== undefined) shared.canonicalName = null
-          let last = false
-          from = await update(
-            opened.id,
-            (now) => {
-              const before = { ...now, ...shared }
-              // The other phone used the rest meanwhile: this one is the one opened.
-              last = !opensOne(before)
-              return last ? { ...shared, ...changedFields(before, { ...values, quantity: before.quantity }) } : { ...shared, quantity: before.quantity! - 1 }
-            },
-            'open-one',
-          )
-          if (last) return done()
-          setTaken(from)
+        // The others stay closed, where they are, with their date. A corrected name, category, amount
+        // or unit is for all of them; a new place or a typed date for the opened one.
+        const rest = changedFields(opened, { ...values, location: opened.location, openedOn: undefined, expiresOn: undefined })
+        if (rest.name !== undefined) rest.canonicalName = null
+        const list = await latest()
+        const now = list.find((i) => i.id === opened.id)
+        if (now && !opensOne({ ...now, ...rest }) && !list.some((i) => i.id === openId)) {
+          // The other phone used the others meanwhile: this one is the one opened.
+          await update(opened.id, { ...rest, ...changedFields(opened, { ...values, quantity: opened.quantity }) })
+        } else {
+          await openOne(opened.id, openId, rest, (closed) => ({
+            ...openedOne({ ...closed, location: location === opened.location ? closed.location : location }, openedOn!),
+            ...(dateTouched ? { expiresOn: expiresOn || null, expiryEstimated: false } : {}),
+          }))
         }
-        await add({ ...openedOne({ ...from, location }, openedOn || null), ...(dateTouched ? { expiresOn: expiresOn || null, expiryEstimated: false } : {}) })
       } else if (opened) {
         const patch = changedFields(opened, values)
         if (Object.keys(patch).length > 0) await update(opened.id, patch.name === undefined ? patch : { ...patch, canonicalName: null })
@@ -240,7 +242,7 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
   }
 
   // Several closed packages (3 cans): opening means one of them, as in Tell the app.
-  const opening = Boolean(taken) || (Boolean(item && !item.openedOn && openedOn) && location !== 'freezer' && opensOne({ quantity: typedAmount, unit: unitToSave }))
+  const opening = Boolean(item && !item.openedOn && openedOn) && location !== 'freezer' && opensOne({ quantity: typedAmount, unit: unitToSave })
   // More of a food already in the freezer adds to it (owner decision 2026-12-22), unless it has
   // something of its own to keep (a date typed, opened) or no amount to add.
   const typed = typedAmount
@@ -254,19 +256,19 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
 
   // What the date field says about estimates.
   const estimating = !dateTouched && (item ? item.expiryEstimated : !expiresOn)
+  const food = { name: name || (item?.name ?? ''), canonicalName: item ? (name === item.name ? item.canonicalName : null) : category === 'leftovers' ? LEFTOVERS_KEY : null, category }
   // Moved to another place: the old estimate no longer holds, and saving works out a new one.
   let shownDate = expiresOn
-  if (opening && openedOn && !dateTouched) {
-    const one = openedOne({ ...item!, location, category }, openedOn)
+  if (opening && !dateTouched) {
+    const one = openedOne({ ...item!, ...food, ...expiryForChange(item!, food), location }, openedOn!)
     shownDate = one.expiresOn ?? expiryForNew(one).expiresOn ?? ''
-  } else  if (estimating && item) {
+  } else if (estimating && item) {
     if (location !== item.location) shownDate = ''
     else if ((openedOn || null) !== (item.openedOn ?? null)) {
       const change = expiryForChange(item, { openedOn: openedOn || null })
       if (change.expiresOn !== undefined) shownDate = change.expiresOn ?? ''
     }
   }
-  const food = { name: name || (item?.name ?? ''), canonicalName: item ? (name === item.name ? item.canonicalName : null) : category === 'leftovers' ? LEFTOVERS_KEY : null, category }
   const place = t(`clear.place.${location}`)
   const duration = (days: number) => t(`item.duration.${roughDuration(days).unit}`, { count: roughDuration(days).count })
   const onceOpened = openedOn ? openedDays(food, location) : null
@@ -376,7 +378,7 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-3 *:min-w-0">
+        <div className="grid grid-cols-[2fr_3fr] gap-3 *:min-w-0">
           <TextField
             label={t('item.quantity')}
             value={quantity}
@@ -455,7 +457,7 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
                 </p>
               )}
               {opening && (
-                <p className="text-sm">{t('item.opensOne', { count: taken ? taken.quantity! : typedAmount! - 1 })}</p>
+                <p className="text-sm">{t('item.opensOne', { count: typedAmount! - 1 })}</p>
               )}
               {sooner && (
                 <button

@@ -52,7 +52,10 @@ function foods(): Map<string, Food> {
  */
 export const findFood = (name: string | null | undefined): Food | null => (name ? lookUp(name) : null)
 
-const lookUp = remember((name: string): Food | null => {
+/** For comparing: food that keeps, or that has no time in the fridge, is the longest. */
+const fridgeDays = (f: Food) => (typeof f.fridge === 'number' ? f.fridge : Infinity)
+
+const lookUp: (name: string) => Food | null = remember((name: string): Food | null => {
   const key = normalizeFoodName(name)
   if (!key) return null
   const all = foods()
@@ -71,6 +74,12 @@ const lookUp = remember((name: string): Food | null => {
   // French names the food first: "farine de maïs" is flour, "confiture de fraises" is jam. Not when
   // what follows is meat or fish, which keeps the least: "riz au poulet" stays chicken.
   let { food, start } = best
+  // What comes with the food never gives it more time: "chicken with dried apricots" is chicken,
+  // "brie et figues séchées" is brie. Other "and"s are often a flavour ("sour cream and onion chips").
+  const both = normalizeFoodName(name.replace(/[&+]/g, ' and '))
+  const link = food.names[0] === 'dried fruit' ? / (?:with|avec|and|et) / : / (?:with|avec) /
+  const main = link.test(both) ? lookUp(both.slice(0, both.search(link))) : null
+  if (main && fridgeDays(main) < fridgeDays(food)) return main
   while (food.aisle !== 'meat') {
     const link = /(?:^| )(?:de la|de l|a la|a l|de|du|des|d|au|aux)$/.exec(words.slice(0, start).join(' '))
     const before = link ? words.slice(0, start).join(' ').slice(0, link.index).split(' ').filter(Boolean) : []

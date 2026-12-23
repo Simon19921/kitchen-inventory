@@ -1610,8 +1610,12 @@
     "tarte aux pommes",
     "apple crisp",
     "fruit crisp",
-    "crumble",
-    "croustade"
+    "croustade",
+    "apple crumble",
+    "fruit crumble",
+    "berry crumble",
+    "crumble aux pommes",
+    "crumble aux fruits"
    ],
    "fridge": 7,
    "freezer": 240,
@@ -1938,6 +1942,10 @@
     "canneberges sechees",
     "dried strawberry",
     "dried apple",
+    "dried cranberries",
+    "dried strawberries",
+    "dried blueberries",
+    "dried cherries",
     "dried mango",
     "dried apricot",
     "dried fig",
@@ -2820,7 +2828,11 @@
     "fresh pasta",
     "pates fraiches",
     "ravioli",
-    "tortellini"
+    "tortellini",
+    "korean rice cake",
+    "fresh rice cake",
+    "tteok",
+    "tteokbokki"
    ],
    "fridge": 1,
    "freezer": 60,

@@ -930,7 +930,7 @@ On the four cases where the second look ran, it found much more with right still
 - **It reuses the "change by asking" function** (`edit-recipe`): no new function and no database change.
 - **Which names are general** is a word list in code (`lib/anyFood.ts`), not the AI: "smoked meat", "green beans", "fromage blanc" and "mixed vegetables" are foods of their own.
 - Any food of that kind at home counts as "You have"; none is taken out of the inventory until one is chosen.
-- **Safe temperatures are Health Canada's** (chart read 2026-12-23), given to the AI for suggestions (prompt r11), questions (q3) and changes (e2): left to itself it gave the American 63 °C for pork, where Canada says 71 °C. Suggestions also name each food instead of "meat". Recipes read from a page or a photo keep what they say.
+- **Safe temperatures are Health Canada's** (chart read 2026-12-23), given to the AI for suggestions (from prompt r11), questions (q3) and changes (e2): left to itself it gave the American 63 °C for pork, where Canada says 71 °C. Suggestions also name each food instead of "meat". Recipes read from a page or a photo keep what they say.
 
 ## Small gaps (2026-12-23)
 - **New food on an item past its date:** the review of a photo, a receipt or a typed change says so, and **The old one is gone** replaces it with a new estimated date. By default the amounts still add up and the older date stays (safer).

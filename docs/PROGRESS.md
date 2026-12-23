@@ -420,3 +420,16 @@ When the food was saved but the answer got lost on the way back, the app said it
 Things are moved, grouped, shortened or folded; nothing is taken away.
 
 **Scan review:** "Edit" is now a pencil, as on the shopping list, and "Freeze" sits under the food. Names have a third more room and the list is shorter.
+
+**Recipes:**
+- **Quick ideas** closes once an idea is chosen, so its recipes are seen at once. Holidays out of season wait under "Other occasions".
+- **More filters:** each kind of filter opens on its own and says how many are chosen.
+- **Plan it:** the days are in two columns. The message, with "Add the missing items", now shows above the button just tapped.
+- **My week:** an empty week is one line ("Nothing planned from Dec 22 to 28") instead of seven.
+- **"I made it":** shorter labels, and "Update the inventory" stays in view on a long list. Then the card goes to its next questions by itself.
+- **Clearer words:** "Original units" (was "As written"), "Meal with no cooking" (was "Lunch", also for a supper).
+- **Large text:** the search and the meal in My recipes, and the day and the meal in My week, go one under the other when they don't fit.
+
+**Kept as they are,** because the owner asked for them: Chef Popote's tip, and the box to ask for a change to a recipe.
+
+**Verified here:** 1,040 app tests, 305 server-function tests, the scan, accessibility (English and French) and narrow-phone browser checks (also with wide letters), types and lint; the no-cooking ideas tried on the real AI in both languages.

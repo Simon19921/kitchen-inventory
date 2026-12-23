@@ -119,7 +119,7 @@ describe('no cooking (2026-12-20)', () => {
     const ask: RecipeAsk = { language: 'en', count: 3, mealType: 'lunch', mealFixed: true, dietaryPreference: null, hiddenTitles: [] }
     expect(recipeSystemPrompt({ ...ask, noCook: true })).toContain(NO_COOK_RULE)
     expect(recipeSystemPrompt(ask)).not.toContain('No cooking')
-    expect(READY_PROMPTS.nocook['fr-CA']).toBe('Dîner sans cuisson.')
+    expect(READY_PROMPTS.nocook['fr-CA']).toBe('Un repas sans cuisson.')
     expect(suggestRecipesRequest.safeParse({ language: 'en', mode: 'prompt', meal_type: 'lunch', prompt_key: 'nocook' }).success).toBe(true)
     expect(suggestRecipesRequest.safeParse({ language: 'en', mode: 'suggest', meal_type: 'lunch', no_cook: true }).success).toBe(true)
   })

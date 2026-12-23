@@ -76,6 +76,21 @@ describe('matching a list line to a GroceryPulse product', () => {
     expect(matchProduct(name)?.id ?? null).toBe(id)
   })
 
+  it.each([
+    'Petit lait', 'Petit-lait', 'petits laits', 'Jaune d\'oeuf', 'Jaune d’oeuf', 'Jaune d\'œuf', 'Jaune d’œuf', 'Jaunes d\'oeufs', 'JAUNES D’ŒUFS', '2 gros jaunes d’œufs',
+    'Petit pain', 'Petits pains', 'Petits pains de blé entier', 'Petit-beurre', 'Petits beurres',
+  ])('%s is another food than the one it names: no price', (name) => {
+    expect(matchProduct(name)).toBeNull()
+  })
+
+  it('the same words stay harmless where they only describe the food', () => {
+    const lines: [string, number][] = [
+      ['Petits œufs', 3], ['Petite laitue', 28], ['Petites pommes', 19], ['Oignons jaunes', 24], ['Pommes de terre jaunes', 23],
+      ['Petit sac de lait', 1], ['Petits pains à hamburger', 17], ['Petits pains hot dog', 138],
+    ]
+    for (const [name, id] of lines) expect(matchProduct(name)?.id, name).toBe(id)
+  })
+
   it('a date without a time is that day here, not UTC midnight', () => {
     const d = parseDay('2026-12-17')
     expect([d.getDate(), d.getHours()]).toEqual([17, 12])

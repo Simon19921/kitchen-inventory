@@ -78,7 +78,7 @@ export function PhotoZoom({ src, box, name, caption }: { src: string; box?: Box;
 }
 
 /** The whole photo, full screen, with the item outlined. Close button, Escape or Back closes it. */
-function PhotoViewer({ src, box, name, caption, onClose }: { src: string; box?: Box; name: string; caption?: string | null; onClose: () => void }) {
+export function PhotoViewer({ src, box, name, title, caption, onClose }: { src: string; box?: Box; name: string; title?: string; caption?: string | null; onClose: () => void }) {
   const { t } = useTranslation()
   const close = useRef<HTMLButtonElement>(null)
   useBackToClose(onClose)
@@ -96,7 +96,7 @@ function PhotoViewer({ src, box, name, caption, onClose }: { src: string; box?: 
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={t('review.photoTitle', { name })}
+      aria-label={title ?? t('review.photoTitle', { name })}
       className="fixed inset-0 z-50 flex flex-col bg-black pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
       onKeyDown={(e) => {
         if (e.key === 'Escape') onClose()

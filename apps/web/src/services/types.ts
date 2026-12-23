@@ -316,7 +316,9 @@ export type PreparedPhoto = { jpegBase64: string; location: PhotoSource }
 
 export interface AIService {
   /** Up to 4 photos per call. */
-  analyzePhotos(householdId: string, photos: PreparedPhoto[], language: Language): Promise<{ items: ProposedItem[]; usage: AIUsage }>
+  /** `listed` (one photo only): names already found in it, to get only what was missed.
+   *  `unnamed`: packages seen but not recognized, roughly. */
+  analyzePhotos(householdId: string, photos: PreparedPhoto[], language: Language, listed?: string[]): Promise<{ items: ProposedItem[]; unnamed?: number; usage: AIUsage }>
   /** cooked: dishes cooked at home (2026-12-21), whose recipe the app asks for. */
   parseText(householdId: string, text: string, language: Language): Promise<{ changes: ProposedChange[]; recipe: RecipeWish | null; cooked: string[]; usage: AIUsage }>
   /** Saved names into the household's language (after it changed), at most MAX_TRANSLATE_NAMES.

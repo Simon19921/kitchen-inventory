@@ -123,6 +123,7 @@ Prices are **not** stored here. They live in the on-device cache. Quantities are
 | Evening reminder | 2026-12-20 |
 | Flyer scan | 2026-12-20 |
 | Help and feedback | 2026-12-21 |
+| Photo report: what was found in each photo, Look again, Add food | 2026-12-23 |
 | Opened on date and ½ left | 2026-12-22 |
 | Recipes shown one at a time as the AI writes them | 2026-12-22 |
 | Money saved this month, an estimate made on the phone | 2026-12-22 |

@@ -10,6 +10,8 @@ import { AIErrorMessage } from '../components/AIErrorMessage'
 import { MAX_PHOTOS_PER_SCAN, PARALLEL_REQUESTS, REQUESTS_PER_MINUTE, preparePhoto, runLimited } from '../lib/photos'
 import { fromMemory, keepInMemory, onClearMemory } from '../lib/memory'
 import { foundByRetry, mergeDetected, type ReviewItem } from '../lib/proposals'
+import { addByHand, listedIn } from '../lib/photoReport'
+import type { Look } from '../components/PhotoReport'
 import { useServices } from '../services/ServicesContext'
 import { PHOTO_SOURCES, ServiceError, type PhotoSource, type ProposedItem } from '../services/types'
 import { useInventory } from '../state/inventory'
@@ -20,11 +22,13 @@ type Shot = { id: string; file: Blob; url: string; location: PhotoSource }
 
 /** `unread`: photos not read while others were (their results are still shown), by place in `shots`. */
 type Unread = { shots: number[]; reason?: ServiceError }
+/** For the photo report, by photo: packages not recognized, the last look again, the one going on. */
+type Report = { unnamed: Record<number, number>; looks: Record<number, Look>; looking?: number }
 /** `read`: the items as the AI gave them, before any change here: what a second try compares with. */
 type Step =
   | { kind: 'capture'; error?: ServiceError }
   | { kind: 'analyzing'; done: number; total: number; waiting?: boolean }
-  | { kind: 'review'; items: ReviewItem[]; read: ProposedItem[]; unread?: Unread; retrying?: boolean }
+  | { kind: 'review'; items: ReviewItem[]; read: ProposedItem[]; unread?: Unread; retrying?: boolean } & Report
 
 /** An analysis in flight: `send` reaches the screen, or what is kept in memory once it is left. */
 type Run = { stopped: boolean; over?: boolean; stop: () => void; send: (update: (s: Step) => Step) => void }
@@ -48,7 +52,7 @@ export function ScanPage() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const { ai } = useServices()
-  const { canEdit, allowed } = useInventory()
+  const { canEdit, allowed, items: inventory } = useInventory()
   const startPlace = (PHOTO_SOURCES as readonly string[]).includes(params.get('in') ?? '') ? (params.get('in') as PhotoSource) : 'fridge'
   const [location, setLocation] = useState<PhotoSource>(startPlace)
   const sourceLabel = (s: PhotoSource) => (s === 'groceries' || s === 'receipt' ? t(`scan.${s}`) : t(`location.${s}`))
@@ -130,8 +134,9 @@ export function ScanPage() {
   }
 
   /** Sends these photos, one request each, until done or the screen is left. */
-  async function readShots(which: number[], run: Run, progress?: (done: number, waiting: boolean) => void) {
+  async function readShots(which: number[], run: Run, progress?: (done: number, waiting: boolean) => void, listed?: string[]) {
     const read: ProposedItem[][] = []
+    const unnamed: Record<number, number> = {}
     const failures: ServiceError[] = []
     // Over the limit or offline: the photos not yet sent would fail the same way.
     let stop: ServiceError | null = null
@@ -155,7 +160,8 @@ export function ScanPage() {
           if (stop) throw stop
           const prepared = await preparePhoto(shots[n].file, shots[n].location)
           if (run.stopped) return
-          const r = await ai.analyzePhotos(householdId, [prepared], aiLanguage(i18n.resolvedLanguage))
+          const r = await ai.analyzePhotos(householdId, [prepared], aiLanguage(i18n.resolvedLanguage), listed)
+          unnamed[n] = r.unnamed ?? 0
           // One photo per request: point each item at its photo in the whole scan.
           read[n] = r.items.map((it) => ({ ...it, photo: n }))
         } catch (e) {
@@ -180,17 +186,17 @@ export function ScanPage() {
       },
     )
     await Promise.race([all, left])
-    return { read: read.filter(Boolean), unread: which.filter((n) => !read[n]), reason: stop ?? failures[0] }
+    return { read: read.filter(Boolean), unnamed, unread: which.filter((n) => !read[n]), reason: stop ?? failures[0] }
   }
 
   const receiptPhotos = () => new Set(shots.flatMap((s, n) => (s.location === 'receipt' ? [n] : [])))
-  const asReview = (it: ProposedItem, key: string): ReviewItem => ({ ...it, key, include: true, answered: false })
+  const asReview = (it: ProposedItem, key: string): ReviewItem => ({ ...it, key, readAs: it.name, include: true, answered: false })
 
   async function analyze() {
     const total = shots.length
     const run = startRun()
     setStep({ kind: 'analyzing', done: 0, total })
-    const { read, unread, reason } = await readShots([...shots.keys()], run, (done, waiting) => run.send(() => ({ kind: 'analyzing', done, total, waiting })))
+    const { read, unnamed, unread, reason } = await readShots([...shots.keys()], run, (done, waiting) => run.send(() => ({ kind: 'analyzing', done, total, waiting })))
     run.over = true
     if (read.length === 0) {
       run.send(() => ({ kind: 'capture', error: reason ?? new ServiceError('unknown') }))
@@ -198,7 +204,7 @@ export function ScanPage() {
     }
     // Photos that were read are kept even if others failed: their requests are already counted.
     const items = mergeDetected(read, receiptPhotos()).map((it, i) => asReview(it, `d${i}`))
-    run.send(() => ({ kind: 'review', items, read: read.flat(), unread: unread.length ? { shots: unread, reason } : undefined }))
+    run.send(() => ({ kind: 'review', items, read: read.flat(), unnamed, looks: {}, unread: unread.length ? { shots: unread, reason } : undefined }))
   }
 
   /** Only the unread photos again; what is on the review stays as the person left it. */
@@ -213,7 +219,32 @@ export function ScanPage() {
       if (s.kind !== 'review') return s
       const added = foundByRetry(s.items, s.read, again, receipts).map((it, i) => asReview(it, `r${s.read.length}-${i}`))
       const unread = got.unread.length ? { shots: got.unread, reason: got.reason ?? s.unread?.reason } : undefined
-      return { ...s, items: [...s.items, ...added], read: [...s.read, ...again], unread, retrying: false }
+      return { ...s, items: [...s.items, ...added], read: [...s.read, ...again], unnamed: { ...s.unnamed, ...got.unnamed }, unread, retrying: false }
+    })
+  }
+
+  /** "Look again" at photo `n`: the AI gets what is listed there and gives only the rest. */
+  async function lookAgain(n: number, listed: string[]) {
+    const run = startRun()
+    setStep((s) => (s.kind === 'review' ? { ...s, looking: n } : s))
+    const got = await readShots([n], run, undefined, listed)
+    run.over = true
+    const again = got.read.flat()
+    const receipts = receiptPhotos()
+    run.send((s) => {
+      if (s.kind !== 'review') return s
+      const done = { ...s, looking: undefined }
+      if (got.unread.length) return got.reason ? { ...done, looks: { ...s.looks, [n]: { names: [], error: got.reason } } } : done
+      const added = foundByRetry(s.items, s.read, again, receipts).map((it, i): ReviewItem => ({ ...asReview(it, `l${s.read.length}-${i}`), added: 'look' }))
+      const left = s.unread?.shots.filter((x) => x !== n) ?? []
+      return {
+        ...done,
+        items: [...s.items, ...added],
+        read: [...s.read, ...again],
+        unnamed: { ...s.unnamed, ...got.unnamed },
+        looks: { ...s.looks, [n]: { names: added.map((a) => a.name) } },
+        unread: left.length ? { ...s.unread, shots: left } : undefined,
+      }
     })
   }
 
@@ -225,6 +256,20 @@ export function ScanPage() {
         unread={step.unread && { count: step.unread.shots.length, reason: step.unread.reason }}
         onRetryUnread={step.unread && (() => void retryUnread(step.unread!.shots))}
         retrying={step.retrying}
+        report={{
+          photos: shots,
+          read: step.read,
+          unnamed: step.unnamed,
+          unread: step.unread?.shots ?? [],
+          looks: step.looks,
+          looking: step.looking,
+          onLookAgain: (n) => void lookAgain(n, listedIn(n, step.read, step.items)),
+          onAdd: (n, name) => {
+            const r = addByHand(step.items, name, n, shots[n].location, inventory ?? [], `h${Date.now().toString(36)}`)
+            setStep((s) => (s.kind === 'review' ? { ...s, items: r.items } : s))
+            return r.added
+          },
+        }}
         onChange={(items) => setStep((s) => (s.kind === 'review' ? { ...s, items } : s))}
         onRetake={retake}
         onSaved={(ticked) => {

@@ -149,6 +149,10 @@ export function createFakeServices(opts: FakeOptions = {}) {
     removedAt: new Map<string, string>(),
     /** What the fake AI answers (per call for photos: one entry per request; an error fails that request). */
     aiItems: [] as (ProposedItem[] | ServiceError)[],
+    /** Packages not recognized, per photo request, in order. */
+    aiUnnamed: [] as number[],
+    /** The names sent with a second look, per photo request. */
+    aiListed: [] as (string[] | undefined)[],
     /** Inventory writes (add, update, remove) left before the next one fails like a dropped connection. */
     writesBeforeFailure: null as number | null,
     aiChanges: [] as ProposedChange[],
@@ -276,10 +280,12 @@ export function createFakeServices(opts: FakeOptions = {}) {
 
   let inFlight = 0
   const ai: Services['ai'] = {
-    analyzePhotos: async (householdId, photos) => {
+    analyzePhotos: async (householdId, photos, _language, listed) => {
       online()
       state.aiHouseholds.push(householdId)
       state.aiPhotoCalls.push(photos)
+      state.aiListed.push(listed)
+      const unnamed = state.aiUnnamed.shift()
       const next = state.aiItems.shift() ?? []
       inFlight++
       state.aiPhotoMostAtOnce = Math.max(state.aiPhotoMostAtOnce, inFlight)
@@ -287,7 +293,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
       inFlight--
       if (state.aiError) throw state.aiError
       if (next instanceof ServiceError) throw next
-      return { items: next, usage: { used: state.aiPhotoCalls.length, limit: 30 } }
+      return { items: next, unnamed, usage: { used: state.aiPhotoCalls.length, limit: 30 } }
     },
     parseText: async (householdId, text) => {
       online()

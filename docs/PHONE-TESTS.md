@@ -238,6 +238,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
   1. Scan a fridge photo with a food that is already in the inventory's fridge, such as meat or bread. On the review, tap **Freeze**, then confirm.
   2. Inventory → **Add item**: a food you have in the freezer, same name, place **Freezer**, with an amount.
 - [ ] **P8. Leave a scan and come back (2026-12-23)** (2 minutes). Scan 3 photos and, while they are being read, open another tab, then go back to Scan. You should see: what was already read, and a button to read the photos that weren't sent.
+- [ ] **P9. What the photos missed (2026-12-23)** (3 minutes). Scan 2 photos of a full shelf. On the review, open **What was found in each photo**. Tap **Look again** next to one, then **Add food** and type something you see that isn't listed. You should see: each photo with its food; what the second look found and what you typed appear in the list below, marked, and your earlier changes are still there.
 
   **You should see:** a green line saying what will happen before you save; the food listed once, in the freezer; in step 2, the two amounts added up.
 

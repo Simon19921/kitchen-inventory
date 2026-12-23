@@ -1767,3 +1767,11 @@ An independent review of everything merged today found four bugs; the rest are g
 **Verified here:** 906 app tests, 305 function tests, 151 eval tests, types and lint; every screen in a browser in English and French, with the accessibility check; the real AI on flyers: 28 of 28, start dates included.
 
 **Owner checks:** I13 and P8 in `docs/PHONE-TESTS.md`.
+
+## What was found in each photo (owner request 2026-12-23)
+
+**Built:** at the top of the scan review, folded, **What was found in each photo**: each photo with its food and about how many packages weren't recognized, **Look again** (the AI looks for what it missed) and **Add food** (typed by hand). Both add to the list below; what you already checked or changed stays.
+
+**Verified here:** 915 app tests (9 new), function tests, types and lint; the section in a browser in English and French, with the accessibility check; the real AI on the 6 photo cases: 90% right and 77% found at first, 84% found with a second look (83% right).
+
+**Owner check:** P9 in `docs/PHONE-TESTS.md`.

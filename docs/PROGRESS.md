@@ -544,7 +544,9 @@ The app was used like a new person would: joining with an invitation, an empty k
 - A sandwich, burger, omelette or quesadilla named with its cheese got the cheese's six months. It now gets 3 days, or less with meat or fish that keeps less.
 - "Fresh pasta" typed by hand got a year in the pantry, hummus three months. They go in the fridge, with cheesecake, guacamole, fresh salsa and doughs.
 - Pasta put in the fridge is cooked pasta: 3 days, not six months.
-- Burger patties keep like ground meat: a day.
+- Burger patties and hamburger meat keep like ground meat: a day.
+- Mac and cheese with meat or fish, or homemade, is a cooked dish in the fridge; only the plain box goes in the pantry.
+- A product named after a dish (cheeseburger chips, panini bread, burger relish, waffle mix) keeps its own time.
 - Food already in the inventory keeps its date until it is changed.
 
 **Households: an answer lost on the way**
@@ -554,7 +556,9 @@ The app was used like a new person would: joining with an invitation, an empty k
 **Inventory screen**
 - Undo on Home no longer comes back in the inventory, and Undo of "½ left" doesn't write over a change made on another phone: it says so.
 - The search finds "tomatoes", "cherries" and names with an apostrophe, straight or curly.
-- "1,000" is a thousand in English, on every screen with an amount.
-- What is typed while a barcode is being looked up stays.
+- "1,000" is a thousand in English, on every screen with an amount. "1,250 kg", as a scale prints it, stays 1.25 kg.
+- What is typed or chosen while a barcode is being looked up stays.
 
-**Verified here:** each has a test that fails without the fix. The dates of about 140 names were compared before and after.
+**Second look before going live:** two independent reviews found 4 faults in the household and inventory fixes and 10 in the food dates (some names got more days than before). All are fixed.
+
+**Verified here:** each has a test that fails without the fix (1,411 app tests, 313 server tests). The dates of about 640 real names and 76,000 made-up ones were compared before and after: a food with meat or fish never keeps longer than before, spices aside.

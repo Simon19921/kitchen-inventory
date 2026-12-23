@@ -138,7 +138,11 @@ QC_OPENED = {
 
 # Sold and kept cold, by first name: a day in the pantry, so that a wrong place never gives the
 # months of its category (hummus: 90 days with the snacks, fresh pasta: a year with the dry one).
-COLD = {'sandwich', 'fresh pasta', 'hummus', 'guacamole', 'fresh salsa', 'cheesecake', 'cookie dough'}
+COLD = {'sandwich', 'fish sandwich', 'fresh pasta', 'hummus', 'guacamole', 'fresh salsa', 'cheesecake', 'cookie dough'}
+
+# Entries found only by the whole name, never inside a longer one: "Macaroni au fromage et poulet" is
+# not the box, and dishIn (shelfLife.ts) decides when a longer name is a sandwich.
+WHOLE = {'sandwich', 'fish sandwich', 'mac and cheese', 'burger sauce'}
 
 # Dry food that is in the fridge once cooked, by first name: the cooked food's time (FoodKeeper's
 # "Pasta, cooked"), not the six months of its category.
@@ -209,7 +213,8 @@ FOODS = [
       'boeuf hache', 'porc hache', 'veau hache', 'agneau hache', 'viande hachee',
       # Raw patties
       'burger patty', 'burger patties', 'hamburger patty', 'hamburger patties', 'beef patty', 'beef patties', 'beef burger',
-      'boulette burger', 'boulette a burger', 'boulette de burger', 'galette de boeuf', 'galette a burger', 'burger de boeuf'], 'ground'),
+      'boulette burger', 'boulette a burger', 'boulette de burger', 'boulette a hamburger', 'galette de boeuf', 'galette a burger',
+      'burger de boeuf', 'hamburger meat', 'burger meat', 'viande a hamburger', 'viande a burger'], 'ground'),
     (['ground chicken', 'ground turkey', 'poulet hache', 'dinde hachee'], 'ground'),
     (['beef', 'steak', 'roast beef', 'beef roast', 'stewing beef', 'boeuf', 'bifteck', 'roti de boeuf',
       'cubes de boeuf', 'boeuf a ragout'], 40),
@@ -275,7 +280,7 @@ FOODS = [
     (['tofu'], 168),
     (['miso'], 169),
     (['tempeh'], 328),
-    (['veggie burger', 'plant based burger', 'burger vegetarien', 'galette vegetarienne'], 327),
+    (['veggie burger', 'veggie burger patty', 'veggie burger patties', 'plant based burger', 'burger vegetarien', 'galette vegetarienne'], 327),
     (['hummus', 'houmous'], 181),
     # Leftovers and prepared food: Health Canada
     AISLE('other'),
@@ -303,6 +308,8 @@ FOODS = [
     # The app reads these in a longer name too (dishIn in shelfLife.ts).
     (['sandwich', 'sandwiches', 'panini', 'sous marin', 'blt', 'grilled cheese', 'croque monsieur', 'croque madame',
       'burger', 'hamburger', 'cheeseburger', 'omelette', 'omelet', 'frittata'], 'leftover_meat'),
+    # With fish that has no time of its own (canned tuna): two days, like the fish category.
+    (['fish sandwich', 'tuna sandwich', 'sandwich au thon'], {'fridge': 2, 'freezer': 60, 'pantry': None}),
     (['soup', 'broth', 'homemade soup', 'soupe', 'potage', 'bouillon maison'], 'soup'),
     (['cooked pasta', 'pates cuites'], 177),
     (['cooked rice', 'riz cuit'], 178),
@@ -325,15 +332,14 @@ FOODS = [
     AISLE('bakery'),
     (['bread', 'sliced bread', 'roll', 'bun', 'pita', 'naan', 'flatbread', 'english muffin', 'pain',
       'pain tranche', 'petit pain', 'pain pita', 'pain naan', 'muffin anglais', 'hamburger bun',
-      'hot dog bun', 'pain a hamburger', 'pain a hot dog', 'sandwich bread', 'pain sandwich', 'pain burger',
-      'pain hamburger'], 195),
+      'hot dog bun', 'pain a hamburger', 'pain a hot dog', 'sandwich bread', 'pain sandwich', 'pain burger', 'pain hamburger'], 195),
     (['baguette', 'french bread', 'pain francais'], {'fridge': 3, 'freezer': 90, 'pantry': 2}),
     (['bagel'], 449),
     (['tortilla', 'wrap', 'tortillas'], 196),
     (['corn tortilla', 'tortilla de mais'], 553),
     (['cake', 'muffin', 'gateau', 'banana bread', 'pain aux bananes', 'gingerbread', 'pain d epices'], 197),
     (['cheesecake', 'gateau au fromage'], 198),
-    (['cookie', 'biscuit', 'biscuits', 'biscuit sandwich', 'cookie sandwich'], 199),
+    (['cookie', 'biscuit', 'biscuits'], 199),
     (['donut', 'doughnut', 'beigne'], 202),
     (['croissant', 'chocolatine', 'pain au chocolat', 'danish', 'pastry', 'viennoiserie', 'patisserie'], 204),
     (['pie', 'fruit pie', 'apple pie', 'tarte', 'tarte aux pommes', 'apple crisp', 'fruit crisp', 'croustade',
@@ -442,7 +448,7 @@ FOODS = [
     (['garlic oil', 'garlic in oil', 'huile a l ail', 'ail dans l huile'], {'fridge': 7, 'freezer': 60, 'pantry': 30}),
     (['cooking spray', 'enduit a cuisson'], 229),
     (['shortening', 'graisse vegetale', 'crisco'], 230),
-    (['spice', 'spices', 'epice', 'epices', 'seasoning', 'assaisonnement', 'cinnamon', 'cannelle', 'cumin', 'paprika', 'chili powder',
+    (['spice', 'spices', 'epice', 'epices', 'cinnamon', 'cannelle', 'cumin', 'paprika', 'chili powder',
       'garlic powder', 'onion powder', 'poudre d ail', 'poudre de chili', 'oregano', 'thyme'], 238),
     (['dried herbs', 'herbes sechees'], 236),
     (['sugar', 'brown sugar', 'icing sugar', 'sucre', 'cassonade', 'sucre a glacer'], 240),
@@ -451,7 +457,8 @@ FOODS = [
     (['vanilla', 'vanilla extract', 'vanille', 'extrait de vanille'], 530),
     (['yeast', 'levure'], 561),
     (['pasta', 'spaghetti', 'macaroni', 'penne', 'noodles', 'pates', 'nouilles', 'vermicelle',
-      'vermicelli', 'rice noodles', 'nouilles de riz'], 335),
+      'vermicelli', 'rice noodles', 'nouilles de riz', 'fusilli', 'rigatoni', 'linguine', 'fettuccine', 'rotini', 'farfalle',
+      'cavatappi', 'orzo', 'coquillettes'], 335),
     # Boxes: like dry pasta, but another food (a recipe's macaroni is not Kraft Dinner).
     (['mac and cheese', 'mac n cheese', 'macaroni and cheese', 'macaroni au fromage', 'kraft dinner', 'hamburger helper'], 335),
     (['egg noodles', 'nouilles aux oeufs'], 336),
@@ -515,8 +522,8 @@ FOODS = [
       'apple butter', 'beurre de pomme'], 347),
     (['ketchup', 'chili sauce', 'cocktail sauce', 'sauce chili'], 348),
     (['marinade'], 349),
-    (['mayonnaise', 'mayo', 'burger sauce', 'hamburger sauce', 'sauce burger', 'sauce hamburger', 'sandwich spread',
-      'sauce a sandwich', 'sauce a burger', 'sauce a hamburger'], 350),
+    (['mayonnaise', 'mayo'], 350),
+    (['burger sauce', 'hamburger sauce', 'sauce burger', 'sauce hamburger', 'sauce a burger', 'sauce a hamburger'], 350),
     (['mustard', 'dijon mustard', 'yellow mustard', 'moutarde', 'moutarde de dijon', 'moutarde a l ancienne'], 351),
     (['olive', 'olives'], 352),
     (['pickle', 'pickles', 'cornichon', 'cornichons', 'marinade a l aneth', 'pickled onion', 'pickled beet',
@@ -696,7 +703,7 @@ def main():
         if names[0] in QC_OPENED:
             assert 'fridge' not in opened and QC_OPENED[names[0]] <= entry['fridge'], names[0]
             opened['fridge'] = QC_OPENED[names[0]]
-        foods.append({'names': kept, **{k: v for k, v in entry.items() if v is not None}, **({'opened': opened} if opened else {}), **({'unopened': unopened} if unopened else {}), 'aisle': aisle, 'src': src})
+        foods.append({'names': kept, **{k: v for k, v in entry.items() if v is not None}, **({'opened': opened} if opened else {}), **({'unopened': unopened} if unopened else {}), **({'whole': True} if names[0] in WHOLE else {}), 'aisle': aisle, 'src': src})
     out = {
         'about': 'Generated by data/foodkeeper/build_shelf_life.py. Days per place; "never" = does not expire; '
                  'a missing place uses the category default.',

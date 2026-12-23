@@ -717,6 +717,39 @@ describe('scan: photo, analysis, review', () => {
     expect(fake.state.items.map((i) => i.name)).toEqual(['Eggs', 'Butter'])
   })
 
+  it('food seen again with nothing new to say: confirming writes nothing', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: [{ id: 'eggs', name: 'Eggs', canonicalName: 'egg', quantity: 6 }] })
+    fake.state.aiItems = [[proposedItem({ name: 'Eggs', canonicalName: 'egg', quantity: null, unit: null, matchId: 'eggs' })]]
+    const update = vi.spyOn(fake.services.inventory, 'update')
+    renderApp(fake.services, '/scan')
+    fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
+    await screen.findByRole('heading', { name: 'Detected items' })
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
+    await screen.findByRole('group', { name: 'Items' })
+    expect(update).not.toHaveBeenCalled()
+  })
+
+  it('two entries saved as one item, then the save stops: neither is saved again', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.aiItems = [[
+      proposedItem({ name: 'Bread', canonicalName: 'bread', location: 'fridge', quantity: 1, unit: 'loaf', couldFreeze: true }),
+      proposedItem({ name: 'Bread', canonicalName: 'bread', location: 'freezer', quantity: 2, unit: 'loaf' }),
+      proposedItem({ name: 'Butter', canonicalName: 'butter' }),
+    ]]
+    renderApp(fake.services, '/scan')
+    fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
+    await screen.findByRole('heading', { name: 'Detected items' })
+    fireEvent.click(screen.getByRole('button', { name: 'Freeze instead: Bread' }))
+    fake.state.writesBeforeFailure = 1
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 3 items' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
+    await screen.findByRole('group', { name: 'Items' })
+    expect(fake.state.items.map((i) => [i.name, i.quantity])).toEqual([['Bread', 3], ['Butter', null]])
+  })
+
   it('leaving an unfinished review and coming back shows it again, with what was fixed', async () => {
     const fake = createFakeServices({ signedIn: true, household: true })
     fake.state.aiItems = [[proposedItem({ name: 'Eggs', canonicalName: 'egg' }), proposedItem({ name: 'Butter', canonicalName: 'butter' })]]

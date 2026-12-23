@@ -59,6 +59,7 @@ describe('“½ left” on a row', () => {
   it.each([
     ['the amount', { quantity: 3 }],
     ['the opened day', { openedOn: '2026-12-20' }],
+    ['the date', { expiresOn: '2026-12-25', expiryEstimated: false }],
   ])('Undo of a half changes nothing once another phone changed %s, and says so', async (_what, change) => {
     const fake = createFakeServices({ ...signedIn, items: [cheese] })
     renderApp(fake.services, '/inventory')
@@ -71,6 +72,23 @@ describe('“½ left” on a row', () => {
     expect(await screen.findByText('Cheddar was changed since, so nothing was undone.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
     expect(fake.state.items[0]).toEqual(theirs)
+  })
+
+  it('closing one that can’t be undone leaves the Undo of the food before it', async () => {
+    const fake = createFakeServices({ ...signedIn, items: [cheese, { id: 'milk', name: 'Milk', quantity: 1, unit: 'L' }] })
+    renderApp(fake.services, '/inventory')
+    fireEvent.click(within(await open('Milk')).getByRole('button', { name: 'Used it all' }))
+    await screen.findByRole('button', { name: 'Undo' })
+    fireEvent.click(within(await open('Cheddar')).getByRole('button', { name: '½ left' }))
+    await screen.findByText('Half left: Cheddar')
+    const theirs = { ...fake.state.items.find((i) => i.id === 'cheese')!, quantity: 3 }
+    fake.state.items = fake.state.items.map((i) => (i.id === 'cheese' ? theirs : i))
+    act(() => fake.remoteChange({ type: 'upsert', item: theirs }))
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    await screen.findByText('Cheddar was changed since, so nothing was undone.')
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('inventory.finishedClose') }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(fake.state.items.map((i) => i.name)).toContain('Milk'))
   })
 
   it('never makes food keep longer: it was opened some day before', async () => {

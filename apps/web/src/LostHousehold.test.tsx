@@ -98,6 +98,80 @@ describe('the connection drops after the server saved', () => {
     expect(names(fake)).toEqual(['Chez nous', 'Chalet'])
   })
 
+  it('the server saves just after the look: the next try opens it, never a second one', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    const real = fake.services.households.create
+    let finish = async () => {}
+    fake.services.households.create = async (name, code) => {
+      finish = async () => void (await real(name, code))
+      throw new ServiceError('network')
+    }
+    renderApp(fake.services, '/more/household')
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Name of the new household' }), { target: { value: 'Chalet' } })
+    const start = () => fireEvent.click(screen.getByRole('button', { name: 'Start this household' }))
+    start()
+    await screen.findByRole('alert')
+    await act(() => finish())
+    fake.services.households.create = real
+    start()
+    expect(await screen.findByRole('heading', { name: 'Chalet' })).toBeInTheDocument()
+    expect(names(fake)).toEqual(['Chez nous', 'Chalet'])
+  })
+
+  it('joining, the server saves just after the look: the code is used, and the household opens', async () => {
+    localStorage.setItem('pendingInvite', 'ABCDEFGH')
+    const fake = createFakeServices({ signedIn: true, household: true })
+    const real = fake.services.households.join
+    let finish = async () => {}
+    fake.services.households.join = async (code) => {
+      finish = async () => void (await real(code))
+      throw new ServiceError('network')
+    }
+    renderApp(fake.services, '/more/household')
+    const join = async () => fireEvent.submit((await screen.findByLabelText(/code/i)).closest('form')!)
+    await join()
+    await screen.findByRole('alert')
+    await act(() => finish())
+    const joined = fake.state.others.at(-1)!.household.name
+    fake.services.households.inviteKind = async () => null
+    fake.services.households.join = async () => {
+      throw new ServiceError('invalid_invite')
+    }
+    await join()
+    expect(await screen.findByRole('heading', { name: joined })).toBeInTheDocument()
+    expect(localStorage.getItem('pendingInvite')).toBeNull()
+  })
+
+  it('a join that was never sent opens nothing else, and keeps the invitation', async () => {
+    localStorage.setItem('pendingInvite', 'ABCDEFGH')
+    const fake = createFakeServices({ signedIn: true, household: true })
+    renderApp(fake.services, '/more/household')
+    const code = await screen.findByLabelText(/code/i)
+    // Made on another phone meanwhile.
+    fake.state.others = [{ household: chalet, members: [{ userId: 'u1', displayName: 'Me', role: 'owner' }] }]
+    fake.services.households.inviteKind = async () => {
+      throw new ServiceError('network')
+    }
+    fireEvent.submit(code.closest('form')!)
+    await screen.findByRole('alert')
+    expect(screen.getByRole('heading', { name: 'Chez nous' })).toBeInTheDocument()
+    expect(localStorage.getItem('pendingInvite')).toBe('ABCDEFGH')
+  })
+
+  it('first screen: a household found that the code did not open keeps the invitation', async () => {
+    localStorage.setItem('pendingInvite', 'ABCDEFGH')
+    const fake = createFakeServices({ signedIn: true })
+    renderApp(fake.services, '/')
+    fireEvent.change(await screen.findByRole('textbox', { name: /Your name/ }), { target: { value: 'Sam' } })
+    fake.state.mine = { household: chalet, members: [{ userId: 'u1', displayName: 'Me', role: 'owner' }] }
+    fake.services.households.join = async () => {
+      throw new ServiceError('network')
+    }
+    fireEvent.click(await screen.findByRole('button', { name: 'Join household' }))
+    expect(await screen.findByRole('heading', { name: /Welcome/ })).toBeInTheDocument()
+    expect(localStorage.getItem('pendingInvite')).toBe('ABCDEFGH')
+  })
+
   it('leaving a household: it is gone from the screen', async () => {
     const fake = inTwo()
     renderApp(fake.services, '/more/household')

@@ -557,9 +557,14 @@
     "boulette burger",
     "boulette a burger",
     "boulette de burger",
+    "boulette a hamburger",
     "galette de boeuf",
     "galette a burger",
-    "burger de boeuf"
+    "burger de boeuf",
+    "hamburger meat",
+    "burger meat",
+    "viande a hamburger",
+    "viande a burger"
    ],
    "fridge": 1,
    "freezer": 60,
@@ -1163,6 +1168,8 @@
   {
    "names": [
     "veggie burger",
+    "veggie burger patty",
+    "veggie burger patties",
     "plant based burger",
     "burger vegetarien",
     "galette vegetarienne"
@@ -1332,8 +1339,22 @@
    "fridge": 3,
    "freezer": 60,
    "pantry": 1,
+   "whole": true,
    "aisle": "other",
    "src": "HC:leftover_meat"
+  },
+  {
+   "names": [
+    "fish sandwich",
+    "tuna sandwich",
+    "sandwich au thon"
+   ],
+   "fridge": 2,
+   "freezer": 60,
+   "pantry": 1,
+   "whole": true,
+   "aisle": "other",
+   "src": "app"
   },
   {
    "names": [
@@ -1615,9 +1636,7 @@
   {
    "names": [
     "cookie",
-    "biscuit",
-    "biscuit sandwich",
-    "cookie sandwich"
+    "biscuit"
    ],
    "freezer": 240,
    "pantry": 60,
@@ -2756,8 +2775,6 @@
    "names": [
     "spice",
     "epice",
-    "seasoning",
-    "assaisonnement",
     "cinnamon",
     "cannelle",
     "cumin",
@@ -2854,7 +2871,16 @@
     "vermicelle",
     "vermicelli",
     "rice noodles",
-    "nouilles de riz"
+    "nouilles de riz",
+    "fusilli",
+    "rigatoni",
+    "linguine",
+    "fettuccine",
+    "rotini",
+    "farfalle",
+    "cavatappi",
+    "orzo",
+    "coquillettes"
    ],
    "fridge": 3,
    "pantry": 730,
@@ -2878,6 +2904,7 @@
    "opened": {
     "pantry": 365
    },
+   "whole": true,
    "aisle": "pantry",
    "src": "FK335"
   },
@@ -3490,18 +3517,25 @@
   {
    "names": [
     "mayonnaise",
-    "mayo",
+    "mayo"
+   ],
+   "fridge": 60,
+   "pantry": 90,
+   "aisle": "pantry",
+   "src": "FK350"
+  },
+  {
+   "names": [
     "burger sauce",
     "hamburger sauce",
     "sauce burger",
     "sauce hamburger",
-    "sandwich spread",
-    "sauce a sandwich",
     "sauce a burger",
     "sauce a hamburger"
    ],
    "fridge": 60,
    "pantry": 90,
+   "whole": true,
    "aisle": "pantry",
    "src": "FK350"
   },

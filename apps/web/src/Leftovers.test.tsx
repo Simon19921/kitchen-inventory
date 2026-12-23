@@ -22,6 +22,8 @@ describe('leftovers: helpers', () => {
   it('suggests the portions made beyond the usual ones', () => {
     expect(suggestedPortions(6, 2)).toBe(4)
     expect(suggestedPortions(2, 2)).toBe(0)
+    // Less than the household eats: none, never a negative number.
+    expect(suggestedPortions(2, 4)).toBe(0)
     expect(suggestedPortions(4, null)).toBe(0)
     expect(suggestedPortions(40, 2)).toBe(12)
   })

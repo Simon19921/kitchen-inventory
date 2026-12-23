@@ -1,3 +1,4 @@
+import { ServiceError } from './services/types'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
@@ -66,11 +67,17 @@ describe('inventory helpers', () => {
   })
 
   it('in English, a comma before three digits separates thousands; in French it stays the decimal', () => {
-    expect(['1,000', '12,500.5', '1,000,000'].map((q) => parseQuantity(q, 'en'))).toEqual([1000, 12500.5, 1000000])
-    expect(['0,500', '1,5', '1,25'].map((q) => parseQuantity(q, 'en'))).toEqual([0.5, 1.5, 1.25])
-    expect(parseQuantity('1,000', 'fr-CA')).toBe(1)
-    expect(parseQuantity('100,000,000', 'en')).toBeNaN()
-    expect(parseQuantity('1000,000', 'en')).toBe(1000)
+    expect(['1,000', '12,500.5', '1,000,000'].map((q) => parseQuantity(q, null, 'en'))).toEqual([1000, 12500.5, 1000000])
+    expect(['0,500', '1,5', '1,25'].map((q) => parseQuantity(q, null, 'en'))).toEqual([0.5, 1.5, 1.25])
+    expect(parseQuantity('1,000', null, 'fr-CA')).toBe(1)
+    expect(parseQuantity('100,000,000', null, 'en')).toBeNaN()
+    expect(parseQuantity('1000,000', null, 'en')).toBe(1000)
+  })
+
+  it('a scale’s "1,250" is not 1250 kilos, even in English', () => {
+    expect(['kg', 'KG', ' L ', 'lb'].map((unit) => parseQuantity('1,250', unit, 'en'))).toEqual([1.25, 1.25, 1.25, 1.25])
+    expect(['g', 'ml', 'pack', '', null].map((unit) => parseQuantity('1,250', unit, 'en'))).toEqual([1250, 1250, 1250, 1250, 1250])
+    expect(parseQuantity('1,250,000', 'kg', 'en')).toBe(1250000)
   })
 
   it('expiring soon includes past items and the next few days only', () => {
@@ -323,6 +330,43 @@ describe('inventory screen', () => {
     expect(names()).toEqual(['Bread'])
   })
 
+  /** The list answers only when let go, each call with what the server had when asked. */
+  function held(fake: ReturnType<typeof createFakeServices>) {
+    const real = fake.services.inventory.list
+    const answers: (() => void)[] = []
+    fake.services.inventory.list = async (id) => {
+      const asked = await real(id)
+      await new Promise<void>((r) => answers.push(r))
+      return asked
+    }
+    return answers
+  }
+
+  it('a change from another phone that arrives while the list loads is not lost', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: [{ id: 'a', name: 'Apples' }] })
+    const answers = held(fake)
+    renderApp(fake.services, '/inventory')
+    await waitFor(() => expect(answers.length).toBeGreaterThan(0))
+    act(() => fake.remoteChange({ type: 'upsert', item: fakeItem({ id: 'b', name: 'Bread' }) }))
+    await act(async () => answers.splice(0).forEach((r) => r()))
+    expect(names()).toEqual(['Apples', 'Bread'])
+  })
+
+  it('a slow, older load never replaces a newer one', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: [{ id: 'a', name: 'Apples' }] })
+    const answers = held(fake)
+    renderApp(fake.services, '/inventory')
+    await waitFor(() => expect(answers.length).toBeGreaterThan(0))
+    const older = answers.splice(0)
+    fake.state.items = [...fake.state.items, fakeItem({ id: 'b', name: 'Bread', householdId: 'h1' })]
+    setOnline(false)
+    setOnline(true)
+    await waitFor(() => expect(answers.length).toBeGreaterThan(0))
+    await act(async () => answers.splice(0).forEach((r) => r()))
+    await act(async () => older.forEach((r) => r()))
+    expect(names()).toEqual(['Apples', 'Bread'])
+  })
+
   it('renaming an item drops the simple name a scan gave it; other edits keep it', async () => {
     const fake = createFakeServices({
       signedIn: true,
@@ -409,6 +453,23 @@ describe('clear a place (big cleanup)', () => {
     expect(await screen.findByText('2 items are back in the freezer.')).toBeInTheDocument()
     expect(state.items.map((i) => i.name).sort()).toEqual(['Milk', 'Peas', 'Pizza'])
     expect(names()).toEqual(['Peas', 'Pizza'])
+  })
+
+  it('an Undo that stops partway still shows the food that did come back', async () => {
+    const { services, state } = stocked()
+    const restore = services.inventory.restore
+    services.inventory.restore = async (ids) => {
+      await restore(ids.slice(0, 1))
+      throw new ServiceError('network')
+    }
+    renderApp(services, '/inventory?in=freezer')
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear the freezer…' }))
+    fireEvent.change(screen.getByLabelText('To confirm, type “Freezer”'), { target: { value: 'freezer' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Remove 2 items' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(state.items).toHaveLength(2)
+    expect(names()).toHaveLength(1)
   })
 
   it('cancel keeps everything', async () => {

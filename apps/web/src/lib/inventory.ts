@@ -88,11 +88,12 @@ export function unitSuggestions(units: Units): string[] {
 }
 
 /** "1.5" → 1.5, "1,5" → 1.5 (French keyboards), ".5" → 0.5, "½", "1 ½" and "1 1/2" → 1.5, "" → null.
- *  In English only, "1,000" and "12,500.5" are thousands. NaN for anything else, and for more than
- *  the database can hold. `language`: the app's, unless given. */
-export function parseQuantity(text: string, language: string = document.documentElement.lang): number | null {
+ *  In English only, "1,000" and "12,500.5" are thousands; but not "1,250" kg, as a scale's label says
+ *  it in Québec. NaN for anything else, and for more than the database can hold. `language`: the
+ *  app's, unless given. */
+export function parseQuantity(text: string, unit?: string | null, language: string = document.documentElement.lang): number | null {
   const typed = text.trim()
-  const thousands = language.startsWith('en') && /^[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(typed)
+  const thousands = language.startsWith('en') && /^[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(typed) && !(/^\d+,\d{3}$/.test(typed) && /^(kg|l|lb|gal|qt)$/i.test(unit?.trim() ?? ''))
   const t = thousands ? typed.replaceAll(',', '') : typed.replace(',', '.')
   if (!t) return null
   const n = /^(\d+(\.\d*)?|\.\d+)$/.test(t) ? Number(t) : fraction(t)

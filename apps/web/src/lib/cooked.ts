@@ -203,7 +203,7 @@ export type CookedChoice = {
 }
 
 /** The amount left as reviewed, or null when none is given. */
-export const typedLeft = (c: CookedChoice) => (c.leftText === c.shownText ? c.shown : parseQuantity(c.leftText))
+export const typedLeft = (c: CookedChoice) => (c.leftText === c.shownText ? c.shown : parseQuantity(c.leftText, c.item.unit))
 
 /**
  * A failed try whose amount shows up in the inventory was saved: only its answer got lost. From then

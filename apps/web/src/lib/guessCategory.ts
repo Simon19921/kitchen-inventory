@@ -4,7 +4,7 @@
 // category on their own ("frozen …", "canned …", "… juice"). Unknown names give null and the
 // form keeps what it has.
 import type { Category, ItemLocation } from '../services/types'
-import { findFood, normalizeFoodName } from './shelfLife'
+import { findFood, isDry, normalizeFoodName } from './shelfLife'
 
 /** The table's foods (by their first English name) whose category isn't their aisle's. */
 const BY_FOOD: Record<string, Category> = {
@@ -63,6 +63,7 @@ const BY_FOOD: Record<string, Category> = {
   // Ready food
   leftover: 'leftovers',
   sandwich: 'leftovers',
+  'fish sandwich': 'seafood',
   soup: 'leftovers',
   'cooked pasta': 'leftovers',
   'cooked rice': 'leftovers',
@@ -189,7 +190,7 @@ export const KEPT_COLD = new Set([
  *  sauces wait in the pantry. */
 export function usualPlace(category: Category, name: string, closed = false): ItemLocation {
   if (category === 'frozen') return 'freezer'
-  // A can of ravioli, or a mix, says so in its category.
-  if (category !== 'canned' && KEPT_COLD.has(findFood(name)?.names[0] ?? '')) return 'fridge'
+  // Not a can of ravioli, a waffle mix or dry tortellini.
+  if (category !== 'canned' && !isDry(name) && KEPT_COLD.has(findFood(name)?.names[0] ?? '')) return 'fridge'
   return PANTRY.has(category) || (closed && category === 'condiments') ? 'pantry' : 'fridge'
 }

@@ -33,6 +33,7 @@ describe('Export data', () => {
     const fake = createFakeServices({ signedIn: true, household: true, items: food, otherMembers: [{ userId: 'u2', displayName: 'Ben', role: 'member' }] })
     fake.state.shoppingItems = [{ id: 's', name: 'Eggs', quantity: '12', recipeTitle: null, checked: false, createdAt: '2026-12-18T00:00:00Z' }]
     fake.state.regulars = [{ id: 'r', name: 'Bread', quantity: null }]
+    fake.state.sites = [{ id: 'site', name: 'Ricardo', domain: 'ricardocuisine.com' }]
     fake.state.outcomes = { used: 4, thrown: 1 }
     setManualPrice('h1', 'st-metro', 'Eggs', { price: 3.99, size: null, onSale: false })
     fake.state.savedRecipes = [{ id: 'sr', recipe: fakeRecipe({ title: 'Leek pie' }), starred: true, createdAt: '2026-12-18T00:00:00Z' }]
@@ -51,7 +52,11 @@ describe('Export data', () => {
       stores: expect.arrayContaining([expect.objectContaining({ name: 'Metro' })]),
       weekPlan: [{ day: '2026-12-19', recipe: 'Leek pie' }],
       pricesOnThisPhone: { 'st-metro': { egg: expect.objectContaining({ price: 3.99 }) } },
+      priceHistoryOnThisPhone: { 'st-metro': { egg: [expect.objectContaining({ price: 3.99 })] } },
+      recipeSites: [expect.objectContaining({ domain: 'ricardocuisine.com' })],
     })
+    // Names only, without the database's ids.
+    expect(data.regulars[0]).not.toHaveProperty('id')
     const text = JSON.stringify(data)
     expect(text).not.toMatch(/@|u1|u2|householdId/)
     expect(exportFileName(new Date('2026-12-18T12:00:00Z'))).toBe('kitchen-inventory-2026-12-18.json')

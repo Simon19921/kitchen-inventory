@@ -112,6 +112,16 @@ describe('barcode', () => {
     expect(screen.getByText(/Filled in from Open Food Facts/)).toBeInTheDocument()
   })
 
+  it('an amount and a place chosen during a slow lookup stay, and the name is filled', async () => {
+    await scanSlowly()
+    type('Quantity', '2')
+    type('Unit', 'jar')
+    fireEvent.click(screen.getByRole('radio', { name: 'Freezer' }))
+    await looked()
+    expect(form()).toEqual(['Nutella', 'condiments', '2', 'jar'])
+    expect(screen.getByRole('radio', { name: 'Freezer' })).toBeChecked()
+  })
+
   it('leaving while the camera permission is asked turns the camera off when it starts', async () => {
     let allow: (s: unknown) => void = () => {}
     Object.defineProperty(navigator, 'mediaDevices', {

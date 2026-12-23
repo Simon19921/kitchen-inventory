@@ -288,7 +288,8 @@ export function InventoryPage() {
             done={last.done}
             // The one before is offered next; the last one left says it is back.
             onUndone={() => setFinished((all) => (all.length > 1 ? all.filter((f) => f.turn !== last.turn) : all.map((f) => ({ ...f, undone: true }))))}
-            onClose={() => setFinished([])}
+            // What was finished before one that can't be undone still can be.
+            onClose={(onlyThis) => setFinished((all) => (onlyThis ? all.filter((f) => f.turn !== last.turn) : []))}
           />
         )}
         {canEdit && !empty ? (

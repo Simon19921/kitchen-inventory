@@ -22,6 +22,16 @@ const send = async (text: string) => {
 }
 
 describe('tell the app from Home', () => {
+  it('food added without a place goes to the fridge, as the review says', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.aiChanges = [proposedChange({ action: 'add', name: 'Tofu', location: null })]
+    renderApp(fake.services)
+    await send('I bought tofu')
+    expect(await screen.findByText(/Tofu.*Fridge/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 change' }))
+    await waitFor(() => expect(fake.state.items.map((i) => [i.name, i.location])).toEqual([['Tofu', 'fridge']]))
+  })
+
   it('sends the sentence, which is read at once; eaten and thrown out are counted for the month', async () => {
     const fake = createFakeServices({
       signedIn: true,

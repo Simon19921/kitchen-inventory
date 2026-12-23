@@ -14,7 +14,7 @@ import { useShopping } from '../state/shopping'
 
 /** What was done from a row, for the bar that follows: finished, or halved (with what Undo saves,
  *  and what the halving saved). */
-export type RowDone = { as: RemovedAs | 'mistake' } | { as: 'half'; undo: ItemPatch; saved: Pick<InventoryItem, 'quantity' | 'openedOn'> }
+export type RowDone = { as: RemovedAs | 'mistake' } | { as: 'half'; undo: ItemPatch; saved: InventoryItem }
 
 class ChangedSince extends Error {}
 
@@ -182,12 +182,12 @@ export function InventoryRow({
 
 /** After a food is finished or halved from its row: says so, with Undo (which also takes a finished
  *  food off the month's count). `item` is the food as it was before. */
-export function FinishedBar({ item, done, onUndone, onClose }: { item: InventoryItem; done: RowDone; onUndone: () => void; onClose: () => void }) {
+export function FinishedBar({ item, done, onUndone, onClose }: { item: InventoryItem; done: RowDone; onUndone: () => void; onClose: (onlyThis: boolean) => void }) {
   const { t } = useTranslation()
   const { restore, update } = useInventory()
   const [busy, setBusy] = useState(false)
   const [undone, setUndone] = useState(false)
-  // Halved, then changed elsewhere: Undo would write over that.
+  // Halved, then changed elsewhere: Undo would write over that. Only this one can't be undone.
   const [changed, setChanged] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const undoButton = useRef<HTMLButtonElement>(null)
@@ -209,7 +209,10 @@ export function FinishedBar({ item, done, onUndone, onClose }: { item: Inventory
     try {
       if (done.as === 'half') {
         await update(item.id, (now) => {
-          const asSaved = sameAmount(now.quantity, done.saved.quantity) && now.openedOn === done.saved.openedOn
+          const { saved } = done
+          // The date only when Undo puts one back: another phone may have typed one.
+          const sameDate = done.undo.expiresOn === undefined || (now.expiresOn === saved.expiresOn && now.expiryEstimated === saved.expiryEstimated)
+          const asSaved = sameAmount(now.quantity, saved.quantity) && now.openedOn === saved.openedOn && sameDate
           // Already as before: an earlier Undo was saved although no answer came.
           if (!asSaved && !hasPatch(now, done.undo)) throw new ChangedSince()
           return done.undo
@@ -235,7 +238,7 @@ export function FinishedBar({ item, done, onUndone, onClose }: { item: Inventory
           {t('clear.undo')}
         </Button>
       )}
-      <button type="button" aria-label={t('inventory.finishedClose')} onClick={onClose} className="flex size-touch shrink-0 items-center justify-center rounded-pill text-muted">
+      <button type="button" aria-label={t('inventory.finishedClose')} onClick={() => onClose(changed)} className="flex size-touch shrink-0 items-center justify-center rounded-pill text-muted">
         <CloseIcon width={20} height={20} />
       </button>
       {/* Finished: the moment one thinks of buying more (not of leftovers). */}

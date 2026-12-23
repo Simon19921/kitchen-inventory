@@ -482,7 +482,7 @@ function ReviewRow({ item, photoUrl, sizes, update, onChange }: { item: ReviewIt
               inputMode="decimal"
               onChange={(e) => {
                 setQtyText(e.target.value)
-                const q = parseQuantity(e.target.value)
+                const q = parseQuantity(e.target.value, item.unit)
                 onChange(Number.isNaN(q) ? { badAmount: e.target.value } : { quantity: q, badAmount: undefined })
               }}
               error={item.badAmount !== undefined ? t('item.quantityInvalid') : null}
@@ -492,7 +492,12 @@ function ReviewRow({ item, photoUrl, sizes, update, onChange }: { item: ReviewIt
               id={`edit-unit-${item.key}`}
               value={item.unit ?? ''}
               maxLength={20}
-              onChange={(e) => onChange({ unit: e.target.value || null })}
+              onChange={(e) => {
+                const unit = e.target.value || null
+                // "1,250" typed before its unit: 1250 g, but 1.25 kg.
+                const q = parseQuantity(qtyText, unit)
+                onChange({ unit, ...(!Number.isNaN(q) && q !== parseQuantity(qtyText, item.unit) ? { quantity: q } : {}) })
+              }}
             />
           </div>
           <SelectField

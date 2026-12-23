@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import table from './lib/shelfLife.data.json'
 import { aisleOf } from './lib/aisles'
 import { guessCategory, KEPT_COLD, usualPlace } from './lib/guessCategory'
-import { AISLES, estimateExpiry, expiryForChange, expiryForNew, findFood, normalizeFoodName, openedDays, openedUntil, roughDuration, shelfLifeDays } from './lib/shelfLife'
+import { AISLES, estimateExpiry, expiryForChange, expiryForNew, findFood, normalizeFoodName, fridgeOnceOpened, openedDays, openedUntil, roughDuration, shelfLifeDays } from './lib/shelfLife'
 import { CATEGORIES, LOCATIONS, type Category } from './services/types'
 import { fakeItem } from './test/fakeServices'
 
@@ -279,7 +279,7 @@ describe('dishes and food kept cold (food safety, 2026-12-23)', () => {
   it.each([
     ['Pain à sandwich', 'bread'], ['Pain sandwich', 'bread'], ['Sandwich bread', 'bread'], ['Burger buns', 'bread'], ['Pain burger', 'bread'], ['Biscuits sandwich', 'cookie'],
     ['Cheese sandwich crackers', 'crackers'], ['Sandwich pickles', 'pickle'], ['Ice cream sandwich', 'ice cream'], ['Sandwich à la crème glacée', 'ice cream'], ['Fromage à burger', 'cheese'],
-    ['Sauce à hamburger', 'mayonnaise'], ['Viande à sandwich', 'deli meat'], ['Veggie burger au fromage', 'veggie burger'], ['Assaisonnement à tacos', 'spice'], ['Burger seasoning', 'spice'],
+    ['Sauce à hamburger', 'burger sauce'], ['Viande à sandwich', 'deli meat'], ['Assaisonnement à tacos', 'spice'], ['Burger seasoning', 'spice'],
     ['Nacho cheese', 'cheese'], ['Fromage à poutine', 'cheese'], ['Sauce poutine', 'poutine sauce'], ['Wraps aux épinards', 'tortilla'], ['Whole wheat wraps', 'tortilla'], ['Maïs soufflé au fromage', 'popcorn'],
   ])('"%s" is the product, not the dish', (name, food) => {
     expect(findFood(name)?.names[0]).toBe(food)
@@ -309,5 +309,63 @@ describe('dishes and food kept cold (food safety, 2026-12-23)', () => {
     for (const name of ['Spaghetti', 'Macaroni au fromage', 'Kraft Dinner', 'Egg noodles']) {
       expect([name, shelfLifeDays({ name, category: 'grains' }, 'fridge'), shelfLifeDays({ name, category: 'grains' }, 'pantry')]).toEqual([name, 3, 730])
     }
+  })
+})
+
+// Found by the review of the dish rule: no name may keep longer than its meat, no product less for a dish's name.
+describe('dishes, products named after them, and the meat in both', () => {
+  const typed = (name: string) => {
+    const category = guessCategory(name) ?? 'other'
+    const place = usualPlace(category, name, true)
+    return [place, shelfLifeDays({ name, category }, place)]
+  }
+
+  it.each([
+    ['Macaroni au fromage et poulet', 2], ['Mac and cheese with lobster', 1], ['Macaroni au fromage et jambon', 3], ['Homemade mac and cheese', 3], ['Mac and cheese maison', 3], ['Mac and cheese with brie', 3],
+    ['Poulet, assaisonnement cajun', 2], ['Chicken, Italian seasoning', 2], ['Crevettes, assaisonnement cajun', 1],
+    ['Garniture à tacos au poulet', 2], ['Lanières pour fajitas au poulet', 2], ['Garniture à sandwich au jambon', 3], ['Trousse à tacos au poisson', 3], ['Half a sandwich with chicken', 2],
+    ['Sous-marin au poulet', 2], ['Croque-monsieur au poulet', 2], ['Chicken BLT', 2], ['Grilled cheese au homard', 1], ['Tuna sandwich', 2],
+    ['Chicken sandwich spread', 2], ['Ham sandwich spread', 3], ['Hamburger meat', 1], ['Viande à hamburger', 1],
+    ['Fresh spaghetti', 1], ['Nouilles udon fraîches', 1], ['Pâtes aux œufs fraîches', 1],
+  ])('"%s" stays in the fridge, %i days at most', (name, days) => {
+    const [place, kept] = typed(name)
+    expect(place).toBe('fridge')
+    expect(kept).toBeLessThanOrEqual(days)
+  })
+
+  it.each([
+    ['Doritos nacho cheese', 'snacks', 90], ['Croustilles saveur cheeseburger', 'snacks', 60], ['Craquelins sandwich au fromage', 'snacks', 90], ['Corn nachos', 'snacks', 90],
+    ['Pain sous-marin', 'bakery', 14], ['Pain panini', 'bakery', 14], ['Pain burger au lait', 'bakery', 14], ['Burrito tortillas', 'bakery', 90], ['Burger relish', 'condiments', 365],
+    ['Vinaigrette sous-marin', 'condiments', 180], ['Cheesecake mix', 'grains', 365], ['Guacamole mix', 'condiments', 365], ['Macaroni au fromage', 'grains', 730], ['Taco seasoning', 'condiments', 730],
+  ] as const)('"%s" is a product of the pantry', (name, category, days) => {
+    expect(shelfLifeDays({ name, category }, 'pantry')).toBeGreaterThanOrEqual(days)
+  })
+
+  it('dry mixes stay in the pantry; cheese for burgers keeps like cheese', () => {
+    for (const name of ['Waffle mix', 'Mélange à gaufres', 'Cheesecake mix', 'Ravioli secs', 'Dry tortellini', 'Waffle cones']) expect([name, usualPlace(guessCategory(name) ?? 'grains', name, true)]).toEqual([name, 'pantry'])
+    for (const name of ['Fromage burger', 'Sandwich cheese', 'Fromage nacho']) expect([name, ...typed(name)]).toEqual([name, 'fridge', 180])
+  })
+
+  it('food for a dish keeps its week among the leftovers', () => {
+    for (const name of ['Poulet à fajitas', 'Bœuf haché à tacos', 'Jambon à sandwich']) expect([name, shelfLifeDays({ name, category: 'leftovers' }, 'fridge')]).toEqual([name, 7])
+  })
+
+  it('a new name does not add days to a date worked out with an older, longer time', () => {
+    const old = fakeItem({ name: 'Sandwich', canonicalName: null, category: 'leftovers', location: 'fridge', addedAt: new Date(2026, 11, 18, 12).toISOString(), expiresOn: '2026-12-25', expiryEstimated: true })
+    expect(expiryForChange(old, { name: 'Reste de sandwich' }, new Date(2026, 11, 23, 12)).expiresOn).toBe('2026-12-25')
+    // Really another food: its own time, from the day it was added.
+    expect(expiryForChange(old, { name: 'Cheddar', category: 'dairy' }, new Date(2026, 11, 23, 12)).expiresOn).toBe('2027-06-16')
+  })
+})
+
+describe('names and places the table must not mix up', () => {
+  it('potatoes opened in the pantry keep their date: only food kept for months moves to the fridge', () => {
+    const potatoes = fakeItem({ name: 'Potatoes', canonicalName: 'potato', category: 'produce', location: 'pantry', expiresOn: '2027-01-15', expiryEstimated: true })
+    const after = expiryForChange(potatoes, { openedOn: '2026-12-20' }, new Date(2026, 11, 20))
+    expect(after.expiresOn ?? potatoes.expiresOn).toBe('2027-01-15')
+  })
+
+  it('coffee has its own time once opened in the pantry: no advice to put it in the fridge', () => {
+    expect(fridgeOnceOpened({ name: 'Coffee', category: 'pantry' as Category })).toBeNull()
   })
 })

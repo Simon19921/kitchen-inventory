@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useServices } from '../services/ServicesContext'
-import { ServiceError } from '../services/types'
+import { ServiceError, type HouseholdSummary } from '../services/types'
 import { clearPendingInvite, getPendingInvite, normalizeInviteCode } from '../lib/pendingInvite'
 import { useOnline } from '../lib/online'
 import { useHousehold, useMyHousehold } from '../state/household'
@@ -10,6 +10,13 @@ import { Disclosure } from './Disclosure'
 
 /** The most households one person can be in (the database enforces it too). */
 export const MAX_HOUSEHOLDS = 5
+
+/** A household asked for: its name or its code, and what the person was in just before. */
+type Sent = { what: 'join' | 'start'; key: string; mine: boolean; before: string[] }
+
+/** The household a try made or joined: new since, theirs or someone else's as asked, and by that name. */
+const madeBy = (sent: Sent, now: HouseholdSummary[]) =>
+  now.find((h) => !sent.before.includes(h.id) && (h.role === 'owner') === sent.mine && (sent.what === 'join' || h.name === sent.key))
 
 /**
  * More → Household (M10): the person's households, with a button to open each, and the ways to
@@ -28,7 +35,7 @@ export function HouseholdsCard() {
   const [busy, setBusy] = useState<'join' | 'start' | string | null>(null)
   const [error, setError] = useState<{ where: 'list' | 'join' | 'start'; text: string } | null>(null)
   // A try that may have been saved without an answer: looked for before anything is sent again.
-  const unsure = useRef<{ what: 'join' | 'start'; key: string; before: string[] } | null>(null)
+  const unsure = useRef<Sent | null>(null)
   const full = all.length >= MAX_HOUSEHOLDS
   const clean = normalizeInviteCode(code)
 
@@ -47,29 +54,27 @@ export function HouseholdsCard() {
     }
   }
 
-  /** The household made (`key`: its name) or joined (its code) by a try that got no answer, if the server has it. Throws when it can't tell. */
-  async function madeBefore(what: 'join' | 'start', key: string): Promise<{ id: string } | undefined> {
-    const last = unsure.current
-    if (last?.what !== what || last.key !== key) return undefined
-    const now = await households.getMine(household.id)
-    const found = now?.all.find((h) => !last.before.includes(h.id) && (what === 'join' || h.name === key))
-    if (!found) unsure.current = null
-    return found
-  }
+  /** What the server has now, not what this phone last read. */
+  const listed = async () => (await households.getMine(household.id))?.all ?? []
 
   /** Sends it, unless a try before it was saved; then opens the household. */
-  async function open(what: 'join' | 'start', key: string, send: () => Promise<{ id: string }>) {
-    let made = await madeBefore(what, key)
+  async function open(what: Sent['what'], key: string, prepare: () => Promise<{ mine: boolean; send: () => Promise<{ id: string }> }>) {
+    const last = unsure.current?.what === what && unsure.current.key === key ? unsure.current : null
+    const now = await listed()
+    let made: { id: string } | undefined = last ? madeBy(last, now) : undefined
     if (!made) {
-      const before = all.map((h) => h.id)
       try {
+        const { mine, send } = await prepare()
+        // Kept until it is found or refused: the server may still be saving when we look.
+        unsure.current = { what, key, mine, before: last?.before ?? now.map((h) => h.id) }
         made = await send()
-        unsure.current = { what, key, before }
       } catch (e) {
-        if (!(e instanceof ServiceError && e.code === 'network')) throw e
-        unsure.current = { what, key, before }
-        made = await madeBefore(what, key).catch(() => undefined)
+        const sent = unsure.current?.what === what && unsure.current.key === key ? unsure.current : null
+        const lost = e instanceof ServiceError && e.code === 'network'
+        // Refused after a lost answer: the code may be used because that try was saved.
+        if (sent && (lost || last)) made = madeBy(sent, await listed().catch(() => []))
         if (!made) {
+          if (!lost && !last) unsure.current = null
           void reload()
           throw e
         }
@@ -87,7 +92,9 @@ export function HouseholdsCard() {
         // A "Share the app" code starts a household; a household's invite joins it.
         const kind = await households.inviteKind(clean)
         if (!kind) throw new ServiceError('invalid_invite')
-        return kind === 'join' ? households.join(clean) : households.create(t('setup.defaultHouseholdName'), clean)
+        return kind === 'join'
+          ? { mine: false, send: () => households.join(clean) }
+          : { mine: true, send: () => households.create(t('setup.defaultHouseholdName'), clean) }
       })
       clearPendingInvite()
       setCode('')
@@ -98,7 +105,7 @@ export function HouseholdsCard() {
     ev.preventDefault()
     void run('start', 'start', async () => {
       const wanted = name.trim() || t('setup.defaultHouseholdName')
-      await open('start', wanted, () => households.create(wanted, ''))
+      await open('start', wanted, async () => ({ mine: true, send: () => households.create(wanted, '') }))
       setName('')
     })
   }

@@ -67,16 +67,20 @@ export function HouseholdSetupPage() {
     if (!clean || !kind || !displayName.trim()) return
     setBusy(true)
     setSubmitError(null)
+    let sent = false
     try {
       if (displayName.trim()) await profiles.updateDisplayName(displayName)
+      sent = true
       if (kind === 'join') await households.join(clean)
       else await households.create(householdName.trim() || t('setup.defaultHouseholdName'), clean)
       clearPendingInvite()
       await reload()
     } catch (e) {
       // The answer may have been lost after it was saved (the code then counts as used): look first.
-      if (await households.getMine(null).catch(() => null)) {
-        clearPendingInvite()
+      const there = await households.getMine(null).catch(() => null)
+      if (there) {
+        // Made or joined elsewhere meanwhile: the code wasn't used, the invitation stays.
+        if (sent && (there.all.find((h) => h.id === there.household.id)?.role === 'owner') === (kind !== 'join')) clearPendingInvite()
         await reload()
         return
       }

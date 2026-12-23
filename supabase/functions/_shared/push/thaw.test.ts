@@ -81,7 +81,7 @@ const CASES: [string, Food[], Meal[], string[]][] = [
   ['an item linked by id', [{ name: 'Mystery bag' }], [{ needs: [{ name: 'pork', status: 'have', itemId: 'i0' }] }], ['pork']],
   ['a link to food that is gone', [{ name: 'Pork' }], [{ needs: [{ name: 'pork', status: 'have', itemId: 'gone' }] }], ['pork']],
   ['in the fridge and the freezer, fridge first', [{ name: 'Chicken', location: 'fridge' }, { name: 'Chicken' }], [{ needs: ['chicken'] }], []],
-  ['in the fridge and the freezer, freezer first', [{ name: 'Chicken' }, { name: 'Chicken', location: 'fridge' }], [{ needs: ['chicken'] }], ['chicken']],
+  ['in the fridge and the freezer, freezer first', [{ name: 'Chicken' }, { name: 'Chicken', location: 'fridge' }], [{ needs: ['chicken'] }], []],
   ['leftovers of a dish are not its food', [{ name: 'Leftovers: Chicken curry', category: 'leftovers', canonicalName: 'leftovers' }], [{ needs: ['chicken'] }], []],
   ['cooked food asked for is leftovers', [{ name: 'Restes : riz', category: 'leftovers' }], [{ needs: ['riz cuit'] }], ['riz cuit']],
   ['past its date', [{ name: 'Chicken', expiresOn: '2026-12-22' }], [{ needs: ['chicken'] }], []],
@@ -108,6 +108,13 @@ describe('the same foods as Home', () => {
     expect(app.foods).toEqual(expected)
     expect(server).toEqual(app)
   })
+})
+
+it('a household filled on purpose is left out', () => {
+  const meals = [{ meal: 'supper', title: 'Curry', ingredients: [{ name: 'chicken', status: null, itemId: null }] }]
+  const chickens = (n: number) => Array.from({ length: n }, (_, i) => food({ name: 'Chicken' }, i))
+  expect(thawFoods({ meals, items: chickens(1000) }, TODAY).foods).toEqual(['chicken'])
+  expect(thawFoods({ meals, items: chickens(1001) }, TODAY).foods).toEqual([])
 })
 
 describe('the thaw alert’s words', () => {

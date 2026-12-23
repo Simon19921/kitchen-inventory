@@ -3,7 +3,7 @@
 Read `docs/SPEC.md` before doing anything. It holds the product spec (first part) and the development plan (second part, "Development Plan and PC Requirements"). The UI reference is `docs/ui/mockup.png`, explained in Spec section 11. Where the picture and the text differ, the text wins.
 
 ## How to work
-- Build one milestone at a time (M0 to M10), in order. Stop when its "Done when" test passes, then wait for the owner.
+- Build one milestone at a time (M0 to M10), in order. Stop when its "Done when" test passes, then wait for the owner (not while `keep-improving` is on).
 - At the end of each milestone: tested, committed code and a short note in `docs/PROGRESS.md`.
 - Keep `README.md` current with every change that affects it (status table, live URL, install and testing steps, service dashboards and links, secrets locations, deploy steps, dev commands, repo layout). It is the owner's single entry point for sharing the project with testers. Also keep `docs/DECISIONS.md` and `docs/SERVICES.md` current.
 - If the Spec and the Development Plan conflict, the plan wins on technology and the Spec wins on behavior. Flag the conflict to the owner.
@@ -25,12 +25,12 @@ Creating accounts (GitHub, Supabase, Google AI Studio, hosting), adding API keys
 
 ## Models and subagents (owner decision 2026-12-22)
 The main session (Opus) plans, coordinates and reviews. Sonnet subagents do the programming, investigating and digging. This is a standing request from the owner to use subagents: no need to ask each time.
-- **Always pass `model: "sonnet"`** when starting a subagent, including Explore and web-fetch: without it they run on the main session's model. Use `model: "opus"` only for an independent review of risky work.
+- **Pass `model: "sonnet"`** when starting a subagent that doesn't set its own model, including Explore and web-fetch: without it they run on the main session's model. Use `model: "opus"` only for an independent review of risky work.
 - **Delegate** when a task is well defined and sizeable: building a feature part, writing tests, searching many files, reading docs or logs, web research.
 - **Do it directly** when it is small (a few edits, one known file, a quick command) or when most of the needed context is already in the main session. A subagent starts cold, so briefing it would cost more than the work.
 - **Run several at once** when there are independent tasks or a task splits cleanly: start them in the same message, usually 2 to 4, more only if the work really splits that far. Two agents never edit the same files: split by file, or give each `isolation: "worktree"`. Shared files (translations, types, docs) are edited by one agent or by the main session.
 - **Brief each one fully:** goal, files to read and change, rules that apply, what "done" means, which checks to run. Ask for a short report: what changed, the check results, what is unsure. No file dumps.
-- **Specialized agents** in `.claude/agents/` (owner request 2026-12-23): `bug-hunter`, `fixer`, `screen-reviewer`, `source-reader` (Sonnet) and `risk-reviewer` (Opus). Their standing brief is written there: give them only the area, files and context. They set their own model.
+- **Specialized agents** in `.claude/agents/` (owner request 2026-12-23): `bug-hunter`, `fixer`, `screen-reviewer`, `source-reader` (Sonnet) and `risk-reviewer` (Opus). Their standing brief is written there: give them only the area, files and context. They set their own model: don't pass one, it would replace theirs.
 - **Review before accepting:** the main session reads the actual diff, not only the report, and runs the checks itself. For research, it checks the claims the decision rests on. Read security, login, database rules and migrations, AI prompts and anything that deletes data line by line.
 - **If a subagent gets it wrong twice**, the main session takes the task over.
 - **Subagents never** push, merge, deploy, change settings or secrets, or contact anyone. The main session does that, under the usual approval rules.
@@ -39,5 +39,5 @@ The main session (Opus) plans, coordinates and reviews. Sonnet subagents do the 
 - Project skills in `.claude/skills/`: `milestone-done`, `ship` (merge, then confirm it is live), `status` (where things stand), `local-stack`, `ai-eval`, `add-ui-text`, `food-data`, `keep-improving` (work alone without going idle; only the owner turns it off). Third-party: `supabase`, `supabase-postgres-best-practices`, `frontend-design` (sources in `.claude/skills/THIRD_PARTY.md`).
 - This file and the Spec win over third-party skills:
   - UI: the mockup and Spec section 11 set the look (dark background, one accent color, the current components). Use `frontend-design` for polish and wording on new screens, not to restyle the app.
-  - Supabase: no MCP server and no SQL on the hosted project. Migrations are hand-written in `supabase/migrations/`, tested on the local stack, and reach the hosted project only through the Deploy Supabase workflow after the owner approves a merge.
+  - Supabase: no MCP server and no SQL on the hosted project. Migrations are hand-written in `supabase/migrations/`, tested on the local stack, and reach the hosted project only through the Deploy Supabase workflow, on a merge the owner approved: a yes for that branch, or the standing go-ahead in `keep-improving`, step 6.
   - Filing feedback issues on other projects' GitHub needs the owner's OK.

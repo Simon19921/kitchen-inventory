@@ -408,20 +408,20 @@ export function ScanPage() {
       <div className={shots.length > 0 ? 'flex flex-wrap gap-2' : 'flex flex-col gap-2'}>
         <Button
           variant={shots.length > 0 ? 'secondary' : 'primary'}
-          className="flex-auto px-3 whitespace-nowrap"
+          className="flex-auto px-3"
           onClick={() => cameraInput.current?.click()}
           disabled={analyzing || shots.length >= MAX_PHOTOS_PER_SCAN}
         >
-          <CameraIcon width={20} height={20} />
+          <CameraIcon width={20} height={20} className="shrink-0" />
           {t('scan.takePhoto')}
         </Button>
         <Button
           variant="secondary"
-          className="flex-auto px-3 whitespace-nowrap"
+          className="flex-auto px-3"
           onClick={() => galleryInput.current?.click()}
           disabled={analyzing || shots.length >= MAX_PHOTOS_PER_SCAN}
         >
-          <ImageIcon width={20} height={20} />
+          <ImageIcon width={20} height={20} className="shrink-0" />
           {t('scan.choosePhotos')}
         </Button>
         <input ref={cameraInput} type="file" accept="image/*" capture="environment" className="hidden" onChange={addFiles} data-testid="camera-input" />

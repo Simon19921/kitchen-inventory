@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
@@ -88,6 +88,10 @@ export function InventoryPage() {
   })
   useEffect(() => setFinishedElsewhere(null), [])
   const last = finished.at(-1)
+  // As tall as the Undo bar and the button under it: a long name in large text takes many lines.
+  const bar = useRef<HTMLDivElement>(null)
+  const [barHeight, setBarHeight] = useState(0)
+  useLayoutEffect(() => setBarHeight(bar.current?.offsetHeight ?? 0), [last])
   const empty = items !== null && sorted.length === 0
   // Each number is what a tap on that button would show.
   const count = (f: Filter, list = pool) => filterItems(list, f, '').length
@@ -274,9 +278,9 @@ export function InventoryPage() {
       <AlertPrompt />
 
       {/* Room for the Undo bar, so it never hides the last row. */}
-      {last && <div className="h-28" aria-hidden="true" />}
+      {last && <div className="min-h-28" style={{ height: barHeight }} aria-hidden="true" />}
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--spacing-nav)+env(safe-area-inset-bottom)+12px)] z-10 flex flex-col items-center gap-2 px-page">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--spacing-nav)+env(safe-area-inset-bottom)+12px)] z-10 flex flex-col items-center gap-2 px-page" ref={bar}>
         {last && (
           <FinishedBar
             key={last.turn}

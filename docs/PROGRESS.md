@@ -406,7 +406,7 @@ When the food was saved but the answer got lost on the way back, the app said it
 
 **Also:**
 - **Cooking mode:** the "current step" bubble no longer covers the last button.
-- **Household:** a very long member name no longer runs off a narrow phone.
+- **Household:** a very long member name no longer runs off a narrow phone. Same on Home. With large text, the photo buttons fit and the Undo bar no longer hides the last button.
 - **Code scan:** 4 of the 6 findings fixed in the code. The two others were false alarms.
 - **Checks on GitHub** now include narrow phones with large text.
 - **Clean-up button** for old branches (see the README, "Deploy").

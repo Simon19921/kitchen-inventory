@@ -3,6 +3,7 @@ import { useServices } from '../services/ServicesContext'
 import { ServiceError, type NewShoppingItem, type ShoppingChange, type ShoppingItem } from '../services/types'
 import { readCache, writeCache } from '../lib/cache'
 import { useOnline } from '../lib/online'
+import { useRetry } from '../lib/retry'
 import { lookAgain } from '../lib/noAnswer'
 import { sameTry } from '../lib/sameTry'
 import { rememberNames } from '../lib/usedNames'
@@ -110,6 +111,8 @@ export function ShoppingProvider({ householdId, children }: { householdId: strin
     document.addEventListener('visibilitychange', seen)
     return () => document.removeEventListener('visibilitychange', seen)
   }, [refresh])
+
+  useRetry(online && loadError instanceof ServiceError && loadError.code === 'network', refresh)
 
   const reload = useCallback(() => {
     setLoadError(null)

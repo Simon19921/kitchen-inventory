@@ -643,6 +643,8 @@ Found while following up on the review below: the app's requests had no time lim
 screen could wait for minutes.
 
 - **Built:** a read without an answer ends after 30 seconds as "No connection": what the phone kept stays on screen, and the usual retry works.
+  While a load has failed and the phone has a connection, the inventory and the list try again by themselves every 15 seconds: before, the app
+  stayed "offline", with changes paused and nothing to tap, until it was closed and opened again.
   Saves, AI requests and the sign-in are never cut off (a save may have been done; a renewal cut off could sign the person out).
 - **Verified here:** tests with a server that never answers, and all the others.
 

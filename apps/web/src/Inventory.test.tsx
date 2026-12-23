@@ -1,10 +1,11 @@
 import { ServiceError } from './services/types'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import { todayIso, daysUntil, sortBySoonestExpiry, parseQuantity, expiringSoon, inTimeFirst, formatQuantity } from './lib/inventory'
 import { createFakeServices, fakeItem, moreFoods } from './test/fakeServices'
 import { renderApp } from './test/render'
+import { RETRY_MS } from './lib/retry'
 
 const isoIn = (days: number) => {
   const d = new Date()
@@ -540,6 +541,42 @@ describe('sync status and offline use', () => {
     setOnline(false)
     expect(status).toHaveTextContent('Offline')
     expect(status).toHaveTextContent('Changes are paused')
+  })
+
+  it('a load that failed is tried again by itself, though the phone has a connection', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const fake = createFakeServices({ signedIn: true, household: true, items: [{ name: 'Cheese', location: 'fridge' }] })
+      const { inventory, shopping } = fake.services
+      const [items, lines] = [inventory.list, shopping.list]
+      let reads = 0
+      const lost = async () => (reads++, Promise.reject(new ServiceError('network')))
+      inventory.list = lost
+      shopping.list = lost
+      renderApp(fake.services, '/inventory')
+      expect(await screen.findByText(/You are offline/)).toBeInTheDocument()
+      const before = reads
+      await act(() => vi.advanceTimersByTimeAsync(RETRY_MS))
+      // One more try each; still nothing, and the page says the same.
+      expect(reads).toBe(before + 2)
+      expect(screen.getByText(/You are offline/)).toBeInTheDocument()
+      // Out of sight: no tries.
+      const look = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+      await act(() => vi.advanceTimersByTimeAsync(RETRY_MS * 3))
+      expect(reads).toBe(before + 2)
+      look.mockRestore()
+      const again = vi.fn(lines)
+      inventory.list = items
+      shopping.list = again
+      await act(() => vi.advanceTimersByTimeAsync(RETRY_MS))
+      expect(await screen.findByText('Cheese')).toBeInTheDocument()
+      expect(screen.queryByText(/You are offline/)).not.toBeInTheDocument()
+      // Back to normal: nothing more is asked.
+      await act(() => vi.advanceTimersByTimeAsync(RETRY_MS * 3))
+      expect(again).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('opens offline with the last saved household and inventory, read-only', async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { droppedRecipes, looksLike, scoreRecipes, type RecipeCase } from './recipes.ts'
+import { droppedRecipes, looksLike, scoreRecipes, thaws, type RecipeCase } from './recipes.ts'
 import type { Recipe } from '../supabase/functions/_shared/ai/recipes/normalize.ts'
 
 const recipe = (p: Partial<Recipe> = {}): Recipe => ({
@@ -85,6 +85,39 @@ describe('recipe eval scoring', () => {
     expect(scoreRecipes(blocked, { recipes: [], reason: 'unreadable' }, undefined)).toEqual([])
     expect(scoreRecipes(blocked, { recipes: [recipe()] }, undefined)[0]).toMatch(/can be read now/)
   })
+
+  it('frozen food: the first step thaws it (2026-12-23)', () => {
+    const thaw = 'Thaw the chicken in the fridge the day before.'
+    const c = ask({ thawFirst: ['c1'] })
+    expect(scoreRecipes(c, { recipes: [recipe({ steps: [thaw, 'Cook the rice and add the chicken.'] })] }, undefined)).toEqual([])
+    expect(scoreRecipes(c, { recipes: [recipe({ steps: ['Cook the rice in the pot.', thaw] })] }, undefined)).toEqual([
+      '“Chicken and rice” doesn\'t start by thawing: “Cook the rice in the pot.”',
+    ])
+    // Another recipe that doesn't use the frozen food has nothing to thaw.
+    expect(scoreRecipes(ask({ thawFirst: ['c2'] }), { recipes: [recipe()] }, undefined)).toEqual([])
+  })
+
+  it.each([
+    'Defrost the beef in the microwave.',
+    'The day before, start thawing the beef in the fridge.',
+    'Leave the beef in the fridge overnight until thawed.',
+    'Faites décongeler le bœuf au réfrigérateur la veille.',
+    'Décongelez le bœuf haché dans l’eau froide.',
+    'Laisser dégeler le bœuf au frigo.',
+    'La veille, mettez le bœuf au frigo pour qu’il soit décongelé.',
+    'Commencez la décongélation du bœuf la veille.',
+    'If not done yet, thaw the beef in cold water.',
+  ])('a thawing step: %s', (step) => expect(thaws(step)).toBe(true))
+
+  it.each([
+    'Mix the thawed beef with the onions.',
+    'Mélangez le bœuf décongelé avec les oignons.',
+    'Cook the beef from frozen, without thawing it.',
+    'Do not thaw the beef: brown it in the pan.',
+    'Faites cuire le bœuf sans le décongeler.',
+    'Take the beef out of the freezer.',
+    'Brown the beef in a pan.',
+  ])('not a thawing step: %s', (step) => expect(thaws(step)).toBe(false))
 
   it('sections: each one has a recipe and no favorite comes back', () => {
     const c: RecipeCase = { id: 's', favorites: [{ title: 'Pâté chinois', site: null }], request: { language: 'en' }, expect: { sections: true } }

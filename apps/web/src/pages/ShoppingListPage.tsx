@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyState } from '../components/EmptyState'
 import { LoadError } from '../components/LoadError'
-import { CameraIcon, CartIcon, EditIcon, TagIcon, TrashIcon } from '../components/icons'
+import { CameraIcon, CartIcon, CloseIcon, EditIcon, TagIcon, TrashIcon } from '../components/icons'
 import { Button, Fold, Spinner, TextField } from '../components/ui'
 import { ServiceError, type RegularItem, type ShoppingItem } from '../services/types'
 import { useShopping } from '../state/shopping'
@@ -21,6 +21,8 @@ import { usedNames } from '../lib/usedNames'
 import { useWakeLock } from '../lib/wakeLock'
 
 const MAX_SUGGESTIONS = 5
+
+const rowButton = 'flex size-touch shrink-0 items-center justify-center rounded-pill text-muted disabled:opacity-50'
 
 /** The lines taken off, and the lines there were then (one added since may already put one back). */
 type Removed = { lines: ShoppingItem[]; known: Set<string> }
@@ -49,7 +51,9 @@ export function ShoppingListPage() {
   const [editing, setEditing] = useState<{ line: ShoppingItem; removing?: boolean } | null>(null)
   /** The name of a line removed on the other phone while it was open here. */
   const [gone, setGone] = useState<string | null>(null)
-  const [removed, setRemoved] = useState<Removed | null>(null)
+  // The last one on top: Undo goes back one by one.
+  const [removals, setRemovals] = useState<Removed[]>([])
+  const removed = removals.at(-1)
   // Kept on the phone: in a store without signal, a line still goes in the aisle picked for it.
   const regularsKey = `regulars:${household.id}`
   const [regulars, setRegulars] = useState<RegularItem[]>(() => readCache<RegularItem[]>(regularsKey) ?? [])
@@ -149,14 +153,14 @@ export function ShoppingListPage() {
         throw e
       }
       setEditing((e) => (e?.removing ? null : e))
-      setRemoved({ lines, known: new Set((items ?? []).map((i) => i.id)) })
-    })
+      setRemovals((all) => [...all, { lines, known: new Set((items ?? []).map((i) => i.id)) }])
+    }, setTickError)
   }
 
   function undo() {
     if (!removed) return
     const { lines, known } = removed
-    setRemoved(null)
+    setRemovals((all) => all.filter((r) => r !== removed))
     const same = (a: ShoppingItem, b: ShoppingItem) => normalizeFoodName(a.name) === normalizeFoodName(b.name) && a.quantity === b.quantity
     // Another phone may have put one back meanwhile: then it isn't added again.
     const gone = lines.filter((line) => !(items ?? []).some((i) => i.id === line.id || (!known.has(i.id) && same(i, line))))
@@ -166,12 +170,12 @@ export function ShoppingListPage() {
       try {
         made = await add(gone.map(({ name, quantity, recipeTitle }) => ({ name, quantity, recipeTitle })))
       } catch (e) {
-        setRemoved(removed)
+        setRemovals((all) => [...all, removed])
         throw e
       }
       const ticked = gone.filter((l) => l.checked)
       await Promise.all(made.filter((m) => ticked.some((l) => same(l, m))).map((m) => setChecked(m.id, true)))
-    })
+    }, setTickError)
   }
 
   /** Closes the line's form and gives its button the focus back. */
@@ -200,8 +204,8 @@ export function ShoppingListPage() {
       />
     </li>
   ) : (
-    <li key={item.id} className="flex items-center gap-2">
-      <label className="flex min-h-touch min-w-0 flex-1 items-center gap-3 py-2">
+    <li key={item.id} className="flex items-center">
+      <label className="mr-1 flex min-h-touch min-w-0 flex-1 items-center gap-3 py-2">
         <input
           type="checkbox"
           checked={item.checked}
@@ -227,20 +231,24 @@ export function ShoppingListPage() {
           {item.recipeTitle && <span className="block truncate text-sm text-muted">{t('shopping.forRecipe', { title: item.recipeTitle })}</span>}
         </span>
       </label>
-      {/* One button per line: to buy, change it (or take it off from there); in the cart, take it off. */}
-      <button
-        type="button"
-        id={item.checked ? undefined : `edit-line-${item.id}`}
-        disabled={!canEdit}
-        onClick={() => {
-          if (item.checked) return removeLines([item])
-          setGone(null)
-          setEditing({ line: item })
-        }}
-        aria-label={t(item.checked ? 'shopping.remove' : 'shopping.edit', { name: item.name })}
-        className="flex size-touch shrink-0 items-center justify-center rounded-pill text-muted disabled:opacity-50"
-      >
-        {item.checked ? <TrashIcon width={20} height={20} /> : <EditIcon width={18} height={18} />}
+      {/* Off the list in one tap (owner request 2026-12-23), with Undo below. In the cart there is nothing to change. */}
+      {!item.checked && (
+        <button
+          type="button"
+          id={`edit-line-${item.id}`}
+          disabled={!canEdit}
+          onClick={() => {
+            setGone(null)
+            setEditing({ line: item })
+          }}
+          aria-label={t('shopping.edit', { name: item.name })}
+          className={rowButton}
+        >
+          <EditIcon width={18} height={18} />
+        </button>
+      )}
+      <button type="button" disabled={!canEdit} onClick={() => removeLines([item])} aria-label={t('shopping.remove', { name: item.name })} className={`-mr-2 ${rowButton}`}>
+        <TrashIcon width={20} height={20} />
       </button>
     </li>
   )
@@ -415,11 +423,14 @@ export function ShoppingListPage() {
         <div role="status" className="flex flex-col gap-2">
           {gone && <p className="rounded-card border border-border bg-card-raised px-4 py-3 text-sm shadow-lg">{t('shopping.lineGone', { name: gone })}</p>}
           {removed && (
-            <div className="flex items-center justify-between gap-2 rounded-card border border-border bg-card-raised py-1 pr-2 pl-4 shadow-lg">
-              <span className="min-w-0 truncate">{removed.lines.length === 1 ? t('shopping.removed', { name: removed.lines[0].name }) : t('shopping.removedMany', { count: removed.lines.length })}</span>
+            <div className="flex items-center rounded-card border border-border bg-card-raised py-1 pr-1 pl-4 shadow-lg">
+              <span className="min-w-0 flex-1 truncate">{removed.lines.length === 1 ? t('shopping.removed', { name: removed.lines[0].name }) : t('shopping.removedMany', { count: removed.lines.length })}</span>
               <Button variant="ghost" className="shrink-0 px-3 font-semibold" disabled={!canEdit} onClick={undo}>
                 {t('shopping.undo')}
               </Button>
+              <button type="button" aria-label={t('inventory.finishedClose')} onClick={() => setRemovals([])} className={rowButton}>
+                <CloseIcon width={20} height={20} />
+              </button>
             </div>
           )}
         </div>

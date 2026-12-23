@@ -305,6 +305,9 @@
     "finishedHalfUndone": "{{name}} : annulé.",
     "finishedUsed": "{{name}} : tout utilisé.",
     "finishedThrown": "{{name}} : jeté.",
+    "buyAgain": "Ajouter à la liste d’épicerie",
+    "buyAgainFailed": "Pas ajouté. Réessayer",
+    "finishedRemoved": "{{name}} : retiré.",
     "finishedUndone": "{{name}} : de retour dans l’inventaire.",
     "finishedClose": "Fermer",
     "ticked_one": "Coché sur la liste d’épicerie : {{list}}.",
@@ -593,6 +596,7 @@
     "confirm_one": "Confirmer {{count}} changement",
     "confirm_other": "Confirmer {{count}} changements",
     "confirm_many": "Confirmer {{count}} changements",
+    "addApart": "L’ajouter comme un autre aliment",
     "problem": {
       "noAmount": "Aucune quantité indiquée : rien ne changerait. Ce changement est mis de côté.",
       "units": "Ces unités ne s’additionnent pas (des sacs et des grammes, par exemple). Ce changement est mis de côté : modifiez la quantité dans l’inventaire.",

@@ -183,6 +183,8 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 - [ ] **I11. New food on an old date (2026-12-23).** Pick a food in your inventory that is past its date (or set an old date on one), then in **Tell the app** type that you bought some of it. You should see: "What you have is past its date"; **The old one is gone** replaces it, with a new date, and without it the amounts add up as before. Search also finds "poitrine poulet" and "oeufs" now.
 - [ ] **I12. Opened cream or plant milk (2026-12-23)** (1 minute). On a carton of cream, soy or oat milk, or a hummus, tap **Opened today**. You should see: an estimated date about a week away (2 weeks for sour cream), unless you picked the date yourself.
 - [ ] **I13. Names of dishes from here (2026-12-23)** (1 minute). Add **pâté**, then **tourtière**, by hand. You should see: pâté in Meat with a date 5 days away (before, it was taken for pasta), and tourtière in Leftovers with a week.
+- [ ] **I14. Removed by mistake, and the right place (2026-12-23)** (2 minutes). Open a food, **Remove from inventory** → **Used it all**. You should see: a bar with **Undo** and **Add to the shopping list** on the next screen. Then scan the barcode of a can or a box of pasta: **Pantry** is chosen, and the category fits.
+- [ ] **I15. Half-typed, then Back (2026-12-23)** (1 minute). Start adding a food, tap the **List** tab, then the phone's Back. You should see: what you typed is still there. Also: a page opened from the bottom of a long list starts at its top, and Back returns to where you were in the list.
 
 ## 3. Photo scans
 
@@ -237,10 +239,10 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 - [ ] **P7. Freeze a food you already have (2026-12-22)** (3 minutes)
   1. Scan a fridge photo with a food that is already in the inventory's fridge, such as meat or bread. On the review, tap **Freeze**, then confirm.
   2. Inventory → **Add item**: a food you have in the freezer, same name, place **Freezer**, with an amount.
-- [ ] **P8. Leave a scan and come back (2026-12-23)** (2 minutes). Scan 3 photos and, while they are being read, open another tab, then go back to Scan. You should see: what was already read, and a button to read the photos that weren't sent.
-- [ ] **P9. What the photos missed (2026-12-23)** (3 minutes). Scan 2 photos of a full shelf. On the review, open **What was found in each photo**. Tap **Look again** next to one, then **Add food** and type something you see that isn't listed. You should see: each photo with its food; what the second look found and what you typed appear in the list below, marked, and your earlier changes are still there.
 
   **You should see:** a green line saying what will happen before you save; the food listed once, in the freezer; in step 2, the two amounts added up.
+- [ ] **P8. Leave a scan and come back (2026-12-23)** (2 minutes). Scan 3 photos and, while they are being read, open another tab, then go back to Scan. You should see: what was already read, and a button to read the photos that weren't sent.
+- [ ] **P9. What the photos missed (2026-12-23)** (3 minutes). Scan 2 photos of a full shelf. On the review, open **What was found in each photo**. Tap **Look again** next to one, then **Add food** and type something you see that isn't listed. You should see: each photo with its food; what the second look found and what you typed appear in the list below, marked, and your earlier changes are still there.
 
 ## 4. Tell the app (the line on Home)
 
@@ -433,11 +435,12 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
   1. **List** → **Regulars**: add one with an amount (like Milk, 4 L), then tap it and change the amount. Add the
      regulars to the list.
   2. Tap **Aisle order** and put the aisles in the order of your store: drag one by its handle, move one with its arrows.
-- [ ] **L4. Change a line of the list (2026-12-23).** Tap the pencil on a line. You should see: its name and amount to change, with **Save** and **Remove**. (Ticked lines keep the trash can.)
-- [ ] **L5. The same line on two phones (2026-12-23)** (2 minutes, two phones). Open a line with the pencil on one phone, and remove that line on the other. You should see: the form closes and says the line was removed on another phone.
 
   **You should see:** the amounts on the list; the list and the regulars in your store's order, on the other phone too
   once it opens the list. Tell me if a food sits in the wrong aisle.
+- [ ] **L4. Change a line of the list (2026-12-23).** Tap the pencil on a line. You should see: its name and amount to change, with **Save** and **Remove**.
+- [ ] **L5. The same line on two phones (2026-12-23)** (2 minutes, two phones). Open a line with the pencil on one phone, and remove that line on the other. You should see: the form closes and says the line was removed on another phone.
+- [ ] **L6. Off the list in one tap (2026-12-23)** (1 minute). On **List**, tap the bin beside two lines to buy, one after the other, then **Undo** twice. You should see: each line leaves at once, and Undo brings them back one by one.
 
 ## 9. Price Check
 

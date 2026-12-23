@@ -10,6 +10,7 @@ import { CameraIcon, ChatIcon, ChevronRightIcon, FridgeIcon, PlusIcon, SearchIco
 import { Spinner } from '../components/ui'
 import { EXPIRING_SOON_DAYS, expiringSoon, filterItems, sortBySoonestExpiry } from '../lib/inventory'
 import { CATEGORIES, LOCATIONS, type Category, type InventoryItem, type ItemLocation } from '../services/types'
+import { getFinished, setFinished as setFinishedElsewhere } from '../state/finished'
 import { useInventory } from '../state/inventory'
 
 type Filter = ItemLocation | 'all'
@@ -80,7 +81,12 @@ export function InventoryPage() {
   const allFolded = groups.every(([c]) => folded.has(c))
   const foldAll = () => setFolded(allFolded ? new Set() : new Set(groups.map(([c]) => c)))
   // The foods finished or halved from their row, the last one on top: Undo goes back one by one.
-  const [finished, setFinished] = useState<{ item: InventoryItem; done: RowDone; turn: number; undone?: boolean }[]>([])
+  const [finished, setFinished] = useState<{ item: InventoryItem; done: RowDone; turn: number; undone?: boolean }[]>(() => {
+    // Removed from its own page just before.
+    const from = getFinished()
+    return from ? [{ item: from.item, done: { as: from.as }, turn: 1 }] : []
+  })
+  useEffect(() => setFinishedElsewhere(null), [])
   const last = finished.at(-1)
   const empty = items !== null && sorted.length === 0
   // Each number is what a tap on that button would show.
@@ -267,7 +273,7 @@ export function InventoryPage() {
       <AlertPrompt />
 
       {/* Room for the Undo bar, so it never hides the last row. */}
-      {last && <div className="h-16" aria-hidden="true" />}
+      {last && <div className="h-28" aria-hidden="true" />}
 
       <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--spacing-nav)+env(safe-area-inset-bottom)+12px)] z-10 flex flex-col items-center gap-2 px-page">
         {last && (

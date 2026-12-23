@@ -67,6 +67,18 @@ describe('regulars', () => {
   })
 })
 
+describe('regulars back in front', () => {
+  it('are loaded again, so the other phone’s changes show', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.regulars = [{ id: 'r1', name: 'Milk', quantity: null }]
+    renderApp(fake.services, '/list')
+    await screen.findByText('Regulars (1)')
+    fake.state.regulars = [...fake.state.regulars, { id: 'r2', name: 'Bread', quantity: null }]
+    act(() => void document.dispatchEvent(new Event('visibilitychange')))
+    expect(await screen.findByText('Regulars (2)')).toBeInTheDocument()
+  })
+})
+
 describe('usual amounts and aisles (owner request 2026-12-22)', () => {
   const button = (name: string | RegExp) => screen.getByRole('button', { name })
   const headings = () => [...document.querySelectorAll('main h2[id^="aisle-"]')].map((h) => h.textContent)

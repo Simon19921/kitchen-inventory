@@ -1,7 +1,7 @@
 // The scan report (owner request 2026-12-23): what was found in each photo, and food the person
 // adds because they can see it in a photo and the AI didn't list it.
-import type { Category, InventoryItem, ItemLocation, PhotoSource, ProposedItem } from '../services/types'
-import { guessCategory } from './guessCategory'
+import type { InventoryItem, ItemLocation, PhotoSource, ProposedItem } from '../services/types'
+import { guessCategory, usualPlace } from './guessCategory'
 import { changeReviewed, fold, type ReviewItem } from './proposals'
 
 /** One food in a photo: its name now, and whether it is still ticked in the list below. */
@@ -31,8 +31,6 @@ export function listedIn(n: number, read: ProposedItem[], rows: ReviewItem[]): s
   return [...new Map(names.filter((x) => x.trim()).map((x) => [fold(x), x.trim().slice(0, 120)])).values()].slice(0, 100)
 }
 
-const PANTRY = new Set<Category>(['grains', 'canned', 'condiments', 'snacks', 'bakery'])
-
 /**
  * Food typed for photo `n`. Already in the list, in that place: that row is ticked again instead of
  * a second one. New: a row that needs no answer, which updates the same food in the inventory.
@@ -40,7 +38,7 @@ const PANTRY = new Set<Category>(['grains', 'canned', 'condiments', 'snacks', 'b
 export function addByHand(rows: ReviewItem[], name: string, n: number, source: PhotoSource, inventory: InventoryItem[], key: string): { items: ReviewItem[]; added: boolean } {
   const category = guessCategory(name) ?? 'other'
   const bought = source === 'groceries' || source === 'receipt'
-  const location: ItemLocation = !bought ? source : category === 'frozen' ? 'freezer' : PANTRY.has(category) ? 'pantry' : 'fridge'
+  const location: ItemLocation = bought ? usualPlace(category, true) : source
   const there = rows.find((r) => fold(r.name) === fold(name) && r.location === location)
   if (there) return { items: rows.map((r) => (r === there ? { ...r, include: true, answered: true } : r)), added: false }
   const blank: ReviewItem = {

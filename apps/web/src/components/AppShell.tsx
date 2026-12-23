@@ -1,10 +1,13 @@
 import { Outlet, useLocation } from 'react-router-dom'
 import { BottomNav } from './BottomNav'
 import { ErrorBoundary } from './ErrorBoundary'
+import { JustFinished } from './JustFinished'
 import { TimerBar } from './TimerBar'
+import { useScreenScroll } from '../state/scroll'
 
 export function AppShell() {
   const { pathname } = useLocation()
+  useScreenScroll()
   return (
     <div className="min-h-full bg-bg">
       <TimerBar />
@@ -14,6 +17,7 @@ export function AppShell() {
           <Outlet />
         </ErrorBoundary>
       </main>
+      <JustFinished />
       <BottomNav />
     </div>
   )

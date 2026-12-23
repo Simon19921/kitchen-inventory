@@ -2,22 +2,23 @@
 // "Simmer 20 minutes", "laisser mijoter 1 h 30", "bake 25 to 30 min". A range starts at its
 // lower end, so the cook checks early. English and French words; nothing is sent anywhere.
 import { twoLetters } from './letters'
+import { NUMBER, readNumber } from './scale'
 
 export type StepTimer = { seconds: number; label: string }
 
-const NUM = String.raw`(\d+(?:[.,]\d+)?)`
+const NUM = `(${NUMBER})` // "20", "1,5", "1/2", "1 1/2", "1½", as in amounts
 const RANGE = String.raw`(?:\s*(?:-|–|à|to|ou|or)\s*${NUM})?`
 const HOURS = String.raw`(?:heures?|hours?|hrs?|h)`
 const MINUTES = String.raw`(?:minutes?|mins?|min)`
 const SECONDS = String.raw`(?:secondes?|seconds?|secs?|sec|s)`
-// "an hour and a half", "1 heure et demie"; then "1 h 30", "1 h 30 min" or "1 hour and 30 minutes";
-// then a number (or a range) and one unit.
+const HALF_HOUR = String.raw`(?:(?:une\s+)?demi[-\s]?heure|(?:(?:1\/2|½)\s*an|half(?:[-\s]an?)?)[-\s]hour)`
+// "half an hour", "une demi-heure"; then "an hour and a half", "1 heure et demie", "1 h 1/2"; then
+// "1 h 30", "1 h 30 min" or "1 hour and 30 minutes"; then a number (or a range) and one unit.
 const PATTERN = new RegExp(
-  String.raw`(?<![\p{L}\d])(?:(\d+|an|one|une)\s*${HOURS}\s+(?:and\s+a\s+half|et\s+demie?)|(\d+)\s*${HOURS}(?:\s*(\d{1,2})(?:\s*${MINUTES})?|\s+(?:and|et)\s+(\d{1,2})\s*${MINUTES})|${NUM}${RANGE}\s*(${HOURS}|${MINUTES}|${SECONDS}))(?![\p{L}])`,
+  String.raw`(?<![\p{L}\d])(?:(${HALF_HOUR})|(?:(${NUMBER}|an|one|une)\s*${HOURS}\s+(?:and\s+a\s+half|et\s+demie?)|${NUM}\s*${HOURS}\s*(?:1\/2|½))|${NUM}\s*${HOURS}(?:\s*(\d{1,2})(?![\d\/½])(?:\s*${MINUTES})?|\s+(?:and|et)\s+(\d{1,2})\s*${MINUTES})|${NUM}${RANGE}\s*(${HOURS}|${MINUTES}|${SECONDS}))(?![\p{L}])`,
   'giu',
 )
 
-const num = (s: string) => Number(s.replace(',', '.'))
 const MAX = 24 * 3600
 
 function unitSeconds(unit: string): number {
@@ -41,12 +42,15 @@ export function timerLabel(seconds: number): string {
 export function timersIn(step: string): StepTimer[] {
   const out: StepTimer[] = []
   for (const m of step.matchAll(PATTERN)) {
-    const [, half, hours, minutes, andMinutes, low, , unit] = m
-    const seconds = half
-      ? (Number(half) || 1) * 3600 + 1800
-      : hours
-        ? Number(hours) * 3600 + Number(minutes ?? andMinutes) * 60
-        : Math.round(num(low) * unitSeconds(unit))
+    const [, halfHour, andHalf, plusHalf, hours, minutes, andMinutes, low, , unit] = m
+    const whole = andHalf ?? plusHalf
+    const seconds = halfHour
+      ? 1800
+      : whole
+        ? Math.round((/^\p{L}/u.test(whole) ? 1 : readNumber(whole)) * 3600) + 1800
+        : hours
+          ? Math.round(readNumber(hours) * 3600) + Number(minutes ?? andMinutes) * 60
+          : Math.round(readNumber(low) * unitSeconds(unit))
     if (seconds < 1 || seconds > MAX || out.some((t) => t.seconds === seconds)) continue
     out.push({ seconds, label: timerLabel(seconds) })
   }

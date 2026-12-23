@@ -8,6 +8,7 @@ import { CloseIcon, PlusIcon } from '../components/icons'
 import { MAX_SERVINGS, MIN_SERVINGS } from '../lib/scale'
 import { MEAL_TYPES, ServiceError, type MealType, type Recipe, type RecipeIngredient, type SavedRecipe } from '../services/types'
 import { useSavedRecipes } from '../state/saved'
+import { useKeepTyped, useTypedBefore } from '../state/typed'
 import { useMyHousehold } from '../state/household'
 
 export const EDIT_LIMITS = { ingredients: 40, steps: 25, name: 100, quantity: 50, step: 600, note: 500, minutes: 600 } as const
@@ -44,6 +45,8 @@ type Row = { key: number; name: string; quantity: string; from: RecipeIngredient
 let lastKey = 0
 const key = () => ++lastKey
 type Step = { key: number; text: string }
+/** What the form holds, kept when it is left without saving. */
+type Typed = { original: Recipe; base: Recipe; starred: boolean; title: string; mealType: MealType; minutes: string; servings: string; rows: Row[]; steps: Step[]; note: string }
 
 /** A new meal without a recipe: no time, difficulty or steps; supper by default. */
 function newMeal(servings: number): Recipe {
@@ -57,24 +60,27 @@ function EditForm({ current }: { current: SavedRecipe | null }) {
   const { canEdit, update, save, find } = useSavedRecipes()
   const usual = useMyHousehold().household.defaultServings ?? 0
   // The recipe being edited, or a new meal (for the household's usual portions, when set).
-  const [original] = useState(() => current?.recipe ?? newMeal(usual))
+  const typedName = `recipe:${current?.id ?? 'new'}`
+  const before = useTypedBefore<Typed>(typedName)
+  const [original] = useState(() => before?.original ?? current?.recipe ?? newMeal(usual))
   // What the form doesn't show (difficulty, tags, tip): the AI's after a change by asking.
-  const [base, setBase] = useState(original)
+  const [base, setBase] = useState(before?.base ?? original)
   const [changing, setChanging] = useState(false)
   const meal = original.kind === 'meal'
-  const [starred, setStarred] = useState(true)
-  const [title, setTitle] = useState(original.title)
+  const [starred, setStarred] = useState(before?.starred ?? true)
+  const [title, setTitle] = useState(before?.title ?? original.title)
   // Breakfast, lunch, supper…: the saved recipes can be filtered by it (owner request 2026-12-19).
-  const [mealType, setMealType] = useState<MealType>(original.mealType)
-  const [minutes, setMinutes] = useState(String(original.minutes))
-  const [servings, setServings] = useState(original.servings > 0 ? String(original.servings) : '')
+  const [mealType, setMealType] = useState<MealType>(before?.mealType ?? original.mealType)
+  const [minutes, setMinutes] = useState(before?.minutes ?? String(original.minutes))
+  const [servings, setServings] = useState(before ? before.servings : original.servings > 0 ? String(original.servings) : '')
   // A new meal opens with one empty line to fill.
   const [rows, setRows] = useState<Row[]>(() =>
-    current ? original.ingredients.map((g) => ({ key: key(), name: g.name, quantity: g.quantity ?? '', from: g })) : [{ key: key(), name: '', quantity: '', from: null }],
+    before ? before.rows : current ? original.ingredients.map((g) => ({ key: key(), name: g.name, quantity: g.quantity ?? '', from: g })) : [{ key: key(), name: '', quantity: '', from: null }],
   )
-  const [steps, setSteps] = useState<Step[]>(() => original.steps.map((s) => ({ key: key(), text: s })))
-  const [note, setNote] = useState(original.note ?? '')
+  const [steps, setSteps] = useState<Step[]>(() => before?.steps ?? original.steps.map((s) => ({ key: key(), text: s })))
+  const [note, setNote] = useState(before?.note ?? original.note ?? '')
   const [busy, setBusy] = useState(false)
+  useKeepTyped(typedName, { original, base, starred, title, mealType, minutes, servings, rows, steps, note } satisfies Typed, busy)
   const [error, setError] = useState<string | null>(null)
   const [titleError, setTitleError] = useState<string | null>(null)
   const [itemsError, setItemsError] = useState<string | null>(null)

@@ -1775,3 +1775,17 @@ An independent review of everything merged today found four bugs; the rest are g
 **Verified here:** 915 app tests (9 new), function tests, types and lint; the section in a browser in English and French, with the accessibility check; the real AI on the 6 photo cases: 90% right and 77% found at first, 84% found with a second look (83% right).
 
 **Owner check:** P9 in `docs/PHONE-TESTS.md`.
+
+## Undo, coming back, and one-tap removal on the list (owner request and review fixes 2026-12-23)
+
+**Built:**
+- **Shopping list:** a bin beside each line takes it off in one tap; Undo brings lines back one by one.
+- **Undo in more places:** a food removed from its own page, leftovers frozen by mistake, a meal taken off the week plan (with its leftovers lunch). After a food is finished, the same bar offers **Add to the shopping list**.
+- **Back finds what was typed:** adding or editing a food or a recipe, and the changes proposed in **Tell the app**.
+- **Recipes asked for stay** when you change tabs (chat, chosen ingredients, More suggestions, a recipe read from a link or a photo), and so does Chef Popote's last answer. This also saves AI requests.
+- **Tell the app:** "We bought milk" ticks milk off the list, and without an amount it can be added as another item (before, it was a dead end).
+- **Fixes:** a new screen opens at its top; a scanned can or box of pasta goes in the pantry with the right category; "1/2 hour" in a step gave a 2-hour timer; the regulars refresh when you come back to the app.
+
+**Verified here:** 942 app tests (27 new), types and lint; every screen in a browser in English and French, with the accessibility check.
+
+**Owner checks:** I14, I15 and L6 in `docs/PHONE-TESTS.md`.

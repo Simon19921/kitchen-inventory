@@ -413,6 +413,11 @@ async function run(lang) {
   await page.goto(APP + '/recipes')
   await page.getByRole('article').first().waitFor()
   await audit(page, lang, 'recipes: suggestions')
+  const swap = page.getByRole('article').first().getByRole('button', { name: new RegExp(`${t('substitute.open', { line: '' })}$`) }).first()
+  await swap.click()
+  await page.getByRole('article').first().getByRole('region').waitFor()
+  await audit(page, lang, 'recipes: substitutes open')
+  await swap.click()
   // Chef Popote's pick on Home, out of the suggestions just made (2026-12-22).
   await page.goto(APP + '/')
   await page.getByRole('heading', { name: t('chefPick.title') }).waitFor()

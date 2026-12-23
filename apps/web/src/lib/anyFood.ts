@@ -1,5 +1,5 @@
 import { fold } from './proposals'
-import type { InventoryItem, Recipe } from '../services/types'
+import type { Category, InventoryItem, Recipe } from '../services/types'
 
 /** An ingredient that names no particular food ("meat", "fromage au choix"): how it is cooked, and
  *  whether the household has some, depends on which one is used (owner requests 2026-12-23). */
@@ -92,4 +92,13 @@ const IS: Record<AnyFood, (category: string, names: string) => boolean> = {
 /** The household's food of that kind. "Meat" in the inventory names none either: left out. */
 export function foodsOfKind(kind: AnyFood, items: InventoryItem[]): InventoryItem[] {
   return items.filter((i) => i.status !== 'used_up' && i.category !== 'leftovers' && !anyFood(i.name) && IS[kind](i.category, `${fold(i.name)} ${fold(i.canonicalName)}`))
+}
+
+/** Poultry before meat, broth before both ("chicken broth" is broth). */
+const BY_ONE: AnyFood[] = ['broth', 'poultry', 'meat', 'fish', 'cheese', 'pasta', 'beans', 'nuts', 'herbs']
+
+/** Which kind a named food is ("cheddar" is a cheese), by the same rules as the household's food.
+ *  Vegetables and fruit are left out: one is rarely as good as another. */
+export function kindOfFood(name: string, category: Category | null): AnyFood | null {
+  return BY_ONE.find((k) => IS[k](category ?? 'other', fold(name))) ?? null
 }

@@ -1629,5 +1629,18 @@
     "ideas": "See Chef Popote’s ideas",
     "none": "No pick for now. Chef Popote chooses among today’s recipe ideas, once you have some.",
     "today": "Today’s recipe"
+  },
+  "substitute": {
+    "open": "{{line}}, replace",
+    "title": "Replace: {{name}}",
+    "have": "You have it",
+    "hint": "Chef Popote adjusts the recipe. Counts as one of today’s recipe requests.",
+    "other": "Something else",
+    "request": "Replace “{{from}}” with “{{to}}”{{about}}, named in the ingredients. Adjust the steps and cooking time, plus the safe inside temperature for meat, poultry or fish. Keep the servings and the other ingredients as they are.",
+    "requestAbout": " (use about {{amount}})",
+    "replaced": "{{from}} replaced by {{to}}",
+    "replacedAmount": "{{from}} replaced by {{to}} ({{amount}})",
+    "stepsOld": "The steps still name the old ingredient.",
+    "keep": "Keep this version"
   }
 }

@@ -13,9 +13,11 @@ import { PlanButton } from './PlanButton'
 import { Disclosure } from './Disclosure'
 import { ChevronRightIcon, MinusIcon, PlusIcon, PotIcon, StarIcon } from './icons'
 import { frozenIngredients, isSearchResult, titleKey, withInventory } from '../lib/recipes'
-import { MAX_SERVINGS, MIN_SERVINGS, scaleRecipe } from '../lib/scale'
+import { MAX_SERVINGS, MIN_SERVINGS, scaleQuantity, scaleRecipe } from '../lib/scale'
 import { hasImperial, toMetric } from '../lib/metric'
 import { WhichFood, type Adapted } from './WhichFood'
+import { SubstitutePanel, SwapLine, useDislikedNames } from './Substitutes'
+import { recipeSubstitutes } from '../lib/substitutes'
 import { firstAnyFood } from '../lib/anyFood'
 import { lowTemperatures } from '../lib/safeTemp'
 import { useSavedRecipes } from '../state/saved'
@@ -24,7 +26,7 @@ import { useCan, useMyHousehold, useMyProfile } from '../state/household'
 import { usePlan } from '../state/plan'
 import { quebecDay } from '../lib/week'
 
-/** Recipes made for a food chosen on a card, until the app closes: folding a card or leaving the
+/** Recipes made for a food or a substitute chosen on a card, until the app closes: folding a card or leaving the
  *  screen doesn't cost another request. The key holds the recipe's own words: edited, it asks again. */
 const adaptedKept = new Map<string, Adapted>()
 
@@ -66,6 +68,8 @@ export function RecipeCard({
   const adaptKey = JSON.stringify([household.id, titleKey(original.title), original.servings, original.minutes, original.note, original.ingredients.map((g) => [g.name, g.quantity]), original.steps])
   const [adapted, setAdapted] = useState<Adapted | null>(() => adaptedKept.get(adaptKey) ?? null)
   const [adapting, setAdapting] = useState(false)
+  // Substitutes (2026-12-23): which ingredients have one, and the line whose list is open.
+  const [swapping, setSwapping] = useState<number | null>(null)
   const { items } = useInventory()
   const base = useMemo(() => (adapted ? withInventory(adapted.recipe, items ?? []) : original), [adapted, original, items])
   const [servings, setServings] = useState(() => (original.servings > 0 && usual ? Math.min(MAX_SERVINGS, usual + extraServings) : original.servings))
@@ -74,6 +78,7 @@ export function RecipeCard({
   if (seen.adaptKey !== adaptKey) {
     setSeen({ adaptKey, servings: original.servings })
     setAdapted(adaptedKept.get(adaptKey) ?? null)
+    setSwapping(null)
     if (seen.servings !== original.servings && servings === seen.servings) setServings(original.servings)
   }
   // Cups, ounces and °F shown in metric for a person whose units are metric (2026-12-19); the
@@ -87,6 +92,9 @@ export function RecipeCard({
     [convertible, asWritten, base, i18n.resolvedLanguage],
   )
   const recipe = scaleRecipe(shown, servings)
+  const disliked = useDislikedNames(swapping !== null)
+  const language = i18n.resolvedLanguage?.startsWith('fr') ? 'fr' : 'en'
+  const swaps = useMemo(() => recipeSubstitutes(base, servings, convertible && !asWritten, items, disliked, language), [base, servings, convertible, asWritten, items, disliked, language])
   const [cooking, setCooking] = useState(false)
   const cookButton = useRef<HTMLButtonElement>(null)
   const kept = useSavedRecipes()
@@ -113,16 +121,74 @@ export function RecipeCard({
   const missing = recipe.ingredients.filter((g) => g.status === 'missing')
   const staples = recipe.ingredients.filter((g) => g.status === 'staple')
   const line = (g: Recipe['ingredients'][number]) => (g.quantity ? `${g.name} (${g.quantity})` : g.name)
+  // An ingredient's line, with its list of substitutes under it when open.
+  const busyChange = adapting || cooked !== 'no'
+  const ingredientLine = (g: Recipe['ingredients'][number], text: string) => {
+    const at = recipe.ingredients.indexOf(g)
+    // Open stays openable: the disliked foods may arrive and leave its list empty.
+    return swaps[at].length || swapping === at ? <SwapLine text={text} open={swapping === at} disabled={adapting} onToggle={() => setSwapping(swapping === at ? null : at)} /> : text
+  }
+  const panel = (g: Recipe['ingredients'][number]) => {
+    const at = recipe.ingredients.indexOf(g)
+    if (swapping !== at) return null
+    return <SubstitutePanel key={g.name} recipe={scaleRecipe(base, servings)} index={at} shownName={g.name} options={swaps[at]} disabled={adapting || cooked !== 'no'} onBusy={setAdapting} onAdapt={adapt} />
+  }
   // What comes from the freezer needs thawing first (owner request 2026-12-19).
   // A step that stops pork at the American 63 °C (2026-12-23): Health Canada's is said.
   const tooLow = useMemo(() => [...new Set(lowTemperatures(shown).filter((m) => m !== null))], [shown])
   const frozen = useMemo(() => new Set(frozenIngredients(shown, items ?? [])), [shown, items])
 
-  function adapt(a: Adapted | null) {
+  // The saved copy was overwritten with this change: its box has nothing left to offer.
+  const [keptChange, setKeptChange] = useState<Adapted | null>(null)
+
+  /** A change adds to those already made; null goes back to the original recipe. */
+  function adapt(change: Adapted | null) {
+    const a = change && adapted
+      ? { food: [...new Set([...adapted.food.split(', '), change.food])].join(', '), recipe: change.recipe, changes: [...new Set([...adapted.changes, ...change.changes])] }
+      : change
     if (a) adaptedKept.set(adaptKey, a)
     else adaptedKept.delete(adaptKey)
     setAdapted(a)
     setAdded(false)
+    setSwapping(null)
+  }
+
+  /** "Keep this version": over the saved recipe, at its own number of servings. */
+  async function keepVersion() {
+    if (!adapted || !savedCopy) return
+    const was = savedCopy.recipe
+    const back = was.servings ? scaleRecipe(base, was.servings) : base
+    // Scaling there and back can round: a line left alone keeps its saved amount.
+    const ingredients = back.ingredients.map((g) => {
+      const old = was.ingredients.find((x) => x.name === g.name)
+      const unchanged = old && scaleQuantity(old.quantity, was.servings ? adapted.recipe.servings / was.servings : 1) === adapted.recipe.ingredients.find((x) => x.name === g.name)?.quantity
+      return unchanged ? { ...g, quantity: old.quantity } : g
+    })
+    const { tags: _tags, tip: _tip, ...rest } = was
+    void [_tags, _tip]
+    const next: Recipe = {
+      ...rest,
+      title: back.title,
+      mealType: back.mealType,
+      minutes: back.minutes,
+      difficulty: back.difficulty,
+      servings: back.servings,
+      steps: back.steps,
+      ingredients,
+      ...(back.tags ? { tags: back.tags } : {}),
+      ...(back.tip ? { tip: back.tip } : {}),
+    }
+    setSaving(true)
+    setError(null)
+    try {
+      await kept.update(savedCopy.id, next)
+      adaptedKept.delete(adaptKey)
+      setKeptChange(adapted)
+    } catch (e) {
+      setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
+    } finally {
+      setSaving(false)
+    }
   }
 
   async function addMissing() {
@@ -313,13 +379,16 @@ export function RecipeCard({
         </p>
       )}
 
-      <div className="grid gap-3 wrap-anywhere sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 wrap-anywhere sm:grid-cols-2">
         {(have.length > 0 || staples.length > 0) && (
           <div>
             <Part className="font-semibold">{t('recipe.have')}</Part>
             <ul className="list-disc pl-5">
               {have.map((g, i) => (
-                <li key={i}>{frozen.has(g.name) ? t('recipe.frozenLine', { line: line(g) }) : line(g)}</li>
+                <li key={i}>
+                  {ingredientLine(g, frozen.has(g.name) ? t('recipe.frozenLine', { line: line(g) }) : line(g))}
+                  {panel(g)}
+                </li>
               ))}
             </ul>
             {staples.length > 0 && <p className="text-sm text-muted">{t('recipe.staples', { list: staples.map((g) => g.name).join(', ') })}</p>}
@@ -331,12 +400,13 @@ export function RecipeCard({
             <ul className="list-disc pl-5">
               {missing.map((g, i) => (
                 <li key={i}>
-                  {line(g)}
+                  {ingredientLine(g, line(g))}
                   {g.substitute && (
                     <span className="block text-sm text-muted">
                       {t(g.substitute.itemId ? 'recipe.substituteHave' : 'recipe.substitute', { name: g.substitute.name })}
                     </span>
                   )}
+                  {panel(g)}
                 </li>
               ))}
             </ul>
@@ -346,7 +416,17 @@ export function RecipeCard({
         </div>
       </div>
 
-      <WhichFood recipe={scaleRecipe(base, servings)} adapted={adapted} disabled={disabled || cooked !== 'no'} onBusy={setAdapting} onAdapt={adapt} onBack={() => adapt(null)} />
+      <WhichFood
+        recipe={scaleRecipe(base, servings)}
+        adapted={adapted === keptChange ? null : adapted}
+        disabled={disabled || busyChange}
+        locked={adapting}
+        onBusy={setAdapting}
+        onAdapt={adapt}
+        onBack={() => adapt(null)}
+        onKeep={savedCopy && kept.canEdit ? () => void keepVersion() : undefined}
+        keeping={saving}
+      />
 
       {frozen.size > 0 && (
         <p className="rounded-card bg-card-raised p-3 text-sm">

@@ -1664,5 +1664,18 @@
     "ideas": "Voir les idées de Chef Popote",
     "none": "Aucun choix pour l’instant. Chef Popote choisit parmi les idées de recettes du jour, dès qu’il y en a.",
     "today": "La recette du jour"
+  },
+  "substitute": {
+    "open": "{{line}}, remplacer",
+    "title": "Remplacer : {{name}}",
+    "have": "Vous en avez",
+    "hint": "Chef Popote ajuste la recette. Compte pour une demande de recettes du jour.",
+    "other": "Autre chose",
+    "request": "Remplace « {{from}} » par « {{to}} »{{about}}, nommé dans les ingrédients. Ajuste les étapes et le temps de cuisson, et la température interne sûre pour viande, volaille ou poisson. Garde les portions et les autres ingrédients tels quels.",
+    "requestAbout": " (environ {{amount}})",
+    "replaced": "Remplacé : {{from}} → {{to}}",
+    "replacedAmount": "Remplacé : {{from}} → {{to}} ({{amount}})",
+    "stepsOld": "Les étapes nomment encore l’ancien ingrédient.",
+    "keep": "Garder cette version"
   }
 }

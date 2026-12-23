@@ -501,6 +501,12 @@ async function fullHousehold(size, state) {
     await first.waitFor()
   })
   await screen('recipes: more actions', () => first.getByRole('button', { name: t('recipe.moreActions'), exact: true }).click())
+  await screen('recipes: substitutes open', async () => {
+    await go('/recipes')
+    await first.waitFor()
+    await first.getByRole('button', { name: new RegExp(`${t('substitute.open', { line: '' })}$`) }).first().click()
+    await first.getByRole('region').waitFor()
+  })
   await screen('cooking mode', async () => {
     await go('/recipes')
     await first.waitFor()

@@ -41,7 +41,6 @@ export function TimerBar() {
           {timers.map((x) => (
             <li key={x.id} className="flex items-center gap-3">
               <TimerText
-                title={x.dish && t('cooking.timerOpen', { title: x.recipe, n: x.step + 1 })}
                 onOpen={
                   x.dish &&
                   ((e) => {
@@ -78,13 +77,15 @@ export function TimerBar() {
   )
 }
 
-/** The time and the dish: a button when its recipe can open again. */
-function TimerText({ title, onOpen, children }: { title?: string; onOpen?: (e: MouseEvent<HTMLButtonElement>) => void; children: ReactNode }) {
+/** The time and the dish: a button when its recipe can open again (named by what it shows, for voice control). */
+function TimerText({ onOpen, children }: { onOpen?: (e: MouseEvent<HTMLButtonElement>) => void; children: ReactNode }) {
   const row = 'flex min-h-touch min-w-0 flex-1 items-center gap-3 text-left'
+  const { t } = useTranslation()
   if (!onOpen) return <span className={row}>{children}</span>
   return (
-    <button type="button" onClick={onOpen} aria-label={title} className={row}>
+    <button type="button" onClick={onOpen} className={row}>
       {children}
+      <span className="sr-only">{t('cooking.timerOpen')}</span>
     </button>
   )
 }

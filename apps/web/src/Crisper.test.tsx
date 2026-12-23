@@ -36,7 +36,7 @@ describe('home, short and calm', () => {
     const soon = await screen.findByRole('heading', { name: 'Expiring Soon' })
     const after = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
     const status = screen.getByRole('region', { name: 'Update status' })
-    expect(after(screen.getByRole('link', { name: /Price Check/ }), soon)).toBe(true)
+    expect(after(screen.getByRole('link', { name: 'Shopping List' }), soon)).toBe(true)
     expect(after(soon, status)).toBe(true)
     expect(after(status, screen.getByRole('heading', { name: 'Install the app' }))).toBe(true)
     expect(screen.getByText('Nothing is expiring soon.')).toBeInTheDocument()

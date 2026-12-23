@@ -13,22 +13,9 @@
   "home": {
     "welcome": "Welcome, {{name}}!",
     "tiles": {
-      "inventory": {
-        "title": "Inventory",
-        "subtitle": "View and manage your food"
-      },
-      "recipes": {
-        "title": "Recipes",
-        "subtitle": "Get meal ideas"
-      },
-      "list": {
-        "title": "Shopping List",
-        "subtitle": "What you need"
-      },
-      "prices": {
-        "title": "Price Check",
-        "subtitle": "Compare prices"
-      }
+      "inventory": "Inventory",
+      "recipes": "Recipes",
+      "list": "Shopping List"
     },
     "expiringSoon": "Expiring Soon",
     "viewAll": "View all",
@@ -1014,7 +1001,6 @@
     "clearChecked_other": "Remove {{count}} checked items",
     "offline": "No connection: the list can’t be changed right now.",
     "scanGroceries": "Back from the store? Scan your groceries",
-    "scanShort": "Scan your groceries",
     "share": "Share the list",
     "shareCopied": "Copied: paste it in a message.",
     "shareFailed": "Couldn’t share the list."
@@ -1074,6 +1060,7 @@
     "remove": "Remove the price",
     "noStores": "Tick the chains you compare in More → Stores.",
     "listLink": "Compare prices",
+    "listShort": "Prices",
     "addStores": "Add your stores",
     "sourceTitle": "Where the prices come from",
     "onlineNote": "Online prices are GroceryPulse’s city estimates for about 90 common foods at Maxi, IGA, Provigo, Giant Tiger, Wholesale Club and Voilà. Your store can differ. In Montréal and Québec City, there are none for Metro or Super C: type them or scan the flyer.",
@@ -1281,7 +1268,7 @@
     "timerOver": "Time’s up",
     "timerDone": "The {{label}} timer for step {{n}} is done.",
     "timerRemove": "Remove the {{label}} timer, step {{n}}",
-    "timerOpen": "Go back to {{title}}, step {{n}}",
+    "timerOpen": "Open the recipe",
     "pause": "Pause",
     "resume": "Resume",
     "timersNote": "Timers keep going if you leave cooking mode. Keep the app open to hear them.",

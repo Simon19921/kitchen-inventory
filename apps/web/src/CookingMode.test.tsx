@@ -315,7 +315,7 @@ describe('cooking mode', () => {
     const scrolled: string[] = []
     Element.prototype.scrollIntoView = function () { scrolled.push(this.id) }
     try {
-      const back = await screen.findByRole('button', { name: 'Go back to Chicken soup, step 3' })
+      const back = await screen.findByRole('button', { name: /Chicken soup.*step 3.*Open the recipe/s })
       fireEvent.click(back)
       const dialog = await screen.findByRole('dialog', { name: 'Cooking mode: Chicken soup' })
       expect(within(dialog).getAllByRole('checkbox')[0]).toBeChecked()

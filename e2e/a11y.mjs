@@ -453,7 +453,12 @@ async function run(lang) {
   await audit(page, lang, 'a timer outside cooking mode')
   await page.goto(APP + '/recipes')
   await page.getByRole('article').first().waitFor()
-  await timerBar.getByRole('button').click()
+  // A tap on the timer opens its recipe at that step; the X takes the timer off.
+  await timerBar.getByRole('button', { name: t('cooking.timerOpen') }).click()
+  await page.getByRole('dialog').waitFor()
+  await page.getByRole('button', { name: t('cooking.close') }).click()
+  await page.getByRole('dialog').waitFor({ state: 'detached' })
+  await timerBar.getByRole('button').last().click()
   await timerBar.waitFor({ state: 'detached' })
   // "More" on the card: a question and Don't suggest again.
   const third = page.getByRole('article').nth(2)

@@ -32,13 +32,14 @@ describe('app shell (signed in, with a household)', () => {
     expect(links[0]).toHaveAttribute('aria-current', 'page')
   })
 
-  it('shows the four Home tiles', async () => {
+  it('shows the three Home tiles, without Price Check (it is on the list)', async () => {
     renderApp(signedIn())
     await screen.findByRole('heading', { name: /^Welcome/ })
     const main = screen.getByRole('main')
-    for (const name of ['Inventory', 'Recipes', 'Shopping List', 'Price Check']) {
-      expect(within(main).getByRole('link', { name: new RegExp(`^${name}`) })).toBeInTheDocument()
+    for (const name of ['Inventory', 'Recipes', 'Shopping List']) {
+      expect(within(main).getByRole('link', { name })).toBeInTheDocument()
     }
+    expect(within(main).queryByRole('link', { name: /price/i })).not.toBeInTheDocument()
   })
 
   it('navigates between tabs and shows empty states', async () => {

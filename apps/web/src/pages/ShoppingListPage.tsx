@@ -269,11 +269,21 @@ export function ShoppingListPage() {
   // Above the list while it is empty (the quickest way to fill it), below it once it has items.
   const regularsFirst = items !== null && items.length === 0
   const regularsCard = <Regulars key="regulars" onChange={onRegulars} order={order} orderLink={toBuy === 0} />
-  const link = 'flex min-h-touch items-center justify-center gap-2 rounded-card bg-card px-3 py-2 text-center text-sm font-semibold text-accent'
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title={t('pages.list')} />
+      <PageHeader
+        title={t('pages.list')}
+        action={
+          // Price Check (M8): what is left to buy, store by store. Its only door since it left Home, so at the top.
+          toBuy > 0 ? (
+            <Link to="/prices" aria-label={t('prices.listLink')} className="flex min-h-touch items-center gap-2 rounded-pill px-3 font-semibold text-accent">
+              <TagIcon />
+              {t('prices.listShort')}
+            </Link>
+          ) : null
+        }
+      />
 
       {!canEdit && (
         <p role="status" className="rounded-card border border-warn px-4 py-3 text-sm">
@@ -360,7 +370,7 @@ export function ShoppingListPage() {
         <EmptyState icon={<CartIcon width={32} height={32} />}>{t('empty.list')}</EmptyState>
       ) : (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-x-2">
+          <div className="flex flex-wrap items-center justify-between">
             <p className="text-sm text-muted">{t('shopping.toBuy', { count: toBuy })}</p>
             {toBuy > 0 && (
               <span className="-mr-2 ml-auto flex flex-wrap justify-end">
@@ -406,23 +416,12 @@ export function ShoppingListPage() {
         </>
       )}
 
-      {(toBuy > 0 || canScan) && (
-        <div className={`grid gap-2 ${toBuy > 0 && canScan ? 'grid-cols-2' : ''}`}>
-          {/* Price Check (M8): what is left to buy, store by store. */}
-          {toBuy > 0 && (
-            <Link to="/prices" className={link}>
-              <TagIcon width={20} height={20} className="shrink-0" />
-              {t('prices.listLink')}
-            </Link>
-          )}
-          {/* Back from the store: grocery mode (M6) puts what was bought away in the inventory. */}
-          {canScan && (
-            <Link to="/scan?in=groceries" aria-label={t('shopping.scanGroceries')} className={link}>
-              <CameraIcon width={20} height={20} className="shrink-0" />
-              {t('shopping.scanShort')}
-            </Link>
-          )}
-        </div>
+      {/* Back from the store: grocery mode (M6) puts what was bought away in the inventory. */}
+      {canScan && (
+        <Link to="/scan?in=groceries" className="flex min-h-touch items-center justify-center gap-2 rounded-card bg-card px-3 py-2 text-center text-sm font-semibold text-accent">
+          <CameraIcon width={20} height={20} className="shrink-0" />
+          {t('shopping.scanGroceries')}
+        </Link>
       )}
 
       {!regularsFirst && regularsCard}

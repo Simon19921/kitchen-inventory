@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { ComponentType, SVGProps } from 'react'
-import { BellIcon, CartIcon, ChefHatIcon, ChevronRightIcon, FridgeIcon, PotIcon, TagIcon } from '../components/icons'
+import { BellIcon, CartIcon, ChefHatIcon, ChevronRightIcon, FridgeIcon, PotIcon } from '../components/icons'
 import { SyncStatus } from '../components/SyncStatus'
 import { InstallGuide } from '../components/InstallGuide'
 import { WhoAmI } from '../components/WhoAmI'
@@ -19,13 +19,13 @@ import { TodayMeals } from '../components/TodayMeals'
 import { EatLine } from '../components/EatReminder'
 import { TellBar } from '../components/TellBar'
 
-type Tile = { to: string; key: 'inventory' | 'recipes' | 'list' | 'prices'; Icon: ComponentType<SVGProps<SVGSVGElement>> }
+type Tile = { to: string; key: 'inventory' | 'recipes' | 'list'; Icon: ComponentType<SVGProps<SVGSVGElement>> }
 
+// Price Check left Home for the list (owner request 2026-12-23): it compares what is on it.
 const TILES: Tile[] = [
   { to: '/inventory', key: 'inventory', Icon: FridgeIcon },
   { to: '/recipes', key: 'recipes', Icon: PotIcon },
   { to: '/list', key: 'list', Icon: CartIcon },
-  { to: '/prices', key: 'prices', Icon: TagIcon },
 ]
 
 export function HomePage() {
@@ -51,16 +51,16 @@ export function HomePage() {
 
       <TellBar />
 
-      <ul className="grid grid-cols-2 gap-3">
+      {/* One row, so what expires soon shows without scrolling. Large text takes two. */}
+      <ul className="flex flex-wrap gap-3">
         {TILES.map(({ to, key, Icon }) => (
-          <li key={key}>
+          <li key={key} className="flex-1 basis-[5.5rem]">
             <Link
               to={to}
-              className="flex h-full min-h-28 flex-col items-center gap-1.5 rounded-card bg-card p-3 text-center active:bg-card-raised"
+              className="flex h-full min-h-24 flex-col items-center gap-1.5 rounded-card bg-card px-1 py-3 text-center active:bg-card-raised"
             >
               <Icon width={36} height={36} className="text-accent" />
-              <span className="font-semibold">{t(`home.tiles.${key}.title`)}</span>
-              <span className="text-sm text-muted">{t(`home.tiles.${key}.subtitle`)}</span>
+              <span className="text-sm font-semibold">{t(`home.tiles.${key}`)}</span>
             </Link>
           </li>
         ))}

@@ -367,13 +367,14 @@ An independent review of everything merged today found four bugs; the rest are g
 - **A test that failed now and then** (Recipes, No cooking) depended on which came first, the answer or the reopening. The app was right; the test is fixed.
 - **Repo:** finished plans and the history before 2026-12-22 are in `docs/archive/`, word for word.
 
-## Lists by name, clearer buttons, opened food, slow connections, narrow phones (owner requests 2026-12-22)
+## Lists by name, clearer buttons, opened food, slow connections, narrow phones (owner requests 2026-12-22 and 23)
 
 **Built:**
 - **Lists of food are by name,** except what expires within 3 days or is past its date, which stays first.
 - **Recipes:** the idea and the ingredients chosen show in small text on their buttons, and Ingredients has **Clear**.
 - **Inventory:** **Unfold all categories** has its own line above the categories.
 - **Tell the app:** "I opened the cream yesterday" notes the day; with several cans, one opens and the others stay closed.
+- **Home:** three tiles on one row; Price Check moved to **Prices**, at the top of the shopping list (owner request 2026-12-23).
 - **Timers:** tapping a running timer opens its recipe at that step.
 - **`/keep-improving`:** Claude works alone, round after round, until told to stop.
 

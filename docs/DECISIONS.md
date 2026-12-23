@@ -987,6 +987,10 @@ On the four cases where the second look ran, it found much more with right still
 - **An answer lost on a slow connection** is treated as "maybe saved": the same amount is not taken off twice and Undo is still offered. Two cases are left as they are: a new line, or an amount added to food you have, can be counted twice if the answer is lost and the person tries again. Fixing them needs a request number checked by the database.
 - **Narrow phones and large text:** rows break instead of squeezing the food's name. Checked at 320 and 360 px, and at 360 px with text at 150%.
 
+## Price Check leaves Home (owner request 2026-12-23)
+- **Three tiles on one row, not a fourth in its place.** Price Check compares what is on the shopping list, so it opens from there; with an empty list its tile led to an empty screen. A Photo tile was considered: photos are one tap away in the inventory, on the list after shopping, and on the app icon. One row shows what expires soon and today's menu without scrolling.
+- **Prices is at the top of the list,** where Photo is in the inventory. Its link was under the whole list.
+
 ## Working alone (owner request 2026-12-22)
 - **The `keep-improving` skill:** Claude does round after round (review, tests, security, speed, new ideas) and doesn't stop until the owner says so. An hourly scheduled task wakes the session after a usage limit.
 - **New ideas:** small, free and uncluttered ones are built and reported. Bigger ones go in `BACKLOG.md` for the owner to choose.

@@ -228,13 +228,13 @@ The mockup image (eight Android screens, dark theme, orange accent) is the visua
 
 ### Navigation
 
-Bottom bar with four tabs: **Home**, **Recipes**, **List**, **More**. Settings live under More. The Home screen has four tiles: Inventory, Recipes, Shopping List, Price Check.
+Bottom bar with four tabs: **Home**, **Recipes**, **List**, **More**. Settings live under More. The Home screen has three tiles on one row: Inventory, Recipes, Shopping List. Price Check opens from the top of the shopping list (owner change 2026-12-23, was: a fourth tile).
 
 ### Screens
 
 | Screen | What the mockup shows | Build notes |
 | --- | --- | --- |
-| Home | Welcome and tagline, four tiles, “last synchronized” status with a refresh button, “Expiring soon” list with View all. Owner addition 2026-12-22: Chef Popote’s pick, one recipe out of the day’s suggestions | Sync status reflects the real connection state (synced, syncing, offline) |
+| Home | Welcome and tagline, three tiles (four before 2026-12-23), “last synchronized” status with a refresh button, “Expiring soon” list with View all. Owner addition 2026-12-22: Chef Popote’s pick, one recipe out of the day’s suggestions | Sync status reflects the real connection state (synced, syncing, offline) |
 | Inventory | Filter chips (All, Fridge, Freezer, Pantry), rows with icon, name, “Expires in N days”, quantity, search, overflow menu, Add Item button | What expires within 3 days or is past its date comes first, soonest first; the rest is by name, here and in every list of food (owner change 2026-12-22, was: soonest expiry). See the deviations below for the thumbnails and the missing text-update entry. |
 | Scan Inventory | Camera view with a frame, flash button, “Detected Items” list with checks, Confirm Items, Retake Photo | Flow is photo, then analysis, then review (Spec section 5, feature 2) |
 | Recipe suggestion | Title, time, servings, available ingredients (green check), missing ingredients (warning), short description, Add to Shopping List, Save Recipe | Add to Shopping List adds only the missing items |

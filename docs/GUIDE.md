@@ -79,7 +79,7 @@ Everything the app does and where to find it. To install it, sign in or invite s
 
 ## Price Check (from M8)
 
-- **Home → Price Check**, or **List → Compare prices**: one row per item still to buy, with its best price and the store. Tap an item to see every store, then tap a store to type the price you see in the flyer or at the store (and the size, like "4 L", to get the price per litre or per kg; tick **On sale** if it is).
+- **List → Prices**, at the top (it was also on Home until 2026-12-23): one row per item still to buy, with its best price and the store. Tap an item to see every store, then tap a store to type the price you see in the flyer or at the store (and the size, like "4 L", to get the price per litre or per kg; tick **On sale** if it is).
 - The Summary lists each store's total and tags the **Cheapest** (once a store has a price for every item). When splitting the list saves money, it adds the total if you buy **each item where it's cheapest**, and what splitting the list saves. When that means two stores or more, **Where to buy each item** lists the items store by store, with each stop's total, and **Share the plan** sends it as text.
 - **Type the prices at one store**: open **Add or update prices** at the bottom and tap a store's name to type every item's price at that store on one screen (handy with the flyer or the receipt in hand), then **Save the prices**. An emptied box removes that price.
 - When the sizes differ, the store with the lowest price per kg, litre or unit gets a **Best per litre** (or kg, or each) tag next to the **Best price** one: a bigger format can cost more and still be the better buy.

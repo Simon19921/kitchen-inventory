@@ -4,10 +4,10 @@
 // wording change and re-run the edit eval (ai/README.md).
 import { z } from 'zod'
 import { LANGUAGES, type Language } from '../schemas.ts'
-import { inventoryLines, type RecipeInventoryItem } from './prompts.ts'
+import { inventoryLines, SAFE_TEMPERATURES, type RecipeInventoryItem } from './prompts.ts'
 import { DIFFICULTIES, MEAL_TYPES, recipeOut, recipesJsonSchema, type RecipeOut } from './schemas.ts'
 
-export const EDIT_PROMPT_VERSION = 'e1'
+export const EDIT_PROMPT_VERSION = 'e2'
 
 const LANGUAGE_NAME: Record<Language, string> = { en: 'English', 'fr-CA': 'Canadian French (Québec)' }
 
@@ -131,7 +131,8 @@ Rules:
 - Before you answer, read the result as a cook would: every ingredient is used, every food in the steps is in the ingredients, and the times add up.${meal ? '\n- This is a meal put together, not a cooked recipe: give no steps (an empty list) and 0 minutes.' : ''}
 - For each ingredient the household has in its inventory, give that item's item_id. Water, salt, pepper and cooking oil are staple, with no item_id.
 - New amounts in metric units (g, kg, mL, L) or pieces, spoons and cups; keep the recipe's own units elsewhere.
-- Food safety first: never make a recipe unsafe (undercooked poultry or pork, unsafe canning or cooling), even when asked.${q.dietaryPreference ? `\n- The household's diet: ${q.dietaryPreference}. Whatever you add respects it.` : ''}${q.disliked?.length ? '\n- The household does not like the foods listed under "Disliked foods" in the request (taste, not an allergy): never add one, unless the user names it.' : ''}
+- Food safety first: never make a recipe unsafe (undercooked poultry or pork, unsafe canning or cooling), even when asked. When the change brings in another meat, poultry or fish, the step that cooks it says its safe inside temperature.
+- ${SAFE_TEMPERATURES}${q.dietaryPreference ? `\n- The household's diet: ${q.dietaryPreference}. Whatever you add respects it.` : ''}${q.disliked?.length ? '\n- The household does not like the foods listed under "Disliked foods" in the request (taste, not an allergy): never add one, unless the user names it.' : ''}
 - Tag the result honestly: its cuisine, main ingredient, kind of dish, equipment (methods) and whether it is meatless. Keep the tip when it still fits, else write a new one.
 - The recipe keeps its own language${own ? `, ${LANGUAGE_NAME[own]}` : ''}: write the title, every ingredient, the steps and the tip in it, whatever the language of the request or of the inventory. Translate only when the user asks for a translation.
 - changes: say in ${LANGUAGE_NAME[q.language]} what you changed, at most 6 short lines, the most important first, with the amounts ("Chicken replaced by 400 g of tofu"). Only what really changed.

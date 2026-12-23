@@ -243,6 +243,8 @@ function PriceCheck({ onRetry }: { onRetry: () => void }) {
             const open = openItems.has(item.id)
             const bestIds = result.best.get(item.id) ?? []
             const lowest = bestIds.length ? (quotes?.get(bestIds[0])?.get(item.id) ?? null) : null
+            // Only an old sale: shown with its warning, not as "No price".
+            const oldSale = lowest ? null : cheapestShown(stores.map((s) => ({ store: s, quote: quotes?.get(s.id)?.get(item.id) ?? null })))
             const where = stores.filter((s) => bestIds.includes(s.id)).map((s) => s.name).join(', ')
             return (
               <section key={item.id} aria-labelledby={`price-item-${item.id}`} className="flex flex-col rounded-card bg-card px-4">
@@ -268,7 +270,7 @@ function PriceCheck({ onRetry }: { onRetry: () => void }) {
                         {item.quantity && <span className="font-normal text-muted"> · {item.quantity}</span>}
                       </span>{' '}
                       <span className="block text-sm text-muted">
-                        {lowest ? t('prices.itemBest', { price: `${lowest.estimate ? '≈ ' : ''}${money.format(lowest.price)}`, store: where }) : t('prices.noPrice')}
+                        {lowest ? t('prices.itemBest', { price: `${lowest.estimate ? '≈ ' : ''}${money.format(lowest.price)}`, store: where }) : oldSale ? <span className="text-warn">{t('prices.itemOldSale', { price: money.format(oldSale.quote.price), store: oldSale.store.name })}</span> : t('prices.noPrice')}
                       </span>
                     </span>
                     <ChevronRightIcon width={20} height={20} className={`shrink-0 text-accent transition-transform ${open ? 'rotate-90' : ''}`} />
@@ -462,6 +464,12 @@ function QuoteDetails({
       )}
     </>
   )
+}
+
+/** The lowest price there is, one that competes with nothing included. */
+function cheapestShown(list: { store: Store; quote: PriceQuote | null }[]) {
+  const priced = list.flatMap(({ store, quote }) => (quote ? [{ store, quote }] : []))
+  return priced.length ? priced.reduce((a, b) => (b.quote.price < a.quote.price ? b : a)) : null
 }
 
 function PriceForm({ householdId, item, store, quote, onDone }: { householdId: string; item: ShoppingItem; store: Store; quote: PriceQuote | null; onDone: () => void }) {

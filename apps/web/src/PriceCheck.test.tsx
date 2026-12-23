@@ -127,6 +127,13 @@ describe('Price Check', () => {
     expect(total('Maxi')).toHaveTextContent('1 without a price')
   })
 
+  it('an item with only an old sale says so before it is opened', async () => {
+    const fake = withList(line('m', 'Milk 2%'))
+    setManualPrice('h1', 'st-maxi', 'Milk 2%', { price: 4.29, size: null, onSale: true }, new Date(Date.now() - 8 * 86_400_000))
+    renderApp(fake.services, '/prices')
+    expect(await screen.findByText('$4.29 at Maxi, the sale may be over')).toBeInTheDocument()
+  })
+
   it('types every price at one store on one screen', async () => {
     const fake = withList(line('m', 'Milk 2%'), line('e', 'Eggs'), line('b', 'Bread'))
     price('st-metro', 'Bread', 3.5, { size: '675 g' })

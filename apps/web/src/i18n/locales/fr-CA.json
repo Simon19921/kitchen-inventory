@@ -536,6 +536,12 @@
     "sizesSold": "{{brand}} est vendu dans ces formats (Open Food Facts). Touchez-en un si l’emballage est plein :",
     "sizesLabel": "Formats pour {{name}}"
   },
+  "oldDate": {
+    "label": "Ce que vous aviez : {{name}}",
+    "past": "Ce que vous avez a dépassé sa date ({{date}}).",
+    "replaced": "Remplace l’ancien : {{name}}, avec une nouvelle date.",
+    "gone": "Il n’y en a plus"
+  },
   "textUpdate": {
     "title": "Dites-le à l’app",
     "label": "Qu’avez-vous mangé, jeté ou acheté ?",
@@ -969,6 +975,7 @@
     "add": "Ajouter",
     "suggestions": "Suggestions",
     "forRecipe": "Pour {{title}}",
+    "edit": "Modifier {{name}} sur la liste",
     "remove": "Retirer {{name}}",
     "removed": "Retiré : {{name}}.",
     "removedMany_one": "{{count}} article retiré.",
@@ -1024,6 +1031,7 @@
     "missing_other": "{{count}} sans prix",
     "totals": "Total par magasin",
     "items": "Prix par article",
+    "itemOldSale": "{{price}} chez {{store}}, le rabais est peut-être fini",
     "itemBest": "{{price}} chez {{store}}",
     "update": "Ajouter ou corriger des prix",
     "best": "Meilleur prix",
@@ -1391,6 +1399,45 @@
     "note": "Votre note",
     "noteHint": "Affichée sur la recette pour tout le foyer, ex. « moins de sel ».",
     "save": "Enregistrer les changements"
+  },
+  "whichFood": {
+    "which": {
+      "meat": "Quelle viande utiliserez-vous ?",
+      "poultry": "Quelle volaille utiliserez-vous ?",
+      "fish": "Quel poisson ou fruit de mer utiliserez-vous ?",
+      "protein": "Quelle viande ou quel poisson utiliserez-vous ?",
+      "vegetables": "Quels légumes utiliserez-vous ?",
+      "fruit": "Quels fruits utiliserez-vous ?",
+      "cheese": "Quel fromage utiliserez-vous ?",
+      "pasta": "Quelles pâtes utiliserez-vous ?",
+      "beans": "Quelles légumineuses utiliserez-vous ?",
+      "nuts": "Quelles noix utiliserez-vous ?",
+      "herbs": "Quelles herbes utiliserez-vous ?",
+      "broth": "Quel bouillon utiliserez-vous ?"
+    },
+    "example": {
+      "meat": "ex. Côtelettes de porc",
+      "poultry": "ex. Hauts de cuisse de poulet",
+      "fish": "ex. Saumon",
+      "protein": "ex. Poulet",
+      "vegetables": "ex. Brocoli et carottes",
+      "fruit": "ex. Pommes",
+      "cheese": "ex. Cheddar",
+      "pasta": "ex. Penne",
+      "beans": "ex. Pois chiches",
+      "nuts": "ex. Amandes",
+      "herbs": "ex. Basilic",
+      "broth": "ex. Bouillon de poulet"
+    },
+    "hint": "Chef Popote ajuste les quantités, les étapes et le temps de cuisson. Cela compte comme une demande de recettes du jour.",
+    "other": "Autre chose",
+    "name": "Ce que vous utiliserez",
+    "use": "Utiliser",
+    "busy": "Ajustement de la recette : {{food}}…",
+    "done": "Ajustée pour cette fois : {{food}}",
+    "back": "Revenir à la recette d’origine",
+    "request": "Utilise « {{food}} » comme « {{any}} », nommé dans les ingrédients. Ajuste la quantité, les étapes et le temps de cuisson. Garde les portions.",
+    "requestCooked": "Utilise « {{food}} » comme « {{any}} », nommé dans les ingrédients. Ajuste quantité, coupe, étapes, temps de cuisson et température interne sûre. Garde les portions."
   },
   "changeRecipe": {
     "label": "Demander un changement à Chef Popote",

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { AIErrorMessage } from '../components/AIErrorMessage'
 import { FoodIcon } from '../components/FoodIcon'
+import { OldDate, pastItsDate } from '../components/OldDate'
 import { CookedDish } from '../components/CookedDish'
 import { RecipeCard } from '../components/RecipeCard'
 import { ChevronRightIcon } from '../components/icons'
@@ -365,6 +366,9 @@ function ChangeRow({
           {describe}
         </p>
       </div>
+      {c.action === 'add' && c.include && pastItsDate(target) && (
+        <OldDate className="pl-9" item={target} replaced={c.replaces === target.id} onChange={(on) => onChange({ replaces: on ? target.id : undefined })} />
+      )}
       {problem && <p className="text-sm text-warn">{t(`textUpdate.problem.${problem}`)}</p>}
       {c.action === 'remove' && c.include && !problem && <WhyGone value={c.removedAs} name={name} onChange={(removedAs) => onChange({ removedAs })} />}
       {c.question && (choosing || c.unmatched || !c.itemId) && <p className="text-sm text-warn">{c.question}</p>}

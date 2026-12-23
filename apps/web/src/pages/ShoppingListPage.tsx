@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyState } from '../components/EmptyState'
 import { LoadError } from '../components/LoadError'
-import { CameraIcon, CartIcon, TagIcon, TrashIcon } from '../components/icons'
+import { CameraIcon, CartIcon, EditIcon, TagIcon, TrashIcon } from '../components/icons'
 import { Button, Fold, Spinner, TextField } from '../components/ui'
 import { ServiceError, type RegularItem, type ShoppingItem } from '../services/types'
 import { useShopping } from '../state/shopping'
@@ -34,7 +34,7 @@ export function ShoppingListPage() {
   const { t } = useTranslation()
   const canScan = useCan().editInventory
   const { household } = useMyHousehold()
-  const { items, loadError, reload, canEdit, add, setChecked, remove } = useShopping()
+  const { items, loadError, reload, canEdit, add, setChecked, change, remove } = useShopping()
   const inventory = useInventory().items
   const [name, setName] = useState('')
   const [quantity, setQuantity] = useState('')
@@ -45,6 +45,8 @@ export function ShoppingListPage() {
   const [shared, setShared] = useState<'copied' | 'failed' | null>(null)
   /** The line already to buy, when the same food was typed again. */
   const [already, setAlready] = useState<ShoppingItem | null>(null)
+  /** The line opened to change its name or amount. */
+  const [editing, setEditing] = useState<string | null>(null)
   const [removed, setRemoved] = useState<Removed | null>(null)
   // Kept on the phone: in a store without signal, a line still goes in the aisle picked for it.
   const regularsKey = `regulars:${household.id}`
@@ -146,7 +148,26 @@ export function ShoppingListPage() {
     })
   }
 
-  const row = (item: ShoppingItem) => (
+  /** Closes the line's form and gives its button the focus back. */
+  function closeLine(id: string) {
+    setEditing(null)
+    requestAnimationFrame(() => document.getElementById(`edit-line-${id}`)?.focus())
+  }
+
+  const row = (item: ShoppingItem) => editing === item.id && !item.checked ? (
+    <li key={item.id}>
+      <EditLine
+        line={item}
+        disabled={!canEdit}
+        onSave={async (patch) => {
+          await change(item.id, patch)
+          closeLine(item.id)
+        }}
+        onRemove={() => removeLines([item])}
+        onCancel={() => closeLine(item.id)}
+      />
+    </li>
+  ) : (
     <li key={item.id} className="flex items-center gap-2">
       <label className="flex min-h-touch min-w-0 flex-1 items-center gap-3 py-2">
         <input
@@ -174,14 +195,16 @@ export function ShoppingListPage() {
           {item.recipeTitle && <span className="block truncate text-sm text-muted">{t('shopping.forRecipe', { title: item.recipeTitle })}</span>}
         </span>
       </label>
+      {/* One button per line: to buy, change it (or take it off from there); in the cart, take it off. */}
       <button
         type="button"
+        id={item.checked ? undefined : `edit-line-${item.id}`}
         disabled={!canEdit}
-        onClick={() => removeLines([item])}
-        aria-label={t('shopping.remove', { name: item.name })}
+        onClick={() => (item.checked ? removeLines([item]) : setEditing(item.id))}
+        aria-label={t(item.checked ? 'shopping.remove' : 'shopping.edit', { name: item.name })}
         className="flex size-touch shrink-0 items-center justify-center rounded-pill text-muted disabled:opacity-50"
       >
-        <TrashIcon width={20} height={20} />
+        {item.checked ? <TrashIcon width={20} height={20} /> : <EditIcon width={18} height={18} />}
       </button>
     </li>
   )
@@ -365,6 +388,63 @@ export function ShoppingListPage() {
         </div>
       </div>
     </div>
+  )
+}
+
+/** A line opened in place, like a regular: its name and amount, or off the list. */
+function EditLine({ line, disabled, onSave, onRemove, onCancel }: {
+  line: ShoppingItem
+  disabled: boolean
+  onSave: (patch: { name: string; quantity: string | null }) => Promise<void>
+  onRemove: () => void
+  onCancel: () => void
+}) {
+  const { t } = useTranslation()
+  const [name, setName] = useState(line.name)
+  const [quantity, setQuantity] = useState(line.quantity ?? '')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    if (!name.trim()) return
+    setBusy(true)
+    setError(null)
+    try {
+      await onSave({ name: name.trim(), quantity: quantity.trim() || null })
+    } catch (err) {
+      setError(t(`errors.${err instanceof ServiceError ? err.code : 'unknown'}`))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form aria-label={line.name} onSubmit={(e) => void save(e)} className="flex flex-col gap-3 py-3">
+      <div className="flex gap-2">
+        <div className="min-w-0 flex-1">
+          <TextField id="line-edit-name" label={t('shopping.addLabel')} value={name} maxLength={120} autoComplete="off" onChange={(e) => setName(e.target.value)} className="w-full" />
+        </div>
+        <div className="w-28 shrink-0">
+          <TextField id="line-edit-amount" autoFocus label={t('shopping.quantityLabel')} placeholder={t('shopping.quantityPlaceholder')} value={quantity} maxLength={40} autoComplete="off" onChange={(e) => setQuantity(e.target.value)} className="w-full" />
+        </div>
+      </div>
+      {error && (
+        <p role="alert" className="text-sm text-warn">
+          {error}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" busy={busy} disabled={disabled || !name.trim()}>
+          {t('common.save')}
+        </Button>
+        <Button variant="ghost" className="px-3!" onClick={onCancel}>
+          {t('common.cancel')}
+        </Button>
+        <Button variant="ghost" className="ml-auto px-3!" disabled={disabled || busy} aria-label={t('shopping.remove', { name: line.name })} onClick={onRemove}>
+          {t('regulars.removeShort')}
+        </Button>
+      </div>
+    </form>
   )
 }
 

@@ -705,6 +705,7 @@ describe('Shopping list', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove 1 checked item' }))
     await waitFor(() => expect(screen.queryByText('Milk')).not.toBeInTheDocument())
 
+    fireEvent.click(within(list).getByRole('button', { name: 'Change Eggs on the list' }))
     fireEvent.click(within(list).getByRole('button', { name: 'Remove Eggs' }))
     expect(await screen.findByText('Your shopping list is empty.')).toBeInTheDocument()
     expect(fake.state.shoppingItems).toHaveLength(0)
@@ -796,7 +797,7 @@ describe('Shopping list', () => {
     setOnline(false)
     expect(await screen.findByText('No connection: the list can’t be changed right now.')).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: /Bread/ })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Remove Bread' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Change Bread on the list' })).toBeDisabled()
     expect(screen.getByLabelText('Add an item')).toBeDisabled()
   })
 })

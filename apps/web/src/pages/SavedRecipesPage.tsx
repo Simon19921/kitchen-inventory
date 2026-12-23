@@ -196,7 +196,7 @@ export function SavedRecipesPage() {
           {shown.length === 0 && (
             <div className="flex flex-col items-start gap-1 rounded-card bg-card p-4">
               <p className="text-muted">{t('savedFilters.none')}</p>
-              <Button variant="ghost" onClick={clearFilters} className="px-0">
+              <Button variant="ghost" onClick={clearFilters} className="px-0!">
                 {t('recipes.resetFilters')}
               </Button>
             </div>
@@ -204,7 +204,7 @@ export function SavedRecipesPage() {
           {filtering && shown.length > 0 && (
             <p role="status" className="flex items-center justify-between gap-2 text-sm text-muted">
               {t('savedFilters.count', { count: shown.length, total: saved.length })}
-              <Button variant="ghost" onClick={clearFilters} className="px-0 text-sm">
+              <Button variant="ghost" onClick={clearFilters} className="px-0! text-sm">
                 {t('recipes.resetFilters')}
               </Button>
             </p>

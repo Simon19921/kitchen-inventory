@@ -1,5 +1,5 @@
 import { twoLetters } from './letters'
-import { normalizeFoodName } from './shelfLife'
+import { expiryForNew, normalizeFoodName } from './shelfLife'
 import type { InventoryItem, ItemPatch, NewItem, ProposedChange, ProposedItem, RemovedAs } from '../services/types'
 
 /** Lower case, no accents, œ as oe, trimmed: how names are compared. */
@@ -83,6 +83,8 @@ export type ReviewItem = ProposedItem & {
    * never a second entry.
    */
   freezing?: boolean
+  /** The item (its id) whose old food is gone: this food replaces it, with a new date. */
+  replaces?: string
   /** Its food is in the freezer already, but saving stopped there: only its fridge entry is left to remove. */
   joined?: boolean
 }
@@ -100,7 +102,12 @@ export const toCheck = (i: ProposedItem) => i.question === null && i.confidence 
 export const needsAnswer = (i: ReviewItem) => i.include && (i.question !== null || toCheck(i)) && !i.answered
 
 /** A typed change as the user reviews it. */
-export type ReviewChange = ProposedChange & { key: string; include: boolean }
+export type ReviewChange = ProposedChange & {
+  key: string
+  include: boolean
+  /** As for a scanned item: the old food is gone, this one replaces it. */
+  replaces?: string
+}
 
 export const needsChoice = (c: ReviewChange) => c.include && !c.itemId && c.action !== 'add'
 
@@ -197,9 +204,14 @@ function inFreezer(item: ReviewItem, stock: Stock[]): Stock | undefined {
   return same.length === 1 ? same[0] : undefined
 }
 
+/** The date of new food that takes an item's place: estimated from today, not opened. */
+function newDate({ name, canonicalName, category, quantity, unit, location }: InventoryItem): ItemPatch {
+  return { openedOn: null, ...expiryForNew({ name, canonicalName, category, quantity, unit, location }) }
+}
+
 /** What saving does with an existing item: its new amount; `moves` to the freezer, or `leaves` (the
- *  fridge entry to remove) when its food joins this one. */
-export type MatchedUpdate = { existing: Stock; next: Amount; moves?: boolean; leaves?: string }
+ *  fridge entry to remove) when its food joins this one; `fresh` when it replaces what was there. */
+export type MatchedUpdate = { existing: Stock; next: Amount; moves?: boolean; leaves?: string; fresh?: boolean }
 
 /**
  * The existing item a reviewed photo item updates, and the amount it will have: what the AI saw
@@ -218,7 +230,9 @@ function matchedUpdate(item: ReviewItem, stock: Stock[]): MatchedUpdate | null {
     return existing ? { existing, next: { quantity: amount.quantity, unit: amount.unit }, moves: true } : null
   }
   if (!existing) return null
-  if (!item.bought) return { existing, next: item.quantity !== null ? { quantity: item.quantity, unit: item.unit } : existing }
+  const fresh = item.replaces === existing.id
+  if (fresh && item.bought) return { existing, next: { quantity: item.quantity, unit: item.unit }, fresh }
+  if (!item.bought) return { ...(fresh ? { fresh } : {}), existing, next: item.quantity !== null ? { quantity: item.quantity, unit: item.unit } : existing }
   const next = addAmounts(existing, item)
   return next ? { existing, next } : null
 }
@@ -249,7 +263,7 @@ export function planPhotos(items: ReviewItem[], inventory: InventoryItem[]): { o
       stock = [...stock, { ...item, id: i.key }]
       continue
     }
-    const { existing, next, moves, leaves } = m
+    const { existing, next, moves, leaves, fresh } = m
     updates.set(i.key, m)
     updated.add(existing.id)
     const amount = { quantity: next.quantity, unit: next.unit }
@@ -261,7 +275,8 @@ export function planPhotos(items: ReviewItem[], inventory: InventoryItem[]): { o
     } else {
       // The place is left alone unless frozen: a match is always in the item's own place, so another
       // one here means it was moved on another phone during the review.
-      const patch = moves ? { location: 'freezer' as const, ...amount } : i.freezing || i.bought || i.quantity !== null ? amount : {}
+      const old = fresh ? inventory.find((s) => s.id === existing.id) : undefined
+      const patch: ItemPatch = old ? { ...amount, ...newDate(old) } : moves ? { location: 'freezer' as const, ...amount } : i.freezing || i.bought || i.quantity !== null ? amount : {}
       ops.push({ kind: 'update', source: i.key, id: existing.id, patch })
     }
     // In the freezer first, then out of the fridge: stopped between the two, no food is lost.
@@ -319,7 +334,12 @@ export function planText(changes: ReviewChange[], inventory: InventoryItem[]): {
       problems.set(c.key, 'gone')
       continue
     }
-    if (c.action === 'add' && c.itemId && existing) {
+    const old = c.action === 'add' && existing && c.replaces === c.itemId ? inventory.find((i) => i.id === c.itemId) : undefined
+    if (old) {
+      const next = { quantity: c.quantity, unit: c.unit }
+      state.set(old.id, next)
+      ops.push({ kind: 'update', source: c.key, id: old.id, patch: { ...next, ...newDate(old) } })
+    } else if (c.action === 'add' && c.itemId && existing) {
       // Adds to what is there, in the stored unit ("500 mL" on "1 L" gives 1.5 L).
       if (c.quantity === null) {
         problems.set(c.key, 'noAmount')

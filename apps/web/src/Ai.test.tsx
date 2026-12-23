@@ -290,6 +290,41 @@ describe('proposal logic', () => {
   })
 })
 
+describe('new food on an item past its date (2026-12-22)', () => {
+  const old = () => fakeItem({ id: 'milk', name: 'Milk 2%', canonicalName: 'milk', category: 'dairy', quantity: 1, unit: 'L', expiresOn: '2020-01-05', expiryEstimated: true, openedOn: '2020-01-01' })
+  const fresh = { openedOn: null, expiryEstimated: true, expiresOn: expect.stringMatching(/^20[2-9]\d-/) }
+
+  it('bought food replaces it with a new date when the old one is gone, else adds to it', () => {
+    const bought = review({ key: 'a', name: 'Milk 2%', matchId: 'milk', quantity: 2, unit: 'L', bought: true })
+    expect(photoOperations([bought], [old()])).toEqual([{ kind: 'update', source: 'a', id: 'milk', patch: { quantity: 3, unit: 'L' } }])
+    const [op] = photoOperations([{ ...bought, replaces: 'milk' }], [old()])
+    expect(op).toEqual({ kind: 'update', source: 'a', id: 'milk', patch: { quantity: 2, unit: 'L', ...fresh } })
+    expect((op as { patch: { expiresOn: string } }).patch.expiresOn > '2026').toBe(true)
+    // Matched to another item since: the answer was about the old one.
+    expect(photoOperations([{ ...bought, replaces: 'other' }], [old()])).toEqual([{ kind: 'update', source: 'a', id: 'milk', patch: { quantity: 3, unit: 'L' } }])
+  })
+
+  it('a typed purchase too, even in another unit or without an amount', () => {
+    const c = { ...proposedChange({ action: 'add', name: 'milk', itemId: 'milk', quantity: 2, unit: 'cartons' }), key: 'a', include: true }
+    expect(planText([c], [old()]).problems.get('a')).toBe('units')
+    expect(planText([{ ...c, replaces: 'milk' }], [old()])).toEqual({ ops: [{ kind: 'update', source: 'a', id: 'milk', patch: { quantity: 2, unit: 'cartons', ...fresh } }], problems: new Map() })
+  })
+
+  it('the review says the old one is past its date, and one tap replaces it', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: [old()] })
+    fake.state.aiChanges = [proposedChange({ action: 'add', name: 'milk', itemId: 'milk', quantity: 2, unit: 'L' })]
+    renderApp(fake.services, '/inventory/update')
+    fireEvent.change(await screen.findByLabelText('What did you eat, throw out or buy?'), { target: { value: 'We bought 2 L of milk' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Read my change' }))
+    expect(await screen.findByText('What you have is past its date (Jan 5).')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'The old one is gone' }))
+    expect(screen.getByText('Replaces the old Milk 2%, with a new date.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 change' }))
+    await waitFor(() => expect(fake.state.items[0]).toMatchObject({ quantity: 2, unit: 'L', openedOn: null, expiryEstimated: true }))
+    expect(fake.state.items[0].expiresOn! > '2026').toBe(true)
+  })
+})
+
 describe('groceries: amounts and matches', () => {
   it('a count never adds to a weight or a volume; counts and units of the same kind do', () => {
     expect(addAmounts({ quantity: 600, unit: 'g' }, { quantity: 2, unit: null })).toBeNull()

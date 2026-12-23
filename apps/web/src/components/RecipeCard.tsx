@@ -12,14 +12,19 @@ import { CookingMode } from './CookingMode'
 import { PlanButton } from './PlanButton'
 import { Disclosure } from './Disclosure'
 import { ChevronRightIcon, MinusIcon, PlusIcon, PotIcon, StarIcon } from './icons'
-import { frozenIngredients, isSearchResult } from '../lib/recipes'
+import { frozenIngredients, isSearchResult, titleKey, withInventory } from '../lib/recipes'
 import { MAX_SERVINGS, MIN_SERVINGS, scaleRecipe } from '../lib/scale'
 import { hasImperial, toMetric } from '../lib/metric'
+import { WhichFood, type Adapted } from './WhichFood'
 import { useSavedRecipes } from '../state/saved'
 import { useInventory } from '../state/inventory'
 import { useCan, useMyHousehold, useMyProfile } from '../state/household'
 import { usePlan } from '../state/plan'
 import { quebecDay } from '../lib/week'
+
+/** Recipes made for a food chosen on a card, until the app closes: folding a card or leaving the
+ *  screen doesn't cost another request. The key holds the recipe's own words: edited, it asks again. */
+const adaptedKept = new Map<string, Adapted>()
 
 /**
  * One recipe: time, difficulty, servings, its source, what the household has and what is
@@ -53,23 +58,29 @@ export function RecipeCard({
 }) {
   const { t, i18n } = useTranslation()
   // Opens at the household's usual portions (More → Food and recipes), if it has one.
-  const usual = useMyHousehold().household.defaultServings
+  const { household } = useMyHousehold()
+  const usual = household.defaultServings
+  // Just "meat" in the recipe: made for the one chosen, this time (2026-12-23).
+  const adaptKey = JSON.stringify([household.id, titleKey(original.title), original.ingredients.map((g) => [g.name, g.quantity]), original.steps])
+  const [adapted, setAdapted] = useState<Adapted | null>(() => adaptedKept.get(adaptKey) ?? null)
+  const { items } = useInventory()
+  const base = useMemo(() => (adapted ? withInventory(adapted.recipe, items ?? []) : original), [adapted, original, items])
   const [servings, setServings] = useState(() => (original.servings > 0 && usual ? Math.min(MAX_SERVINGS, usual + extraServings) : original.servings))
   // Cups, ounces and °F shown in metric for a person whose units are metric (2026-12-19); the
   // switch shows the recipe as written. Cooking mode, I made it and the list follow what is shown.
   const metricUser = (useMyProfile()?.units ?? 'metric') === 'metric'
-  const convertible = useMemo(() => metricUser && hasImperial(original), [metricUser, original])
+  const convertible = useMemo(() => metricUser && hasImperial(base), [metricUser, base])
   const [asWritten, setAsWritten] = useState(false)
   // Converted first, then scaled: millilitres and grams scale without rounding to a cup measure.
   const shown = useMemo(
-    () => (convertible && !asWritten ? toMetric(original, i18n.resolvedLanguage?.startsWith('fr') ? 'fr' : 'en') : original),
-    [convertible, asWritten, original, i18n.resolvedLanguage],
+    () => (convertible && !asWritten ? toMetric(base, i18n.resolvedLanguage?.startsWith('fr') ? 'fr' : 'en') : base),
+    [convertible, asWritten, base, i18n.resolvedLanguage],
   )
   const recipe = scaleRecipe(shown, servings)
   const [cooking, setCooking] = useState(false)
   const cookButton = useRef<HTMLButtonElement>(null)
   const kept = useSavedRecipes()
-  const savedCopy = kept.find(recipe.title)
+  const savedCopy = kept.find(original.title) ?? kept.find(recipe.title)
   const starred = savedCopy?.starred ?? false
   // Google's terms: a recipe found with Google Search can't be kept (share the page instead).
   const keepable = !isSearchResult(recipe)
@@ -81,7 +92,7 @@ export function RecipeCard({
   const [error, setError] = useState<string | null>(null)
   /** I made it: reviewing what is left, then done (with how many items changed). */
   const [cooked, setCooked] = useState<'no' | 'review' | number>('no')
-  const inUse = cooking || cooked !== 'no' || moreOpen
+  const inUse = cooking || cooked !== 'no' || moreOpen || adapted !== null
   useEffect(() => {
     if (inUse) onUse?.()
   }, [inUse, onUse])
@@ -93,8 +104,14 @@ export function RecipeCard({
   const staples = recipe.ingredients.filter((g) => g.status === 'staple')
   const line = (g: Recipe['ingredients'][number]) => (g.quantity ? `${g.name} (${g.quantity})` : g.name)
   // What comes from the freezer needs thawing first (owner request 2026-12-19).
-  const { items } = useInventory()
   const frozen = useMemo(() => new Set(frozenIngredients(shown, items ?? [])), [shown, items])
+
+  function adapt(a: Adapted | null) {
+    if (a) adaptedKept.set(adaptKey, a)
+    else adaptedKept.delete(adaptKey)
+    setAdapted(a)
+    setAdded(false)
+  }
 
   async function addMissing() {
     setAdding(true)
@@ -117,7 +134,7 @@ export function RecipeCard({
     setError(null)
     try {
       if (savedCopy) await kept.setStarred(savedCopy.id, star)
-      else await kept.save(original, star)
+      else await kept.save(base, star)
     } catch (e) {
       setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
     } finally {
@@ -317,6 +334,8 @@ export function RecipeCard({
         </div>
       </div>
 
+      <WhichFood recipe={base} adapted={adapted} disabled={disabled || cooked !== 'no'} onAdapt={adapt} onBack={() => adapt(null)} />
+
       {frozen.size > 0 && (
         <p className="rounded-card bg-card-raised p-3 text-sm">
           <span className="font-semibold">{t('recipe.thawTitle', { list: [...frozen].join(', ') })}</span> {t('recipe.thawHint')}
@@ -417,7 +436,7 @@ export function RecipeCard({
             </div>
           )}
           <div className="flex flex-wrap items-center gap-x-1 gap-y-2">
-            {keepable && <PlanButton recipe={original} />}
+            {keepable && <PlanButton recipe={savedCopy ? original : base} />}
             {keepable &&
               (savedCopy ? (
                 !onRemove && (

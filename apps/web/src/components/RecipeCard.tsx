@@ -124,6 +124,11 @@ export function RecipeCard({
     const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
     done.current?.scrollIntoView?.({ block: 'start', behavior: calm ? 'auto' : 'smooth' })
   }, [finished])
+  // So does the review, opened from cooking mode or from a button at the end of the card.
+  const review = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (cooked === 'review') review.current?.scrollIntoView?.({ block: 'start' })
+  }, [cooked])
   const inUse = cooking || cooked !== 'no' || moreOpen || adapted !== null
   useEffect(() => {
     if (inUse) onUse?.()
@@ -542,17 +547,19 @@ export function RecipeCard({
       )}
 
       {cooked === 'review' && (
-        <CookedReview
-          recipe={recipe}
-          // Just "cheese", and none was chosen: the one used can be added.
-          allowAdd={firstAnyFood(base, items ?? []) !== null}
-          onDone={(n) => {
-            setCooked(n)
-            // A saved recipe remembers when it was made: favorites made lately step aside for a while.
-            if (savedCopy) void kept.markCooked(savedCopy.id).catch(() => undefined)
-          }}
-          onCancel={() => setCooked('no')}
-        />
+        <div ref={review} className="scroll-mt-4">
+          <CookedReview
+            recipe={recipe}
+            // Just "cheese", and none was chosen: the one used can be added.
+            allowAdd={firstAnyFood(base, items ?? []) !== null}
+            onDone={(n) => {
+              setCooked(n)
+              // A saved recipe remembers when it was made: favorites made lately step aside for a while.
+              if (savedCopy) void kept.markCooked(savedCopy.id).catch(() => undefined)
+            }}
+            onCancel={() => setCooked('no')}
+          />
+        </div>
       )}
 
       {typeof cooked === 'number' && (

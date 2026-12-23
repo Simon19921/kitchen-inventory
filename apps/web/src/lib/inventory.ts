@@ -73,10 +73,11 @@ export function inTimeFirst(items: InventoryItem[], today: Date = new Date()): I
   return [...items.filter((i) => !past.includes(i)), ...past.reverse()]
 }
 
+const COUNT_SUGGESTIONS = ['pcs', 'pack', 'can', 'jar', 'bottle', 'box', 'bag', 'doz']
+
 /** Unit suggestions for the quantity field. Free text is still allowed. */
 export function unitSuggestions(units: Units): string[] {
-  const common = ['pcs', 'pack', 'can', 'jar', 'bottle', 'box', 'bag', 'doz']
-  return units === 'imperial' ? ['oz', 'lb', 'fl oz', 'cup', 'qt', 'gal', ...common] : ['g', 'kg', 'mL', 'L', ...common]
+  return units === 'imperial' ? ['oz', 'lb', 'fl oz', 'cup', 'qt', 'gal', ...COUNT_SUGGESTIONS] : ['g', 'kg', 'mL', 'L', ...COUNT_SUGGESTIONS]
 }
 
 /** "1.5" → 1.5, "1,5" → 1.5 (French keyboards), ".5" → 0.5, "½", "1 ½" and "1 1/2" → 1.5, "" → null.
@@ -167,6 +168,20 @@ export function unitLabel(unit: string | null, quantity: number | null, locale: 
   // English is plural above 1 ("1 ½ bags"), French from 2 ("1 ½ sac").
   const several = quantity !== null && (locale.startsWith('fr') ? Math.abs(quantity) >= 2 : Math.abs(quantity) > 1)
   return locale.startsWith('fr') ? forms[several ? 3 : 2] : forms[several ? 1 : 0]
+}
+
+/** The unit as the form shows it, to be read and changed: "conserve" for "can" in French. */
+export function unitText(unit: string | null, locale: string): string {
+  return locale.startsWith('fr') ? unitLabel(unit, 1, locale) : (unit ?? '')
+}
+
+/** The unit to save for what the form holds: the one stored (`was`) when the text still means it. */
+export function unitFromText(text: string, was: string | null, locale: string): string | null {
+  const typed = text.trim()
+  if (!typed) return null
+  const same = (code: string) => [1, 2].some((n) => unitLabel(code, n, locale).toLowerCase() === typed.toLowerCase())
+  if (was && locale.startsWith('fr') && same(was)) return was
+  return (locale.startsWith('fr') && COUNT_SUGGESTIONS.find(same)) || typed
 }
 
 export function formatQuantity(item: Pick<InventoryItem, 'quantity' | 'unit'>, locale: string): string {

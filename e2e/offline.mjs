@@ -56,7 +56,11 @@ await picture.waitFor()
 await p.waitForFunction((img) => img.complete && img.naturalWidth > 0, await picture.elementHandle(), { timeout: 10000 })
 for (const tab of ['Recipes', 'List', 'More', 'Home']) {
   await p.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: tab }).click()
-  await p.getByRole('heading', { level: 1 }).first().waitFor({ timeout: 10000 })
+  await p.getByRole('heading', { level: 1 }).first().waitFor({ timeout: 10000 }).catch(async (e) => {
+    // Failed once in GitHub's checks (2026-12-23) and never again in 24 runs here: say what was on screen.
+    console.log(`offline: ${tab} did not open at ${p.url()}:`, (await p.locator('body').innerText()).slice(0, 500))
+    throw e
+  })
 }
 console.log('offline: the food picture shows and every tab opens')
 await p.goto(APP + '/').catch(() => {})

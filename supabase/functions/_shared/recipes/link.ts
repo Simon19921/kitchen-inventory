@@ -66,7 +66,14 @@ export async function handleReadRecipeLink(req: Request, deps: RecipeDeps): Prom
 
     const kind = photos === undefined ? 'recipe' : 'photo'
     const amount = photos?.length ?? 1
-    const used = await db.useRecipeQuota(ctx.householdId, kind, amount)
+    let used: number
+    try {
+      used = await db.useRecipeQuota(ctx.householdId, kind, amount)
+    } catch (e) {
+      // The "recipes and list" level uses no photo requests (the app hides the button).
+      if ((e as Error)?.message === 'not_allowed') return fail(403, 'not_allowed')
+      throw e
+    }
     const limit = DAILY_LIMITS[kind]
     if (used > limit) {
       // Refused, not read: the photos that would still have fitted today stay available.

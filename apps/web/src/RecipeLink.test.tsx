@@ -159,6 +159,14 @@ describe('a recipe without a link (owner request, 2026-12-19)', () => {
     expect(screen.getByText('1 of 100 photos used today by your household.')).toBeInTheDocument()
   })
 
+  it('the "recipes and list" level can paste a link or text, and is not offered photos it may not send', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food, myRole: 'recipes', otherMembers: [{ userId: 'u2', displayName: 'Alex', role: 'owner' }] })
+    renderApp(fake.services, '/recipes/link')
+    expect(await screen.findByRole('button', { name: 'Read this recipe' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Take a photo of a recipe' })).not.toBeInTheDocument()
+    expect(screen.queryByTestId('recipe-photo-input')).not.toBeInTheDocument()
+  })
+
   it('a recipe on two pages: several photos are read together, the first 3 at most, each counting (2026-12-19)', async () => {
     const fake = createFakeServices({ signedIn: true, household: true, items: food })
     renderApp(fake.services, '/recipes/link')

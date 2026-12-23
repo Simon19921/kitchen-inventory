@@ -156,6 +156,8 @@ export type ServiceErrorCode =
   /** Alerts: this browser's push service is not one the server sends to. */
   | 'invalid_endpoint'
   | 'feedback_limit'
+  /** The database's own limit, far above real use (2026-12-23). */
+  | 'too_many_rows'
   | 'too_many_stores'
   | 'store_exists'
   | 'wrong_name'

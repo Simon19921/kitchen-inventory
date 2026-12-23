@@ -3,7 +3,7 @@ import { useServices } from '../services/ServicesContext'
 import type { Session } from '../services/types'
 import { clearAndroidPlan } from '../lib/androidAlerts'
 import { clearAllCaches } from '../lib/cache'
-import { usePushDevice } from '../lib/push'
+import { closeShownAlerts, usePushDevice } from '../lib/push'
 
 type SessionState = { status: 'loading' } | { status: 'signedOut' } | { status: 'signedIn'; session: Session }
 
@@ -28,6 +28,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (!s) {
         clearAllCaches()
         clearAndroidPlan()
+        void closeShownAlerts()
         // A refused session would otherwise keep getting the household's food by push. Asks
         // nothing of the person; without a session the server drops the address when it fails.
         if (navigator.onLine) void device.unsubscribe().catch(() => null)

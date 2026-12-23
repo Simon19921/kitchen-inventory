@@ -1021,3 +1021,5 @@ On the four cases where the second look ran, it found much more with right still
 - **A meal out and its name (upkeep 2026-12-23):** a new name replaces the planned line (removed and added again), because members have no right to change a line of the plan.
 - **The day a food was added (upkeep 2026-12-23):** the app may set it with a new item only, for one package opened out of several. It can't be changed afterwards.
 - **What a purchase ticks (upkeep 2026-12-23):** a food that is only an ingredient or a flavour of what was bought doesn't tick its line. When in doubt the line stays: one tap ticks it, a missing food is noticed at home.
+- **Row limits in the database (security round 2026-12-23):** 100 disliked foods, 2,000 hidden recipes, 300 kept suggestions (the oldest makes room), 5,000 inventory rows including those removed in the last 7 days. They only stop a changed app from filling the free database every household shares; the app's own limits are lower.
+- **Failed AI requests are still given back, without a cap** (owner: don't cap requests). The reviewer's idea of counting failures per person is in the backlog, for a public release.

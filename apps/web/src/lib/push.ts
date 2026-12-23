@@ -107,6 +107,12 @@ export const browserPushDevice: PushDevice = {
   },
 }
 
+/** Signed out, or in no household any more: alerts still on screen name the food, so they go too. */
+export async function closeShownAlerts(): Promise<void> {
+  const reg = await navigator.serviceWorker?.getRegistration().catch(() => undefined)
+  for (const n of (await reg?.getNotifications?.().catch(() => [])) ?? []) n.close()
+}
+
 export const PushDeviceContext = createContext<PushDevice>(browserPushDevice)
 
 export function usePushDevice(): PushDevice {

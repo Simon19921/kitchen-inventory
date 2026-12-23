@@ -326,6 +326,11 @@ describe('dishes, products named after them, and the meat in both', () => {
     ['Garniture à tacos au poulet', 2], ['Lanières pour fajitas au poulet', 2], ['Garniture à sandwich au jambon', 3], ['Trousse à tacos au poisson', 3], ['Half a sandwich with chicken', 2],
     ['Sous-marin au poulet', 2], ['Croque-monsieur au poulet', 2], ['Chicken BLT', 2], ['Grilled cheese au homard', 1], ['Tuna sandwich', 2],
     ['Chicken sandwich spread', 2], ['Ham sandwich spread', 3], ['Hamburger meat', 1], ['Viande à hamburger', 1],
+    ['Fettuccine Alfredo', 7], ['Linguine cuites', 7], ['Orzo salad', 7], ['Fusilli au pesto', 7], ['Rigatoni à la viande', 7], ['Olivieri linguine', 1], ['Fettuccine Alfredo au poulet', 2],
+    ['Broccoli with lemon seasoning', 3], ['Wings with cajun seasoning', 7], ['Greek yogurt with ranch seasoning', 14], ['Tofu with teriyaki seasoning', 7],
+    ['Pain sandwich garni au poulet', 2], ['Pain sandwich jambon fromage', 3], ['Sandwich egg cheese', 3], ['Omelette cheese', 3], ['Burrito bean cheese', 3], ['Nachos supreme with beef and cheese', 3],
+    ['Lobster mac & cheese', 1], ['Macaroni au fromage et goberge à saveur de crabe', 7], ['Ravioli aux tomates sèches', 1], ['Raviolis frais aux cèpes séchés', 1], ['Hummus with dried tomatoes', 7], ['Cheesecake with graham crust', 5],
+    ['Lean ground hamburger', 1], ['Hamburger haché maigre', 1],
     ['Fresh spaghetti', 1], ['Nouilles udon fraîches', 1], ['Pâtes aux œufs fraîches', 1],
   ])('"%s" stays in the fridge, %i days at most', (name, days) => {
     const [place, kept] = typed(name)
@@ -336,7 +341,9 @@ describe('dishes, products named after them, and the meat in both', () => {
   it.each([
     ['Doritos nacho cheese', 'snacks', 90], ['Croustilles saveur cheeseburger', 'snacks', 60], ['Craquelins sandwich au fromage', 'snacks', 90], ['Corn nachos', 'snacks', 90],
     ['Pain sous-marin', 'bakery', 14], ['Pain panini', 'bakery', 14], ['Pain burger au lait', 'bakery', 14], ['Burrito tortillas', 'bakery', 90], ['Burger relish', 'condiments', 365],
-    ['Vinaigrette sous-marin', 'condiments', 180], ['Cheesecake mix', 'grains', 365], ['Guacamole mix', 'condiments', 365], ['Macaroni au fromage', 'grains', 730], ['Taco seasoning', 'condiments', 730],
+    ['Vinaigrette sous-marin', 'condiments', 180], ['Cheesecake mix', 'grains', 365], ['Guacamole mix', 'condiments', 365], ['Macaroni au fromage', 'grains', 730], ['Mac & cheese', 'grains', 730], ['Kraft Mac & Cheese', 'grains', 730], ['Knorr fajita rice', 'grains', 365],
+    ['Buns burger', 'bakery', 14], ['Sandwich biscuits', 'snacks', 60], ['Salsa tacos Old El Paso', 'condiments', 365], ['Marinade burger', 'condiments', 365], ['Hamburger dill pickles', 'condiments', 365], ['Nouilles aux œufs frais séchées', 'grains', 365], ['Spaghetti aux tomates fraîches', 'grains', 365],
+    ['Taco seasoning', 'condiments', 730],
   ] as const)('"%s" is a product of the pantry', (name, category, days) => {
     expect(shelfLifeDays({ name, category }, 'pantry')).toBeGreaterThanOrEqual(days)
   })
@@ -344,6 +351,22 @@ describe('dishes, products named after them, and the meat in both', () => {
   it('dry mixes stay in the pantry; cheese for burgers keeps like cheese', () => {
     for (const name of ['Waffle mix', 'Mélange à gaufres', 'Cheesecake mix', 'Ravioli secs', 'Dry tortellini', 'Waffle cones']) expect([name, usualPlace(guessCategory(name) ?? 'grains', name, true)]).toEqual([name, 'pantry'])
     for (const name of ['Fromage burger', 'Sandwich cheese', 'Fromage nacho']) expect([name, ...typed(name)]).toEqual([name, 'fridge', 180])
+  })
+
+  it('a short matching name does not hide the meat or the fresh pasta', () => {
+    const days = (name: string, canonicalName: string, category: Category) => shelfLifeDays({ name, canonicalName, category }, 'fridge')
+    expect(days('Sandwich au homard', 'sandwich', 'other')).toBe(1)
+    expect(days('Omelette aux crevettes', 'omelette', 'eggs')).toBe(1)
+    expect(days('Linguine aux fruits de mer', 'linguine', 'grains')).toBe(1)
+    expect(days('Bœuf haché', 'hamburger', 'meat')).toBe(1)
+    expect(days('Pâtes fraîches', 'pasta', 'grains')).toBe(1)
+    expect(shelfLifeDays({ name: 'Poulet cajun', canonicalName: 'cajun seasoning', category: 'meat' }, 'pantry')).toBe(1)
+  })
+
+  it('among the leftovers: a cooked dish has the week, a food typed as itself its own shorter time', () => {
+    const left = (name: string) => [name, shelfLifeDays({ name, category: 'leftovers' }, 'fridge')]
+    expect(['Spaghetti', 'Spaghetti bolognaise', 'Fettuccine Alfredo'].map(left)).toEqual([['Spaghetti', 7], ['Spaghetti bolognaise', 7], ['Fettuccine Alfredo', 7]])
+    expect(['Sauce brune', 'Saumon en conserve', 'Fèves au lard', 'Sauce à spaghetti', 'Pâte de tomate'].map(left)).toEqual([['Sauce brune', 1], ['Saumon en conserve', 1], ['Fèves au lard', 3], ['Sauce à spaghetti', 4], ['Pâte de tomate', 5]])
   })
 
   it('food for a dish keeps its week among the leftovers', () => {

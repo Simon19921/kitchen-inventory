@@ -332,7 +332,7 @@ FOODS = [
     AISLE('bakery'),
     (['bread', 'sliced bread', 'roll', 'bun', 'pita', 'naan', 'flatbread', 'english muffin', 'pain',
       'pain tranche', 'petit pain', 'pain pita', 'pain naan', 'muffin anglais', 'hamburger bun',
-      'hot dog bun', 'pain a hamburger', 'pain a hot dog', 'sandwich bread', 'pain sandwich', 'pain burger', 'pain hamburger'], 195),
+      'hot dog bun', 'pain a hamburger', 'pain a hot dog', 'sandwich bread', 'pain burger', 'pain hamburger'], 195),
     (['baguette', 'french bread', 'pain francais'], {'fridge': 3, 'freezer': 90, 'pantry': 2}),
     (['bagel'], 449),
     (['tortilla', 'wrap', 'tortillas'], 196),
@@ -460,7 +460,7 @@ FOODS = [
       'vermicelli', 'rice noodles', 'nouilles de riz', 'fusilli', 'rigatoni', 'linguine', 'fettuccine', 'rotini', 'farfalle',
       'cavatappi', 'orzo', 'coquillettes'], 335),
     # Boxes: like dry pasta, but another food (a recipe's macaroni is not Kraft Dinner).
-    (['mac and cheese', 'mac n cheese', 'macaroni and cheese', 'macaroni au fromage', 'kraft dinner', 'hamburger helper'], 335),
+    (['mac and cheese', 'mac n cheese', 'macaroni and cheese', 'macaroni au fromage', 'mac cheese', 'macaroni cheese', 'macaroni et fromage', 'kraft dinner', 'hamburger helper'], 335),
     (['egg noodles', 'nouilles aux oeufs'], 336),
     # Without "fresh" in the name they may also be the dry ones of the pantry: that time stays there.
     (['ravioli', 'tortellini'], 332),

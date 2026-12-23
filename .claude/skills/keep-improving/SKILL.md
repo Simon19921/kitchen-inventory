@@ -32,8 +32,9 @@ usage limit, a restart, an ended turn). Find it with the scheduled-task tools by
 4. **Check** each finding in the real code or the running app before fixing it. Fix the cause and
    add a test that fails without the fix. No change for its own sake.
 5. **Finish** with the `milestone-done` checklist (all checks, screens in French on a small phone, docs).
+   Risky work gets the `risk-reviewer` agent before merging: it has found what the first look missed.
 6. **Merge** as the owner's latest word on merging says. On 2026-12-21 it was: merge each finished
-   feature as you go. Only when CI is green. Then confirm it is live.
+   feature as you go. Only when CI is green. Then confirm it is live. Steps: the `ship` skill.
 7. **Note** the round in `ROUNDS.md`: one line, with what was found, "nothing" included.
 8. **Report** in a few plain lines, then start the next round. Do not wait for an answer.
 
@@ -49,6 +50,14 @@ usage limit, a restart, an ended turn). Find it with the scheduled-task tools by
 | Screens and wording | Crisp, not crowded (Spec section 11), same words for the same thing, Québec French. |
 | New ideas | Other apps, their reviews, articles, or a different angle altogether. Keep what would help this household. |
 | Upkeep | Dependencies, free-tier limits, dead code, docs that no longer match the app. |
+
+**Helpers** (`.claude/agents/`): several `bug-hunter`, one per area; check their findings yourself; then
+`fixer`, no two on the same file. `screen-reviewer` for screens, `source-reader` for official pages.
+Tests and docs audits need no agent of their own: a Sonnet helper with the list of files is enough.
+
+**Upkeep, packages:** `npm outdated`, `npm audit`, GitHub's alerts
+(`gh api "repos/{owner}/{repo}/dependabot/alerts?state=open"`). Update on a branch, compare the list of
+built files before and after, all tests. Major versions one at a time.
 
 Review depth matters more than the number of rounds. A second look at a fix catches what the first missed.
 

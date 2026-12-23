@@ -999,3 +999,8 @@ On the four cases where the second look ran, it found much more with right still
 - **GitHub's free scans are on** (turned on by the owner): known holes and malware in the packages (Dependabot alerts), the code scan (CodeQL), and secrets, blocked before they are pushed. They are free for a public repo.
 - **Left off:** Dependabot's automatic pull requests (packages are updated and tested in upkeep rounds, and `main` deploys to production), automatic dependency submission, and GitHub's AI scans and agentic autofix (they use paid AI credits).
 - **CodeRabbit: not for now.** It reviews pull requests, which this project doesn't use, and needs write access to a repo whose `main` deploys to production. Worth another look if other people start sending changes.
+
+## Skills and specialized agents (owner request 2026-12-23)
+- **Made from what was really repeated** (7,400 commands and 82 helper briefs read back). Skills: `ship`, `status`, `food-data`. Agents: `bug-hunter`, `fixer`, `risk-reviewer`, `screen-reviewer`, `source-reader`. The older skills were brought up to date.
+- **Not made:** a feature-builder agent (every feature is different), and skills for migrations, Android builds, package updates and web research (rare, or a line in an existing skill is enough). Too many skills would make the right one harder to find.
+- **The narrow-phone walkthrough became a test** (`e2e/layout.mjs`): it had found real faults, and lived only in a temporary folder.

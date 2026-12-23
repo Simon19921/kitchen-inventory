@@ -10,9 +10,29 @@ owner's private repo `Simon19921/kitchen-inventory-private` (`golden/`, with `ca
 repo (`ai/golden/` is ignored by git). Prepare new ones with `ai/prepare_golden.py` and add them
 there. Never store or log app photos.
 
-## When it runs
+## From a cloud session (everything but photos)
 
-By hand only, in the private repo. It checks out this repo's `main` (or the branch in
+The environment's proxy adds the Gemini key by itself; never ask for it or print it. It takes a few
+minutes and writes its report at the end, so run it in the background to a file:
+
+```bash
+GEMINI_API_KEY=placeholder NODE_USE_ENV_PROXY=1 timeout 600 npm run -s ai:eval -- --only text
+# --only text|recipes|check|ask|edit|flyer|photos; --cases "^site-" for some recipe or edit cases only (a pattern on their id)
+```
+
+Photos need the private repo's `golden/` copied into `ai/golden/` (ignored by git); remove them after.
+The same parts, without photos, run by hand on GitHub in this repo's `ai-eval.yml`.
+
+## Changing a prompt or a server function's answer
+
+Change together: the prompt and its version, the schema, `normalize.ts`, the fake answers (`fake.ts`),
+the eval cases for the new behaviour, the function tests. Run the parts of the eval that use that
+prompt, before and after. Answers kept for the day must not outlive the change: check that the version
+is part of what they are kept under.
+
+## Photos: the full run in the private repo
+
+By hand only. It checks out this repo's `main` (or the branch in
 **app_ref**) and copies the golden photos in:
 
 ```bash

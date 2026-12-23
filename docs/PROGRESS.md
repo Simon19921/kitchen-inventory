@@ -367,7 +367,7 @@ An independent review of everything merged today found four bugs; the rest are g
 - **A test that failed now and then** (Recipes, No cooking) depended on which came first, the answer or the reopening. The app was right; the test is fixed.
 - **Repo:** finished plans and the history before 2026-12-22 are in `docs/archive/`, word for word.
 
-## Lists by name, clearer buttons, opened food, slow connections, narrow phones (owner requests 2026-12-22 and 23)
+## Lists by name, clearer buttons, opened food, slow connections, narrow phones (owner requests 2026-12-22 and 23, merged 2026-12-23: CI 51241538792, live)
 
 **Built:**
 - **Lists of food are by name,** except what expires within 3 days or is past its date, which stays first.
@@ -387,3 +387,10 @@ An independent review of everything merged today found four bugs; the rest are g
 **Verified here:** 1,010 app tests, 305 function tests, 151 eval tests, types and lint; every screen in a browser in English and French, with the accessibility check; 40 screens in French at 320 px, 360 px and 360 px with text at 150%; the real AI on 29 typed sentences: 29 right (4 new, about opened food).
 
 **Owner checks:** none, all tested automatically.
+
+## Security scans, packages, skills and helpers (owner requests 2026-12-23)
+
+**Built:**
+- **GitHub's free scans** are on (by the owner). They found two moderate faults in a tool used only to build the app: updated, with the other small package updates.
+- **Skills:** `/ship` (put a branch live and prove it), `/status` (where things stand), `/food-data` (what the app knows about a food); the older ones brought up to date. **Helpers:** five specialized agents in `.claude/agents/`.
+

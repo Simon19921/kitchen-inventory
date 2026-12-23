@@ -14,12 +14,15 @@ database, function and browser testing happens on the local stack.
 docker ps >/dev/null 2>&1 || {
   # A stale pid file stops dockerd from starting after a session restart.
   rm -f /var/run/docker.pid /var/run/docker/containerd/containerd.pid
-  nohup dockerd > /tmp/dockerd.log 2>&1 &
-  sleep 8
+  setsid nohup dockerd > /tmp/dockerd.log 2>&1 < /dev/null &
+  timeout 60 sh -c 'until docker info >/dev/null 2>&1; do sleep 1; done'
 }
 npm run db:start            # supabase start, without the services the tests don't use
 npx supabase migration up --local   # apply new migrations without wiping data
 ```
+
+Docker and the preview stop when the session restarts or sleeps. Check both before each browser
+run: `ERR_CONNECTION_REFUSED` or an "App not configured" page means one of them is down.
 
 `npm run db:reset` re-creates the database from all migrations (wipes local data).
 Edge Functions run locally with the fake AI: `supabase/functions/.env` must contain
@@ -47,15 +50,23 @@ mid-test). Playwright and Chromium are pre-installed in cloud sessions; don't in
 ```bash
 eval "$(npx supabase status -o env | grep -E '^(API_URL|PUBLISHABLE_KEY|SECRET_KEY)=')"
 VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_PUBLISHABLE_KEY="$PUBLISHABLE_KEY" npm run build
-(cd apps/web && nohup npx vite preview --port 4173 --strictPort > /tmp/preview.log 2>&1 &)
+# Through node, not npx: stopping npx leaves the server running.
+(cd apps/web && setsid nohup node ../../node_modules/vite/bin/vite.js preview --port 4173 --strictPort > /tmp/preview.log 2>&1 < /dev/null &)
 for _ in $(seq 1 30); do curl -sf http://localhost:4173/ >/dev/null && break; sleep 1; done
 
 # Scan and typed updates. MOCK_AI=1 answers the AI calls in the browser when the local
 # functions can't run; CI runs the real functions with the fake AI instead.
 SUPABASE_SECRET_KEY=$SECRET_KEY APP_URL=http://localhost:4173 MOCK_AI=1 node e2e/ai.mjs
 # Every screen in English and French with axe-core; any problem fails.
-SUPABASE_SECRET_KEY=$SECRET_KEY APP_URL=http://localhost:4173 node e2e/a11y.mjs
+# The two languages at once, in the background (about 3 minutes); SHOTS_ALL=1 keeps every picture.
+export SUPABASE_SECRET_KEY=$SECRET_KEY APP_URL=http://localhost:4173 SHOTS_ALL=1
+for l in en fr-CA; do A11Y_LANG=$l timeout 400 node e2e/a11y.mjs <scratchpad>/shots > <scratchpad>/a11y-$l.log 2>&1 & done; wait
+# Narrow phones, large text and long names, in French: anything cut, covered or too wide fails.
+node e2e/layout.mjs <scratchpad>/layout
 ```
+
+Add `HEADERS_FILE=apps/web/dist/_headers` to `e2e/ai.mjs` to apply the live app's security headers.
+In a git worktree, use another port, and remove its links to `node_modules` before deleting it.
 
 Other scripts (see the comment at the top of each): `e2e/sync.mjs` (two users, real-time),
 `e2e/offline.mjs` (read-only offline), `e2e/invite.mjs` (invite links),

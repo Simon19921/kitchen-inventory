@@ -28,7 +28,7 @@ const FAMILIES = [
   ['fresh pasta', 'ravioli'],
   ['bread', 'brioche'],
   // A "Burgers" line: patties or the meal.
-  ['sandwich', 'fish sandwich', 'ground beef', 'chicken', 'veggie burger'],
+  ['sandwich', 'fish sandwich', 'ground beef', 'ground chicken', 'chicken', 'veggie burger'],
 ]
 const sameKind = (a: Food, b: Food) =>
   a === b || (a.aisle === 'meat' && b.aisle === 'meat') || FAMILIES.some((f) => f.includes(a.names[0]) && f.includes(b.names[0]))

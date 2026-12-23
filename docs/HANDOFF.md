@@ -67,6 +67,8 @@ Noted during reviews. Check each one in the code before fixing it: some may have
 details, are in [`BACKLOG.md`](BACKLOG.md); ideas there are built only when the owner asks.
 
 **Food names and dates**
+- Other burgers and meatballs, not looked at with the turkey and lamb ones: chicken burgers get 2 days, pork, veal, bison and fish
+  burgers 2 to 3, turkey, lamb and beef meatballs 2 to 3, "Dindon haché" 2 to 7. Ground meat has 1 day.
 - **[TAKEN 2026-12-23, branch `claude/turkey-burgers`]** Turkey and lamb burgers keep 2 to 3 days: compare with ground meat's 1 day.
 
 **Two phones, and rare cases**

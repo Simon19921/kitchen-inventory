@@ -1,0 +1,32 @@
+// What to take out of the freezer for tomorrow's planned meals: the server's copy of thawFor in
+// apps/web/src/lib/thaw.ts, which Home and the Android app use, so that the alert says the same
+// foods. thaw.test.ts runs both over the same cases.
+import { matching, pastDate, type InventoryItem } from './app-copy.ts'
+
+export type ThawItem = InventoryItem
+export type ThawIngredient = { name: string; status: string | null; itemId: string | null }
+export type ThawMeal = { meal: string; title: string; ingredients: ThawIngredient[] }
+/** One household as due_thaw_reminders() returns it. household: its name, for a person in several. */
+export type ThawHousehold = { household: string | null; meals: ThawMeal[]; items: ThawItem[] }
+
+const MEALS = ['breakfast', 'lunch', 'supper']
+
+/** The foods in the freezer that these meals need, and the meals that need them. `today`: the
+ *  person's day, against which food past its date is left out. */
+export function thawFoods({ meals, items }: Pick<ThawHousehold, 'meals' | 'items'>, today: string): { foods: string[]; meals: string[] } {
+  const fresh = items.filter((i) => !pastDate(i, today))
+  const byId = new Map(fresh.map((i) => [i.id, i]))
+  const foods = new Set<string>()
+  const needing = new Set<string>()
+  // Breakfast, lunch, supper; within one, as planned (the sort keeps that order).
+  for (const m of [...meals].sort((a, b) => MEALS.indexOf(a.meal) - MEALS.indexOf(b.meal))) {
+    for (const g of m.ingredients) {
+      if (g.status === 'staple') continue
+      const item = (g.itemId ? byId.get(g.itemId) : undefined) ?? matching(g.name, fresh)
+      if (item?.location !== 'freezer') continue
+      foods.add(g.name)
+      needing.add(m.title)
+    }
+  }
+  return { foods: [...foods], meals: [...needing] }
+}

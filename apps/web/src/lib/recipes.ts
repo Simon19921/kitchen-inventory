@@ -108,6 +108,8 @@ export function isSearchResult(recipe: Recipe): boolean {
   }
 }
 
+// From here to the end of pastDate is copied word for word for the thaw alert, into
+// supabase/functions/_shared/push/app-copy.ts (a test there fails when the two differ).
 const wordsOf = remember((s): ReadonlySet<string> => new Set(normalizeFoodName(s).split(' ').filter(Boolean)))
 const words = (s: string | null | undefined) => wordsOf(s ?? '')
 const within = (a: ReadonlySet<string>, b: ReadonlySet<string>) => a.size > 0 && [...a].every((w) => b.has(w))
@@ -168,10 +170,9 @@ export function pastDate(i: InventoryItem, today: string = todayIso()): boolean 
  * A kept recipe against the inventory as it is now: an ingredient is "have" when its item is
  * still there, or when an item is the same food ("chicken" and "chicken thighs", see sameFood).
  * Basics stay basics. Food past its date does not count, except when saying what was used
- * in a dish already cooked (`expiredToo`).
+ * in a dish already cooked (`expiredToo`). `today`: another day to judge the dates by.
  */
-export function withInventory(recipe: Recipe, all: InventoryItem[], expiredToo = false): Recipe {
-  const today = todayIso()
+export function withInventory(recipe: Recipe, all: InventoryItem[], expiredToo = false, today: string = todayIso()): Recipe {
   const inventory = expiredToo ? all : all.filter((i) => !pastDate(i, today))
   const ids = new Set(inventory.map((i) => i.id))
   return {

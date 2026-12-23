@@ -39,6 +39,8 @@ import unicodedata
 HERE = pathlib.Path(__file__).parent
 SRC = HERE / 'foodkeeper-en.json'
 OUT = HERE.parent.parent / 'apps/web/src/lib/shelfLife.data.json'
+# The same table for the thaw alert: the functions can't import from the app.
+COPY = HERE.parent.parent / 'supabase/functions/_shared/push/shelfLife.data.json'
 
 UNIT_DAYS = {'Days': 1, 'Weeks': 7, 'Months': 30, 'Years': 365, 'Year': 365, 'Hours': 0}
 FIELDS = {
@@ -711,7 +713,8 @@ def main():
         'categories': CATEGORY_DEFAULTS,
         'foods': foods,
     }
-    OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    for path in (OUT, COPY):
+        path.write_text(json.dumps(out, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     print(f'{len(foods)} foods, {len(seen)} names → {OUT}')
 
 

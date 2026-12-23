@@ -6,6 +6,8 @@ import type { Category, InventoryItem, ItemLocation, ItemPatch, NewItem } from '
 import { todayIso } from './inventory'
 import { remember } from './remember'
 
+// From here to "type FoodLike" is copied word for word for the thaw alert, into
+// supabase/functions/_shared/push/app-copy.ts (a test there fails when the two differ).
 type Days = number | 'never'
 type Times = Partial<Record<ItemLocation, Days>>
 /** Where it is found in a Québec grocery store (M7: the shopping list is grouped by aisle). */

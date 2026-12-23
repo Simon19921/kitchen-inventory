@@ -53,6 +53,25 @@ export function expiryNotice(lang: Language, items: AlertItem[]): Notice | null 
     : { title: `${items.length} items expire soon`, body: `${listed.join(', ')}${tail}. Chef Popote has ideas.`, url, tag: 'expiry' }
 }
 
+/** Foods to take out of the freezer tonight, with the meals of tomorrow that need them. */
+export type ThawEntry = { household: string | null; foods: string[]; meals: string[] }
+
+/** The evening "take it out of the freezer" alert (owner request 2026-12-23); null when nothing
+ *  has to come out. Same words as alerts.thaw* in the app (Android app). */
+export function thawNotice(lang: Language, entries: ThawEntry[]): Notice | null {
+  // A person in several households: each food names its household.
+  const foods = [...new Set(entries.flatMap((e) => e.foods.map((f) => (e.household ? `${f} (${e.household})` : f))))]
+  if (foods.length === 0) return null
+  const meals = [...new Set(entries.flatMap((e) => (e.foods.length ? e.meals : [])))].join(', ')
+  const listed = foods.slice(0, MAX_IN_BODY).join(', ')
+  const more = foods.length - MAX_IN_BODY
+  const tail = more > 0 ? (lang === 'fr-CA' ? ` et ${more} autre${more > 1 ? 's' : ''}` : ` and ${more} more`) : ''
+  const list = cap(`${listed}${tail}`)
+  return lang === 'fr-CA'
+    ? { title: 'À sortir du congélateur ce soir', body: `${list}, pour demain\u00a0: ${meals}.`, url: '/recipes/week', tag: 'thaw' }
+    : { title: 'Take out of the freezer tonight', body: `${list}, for tomorrow: ${meals}.`, url: '/recipes/week', tag: 'thaw' }
+}
+
 /** The answer to "Send a test now" when nothing is about to expire. */
 export function testNotice(lang: Language, daysBefore: number): Notice {
   const span =

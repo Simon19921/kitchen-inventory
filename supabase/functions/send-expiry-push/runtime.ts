@@ -1,6 +1,6 @@
 // Deno-only wiring for send-expiry-push: the service-role database client and the Web Push sender.
 import { createClient } from '@supabase/supabase-js'
-import type { DueAlert, PushDb, PushDeps } from '../_shared/push/handler.ts'
+import type { DueAlert, DueThaw, PushDb, PushDeps } from '../_shared/push/handler.ts'
 import type { Language } from '../_shared/push/messages.ts'
 import { webPushSender } from '../_shared/push/webpush.ts'
 import { publicKey, secretKey } from '../_shared/keys.ts'
@@ -52,6 +52,15 @@ function db(): PushDb {
     async dueEatReminders() {
       const rows = check(await admin.rpc('due_eat_reminders')) as { user_id: string; language: string }[]
       return (rows ?? []).map((r) => ({ userId: r.user_id, language: (r.language === 'fr-CA' ? 'fr-CA' : 'en') as Language }))
+    },
+    async dueThawReminders() {
+      const rows = check(await admin.rpc('due_thaw_reminders')) as { user_id: string; language: string; local_day: string; households: DueThaw['households'] }[]
+      return (rows ?? []).map((r) => ({
+        userId: r.user_id,
+        language: (r.language === 'fr-CA' ? 'fr-CA' : 'en') as Language,
+        today: r.local_day,
+        households: r.households ?? [],
+      }))
     },
     async subscriptions(userId) {
       return (check(await admin.rpc('push_addresses_of', { p_user: userId })) as { endpoint: string; p256dh: string; auth: string }[]) ?? []

@@ -3,15 +3,20 @@
 //   POST {action:"key"}   signed in  → {publicKey} (made on first use)
 //   POST {action:"test"}  signed in  → sends the caller's alert now, to their phones
 //   POST {action:"run"}   x-cron-secret (hourly Cron job) → sends the alerts that are due, then
-//                         the evening reminders ("anything eaten from the inventory?")
+//                         the evening reminders ("anything eaten from the inventory?") and what to
+//                         take out of the freezer for tomorrow. One of the three failing never
+//                         stops the others.
 // Never logs item names or push addresses.
 import { CORS_HEADERS } from '../cors.ts'
-import { eatNotice, expiryNotice, testNotice, type AlertItem, type Language, type Notice } from './messages.ts'
+import { eatNotice, expiryNotice, testNotice, thawNotice, type AlertItem, type Language, type Notice } from './messages.ts'
+import { thawFoods, type ThawHousehold } from './thaw.ts'
 
 export type VapidKeys = { publicKey: string; privateKey: string }
 export type Subscription = { endpoint: string; p256dh: string; auth: string }
 export type DueAlert = { userId: string; language: Language; daysBefore: number; items: AlertItem[] }
 export type SendResult = 'sent' | 'gone' | 'failed'
+/** today: the person's local day. */
+export type DueThaw = { userId: string; language: Language; today: string; households: ThawHousehold[] }
 
 /** The push service (Web Push with VAPID). */
 export interface PushSender {
@@ -31,6 +36,10 @@ export interface PushDb {
   due(userId?: string): Promise<DueAlert[]>
   /** People whose evening reminder is due now; marks them as reminded for today. */
   dueEatReminders(): Promise<{ userId: string; language: Language }[]>
+  /** People to look at for the thaw alert now (something planned tomorrow and something frozen). */
+  dueThawReminders(): Promise<DueThaw[]>
+  /** Notes the day's thaw alert just before it is sent; false when it already was. */
+  markThawReminded(userId: string, day: string): Promise<boolean>
   subscriptions(userId: string): Promise<Subscription[]>
   removeSubscription(endpoint: string): Promise<void>
 }
@@ -102,6 +111,59 @@ async function notifyAll(deps: PushDeps, people: { userId: string; notice: Notic
   return totals
 }
 
+/** The thaw alerts to send. One person's bad data is logged (without it) and skips only them. */
+async function thawAlerts(deps: PushDeps, due: DueThaw[]): Promise<{ userId: string; notice: Notice }[]> {
+  const alerts: { userId: string; notice: Notice }[] = []
+  for (const d of due) {
+    try {
+      const entries = d.households.map((h) => ({ household: h.household, ...thawFoods(h, d.today) }))
+      const notice = thawNotice(d.language, entries)
+      // Nothing to take out: not noted, so a meal planned a little later is still seen.
+      if (notice && (await deps.db.markThawReminded(d.userId, d.today))) alerts.push({ userId: d.userId, notice })
+    } catch {
+      deps.log?.('push: one person skipped: their freezer could not be checked')
+    }
+  }
+  return alerts
+}
+
+/** The hourly run: the three kinds of alerts, each on its own. */
+async function run(deps: PushDeps, keys: VapidKeys): Promise<Response> {
+  let failed = false
+  const part = async (name: string, send: () => Promise<void>) => {
+    try {
+      await send()
+    } catch (e) {
+      failed = true
+      deps.log?.(`push run: ${name} failed: ${(e as Error)?.message ?? String(e)}`)
+    }
+  }
+  const none = () => ({ people: 0, sent: 0, gone: 0, failed: 0 })
+  let totals = none()
+  let eat = none()
+  let thaw = none()
+  await part('morning alerts', async () => {
+    const due = await deps.db.due()
+    const morning = due.flatMap((d) => {
+      const notice = expiryNotice(d.language, d.items)
+      return notice ? [{ userId: d.userId, notice }] : []
+    })
+    totals = { people: morning.length, ...(await notifyAll(deps, morning, keys)) }
+    deps.log?.(`push run: ${due.length} checked, ${totals.people} with food expiring, ${totals.sent} sent, ${totals.gone} gone, ${totals.failed} failed`)
+  })
+  await part('evening reminders', async () => {
+    const evening = (await deps.db.dueEatReminders()).map((r) => ({ userId: r.userId, notice: eatNotice(r.language) }))
+    eat = { people: evening.length, ...(await notifyAll(deps, evening, keys)) }
+    if (evening.length) deps.log?.(`push run: ${eat.people} evening reminders, ${eat.sent} sent, ${eat.gone} gone, ${eat.failed} failed`)
+  })
+  await part('thaw alerts', async () => {
+    const alerts = await thawAlerts(deps, await deps.db.dueThawReminders())
+    thaw = { people: alerts.length, ...(await notifyAll(deps, alerts, keys)) }
+    if (alerts.length) deps.log?.(`push run: ${thaw.people} thaw alerts, ${thaw.sent} sent, ${thaw.gone} gone, ${thaw.failed} failed`)
+  })
+  return failed ? json(500, { error: 'server_error' }) : json(200, { ...totals, eat, thaw })
+}
+
 /**
  * Never lets an error escape: an uncaught error would come back without the CORS headers, and
  * the browser would report it as "no connection". Logs the error (database or push errors carry
@@ -128,18 +190,7 @@ async function handle(req: Request, deps: PushDeps): Promise<Response> {
   if (action === 'run') {
     const secret = req.headers.get('x-cron-secret') ?? ''
     if (!secret || !(await deps.db.checkCronSecret(secret))) return json(401, { error: 'not_authenticated' })
-    const keys = await ensureKeys(deps)
-    const due = await deps.db.due()
-    const morning = due.flatMap((d) => {
-      const notice = expiryNotice(d.language, d.items)
-      return notice ? [{ userId: d.userId, notice }] : []
-    })
-    const totals = { people: morning.length, ...(await notifyAll(deps, morning, keys)) }
-    deps.log?.(`push run: ${due.length} checked, ${totals.people} with food expiring, ${totals.sent} sent, ${totals.gone} gone, ${totals.failed} failed`)
-    const evening = (await deps.db.dueEatReminders()).map((r) => ({ userId: r.userId, notice: eatNotice(r.language) }))
-    const eat = { people: evening.length, ...(await notifyAll(deps, evening, keys)) }
-    if (evening.length) deps.log?.(`push run: ${eat.people} evening reminders, ${eat.sent} sent, ${eat.gone} gone, ${eat.failed} failed`)
-    return json(200, { ...totals, eat })
+    return run(deps, await ensureKeys(deps))
   }
 
   if (action !== 'key' && action !== 'test') return json(400, { error: 'bad_request' })

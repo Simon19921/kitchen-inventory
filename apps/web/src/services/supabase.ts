@@ -9,6 +9,7 @@ import {
   type Session as SbSession,
   type SupabaseClient,
 } from '@supabase/supabase-js'
+import { fetchWithReadLimit } from './readLimit'
 import {
   ASK_QUESTION_MAX, EDIT_REQUEST_MAX,
   ServiceError,
@@ -149,7 +150,7 @@ export function toServiceError(err: AuthError | PostgrestError | Error | null | 
   if (err instanceof ServiceError) return err
   const e = (err ?? {}) as { message?: string; code?: string; status?: number; name?: string }
   const message = e.message ?? ''
-  if (e.name === 'AuthRetryableFetchError' || /Failed to fetch|NetworkError|Load failed|network connection was lost|Internet connection appears to be offline/i.test(message)) {
+  if (e.name === 'AuthRetryableFetchError' || /Failed to fetch|NetworkError|Load failed|network connection was lost|Internet connection appears to be offline|^AbortError/i.test(message)) {
     return new ServiceError('network', message)
   }
   const known = KNOWN_DB_ERRORS.find((k) => message === k)
@@ -275,6 +276,7 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
   const storageKey = `sb-${new URL(url).hostname.split('.')[0]}-auth-token`
   const sb: SupabaseClient = createClient(url, publishableKey, {
     auth: { persistSession: true, autoRefreshToken: true, storageKey, detectSessionInUrl: (_url, params) => mayOpenSession(params, storageKey) },
+    global: { fetch: fetchWithReadLimit },
   })
 
   async function uid(): Promise<string> {

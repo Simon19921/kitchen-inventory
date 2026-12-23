@@ -637,7 +637,16 @@ So that nothing is bought twice, and less is wasted.
 **Owner check:**
 - [ ] R22 in `docs/PHONE-TESTS.md`.
 
-## What is at home, opened on the shopping list (owner request, 2026-12-23)
+## A dead signal no longer freezes a screen (2026-12-23)
+
+Found while following up on the review below: the app's requests had no time limit, so on a signal that connects but answers nothing, a
+screen could wait for minutes.
+
+- **Built:** a read without an answer ends after 30 seconds as "No connection": what the phone kept stays on screen, and the usual retry works.
+  Saves, AI requests and the sign-in are never cut off (a save may have been done; a renewal cut off could sign the person out).
+- **Verified here:** tests with a server that never answers, and all the others.
+
+## What is at home, opened on the shopping list (owner request, 2026-12-23) — live (merged 2026-12-23)
 
 "Expand the items that are a match so I can update the inventory from there", and Pain fesse must not count as Pain. The owner chose a
 switch on the food itself, shared by the household, for the shopping list only.

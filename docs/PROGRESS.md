@@ -489,7 +489,7 @@ Three helpers each searched one area: the week plan and saved recipes, the list 
 
 **Owner check:** `docs/PHONE-TESTS.md`, R21.
 
-## A replaced ingredient can be replaced again (2026-12-23) — on branch `claude/swap-button`
+## A replaced ingredient can be replaced again (2026-12-23, live 2026-12-23: CI 51446389769)
 
 - **Fault:** once butter was replaced by vegetable oil, the line lost its two small arrows: another substitute meant going "Back to the original" first.
 - **Now:** a replaced line keeps its arrows. Its list is the original ingredient's: the original first, then its other substitutes, with

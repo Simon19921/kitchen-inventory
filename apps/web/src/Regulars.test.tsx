@@ -29,9 +29,9 @@ describe('regulars', () => {
     // The button shows without opening the folded list (owner request 2026-12-19).
     const box = (await screen.findByText('Regulars (3)')).closest('section')!
     expect(box.querySelector('details')).not.toHaveAttribute('open')
-    expect(within(box).getByRole('button', { name: 'Add 2 regulars to the list' })).toBeVisible()
+    expect(within(box).getByRole('button', { name: 'Add the 2 running out' })).toBeVisible()
     fireEvent.click(screen.getByText('Regulars (3)'))
-    fireEvent.click(await within(box).findByRole('button', { name: 'Add 2 regulars to the list' }))
+    fireEvent.click(await within(box).findByRole('button', { name: 'Add the 2 running out' }))
     expect(await within(box).findByText('2 regulars added to the list.')).toBeInTheDocument()
     expect(fake.state.shoppingItems.map((i) => [i.name, i.quantity, i.checked])).toEqual([
       ['milk', null, false],
@@ -39,15 +39,15 @@ describe('regulars', () => {
       ['Bread', null, false],
       ['Eggs', null, false],
     ])
-    expect(within(box).queryByRole('button', { name: /^Add \d+ regular/ })).not.toBeInTheDocument()
+    expect(within(box).queryByRole('button', { name: /^Add (the|all)/ })).not.toBeInTheDocument()
 
     fireEvent.change(within(box).getByLabelText('Add a regular'), { target: { value: 'milk' } })
     fireEvent.click(within(box).getByRole('button', { name: 'Add to regulars' }))
     expect(await within(box).findByText('It’s already in your regulars.')).toBeInTheDocument()
     fireEvent.change(within(box).getByLabelText('Add a regular'), { target: { value: 'Bananas' } })
     fireEvent.click(within(box).getByRole('button', { name: 'Add to regulars' }))
-    expect(await within(box).findByText('Bananas')).toBeInTheDocument()
-    expect(within(box).getByRole('button', { name: 'Add 1 regular to the list' })).toBeInTheDocument()
+    expect(await within(box).findByRole('button', { name: 'Change Bananas' })).toBeInTheDocument()
+    expect(within(box).getByRole('button', { name: 'Add the one running out' })).toBeInTheDocument()
 
     fireEvent.click(within(box).getByRole('button', { name: 'Change Milk, 4 L' }))
     fireEvent.click(within(box).getByRole('button', { name: 'Remove Milk from your regulars' }))
@@ -61,7 +61,7 @@ describe('regulars', () => {
     fireEvent.click(await screen.findByText('Habituels'))
     fireEvent.change(await screen.findByLabelText('Ajouter un habituel'), { target: { value: 'Lait' } })
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter aux habituels' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Ajouter 1 habituel à la liste' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Ajouter l’article à racheter' }))
     expect(await screen.findByText('1 habituel ajouté à la liste.')).toBeInTheDocument()
     expect(fake.state.shoppingItems.map((i) => i.name)).toEqual(['Lait'])
   })
@@ -95,7 +95,7 @@ describe('usual amounts and aisles (owner request 2026-12-22)', () => {
     fireEvent.change(form.getByLabelText('Amount'), { target: { value: '18' } })
     fireEvent.click(form.getByRole('button', { name: 'Save' }))
     await screen.findByRole('button', { name: 'Change Eggs, 18' })
-    fireEvent.click(button('Add 1 regular to the list'))
+    fireEvent.click(button('Add the one running out'))
     await waitFor(() => expect(fake.state.shoppingItems.map((i) => [i.name, i.quantity])).toEqual([['Eggs', '18']]))
   })
 

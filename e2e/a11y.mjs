@@ -713,7 +713,8 @@ async function run(lang) {
   await page.locator('summary', { hasText: t('regulars.title') }).click()
   await page.getByLabel(t('regulars.addLabel')).fill('Bread')
   await page.getByRole('button', { name: t('regulars.add') }).click()
-  await page.getByRole('button', { name: t('regulars.addAll_one', { count: 1 }) }).waitFor()
+  // Bread may be at home by now: then the button is the one that adds it all the same.
+  await page.getByRole('button', { name: new RegExp(`^(${t('regulars.addOut_one', { count: 1 })}|${t('regulars.addEvery_one', { count: 1 })})$`) }).waitFor()
   await audit(page, lang, 'shopping list: regulars')
   await page.getByRole('button', { name: t('regulars.edit', { name: 'Bread' }) }).click()
   await page.locator('#regular-edit-amount').fill('2')

@@ -14,6 +14,8 @@ Read `docs/SPEC.md` before doing anything. It holds the product spec (first part
 - Prefer boring, well-documented libraries. No unnecessary dependencies.
 - No photos are ever stored or logged. No prices are stored in the shared database.
 - Every UI string goes through i18n (English and French).
+- Everything stays free (owner, 2026-12-18), and each website's rules are followed, also through a third party.
+- To the owner: plain words, no bare codes or file names. Steps are numbered, with direct links, and doable on a phone.
 
 ## Stack (from the plan)
 Installable web app (PWA) with React, TypeScript, Vite, and Tailwind CSS. Supabase (Postgres, Auth, Realtime, Edge Functions). Gemini API free tier, called only from Edge Functions behind an `AIProvider` interface. Android first, iPhone later (M10).
@@ -28,12 +30,13 @@ The main session (Opus) plans, coordinates and reviews. Sonnet subagents do the 
 - **Do it directly** when it is small (a few edits, one known file, a quick command) or when most of the needed context is already in the main session. A subagent starts cold, so briefing it would cost more than the work.
 - **Run several at once** when there are independent tasks or a task splits cleanly: start them in the same message, usually 2 to 4, more only if the work really splits that far. Two agents never edit the same files: split by file, or give each `isolation: "worktree"`. Shared files (translations, types, docs) are edited by one agent or by the main session.
 - **Brief each one fully:** goal, files to read and change, rules that apply, what "done" means, which checks to run. Ask for a short report: what changed, the check results, what is unsure. No file dumps.
+- **Specialized agents** in `.claude/agents/` (owner request 2026-12-23): `bug-hunter`, `fixer`, `screen-reviewer`, `source-reader` (Sonnet) and `risk-reviewer` (Opus). Their standing brief is written there: give them only the area, files and context. They set their own model.
 - **Review before accepting:** the main session reads the actual diff, not only the report, and runs the checks itself. For research, it checks the claims the decision rests on. Read security, login, database rules and migrations, AI prompts and anything that deletes data line by line.
 - **If a subagent gets it wrong twice**, the main session takes the task over.
 - **Subagents never** push, merge, deploy, change settings or secrets, or contact anyone. The main session does that, under the usual approval rules.
 
 ## Skills
-- Project skills in `.claude/skills/`: `milestone-done`, `local-stack`, `ai-eval`, `add-ui-text`, `keep-improving` (work alone without going idle; only the owner turns it off). Third-party: `supabase`, `supabase-postgres-best-practices`, `frontend-design` (sources in `.claude/skills/THIRD_PARTY.md`).
+- Project skills in `.claude/skills/`: `milestone-done`, `ship` (merge, then confirm it is live), `status` (where things stand), `local-stack`, `ai-eval`, `add-ui-text`, `food-data`, `keep-improving` (work alone without going idle; only the owner turns it off). Third-party: `supabase`, `supabase-postgres-best-practices`, `frontend-design` (sources in `.claude/skills/THIRD_PARTY.md`).
 - This file and the Spec win over third-party skills:
   - UI: the mockup and Spec section 11 set the look (dark background, one accent color, the current components). Use `frontend-design` for polish and wording on new screens, not to restyle the app.
   - Supabase: no MCP server and no SQL on the hosted project. Migrations are hand-written in `supabase/migrations/`, tested on the local stack, and reach the hosted project only through the Deploy Supabase workflow after the owner approves a merge.

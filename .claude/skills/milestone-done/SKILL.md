@@ -6,8 +6,8 @@ description: End-of-milestone (or end-of-feature) checklist for this app - run e
 # Milestone done
 
 Work on a branch, never on `main`. Merging to `main` deploys the app (Cloudflare) and the
-database migrations and Edge Functions (Deploy Supabase workflow): it always needs the owner's
-explicit "yes" for that branch, every time.
+database migrations and Edge Functions (Deploy Supabase workflow): it needs the owner's "yes",
+for that branch or as a standing go-ahead still in force (see `keep-improving`, step 6).
 
 ## 1. Run every check (all must pass)
 
@@ -45,6 +45,7 @@ floating "Add item" button or the bottom navigation, and that French text fits.
 - `README.md`: status table row, and anything that changed among: live
   URL, install and testing steps, service dashboards and links, where secrets live, deploy
   steps, dev commands, repo layout.
+- `docs/GUIDE.md`: what the app does, when a feature is added or changed.
 - `docs/DECISIONS.md`: choices not fixed by the plan, owner decisions with their date (newest last).
 - `docs/SERVICES.md`: free-tier limits and model names when they changed (re-read the official
   docs at the start of M0, before M3 and before M8).
@@ -56,12 +57,12 @@ behaviour; flag it to the owner.
 
 ## 4. Commit, push, wait for CI
 
-Git identity `Simon19921` / `Simon19921@users.noreply.github.com`. No model names in commits
-or code. End commit messages with the attribution lines the session gives.
+Git identity `Simon19921` / `Simon19921@users.noreply.github.com`, never a personal email. No model
+names in commits or code, apart from the attribution lines the session gives (they end the message).
 
 ```bash
 git push -u origin <branch>
-gh run list --branch <branch> --limit 3      # CI must be green
+gh run list --commit "$(git rev-parse HEAD)"      # CI must be green
 ```
 
 After a prompt or AI change, run the **AI eval** by hand in the owner's private repo
@@ -75,12 +76,5 @@ what only they can check on the phone. End with one question on its own line nam
 
 ## After the owner says yes
 
-```bash
-git checkout main && git pull --ff-only origin main
-git merge --no-ff <branch> && git push origin main
-gh run list --branch main --limit 4   # CI and Deploy Supabase must succeed
-```
-
-Confirm the live app (https://kitchen-inventory.simon-charbonneau.workers.dev/) serves the new
-build, then mark the work as live in `README.md` and `docs/PROGRESS.md` (commit on `main`).
-Then stop and wait for the owner before starting the next milestone.
+Follow the `ship` skill: merge, wait for the checks, confirm it is live, mark it live.
+Then stop and wait for the owner before starting the next milestone (not while `keep-improving` is on).

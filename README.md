@@ -187,8 +187,9 @@ data/foodkeeper/       USDA FoodKeeper source data and build_shelf_life.py (make
 data/typical-prices/   build_typical_prices.py (makes apps/web/src/lib/typicalPrices.data.json from Statistics Canada's average prices)
 e2e/                   Browser checks run against the local stack (Playwright)
 docs/                  Spec, progress, decisions, service limits, UI mockup (finished plans and older history in docs/archive/)
-.claude/skills/        Instructions Claude follows every session: milestone-done, local-stack, ai-eval, add-ui-text, keep-improving,
-                       plus Supabase and frontend-design skills (sources: THIRD_PARTY.md)
+.claude/skills/        Instructions Claude follows for repeated work: milestone-done, ship, status, local-stack, ai-eval, add-ui-text,
+                       food-data, keep-improving, plus Supabase and frontend-design skills (sources: THIRD_PARTY.md)
+.claude/agents/        Specialized helpers: bug-hunter, fixer, risk-reviewer, screen-reviewer, source-reader
 wrangler.jsonc         Cloudflare deploy config
 ```
 

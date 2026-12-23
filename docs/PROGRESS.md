@@ -1768,7 +1768,7 @@ An independent review of everything merged today found four bugs; the rest are g
 
 **Owner checks:** I13 and P8 in `docs/PHONE-TESTS.md`.
 
-## What was found in each photo (owner request 2026-12-23)
+## What was found in each photo (owner request 2026-12-23, merged 2026-12-23: CI 51224144839, live)
 
 **Built:** at the top of the scan review, folded, **What was found in each photo**: each photo with its food and about how many packages weren't recognized, **Look again** (the AI looks for what it missed) and **Add food** (typed by hand). Both add to the list below; what you already checked or changed stays.
 

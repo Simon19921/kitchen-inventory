@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import table from './lib/shelfLife.data.json'
 import { aisleOf } from './lib/aisles'
 import { AISLES, estimateExpiry, expiryForChange, expiryForNew, findFood, normalizeFoodName, openedDays, openedUntil, roughDuration, shelfLifeDays } from './lib/shelfLife'
-import { CATEGORIES, LOCATIONS } from './services/types'
+import { CATEGORIES, LOCATIONS, type Category } from './services/types'
 import { fakeItem } from './test/fakeServices'
 
 const today = new Date(2026, 11, 18, 9, 0)
@@ -214,5 +214,39 @@ describe('once opened', () => {
     delete (old as Partial<typeof old>).openedOn
     expect(expiryForChange(old, { quantity: 1 }, today)).toEqual({})
     expect(expiryForChange(old, { openedOn: null }, today)).toEqual({})
+  })
+})
+
+describe('a product made from a food has its own time, not that of the food or of a cake', () => {
+  it.each([
+    // Kept too long before: seven days as a cake, a month as an apple.
+    ['Fish cakes', 'fish'], ['Crab cakes', 'shrimp'], ['Salmon cakes', 'salmon'], ['Galettes de poisson', 'fish'],
+    ['Croustade aux pommes', 'pie'], ['Apple crisp', 'pie'], ['Purée de pommes', 'applesauce'], ['Boisson aux amandes', 'almond milk'],
+    // Thrown out too early before: two days, as fresh strawberries.
+    ['Barres aux fraises', 'granola bar'], ['Strawberry bars', 'granola bar'], ['Fraises séchées', 'dried fruit'], ['Rice cakes', 'crackers'], ['Galettes de riz', 'crackers'],
+    // Not changed by these.
+    ['Purée de pommes de terre', 'mashed potato'], ['Fraises', 'strawberry'], ['Pommes', 'apple'], ['Riz', 'rice'], ['Gâteau aux fraises', 'cake'], ['Barre de chocolat', 'chocolate'],
+  ])('%s: %s', (name, food) => {
+    expect(findFood(name)?.names[0]).toBe(food)
+  })
+})
+
+describe('what comes with a food never gives it more time (second review 2026-12-23)', () => {
+  const days = (name: string, category: Category = 'other') => shelfLifeDays({ name, category }, 'fridge')
+  it.each([
+    ['Sausage crumbles', 'Sausage'], ['Chicken crumbles', 'Chicken'], ['Beef crumbles', 'Beef'], ['Pork with dried figs', 'Pork'],
+    ['Chicken with dried apricots', 'Chicken'], ['Chicken with apples', 'Chicken'], ['Ground beef with dried apples', 'Ground beef'], ['Chicken salad with dried apples', 'Chicken salad'],
+    ['Poulet et abricots secs', 'Poulet'], ['Poulet aux abricots secs', 'Poulet'], ['Brie et figues séchées', 'Brie'], ['Brie & dried figs', 'Brie'],
+    ['Goat cheese and dried cranberries', 'Goat cheese'], ['Chicken breast with rice cakes', 'Chicken breast'], ['Korean rice cakes', 'Fresh pasta'],
+    ['Turkey, dried cranberries', 'Turkey'], ['Dried apricot chicken', 'Chicken'], ['Chicken salad (dried apples)', 'Chicken salad'], ['Dried cherry pork', 'Pork'],
+    ['Tuna, dried cranberries', 'Tuna'], ['Canned tuna with olive oil', 'Canned tuna'], ['Rice cakes with shrimp', 'Shrimp'], ['Chicken and rice cakes', 'Chicken'], ['Kale salad dried cranberries', 'Kale salad'],
+  ])('%s keeps like %s', (name, like) => {
+    expect(days(name)).toBe(days(like))
+  })
+  it.each([
+    ['Dried strawberries', 'dried fruit'], ['Dried cherries', 'dried fruit'], ['Apple crumble', 'pie'], ['Crumble aux pommes', 'pie'],
+    ['Crackers with cheese', 'crackers'], ['Rice cakes', 'crackers'], ['Dried apple slices', 'dried fruit'], ['Mixed dried fruit', 'dried fruit'],
+  ])('%s: %s', (name, food) => {
+    expect(findFood(name)?.names[0]).toBe(food)
   })
 })

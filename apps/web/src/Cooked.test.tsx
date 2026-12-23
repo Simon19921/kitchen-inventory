@@ -139,9 +139,9 @@ describe('cooked: I made it', () => {
     open()
     const card = await screen.findByRole('article', { name: 'Chicken fried rice' })
     fireEvent.click(within(card).getByRole('button', { name: 'J’ai cuisiné' }))
-    expect(within(card).getAllByText(/^Pas calculé\s: à vérifier$/)).toHaveLength(2)
+    expect(within(card).getAllByText(/^Pas calculé\s: entrez ce qui reste/)).toHaveLength(2)
+    expect(within(card).getByLabelText('Reste (tête)')).toBeInTheDocument()
     expect(within(card).getByLabelText('Reste')).toBeInTheDocument()
-    expect(within(card).getByText(/Pas calculé.+veut dire/)).toBeInTheDocument()
     for (const name of [/^Rice/, /^Garlic/]) fireEvent.click(within(card).getByRole('checkbox', { name }))
     expect(within(card).queryByText(/Pas calculé/)).not.toBeInTheDocument()
   })
@@ -157,9 +157,7 @@ describe('cooked: I made it', () => {
     expect(within(panel).getByLabelText('Left')).toHaveValue('4')
     expect(within(panel).getAllByRole('textbox').map((i) => (i as HTMLInputElement).value)).toEqual(['0.5', '2', '4', '1'])
     // Cups of rice and cloves of garlic can't be taken off a kilo or a head: the user is told.
-    expect(within(panel).getAllByText('Not calculated: check it')).toHaveLength(2)
-    // What it means is said once, above the list.
-    expect(within(panel).getByText(/^“Not calculated” means/)).toBeInTheDocument()
+    expect(within(panel).getAllByText('Not worked out: enter what is left, or leave it as it is.')).toHaveLength(2)
     expect(fake.state.items.map((i) => i.quantity)).toEqual([1, 2, 6, 1])
 
     fireEvent.click(within(panel).getByRole('button', { name: 'All used: Garlic' }))

@@ -404,6 +404,8 @@
     "usedUp": "Used it all",
     "thrownOut": "Threw it out",
     "halfLeft": "½ left",
+    "opensOne_one": "One is opened; the other stays closed and keeps its date.",
+    "opensOne_other": "One is opened; the other {{count}} stay closed and keep their date.",
     "openedToday": "Opened today",
     "openedOn": "Opened on",
     "notOpened": "Not opened",
@@ -854,14 +856,13 @@
   "cooked": {
     "button": "I made it",
     "title": "What’s left after cooking?",
-    "intro": "The amounts are estimates from the recipe: fix them if needed. 0 takes the item out of the inventory.",
-    "unknownIntro": "“Not calculated” means the recipe doesn’t say enough: enter what is left, or leave it as is.",
+    "intro": "Estimated amounts: correct them if needed. 0 removes the item.",
     "nothing": "None of this recipe’s ingredients are in the inventory any more.",
     "had": "Had {{qty}} · the recipe uses {{uses}}",
     "uses": "The recipe uses {{uses}}",
     "left": "Left",
     "leftIn": "Left ({{unit}})",
-    "unknown": "Not calculated: check it",
+    "unknown": "Not worked out: enter what is left, or leave it as it is.",
     "badAmount": "Enter a number, like 2 or 0.5.",
     "allUsed": "All used",
     "allUsedLabel": "All used: {{name}}",
@@ -1231,7 +1232,7 @@
     "close": "Close",
     "inviteManagersOnly": "Ask the owner or a manager to invite someone.",
     "managersOnly": "Only the owner or a manager can change this.",
-    "recipesOnly": "Your level lets you see the food, ask for recipes and use the shopping list. Ask the owner or a manager to change it."
+    "recipesOnly": "Your level lets you see the food, not change it. Ask the owner or a manager."
   },
   "more": {
     "shared": "Shared with your household",

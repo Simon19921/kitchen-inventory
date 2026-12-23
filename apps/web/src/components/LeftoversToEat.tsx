@@ -24,7 +24,7 @@ const LAST = Symbol('last portion')
  */
 export function LeftoversToEat({ reheat = false }: { reheat?: boolean }) {
   const { t, i18n } = useTranslation()
-  const { items, update, remove, restore, canEdit } = useInventory()
+  const { items, update, remove, restore, canEdit, allowed } = useInventory()
   const leftovers = useMemo(() => leftoversToEat(items ?? []), [items])
   const [busy, setBusy] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -150,27 +150,30 @@ export function LeftoversToEat({ reheat = false }: { reheat?: boolean }) {
                       </span>
                     </span>
                   </Link>
-                  <div className="flex gap-2">
-                    <Button
-                      variant="secondary"
-                      className="flex-auto px-3 whitespace-nowrap"
-                      busy={busy === item.id}
-                      disabled={!canEdit || (busy !== null && busy !== item.id)}
-                      onClick={() => void ate(item)}
-                      aria-label={t(inPortions(item) ? 'leftovers.ateLabel' : 'leftovers.eatenLabel', { name: item.name })}
-                    >
-                      {t(inPortions(item) ? 'leftovers.ate' : 'leftovers.eaten')}
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      className="flex-auto px-3 whitespace-nowrap"
-                      disabled={!canEdit || busy !== null}
-                      onClick={() => void freeze(item)}
-                      aria-label={t('leftovers.freezeLabel', { name: item.name })}
-                    >
-                      {t('leftovers.freeze')}
-                    </Button>
-                  </div>
+                  {/* The "recipes and list" level only reads the inventory. */}
+                  {allowed && (
+                    <div className="flex gap-2">
+                      <Button
+                        variant="secondary"
+                        className="flex-auto px-3 whitespace-nowrap"
+                        busy={busy === item.id}
+                        disabled={!canEdit || (busy !== null && busy !== item.id)}
+                        onClick={() => void ate(item)}
+                        aria-label={t(inPortions(item) ? 'leftovers.ateLabel' : 'leftovers.eatenLabel', { name: item.name })}
+                      >
+                        {t(inPortions(item) ? 'leftovers.ate' : 'leftovers.eaten')}
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        className="flex-auto px-3 whitespace-nowrap"
+                        disabled={!canEdit || busy !== null}
+                        onClick={() => void freeze(item)}
+                        aria-label={t('leftovers.freezeLabel', { name: item.name })}
+                      >
+                        {t('leftovers.freeze')}
+                      </Button>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>

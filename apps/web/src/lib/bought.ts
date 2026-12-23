@@ -19,7 +19,7 @@ type Food = NonNullable<ReturnType<typeof findFood>>
 
 /** Foods the table keeps apart for their dates, though one is just a more precise name for the other. */
 const FAMILIES = [
-  ['cheese', 'shredded cheese', 'brie'],
+  ['cheese', 'shredded cheese', 'sliced cheese', 'parmesan', 'brie'],
   ['syrup', 'maple syrup'],
   ['coffee cream', 'whipping cream'],
   ['juice', 'orange juice'],
@@ -31,9 +31,14 @@ const sameKind = (a: Food, b: Food) =>
 /** After one of these, a name says what a product is made of or tastes like. */
 const LINK = /\b(?:de|d|du|des|au|aux|a la|a l|saveur|with|flavou?red|flavou?r)\b/g
 /** Products the food table doesn't know by that first word. */
-const PRODUCTS = ['sauce', 'boisson', 'tartinade']
+const PRODUCTS = [
+  'sauce', 'boisson', 'limonade', 'tartinade', 'trempette', 'vinaigrette', 'barre', 'galette', 'croustade', 'croquette', 'puree', 'dessert', 'pouding',
+  'gaufre', 'crepe',
+]
 /** "Conserve de thon", "Fromage de chèvre", "Noix de cajou": the food is what follows. */
 const KIND_OF = /^(?:conserve|fromage|noix?)$/ // "noix" is cleaned up to "noi"
+/** So is a bar of chocolate, butter or cheese, and a meat patty. */
+const SHAPE_OF = /^(?:barre d[eu]? (?:chocolat|beurre|fromage)|galette d[eu]? (?:boeuf|porc|veau|dinde|poulet|viande))\b/
 /** Named like a butter, but another food; the table has no entry for it. */
 const NOT_BUTTER = /\b(?:beurre d erable|maple butter)\b/
 
@@ -53,6 +58,7 @@ function onlyAnIngredient(line: string, name: string): boolean {
     const added = flipped ? before : after
     last = link.index + link[0].length
     if (words.some((w) => core(flipped ? after : before).includes(w))) return false
+    if (link.index === full.search(LINK) && SHAPE_OF.test(full)) return false
     if (KIND_OF.test(product) && /^d[eu]?s?$/.test(link[0])) return false
     const made = findFood(product)
     if (made ? food && sameKind(made, food) : !PRODUCTS.includes(product.split(' ')[0])) return false

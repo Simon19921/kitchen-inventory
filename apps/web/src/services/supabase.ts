@@ -529,6 +529,14 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       if (!data) throw new ServiceError('item_gone')
       return toItem(data as ItemRow)
     },
+    async openOne(id, newId, rest, opened) {
+      const { data, error } = await sb
+        .rpc('open_one', { p_item_id: id, p_new_id: newId, p_rest: toItemColumns(rest), p_opened: { ...toItemColumns(opened), ...(opened.addedAt ? { added_at: opened.addedAt } : {}) } })
+        .select(ITEM_COLUMNS)
+      if (error?.message === 'item_gone') throw new ServiceError('item_gone')
+      if (error) throw toServiceError(error)
+      return (data as ItemRow[]).map(toItem)
+    },
     async remove(id, as) {
       // Soft delete: Realtime applies RLS to updates, not to deletes (see the M2 migration). With a
       // reason, the database counts it for the month.

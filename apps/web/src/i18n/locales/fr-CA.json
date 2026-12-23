@@ -408,6 +408,9 @@
     "usedUp": "Tout utilisé",
     "thrownOut": "Jeté",
     "halfLeft": "Reste ½",
+    "opensOne_one": "Un seul est ouvert ; l’autre reste fermé et garde sa date.",
+    "opensOne_many": "Un seul est ouvert ; les {{count}} autres restent fermés et gardent leur date.",
+    "opensOne_other": "Un seul est ouvert ; les {{count}} autres restent fermés et gardent leur date.",
     "openedToday": "Ouvert aujourd’hui",
     "openedOn": "Ouvert le",
     "notOpened": "Pas ouvert",
@@ -871,14 +874,13 @@
   "cooked": {
     "button": "J’ai cuisiné",
     "title": "Que reste-t-il après la recette ?",
-    "intro": "Les quantités sont estimées d’après la recette : corrigez-les au besoin. 0 retire l’aliment de l’inventaire.",
-    "unknownIntro": "« Pas calculé » veut dire que la recette n’en dit pas assez : entrez ce qui reste, ou laissez tel quel.",
+    "intro": "Quantités estimées : corrigez-les au besoin. 0 retire l’aliment.",
     "nothing": "Aucun ingrédient de cette recette n’est encore dans l’inventaire.",
     "had": "Vous aviez {{qty}} · la recette utilise {{uses}}",
     "uses": "La recette utilise {{uses}}",
     "left": "Reste",
     "leftIn": "Reste ({{unit}})",
-    "unknown": "Pas calculé : à vérifier",
+    "unknown": "Pas calculé : entrez ce qui reste, ou laissez tel quel.",
     "badAmount": "Entrez un nombre, ex. 2 ou 0,5.",
     "allUsed": "Tout utilisé",
     "allUsedLabel": "Tout utilisé : {{name}}",
@@ -1256,7 +1258,7 @@
     "close": "Fermer",
     "inviteManagersOnly": "Demandez au propriétaire ou à un gestionnaire d’inviter quelqu’un.",
     "managersOnly": "Seuls le propriétaire ou un gestionnaire peuvent modifier ceci.",
-    "recipesOnly": "Votre niveau vous permet de voir les aliments, de demander des recettes et d’utiliser la liste d’épicerie. Demandez au propriétaire ou à un gestionnaire de le changer."
+    "recipesOnly": "Votre niveau permet de voir les aliments, pas de les changer. Demandez au propriétaire ou à un gestionnaire."
   },
   "more": {
     "shared": "Partagé avec votre foyer",

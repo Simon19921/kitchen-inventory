@@ -3,7 +3,7 @@
 import { anyFood, foodsOfKind, kindOfFood } from './anyFood'
 import { guessCategory } from './guessCategory'
 import { fold } from './proposals'
-import { pastDate, sameFood } from './recipes'
+import { isLeftovers, pastDate, sameFood } from './recipes'
 import { metricQuantity } from './metric'
 import { remember } from './remember'
 import { scaleQuantity, scaleRecipe } from './scale'
@@ -60,7 +60,7 @@ const ANOTHER_FOOD = wordSet(
 )
 const marks = remember((s) => words(s).filter((w) => ANOTHER_FOOD.has(w)).sort().join(' '))
 const same = (a: string, b: string) => marks(a) === marks(b) && sameFood(a, b)
-const itemNames = (i: InventoryItem) => [i.name, i.canonicalName === 'leftovers' ? null : i.canonicalName].filter((n): n is string => Boolean(n))
+const itemNames = (i: InventoryItem) => [i.name, i.canonicalName].filter((n): n is string => Boolean(n))
 
 /** Meat or fish: the time and the safe temperature depend on it, so only the AI swaps it. */
 export function isMeatOrFish(name: string): boolean {
@@ -132,7 +132,7 @@ export function substitutesFor(
   // "Meat", "cheese": the card asks which one instead (WhichFood).
   if (ingredient.status === 'staple' || anyFood(ingredient.name)) return []
   if (NOT_THAT.test(fold(ingredient.name)) || isDryBeans(ingredient.name)) return []
-  const usable = items.filter((i) => i.status === 'ok' && !pastDate(i) && !itemNames(i).some(isDryBeans))
+  const usable = items.filter((i) => i.status === 'ok' && !isLeftovers(i) && !pastDate(i) && !itemNames(i).some(isDryBeans))
   const entry = entryFor(ingredient.name)
   const others = recipe.ingredients.filter((g) => g !== ingredient).map((g) => g.name)
   const dislikes = disliked.map(wordSet).filter((d) => d.size > 0)

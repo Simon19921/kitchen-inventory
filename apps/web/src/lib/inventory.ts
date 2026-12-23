@@ -169,6 +169,25 @@ export function unitLabel(unit: string | null, quantity: number | null, locale: 
   return locale.startsWith('fr') ? forms[several ? 3 : 2] : forms[several ? 1 : 0]
 }
 
+/** The unit as the form shows it, to be read and changed: "conserve" for "can" in French. */
+export function unitText(unit: string | null, locale: string): string {
+  return locale.startsWith('fr') ? unitLabel(unit, 1, locale) : (unit ?? '')
+}
+
+/**
+ * The unit to save for what the form holds: the one stored (or suggested) when the text still says
+ * it, the code of a French count unit that can only mean one ("conserves" is "can"), else as typed:
+ * "boîte" is a box or a can, "pot" a jar or a tub.
+ */
+export function unitFromText(text: string, was: string | null, locale: string): string | null {
+  const typed = text.trim()
+  if (!typed) return null
+  if (!locale.startsWith('fr')) return typed
+  if (was && [1, 2].some((n) => unitLabel(was, n, locale).toLowerCase() === typed.toLowerCase())) return was
+  const keys = [...new Set(countUnitKeys(typed))]
+  return keys.length === 1 ? (keys[0] === 'pc' ? 'pcs' : keys[0]) : typed
+}
+
 export function formatQuantity(item: Pick<InventoryItem, 'quantity' | 'unit'>, locale: string): string {
   const number = (n: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(n)
   let q = item.quantity === null ? '' : number(item.quantity)

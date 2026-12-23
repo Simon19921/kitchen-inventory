@@ -22,6 +22,14 @@ export function TimerBar() {
   useEffect(() => (running ? holdUpdates() : undefined), [running])
   const [open, setOpen] = useState<(Dish & { step: number; Screen: typeof CookingMode }) | null>(null)
   const opener = useRef<HTMLElement | null>(null)
+  // What the app scrolls to stops under this bar, not behind it.
+  const bar = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!timers.length) return
+    const page = document.documentElement
+    page.style.scrollPaddingTop = `${bar.current?.offsetHeight ?? 0}px`
+    return () => void page.style.removeProperty('scroll-padding-top')
+  }, [timers.length])
   if (!timers.length && !open) return null
   return (
     <>
@@ -34,7 +42,7 @@ export function TimerBar() {
           onClose={() => setOpen(null)}
         />
       )}
-      {timers.length > 0 && <section aria-label={t('cooking.timers')} className="sticky top-0 z-10 border-b border-border bg-card pt-[env(safe-area-inset-top)]">
+      {timers.length > 0 && <section ref={bar} aria-label={t('cooking.timers')} className="sticky top-0 z-10 border-b border-border bg-card pt-[env(safe-area-inset-top)]">
         <ul className="mx-auto max-w-[480px] px-page">
           {timers.map((x) => (
             <li key={x.id} className="flex items-center gap-3">

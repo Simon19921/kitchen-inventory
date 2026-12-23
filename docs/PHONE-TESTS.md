@@ -105,12 +105,12 @@ site, or your own judgement.
 ### 3. Around a grocery trip
 
 - [ ] **$2. Online prices** (3 minutes, before you go)
-  1. Put chicken, milk and eggs on the list. **Compare prices** → **City for online prices** → your city.
+  1. Put chicken, milk and eggs on the list. **List** → **Prices** (top right) → **City for online prices** → your city.
 
   **You should see:** believable prices at Maxi, IGA and the other ticked chains (none at Metro or Super C), and a link to GroceryPulse.ca.
 
 - [ ] **$4. A real flyer** (3 minutes, before you go)
-  1. **Compare prices** → **Add or update prices** → **Scan a flyer** → **Maxi** → a screenshot of this week's maxi.ca flyer → **Keep N prices**.
+  1. **List** → **Prices** (top right) → **Add or update prices** → **Scan a flyer** → **Maxi** → a screenshot of this week's maxi.ca flyer → **Keep N prices**.
 
   **You should see:** the flyer's real prices for food on your list, with "Until …".
 
@@ -133,7 +133,7 @@ site, or your own judgement.
 
 - [ ] **P4. The receipt** (4 minutes, back home)
   1. **Scan** → **Receipt**: photograph only the item lines (fold the bottom). Check the names and prices, pick the store, **Confirm**.
-  2. Put one of those foods back on the list and open **Compare prices**.
+  2. Put one of those foods back on the list and open **List** → **Prices** (top right).
 
   **You should see:** the names and prices as on the paper; that store showing the price "From a receipt". (Price
   Check shows only food still to buy, so a line already ticked isn't there.)

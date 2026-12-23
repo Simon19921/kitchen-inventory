@@ -523,6 +523,8 @@ async function fullHousehold(size, state) {
     const cooking = page.getByRole('dialog')
     for (const label of ['10 min', '1 h 30']) await cooking.getByRole('button', { name: t('cooking.timerStart', { label }) }).click()
     await cooking.locator('#cook-step-0').getByRole('checkbox').check()
+    // The next step scrolls into view: until it is there, the bubble that leads to it floats over the steps.
+    await cooking.getByRole('button', { name: t('cooking.backToStep', { n: 2 }) }).waitFor({ state: 'hidden' })
   })
   await screen('shopping list with timers', async () => {
     await button(t('cooking.close')).click()

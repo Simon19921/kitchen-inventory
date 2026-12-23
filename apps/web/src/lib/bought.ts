@@ -26,6 +26,7 @@ const FAMILIES = [
   ['juice', 'orange juice'],
   ['tomato', 'cherry tomato'],
   ['fresh pasta', 'ravioli'],
+  ['bread', 'brioche'],
   // A "Burgers" line: patties or the meal.
   ['sandwich', 'fish sandwich', 'ground beef', 'chicken', 'veggie burger'],
 ]

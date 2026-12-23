@@ -37,7 +37,8 @@ usage limit, a restart, an ended turn). Find it with the scheduled-task tools by
    has approved its pull request (owner, 2026-12-23, until they say stop). A larger new feature waits on its branch for their yes. So does a
    change to how photos are read, when the photo eval could not run (private repo out of minutes). Then
    confirm it is live. Steps: the `ship` skill, with its reminder about the code scan.
-7. **Note** the round in `ROUNDS.md`: one line, with what was found, "nothing" included.
+7. **Note** the round in `ROUNDS.md`: one line, with what was found, "nothing" included. It goes in the round's
+   own pull request, before step 6; a round with nothing to merge is noted in the next one.
 8. **Report** in a few plain lines, then start the next round. Do not wait for an answer.
 
 ## Kinds of rounds

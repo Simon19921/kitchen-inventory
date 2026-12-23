@@ -1060,5 +1060,5 @@ On the four cases where the second look ran, it found much more with right still
 - **Our own workflow, on the owner's Claude plan.** Claude's ready-made reviewer needs a Team or Enterprise plan and is billed on top. Claude's official GitHub action can't approve, and passes without a review when a pull request changes its workflow file.
 - **The approval is a status ("Claude approval"), not a GitHub review.** It is written only when Claude really said yes: no answer, a usage limit or a cancelled run all leave the pull request blocked. The review is also posted, to be read.
 - **It can't be changed by what it reviews:** it runs as it is on `main`, only reads (no commands, no web, no GitHub rights), and never runs the change's code. Forks and drafts get no review, so no approval.
-- **Its limit:** sessions work with the owner's GitHub account, so a session could get around it. The rules forbid it; it protects against mistakes, not against a stolen account.
+- **Its limit:** sessions work with the owner's GitHub account, so a session could get around it (for example with a workflow of its own that writes the same status). The rules forbid it; it protects against mistakes, not against a stolen account.
 - **Direct pushes to `main` end,** notes included: a line of the handoff list is taken with a draft pull request.

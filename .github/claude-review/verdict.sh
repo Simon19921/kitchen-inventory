@@ -35,10 +35,16 @@ if jq -e '.verdict == "approve" and all(.findings[]; .blocking == false)' <<< "$
 $body" 2> /dev/null || review COMMENT "**Approved by Claude**
 
 $body"
+  # An earlier "changes requested" would stay on the page next to the approval.
+  gh api "repos/$REPO/pulls/$NUMBER/reviews?per_page=100" \
+    --jq '.[] | select(.user.login == "github-actions[bot]" and .state == "CHANGES_REQUESTED") | .id' |
+    while read -r id; do
+      gh api -X PUT "repos/$REPO/pulls/$NUMBER/reviews/$id/dismissals" -f message="Approved since" > /dev/null || true
+    done || true
   status success "Approved"
 else
+  status failure "Changes requested: see the review"
   review REQUEST_CHANGES "**Changes requested by Claude**
 
-$body"
-  status failure "Changes requested: see the review"
+${body:0:60000}"
 fi

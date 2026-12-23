@@ -12,7 +12,7 @@ name: Claude review
 # can't change its own reviewer. The pull request's code is only read, never run.
 # Drafts and pull requests from forks get no review, so no approval.
 #
-# Again without a new commit (after an answer to a finding, or a usage limit):
+# Again without a new commit (after an answer to a finding, a usage limit, or a pull request moved to main):
 #   gh api -X POST repos/{owner}/{repo}/actions/workflows/claude-review.yml/dispatches -f ref=main -f 'inputs[pr]=<number>'
 
 on:

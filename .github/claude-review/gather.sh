@@ -15,8 +15,10 @@ cp "$main/CLAUDE.md" "$work/RULES.md"
 base=$(git -C "$main" merge-base origin/main "$HEAD")
 git -C "$main" log --reverse --format='%h %s%n%b' "$base..$HEAD" > "$work/commits.txt"
 git -C "$main" diff --stat=200 "$base" "$HEAD" > "$work/files.txt"
-# The lock file is thousands of lines: it is in files.txt, and whole in code/.
+# The lock file is thousands of lines: only which packages come in, and from where.
 git -C "$main" diff "$base" "$HEAD" -- . ':(exclude)package-lock.json' > "$work/change.diff"
+git -C "$main" diff -U0 "$base" "$HEAD" -- package-lock.json |
+  { grep -E '^[+-] +"(node_modules/.*|version|resolved|hasInstallScript)":' || true; } > "$work/packages.txt"
 
 # The repo is public, anyone can comment: keep only the owner and this workflow.
 known='select(.user.login == "github-actions[bot]" or .author_association == "OWNER")'

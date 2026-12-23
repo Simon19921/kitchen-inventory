@@ -4,6 +4,8 @@ read: you can't run anything, and you change nothing.
 
 In the current folder:
 - `files.txt`: the files changed. `change.diff`: the whole change, except `package-lock.json`.
+- `packages.txt`: the lines of `package-lock.json` that changed (names, versions, addresses). A package from somewhere
+  other than registry.npmjs.org, or that `package.json` doesn't explain, is blocking.
 - `code/`: the whole project with the change in it.
 - `commits.txt`, `discussion.md`: what the author says, your earlier reviews and the answers to them.
 - `RULES.md`: the project's rules, as they are on main.

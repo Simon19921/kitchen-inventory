@@ -115,4 +115,4 @@ comes back to the list; in the Android app, the thaw alert covers only the open 
 - The hosted database can't be reached from a session: test on the local stack (`local-stack` skill). Cloudflare builds
   only `main`: the owner turned off the builds of other branches on 2026-12-23 (they always failed: previews are not set up).
 - A migration the app depends on goes live first, in its own merge.
-- After a merge, wait for `main`'s checks before pushing notes: a newer push cancels the older run.
+- After a merge, wait for `main`'s checks before the next merge: a newer one cancels the older run.

@@ -1,6 +1,6 @@
 ---
 name: ship
-description: Put a finished branch of this app live - merge to main, wait for the checks and the database deploy, confirm the live app really has the change, mark it live in the docs. Use when a branch is ready and the owner has agreed to merge (for that branch, or by a standing go-ahead), or when asked to merge, deploy, or check that something is live.
+description: Put a finished branch of this app live - pull request, Claude's approval (fixing what the review finds), merge to main, wait for the checks and the database deploy, confirm the live app really has the change. Use when a branch is ready and the owner has agreed to merge (for that branch, or by a standing go-ahead), or when asked to merge, deploy, or check that something is live.
 ---
 
 # Ship a branch

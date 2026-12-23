@@ -356,8 +356,9 @@ export interface AIService {
   /** After a rename (owner request 2026-12-19): what should change, or null. Nothing is saved. One typed request. */
   checkItem(householdId: string, item: ItemToCheck, language: Language): Promise<{ suggestion: ItemSuggestion | null; usage: AIUsage }>
   /** The deals on flyer pages (base64 JPEG, at most MAX_FLYER_PAGES), matched to the shopping
-   *  list's lines (A1, 2026-12-20). One photo request per page. Nothing is stored on the server. */
-  readFlyer(householdId: string, pagesJpegBase64: string[], list: string[], language: Language): Promise<{ deals: FlyerDeal[]; usage: AIUsage }>
+   *  list's lines (A1, 2026-12-20). One photo request per page. Nothing is stored on the server.
+   *  `ended`: how many were left out because they are over. */
+  readFlyer(householdId: string, pagesJpegBase64: string[], list: string[], language: Language): Promise<{ deals: FlyerDeal[]; ended: number; usage: AIUsage }>
 }
 
 export const MAX_FLYER_PAGES = 4

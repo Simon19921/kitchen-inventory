@@ -387,6 +387,16 @@ describe('check-item: the category and amount after a rename', () => {
 describe('read-flyer: the deals on a flyer page', () => {
   const flyer = (extra: Record<string, unknown> = {}) => post({ pages: [PHOTO], list: ['Eggs', 'Milk 2%', 'Bread'], language: 'en', ...extra })
 
+  it('leaves out the deals already over, and says how many', async () => {
+    const { d } = deps()
+    const day = (n: number) => new Date(Date.parse(`${quebecToday()}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
+    const deal = (name: string, until?: string): FlyerDealOut => ({ name, brand: undefined, price: 2, price_per: 'item', size: undefined, until, list_line: undefined })
+    d.provider!.readFlyer = async () => ({ value: [deal('Eggs', day(-6)), deal('Milk', day(-1)), deal('Bread', day(0)), deal('Ham')], model: 'fake' })
+    const r = await read(await handleReadFlyer(flyer(), d))
+    expect(r.body.ended).toBe(2)
+    expect(r.body.deals).toMatchObject([{ name: 'Bread', until: day(0) }, { name: 'Ham', until: null }])
+  })
+
   it('returns the deals matched to the list lines, with their last day; counts one photo per page', async () => {
     const { d, counted } = deps()
     const r = await read(await handleReadFlyer(flyer(), d))
@@ -436,7 +446,7 @@ describe('flyer deals: checked before they reach the phone', () => {
     const out = normalizeFlyer(
       [
         deal({ price: 4.444, until: '2026-12-24', list_line: 1 }),
-        deal({ name: 'Eggs', price: 3.99, until: '2026-12-19', list_line: 2 }), // a day already past
+        deal({ name: 'Eggs', price: 3.99, until: '2026-12-19', list_line: 2 }), // already over: left out
         deal({ name: 'Cheese', price: 7, until: '2027-02-01', list_line: 3 }), // too far, and no line 3
         deal({ name: 'Ham', price: 5, until: '2026-02-30' }), // not a date
         deal({ name: 'Free', price: 0 }),
@@ -448,7 +458,6 @@ describe('flyer deals: checked before they reach the phone', () => {
     )
     expect(out).toEqual([
       { name: 'Butter', brand: null, price: 4.44, per: 'item', size: null, until: '2026-12-24', listItem: 'Butter' },
-      { name: 'Eggs', brand: null, price: 3.99, per: 'item', size: null, until: null, listItem: 'Eggs' },
       { name: 'Cheese', brand: null, price: 7, per: 'item', size: null, until: null, listItem: null },
       { name: 'Ham', brand: null, price: 5, per: 'item', size: null, until: null, listItem: null },
     ])

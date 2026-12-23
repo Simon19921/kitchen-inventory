@@ -215,6 +215,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
     /** Flyer reads: the pages and list sent; the deals the next read returns. */
     aiFlyerCalls: [] as { pages: string[]; list: string[] }[],
     aiFlyerDeals: [] as FlyerDeal[],
+    aiFlyerEnded: 0,
     errorLines: [] as ErrorLine[],
     /** Feedback sent; the sixth is refused, like the server's 5 a day. */
     feedback: [] as Feedback[],
@@ -353,7 +354,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
       state.aiFlyerCalls.push({ pages, list })
       await new Promise((r) => setTimeout(r, 0))
       if (state.aiError) throw state.aiError
-      return { deals: state.aiFlyerDeals, usage: { used: state.aiFlyerCalls.length, limit: 30 } }
+      return { deals: state.aiFlyerDeals, ended: state.aiFlyerEnded, usage: { used: state.aiFlyerCalls.length, limit: 30 } }
     },
   }
   const shoppingFeeds = new Set<{ onChange: (c: ShoppingChange) => void; onStatus: (s: FeedStatus) => void }>()

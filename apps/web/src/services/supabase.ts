@@ -782,8 +782,8 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       return { suggestion: r.suggestion, usage: { used: r.used, limit: r.limit } }
     },
     async readFlyer(householdId, pages, list, language) {
-      const r = await callFunction<{ deals: FlyerDeal[]; used: number; limit: number }>('read-flyer', { pages, list, language, household_id: householdId })
-      return { deals: r.deals, usage: { used: r.used, limit: r.limit } }
+      const r = await callFunction<{ deals: FlyerDeal[]; ended?: number; used: number; limit: number }>('read-flyer', { pages, list, language, household_id: householdId })
+      return { deals: r.deals, ended: r.ended ?? 0, usage: { used: r.used, limit: r.limit } }
     },
   }
 

@@ -116,6 +116,12 @@ function flyerDay(text: string | undefined, start: number, first: number, last: 
   return null
 }
 
+/** Whether a deal is already over: its last day has passed, whatever year the AI gave it. */
+export function flyerEnded(deal: FlyerDealOut, today: string): boolean {
+  const start = Date.parse(`${today}T12:00:00Z`)
+  return !flyerDay(deal.until, start, 0, MAX_FLYER_DAYS) && flyerDay(deal.until, start, -PAST_FLYER_DAYS, -1) !== null
+}
+
 /** Checks the AI's deals: sensible prices, real first and last days within three weeks, a real list line. */
 export function normalizeFlyer(deals: FlyerDealOut[], list: string[], today: string): FlyerDeal[] {
   const start = Date.parse(`${today}T12:00:00Z`)
@@ -125,7 +131,7 @@ export function normalizeFlyer(deals: FlyerDealOut[], list: string[], today: str
     if (!Number.isFinite(d.price) || d.price < 0.05 || d.price > 1000) continue
     const price = Math.round(d.price * 100) / 100
     const until = flyerDay(d.until, start, 0, MAX_FLYER_DAYS)
-    if (!until && flyerDay(d.until, start, -PAST_FLYER_DAYS, -1)) continue
+    if (flyerEnded(d, today)) continue
     let from = flyerDay(d.from, start, -MAX_FLYER_DAYS, MAX_FLYER_DAYS)
     if (from && until && from > until) from = null
     const line = d.list_line !== undefined && d.list_line >= 1 && d.list_line <= list.length ? list[d.list_line - 1] : null

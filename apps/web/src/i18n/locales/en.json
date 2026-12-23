@@ -1654,6 +1654,8 @@
     "noUntil": "End date not shown: checked again after 7 days",
     "noneOnList": "None of these deals is on your shopping list.",
     "noDeals": "No food deals could be read. Try a sharper photo, or one page at a time.",
+    "ended_one": "{{count}} deal is already over: left out.",
+    "ended_other": "{{count}} deals are already over: left out.",
     "others_one": "{{count}} other deal on this page",
     "others_other": "{{count}} other deals on this page",
     "save_one": "Keep {{count}} price",

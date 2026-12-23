@@ -31,6 +31,9 @@ Asked on 2026-12-23, no answer yet. Don't build them before a yes.
 | **Weighed pack first** | "I made it" may pick "1 pack" over "900 g", and the amount has to be typed | Small |
 | **Unread groceries photo tried again** | The same food shows as two entries (the total is right) | Small |
 
+**Built, waiting for the owner's yes to merge:** scan a written grocery list (branch `claude/happy-sagan-i7qv6i`). Merge its first
+commit (the server function `read-list`) and wait for its deploy, then the rest.
+
 Never asked, from the "first day in the app" round (move or fold, nothing removed without a yes): the alerts row on Home, the
 two examples on the typed page, "What was found in each photo" below the list, member levels described twice, hiding
 **Regulars** while the list is empty, **Usual portions** higher in the settings, **Recipe sites** folded.

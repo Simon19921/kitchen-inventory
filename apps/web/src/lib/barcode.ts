@@ -51,6 +51,8 @@ export function parsePackageSize(text: string | undefined | null): { quantity: n
  * "legumes-and-their-products" on peanut butter) say less than how it is sold.
  */
 const CATEGORY_TAGS: [RegExp, Category][] = [
+  // A real expiry date, whatever they are made of: never filed with food that keeps (lib/bestBefore.ts).
+  [/^en:(baby-foods|baby-milks|infant-|meal-replacements|dietary-supplements|food-supplements)/, 'other'],
   [/^en:(frozen-foods|frozen-desserts|ice-creams)/, 'frozen'],
   [/^en:(canned-foods|canned-)/, 'canned'],
   [/^en:eggs$/, 'eggs'],

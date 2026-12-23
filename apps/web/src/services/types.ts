@@ -251,6 +251,9 @@ export type RemovedFood = Pick<InventoryItem, 'id' | 'name' | 'canonicalName' | 
   removedAs: RemovedAs
 }
 
+/** A food as the person saw it when they said it was gone. */
+export type SeenFood = Pick<InventoryItem, 'id' | 'expiresOn' | 'quantity'>
+
 export interface InventoryService {
   /** Current (not removed) items of the household. */
   list(householdId: string): Promise<InventoryItem[]>
@@ -262,6 +265,9 @@ export interface InventoryService {
   openOne(id: string, newId: string, rest: ItemPatch, opened: NewItem): Promise<InventoryItem[]>
   /** `as`: used up or thrown out, counted for the month (nothing said: not counted). */
   remove(id: string, as?: RemovedAs): Promise<void>
+  /** Removes a food only if its date and amount are still those the person saw. false: nothing was
+   *  removed (another phone changed it, bought it again, or removed it first). */
+  removeSeen(food: SeenFood, as: RemovedAs): Promise<boolean>
   /** How many items the household used up and threw out this month. */
   outcomes(householdId: string): Promise<FoodOutcomes>
   /** The food used up or thrown out in the last days (removed rows are kept 7 days). */

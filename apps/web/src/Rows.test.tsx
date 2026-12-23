@@ -4,6 +4,8 @@ import i18n from './i18n'
 import { ExpiryLabel } from './components/ExpiryLabel'
 import { formatQuantity, todayIso } from './lib/inventory'
 
+const milk = { name: 'Milk', canonicalName: 'milk', category: 'dairy', location: 'fridge', openedOn: null, quantity: 1, unit: null } as const
+
 describe('what a row says', () => {
   it('halves and quarters of counted things as fractions; weights and volumes as numbers', () => {
     const say = (quantity: number, unit: string | null, locale = 'en') => formatQuantity({ quantity, unit }, locale)
@@ -23,7 +25,7 @@ describe('what a row says', () => {
       return todayIso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + days, 12))
     }
     const text = (days: number) => {
-      const { container, unmount } = render(<ExpiryLabel expiresOn={on(days)} />)
+      const { container, unmount } = render(<ExpiryLabel item={{ ...milk, expiresOn: on(days) }} />)
       const said = container.textContent
       unmount()
       return said

@@ -593,7 +593,7 @@ So that nothing is bought twice, and less is wasted.
 
 **Verified here:** 1,505 app tests, 225 database tests (12 skipped), lint and types.
 
-## Where the food is, on every change the AI suggests (owner request 2026-12-23)
+## Where the food is, on every change the AI suggests (owner request 2026-12-23) — live (merged 2026-12-23)
 
 **Built:** the same food can be in the fridge and in the freezer, and the suggested change didn't say which one it was about. Now it does:
 - **Tell the app:** the place under each change to a food at home; for a move, "Now: Fridge".
@@ -603,12 +603,28 @@ So that nothing is bought twice, and less is wasted.
 **Owner check:**
 - [ ] In **Tell the app**, write a sentence about a food you have (for example "we ate the chicken"): the change says where it is.
 
-## "None left" on the shopping list (new idea, 2026-12-23)
+## "None left" on the shopping list (new idea, 2026-12-23) — live (merged 2026-12-23)
 
 **Built:** typing a food on the list says what is at home ("You have some: 1 L, fridge"). When that is wrong because it was just finished, **None left** beside it takes the food out of the inventory (counted as used, with **Undo**), and what is typed stays, ready to add. Shown only when one food matches, and to people who can change the inventory. No database change.
 
 **Owner check:**
 - [ ] On **List**, type a food you have (for example "milk"), tap **None left**, then **Undo**.
+
+## Past a best-before date: "check it" (owner request, 2026-12-23)
+
+**Built:** plain dry and canned food in the pantry, never opened, says **Best before passed: check it** past its date instead of **Maybe gone bad**. Its page says what to look at, and that a swollen, leaking or dented can is thrown out without tasting. All other food keeps the strong warning, and so does any food whose name has a word the app doesn't know. No database change.
+
+**Verified here:** an independent review of the first version (a list of dangerous foods) found many it missed; it was turned around into a short list of safe words. About 190 names, safe and risky, are now in the tests.
+
+**Owner check:**
+- [ ] Give a bag of pasta yesterday's date: the inventory says **Best before passed: check it**. Do the same with meat in the fridge: **Maybe gone bad**. Put the dates back.
+
+## Clear expired food in one pass (owner request, 2026-12-23)
+
+**Built:** under **Expires soon**, with 2 or more foods past their date, **Clear them** lists them. Nothing is ticked at the start; tick what is gone (or **Tick all**), then **Used it all** or **Threw it out** once, counted for the month. **Undo** brings them back. A food bought again or changed on another phone meanwhile is left alone, and the app says so. No database change.
+
+**Owner check:**
+- [ ] With 2 foods past their date: **Inventory** → **Expires soon** → **Clear them**, tick both, **Threw it out**, then **Undo**.
 
 ## What to take out of the freezer, as an evening alert (owner request, 2026-12-23)
 

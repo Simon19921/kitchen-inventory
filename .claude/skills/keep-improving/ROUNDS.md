@@ -4,6 +4,7 @@ Newest first. One line per round: what was looked at, what was found. Details ar
 
 | Date | Kind | Area | Found |
 |---|---|---|---|
+| 2026-12-23 | Deep review | The same food in several places (from the owner's bread report) | 8 cases where only one package counted: 6 fixed, 2 in the backlog. The review of the fix found raw meat given a year ("Poulet pinottes") and an old fault beside it ("Poulet et riz", 180 days): fixed, each with a test |
 | 2026-12-23 | Deep review | Prices, receipts, flyers; settings, households, export | 10 faults (an old flyer as a current sale, ground beef's price on a filet, a household left without an owner): fixed, each with a test. No leak |
 | 2026-12-23 | New ideas | Dates and the freezer | Three built: "check it" past a best-before date, clearing past food in one pass, the thawing alert. Four reviews found a dangerous first word list, new milk removed by the other phone, an Undo lost with an answer, an alert the next morning: fixed, each with a test |
 | 2026-12-23 | Tests | The app broken on purpose in 89 places | 21 breaks went unseen: a test for each. Three tests that could not fail or depended on the time zone: repaired. No fault in the app |

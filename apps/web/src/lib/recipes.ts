@@ -108,9 +108,26 @@ export function isSearchResult(recipe: Recipe): boolean {
   }
 }
 
-// From here to the end of pastDate is copied word for word for the thaw alert, into
+// From here to the end of bestFirst is copied word for word for the thaw alert, into
 // supabase/functions/_shared/push/app-copy.ts (a test there fails when the two differ).
-const wordsOf = remember((s): ReadonlySet<string> => new Set(normalizeFoodName(s).split(' ').filter(Boolean)))
+const wordsOf = remember((s): ReadonlySet<string> => {
+  const name = OTHER_NAMES.reduce((n, [other, usual]) => (other === GROUND_STEAK && NOT_BEEF.test(n) ? n : ` ${n} `.replace(` ${other} `, ` ${usual} `).trim()), normalizeFoodName(s))
+  return new Set(name.split(' ').filter(Boolean))
+})
+/** Foods with two everyday names in Québec: read as one. */
+const OTHER_NAMES = [
+  ['pommes de terre', 'patates'],
+  ['steak haché', 'boeuf haché'],
+  ['blé d’Inde', 'maïs'],
+  ['melon d’eau', 'pastèque'],
+  ['yaourt', 'yogourt'],
+  ['beurre de peanut', 'beurre d’arachide'],
+  // Ripe fruit: "mûres" alone are blackberries.
+  ...['banane', 'tomate', 'mangue', 'poire', 'pêche', 'prune'].map((fruit) => [`${fruit} mûre`, fruit]),
+].map((names) => names.map(normalizeFoodName))
+const GROUND_STEAK = normalizeFoodName('steak haché')
+/** "Steak haché de porc", "steak haché végétal". */
+const NOT_BEEF = /\b(?:porc|veau|agneau|cheval|bison|cerf|chevreuil|orignal|dinde|poulet|canard|saumon|thon|poisson|crevette|vege\w*|vegan\w*|tofu|soya|soja|poi|lentille)\b/
 const words = (s: string | null | undefined) => wordsOf(s ?? '')
 const within = (a: ReadonlySet<string>, b: ReadonlySet<string>) => a.size > 0 && [...a].every((w) => b.has(w))
 
@@ -119,7 +136,7 @@ const within = (a: ReadonlySet<string>, b: ReadonlySet<string>) => a.size > 0 &&
 const SAME_FOOD = new Set(
   (
     'fresh frozen organic whole large small medium boneless skinless thigh breast leg drumstick wing fillet filet raw ripe baby ' +
-    'frais fraiche surgele congele bio entier entiere gro petit petite moyen cuisse haut poitrine pilon aile desosse de du des d'
+    'frais fraiche surgele congele bio entier entiere gro petit petite moyen cuisse haut poitrine pilon aile desosse mur nantaise de du des d'
   ).split(' '),
 )
 
@@ -149,12 +166,17 @@ export const isLeftovers = (i: Pick<InventoryItem, 'category' | 'canonicalName'>
  *  all leftovers share, which names no dish). Leftovers of a dish named after its ground chicken
  *  are not ground chicken: they count only under their own name, or as the cooked food an ingredient
  *  asks for ("riz cuit" and "Restes : riz"). */
-function matching(name: string, inventory: InventoryItem[]): InventoryItem | undefined {
+function matching(name: string, inventory: InventoryItem[], today: string = todayIso()): InventoryItem | undefined {
   const cooked = [...words(name)].some((w) => COOKED.has(w))
-  return inventory.find((i) => {
+  const isIt = (i: InventoryItem) => {
     if (isLeftovers(i)) return normalizeFoodName(i.name) === normalizeFoodName(name) || (cooked && bare(name) !== '' && bare(i.name) === bare(name))
     return [i.name, i.canonicalName === 'leftovers' ? null : i.canonicalName].some((n) => n && sameFood(name, n))
-  })
+  }
+  const first = inventory.find(isIt)
+  // Among those as good to use, the very food named: "riz basmati" before "riz".
+  const named = (i: InventoryItem) => [i.name, i.canonicalName].some((n) => words(n).size === words(name).size && within(words(n), words(name)))
+  if (!first || named(first)) return first
+  return inventory.find((i) => named(i) && isIt(i) && (i.location === 'freezer') === (first.location === 'freezer') && pastDate(i, today) === pastDate(first, today)) ?? first
 }
 
 /** Food that is a risk past its date, even when the app only guessed the date. */
@@ -166,6 +188,17 @@ export function pastDate(i: InventoryItem, today: string = todayIso()): boolean 
   return Boolean(i.expiresOn && i.expiresOn < today && (!i.expiryEstimated || (i.location !== 'freezer' && RISKY.has(i.category))))
 }
 
+/** The food to use first when several packages are the same food: still good, out of the freezer, then the soonest date.
+ *  `cooked`: what a dish already made used, which was thawed: the freezer comes last, even after food past its date. */
+export function bestFirst(items: InventoryItem[], today: string = todayIso(), cooked = false): InventoryItem[] {
+  const [past, frozen] = cooked ? [1, 2] : [2, 1]
+  const rank = (i: InventoryItem) => Number(pastDate(i, today)) * past + Number(i.location === 'freezer') * frozen
+  return items
+    .map((i) => ({ i, rank: rank(i), date: i.expiresOn ?? '9999' }))
+    .sort((a, b) => a.rank - b.rank || (a.date < b.date ? -1 : Number(a.date > b.date)))
+    .map(({ i }) => i)
+}
+
 /**
  * A kept recipe against the inventory as it is now: an ingredient is "have" when its item is
  * still there, or when an item is the same food ("chicken" and "chicken thighs", see sameFood).
@@ -173,23 +206,33 @@ export function pastDate(i: InventoryItem, today: string = todayIso()): boolean 
  * in a dish already cooked (`expiredToo`). `today`: another day to judge the dates by.
  */
 export function withInventory(recipe: Recipe, all: InventoryItem[], expiredToo = false, today: string = todayIso()): Recipe {
-  const inventory = expiredToo ? all : all.filter((i) => !pastDate(i, today))
-  const ids = new Set(inventory.map((i) => i.id))
+  const { inventory, ids } = usable(all, expiredToo, today)
   return {
     ...recipe,
     ingredients: recipe.ingredients.map((g) => {
       if (g.status === 'staple') return g
       if (g.itemId && ids.has(g.itemId)) return { ...g, status: 'have' as const }
-      const item = matching(g.name, inventory)
+      const item = matching(g.name, inventory, today)
       if (item) return { ...g, status: 'have' as const, itemId: item.id }
       // Just "meat": any of the household's will do. Which one is asked on the card, so no item yet.
       const any = anyFood(g.name)
       if (any && foodsOfKind(any, inventory).length > 0) return { ...g, status: 'have' as const, itemId: null }
       // Still missing: is the substitute in the inventory now?
-      const sub = g.substitute && { name: g.substitute.name, itemId: g.substitute.itemId && ids.has(g.substitute.itemId) ? g.substitute.itemId : (matching(g.substitute.name, inventory)?.id ?? null) }
+      const sub = g.substitute && { name: g.substitute.name, itemId: g.substitute.itemId && ids.has(g.substitute.itemId) ? g.substitute.itemId : (matching(g.substitute.name, inventory, today)?.id ?? null) }
       return { ...g, status: 'missing' as const, itemId: null, ...(sub ? { substitute: sub } : {}) }
     }),
   }
+}
+
+/** The food that counts, best first. Kept for the last inventory: a list of saved recipes asks for each one. */
+let last: { all: InventoryItem[]; key: string; inventory: InventoryItem[]; ids: Set<string> } | null = null
+function usable(all: InventoryItem[], expiredToo: boolean, today: string) {
+  const key = `${expiredToo} ${today}`
+  if (last?.all !== all || last.key !== key) {
+    const inventory = bestFirst(expiredToo ? all : all.filter((i) => !pastDate(i, today)), today, expiredToo)
+    last = { all, key, inventory, ids: new Set(inventory.map((i) => i.id)) }
+  }
+  return last
 }
 
 export const missingCount = (recipe: Recipe) => recipe.ingredients.filter((g) => g.status === 'missing').length

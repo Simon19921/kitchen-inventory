@@ -84,7 +84,7 @@ export function HomePage() {
                 <Link to={`/inventory/${item.id}`} className="flex items-center gap-3 rounded-card bg-card p-2 pr-4 active:bg-card-raised">
                   <FoodIcon category={item.category} name={item.name} canonicalName={item.canonicalName} size={32} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold">{item.name}</span>
+                    <span className="line-clamp-2 font-semibold wrap-anywhere">{item.name}</span>
                     <span className="block text-sm">
                       <ExpiryLabel expiresOn={item.expiresOn} />
                     </span>

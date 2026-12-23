@@ -432,6 +432,8 @@ Things are moved, grouped, shortened or folded; nothing is taken away.
 - **Clearer words:** "Original units" (was "As written"), "Meal with no cooking" (was "Lunch", also for a supper).
 - **Large text:** the search and the meal in My recipes, and the day and the meal in My week, go one under the other when they don't fit.
 
+**Home and the page an alert opens:** long food names take two lines instead of being cut.
+
 **Shopping list:** with very large text, the small pictures give their room to the names.
 
 **Also fixed:** in the scan review on a small phone, the pencil opened its form behind the Confirm button; it now comes to the middle of the screen.

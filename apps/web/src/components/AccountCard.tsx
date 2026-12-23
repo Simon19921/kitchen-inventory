@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { joinNames } from '../lib/joinNames'
 import { useOnline } from '../lib/online'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type Language } from '../services/types'
@@ -24,7 +25,7 @@ export function AccountCard() {
     .filter((h) => h.role === 'owner')
     .map((h) => t('account.ownedName', { name: h.id === household.id ? household.name : h.name }))
   const warning = owned.length
-    ? t('account.guestOwnerSignOutWarning', { count: owned.length, names: new Intl.ListFormat(i18n.resolvedLanguage).format(owned) })
+    ? t('account.guestOwnerSignOutWarning', { count: owned.length, names: joinNames(owned, i18n.resolvedLanguage) })
     : t('account.guestSignOutWarning')
   const { signOut, signingOut, signOutError } = useSignOut()
 

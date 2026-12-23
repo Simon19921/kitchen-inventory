@@ -17,7 +17,7 @@ import { MAX_SERVINGS, MIN_SERVINGS, scaleQuantity, scaleRecipe } from '../lib/s
 import { hasImperial, toMetric } from '../lib/metric'
 import { WhichFood, type Adapted } from './WhichFood'
 import { SubstitutePanel, SwapLine, useDislikedNames } from './Substitutes'
-import { recipeSubstitutes } from '../lib/substitutes'
+import { carryOrigins, originAt, recipeSubstitutes, type Origin } from '../lib/substitutes'
 import { firstAnyFood } from '../lib/anyFood'
 import { lowTemperatures } from '../lib/safeTemp'
 import { useSavedRecipes } from '../state/saved'
@@ -98,7 +98,7 @@ export function RecipeCard({
   const recipe = scaleRecipe(shown, servings)
   const disliked = useDislikedNames(swapping !== null)
   const language = i18n.resolvedLanguage?.startsWith('fr') ? 'fr' : 'en'
-  const swaps = useMemo(() => recipeSubstitutes(base, servings, convertible && !asWritten, items, disliked, language), [base, servings, convertible, asWritten, items, disliked, language])
+  const swaps = useMemo(() => recipeSubstitutes(base, servings, metricUser && !asWritten, items, disliked, language, adapted?.origins), [base, servings, metricUser, asWritten, items, disliked, language, adapted])
   const [cooking, setCooking] = useState(false)
   const cookButton = useRef<HTMLButtonElement>(null)
   const kept = useSavedRecipes()
@@ -150,7 +150,24 @@ export function RecipeCard({
   const panel = (g: Recipe['ingredients'][number]) => {
     const at = recipe.ingredients.indexOf(g)
     if (swapping !== at) return null
-    return <SubstitutePanel key={g.name} recipe={scaleRecipe(base, servings)} index={at} shownName={g.name} options={swaps[at]} disabled={adapting || cooked !== 'no'} onBusy={setAdapting} onAdapt={adapt} />
+    const origin = adapted?.origins?.[at]
+    const now = scaleRecipe(base, servings)
+    return (
+      <SubstitutePanel
+        key={g.name}
+        recipe={now}
+        index={at}
+        shownName={g.name}
+        options={swaps[at]}
+        amount={(origin ? originAt(origin, servings) : now.ingredients[at]).quantity}
+        disabled={adapting || cooked !== 'no'}
+        onBusy={setAdapting}
+        onAdapt={(a) => adapt(a, at)}
+        // The only ingredient changed: the recipe as it was, without a request.
+        onOriginal={origin && adapted?.oneLine ? () => adapt(null) : undefined}
+        originalName={origin?.ingredient.name}
+      />
+    )
   }
   // What comes from the freezer needs thawing first (owner request 2026-12-19).
   // A step that stops pork at the American 63 °C (2026-12-23): Health Canada's is said.
@@ -171,19 +188,27 @@ export function RecipeCard({
     })
   }
 
-  /** A change adds to those already made; null goes back to the original recipe. */
-  function adapt(change: Adapted | null) {
+  /** A change adds to those already made; null goes back to the original recipe. `swapped`: the
+   *  line a substitute was chosen for. */
+  function adapt(change: Adapted | null, swapped?: number) {
     // The recipe was edited (the other phone) while the answer was on its way: not for this one.
     if (latestKey.current !== adaptKey) return
     let a: Adapted | null = null
     if (change) {
       // A line the change left alone keeps the amount it was first written with.
-      const sent = scaleRecipe(base, servings).ingredients.map((g, i) => ({ g, written: adapted?.written?.[i] ?? { quantity: base.ingredients[i].quantity, servings: base.servings } }))
+      const sentWritten = base.ingredients.map((g, i) => adapted?.written?.[i] ?? { quantity: g.quantity, servings: base.servings })
+      const sent = scaleRecipe(base, servings).ingredients.map((g, i) => ({ g, written: sentWritten[i] }))
       const written = change.recipe.ingredients.map((g) => {
         const at = sent.findIndex((x) => x.g.name === g.name && x.g.quantity === g.quantity)
         return at < 0 ? { quantity: g.quantity, servings: change.recipe.servings } : sent.splice(at, 1)[0].written
       })
+      const was = adapted?.origins ?? []
+      const first = swapped === undefined ? null : (was[swapped] ?? null)
+      const origin: Origin | null =
+        swapped === undefined ? null : (first ?? { ingredient: { ...base.ingredients[swapped], quantity: sentWritten[swapped].quantity }, servings: sentWritten[swapped].servings })
       a = {
+        origins: carryOrigins(base.ingredients, was, change.recipe.ingredients, origin ? { food: change.food, origin } : undefined),
+        oneLine: swapped !== undefined && (!adapted || (Boolean(adapted.oneLine) && first !== null)),
         food: [...new Set([...(adapted?.food.split(', ') ?? []), change.food])].join(', '),
         recipe: change.recipe,
         changes: [...new Set([...(adapted?.changes ?? []), ...change.changes])],

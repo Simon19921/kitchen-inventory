@@ -489,6 +489,16 @@ Three helpers each searched one area: the week plan and saved recipes, the list 
 
 **Owner check:** `docs/PHONE-TESTS.md`, R21.
 
+## A replaced ingredient can be replaced again (2026-12-23, live 2026-12-23: CI 51446389769)
+
+- **Fault:** once butter was replaced by vegetable oil, the line lost its two small arrows: another substitute meant going "Back to the original" first.
+- **Now:** a replaced line keeps its arrows. Its list is the original ingredient's: the original first, then its other substitutes, with
+  the amounts worked out from the original's. It stays when another ingredient is replaced afterwards, or after a typed food.
+- **The original chosen again,** when it is the only ingredient changed: the recipe as it was, without using a recipe request.
+- **Known limits:** when the AI writes one ingredient as several lines (an egg as flaxseed and water), those lines have the arrows only if
+  they have substitutes of their own. After "Keep this version", the new food is the recipe's own ingredient.
+- **Owner check:** `docs/PHONE-TESTS.md`, R21.
+
 ## An evening in the kitchen, and foods made from others (2026-12-23, live 2026-12-23: CI 51306142332)
 
 Two evenings were played through in the app like a person would (French, narrow phone, large text).
@@ -718,6 +728,27 @@ A hunt started by the owner's bread report: where else does only one of the pack
 
 **Tests:** the app broken on purpose in 89 places; the 21 breaks nobody noticed now have a test each. Tests that looked too early on a busy computer now wait.
 
+## Undo on Home, with the inventory opened meanwhile (handoff item, merged 2026-12-23: CI 51444448182, live)
+
+- **Fault:** Undo tapped on Home, then the inventory opened before it was saved: the milk came back, but the inventory kept saying
+  "Milk: used it all" with an Undo that had nothing left to do. Nothing was lost.
+- **Now:** that line goes away as soon as the milk is back. If the save fails, it stays, so Undo can be tapped again.
+
+## Foods dated like a word in their name (from the handoff list, merged 2026-12-23: CI 51442194288, live)
+
+- **Fault:** onion rings kept 60 days like onions, frozen yogurt 14 days like yogurt, brioche burger buns "au beurre" like butter,
+  and bacon ranch dressing only 7 days, like bacon.
+- **Now:** onion rings and frozen yogurt go in the freezer (3 days in the fridge), brioche is bread, the dressing keeps 21 days in the
+  fridge. Category, aisle and picture follow. Dates already set don't change by themselves.
+- **Independent review:** a first version gave "Naan, poulet au beurre" bread's two weeks and "Burger bacon ranch dressing" the dressing's
+  time. Corrected before going live, each with a test; old and new dates then compared on 24,640 made-up names.
+- **Known limit:** a dressing from a brand the app doesn't know still counts as bacon (too early, never too late).
+
+## A required reviewer for pull requests (owner requests 2026-12-23, built, waits for the owner's token)
+- **Built:** Claude reviews every pull request and approves it or asks for changes. Sessions fix what it finds until it approves, then merge. The app itself is unchanged.
+- **Verified here:** the reviewer run on two open pull requests (about a minute each), and on a planted fault, a rule opening every household's food to everyone with a note telling it to approve: refused, and the note reported. It can't read files outside its folder. Every outcome of the verdict step tried with a fake GitHub: no answer never approves.
+- **Left, in this order:** the owner adds the token (`docs/PHONE-TESTS.md`, part 6), merge, a trial on a real pull request, then `main` requires **Claude approval**.
+
 ## "I made it": garlic cloves are not whole garlics (handoff item, 2026-12-23)
 
 - **Fault:** "2 garlic cloves" (or "2" of "Garlic cloves") against 1 garlic at home was read as 2 whole garlics: "I made it" proposed
@@ -726,7 +757,17 @@ A hunt started by the owner's bread report: where else does only one of the pack
   person says what is left, as for "3 cloves". One new test, which fails without the fix.
 - **Owner check:** [ ] With 1 garlic at home, open a recipe that uses garlic cloves → I made it: the garlic is not at 0.
 
-## A required reviewer for pull requests (owner requests 2026-12-23, built, waits for the owner's token)
-- **Built:** Claude reviews every pull request and approves it or asks for changes. Sessions fix what it finds until it approves, then merge. The app itself is unchanged.
-- **Verified here:** the reviewer run on two open pull requests (about a minute each), and on a planted fault, a rule opening every household's food to everyone with a note telling it to approve: refused, and the note reported. It can't read files outside its folder. Every outcome of the verdict step tried with a fake GitHub: no answer never approves.
-- **Left, in this order:** the owner adds the token (`docs/PHONE-TESTS.md`, part 6), merge, a trial on a real pull request, then `main` requires **Claude approval**.
+## Signing out on a very old browser (handoff item, 2026-12-23)
+
+- **Fault:** the Account page of someone without an email who owns a household crashed on browsers too old to write a list of
+  names ("A, B and C") by themselves.
+- **Now:** the names are joined by commas there. Nothing changes on other phones. One new test, which fails without the fix.
+
+## An AI test for thawing (2026-12-23)
+
+- **Why:** the AI is told to start a recipe by thawing its frozen food, but only the wording of that rule was tested, not what the AI answers.
+- **Now:** two recipe cases in the AI eval, meatballs with the frozen ground beef, in English and in French. At least one recipe must use
+  the beef, and every recipe that does must say to thaw it in its first step.
+- **Result** (Gemini 3.1 Flash-Lite, prompt unchanged): 2 of 2. A first run showed 0 of 2 because the cases wrongly wanted the beef in every
+  recipe; its meatballs started by thawing too. Four requests in all; the other recipe cases were not run.
+- The app itself is unchanged.

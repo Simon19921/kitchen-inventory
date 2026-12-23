@@ -1,5 +1,5 @@
 import { LeftoversToEat } from '../components/LeftoversToEat'
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type TouchEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode, type TouchEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
@@ -11,6 +11,7 @@ import { WeekPlanLink } from '../components/WeekPlanLink'
 import { FavoritesSection } from '../components/FavoritesSection'
 import { FoundRecipe } from '../components/FoundRecipe'
 import { SavedGoneNotice } from '../components/SavedGoneNotice'
+import { Disclosure } from '../components/Disclosure'
 import { ChevronRightIcon, PotIcon } from '../components/icons'
 import { Button, Card, Segmented, Spinner } from '../components/ui'
 import { useServices } from '../services/ServicesContext'
@@ -109,6 +110,17 @@ const CHIP_ON = 'border-accent bg-accent text-on-accent'
 const CHIP_OFF = 'border-border bg-card-raised text-text'
 /** The kinds under "More filters" (meatless is a chip of its own). */
 const moreCount = (k: RecipeKinds) => KIND_ROWS.reduce((n, row) => n + k[row.key].length, 0)
+/** One kind of filter under More filters: closed at first, unless something in it is chosen. */
+function KindGroup({ name, chosen, children }: { name: string; chosen: number; children: ReactNode }) {
+  const { t } = useTranslation()
+  // Decided once: unchoosing the last one must not close the group under the finger.
+  const [open] = useState(chosen > 0)
+  return (
+    <Disclosure level={null} open={open} title={chosen > 0 ? t('recipes.groupCount', { name, n: chosen }) : name} titleClass="text-sm font-medium text-muted">
+      {children}
+    </Disclosure>
+  )
+}
 /** The three folds in a row under the question box: one open at a time. */
 type Panel = 'filters' | 'ideas' | 'choose'
 const TOGGLE = 'flex min-h-[3.25rem] flex-auto flex-col items-center justify-center rounded-card px-2 text-sm font-semibold text-accent'
@@ -174,6 +186,19 @@ export function RecipesPage() {
   const [chooseOpened, setChooseOpened] = useState(use.length > 0)
   const [moreFilters, setMoreFilters] = useState(() => moreCount(saved.kinds) > 0)
   const chooser = useRef<HTMLDivElement>(null)
+  const ideasButton = useRef<HTMLButtonElement>(null)
+  const resultsHeading = useRef<HTMLHeadingElement>(null)
+  // Counts the ideas picked, to bring their results into view.
+  const [picked, setPicked] = useState(0)
+  useEffect(() => {
+    const heading = resultsHeading.current
+    if (!picked || !heading) return
+    const { top, bottom } = heading.getBoundingClientRect()
+    // Behind the bottom bar (about 80px) is off screen too.
+    if (top >= 0 && bottom <= window.innerHeight - 80) return
+    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+    heading.scrollIntoView?.({ block: 'start', behavior: calm ? 'auto' : 'smooth' })
+  }, [picked])
   const toggle = (p: Panel) => {
     setPanel((now) => (now === p ? null : p))
     if (p === 'choose') setChooseOpened(true)
@@ -381,6 +406,38 @@ export function RecipesPage() {
   const ideaName = idea && t(`recipes.${idea.replace(':', '.')}`)
   const chosenNames = chosen.flatMap((id) => items?.find((i) => i.id === id)?.name ?? [])
 
+  // An idea picked: the panel closes so its results are seen; focus goes back to its button.
+  function pickIdea(request: RecipeRequest) {
+    setPanel(null)
+    ideasButton.current?.focus({ preventScroll: true })
+    setPicked((n) => n + 1)
+    void ask(request)
+  }
+
+  function occasionChip({ key, now }: (typeof occasions)[number]) {
+    const on = idea === `occasion:${key}`
+    return (
+      <button
+        key={key}
+        type="button"
+        aria-pressed={on}
+        disabled={waiting}
+        onClick={() => pickIdea({ mode: 'occasion', ...forMeal, occasion: key })}
+        className={`${CHIP} inline-flex items-center gap-2 ${on ? CHIP_ON : CHIP_OFF}`}
+      >
+        {/* In season now: a dot, not a highlight (a highlight means "chosen"). */}
+        {now && <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${on ? 'bg-on-accent' : 'bg-accent'}`} />}
+        {t(`recipes.occasion.${key}`)}
+        {now && (
+          <>
+            {' '}
+            <span className="sr-only">{t('recipes.inSeasonShort')}</span>
+          </>
+        )}
+      </button>
+    )
+  }
+
   // Pull down at the top of the page for new ideas.
   const pullStart = useRef<number | null>(null)
   const onTouchStart = (e: TouchEvent) => {
@@ -494,7 +551,7 @@ export function RecipesPage() {
             {active > 0 && ` · +${active}`}
           </span>
         </button>
-        <button type="button" aria-expanded={panel === 'ideas'} aria-controls="recipe-ideas" aria-label={ideaName ? undefined : t('recipes.ideasTitle')} onClick={() => toggle('ideas')} className={`${TOGGLE} ${panel === 'ideas' ? 'bg-card-raised' : 'bg-card'}`}>
+        <button ref={ideasButton} type="button" aria-expanded={panel === 'ideas'} aria-controls="recipe-ideas" aria-label={ideaName ? undefined : t('recipes.ideasTitle')} onClick={() => toggle('ideas')} className={`${TOGGLE} ${panel === 'ideas' ? 'bg-card-raised' : 'bg-card'}`}>
           {t('recipes.ideasShort')} {ideaName && <span className={CHOSEN}>{ideaName}</span>}
         </button>
         <button type="button" aria-expanded={panel === 'choose'} aria-controls="recipe-choose" aria-label={chosenNames.length ? undefined : t('choose.title')} onClick={() => toggle('choose')} className={`${TOGGLE} ${panel === 'choose' ? 'bg-card-raised' : 'bg-card'}`}>
@@ -581,29 +638,26 @@ export function RecipesPage() {
             {moreFilters && (
               <div className="flex flex-col gap-3">
                 <p className="text-sm text-muted">{t('recipes.kindsHint')}</p>
-          {KIND_ROWS.map((row) => (
-            <div key={row.key} className="flex flex-col gap-2">
-              <span className="text-sm font-medium text-muted" aria-hidden="true">
-                {t(row.label)}
-              </span>
-              <div role="group" aria-label={t(row.label)} className="flex flex-wrap gap-2">
-                {row.options.map((v) => {
-                  const on = (kinds[row.key] as string[]).includes(v)
-                  return (
-                    <button
-                      key={v}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => toggleKind(row.key, v)}
-                      className={`min-h-touch max-w-full rounded-pill border px-4 font-medium ${on ? 'border-accent bg-accent text-on-accent' : 'border-border text-text'}`}
-                    >
-                      {t(`${row.prefix}.${v}`)}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-          ))}
+                {KIND_ROWS.map((row) => (
+                  <KindGroup key={row.key} name={t(row.label)} chosen={kinds[row.key].length}>
+                    <div role="group" aria-label={t(row.label)} className="flex flex-wrap gap-2">
+                      {row.options.map((v) => {
+                        const on = (kinds[row.key] as string[]).includes(v)
+                        return (
+                          <button
+                            key={v}
+                            type="button"
+                            aria-pressed={on}
+                            onClick={() => toggleKind(row.key, v)}
+                            className={`min-h-touch max-w-full rounded-pill border px-4 font-medium ${on ? 'border-accent bg-accent text-on-accent' : 'border-border text-text'}`}
+                          >
+                            {t(`${row.prefix}.${v}`)}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </KindGroup>
+                ))}
               </div>
             )}
             {filtersSet && (
@@ -622,7 +676,7 @@ export function RecipesPage() {
               type="button"
               aria-pressed={plain}
               disabled={waiting}
-              onClick={() => void ask({ mode: 'suggest', ...forMeal })}
+              onClick={() => pickIdea({ mode: 'suggest', ...forMeal })}
               className={`${CHIP} self-start ${plain ? CHIP_ON : CHIP_OFF}`}
             >
               {t('recipes.justSuggestions')}
@@ -640,7 +694,7 @@ export function RecipesPage() {
                       type="button"
                       aria-pressed={on}
                       disabled={waiting}
-                      onClick={() => void ask({ mode: 'prompt', ...forMeal, promptKey: key })}
+                      onClick={() => pickIdea({ mode: 'prompt', ...forMeal, promptKey: key })}
                       className={`${CHIP} ${on ? CHIP_ON : CHIP_OFF}`}
                     >
                       {t(`recipes.prompt.${key}`)}
@@ -653,36 +707,17 @@ export function RecipesPage() {
               <span className="text-sm font-medium text-muted" aria-hidden="true">
                 {t('recipes.occasionsLabel')}
               </span>
-              <div className="flex flex-wrap gap-2">
-                {occasions.map(({ key, now }) => {
-                  const on = idea === `occasion:${key}`
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      aria-pressed={on}
-                      disabled={waiting}
-                      onClick={() => void ask({ mode: 'occasion', ...forMeal, occasion: key })}
-                      className={`${CHIP} inline-flex items-center gap-2 ${on ? CHIP_ON : CHIP_OFF}`}
-                    >
-                      {/* In season now: a dot, not a highlight (a highlight means "chosen"). */}
-                      {now && <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${on ? 'bg-on-accent' : 'bg-accent'}`} />}
-                      {t(`recipes.occasion.${key}`)}
-                      {now && (
-                        <>
-                          {' '}
-                          <span className="sr-only">{t('recipes.inSeasonShort')}</span>
-                        </>
-                      )}
-                    </button>
-                  )
-                })}
-              </div>
+              {occasions.some((o) => o.now) && <div className="flex flex-wrap gap-2">{occasions.filter((o) => o.now).map(occasionChip)}</div>}
               {occasions.some((o) => o.now) && (
                 <p className="flex items-center gap-2 text-sm text-muted">
                   <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />
                   {t('recipes.inSeasonNow')}
                 </p>
+              )}
+              {occasions.some((o) => !o.now) && (
+                <Disclosure level={null} title={t('recipes.otherOccasions')} titleClass="text-sm font-medium text-muted" open={occasions.some((o) => !o.now && idea === `occasion:${o.key}`)}>
+                  <div className="flex flex-wrap gap-2">{occasions.filter((o) => !o.now).map(occasionChip)}</div>
+                </Disclosure>
               )}
             </section>
           </div>
@@ -715,7 +750,7 @@ export function RecipesPage() {
 
       <section aria-labelledby="recipes-results" aria-busy={loading} className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-end gap-x-2">
-          <h2 id="recipes-results" className="min-w-[7rem] flex-1 text-lg font-bold">
+          <h2 ref={resultsHeading} id="recipes-results" className="min-w-[7rem] flex-1 scroll-mt-4 text-lg font-bold">
             {heading}
           </h2>
           {shown && !fromSearch && (

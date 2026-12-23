@@ -523,7 +523,11 @@ async function fullHousehold(size, state) {
     await go('/recipes')
     await page.getByRole('button', { name: new RegExp(`^${t('recipes.filtersTitle')}`) }).click()
     await button(t('recipes.moreFilters')).click()
+    for (const label of ['cuisineLabel', 'mainLabel', 'dishLabel', 'methodLabel']) await page.getByText(t(`recipes.${label}`), { exact: true }).click()
+  })
+  await screen('recipes: quick ideas', async () => {
     await page.getByRole('button', { name: t('recipes.ideasTitle') }).click()
+    await page.getByText(t('recipes.otherOccasions'), { exact: true }).click()
   })
   await screen('recipes: choosing ingredients', async () => {
     await go('/recipes')

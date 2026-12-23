@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ServiceError, type Recipe } from '../services/types'
 import { Button } from './ui'
 import { CalendarIcon } from './icons'
-import { dayLabel, nextDays } from '../lib/week'
+import { dayInSentence, dayLabel, nextDays } from '../lib/week'
 import { mealFor } from '../lib/plan'
 import { usePlan } from '../state/plan'
 
@@ -25,7 +25,7 @@ export function PlanButton({ recipe }: { recipe: Recipe }) {
     try {
       await plan.add(recipe, day, { meal: mealFor(recipe) })
       setPicking(false)
-      setMessage(t('plan.done', { day: dayLabel(day, i18n.language) }))
+      setMessage(t('plan.done', { day: dayInSentence(day, i18n.language) }))
     } catch (e) {
       setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
     } finally {
@@ -53,16 +53,17 @@ export function PlanButton({ recipe }: { recipe: Recipe }) {
       {picking && (
         <fieldset className="order-last flex min-w-0 basis-full flex-col gap-2 rounded-card bg-card-raised p-3">
           <legend className="float-left mb-1 font-medium">{t('plan.pickDay')}</legend>
-          <div className="flex flex-wrap gap-2">
+          {/* Two columns, one when the days don't fit in two; Cancel takes the eighth place. */}
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(max(7rem,calc(50%-0.25rem)),1fr))] gap-2">
             {nextDays().map((day) => (
-              <Button key={day} variant="secondary" busy={busy === day} disabled={!plan.canEdit || busy !== null} onClick={() => void pick(day)} className="px-3">
+              <Button key={day} variant="secondary" busy={busy === day} disabled={!plan.canEdit || busy !== null} onClick={() => void pick(day)} className="px-2!">
                 {dayLabel(day, i18n.language, true)}
               </Button>
             ))}
+            <Button variant="ghost" onClick={() => setPicking(false)} className="px-2!">
+              {t('common.cancel')}
+            </Button>
           </div>
-          <Button variant="ghost" onClick={() => setPicking(false)}>
-            {t('common.cancel')}
-          </Button>
         </fieldset>
       )}
       {message && (

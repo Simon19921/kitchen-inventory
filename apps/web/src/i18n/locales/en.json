@@ -335,6 +335,20 @@
     "undone_other": "{{count}} items are back in {{place}}.",
     "scan": "Scan {{place}} now"
   },
+  "clearPast": {
+    "offer_one": "{{count}} is past its date",
+    "offer_other": "{{count}} are past their date",
+    "start": "Clear them",
+    "title": "Tick what is gone",
+    "tickAll": "Tick all",
+    "untickAll": "Untick all",
+    "used_one": "Used: {{count}} food",
+    "used_other": "Used: {{count}} foods",
+    "thrown_one": "Thrown out: {{count}} food",
+    "thrown_other": "Thrown out: {{count}} foods",
+    "back_one": "{{count}} food is back",
+    "back_other": "{{count}} foods are back"
+  },
   "location": {
     "all": "All",
     "fridge": "Fridge",

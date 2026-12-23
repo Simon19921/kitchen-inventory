@@ -138,6 +138,7 @@ Prices are **not** stored here. They live in the on-device cache. Quantities are
 | Every change the AI suggests to a food at home says where that food is (fridge, freezer or pantry) | 2026-12-23 |
 | “None left” on the shopping list: the food typed is finished, so it leaves the inventory | 2026-12-23 |
 | Past its date, dry and canned food says “Best before passed: check it”, not “Maybe gone bad” | 2026-12-23 |
+| Under Expires soon, clear the foods past their date in one pass: tick what is gone, then “Used” or “Thrown out” once, with Undo | 2026-12-23 |
 
 ## 6. AI behavior requirements
 

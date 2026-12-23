@@ -1,5 +1,7 @@
 // Expiry alerts on this phone: what state they are in, and turning them on or off.
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { SUPPORTED_LANGUAGES, type Language } from '../i18n'
 import { deviceTimeZone, usePushDevice, type PushDevice } from '../lib/push'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type Profile, type ProfileService, type PushService } from '../services/types'
@@ -53,11 +55,26 @@ async function saveTimeZone(profiles: ProfileService, profile: Profile | null, o
     .catch(() => undefined) // an unknown zone name: keep the saved one
 }
 
+/** Saves the language on screen on the profile when it differs (the alerts are written in it).
+ *  False when it could not be saved. */
+async function saveLanguage(profiles: ProfileService, profile: Profile | null, shown: string | undefined, onSaved: (l: Language) => void): Promise<boolean> {
+  const language = SUPPORTED_LANGUAGES.find((l) => l === shown)
+  if (!language || !profile || profile.preferredLanguage === language) return true
+  return profiles.update({ preferredLanguage: language }).then(
+    () => {
+      onSaved(language)
+      return true
+    },
+    () => false,
+  )
+}
+
 export function usePushAlerts() {
   const device = usePushDevice()
   const { push, profiles } = useServices()
   const { patch } = useHousehold()
   const profile = useMyProfile()
+  const { i18n } = useTranslation()
   const [status, setStatus] = useState<AlertsStatus>('loading')
   // The Android app shows the alerts itself (lib/androidAlerts.ts).
   const android = useAndroidAlertState()
@@ -82,9 +99,10 @@ export function usePushAlerts() {
     const address = await step('phone', () => device.subscribe(key))
     await step('server', () => savePhone(device, push, address))
     await saveTimeZone(profiles, profile, (timeZone) => patch({ profile: { timeZone } }))
+    await saveLanguage(profiles, profile, i18n.resolvedLanguage, (preferredLanguage) => patch({ profile: { preferredLanguage } }))
     setStatus('on')
     return 'on'
-  }, [device, push, profiles, profile, patch])
+  }, [device, push, profiles, profile, patch, i18n])
 
   const turnOff = useCallback(async () => {
     await forgetThisPhone(device, push)
@@ -96,7 +114,9 @@ export function usePushAlerts() {
 
 /**
  * When the app opens with alerts on: saves this phone again (it may have been forgotten, or
- * signed in as someone else) and keeps the profile's time zone current.
+ * signed in as someone else) and keeps the profile's time zone and language current. Only a
+ * phone with alerts on does this, and the language only at start and when it changes here, so two
+ * phones in two languages don't keep overwriting each other.
  */
 export function useKeepAlertsCurrent() {
   const device = usePushDevice()
@@ -104,14 +124,46 @@ export function useKeepAlertsCurrent() {
   const { patch } = useHousehold()
   const profile = useMyProfile()
   const hasProfile = profile !== null
+  const { i18n } = useTranslation()
+  const latest = useRef(profile)
+  useEffect(() => {
+    latest.current = profile
+  }, [profile])
+  // A language not saved yet (offline, or the server failed): tried again once back online.
+  const unsaved = useRef(false)
+
+  const keepLanguage = useCallback(async () => {
+    if (device.support() !== 'ok' || device.permission() !== 'granted') return
+    if (!(await device.current().catch(() => null))) return
+    unsaved.current = !(await saveLanguage(profiles, latest.current, i18n.resolvedLanguage, (preferredLanguage) => patch({ profile: { preferredLanguage } })))
+  }, [device, profiles, patch, i18n])
+
+  useEffect(() => {
+    const changed = () => void keepLanguage()
+    const online = () => {
+      if (unsaved.current) void keepLanguage()
+    }
+    i18n.on('languageChanged', changed)
+    window.addEventListener('online', online)
+    return () => {
+      i18n.off('languageChanged', changed)
+      window.removeEventListener('online', online)
+    }
+  }, [i18n, keepLanguage])
+
   useEffect(() => {
     if (!hasProfile || device.support() !== 'ok' || device.permission() !== 'granted') return
     let stopped = false
     void (async () => {
       const address = await device.current().catch(() => null)
-      if (!address || stopped || !navigator.onLine) return
+      if (!address || stopped) return
+      if (!navigator.onLine) {
+        unsaved.current = true
+        return
+      }
       await savePhone(device, push, address).catch(() => undefined)
       await saveTimeZone(profiles, profile, (timeZone) => patch({ profile: { timeZone } }))
+      await keepLanguage()
     })()
     return () => {
       stopped = true

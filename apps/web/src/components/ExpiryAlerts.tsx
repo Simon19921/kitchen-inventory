@@ -6,7 +6,7 @@ import { androidAlerts } from '../lib/androidAlerts'
 import { deviceTimeZone } from '../lib/push'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type ProfilePatch } from '../services/types'
-import { useHousehold, useMyProfile } from '../state/household'
+import { useCan, useHousehold, useMyProfile } from '../state/household'
 import { AlertSetupError, usePushAlerts, type AlertsStatus } from '../state/pushAlerts'
 import type { TFunction } from 'i18next'
 import { useInventory } from '../state/inventory'
@@ -218,7 +218,9 @@ function EatReminderSetting() {
   const [message, setMessage] = useState<Message>(null)
   // The box ticks at once; it goes back if the change can't be saved.
   const [ticked, setTicked] = useState<boolean | null>(null)
-  if (!profile) return null
+  const { editInventory } = useCan()
+  // "Recipes and list" can't note what was eaten: not offered, but one already on can be turned off.
+  if (!profile || (!editInventory && !profile.eatReminder)) return null
   const on = ticked ?? profile.eatReminder
 
   async function save(change: ProfilePatch) {

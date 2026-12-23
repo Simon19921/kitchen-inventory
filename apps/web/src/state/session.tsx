@@ -3,6 +3,7 @@ import { useServices } from '../services/ServicesContext'
 import type { Session } from '../services/types'
 import { clearAndroidPlan } from '../lib/androidAlerts'
 import { clearAllCaches } from '../lib/cache'
+import { usePushDevice } from '../lib/push'
 
 type SessionState = { status: 'loading' } | { status: 'signedOut' } | { status: 'signedIn'; session: Session }
 
@@ -10,6 +11,7 @@ const SessionContext = createContext<SessionState>({ status: 'loading' })
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const { auth } = useServices()
+  const device = usePushDevice()
   // A known person's screens open at once from the phone's cache; an expired sign-in is renewed
   // meanwhile, and one the server refuses goes to the sign-in screen (which clears the cache).
   // The server checks every request, whatever this shows.
@@ -26,6 +28,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (!s) {
         clearAllCaches()
         clearAndroidPlan()
+        // A refused session would otherwise keep getting the household's food by push. Asks
+        // nothing of the person; without a session the server drops the address when it fails.
+        if (navigator.onLine) void device.unsubscribe().catch(() => null)
       }
       setState((prev) => {
         // Token refreshes re-send the same user: keep the same object to avoid re-renders.
@@ -41,7 +46,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       active = false
       unsubscribe()
     }
-  }, [auth])
+  }, [auth, device])
 
   return <SessionContext.Provider value={state}>{children}</SessionContext.Provider>
 }

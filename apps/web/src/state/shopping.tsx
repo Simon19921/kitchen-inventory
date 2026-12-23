@@ -27,6 +27,9 @@ type ShoppingContextValue = {
 
 type LinePatch = Partial<{ name: string; quantity: string | null }>
 
+/** Hidden longer than this, the list is loaded again when the app comes back. */
+const AWAY_MS = 20_000
+
 const ShoppingContext = createContext<ShoppingContextValue | null>(null)
 
 function apply(items: ShoppingItem[], change: ShoppingChange): ShoppingItem[] {
@@ -90,6 +93,21 @@ export function ShoppingProvider({ householdId, children }: { householdId: strin
   useEffect(() => {
     if (online) void refresh()
   }, [online, refresh])
+
+  // Back after a while on another app: changes may have been missed while the phone slept.
+  useEffect(() => {
+    let hiddenAt: number | null = null
+    const seen = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt ??= Date.now()
+        return
+      }
+      if (hiddenAt !== null && Date.now() - hiddenAt > AWAY_MS && navigator.onLine) void refresh()
+      hiddenAt = null
+    }
+    document.addEventListener('visibilitychange', seen)
+    return () => document.removeEventListener('visibilitychange', seen)
+  }, [refresh])
 
   const reload = useCallback(() => {
     setLoadError(null)

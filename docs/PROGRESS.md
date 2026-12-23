@@ -1753,3 +1753,17 @@ An independent review of everything merged today found four bugs; the rest are g
 **Built:** yogurt and kefir keep 14 days once opened (they had 3 days and 1 day), and a new one starts at 14 days instead of 7. Dates already saved change only when the item is opened, moved or edited.
 
 **Verified here:** 853 app tests, types and lint; two weeks from the day opened, and for items added before this change.
+
+## Fixes: names, scans, prices, week plan and alerts (owner requests 2026-12-23)
+
+**Fixed:**
+- **Food names:** pâté and cretons are no longer pasta (5 days, Québec's guide); tourtière, pâté chinois, meatloaf, sushi and others have their own time; "confiture de fraises" is jam and "sauce aux canneberges" a sauce.
+- **Photo scans:** leaving while photos are read keeps what was read; **Try the unread photos again** sends only those and leaves your changes alone. An amount that isn't a number is said, not dropped. The parts of a long receipt that overlap count once.
+- **Price Check:** the usual price comes back after a flyer; a flyer that hasn't started shows "Flyer price from …" and waits. The last receipt store is proposed, and an unsaved flyer is kept.
+- **I made it and leftovers:** amounts in lb and g are taken off each other, "½" and "1 1/2" are read, a saved recipe is marked as cooked.
+- **Week plan:** statutory holidays are days off; removing a supper removes its leftovers lunch; editing a recipe saved for the week keeps it.
+- **Coming back to the app** refreshes the food, the list and who may do what. Tapping an alert opens the right page, and alerts follow the app's language.
+
+**Verified here:** 906 app tests, 305 function tests, 151 eval tests, types and lint; every screen in a browser in English and French, with the accessibility check; the real AI on flyers: 28 of 28, start dates included.
+
+**Owner checks:** I13 and P8 in `docs/PHONE-TESTS.md`.

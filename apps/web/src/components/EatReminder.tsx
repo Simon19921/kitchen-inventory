@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { EAT_OFFERED, eatLineDue, formatTime, readEatSeen } from '../lib/eaten'
 import { useOnline } from '../lib/online'
 import { useServices } from '../services/ServicesContext'
-import { useHousehold, useMyProfile } from '../state/household'
+import { useCan, useHousehold, useMyProfile } from '../state/household'
 import { usePushAlerts } from '../state/pushAlerts'
 import { ChevronRightIcon, ListIcon } from './icons'
 import { Button } from './ui'
@@ -45,11 +45,12 @@ export function EatOffer() {
   const profile = useMyProfile()
   const alerts = usePushAlerts()
   const online = useOnline()
+  const { editInventory } = useCan()
   // Decided once: the offer stays while the panel is open, and never comes back.
   const [show] = useState(() => !offered())
   const [state, setState] = useState<'ask' | 'on' | 'no' | 'failed'>('ask')
   const [busy, setBusy] = useState(false)
-  const shown = show && alerts.status === 'on' && profile !== null && (!profile.eatReminder || state === 'on')
+  const shown = show && editInventory && alerts.status === 'on' && profile !== null && (!profile.eatReminder || state === 'on')
 
   useEffect(() => {
     if (!shown) return

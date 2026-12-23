@@ -55,6 +55,10 @@ export type ManualPrice = {
   from?: PriceFrom
   /** A flyer price's last day (yyyy-mm-dd): the price is dropped the day after. */
   until?: string | null
+  /** A flyer price's first day, when the flyer says it: it counts for nothing before. */
+  startsOn?: string | null
+  /** A flyer price keeps what it replaced: in effect before it starts and again once it ends. */
+  prior?: ManualPrice
 }
 /** By store id, then by item name key. */
 type PriceBook = Record<string, Record<string, ManualPrice>>
@@ -78,18 +82,65 @@ function readBook(householdId: string, now = Date.now()): PriceBook {
   const fresh: PriceBook = {}
   for (const [store, items] of Object.entries(book)) {
     for (const [key, p] of Object.entries(items ?? {})) {
-      if (typeof p?.price !== 'number' || !(now - Date.parse(p.at) < KEEP_DAYS * DAY)) continue
-      // A flyer price ends with its flyer.
-      if (p.until && p.until < today) continue
-      ;(fresh[store] ??= {})[currentKey(key)] = p
+      const kept = prune(p, today, now)
+      if (kept) (fresh[store] ??= {})[currentKey(key)] = kept
     }
   }
   return fresh
 }
 
-/** The price kept for an item at a store, if any. */
+/** Drops ended flyers and forgotten prices; an ended flyer gives way to what it replaced. */
+function prune(p: ManualPrice | undefined, today: string, now: number): ManualPrice | undefined {
+  if (!p) return undefined
+  const prior = prune(p.prior, today, now)
+  if (typeof p.price !== 'number' || !(now - Date.parse(p.at) < KEEP_DAYS * DAY) || (p.until && p.until < today)) return prior
+  const own = { ...p }
+  delete own.prior
+  return prior ? { ...own, prior } : own
+}
+
+const notStarted = (p: ManualPrice, today: string) => Boolean(p.startsOn && p.startsOn > today)
+
+/** The price in effect today: a flyer that starts later is not yet one. */
+const inEffect = (p: ManualPrice | undefined, today: string): ManualPrice | undefined => (p && notStarted(p, today) ? inEffect(p.prior, today) : p)
+
+/** The price that isn't a flyer's, under any flyers. */
+const regularOf = (p: ManualPrice | undefined): ManualPrice | undefined => (p?.from === 'flyer' ? regularOf(p.prior) : p)
+
+/** What is kept once `price` (null: removed by hand) is saved over `old`. */
+function replaced(old: ManualPrice | undefined, price: ManualPrice | null, today: string): ManualPrice | undefined {
+  if (price?.from === 'flyer') {
+    if (notStarted(price, today)) {
+      // What runs now stays until the new flyer starts (next week's flyer, read early).
+      let prior = old && (inEffect(old, today) === old || (old.until && old.until < price.startsOn!)) ? old : old?.prior
+      // A flyer with no last day ends when the next one starts.
+      if (prior?.from === 'flyer' && !prior.until) prior = { ...prior, until: quebecDay(new Date(Date.parse(`${price.startsOn}T12:00:00Z`) - DAY)) }
+      return prior ? { ...price, prior } : price
+    }
+    // This week's flyer read after next week's: next week's stays on top.
+    if (old && notStarted(old, today) && price.until && price.until < old.startsOn!) return { ...old, prior: replaced(old.prior, price, today) }
+    const regular = regularOf(old)
+    return regular ? { ...price, prior: regular } : price
+  }
+  // Typed or removed while a flyer waits to start: it changes the price in effect now.
+  if (old && notStarted(old, today)) {
+    const { prior, ...upcoming } = old
+    const under = replaced(prior, price, today)
+    return under ? { ...upcoming, prior: under } : upcoming
+  }
+  if (price) return price
+  return old?.from === 'flyer' ? regularOf(old.prior) : undefined
+}
+
+/** The price in effect today for an item at a store, if any. */
 export function manualPrice(householdId: string, storeId: string, itemName: string): ManualPrice | null {
-  return readBook(householdId)[storeId]?.[itemKey(itemName)] ?? null
+  return inEffect(readBook(householdId)[storeId]?.[itemKey(itemName)], quebecDay(new Date())) ?? null
+}
+
+/** The first day of a flyer price kept for later, if there is one. */
+export function upcomingFlyer(householdId: string, storeId: string, itemName: string): string | null {
+  const p = readBook(householdId)[storeId]?.[itemKey(itemName)]
+  return p && notStarted(p, quebecDay(new Date())) ? p.startsOn! : null
 }
 
 /**
@@ -107,13 +158,22 @@ export function setManualPrice(
   const book = readBook(householdId, now.getTime())
   const key = itemKey(itemName)
   if (!key) return
+  let saved: ManualPrice | null = null
   if (price) {
-    const saved: ManualPrice = { price: price.price, size: price.size, onSale: price.onSale, at: now.toISOString(), from: price.from ?? 'typed' }
+    saved = { price: price.price, size: price.size, onSale: price.onSale, at: now.toISOString(), from: price.from ?? 'typed' }
     if (price.until) saved.until = price.until
-    ;(book[storeId] ??= {})[key] = saved
-  } else if (book[storeId]) delete book[storeId][key]
+    if (price.startsOn) saved.startsOn = price.startsOn
+  }
+  const today = quebecDay(now)
+  const next = replaced(book[storeId]?.[key], saved, today)
+  if (next) (book[storeId] ??= {})[key] = next
+  else if (book[storeId]) delete book[storeId][key]
   writeCache(bookKey(householdId), book)
-  recordHistory(householdId, storeId, key, price && book[storeId][key], now)
+  // A flyer that hasn't started is not a price seen yet.
+  if (saved && notStarted(saved, today)) return
+  // Removing a flyer's price brings the regular one back, in today's history too if typed today.
+  const back = saved ?? inEffect(next, today)
+  recordHistory(householdId, storeId, key, back && quebecDay(new Date(back.at)) === today ? back : null, now)
 }
 
 // ---- Price history on this phone (A2, 2026-12-20) ----------------------------------------

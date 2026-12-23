@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
+import { isHoliday } from './lib/occasions'
 import { dayLabel, isWorkday, nextDays, quebecDay } from './lib/week'
 import { createFakeServices, fakeRecipe } from './test/fakeServices'
 import { renderApp } from './test/render'
@@ -12,6 +13,8 @@ beforeEach(async () => {
 })
 
 // Week plan days always show the date (owner request 2026-12-20), never "Today" or "Tomorrow".
+// Holidays are days off, whatever the day the tests run.
+const atWork = (d: string) => isWorkday(d) && !isHoliday(d)
 const [todayDay, tomorrowDay] = nextDays(2)
 const TODAY = dayLabel(todayDay, 'en')
 const TOMORROW = dayLabel(tomorrowDay, 'en')
@@ -186,7 +189,7 @@ describe('week plan: made by the AI (owner request, 2026-12-19)', () => {
     expect(leftovers).toBeChecked()
 
     const week = nextDays()
-    const lunches = week.filter((_, i) => i < 6 && isWorkday(week[i + 1])).length + (isWorkday(nextDays(8)[7]) ? 1 : 0)
+    const lunches = week.filter((_, i) => i < 6 && atWork(week[i + 1])).length + (atWork(nextDays(8)[7]) ? 1 : 0)
     expect(within(gen).getByText(`7 new recipes · 1 AI request · ${lunches} ${lunches === 1 ? 'lunch' : 'lunches'} of leftovers`)).toBeInTheDocument()
     fireEvent.click(within(gen).getByRole('button', { name: 'Make the plan' }))
     expect(await screen.findByText(new RegExp(`^${7 + lunches} meals planned\\.`))).toBeInTheDocument()
@@ -241,7 +244,7 @@ describe('week plan: made by the AI (owner request, 2026-12-19)', () => {
     fireEvent.click(within(gen).getByRole('button', { name: 'Make the plan' }))
     await screen.findByText(/meals? planned\./)
     const week = nextDays()
-    const workdays = week.filter(isWorkday).length
+    const workdays = week.filter(atWork).length
     expect(fake.state.recipeCalls.map((r) => [r.mealType, r.count, r.noCook ?? false])).toEqual([
       ['lunch', workdays, true],
       ['lunch', 7 - workdays, false],
@@ -256,7 +259,7 @@ describe('week plan: made by the AI (owner request, 2026-12-19)', () => {
     fireEvent.click(within(gen).getByRole('button', { name: 'Make the plan' }))
     await screen.findByText(/meals planned\./)
     const week = nextDays()
-    const fed = new Set(week.slice(0, 6).map((_, i) => week[i + 1]).filter(isWorkday))
+    const fed = new Set(week.slice(0, 6).map((_, i) => week[i + 1]).filter(atWork))
     const askedLunches = week.filter((d) => !fed.has(d)).length
     expect(fake.state.recipeCalls.map((r) => [r.mealType, r.count])).toEqual([['lunch', askedLunches], ['supper', 7]])
     // The supper request knows the lunches just planned, so the week doesn't repeat a recipe.

@@ -5,6 +5,7 @@ import { FoodIcon } from './FoodIcon'
 import { clearCookTicks } from './CookingMode'
 import { cookedOperations, planCooked, type CookedChoice } from '../lib/cooked'
 import { formatQuantity, parseQuantity } from '../lib/inventory'
+import { withInventory } from '../lib/recipes'
 import { ServiceError, type Recipe } from '../services/types'
 import { useInventory } from '../state/inventory'
 import { ApplyError, useApplyOperations } from '../state/applyOperations'
@@ -45,7 +46,8 @@ export function CookedReview({
   // The plan is made once, when the panel opens: later changes on another phone don't reset what is typed.
   const [rows, setRows] = useState(() =>
     // Left out before planning, so their share is not carried on to another container.
-    planCooked(recipe, (inventory ?? []).filter((i) => !exclude.includes(i.id)))
+    // Matched again with food past its date: cards leave it out, but it may be what was used.
+    planCooked(withInventory(recipe, inventory ?? [], true), (inventory ?? []).filter((i) => !exclude.includes(i.id)))
       .map((r) => {
         const shown = r.left ?? r.item.quantity
         const text = amountText(shown, locale)

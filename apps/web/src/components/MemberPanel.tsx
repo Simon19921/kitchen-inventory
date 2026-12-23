@@ -25,6 +25,7 @@ export function MemberPanel({ member, onClose }: { member: Member; onClose: () =
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
 
+  /** True when it worked. */
   async function run(what: string, action: () => Promise<void>, done: string | null) {
     setBusy(what)
     setError(null)
@@ -33,8 +34,10 @@ export function MemberPanel({ member, onClose }: { member: Member; onClose: () =
       await action()
       await reload()
       setSaved(done)
+      return true
     } catch (e) {
       setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
+      return false
     } finally {
       setBusy(null)
     }
@@ -89,7 +92,7 @@ export function MemberPanel({ member, onClose }: { member: Member; onClose: () =
           confirmLabel={t('roles.makeOwnerConfirm')}
           cancelLabel={t('common.cancel')}
           disabled={!online}
-          onConfirm={() => run('owner', () => households.setMemberRole(household.id, member.userId, 'owner'), null).then(onClose)}
+          onConfirm={() => run('owner', () => households.setMemberRole(household.id, member.userId, 'owner'), null).then((ok) => { if (ok) onClose() })}
         />
       )}
       <ConfirmAction
@@ -98,7 +101,7 @@ export function MemberPanel({ member, onClose }: { member: Member; onClose: () =
         confirmLabel={t('household.removeConfirm')}
         cancelLabel={t('common.cancel')}
         disabled={!online}
-        onConfirm={() => run('remove', () => households.removeMember(household.id, member.userId), null).then(onClose)}
+        onConfirm={() => run('remove', () => households.removeMember(household.id, member.userId), null).then((ok) => { if (ok) onClose() })}
       />
 
       {saved && (

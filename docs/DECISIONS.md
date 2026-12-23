@@ -468,7 +468,7 @@ On the four cases where the second look ran, it found much more with right still
 
 - **A fifth photo type, "Receipt"**, through the same analyze-photo function and daily photo count. Its rules are added to the photo prompt only when a receipt photo is sent: expand the abbreviated lines, skip non-food lines (bags, deposits, taxes, totals, discounts, points, payment), amounts from the line ("2 @ 3,99", "0,850 kg"), and never copy anything from a line that isn't food. Items behave like a groceries photo (top-up in any place, list lines ticked).
 - **The reminder** is a bordered note shown as soon as Receipt is chosen, before any photo: only the list of items; fold or cover the card number, name, membership or loyalty number. The photo is never stored, as for every photo.
-- **Prices from a receipt** (answers the Metro and Super C question): the AI returns the price of one package, or per kg for food sold by weight. They are kept **on the phone only**, as typed prices, for the store the person picks (nothing is kept by default), under the food's name and under the list lines it covers, so Price Check finds them. The Spec rule (no prices in the shared database) holds.
+- **Prices from a receipt** (answers the Metro and Super C question): the AI returns the price of one package, or per kg for food sold by weight. They are kept **on the phone only**, as typed prices, for the store the person picks (nothing is kept by default; since 2026-12-23 the store picked last time is proposed, on this phone only, and “Don’t keep the prices” stays one tap away), under the food's name and under the list lines it covers, so Price Check finds them. The Spec rule (no prices in the shared database) holds.
 
 ## Barcodes (2026-12-18, owner answer: "Sure" / "Alright")
 
@@ -945,3 +945,14 @@ On the four cases where the second look ran, it found much more with right still
 - **Inside temperatures:** a step that gives less than Health Canada's for poultry, pork or ground meat gets a note; nothing is changed in the recipe. Whole cuts of beef and fish get none: how done is a matter of taste. The note stays quiet when it can't tell which meat a step means.
 - **Online prices:** a price shows only when the other words of the name don't make it another food ("chicken broth" had the price of chicken). A wrong price is worse than none; typed prices are not affected.
 - **Editing a line of the list** sends only what was changed, so the other phone's change to the same line is kept.
+
+## Food names, scans, week plan and alerts (2026-12-23, checked one by one)
+- **Pâté, cretons, terrine, rillettes: 5 days** (Thermoguide+: 5 to 7), instead of FoodKeeper's 1 day (it says 7 in two other entries). Tartare and sushi: 1 day (Thermoguide+: 24 hours). Garlic in oil: a week in the fridge.
+- **Dishes known by name** (tourtière, pâté chinois, meatloaf, meat sauce) keep the week that leftovers keep.
+- **French names the food first:** "confiture de fraises" is jam. When meat or fish comes after ("riz au poulet"), the meat decides, because it keeps the least.
+- **Pounds and grams** convert only to take off what a recipe used. Adding groceries still keeps them apart.
+- **Québec's statutory holidays are days off** for the week plan's workday lunches. Removing a supper removes the leftovers lunch it was for.
+- **A recipe edited by hand is kept:** it is no longer "for the week" and removed after it.
+- **Flyer prices** start on the flyer's first day, and the usual price comes back when the flyer ends.
+- **Alerts in the language on screen:** only a phone with alerts on saves its language, at start and when it changes, so two phones in two languages don't keep changing it.
+- **"Recipes and list" members** aren't offered the evening reminder: they can't change the inventory.

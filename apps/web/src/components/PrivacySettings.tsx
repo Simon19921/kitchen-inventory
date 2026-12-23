@@ -10,6 +10,9 @@ import { buildExport, downloadJson, exportFileName } from '../lib/exportData'
 
 const errorKey = (e: unknown) => `errors.${e instanceof ServiceError ? e.code : 'unknown'}`
 
+/** A phone keyboard writes ’ for ', capitals or a double space: still the same name. */
+const loose = (s: string) => s.normalize('NFC').replace(/[‘’ʼ′´`]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase()
+
 /** More → Privacy and your data (Spec section 11 and Plan §9): the notice, Export data, delete. */
 export function PrivacyCards() {
   return (
@@ -92,7 +95,7 @@ function DeleteHouseholdCard() {
   const online = useOnline()
   const [typed, setTyped] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const matches = typed.trim().toLowerCase() === household.name.trim().toLowerCase()
+  const matches = loose(typed) === loose(household.name)
 
   return (
     <Card className="flex flex-col gap-3">
@@ -117,7 +120,8 @@ function DeleteHouseholdCard() {
             onConfirm={async () => {
               setError(null)
               try {
-                await households.deleteAll(household.id, typed)
+                // The server compares more strictly: it gets the name as saved.
+                await households.deleteAll(household.id, household.name)
                 await reload() // Opens another household, or the setup screen when none is left.
               } catch (e) {
                 setError(t(errorKey(e)))

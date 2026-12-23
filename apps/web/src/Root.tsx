@@ -1,4 +1,6 @@
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router-dom'
 import { App } from './App'
 import { Button, FullScreenMessage, Spinner } from './components/ui'
 import { HouseholdSetupPage } from './pages/HouseholdSetupPage'
@@ -11,6 +13,30 @@ import { ShoppingProvider } from './state/shopping'
 import { SavedRecipesProvider } from './state/saved'
 import { PlanProvider } from './state/plan'
 import { SessionProvider, useSession } from './state/session'
+
+/** A tapped notification asks the open app to show its screen (public/push-handler.js). */
+function OpenFromNotification() {
+  const navigate = useNavigate()
+  // Changes with every screen: kept in a ref so that the listener is set up once.
+  const go = useRef(navigate)
+  useEffect(() => {
+    go.current = navigate
+  }, [navigate])
+  useEffect(() => {
+    const worker = navigator.serviceWorker
+    if (!worker) return
+    const open = (e: MessageEvent) => {
+      const data = e.data as { type?: unknown; url?: unknown } | null
+      // Only a path inside this app.
+      if (data?.type !== 'open' || typeof data.url !== 'string' || !/^\/(?![/\\])/.test(data.url)) return
+      void go.current(data.url)
+      e.ports[0]?.postMessage('ok')
+    }
+    worker.addEventListener('message', open)
+    return () => worker.removeEventListener('message', open)
+  }, [])
+  return null
+}
 
 /** Signed out → sign in. Signed in without household → setup. Otherwise the app. */
 export function Root({ services }: { services: Services | null }) {
@@ -25,6 +51,7 @@ export function Root({ services }: { services: Services | null }) {
   }
   return (
     <ServicesProvider services={services}>
+      <OpenFromNotification />
       <SessionProvider>
         <SessionGate />
       </SessionProvider>

@@ -8,8 +8,8 @@ import { Disclosure } from '../components/Disclosure'
 import { Button, Segmented, Spinner } from '../components/ui'
 import { AIErrorMessage } from '../components/AIErrorMessage'
 import { MAX_PHOTOS_PER_SCAN, PARALLEL_REQUESTS, REQUESTS_PER_MINUTE, preparePhoto, runLimited } from '../lib/photos'
-import { fromMemory, keepInMemory } from '../lib/memory'
-import { mergeDetected, type ReviewItem } from '../lib/proposals'
+import { fromMemory, keepInMemory, onClearMemory } from '../lib/memory'
+import { foundByRetry, mergeDetected, type ReviewItem } from '../lib/proposals'
 import { useServices } from '../services/ServicesContext'
 import { PHOTO_SOURCES, ServiceError, type PhotoSource, type ProposedItem } from '../services/types'
 import { useInventory } from '../state/inventory'
@@ -18,15 +18,28 @@ import { useMyHousehold } from '../state/household'
 
 type Shot = { id: string; file: Blob; url: string; location: PhotoSource }
 
-/** `unread`: photos whose request failed while others worked (their results are still shown). */
+/** `unread`: photos not read while others were (their results are still shown), by place in `shots`. */
+type Unread = { shots: number[]; reason?: ServiceError }
+/** `read`: the items as the AI gave them, before any change here: what a second try compares with. */
 type Step =
-  | { kind: 'capture' }
+  | { kind: 'capture'; error?: ServiceError }
   | { kind: 'analyzing'; done: number; total: number; waiting?: boolean }
-  | { kind: 'review'; items: ReviewItem[]; unread?: { count: number; reason: ServiceError } }
+  | { kind: 'review'; items: ReviewItem[]; read: ProposedItem[]; unread?: Unread; retrying?: boolean }
 
-/** A review left before Confirm (Back, a tab), shown again on return: its photos are already counted. */
-type Unfinished = { shots: Shot[]; step: Extract<Step, { kind: 'review' }> }
+/** An analysis in flight: `send` reaches the screen, or what is kept in memory once it is left. */
+type Run = { stopped: boolean; over?: boolean; stop: () => void; send: (update: (s: Step) => Step) => void }
+
+/** An analysis or a review left before Confirm (Back, a tab), shown again on return: its photos are already counted. */
+type Unfinished = { shots: Shot[]; step: Step; run?: Run }
 const KEEP_MS = 2 * 3_600_000
+
+// Previews kept with a review: freed when it is dropped by sign-out or age, not only by the screen.
+const held = new Map<string, Shot[]>()
+const free = (shots: Shot[] = []) => shots.forEach((s) => URL.revokeObjectURL(s.url))
+onClearMemory(() => {
+  held.forEach(free)
+  held.clear()
+})
 
 /** Photo → analysis → review (Spec section 5, feature 2). Photos are never stored. */
 export function ScanPage() {
@@ -43,22 +56,42 @@ export function ScanPage() {
   const [kept] = useState(() => fromMemory<Unfinished>(memoryKey, KEEP_MS))
   const [shots, setShots] = useState<Shot[]>(kept?.shots ?? [])
   const [step, setStep] = useState<Step>(kept?.step ?? { kind: 'capture' })
-  const [error, setError] = useState<ServiceError | null>(null)
+  const runRef = useRef<Run | undefined>(kept?.run)
   const cameraInput = useRef<HTMLInputElement>(null)
   const galleryInput = useRef<HTMLInputElement>(null)
 
   // Free the photo previews when leaving the screen, unless the review is kept for later.
   const shotsRef = useRef(shots)
-  const left = useRef(false)
+  useEffect(() => {
+    // An old review that expired: its previews go now.
+    if (!fromMemory<Unfinished>(memoryKey, KEEP_MS)) free(held.get(memoryKey))
+    held.delete(memoryKey)
+  }, [memoryKey])
   useEffect(() => {
     shotsRef.current = shots
-    keepInMemory(memoryKey, step.kind === 'review' ? ({ shots, step } satisfies Unfinished) : null)
+    const run = runRef.current?.over ? undefined : runRef.current
+    const keep = step.kind === 'review' || (step.kind === 'analyzing' && run)
+    keepInMemory(memoryKey, keep ? ({ shots, step, run } satisfies Unfinished) : null)
+    if (keep) held.set(memoryKey, shots)
   }, [shots, step, memoryKey])
   useEffect(() => {
-    left.current = false
+    // Back while photos are still being read: their results come to this screen.
+    if (runRef.current) runRef.current.send = setStep
     return () => {
-      left.current = true
-      if (fromMemory<Unfinished>(memoryKey, KEEP_MS)?.shots !== shotsRef.current) shotsRef.current.forEach((s) => URL.revokeObjectURL(s.url))
+      const run = runRef.current
+      if (run && !run.over) {
+        run.send = (update) => {
+          const entry = fromMemory<Unfinished>(memoryKey, KEEP_MS)
+          // Signed out meanwhile: nothing to keep.
+          if (entry?.run !== run) return
+          const next = update(entry.step)
+          keepInMemory(memoryKey, next.kind === 'capture' ? null : { shots: entry.shots, step: next, run: run.over ? undefined : run })
+          if (next.kind === 'capture') free(entry.shots)
+        }
+        // Left the screen: the photos not sent yet don't count against today's.
+        run.stop()
+      }
+      if (fromMemory<Unfinished>(memoryKey, KEEP_MS)?.shots !== shotsRef.current) free(shotsRef.current)
     }
   }, [memoryKey])
 
@@ -87,27 +120,41 @@ export function ScanPage() {
   function retake() {
     shots.forEach((s) => URL.revokeObjectURL(s.url))
     setShots([])
-    setError(null)
     setStep({ kind: 'capture' })
   }
 
-  async function analyze() {
-    setError(null)
-    const total = shots.length
-    setStep({ kind: 'analyzing', done: 0, total })
+  function startRun(): Run {
+    const run: Run = { stopped: false, stop: () => (run.stopped = true), send: setStep }
+    runRef.current = run
+    return run
+  }
+
+  /** Sends these photos, one request each, until done or the screen is left. */
+  async function readShots(which: number[], run: Run, progress?: (done: number, waiting: boolean) => void) {
     const read: ProposedItem[][] = []
     const failures: ServiceError[] = []
     // Over the limit or offline: the photos not yet sent would fail the same way.
     let stop: ServiceError | null = null
     let done = 0
     let waiting = false
-    await runLimited(
-      shots.map((shot, n) => async () => {
+    let sending = 0
+    // Once left, only the requests already sent are waited for, not the pacing of the rest.
+    let settle = () => {}
+    const left = new Promise<void>((resolve) => {
+      settle = resolve
+      run.stop = () => {
+        run.stopped = true
+        if (!sending) resolve()
+      }
+    })
+    const all = runLimited(
+      which.map((n) => async () => {
+        if (run.stopped) return
+        sending++
         try {
-          // Left the screen: the photos not sent yet don't count against today's.
-          if (left.current) return
           if (stop) throw stop
-          const prepared = await preparePhoto(shot.file, shot.location)
+          const prepared = await preparePhoto(shots[n].file, shots[n].location)
+          if (run.stopped) return
           const r = await ai.analyzePhotos(householdId, [prepared], aiLanguage(i18n.resolvedLanguage))
           // One photo per request: point each item at its photo in the whole scan.
           read[n] = r.items.map((it) => ({ ...it, photo: n }))
@@ -115,32 +162,59 @@ export function ScanPage() {
           const reason = e instanceof ServiceError ? e : new ServiceError('unknown')
           if (reason.code === 'household_limit' || reason.code === 'network') stop ??= reason
           failures.push(reason)
+        } finally {
+          sending--
+          if (run.stopped && !sending) settle()
         }
         done++
-        setStep({ kind: 'analyzing', done, total, waiting })
+        if (!run.stopped) progress?.(done, waiting)
       }),
       PARALLEL_REQUESTS,
       {
         perMinute: REQUESTS_PER_MINUTE,
         onWait: (w) => {
-          if (w === waiting) return
+          if (w === waiting || run.stopped) return
           waiting = w
-          setStep({ kind: 'analyzing', done, total, waiting })
+          progress?.(done, waiting)
         },
       },
     )
-    if (left.current) return
-    const results = read.filter(Boolean)
-    if (results.length === 0) {
-      setError(stop ?? failures[0] ?? new ServiceError('unknown'))
-      setStep({ kind: 'capture' })
+    await Promise.race([all, left])
+    return { read: read.filter(Boolean), unread: which.filter((n) => !read[n]), reason: stop ?? failures[0] }
+  }
+
+  const receiptPhotos = () => new Set(shots.flatMap((s, n) => (s.location === 'receipt' ? [n] : [])))
+  const asReview = (it: ProposedItem, key: string): ReviewItem => ({ ...it, key, include: true, answered: false })
+
+  async function analyze() {
+    const total = shots.length
+    const run = startRun()
+    setStep({ kind: 'analyzing', done: 0, total })
+    const { read, unread, reason } = await readShots([...shots.keys()], run, (done, waiting) => run.send(() => ({ kind: 'analyzing', done, total, waiting })))
+    run.over = true
+    if (read.length === 0) {
+      run.send(() => ({ kind: 'capture', error: reason ?? new ServiceError('unknown') }))
       return
     }
     // Photos that were read are kept even if others failed: their requests are already counted.
-    const unread = failures.length > 0 ? { count: failures.length, reason: stop ?? failures[0] } : undefined
-    const receiptPhotos = new Set(shots.flatMap((s, n) => (s.location === 'receipt' ? [n] : [])))
-    const items = mergeDetected(results, receiptPhotos).map((it, i) => ({ ...it, key: `d${i}`, include: true, answered: false }))
-    setStep({ kind: 'review', items, unread })
+    const items = mergeDetected(read, receiptPhotos()).map((it, i) => asReview(it, `d${i}`))
+    run.send(() => ({ kind: 'review', items, read: read.flat(), unread: unread.length ? { shots: unread, reason } : undefined }))
+  }
+
+  /** Only the unread photos again; what is on the review stays as the person left it. */
+  async function retryUnread(which: number[]) {
+    const run = startRun()
+    setStep((s) => (s.kind === 'review' ? { ...s, retrying: true } : s))
+    const got = await readShots(which, run)
+    run.over = true
+    const again = got.read.flat()
+    const receipts = receiptPhotos()
+    run.send((s) => {
+      if (s.kind !== 'review') return s
+      const added = foundByRetry(s.items, s.read, again, receipts).map((it, i) => asReview(it, `r${s.read.length}-${i}`))
+      const unread = got.unread.length ? { shots: got.unread, reason: got.reason ?? s.unread?.reason } : undefined
+      return { ...s, items: [...s.items, ...added], read: [...s.read, ...again], unread, retrying: false }
+    })
   }
 
   if (step.kind === 'review') {
@@ -148,8 +222,10 @@ export function ScanPage() {
       <PhotoReview
         items={step.items}
         photoUrls={shots.map((s) => s.url)}
-        unread={step.unread}
-        onChange={(items) => setStep({ ...step, items })}
+        unread={step.unread && { count: step.unread.shots.length, reason: step.unread.reason }}
+        onRetryUnread={step.unread && (() => void retryUnread(step.unread!.shots))}
+        retrying={step.retrying}
+        onChange={(items) => setStep((s) => (s.kind === 'review' ? { ...s, items } : s))}
         onRetake={retake}
         onSaved={(ticked) => {
           keepInMemory(memoryKey, null)
@@ -223,7 +299,7 @@ export function ScanPage() {
         </ul>
       )}
 
-      {error && <AIErrorMessage error={error} />}
+      {step.kind === 'capture' && step.error && <AIErrorMessage error={step.error} />}
 
       {/* With photos, Analyze is the one filled button, right under them. */}
       {analyzing ? (

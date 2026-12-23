@@ -3,7 +3,24 @@
 
 /** Only paths inside this app (never another site). */
 function appPath(url) {
-  return typeof url === 'string' && url.startsWith('/') && !url.startsWith('//') ? url : '/'
+  // "/\\host" is read as "//host" by browsers.
+  return typeof url === 'string' && /^\/(?![/\\])/.test(url) ? url : '/'
+}
+
+/** Asks an open app to go there itself, so what is on screen (a photo review, typed text) is
+ *  kept. False when nothing answers within a second (an older version of the page). */
+function askToOpen(client, path) {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel()
+    const done = (answered) => {
+      clearTimeout(timer)
+      channel.port1.close()
+      resolve(answered)
+    }
+    const timer = setTimeout(() => done(false), 1000)
+    channel.port1.onmessage = () => done(true)
+    client.postMessage({ type: 'open', url: path }, [channel.port2])
+  })
 }
 
 self.addEventListener('push', (event) => {
@@ -26,14 +43,15 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  const url = new URL(appPath(event.notification.data && event.notification.data.url), self.location.origin).href
+  const path = appPath(event.notification.data && event.notification.data.url)
+  const url = new URL(path, self.location.origin).href
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
       const open = windows.find((w) => new URL(w.url).origin === self.location.origin)
       if (open) {
         await open.focus()
-        if ('navigate' in open) await open.navigate(url).catch(() => undefined)
+        if (!(await askToOpen(open, path)) && 'navigate' in open) await open.navigate(url).catch(() => undefined)
         return
       }
       await self.clients.openWindow(url)

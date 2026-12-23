@@ -8,6 +8,7 @@
       "today": "2026-12-20",
       "list": ["Lait", "Poulet", "Bananes", "Yogourt", "Fromage cheddar", "Savon à vaisselle", "Pain"],
       "expect": {
+        "from": "2026-12-18",
         "until": "2026-12-24",
         "deals": [
           { "line": "Lait", "price": 5.49, "per": "item" },
@@ -27,6 +28,7 @@
       "today": "2026-12-27",
       "list": ["Ground beef", "Orange juice", "Eggs", "Apples", "Bread", "Paper towels", "Butter"],
       "expect": {
+        "from": "2026-12-26",
         "until": "2027-01-01",
         "deals": [
           { "line": "Ground beef", "price": 8.8, "per": "kg" },
@@ -46,6 +48,7 @@
       "today": "2026-12-27",
       "list": ["Boeuf haché", "Jus d’orange", "Oeufs", "Pommes", "Beurre"],
       "expect": {
+        "from": "2026-12-26",
         "until": "2027-01-01",
         "deals": [
           { "line": "Boeuf haché", "price": 8.8, "per": "kg" },

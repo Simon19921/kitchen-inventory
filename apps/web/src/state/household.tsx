@@ -28,6 +28,9 @@ function forgetLeft(before: Cached | null, now: MyHousehold) {
   }
 }
 
+/** Back in front: the server is asked again (members, levels, settings), at most this often. */
+const CATCH_UP_MS = 60_000
+
 const HouseholdContext = createContext<HouseholdContextValue | null>(null)
 
 export function HouseholdProvider({ children }: { children: ReactNode }) {
@@ -44,18 +47,25 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
   // Only the newest load counts: an older answer must not undo a later switch or change.
   const latestLoad = useRef(0)
   const loading = useRef(false)
+  const askedAt = useRef(0)
 
   const show = useCallback(
     (data: MyHousehold, profile: Profile | null) => {
       forgetLeft(readCache<Cached>(cacheKey), data)
       writeCache<Cached>(cacheKey, { data, profile })
       writeCache<string>(choiceKey, data.household.id)
-      setState({ status: 'ready', data, profile, fromCache: false })
+      // An unchanged answer keeps the same state: nothing on screen draws again.
+      setState((prev) =>
+        prev.status === 'ready' && !prev.fromCache && JSON.stringify([prev.data, prev.profile]) === JSON.stringify([data, profile])
+          ? prev
+          : { status: 'ready', data, profile, fromCache: false },
+      )
     },
     [cacheKey, choiceKey],
   )
 
-  const reload = useCallback(async () => {
+  /** `quiet`: a catch-up while the app is in use; a failure changes nothing. */
+  const load = useCallback(async (quiet: boolean) => {
     // No connection: open straight from the cache instead of waiting for requests to fail.
     const offlineCache = navigator.onLine ? null : readCache<Cached>(cacheKey)
     if (offlineCache) {
@@ -64,12 +74,13 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
     }
     const ticket = ++latestLoad.current
     loading.current = true
+    askedAt.current = Date.now()
     try {
       const [data, profile] = await Promise.all([households.getMine(readCache<string>(choiceKey)), profiles.getMine().catch(() => null)])
       if (ticket !== latestLoad.current) return
       loading.current = false
       if (data) {
-        show(data, profile)
+        show(data, profile ?? (quiet ? (readCache<Cached>(cacheKey)?.profile ?? null) : null))
       } else {
         // In no household (any more): nothing of it stays on this phone.
         clearAllCaches()
@@ -79,6 +90,7 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       if (ticket !== latestLoad.current) return
       loading.current = false
+      if (quiet) return
       const error = e instanceof ServiceError ? e : new ServiceError('unknown')
       // Offline: open with the last saved household (read-only).
       const cached = error.code === 'network' ? readCache<Cached>(cacheKey) : null
@@ -91,6 +103,7 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
       setState((prev) => (prev.status === 'ready' ? prev : { status: 'error', error }))
     }
   }, [households, profiles, cacheKey, choiceKey, show])
+  const reload = useCallback(() => load(false), [load])
 
   const switchTo = useCallback(
     async (householdId: string) => {
@@ -142,6 +155,18 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('online', onOnline)
     }
   }, [fromCache, reload])
+
+  // The app can stay open for days: see new or removed members and changed levels.
+  const ready = state.status === 'ready'
+  useEffect(() => {
+    if (!ready) return
+    const catchUp = () => {
+      if (document.visibilityState !== 'visible' || !navigator.onLine) return
+      if (!loading.current && Date.now() - askedAt.current >= CATCH_UP_MS) void load(true)
+    }
+    document.addEventListener('visibilitychange', catchUp)
+    return () => document.removeEventListener('visibilitychange', catchUp)
+  }, [ready, load])
 
   return <HouseholdContext.Provider value={{ state, reload, switchTo, patch }}>{children}</HouseholdContext.Provider>
 }

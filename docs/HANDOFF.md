@@ -73,8 +73,6 @@ details, are in [`BACKLOG.md`](BACKLOG.md); ideas there are built only when the 
 - **[TAKEN 2026-12-23, branch `claude/thaw-recipe-test`]** No AI test checks that a recipe with frozen food starts by thawing it.
 
 **Food names and dates**
-- **[TAKEN 2026-12-23, branch `claude/gallant-galileo-p0azqg`]** "Onion rings" dated as onions; frozen yogurt ("Yogourt glacé") as yogurt; "Pains briochés burger au beurre" read as
-  butter; "Bacon ranch dressing" as meat (too early, never too late).
 - Turkey and lamb burgers keep 2 to 3 days: compare with ground meat's 1 day.
 - **[TAKEN 2026-12-23, branch `claude/search-names`]** Searching "berries" doesn't find "Strawberry". On the list, a French name doesn't find a food that has only an English name.
 - **[TAKEN 2026-12-23, branch `claude/price-matches`]** Online prices: "Petit lait" and "jaune d'oeuf" match the wrong product.

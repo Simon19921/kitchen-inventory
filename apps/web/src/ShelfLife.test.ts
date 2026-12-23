@@ -518,7 +518,7 @@ describe('a food named after another one', () => {
     ['Naan, poulet au beurre', 2], ['Naan et poulet au beurre', 2], ['Pain, crevettes au beurre', 1], ['Pain farci au poulet au beurre', 2], ['Pain, jambon au beurre', 3],
     ['Burger bacon ranch dressing', 3], ['BLT bacon ranch dressing', 3], ['Club sandwich bacon ranch dressing', 3], ['Wings bacon ranch dressing', 7],
     ['Onion ring chips, ground beef', 1], ['Croustilles rondelles d’oignon et poulet', 2], ['Onion ring chips, ham', 3],
-    ['Yogourt glacé et crevettes', 1], ['Frozen yogurt with chicken', 2], ['Meatloaf with onion rings', 7],
+    ['Yogourt glacé et crevettes', 1], ['Frozen yogurt with chicken', 2], ['Frozen yogurt with ground beef', 1], ['Eggs, onion ring chips', 21], ['Meatloaf with onion rings', 7],
     ['Rondelles d’oignon rouge', 60], ['Red onion rings', 60], ['Muffins glacés au yogourt', 14],
   ])('"%s" still keeps %i days in the fridge', (name, days) => {
     expect(typed(name)[3]).toBe(days)

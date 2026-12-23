@@ -717,3 +717,13 @@ A hunt started by the owner's bread report: where else does only one of the pack
 - **Export data:** every month of food used and thrown out (it had two), planned leftovers marked, and lists past 1,000 rows come whole.
 
 **Tests:** the app broken on purpose in 89 places; the 21 breaks nobody noticed now have a test each. Tests that looked too early on a busy computer now wait.
+
+## Foods dated like a word in their name (from the handoff list, 2026-12-23)
+
+- **Fault:** onion rings kept 60 days like onions, frozen yogurt 14 days like yogurt, brioche burger buns "au beurre" like butter,
+  and bacon ranch dressing only 7 days, like bacon.
+- **Now:** onion rings and frozen yogurt go in the freezer (3 days in the fridge), brioche is bread, the dressing keeps 21 days in the
+  fridge. Category, aisle and picture follow. Dates already set don't change by themselves.
+- **Independent review:** a first version gave "Naan, poulet au beurre" bread's two weeks and "Burger bacon ranch dressing" the dressing's
+  time. Corrected before going live, each with a test; old and new dates then compared on 24,640 made-up names.
+- **Known limit:** a dressing from a brand the app doesn't know still counts as bacon (too early, never too late).

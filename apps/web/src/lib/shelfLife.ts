@@ -198,17 +198,17 @@ function ingredientIn(key: string): Food | null {
   // "turkey, dried cranberries", "dried apricot chicken" and "rice cakes with shrimp" keep like the
   // rest of the name. So does what stands before "with" ("chicken with apples").
   const matched = words.slice(start, best.end).join(' ')
+  // "Steak, onion rings", "meatloaf with onion rings": the meat or the dish, whatever it keeps.
+  if (/^(?:onion rings|frozen yogurt)$/.test(food.names[0]) || /\b(?:onion ring|rondelle d oignon)\b/.test(matched)) {
+    const rest = ingredientIn([...words.slice(0, start), ...words.slice(best.end)].join(' '))
+    if (rest && (/^(?:meat|other)$/.test(rest.aisle) || /^(?:egg|tofu)$/.test(rest.names[0]))) return rest
+  }
   const isSide = food.names[0] === 'dried fruit' || /\b(?:rice cake|galette de ri)/.test(matched)
   const main = isSide
     ? ingredientIn([...words.slice(0, start), ...words.slice(best.end)].join(' '))
     : / (?:with|avec) /.test(key) ? ingredientIn(key.slice(0, key.search(/ (?:with|avec) /))) : null
   // Without a time of its own in the fridge (canned tuna), it takes its category's.
-  if (main && (main.fridge == null || fridgeDays(main) < fridgeDays(food))) return main
-  // "Steak, onion rings", "meatloaf with onion rings": the meat or the dish, whatever it keeps.
-  if (/^(?:onion rings|frozen yogurt)$/.test(food.names[0]) || /\b(?:onion ring|rondelle d oignon)\b/.test(matched)) {
-    const rest = ingredientIn([...words.slice(0, start), ...words.slice(best.end)].join(' '))
-    if (rest?.aisle === 'meat' || rest?.aisle === 'other') return rest
-  }
+  if (main && ((main.fridge == null && main.names[0] !== 'frozen yogurt') || fridgeDays(main) < fridgeDays(food))) return main
   // Raw meat or fish named first in French, then what it comes with: "poulet pinottes", "porc, sauce au yogourt".
   if (first && food.aisle !== 'meat' && first.food.aisle === 'meat' && FRENCH_MEAT.test(words[first.start]) && !/ en (?:conserve|boite|canne)\b| (?:spice|seasoning|rub)\b/.test(key) && first.food.fridge != null && fridgeDays(first.food) < fridgeDays(food)) return first.food
   while (food.aisle !== 'meat') {

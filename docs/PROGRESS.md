@@ -728,7 +728,7 @@ A hunt started by the owner's bread report: where else does only one of the pack
 
 **Tests:** the app broken on purpose in 89 places; the 21 breaks nobody noticed now have a test each. Tests that looked too early on a busy computer now wait.
 
-## Searching berries, and names in the other language (small faults, 2026-12-23)
+## Searching berries, and names in the other language (handoff item, merged 2026-12-23: CI 51454996607, live)
 
 - **Search:** "berries" finds strawberries, blueberries and the others, at every letter typed. "Pies" still doesn't find poppy seeds.
 - **Shopping list and regulars:** a food typed by hand in one language is found under its name in the other: "Lait" sees "Milk 2%" at home, "Potatoes" sees "Patates". It is a list of about 150 pairs of everyday names in the app (no AI), used only when the food has no English name from the AI.

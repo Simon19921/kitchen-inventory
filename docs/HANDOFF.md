@@ -14,6 +14,10 @@ When an item is done, delete its line here and record the work in `docs/PROGRESS
    [code scan](https://github.com/Simon19921/kitchen-inventory/security/code-scanning). Sessions can't read its
    results. Four known ones can be dismissed as "False positive"; for anything else, ask for a screenshot.
 
+5. **Several sessions may be working at once (owner, 2026-12-23).** Skip every line marked **[TAKEN …]**. Before starting
+   one, pull `main`, put **[TAKEN date, branch]** in front of its line, and push that note alone to `main`. If the push is
+   refused, pull and read this file again: another session may have taken it. Avoid a line that changes the same files as a taken one.
+
 **Live app:** everything on `main` is live, up to "a lighter grocery list"
 (87771b3). All its checks passed.
 
@@ -69,7 +73,7 @@ details, are in [`BACKLOG.md`](BACKLOG.md); ideas there are built only when the 
 - No AI test checks that a recipe with frozen food starts by thawing it.
 
 **Food names and dates**
-- "Onion rings" dated as onions; frozen yogurt ("Yogourt glacé") as yogurt; "Pains briochés burger au beurre" read as
+- **[TAKEN 2026-12-23, branch `claude/gallant-galileo-p0azqg`]** "Onion rings" dated as onions; frozen yogurt ("Yogourt glacé") as yogurt; "Pains briochés burger au beurre" read as
   butter; "Bacon ranch dressing" as meat (too early, never too late).
 - Turkey and lamb burgers keep 2 to 3 days: compare with ground meat's 1 day.
 - Searching "berries" doesn't find "Strawberry". On the list, a French name doesn't find a food that has only an English name.

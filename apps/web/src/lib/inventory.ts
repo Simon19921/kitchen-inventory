@@ -68,12 +68,23 @@ export function unitSuggestions(units: Units): string[] {
   return units === 'imperial' ? ['oz', 'lb', 'fl oz', 'cup', 'qt', 'gal', ...common] : ['g', 'kg', 'mL', 'L', ...common]
 }
 
-/** "1.5" → 1.5, "1,5" → 1.5 (French keyboards), ".5" → 0.5, "" → null. NaN for anything else,
- *  and for more than the database can hold. */
+/** "1.5" → 1.5, "1,5" → 1.5 (French keyboards), ".5" → 0.5, "½", "1 ½" and "1 1/2" → 1.5, "" → null.
+ *  NaN for anything else, and for more than the database can hold. */
 export function parseQuantity(text: string): number | null {
   const t = text.trim().replace(',', '.')
   if (!t) return null
-  return /^(\d+(\.\d*)?|\.\d+)$/.test(t) && Number(t) < 99_999_999 ? Number(t) : Number.NaN
+  const n = /^(\d+(\.\d*)?|\.\d+)$/.test(t) ? Number(t) : fraction(t)
+  return n < 99_999_999 ? n : Number.NaN
+}
+
+const GLYPHS: Record<string, number> = { '½': 1 / 2, '¼': 1 / 4, '¾': 3 / 4, '⅓': 1 / 3, '⅔': 2 / 3, '⅛': 1 / 8 }
+
+/** A written fraction, to the thousandth; NaN when it isn't one ("1/0", "1 000"). */
+function fraction(t: string): number {
+  const glyph = t.match(/^(?:(\d+)\s*)?([½¼¾⅓⅔⅛])$/)
+  const slash = t.match(/^(?:(\d+)\s+)?(\d+)\/(\d+)$/)
+  const n = glyph ? Number(glyph[1] ?? 0) + GLYPHS[glyph[2]] : slash && Number(slash[3]) > 0 ? Number(slash[1] ?? 0) + Number(slash[2]) / Number(slash[3]) : Number.NaN
+  return Math.round(n * 1000) / 1000
 }
 
 /**

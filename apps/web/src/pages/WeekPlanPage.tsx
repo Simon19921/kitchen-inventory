@@ -16,7 +16,7 @@ import { usePlan, usePlanRun } from '../state/plan'
 import { useSavedRecipes } from '../state/saved'
 import { useShopping } from '../state/shopping'
 import { missingForList } from '../lib/recipes'
-import { extraPortions, mealFor, weekMissing } from '../lib/plan'
+import { extraPortions, fedLunches, mealFor, weekMissing } from '../lib/plan'
 import { dayLabel, nextDays } from '../lib/week'
 import { normalizeFoodName } from '../lib/shelfLife'
 
@@ -139,8 +139,11 @@ export function WeekPlanPage() {
   const outTitle = (p: PlannedMeal) => p.name || t('plan.out')
   async function remove(id: string, title: string, d: string) {
     setNote(null)
+    const line = plan.plan?.find((p) => p.id === id)
+    const lunches = line ? fedLunches(line, plan.plan ?? []) : []
     try {
       await plan.remove(id)
+      for (const l of lunches) await plan.remove(l.id)
       say('days', t('plan.removed', { title, day: label(d) }))
     } catch (e) {
       fail('days', e)

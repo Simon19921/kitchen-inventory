@@ -1,10 +1,11 @@
 // The week plan's sums: how many portions a planned meal is for, and what the week is missing.
-import type { InventoryItem, NewShoppingItem, PlanMeal, PlannedMeal, Recipe, SavedRecipe } from '../services/types'
+import { PLAN_MEALS, type InventoryItem, type NewShoppingItem, type PlanMeal, type PlannedMeal, type Recipe, type SavedRecipe } from '../services/types'
 import { toMetric, type MetricLanguage } from './metric'
+import { isHoliday } from './occasions'
 import { missingForList, withInventory } from './recipes'
 import { forHousehold } from './scale'
 import { normalizeFoodName } from './shelfLife'
-import { nextDays, quebecDay } from './week'
+import { isWorkday, nextDays, planWork, quebecDay, type PlanChoice, type PlanWork } from './week'
 
 /** The meal a recipe is planned on unless the person picks: its own, when the week has it. */
 export function mealFor(recipe: Recipe): PlanMeal {
@@ -17,6 +18,32 @@ export function extraPortions(line: PlannedMeal, plan: PlannedMeal[]): number {
   if (line.leftovers || !line.savedId) return 0
   const next = nextDays(2, new Date(`${line.day}T12:00:00Z`))[1]
   return plan.some((p) => p.leftovers && p.savedId === line.savedId && p.day === next) ? 2 : 0
+}
+
+/** The leftovers lunch this supper made (the next day's): it leaves the plan with it. A day has
+ *  a recipe once per meal, so no other supper can feed that lunch. */
+export function fedLunches(line: PlannedMeal, plan: PlannedMeal[]): PlannedMeal[] {
+  if (line.meal !== 'supper' || line.leftovers || !line.savedId) return []
+  const next = nextDays(2, new Date(`${line.day}T12:00:00Z`))[1]
+  return plan.filter((p) => p.leftovers && p.savedId === line.savedId && p.day === next)
+}
+
+/**
+ * planWork with Québec's statutory holidays as days off: no leftovers lunch or no-cooking lunch
+ * is planned for work that day. A chosen lunch is then asked like a weekend one.
+ */
+export function planAroundHolidays(choice: PlanChoice, planned: { day: string; meal: PlanMeal }[]): PlanWork {
+  const work = planWork(choice, planned)
+  const leftovers = work.leftovers.filter((l) => !isHoliday(l.lunch))
+  const dropped = choice.meals.includes('lunch') ? work.leftovers.map((l) => l.lunch).filter((d) => isHoliday(d) && choice.days.includes(d)) : []
+  const lunches = [...work.requests.filter((r) => r.meal === 'lunch').flatMap((r) => r.days), ...dropped].sort()
+  const atWork = (d: string) => choice.noCookLunches === true && isWorkday(d) && !isHoliday(d)
+  const lunchRequests: PlanWork['requests'] = [
+    { meal: 'lunch' as const, days: lunches.filter(atWork), noCook: true },
+    { meal: 'lunch' as const, days: lunches.filter((d) => !atWork(d)) },
+  ].filter((r) => r.days.length > 0)
+  const requests = PLAN_MEALS.flatMap((meal) => (meal === 'lunch' ? lunchRequests : work.requests.filter((r) => r.meal === meal)))
+  return { requests, leftovers }
 }
 
 /** The longest quantity a shopping list line holds (the database's check). */

@@ -10,6 +10,9 @@ import { formatQuantity } from '../lib/inventory'
 import { ServiceError, type InventoryItem } from '../services/types'
 import { useInventory } from '../state/inventory'
 
+/** The portion eaten is the last one (by now). */
+const LAST = Symbol('last portion')
+
 /**
  * Home: the leftovers in the fridge, the ones that go bad first first (owner request 2026-12-19,
  * docs/PLANS-LEFTOVERS.md, part 1). "Ate a portion" takes one off (the last one counts as used up
@@ -40,17 +43,20 @@ export function LeftoversToEat({ reheat = false }: { reheat?: boolean }) {
     }
   }
 
-  const run = async (item: InventoryItem, work: () => Promise<unknown>, done: string, back?: () => Promise<unknown>) => {
+  const fail = (err: unknown) => setError(t(`errors.${err instanceof ServiceError ? err.code : 'unknown'}`))
+
+  type Done = { said: string; back?: () => Promise<unknown> }
+  const run = async (item: InventoryItem, work: () => Promise<Done>) => {
     setBusy(item.id)
     setError(null)
     setMessage(null)
     setUndo(null)
     try {
-      await work()
-      setMessage(done)
+      const { said, back } = await work()
+      setMessage(said)
       if (back) setUndo(() => back)
     } catch (err) {
-      setError(t(`errors.${err instanceof ServiceError ? err.code : 'unknown'}`))
+      fail(err)
     } finally {
       setBusy(null)
     }
@@ -58,24 +64,46 @@ export function LeftoversToEat({ reheat = false }: { reheat?: boolean }) {
 
   const takeBack = async () => {
     setError(null)
+    // Undo adds one back, so a second tap meanwhile must not add another.
+    setBusy('undo')
     try {
       await undo!()
       setMessage(null)
       setUndo(null)
     } catch (err) {
-      setError(t(`errors.${err instanceof ServiceError ? err.code : 'unknown'}`))
+      fail(err)
+    } finally {
+      setBusy(null)
     }
   }
 
-  const ate = (item: InventoryItem) => {
-    const left = inPortions(item) && item.quantity! > 1 ? item.quantity! - 1 : 0
-    return run(
-      item,
-      () => (left > 0 ? update(item.id, { quantity: left }) : remove(item.id, 'used')),
-      left > 0 ? t('leftovers.ateSome', { name: item.name, count: left }) : t('leftovers.ateAll', { name: item.name }),
-      () => (left > 0 ? update(item.id, { quantity: item.quantity }) : restore([item.id])),
-    )
-  }
+  // Counted from the item as it is now, so what the other phone ate or added meanwhile is kept.
+  const ate = (item: InventoryItem) =>
+    run(item, async () => {
+      let left = 0
+      if (inPortions(item)) {
+        try {
+          await update(item.id, (now) => {
+            if (!inPortions(now) || now.quantity! <= 1) throw LAST
+            left = now.quantity! - 1
+            return { quantity: left }
+          })
+        } catch (err) {
+          if (err !== LAST) throw err
+        }
+      }
+      if (left > 0) {
+        return { said: t('leftovers.ateSome', { name: item.name, count: left }), back: () => update(item.id, (now) => ({ quantity: (now.quantity ?? 0) + 1 })) }
+      }
+      await remove(item.id, 'used')
+      return { said: t('leftovers.ateAll', { name: item.name }), back: () => restore([item.id]) }
+    })
+
+  const freeze = (item: InventoryItem) =>
+    run(item, async () => {
+      await update(item.id, { location: 'freezer' })
+      return { said: t('leftovers.frozen', { name: item.name }) }
+    })
 
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-2 rounded-card bg-card px-4">
@@ -132,7 +160,7 @@ export function LeftoversToEat({ reheat = false }: { reheat?: boolean }) {
                       variant="secondary"
                       className="flex-auto px-3 whitespace-nowrap"
                       disabled={!canEdit || busy !== null}
-                      onClick={() => void run(item, () => update(item.id, { location: 'freezer' }).then(() => undefined), t('leftovers.frozen', { name: item.name }))}
+                      onClick={() => void freeze(item)}
                       aria-label={t('leftovers.freezeLabel', { name: item.name })}
                     >
                       {t('leftovers.freeze')}

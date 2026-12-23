@@ -27,7 +27,7 @@ const UNITS: [RegExp, { unit: string | null; factor: number }][] = [
   [/^(lbs?|pounds?|livres?)$/, { unit: 'lb', factor: 1 }],
   [/^(oz|ounces?|onces?)$/, { unit: 'oz', factor: 1 }],
   [/^(cups?|tasses?)$/, { unit: 'ml', factor: 250 }],
-  [/^(tbsp|tablespoons?|c\.? ?a\.? ?s\.?|c\.? a soupe|cuilleres? a soupe)$/, { unit: 'ml', factor: 15 }],
+  [/^(tbsp|tablespoons?|c\.? ?a\.? ?s\.?|c\.? a (soupe|table)|cuilleres? a (soupe|table))$/, { unit: 'ml', factor: 15 }],
   [/^(tsp|teaspoons?|c\.? ?a\.? ?t\.?|c\.? a (the|cafe)|cuilleres? a (the|cafe))$/, { unit: 'ml', factor: 5 }],
   [/^(pcs?|pieces?|morceaux?|units?|unites?|whole|entiers?|entieres?)$/, { unit: null, factor: 1 }],
 ]
@@ -84,12 +84,26 @@ function namesItem(word: string, item: Pick<InventoryItem, 'name' | 'canonicalNa
 
 type Stock = Pick<InventoryItem, 'quantity' | 'unit' | 'name' | 'canonicalName'>
 
+const GRAMS: Record<string, number> = { g: 1, kg: 1000, lb: 453.6, oz: 28.35 }
+/** Decimals that make sense on what is left: 443 g, 0.898 kg, 0.9 lb, 14.1 oz. */
+const DECIMALS: Record<string, number> = { g: 0, kg: 3, lb: 2, oz: 1 }
+const weightUnit = (unit: string) => UNITS.find(([re]) => re.test(fold(unit).replace(/\.$/, '')))?.[1].unit ?? ''
+
+/** Grams against pounds, only to take off what was used: groceries are never added up across the two
+ *  (convertQuantity leaves them apart on purpose). */
+function acrossWeights(quantity: number, from: string, to: string): number | null {
+  const [a, b] = [weightUnit(from), weightUnit(to)]
+  if (!GRAMS[a] || !GRAMS[b]) return null
+  const scale = 10 ** DECIMALS[b]
+  return Math.round(((quantity * GRAMS[a]) / GRAMS[b]) * scale) / scale
+}
+
 /** A recipe's amount in the item's unit, or null when the units don't compare. */
 function amountIn(item: Stock, used: RecipeAmount): number | null {
   if (item.quantity === null) return null
   if (used.unit === null) return isCount(item.unit) ? used.quantity : null
   if (item.unit && singular(used.unit) === singular(item.unit)) return used.quantity
-  const converted = item.unit ? convertQuantity(used.quantity, used.unit, item.unit) : null
+  const converted = item.unit ? (convertQuantity(used.quantity, used.unit, item.unit) ?? acrossWeights(used.quantity, used.unit, item.unit)) : null
   if (converted !== null) return converted
   return isCount(item.unit) && namesItem(used.unit, item) ? used.quantity : null
 }

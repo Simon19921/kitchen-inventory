@@ -57,7 +57,7 @@ There are five tabs at the bottom, and each one opens other screens.
 **Adding food to the Inventory:**
 - by hand (**These are leftovers** fills in leftovers: category, portions, fridge);
 - **Scan**: up to 20 photos of a place, or of groceries to add after shopping;
-- **Type a change**, or the line on Home (2026-12-20: eaten or thrown out, bought, and a recipe like a dish eaten out);
+- **Tell the app**, or the line on Home (2026-12-20: eaten or thrown out, bought, and a recipe like a dish eaten out);
 - **barcode**;
 - **receipt**.
 

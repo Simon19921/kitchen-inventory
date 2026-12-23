@@ -16,7 +16,7 @@ type DetectorClass = new (options: { formats: string[] }) => Detector
  * never saved. The number goes to the product database (Open Food Facts), which gives the name,
  * size and kind of food; the form is filled in and the person checks it before saving.
  */
-export function BarcodeScan({ onFound }: { onFound: (product: FoundProduct) => void }) {
+export function BarcodeScan({ onStart, onFound }: { onStart: () => void; onFound: (product: FoundProduct) => void }) {
   const { t } = useTranslation()
   const { products } = useServices()
   const language = useMyHousehold().household.language
@@ -76,6 +76,7 @@ export function BarcodeScan({ onFound }: { onFound: (product: FoundProduct) => v
   }, [step, products, language, onFound])
 
   async function start() {
+    onStart()
     try {
       const camera = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
       // Left the screen while the permission prompt was open: turn the camera straight off.

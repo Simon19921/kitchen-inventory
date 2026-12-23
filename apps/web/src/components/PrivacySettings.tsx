@@ -125,6 +125,7 @@ function DeleteHouseholdCard() {
                 await reload() // Opens another household, or the setup screen when none is left.
               } catch (e) {
                 setError(t(errorKey(e)))
+                await reload() // The answer may have been lost after deleting.
               }
             }}
           />

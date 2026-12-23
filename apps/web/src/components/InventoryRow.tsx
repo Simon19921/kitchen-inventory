@@ -6,13 +6,17 @@ import { FoodIcon } from './FoodIcon'
 import { CloseIcon, TrashIcon } from './icons'
 import { Button } from './ui'
 import { formatQuantity, isCountUnit, todayIso } from '../lib/inventory'
+import { hasPatch, sameAmount } from '../lib/noAnswer'
 import { expiryForChange, normalizeFoodName } from '../lib/shelfLife'
 import { ServiceError, type InventoryItem, type ItemPatch, type RemovedAs } from '../services/types'
 import { useInventory } from '../state/inventory'
 import { useShopping } from '../state/shopping'
 
-/** What was done from a row, for the bar that follows: finished, or halved (with what Undo saves). */
-export type RowDone = { as: RemovedAs | 'mistake' } | { as: 'half'; undo: ItemPatch }
+/** What was done from a row, for the bar that follows: finished, or halved (with what Undo saves,
+ *  and what the halving saved). */
+export type RowDone = { as: RemovedAs | 'mistake' } | { as: 'half'; undo: ItemPatch; saved: InventoryItem }
+
+class ChangedSince extends Error {}
 
 /** Half an amount, to two decimals. */
 const halfOf = (quantity: number) => Math.round(quantity * 50) / 100
@@ -63,7 +67,7 @@ export function InventoryRow({
     let undo: ItemPatch = {}
     try {
       // Half of what there is now: another phone may have changed the food since this row was drawn.
-      await update(item.id, (now) => {
+      const saved = await update(item.id, (now) => {
         const left = now.quantity ? halfOf(now.quantity) : half
         // Less than one whole of something counted: the package is certainly open.
         const opening = isCountUnit(now.unit) && left < 1 && !now.openedOn
@@ -78,7 +82,7 @@ export function InventoryRow({
         return { quantity: left, openedOn: todayIso(), ...(longer ? { expiresOn: now.expiresOn, expiryEstimated: now.expiryEstimated } : {}) }
       }, 'half')
       close()
-      onFinished({ as: 'half', undo })
+      onFinished({ as: 'half', undo, saved })
     } catch (e) {
       setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
     }
@@ -178,11 +182,13 @@ export function InventoryRow({
 
 /** After a food is finished or halved from its row: says so, with Undo (which also takes a finished
  *  food off the month's count). `item` is the food as it was before. */
-export function FinishedBar({ item, done, onUndone, onClose }: { item: InventoryItem; done: RowDone; onUndone: () => void; onClose: () => void }) {
+export function FinishedBar({ item, done, onUndone, onClose }: { item: InventoryItem; done: RowDone; onUndone: () => void; onClose: (onlyThis: boolean) => void }) {
   const { t } = useTranslation()
   const { restore, update } = useInventory()
   const [busy, setBusy] = useState(false)
   const [undone, setUndone] = useState(false)
+  // Halved, then changed elsewhere: Undo would write over that. Only this one can't be undone.
+  const [changed, setChanged] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const undoButton = useRef<HTMLButtonElement>(null)
   // A finished food's row (and the focus in it) is gone: the focus comes here. A halved one stays.
@@ -201,12 +207,22 @@ export function FinishedBar({ item, done, onUndone, onClose }: { item: Inventory
     setBusy(true)
     setError(null)
     try {
-      if (done.as === 'half') await update(item.id, done.undo)
-      else await restore([item.id])
+      if (done.as === 'half') {
+        await update(item.id, (now) => {
+          const { saved } = done
+          // The date only when Undo puts one back: another phone may have typed one.
+          const sameDate = done.undo.expiresOn === undefined || (now.expiresOn === saved.expiresOn && now.expiryEstimated === saved.expiryEstimated)
+          const asSaved = sameAmount(now.quantity, saved.quantity) && now.openedOn === saved.openedOn && sameDate
+          // Already as before: an earlier Undo was saved although no answer came.
+          if (!asSaved && !hasPatch(now, done.undo)) throw new ChangedSince()
+          return done.undo
+        })
+      } else await restore([item.id])
       setUndone(true)
       onUndone()
     } catch (e) {
-      setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
+      if (e instanceof ChangedSince) setChanged(true)
+      else setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
     } finally {
       setBusy(false)
     }
@@ -215,14 +231,14 @@ export function FinishedBar({ item, done, onUndone, onClose }: { item: Inventory
   return (
     <div className="pointer-events-auto flex w-full max-w-[448px] flex-wrap items-center gap-x-1 rounded-card border border-border bg-card-raised py-1 pr-1 pl-4 shadow-lg">
       <p role="status" className="min-w-0 flex-1 text-sm">
-        {error ?? t(said[undone ? 1 : 0], { name: item.name })}
+        {error ?? t(changed ? 'inventory.finishedHalfChanged' : said[undone ? 1 : 0], { name: item.name })}
       </p>
-      {!undone && (
+      {!undone && !changed && (
         <Button ref={undoButton} variant="ghost" className="shrink-0 px-3 font-semibold" busy={busy} onClick={() => void undo()}>
           {t('clear.undo')}
         </Button>
       )}
-      <button type="button" aria-label={t('inventory.finishedClose')} onClick={onClose} className="flex size-touch shrink-0 items-center justify-center rounded-pill text-muted">
+      <button type="button" aria-label={t('inventory.finishedClose')} onClick={() => onClose(changed)} className="flex size-touch shrink-0 items-center justify-center rounded-pill text-muted">
         <CloseIcon width={20} height={20} />
       </button>
       {/* Finished: the moment one thinks of buying more (not of leftovers). */}

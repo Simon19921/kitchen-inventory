@@ -99,4 +99,10 @@ describe('a food named inside another product', () => {
   ])('“%s” is ticked by “%s” (%s)', (wanted, name, canonicalName) => {
     expect(ticked([wanted], name, canonicalName)).toEqual([wanted])
   })
+
+  it('patties tick "Burgers" and fresh ravioli "Raviolis"; a sandwich does not tick its ham', () => {
+    const ticks = (l: string, b: string) => boughtLines([line(l)], [{ name: b }]).length === 1
+    expect([ticks('Burgers', 'Burgers de bœuf'), ticks('Burgers', 'Veggie burgers'), ticks('Hamburgers', 'Hamburger patties'), ticks('Raviolis', 'Raviolis frais'), ticks('Sandwich', 'Sandwich au poulet'), ticks('Relish', 'Burger relish')]).toEqual(Array(6).fill(true))
+    expect([ticks('Jambon', 'Sandwich au jambon'), ticks('Macaroni', 'Macaroni au fromage')]).toEqual([false, false])
+  })
 })

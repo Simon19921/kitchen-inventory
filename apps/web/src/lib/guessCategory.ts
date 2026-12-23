@@ -4,7 +4,7 @@
 // category on their own ("frozen …", "canned …", "… juice"). Unknown names give null and the
 // form keeps what it has.
 import type { Category, ItemLocation } from '../services/types'
-import { findFood, normalizeFoodName } from './shelfLife'
+import { findFood, isDry, normalizeFoodName } from './shelfLife'
 
 /** The table's foods (by their first English name) whose category isn't their aisle's. */
 const BY_FOOD: Record<string, Category> = {
@@ -62,6 +62,8 @@ const BY_FOOD: Record<string, Category> = {
   kimchi: 'condiments',
   // Ready food
   leftover: 'leftovers',
+  sandwich: 'leftovers',
+  'fish sandwich': 'seafood',
   soup: 'leftovers',
   'cooked pasta': 'leftovers',
   'cooked rice': 'leftovers',
@@ -95,6 +97,8 @@ const BY_FOOD: Record<string, Category> = {
   pasta: 'grains',
   'egg noodles': 'grains',
   'fresh pasta': 'grains',
+  ravioli: 'grains',
+  'mac and cheese': 'grains',
   rice: 'grains',
   'brown rice': 'grains',
   quinoa: 'grains',
@@ -177,8 +181,16 @@ export const CATEGORY_FOODS = Object.keys(BY_FOOD)
 
 const PANTRY = new Set<Category>(['grains', 'canned', 'snacks', 'bakery'])
 
-/** Where a kind of food is usually kept. `closed`: a package just bought, whose sauces wait in the pantry. */
-export function usualPlace(category: Category, closed = false): ItemLocation {
+/** Foods (by their first name in the table) kept cold, unlike the rest of their category. */
+export const KEPT_COLD = new Set([
+  'hummus', 'guacamole', 'fresh salsa', 'kimchi', 'fresh pasta', 'ravioli', 'cheesecake', 'pie crust', 'puff pastry', 'cookie dough', 'waffle',
+])
+
+/** Where a food is usually kept, from its kind and its name. `closed`: a package just bought, whose
+ *  sauces wait in the pantry. */
+export function usualPlace(category: Category, name: string, closed = false): ItemLocation {
   if (category === 'frozen') return 'freezer'
+  // Not a can of ravioli, a waffle mix or dry tortellini.
+  if (category !== 'canned' && !isDry(name) && KEPT_COLD.has(findFood(name)?.names[0] ?? '')) return 'fridge'
   return PANTRY.has(category) || (closed && category === 'condiments') ? 'pantry' : 'fridge'
 }

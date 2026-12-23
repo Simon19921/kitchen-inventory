@@ -294,6 +294,7 @@
     "finishCancelLabel": "Annuler : {{name}}",
     "finishedHalf": "Il en reste la moitié : {{name}}",
     "finishedHalfUndone": "{{name}} : annulé.",
+    "finishedHalfChanged": "{{name}} : modifié depuis, donc rien n’a été annulé.",
     "finishedUsed": "{{name}} : tout utilisé.",
     "finishedThrown": "{{name}} : jeté.",
     "buyAgain": "Ajouter à la liste d’épicerie",

@@ -129,9 +129,11 @@ export function sameFood(a: string, b: string): boolean {
   const [small, big] = x.size <= y.size ? [x, y] : [y, x]
   if (!within(small, big)) return false
   if ([...big].every((w) => small.has(w) || SAME_FOOD.has(w))) return true
-  const f = findFood(a)
-  return f !== null && f === findFood(b)
+  const [f, g] = [findFood(a), findFood(b)]
+  // "Raviolis" may be the fresh ones.
+  return f !== null && g !== null && (f === g || (FRESH_PASTA.has(f.names[0]) && FRESH_PASTA.has(g.names[0])))
 }
+const FRESH_PASTA = new Set(['fresh pasta', 'ravioli'])
 
 /** Words of food cooked already: "riz cuit", "restes de poulet", "cooked chicken". */
 const COOKED = new Set(['leftover', 'cooked', 'reste', 'restant', 'cuit', 'cuite'])

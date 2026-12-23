@@ -44,6 +44,22 @@ describe('search and units', () => {
     expect(found('Gâteau', 'gateaux')).toBe(true)
   })
 
+  it('an English plural finds the food, at every letter on the way', () => {
+    for (const [name, plural] of [['Tomato', 'tomatoes'], ['Potato', 'potatoes'], ['Strawberry', 'strawberries'], ['Peach', 'peaches'], ['Sweet potato', 'potatoes sweet']]) {
+      for (let i = 1; i <= plural.length; i++) expect(found(name, plural.slice(0, i)), `${name}: ${plural.slice(0, i)}`).toBe(true)
+    }
+  })
+
+  it('no plural finds unrelated food', () => {
+    for (const [name, q] of [['Poppy seeds', 'pie'], ['Candy', 'die'], ['Berry mix', 'rice'], ['Tomato', 'potatoes'], ['Toe', 'tomatoes'], ['Cherry', 'series'], ['Cooking oil', 'cookies'], ['Cooking oil', 'cookie'], ['Peach', 'peas'], ['Chocolat noir', 'noix'], ['Boeuf', 'oeufs']]) expect(found(name, q), `${name}: ${q}`).toBe(false)
+    for (const [name, q] of [['Cookie', 'cookies'], ['Cookies', 'cookie'], ['Pea soup', 'peas'], ['Œuf', 'oeufs'], ['Pêche', 'pêches'], ['Gâteau', 'gâteaux']]) expect(found(name, q), `${name}: ${q}`).toBe(true)
+  })
+
+  it('a straight apostrophe finds a typographic one, and the other way', () => {
+    expect(found('Huile d’olive', "d'olive")).toBe(true)
+    expect(found("Huile d'olive", 'd’olive')).toBe(true)
+  })
+
   it('a count unit adds up however it is written; other containers and weights don’t', () => {
     const add = (a: string, b: string) => addAmounts({ quantity: 1, unit: a }, { quantity: 2, unit: b })?.quantity ?? null
     for (const [a, b] of [['can', 'cans'], ['cans', 'boîtes'], ['can', 'conserves'], ['pc', 'pièces'], ['pcs', 'unités'], ['pack', 'paquets'], ['jar', 'pots']]) expect(add(a, b), `${a} ${b}`).toBe(3)

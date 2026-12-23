@@ -53,6 +53,25 @@ function hold(fake: ReturnType<typeof home>) {
   }
 }
 
+it('signing out drops an unfinished review: whoever signs in next does not see it', async () => {
+  const fake = home()
+  fake.state.aiItems = [[eggs]]
+  const first = renderApp(fake.services, '/scan')
+  await analyze(1)
+  await screen.findByRole('checkbox', { name: 'Eggs' })
+  first.unmount()
+  const again = renderApp(fake.services, '/scan')
+  expect(await screen.findByRole('checkbox', { name: 'Eggs' })).toBeInTheDocument()
+  again.unmount()
+  const app = renderApp(fake.services, '/')
+  await act(() => fake.services.auth.signOut())
+  app.unmount()
+  await fake.services.auth.signInAsGuest('en')
+  renderApp(fake.services, '/scan')
+  expect(await screen.findByTestId('gallery-input')).toBeInTheDocument()
+  expect(screen.queryByRole('checkbox', { name: 'Eggs' })).not.toBeInTheDocument()
+})
+
 describe('leaving Scan while photos are read', () => {
   it('keeps what was read; the rest are not sent and count as unread', async () => {
     const fake = home()

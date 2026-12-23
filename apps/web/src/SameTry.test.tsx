@@ -28,6 +28,8 @@ describe('the numbers given to what is added', () => {
     await expect(sameTry(['a'], 2, fail)).rejects.toThrow()
     await expect(sameTry(['b'], 1, fail)).rejects.toThrow()
     expect(tried[0]).toHaveLength(2)
+    // Another thing, as many of it: its own numbers, or the server would say it has it already.
+    expect(await sameTry(['other'], 1, send)).not.toEqual(tried[1])
     expect(await sameTry(['a'], 2, send)).toEqual(tried[0])
     expect(await sameTry(['a'], 2, send)).not.toEqual(tried[0])
     clearMemory()
@@ -172,6 +174,23 @@ describe('on a bad connection', () => {
     await waitFor(() => expect(amounts(fake)).toEqual([4]))
   })
 
+  it('Undo of a half whose answer got lost can be tapped again: all of it back, not “changed since”', async () => {
+    const fake = start([chili])
+    renderApp(fake.services, '/inventory')
+    await screen.findByRole('button', { name: 'Used or thrown out: Chili' })
+    await halve()
+    const undo = await screen.findByRole('button', { name: 'Undo' })
+    fake.state.lostAnswers = 1
+    fake.state.noReads = true
+    fireEvent.click(undo)
+    await waitFor(() => expect(amounts(fake)).toEqual([4]))
+    await waitFor(() => expect(undo).not.toHaveAttribute('aria-busy', 'true'))
+    act(() => fake.remoteChange({ type: 'upsert', item: fake.state.items[0] }))
+    fireEvent.click(undo)
+    expect(await screen.findByText('Chili: undone.')).toBeInTheDocument()
+    expect(amounts(fake)).toEqual([4])
+  })
+
   it('“½ left” tapped again keeps a date typed since the first tap', async () => {
     const fake = start([{ id: 'c', name: 'Chili', canonicalName: 'salsa', category: 'condiments', location: 'fridge', quantity: 1, unit: 'jar', expiresOn: '2099-01-01', expiryEstimated: true }])
     renderApp(fake.services, '/inventory')
@@ -201,6 +220,57 @@ describe('on a bad connection', () => {
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
     expect(amounts(fake)).toEqual([1])
     expect(fake.state.outcomes).toEqual({ used: 0, thrown: 0 })
+  })
+
+  it('once a later tap is answered, the next “½ left” halves what is there again', async () => {
+    const fake = start([chili])
+    renderApp(fake.services, '/inventory')
+    await screen.findByRole('button', { name: 'Used or thrown out: Chili' })
+    fake.state.lostAnswers = 1
+    fake.state.noReads = true
+    await halve()
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    act(() => fake.remoteChange({ type: 'upsert', item: fake.state.items[0] }))
+    // Tapped again: counted once (2). This one is answered.
+    fireEvent.click(screen.getByRole('button', { name: '½ left' }))
+    await screen.findByRole('button', { name: 'Undo' })
+    await halve()
+    await waitFor(() => expect(amounts(fake)).toEqual([1]))
+  })
+
+  it('an unanswered “½ left” that was not saved leaves alone an amount changed on another phone', async () => {
+    const fake = start([chili])
+    renderApp(fake.services, '/inventory')
+    await screen.findByRole('button', { name: 'Used or thrown out: Chili' })
+    fake.state.writesBeforeFailure = 0
+    // Neither the save nor the look afterwards gets through.
+    const list = fake.services.inventory.list
+    fake.services.inventory.list = () => Promise.reject(new ServiceError('network'))
+    await halve()
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    fake.services.inventory.list = list
+    act(() => fake.remoteChange({ type: 'upsert', item: { ...fake.state.items[0], quantity: 3 } }))
+    fireEvent.click(screen.getByRole('button', { name: '½ left' }))
+    await waitFor(() => expect(amounts(fake)).toEqual([1.5]))
+  })
+
+  it('10 minutes after an unanswered “½ left”, a tap is a new one', async () => {
+    const fake = start([chili])
+    renderApp(fake.services, '/inventory')
+    await screen.findByRole('button', { name: 'Used or thrown out: Chili' })
+    fake.state.lostAnswers = 1
+    fake.state.noReads = true
+    await halve()
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    act(() => fake.remoteChange({ type: 'upsert', item: fake.state.items[0] }))
+    const later = Date.now() + 11 * 60_000
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(later)
+    try {
+      fireEvent.click(screen.getByRole('button', { name: '½ left' }))
+      await waitFor(() => expect(amounts(fake)).toEqual([1]))
+    } finally {
+      clock.mockRestore()
+    }
   })
 
   it.each([false, true])('more peas for the freezer (the list can’t be read after: %s): 1.5 kg, never 2', async (noReads) => {

@@ -246,7 +246,8 @@ describe('eaten: the screen', () => {
     open()
     expect(await screen.findByRole('heading', { name: 'Quelque chose à mettre à jour\u00a0?' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /^Choisir dans l’inventaire/ }))
-    fireEvent.click(screen.getByRole('checkbox', { name: /^Ham/ }))
+    // The list comes once the inventory is loaded.
+    fireEvent.click(await screen.findByRole('checkbox', { name: /^Ham/ }))
     expect(screen.getByRole('radio', { name: 'Tout' })).toBeChecked()
   })
 })

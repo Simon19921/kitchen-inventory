@@ -40,6 +40,21 @@ describe('cooked: amounts', () => {
     expect(leftAfter(item(null, null), { quantity: 1, unit: null })).toBeNull()
   })
 
+  it('a number without a unit is never taken off a weight, even of food with that name', () => {
+    const chicken = { quantity: 900, unit: 'g', name: 'Chicken', canonicalName: null }
+    expect(leftAfter(chicken, parseRecipeAmount('1 chicken')!)).toBeNull()
+    expect(leftAfter(chicken, parseRecipeAmount('2')!)).toBeNull()
+  })
+
+  it('what one container lacks comes from the same food only: not past its date, not another leftover', () => {
+    const need = (itemId: string, quantity: string) => fakeRecipe({ ingredients: [{ name: 'x', quantity, status: 'have', itemId }] })
+    const milk = fakeItem({ id: 'm', name: 'Milk', quantity: 200, unit: 'ml' })
+    const old = fakeItem({ id: 'old', name: 'Milk', quantity: 1000, unit: 'ml', expiresOn: '2020-01-01' })
+    expect(planCooked(need('m', '500 ml'), [milk, old]).map((r) => r.item.id)).toEqual(['m'])
+    const leftover = (id: string, name: string) => fakeItem({ id, name, canonicalName: 'leftovers', category: 'leftovers', quantity: 1, unit: 'portion' })
+    expect(planCooked(need('a', '2 portions'), [leftover('a', 'Chili'), leftover('b', 'Soup')]).map((r) => r.item.id)).toEqual(['a'])
+  })
+
   it('plans one row per item still in the inventory, adding up two uses of one item', () => {
     const inventory = [fakeItem({ id: 'eggs', name: 'Eggs', quantity: 6, unit: 'pcs' }), fakeItem({ id: 'milk', name: 'Milk', quantity: 1, unit: 'L' })]
     const rows = planCooked(
@@ -91,6 +106,12 @@ describe('cooked: amounts', () => {
         [{ ...milk, quantity: 1 }],
       ),
     ).toEqual([{ kind: 'update', source: 'milk', id: 'milk', patch: { quantity: 0.75 } }])
+  })
+
+  it('an item removed on another phone does not stop the others from being saved', () => {
+    const [gone, milk] = [fakeItem({ id: 'gone', quantity: 2 }), fakeItem({ id: 'milk', quantity: 2 })]
+    const used = (item: typeof milk) => ({ item, include: true, leftText: '1', shownText: '2', shown: 2 })
+    expect(cookedOperations([used(gone), used(milk)], [milk])).toMatchObject([{ id: 'milk', patch: { quantity: 1 } }])
   })
 })
 

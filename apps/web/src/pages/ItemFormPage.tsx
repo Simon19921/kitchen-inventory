@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type FormEvent, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type RefObject } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
@@ -91,7 +91,7 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
     const guess = guessCategory(value)
     setCategory(guess ?? 'other')
     setCategoryGuessed(guess !== null)
-    if (!placePicked) setLocation(usualPlace(guess ?? 'other'))
+    if (!placePicked) setLocation(usualPlace(guess ?? 'other', value))
   }
   const [quantity, setQuantity] = useState(before ? before.quantity : item?.quantity === null || item?.quantity === undefined ? '' : String(item.quantity).replace('.', i18n.resolvedLanguage === 'fr-CA' ? ',' : '.'))
   const [unit, setUnit] = useState(before?.unit ?? unitText(item?.unit ?? null, locale))
@@ -127,10 +127,16 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
   const [quantityError, setQuantityError] = useState<string | null>(null)
   const [fromBarcode, setFromBarcode] = useState(false)
   const showQuantity = (n: number) => String(n).replace('.', i18n.resolvedLanguage === 'fr-CA' ? ',' : '.')
+  // For a barcode found later: what the form holds then, and what it held when the scan started.
+  const typedNow = useRef({ name, quantity, unit, placePicked })
+  useEffect(() => {
+    typedNow.current = { name, quantity, unit, placePicked }
+  }, [name, quantity, unit, placePicked])
+  const atScan = useRef({ name, quantity, unit })
   const rename = useRenameCheck(opened?.name, canEdit)
   const suggestionRef = useRef<HTMLParagraphElement>(null)
   const checkName = () => {
-    const q = parseQuantity(quantity)
+    const q = parseQuantity(quantity, unitToSave)
     return rename.check({ name, category, quantity: Number.isNaN(q) ? null : q, unit: unitToSave, location })
   }
   function applySuggestion(s: ItemSuggestion) {
@@ -144,18 +150,28 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
   }
   const fill = useCallback(
     (p: FoundProduct) => {
-      setName(p.name)
-      setCategory(p.category)
-      if (!placePicked) setLocation(usualPlace(p.category, true))
-      setCategoryPicked(true)
-      setCategoryGuessed(false)
-      setQuantity(p.quantity === null ? '' : String(p.quantity).replace('.', i18n.resolvedLanguage === 'fr-CA' ? ',' : '.'))
-      setUnit(unitText(p.unit ?? null, locale))
-      setUnitWas(p.unit ?? null)
-      setNameError(null)
+      // A name typed during a slow lookup is kept, with its category and amount.
+      const now = typedNow.current
+      const renamed = now.name !== atScan.current.name
+      // So are an amount, a unit or a place given meanwhile.
+      const amountKept = now.quantity !== atScan.current.quantity || now.unit !== atScan.current.unit || (renamed && (now.quantity || now.unit))
+      if (renamed && amountKept) return
+      if (!renamed) {
+        setName(p.name)
+        setCategory(p.category)
+        if (!now.placePicked) setLocation(usualPlace(p.category, p.name, true))
+        setCategoryPicked(true)
+        setCategoryGuessed(false)
+        setNameError(null)
+      }
+      if (!amountKept) {
+        setQuantity(p.quantity === null ? '' : String(p.quantity).replace('.', i18n.resolvedLanguage === 'fr-CA' ? ',' : '.'))
+        setUnit(unitText(p.unit ?? null, locale))
+        setUnitWas(p.unit ?? null)
+      }
       setFromBarcode(true)
     },
-    [i18n.resolvedLanguage, locale, placePicked],
+    [i18n.resolvedLanguage, locale],
   )
 
   const done = () => {
@@ -166,13 +182,13 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
     else navigate('/inventory', { replace: true })
   }
 
-  const typedAmount = parseQuantity(quantity)
+  const typedAmount = parseQuantity(quantity, unitToSave)
 
   const fail = (e: unknown) => setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
 
   async function save(e: FormEvent) {
     e.preventDefault()
-    const q = parseQuantity(quantity)
+    const q = parseQuantity(quantity, unitToSave)
     setNameError(name.trim() ? null : t('item.nameRequired'))
     setQuantityError(Number.isNaN(q) ? t('item.quantityInvalid') : null)
     if (!name.trim() || Number.isNaN(q)) return
@@ -310,7 +326,7 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
       )}
 
       <fieldset disabled={!canEdit || busy} className="flex min-w-0 flex-col gap-5">
-        {!item && canEdit && canScanBarcodes() && <BarcodeScan onFound={fill} />}
+        {!item && canEdit && canScanBarcodes() && <BarcodeScan onStart={() => (atScan.current = { name, quantity, unit })} onFound={fill} />}
         {fromBarcode && (
           <p role="status" className="text-sm text-muted">
             {t('barcode.filled')}

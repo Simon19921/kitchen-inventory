@@ -65,6 +65,9 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
     [cacheKey, choiceKey],
   )
 
+  // The profile could not be read this time: the one this phone knows stays (units, alert time).
+  const keptProfile = useCallback(() => readCache<Cached>(cacheKey)?.profile ?? null, [cacheKey])
+
   /** `quiet`: a catch-up while the app is in use; a failure changes nothing. */
   const load = useCallback(async (quiet: boolean) => {
     // No connection: open straight from the cache instead of waiting for requests to fail.
@@ -81,7 +84,7 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
       if (ticket !== latestLoad.current) return
       loading.current = false
       if (data) {
-        show(data, profile ?? (quiet ? (readCache<Cached>(cacheKey)?.profile ?? null) : null))
+        show(data, profile ?? keptProfile())
       } else {
         // In no household (any more): nothing of it stays on this phone.
         clearAllCaches()
@@ -104,7 +107,7 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
       // second one. Show the error with a retry instead, unless a screen is in use already.
       setState((prev) => (prev.status === 'ready' ? prev : { status: 'error', error }))
     }
-  }, [households, profiles, cacheKey, choiceKey, show])
+  }, [households, profiles, cacheKey, choiceKey, show, keptProfile])
   const reload = useCallback(() => load(false), [load])
 
   const switchTo = useCallback(
@@ -113,15 +116,17 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
       if (!data) throw new ServiceError('not_in_household')
       latestLoad.current++
       loading.current = false
-      show(data, profile)
+      show(data, profile ?? keptProfile())
     },
-    [households, profiles, show],
+    [households, profiles, show, keptProfile],
   )
 
   const patch = useCallback<HouseholdContextValue['patch']>(
     (change) => {
       setState((prev) => {
         if (prev.status !== 'ready') return prev
+        // Another household was opened before this save answered: its own load brings the change.
+        if (change.data?.household && change.data.household.id !== prev.data.household.id) return prev
         const next: Ready = {
           ...prev,
           data: { ...prev.data, ...change.data },

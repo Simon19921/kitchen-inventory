@@ -411,6 +411,6 @@ When the food was saved but the answer got lost on the way back, the app said it
 - **Checks on GitHub** now include narrow phones with large text.
 - **Clean-up button** for old branches (see the README, "Deploy").
 
-**Verified here:** 1,031 app tests, 305 server-function tests, 212 database tests, the scan and narrow-phone browser checks, the Android build, types and lint.
+**Verified here:** 1,032 app tests, 305 server-function tests, 212 database tests, the scan and narrow-phone browser checks, the Android build, types and lint.
 
 **Owner checks:** none, all tested automatically.

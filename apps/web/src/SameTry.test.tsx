@@ -169,6 +169,22 @@ describe('on a bad connection', () => {
     await waitFor(() => expect(amounts(fake)).toEqual([4]))
   })
 
+  it('“½ left” tapped again keeps a date typed since the first tap', async () => {
+    const fake = start([{ id: 'c', name: 'Chili', canonicalName: 'salsa', category: 'condiments', location: 'fridge', quantity: 1, unit: 'jar', expiresOn: '2099-01-01', expiryEstimated: false }])
+    renderApp(fake.services, '/inventory')
+    await screen.findByRole('button', { name: 'Used or thrown out: Chili' })
+    fake.state.lostAnswers = 1
+    fake.state.lostReads = 1
+    await halve()
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    const typed = todayIso()
+    act(() => fake.remoteChange({ type: 'upsert', item: { ...fake.state.items[0], expiresOn: typed, expiryEstimated: false } }))
+    // With its new date, the food moves up the list and its choices close.
+    await halve()
+    expect(await screen.findByRole('button', { name: 'Undo' })).toBeInTheDocument()
+    expect(fake.state.items[0]).toMatchObject({ quantity: 0.5, expiresOn: typed, expiryEstimated: false, openedOn: todayIso() })
+  })
+
   it('“Ate a portion” tapped again with one of two left: it stays, and is not counted as finished', async () => {
     const fake = start([{ ...chili, category: 'leftovers', quantity: 2, unit: 'portions' }])
     renderApp(fake.services, '/')

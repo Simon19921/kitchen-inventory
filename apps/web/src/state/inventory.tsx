@@ -191,7 +191,8 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
       const current = now && tap ? beforeTap(what, now) : now
       if (!current && typeof change === 'function') throw new ServiceError('item_gone')
       const patch = typeof change === 'function' ? change(current!) : change
-      const full = current ? { ...patch, ...expiryForChange(current, patch) } : patch
+      // An earlier tap was saved, its dates too: only the amount again, a date typed since stays.
+      const full = current !== now ? { quantity: patch.quantity } : current ? { ...patch, ...expiryForChange(current, patch) } : patch
       const updated = await inventory.update(id, full).catch(async (e: unknown) => {
         // Removed on another phone meanwhile: drop it here too, then say so.
         if (e instanceof ServiceError && e.code === 'item_gone') setItems((prev) => apply(prev ?? [], { type: 'remove', id }))
@@ -200,6 +201,8 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
           throw err
         })
         const there = list.find((i) => i.id === id)
+        // Read, and not saved: neither was any earlier tap.
+        if (tap) forgetTap(what)
         if (!there || !hasPatch(there, full)) throw e
         return there
       })

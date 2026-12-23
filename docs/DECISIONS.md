@@ -1004,3 +1004,10 @@ On the four cases where the second look ran, it found much more with right still
 - **Made from what was really repeated** (7,400 commands and 82 helper briefs read back). Skills: `ship`, `status`, `food-data`. Agents: `bug-hunter`, `fixer`, `risk-reviewer`, `screen-reviewer`, `source-reader`. The older skills were brought up to date.
 - **Not made:** a feature-builder agent (every feature is different), and skills for migrations, Android builds, package updates and web research (rare, or a line in an existing skill is enough). Too many skills would make the right one harder to find.
 - **The narrow-phone walkthrough became a test** (`e2e/layout.mjs`): it had found real faults, and lived only in a temporary folder.
+
+## Working alone (owner answers 2026-12-23)
+- **Merging:** finished work goes live by itself once every check passes, database changes included, until the owner says stop.
+- **New features:** small ones may be built and merged. Larger free ones may be built too, on a branch that waits for the owner's yes.
+- **Focus:** simpler screens and new ideas first.
+- **Old branches on GitHub:** a clean-up button (Actions), pressed by the owner, because cloud sessions may not delete branches.
+- **Code scan:** the owner is reminded to look after each scan of changed code, because a cloud session can't read the results.

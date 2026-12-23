@@ -4,6 +4,7 @@ import type { TFunction } from 'i18next'
 import type { InventoryItem, ItemLocation, RegularItem } from '../services/types'
 import { parseRecipeAmount } from './cooked'
 import { countUnitKeys, formatQuantity, sortBySoonestExpiry, todayIso } from './inventory'
+import { inOtherLanguage } from './otherLanguage'
 import { convertQuantity, fold } from './proposals'
 import { pastDate, sameFood } from './recipes'
 import { normalizeFoodName } from './shelfLife'
@@ -42,7 +43,9 @@ function isFood(name: string, item: InventoryItem): boolean {
   const names = [item.name, item.canonicalName].filter((n): n is string => !!n)
   // Either of the item's names may show it is a kind of its own ("Chocolate milk", simple name "milk").
   if (names.some(kind) !== kind(name)) return false
-  return names.some((n) => sameFood(bare(name), bare(n)))
+  // Typed by hand, it has only the name of one language: "Lait" finds "Milk 2%" as "Milk" does.
+  const asked = [bare(name), ...(item.canonicalName ? [] : inOtherLanguage(bare(name)))]
+  return names.some((n) => asked.some((a) => sameFood(a, bare(n))))
 }
 
 const AMOUNT = /^(x?\d+x?|l|ml|g|kg|lb|lbs|oz|x|pack|paquet|dozen|douzaine|format)$/

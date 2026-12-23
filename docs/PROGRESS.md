@@ -1754,7 +1754,7 @@ An independent review of everything merged today found four bugs; the rest are g
 
 **Verified here:** 853 app tests, types and lint; two weeks from the day opened, and for items added before this change.
 
-## Fixes: names, scans, prices, week plan and alerts (owner requests 2026-12-23)
+## Fixes: names, scans, prices, week plan and alerts (owner requests 2026-12-23, merged 2026-12-23: CI 51221251283, live)
 
 **Fixed:**
 - **Food names:** pâté and cretons are no longer pasta (5 days, Québec's guide); tourtière, pâté chinois, meatloaf, sushi and others have their own time; "confiture de fraises" is jam and "sauce aux canneberges" a sauce.

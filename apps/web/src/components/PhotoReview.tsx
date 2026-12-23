@@ -271,8 +271,10 @@ function ReviewRow({ item, photoUrl, sizes, update, onChange }: { item: ReviewIt
   useEffect(() => {
     if (!editing) return
     const input = document.getElementById(`edit-name-${item.key}`) as HTMLInputElement | null
-    input?.focus()
+    input?.focus({ preventScroll: true })
     input?.select()
+    // Not behind the Confirm button that floats at the bottom.
+    input?.scrollIntoView?.({ block: 'center' })
   }, [editing, item.key])
 
   return (

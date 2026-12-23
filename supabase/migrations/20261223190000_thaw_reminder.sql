@@ -8,25 +8,24 @@ alter table public.profiles
   add column thaw_reminder boolean not null default false,
   add column last_thaw_reminder date;
 comment on column public.profiles.thaw_reminder is 'Evening alert: take food out of the freezer for tomorrow''s planned meals.';
-comment on column public.profiles.last_thaw_reminder is 'Local day of the last thaw check that found a plan and frozen food (server only).';
+comment on column public.profiles.last_thaw_reminder is 'Local day of the last thaw alert (server only).';
 grant update (thaw_reminder) on public.profiles to authenticated;
 
 /**
  * People with the thaw alert on and a phone with alerts, whose evening time has come today (from
- * that time to 3 hours later, in their own time zone, never past midnight), not yet checked today,
+ * that time to 3 hours later, in their own time zone, never past midnight), not yet alerted today,
  * with, in one of their households, a saved recipe planned for their tomorrow (not leftovers, not
  * a meal out) and something in the freezer. Returns those households: the planned recipes and the
- * inventory to match them with. Marks the people it returns: someone with nothing planned at the
- * chosen time is looked at again by the next runs.
+ * inventory to match them with. Marks nobody (mark_thaw_reminded does, for an alert really sent):
+ * someone who has nothing to take out yet is looked at again by the next runs.
  */
 create function public.due_thaw_reminders(p_now timestamptz default now())
 returns table (user_id uuid, language text, local_day date, households jsonb)
-language plpgsql
+language sql
+stable
 security definer
 set search_path = ''
 as $$
-begin
-  return query
   with candidates as (
     select p.id, p.preferred_language, (p_now at time zone p.time_zone)::date as today
     from public.profiles p
@@ -46,13 +45,6 @@ begin
       and exists (select 1 from public.inventory_items i
                   where i.household_id = m.household_id and i.location = 'freezer'
                     and i.deleted_at is null and i.status <> 'used_up')
-  ),
-  marked as (
-    update public.profiles p
-    set last_thaw_reminder = c.today
-    from candidates c
-    where p.id = c.id and c.id in (select w.person from homes w)
-    returning p.id
   )
   select c.id, c.preferred_language, c.today,
     jsonb_agg(jsonb_build_object(
@@ -81,9 +73,25 @@ begin
   from candidates c
   join homes w on w.person = c.id
   join public.households h on h.id = w.household_id
-  where c.id in (select k.id from marked k)
   group by c.id, c.preferred_language, c.today;
-end;
 $$;
 revoke execute on function public.due_thaw_reminders(timestamptz) from public, anon, authenticated;
 grant execute on function public.due_thaw_reminders(timestamptz) to service_role;
+
+/** Notes that this person gets their thaw alert for this day, just before it is sent. false when it
+ *  was already noted (two runs at the same time): then it isn't sent again. */
+create function public.mark_thaw_reminded(p_user uuid, p_day date)
+returns boolean
+language sql
+security definer
+set search_path = ''
+as $$
+  with marked as (
+    update public.profiles set last_thaw_reminder = p_day
+    where id = p_user and last_thaw_reminder is distinct from p_day
+    returning id
+  )
+  select exists (select 1 from marked);
+$$;
+revoke execute on function public.mark_thaw_reminded(uuid, date) from public, anon, authenticated;
+grant execute on function public.mark_thaw_reminded(uuid, date) to service_role;

@@ -36,9 +36,10 @@ export interface PushDb {
   due(userId?: string): Promise<DueAlert[]>
   /** People whose evening reminder is due now; marks them as reminded for today. */
   dueEatReminders(): Promise<{ userId: string; language: Language }[]>
-  /** People to look at for the thaw alert now (something planned tomorrow and something frozen);
-   *  marks them as done for today. */
+  /** People to look at for the thaw alert now (something planned tomorrow and something frozen). */
   dueThawReminders(): Promise<DueThaw[]>
+  /** Notes the day's thaw alert just before it is sent; false when it already was. */
+  markThawReminded(userId: string, day: string): Promise<boolean>
   subscriptions(userId: string): Promise<Subscription[]>
   removeSubscription(endpoint: string): Promise<void>
 }
@@ -111,17 +112,19 @@ async function notifyAll(deps: PushDeps, people: { userId: string; notice: Notic
 }
 
 /** The thaw alerts to send. One person's bad data is logged (without it) and skips only them. */
-function thawAlerts(deps: PushDeps, due: DueThaw[]): { userId: string; notice: Notice }[] {
-  return due.flatMap((d) => {
+async function thawAlerts(deps: PushDeps, due: DueThaw[]): Promise<{ userId: string; notice: Notice }[]> {
+  const alerts: { userId: string; notice: Notice }[] = []
+  for (const d of due) {
     try {
       const entries = d.households.map((h) => ({ household: h.household, ...thawFoods(h, d.today) }))
       const notice = thawNotice(d.language, entries)
-      return notice ? [{ userId: d.userId, notice }] : []
+      // Nothing to take out: not noted, so a meal planned a little later is still seen.
+      if (notice && (await deps.db.markThawReminded(d.userId, d.today))) alerts.push({ userId: d.userId, notice })
     } catch {
       deps.log?.('push: one person skipped: their freezer could not be checked')
-      return []
     }
-  })
+  }
+  return alerts
 }
 
 /** The hourly run: the three kinds of alerts, each on its own. */
@@ -154,7 +157,7 @@ async function run(deps: PushDeps, keys: VapidKeys): Promise<Response> {
     if (evening.length) deps.log?.(`push run: ${eat.people} evening reminders, ${eat.sent} sent, ${eat.gone} gone, ${eat.failed} failed`)
   })
   await part('thaw alerts', async () => {
-    const alerts = thawAlerts(deps, await deps.db.dueThawReminders())
+    const alerts = await thawAlerts(deps, await deps.db.dueThawReminders())
     thaw = { people: alerts.length, ...(await notifyAll(deps, alerts, keys)) }
     if (alerts.length) deps.log?.(`push run: ${thaw.people} thaw alerts, ${thaw.sent} sent, ${thaw.gone} gone, ${thaw.failed} failed`)
   })

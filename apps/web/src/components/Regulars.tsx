@@ -9,6 +9,7 @@ import { useInventory } from '../state/inventory'
 import { atHome, runningOut, type AtHome } from '../lib/atHome'
 import { formatQuantity } from '../lib/inventory'
 import { ExpiryLabel } from './ExpiryLabel'
+import { datedOn } from '../lib/bestBefore'
 import { normalizeFoodName } from '../lib/shelfLife'
 import { AISLES, byAisle, pickedAisles, type Aisle } from '../lib/aisles'
 import { Button, SelectField, TextField } from './ui'
@@ -248,7 +249,7 @@ function AtHomeLine({ id, have, low }: { id: string; have: AtHome; low: boolean 
       {have.expiresOn && (
         <>
           {' · '}
-          <ExpiryLabel expiresOn={have.expiresOn} />
+          <ExpiryLabel item={datedOn(have.items, have.expiresOn)} />
         </>
       )}
     </span>

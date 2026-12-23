@@ -553,6 +553,14 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
         .is('deleted_at', null)
       if (error) throw toServiceError(error)
     },
+    async removeSeen({ id, expiresOn, quantity }, as) {
+      // Checked by the database in the same step: a purchase on another phone changes the same row.
+      const row = sb.from('inventory_items').update({ deleted_at: new Date().toISOString(), removed_as: as }).eq('id', id).is('deleted_at', null)
+      const dated = expiresOn === null ? row.is('expires_on', null) : row.eq('expires_on', expiresOn)
+      const { data, error } = await (quantity === null ? dated.is('quantity', null) : dated.eq('quantity', quantity)).select('id')
+      if (error) throw toServiceError(error)
+      return data.length > 0
+    },
     async outcomes(householdId) {
       const now = quebecMonth()
       const last = previousMonth(now)

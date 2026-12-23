@@ -163,6 +163,32 @@ describe('the app’s database code, against the real database', () => {
     await app.inventory.remove(own.id)
   })
 
+  it('removes a food only as it was seen: bought again, changed or removed meanwhile, nothing happens', async () => {
+    const before = await app.inventory.outcomes(h)
+    const old = { category: 'dairy' as const, unit: 'L', location: 'fridge' as const, expiresOn: '2026-01-05' }
+    const milk = await app.inventory.add(h, { ...old, name: 'Old milk', quantity: 0.35 }, newId())
+    const cream = await app.inventory.add(h, { ...old, name: 'Old cream', quantity: null }, newId())
+    const undated = await app.inventory.add(h, { ...old, name: 'Undated', quantity: 1, expiresOn: null }, newId())
+    // The other phone buys milk: the same row, a new date and amount.
+    const bought = await app.inventory.update(milk.id, { quantity: 4, expiresOn: '2026-01-20' })
+    expect(await app.inventory.removeSeen(milk, 'thrown')).toBe(false)
+    expect(await app.inventory.removeSeen({ ...bought, quantity: 3 }, 'thrown')).toBe(false)
+    expect(await app.inventory.removeSeen({ ...undated, expiresOn: '2026-01-05' }, 'thrown')).toBe(false)
+    expect((await app.inventory.list(h)).map((i) => i.name)).toEqual(expect.arrayContaining(['Old milk', 'Old cream', 'Undated']))
+    expect(await app.inventory.outcomes(h)).toEqual(before)
+    // As seen: removed and counted once, a second try says it did nothing.
+    const seen = await app.inventory.update(milk.id, { quantity: 0.35, expiresOn: '2026-01-05' })
+    for (const food of [seen, cream, undated]) expect(await app.inventory.removeSeen(food, 'thrown')).toBe(true)
+    expect(await app.inventory.removeSeen(seen, 'used')).toBe(false)
+    expect(await app.inventory.outcomes(h)).toEqual({ ...before, thrown: before.thrown + 3 })
+    // Another household's food: out of reach.
+    const theirs = await other.client.from('inventory_items').insert({ household_id: otherHousehold, name: 'Theirs', category: 'other', location: 'pantry', quantity: 1 }).select('id').single()
+    expect(await app.inventory.removeSeen({ id: theirs.data!.id, expiresOn: null, quantity: 1 }, 'thrown')).toBe(false)
+    await app.inventory.restore([milk.id, cream.id, undated.id])
+    for (const food of [milk, cream, undated]) await app.inventory.remove(food.id)
+    expect(await app.inventory.outcomes(h)).toEqual(before)
+  })
+
   it('used up or thrown out, counted for this month; regulars', async () => {
     expect(await app.inventory.outcomes(h)).toEqual({ used: 0, thrown: 0 })
     const a = await app.inventory.add(h, { name: 'Yogurt', category: 'dairy', quantity: 1, unit: null, location: 'fridge' }, newId())

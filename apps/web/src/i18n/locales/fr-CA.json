@@ -337,6 +337,27 @@
     "undone_other": "{{count}} aliments sont de retour dans {{place}}.",
     "scan": "Prendre {{place}} en photo"
   },
+  "clearPast": {
+    "offer_one": "{{count}} aliment a dépassé sa date",
+    "offer_other": "{{count}} aliments ont dépassé leur date",
+    "offer_many": "{{count}} aliments ont dépassé leur date",
+    "start": "Les retirer",
+    "title": "Cochez ce qui n’est plus là",
+    "tickAll": "Tout cocher",
+    "untickAll": "Tout décocher",
+    "used_one": "{{count}} aliment utilisé",
+    "used_other": "{{count}} aliments utilisés",
+    "used_many": "{{count}} aliments utilisés",
+    "thrown_one": "{{count}} aliment jeté",
+    "thrown_other": "{{count}} aliments jetés",
+    "thrown_many": "{{count}} aliments jetés",
+    "back_one": "{{count}} aliment est de retour",
+    "back_other": "{{count}} aliments sont de retour",
+    "back_many": "{{count}} aliments sont de retour",
+    "changed_one": "{{count}} aliment modifié sur un autre téléphone : laissé tel quel",
+    "changed_other": "{{count}} aliments modifiés sur un autre téléphone : laissés tels quels",
+    "changed_many": "{{count}} aliments modifiés sur un autre téléphone : laissés tels quels"
+  },
   "location": {
     "all": "Tout",
     "fridge": "Frigo",
@@ -370,7 +391,10 @@
     "in": "Expire dans {{duration}}",
     "maybeGone_one": "Peut-être gâté (dépassé de {{count}} jour)",
     "maybeGone_many": "Peut-être gâté (dépassé de {{count}} jours)",
-    "maybeGone_other": "Peut-être gâté (dépassé de {{count}} jours)"
+    "maybeGone_other": "Peut-être gâté (dépassé de {{count}} jours)",
+    "checkIt_one": "Meilleur avant dépassé de {{count}} jour : à vérifier",
+    "checkIt_many": "Meilleur avant dépassé de {{count}} jours : à vérifier",
+    "checkIt_other": "Meilleur avant dépassé de {{count}} jours : à vérifier"
   },
   "item": {
     "addTitle": "Ajouter un aliment",
@@ -402,6 +426,7 @@
       "years_other": "{{count}} ans"
     },
     "clearDate": "Retirer la date",
+    "checkIt": "Emballage bombé, bosselé ou qui coule : jetez sans goûter, car ce danger ne se voit pas et ne se sent pas toujours. Sinon, c’est souvent encore bon : changez alors la date.",
     "save": "Enregistrer",
     "addButton": "Ajouter à l’inventaire",
     "remove": "Retirer de l’inventaire",

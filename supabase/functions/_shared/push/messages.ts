@@ -53,6 +53,10 @@ export function expiryNotice(lang: Language, items: AlertItem[]): Notice | null 
     : { title: `${items.length} items expire soon`, body: `${listed.join(', ')}${tail}. Chef Popote has ideas.`, url, tag: 'expiry' }
 }
 
+/** How long the push service keeps an alert for a phone that is off. "Take out tonight, for
+ *  tomorrow" must not arrive the next morning: it would name the wrong day. */
+export const secondsKept = (notice: Notice) => (notice.tag === 'thaw' ? 3 : 12) * 3600
+
 /** Foods to take out of the freezer tonight, with the meals of tomorrow that need them. */
 export type ThawEntry = { household: string | null; foods: string[]; meals: string[] }
 

@@ -5,6 +5,7 @@ import { PageHeader } from '../components/PageHeader'
 import { FoodIcon } from '../components/FoodIcon'
 import { Button, Segmented, SelectField, TextField } from '../components/ui'
 import { formatQuantity, parseQuantity, todayIso, unitFromText, unitSuggestions, unitText } from '../lib/inventory'
+import { worthACheck } from '../lib/bestBefore'
 import { expiryForChange, expiryForNew, fridgeOnceOpened, normalizeFoodName, openedDays, openedUntil, roughDuration, shelfLifeDays } from '../lib/shelfLife'
 import { CATEGORIES, LOCATIONS, ServiceError, type Category, type InventoryItem, type ItemLocation, type ItemPatch, type ItemSuggestion, type NewItem, type RemovedAs } from '../services/types'
 import { useMyProfile } from '../state/household'
@@ -309,6 +310,12 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
     const keeps = days === 'never' ? t('item.keepsLong', { place }) : t('item.keepsAbout', { duration: duration(days), place })
     // Opened: the hint above already says how long it keeps.
     dateHint = [t(item ? 'item.estimated' : 'item.leaveEmpty'), ...(onceOpened === null ? [keeps] : [])].join(' ')
+  }
+
+  // Dry or canned, past its date: what to look at, and what to do if it is still good.
+  // (A year being typed goes through 0002 and 0202.)
+  if (item && canEdit && shownDate > '2000' && worthACheck({ ...item, ...food, location, expiresOn: shownDate, openedOn: openedOn || null, quantity: parseQuantity(quantity, unitToSave), unit: unitToSave })) {
+    dateHint = [t('item.checkIt'), dateHint].filter(Boolean).join(' ')
   }
 
   const categoryOptions = CATEGORIES.map((c) => ({ value: c, label: t(`category.${c}`) })).sort((a, b) =>

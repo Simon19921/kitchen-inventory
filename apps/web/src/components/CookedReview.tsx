@@ -20,6 +20,9 @@ const amountText = (n: number | null, locale: string) =>
         useGrouping: false,
       }).format(n)
 
+/** Food a dish has taken off already, for sure or maybe (`sent`: the amount it would then have). */
+export type Taken = { id: string; sent?: number }
+
 /**
  * "I made it": what is left of each ingredient the recipe took from the inventory, worked out
  * from the recipe's amounts and editable. 0 removes the item. Nothing is saved until Confirm
@@ -40,8 +43,8 @@ export function CookedReview({
   onCancel: () => void
   /** Saving starts, or is over (well or not). */
   onSaving?: (on: boolean) => void
-  /** The items already saved when a save failed further on. */
-  onTaken?: (ids: string[]) => void
+  /** What a failed save took off all the same; `sent`: no answer came, saved if that amount is there now. */
+  onTaken?: (taken: Taken[]) => void
   exclude?: string[]
   allowAdd?: boolean
 }) {
@@ -91,7 +94,7 @@ export function CookedReview({
       const unsure = e instanceof ApplyError && e.reason.unsure ? e.failed : null
       const sent = new Map(ops.flatMap((op) => (op === unsure && op.kind === 'update' && op.patch.quantity != null ? [[op.id, op.patch.quantity] as const] : [])))
       const saved = e instanceof ApplyError ? e.saved : []
-      if (saved.length) onTaken?.(saved)
+      onTaken?.([...saved.map((id) => ({ id })), ...[...sent].map(([id, amount]) => ({ id, sent: amount }))])
       // From the rows as they were sent: the boxes may have changed since.
       const tries = new Map(rows.flatMap((r) => (sent.has(r.item.id) ? [[r.item.id, { left: typedLeft(r)!, sent: sent.get(r.item.id)! }] as const] : [])))
       setRows((prev) =>

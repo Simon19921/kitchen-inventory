@@ -7,6 +7,7 @@ import { AIErrorMessage } from '../components/AIErrorMessage'
 import { FoodIcon } from '../components/FoodIcon'
 import { OldDate, pastItsDate } from '../components/OldDate'
 import { CookedDish } from '../components/CookedDish'
+import type { Taken } from '../components/CookedReview'
 import { RecipeCard } from '../components/RecipeCard'
 import { ChevronRightIcon } from '../components/icons'
 import { Button, Spinner } from '../components/ui'
@@ -35,6 +36,8 @@ type Typed = {
   handled: string[]
   /** Cooked dishes already taken off (or skipped), with how many foods changed: not offered again. */
   dishes: Record<string, number>
+  /** What a save of a dish that failed has taken off all the same. */
+  dishTaken: Record<string, Taken[]>
   found: { recipes: Recipe[]; usage: AIUsage | null } | null
   savedTitle: string | null
 }
@@ -72,6 +75,7 @@ export function TextUpdatePage() {
   // Item ids the changes take care of, fixed at Confirm so the recipe step doesn't take them off again.
   const [handled, setHandled] = useState<string[]>(before?.handled ?? [])
   const [dishes, setDishes] = useState<Record<string, number>>(before?.dishes ?? {})
+  const [dishTaken, setDishTaken] = useState<Record<string, Taken[]>>(before?.dishTaken ?? {})
   const [found, setFound] = useState<{ recipes: Recipe[]; usage: AIUsage | null } | null>(before?.found ?? null)
   const [finding, setFinding] = useState(false)
   const [findError, setFindError] = useState<ServiceError | null>(null)
@@ -80,7 +84,7 @@ export function TextUpdatePage() {
   const [listed, setListed] = useState<string[]>([])
   // Dishes being taken off right now: left meanwhile, the page is not kept, so they are not offered twice.
   const [dishesSaving, setDishesSaving] = useState(0)
-  useKeepTyped('tell', { text, changes, updated, wish, cooked, handled, dishes, found, savedTitle } satisfies Typed, saving || dishesSaving > 0)
+  useKeepTyped('tell', { text, changes, updated, wish, cooked, handled, dishes, dishTaken, found, savedTitle } satisfies Typed, saving || dishesSaving > 0)
   const language = aiLanguage(i18n.resolvedLanguage)
   /** A new sentence was read meanwhile: the answer for the old one is not shown (nor saved). */
   const turn = useRef(0)
@@ -120,6 +124,7 @@ export function TextUpdatePage() {
     setCooked([])
     setHandled([])
     setDishes({})
+    setDishTaken({})
     setFound(null)
     setFindError(null)
     setSavedTitle(null)
@@ -313,7 +318,16 @@ export function TextUpdatePage() {
             {t('tell.cookedHeading', { count: cooked.length })}
           </h2>
           {cooked.map((dish) => (
-            <CookedDish key={dish} dish={dish} exclude={covered} done={dishes[dish] ?? null} onDone={(changed) => setDishes((d) => ({ ...d, [dish]: changed }))} onSaving={(on) => setDishesSaving((n) => n + (on ? 1 : -1))} onTaken={(ids) => setHandled((h) => [...h, ...ids])} />
+            <CookedDish
+              key={dish}
+              dish={dish}
+              exclude={covered}
+              taken={dishTaken[dish] ?? []}
+              done={dishes[dish] ?? null}
+              onDone={(changed) => setDishes((d) => ({ ...d, [dish]: changed }))}
+              onSaving={(on) => setDishesSaving((n) => n + (on ? 1 : -1))}
+              onTaken={(taken) => setDishTaken((d) => ({ ...d, [dish]: [...(d[dish] ?? []), ...taken] }))}
+            />
           ))}
         </section>
       )}

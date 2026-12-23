@@ -519,4 +519,4 @@ Two evenings were played through in the app like a person would (French, narrow 
 - "Anything to update?" shows units in French.
 - A flyer scan works with more than 100 lines left to buy.
 
-A second review before going live found 8 more points, fixed the same way. 1,243 app tests, lint and types pass.
+A second review before going live found 8 more points, and a check of those fixes found 3 more (two dishes sharing a food after a half-saved one; a dish saved without an answer, then left; a doubtful photo read first). All fixed the same way. 1,245 app tests, lint and types pass.

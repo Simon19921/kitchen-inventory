@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CookedReview } from './CookedReview'
+import { CookedReview, type Taken } from './CookedReview'
 import { RecipeIcon } from './FoodIcon'
 import { Button, Spinner, TextField } from './ui'
 import { aiLanguage } from '../lib/aiLanguage'
+import { sameAmount } from '../lib/noAnswer'
 import { dishMatches, titleKey, withInventory } from '../lib/recipes'
 import { MAX_SERVINGS, MIN_SERVINGS, forHousehold, scaleRecipe } from '../lib/scale'
 import { useServices } from '../services/ServicesContext'
@@ -24,6 +25,7 @@ type Option = { key: string; recipe: Recipe; saved: boolean }
 export function CookedDish({
   dish,
   exclude,
+  taken,
   done,
   onDone,
   onSaving,
@@ -31,11 +33,12 @@ export function CookedDish({
 }: {
   dish: string
   exclude: string[]
+  /** What a save of this dish that failed has taken off: not taken off again, by this dish only. */
+  taken: Taken[]
   done: number | null
   onDone: (changed: number) => void
   onSaving: (on: boolean) => void
-  /** Taken off already by a save that failed further on. */
-  onTaken: (ids: string[]) => void
+  onTaken: (taken: Taken[]) => void
 }) {
   const { t, i18n } = useTranslation()
   const { household } = useMyHousehold()
@@ -87,6 +90,7 @@ export function CookedDish({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kept.saved, fromSaved.length])
 
+  const gone = taken.filter((x) => x.sent === undefined || sameAmount(x.sent, items?.find((i) => i.id === x.id)?.quantity)).map((x) => x.id)
   const choice = options.find((o) => o.key === chosen) ?? null
   const count = Number(portions)
   const goodCount = Number.isInteger(count) && count >= MIN_SERVINGS && count <= MAX_SERVINGS
@@ -196,7 +200,7 @@ export function CookedDish({
                 // A new recipe or portion count plans again.
                 key={`${choice.key}:${recipe.servings ?? ''}`}
                 recipe={recipe}
-                exclude={exclude}
+                exclude={[...exclude, ...gone]}
                 allowAdd
                 onDone={finish}
                 onSaving={onSaving}

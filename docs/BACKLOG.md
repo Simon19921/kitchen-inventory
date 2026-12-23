@@ -68,3 +68,5 @@ A request the AI fails is given back to the household. Before opening to everyon
 
 - The server matched "Poulet" to the one in the freezer and the person renames it "Poulet rôti": the row stays in the freezer, because the place seen in the photo isn't sent. The server could send both.
 - An unread groceries photo tried again: the same food as one already on the review is saved as its own item (the total is right, in two entries).
+- "Look again" on a photo that was read but gave nothing: a food typed by hand there can come back as a second row.
+- A cooked dish taken from two containers, half saved, then the page left: coming back proposes too much off the second one (shown, can be corrected).

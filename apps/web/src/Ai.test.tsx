@@ -355,6 +355,9 @@ describe('groceries: amounts and matches', () => {
     for (const batches of [[[sure], [unsure]], [[unsure], [sure]]]) {
       expect(mergeDetected(batches).map((i) => [i.quantity, i.question]).sort()).toEqual([[1, null], [1, 'Sausages?']])
     }
+    // The sure ones meet, whatever comes first, and have the inventory item.
+    const old = { matchId: 'old' }
+    expect(mergeDetected([[{ ...unsure, ...old }], [{ ...sure, ...old, photo: 2 }], [{ ...sure, ...old, photo: 3 }]]).map((i) => [i.quantity, i.matchId])).toEqual([[1, null], [2, 'old']])
     expect(mergeDetected([[sure], [{ ...sure, photo: 1, confidence: 0.6 }]]).map((i) => i.confidence)).toEqual([0.95, 0.6])
     // Both to check: one row, as sure as the less sure one.
     expect(mergeDetected([[unsure], [{ ...unsure, photo: 2, confidence: 0.3 }]])).toEqual([expect.objectContaining({ quantity: 2, confidence: 0.3, question: 'Sausages?' })])

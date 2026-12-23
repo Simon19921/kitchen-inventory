@@ -24,13 +24,13 @@ export function mergeDetected(batches: ProposedItem[][], receiptPhotos: Readonly
   const overlaps = receiptOverlaps(all, receiptPhotos)
   for (const item of all) {
     if (overlaps.has(item)) continue
-    // Bought food stays apart from food seen in a place (one tops up, the other replaces).
-    const key = `${fold(item.name)}|${item.location}|${item.bought ? 'bought' : ''}`
+    // Bought food stays apart from food seen in a place (one tops up, the other replaces), and a sure
+    // reading from one to check: skipping or correcting that one would take both.
+    const key = `${fold(item.name)}|${item.location}|${item.bought ? (isDoubtful(item) ? 'check' : 'bought') : ''}`
     const prev = seen.get(key)
     if (prev && item.bought) {
       // The same food in two groceries photos (two bags): the amounts add up, or both stay.
-      // A sure one is never added to one to check: skipping or correcting that one would take both.
-      const sum = isDoubtful(prev) === isDoubtful(item) ? addAmounts(prev, item) : null
+      const sum = addAmounts(prev, item)
       seen.set(sum ? key : `${key}|${seen.size}`, sum ? { ...lessSure(prev, item), ...sum } : item)
       continue
     }
@@ -43,13 +43,14 @@ export function mergeDetected(batches: ProposedItem[][], receiptPhotos: Readonly
     }
     seen.set(twin, keepBetter(seen.get(twin)!, item))
   }
-  const matched = new Set<string>()
-  return [...seen.values()].map((item) => {
-    if (!item.matchId) return item
-    if (matched.has(item.matchId)) return { ...item, matchId: null }
-    matched.add(item.matchId)
-    return item
-  })
+  const rows = [...seen.values()]
+  // The first one has the inventory item, or the first sure one: a row to check may be skipped.
+  const owner = new Map<string, ProposedItem>()
+  for (const item of rows) {
+    const has = item.matchId ? owner.get(item.matchId) : undefined
+    if (item.matchId && (!has || (isDoubtful(has) && !isDoubtful(item)))) owner.set(item.matchId, item)
+  }
+  return rows.map((item) => (item.matchId && owner.get(item.matchId) !== item ? { ...item, matchId: null } : item))
 }
 
 /**
@@ -460,7 +461,7 @@ export function notBought(c: ProposedChange, changes: ProposedChange[], inventor
     // What left is what was put there: "3 left in the freezer, and I bought 6 fresh" is not a part moved.
     if (from.quantity === null || c.quantity === null) return true
     const there = convertQuantity(c.quantity, c.unit, from.unit)
-    return there === null || Math.abs(from.quantity - (convertQuantity(o.quantity, o.unit, from.unit) ?? o.quantity) - there) < 0.01
+    return there !== null && Math.abs(from.quantity - (convertQuantity(o.quantity, o.unit, from.unit) ?? o.quantity) - there) < 0.01
   })
 }
 

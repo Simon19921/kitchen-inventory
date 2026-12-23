@@ -39,13 +39,13 @@ function kitchen() {
   const fake = createFakeServices({ ...signedIn, items: [{ id: 'on', name: 'Onions', quantity: 6 }] })
   fake.state.aiCooked = ['onion soup']
   fake.state.recipeAnswers.push([soup()], [soup()])
-  render(
+  const { unmount } = render(
     <MemoryRouter initialEntries={['/']}>
       <Root services={fake.services} />
       <Nav />
     </MemoryRouter>,
   )
-  return { fake, go: (to: string | number) => navigate(to as string) }
+  return { fake, unmount, go: (to: string | number) => navigate(to as string) }
 }
 
 describe('food opened already, said to be opened again', () => {
@@ -149,6 +149,55 @@ describe('a cooked dish and the rest of the sentence', () => {
     await waitFor(() => expect(fake.state.items[0].quantity).toBe(4))
   })
 
+  it('a dish half saved: another dish still takes its share of the same food', async () => {
+    const fake = createFakeServices({ ...signedIn, items: [{ id: 'on', name: 'Onions', quantity: 10 }, { id: 'milk', name: 'Milk', quantity: 5 }] })
+    const uses = (title: string, list: [string, string, string][]) => fakeRecipe({ title, servings: 4, ingredients: list.map(([name, quantity, itemId]) => ({ name, quantity, status: 'have', itemId })) as Recipe['ingredients'] })
+    fake.state.aiCooked = ['onion soup', 'quiche']
+    const both = [uses('Onion soup', [['onions', '2', 'on'], ['milk', '1', 'milk']]), uses('Quiche', [['onions', '3', 'on']])]
+    fake.state.savedRecipes = both.map((recipe, i) => ({ id: `r${i}`, recipe, starred: false, createdAt: '2026-12-20T00:00:00Z' }))
+    const real = fake.services.inventory.update
+    let fails = true
+    fake.services.inventory.update = async (id, p) => {
+      if (id === 'milk' && fails) {
+        fails = false
+        throw new ServiceError('unknown')
+      }
+      return real(id, p)
+    }
+    renderApp(fake.services)
+    await send('I made onion soup and a quiche')
+    fireEvent.click(await screen.findByRole('radio', { name: /Onion soup/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Update the inventory' }))
+    await screen.findByRole('alert')
+    fireEvent.click(screen.getByRole('button', { name: 'Update the inventory' }))
+    await waitFor(() => expect(fake.state.items.find((i) => i.id === 'milk')).toMatchObject({ quantity: 4 }))
+    fireEvent.click(screen.getByRole('radio', { name: /Quiche/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Update the inventory' }))
+    await waitFor(() => expect(fake.state.items.find((i) => i.id === 'on')).toMatchObject({ quantity: 5 }))
+  })
+
+  it('a dish saved without an answer, the page left and back: not taken off twice; not saved: still offered', async () => {
+    for (const lost of [true, false]) {
+      const { fake, go, unmount } = kitchen()
+      await send('I made onion soup')
+      fireEvent.click(await screen.findByRole('radio', { name: /Onion soup/ }))
+      const update = await screen.findByRole('button', { name: 'Update the inventory' })
+      fake.state.noReads = true
+      if (lost) fake.state.lostAnswers = 1
+      else fake.state.writesBeforeFailure = 0
+      fireEvent.click(update)
+      await screen.findByRole('alert')
+      fake.state.noReads = false
+      act(() => fake.remoteChange({ type: 'upsert', item: fake.state.items[0] }))
+      await act(async () => go('/inventory'))
+      await act(async () => go(-1))
+      fireEvent.click(await screen.findByRole('radio', { name: /Onion soup/ }))
+      await screen.findByLabelText('Portions made', { exact: false })
+      expect(screen.queryAllByRole('checkbox', { name: /Onions/ })).toHaveLength(lost ? 0 : 1)
+      unmount()
+    }
+  })
+
   it('left while the dish is being taken off: Back does not offer it again', async () => {
     const { fake, go } = kitchen()
     const real = fake.services.inventory.update
@@ -209,5 +258,9 @@ describe('food added without being bought', () => {
     expect(notBought(added(2), [left(2)], [chicken])).toBe(true)
     expect(notBought(added(6), [left(3)], [chicken])).toBe(false)
     expect(notBought(added(1), [left(null, 0)], [chicken])).toBe(false)
+    // 2 packs next to 500 g left of 800 g: can't be compared, so bought.
+    const grams = { ...chicken, quantity: 800, unit: 'g' }
+    expect(notBought({ ...added(2), unit: 'pack' }, [{ ...left(500), unit: 'g' }], [grams])).toBe(false)
+    expect(notBought({ ...added(300), unit: 'g' }, [{ ...left(500), unit: 'g' }], [grams])).toBe(true)
   })
 })

@@ -112,6 +112,15 @@ describe('member levels', () => {
     expect((await owner.client.from('inventory_items').select('opened_on').eq('id', added.data!.id).single()).data?.opened_on).toBe('2026-12-21')
   })
 
+  it('the day added: given with a new item only, never changed afterwards', async () => {
+    const day = '2026-12-05T17:00:00+00:00'
+    const added = await member.client.from('inventory_items').insert({ household_id: home, name: 'Yogurt', location: 'fridge', added_at: day }).select('id, added_at').single()
+    expect(added.data?.added_at).toBe(day)
+    expect((await member.client.from('inventory_items').update({ added_at: '2026-12-20T17:00:00Z' }).eq('id', added.data!.id).select('id')).error?.code).toBe('42501')
+    expect((await reader.client.from('inventory_items').insert({ household_id: home, name: 'Kefir', location: 'fridge', added_at: day })).error).not.toBeNull()
+    expect((await outsider.client.from('inventory_items').insert({ household_id: home, name: 'Kefir', location: 'fridge', added_at: day })).error).not.toBeNull()
+  })
+
   it('members change the inventory and use the AI for it, but not the household settings or the people', async () => {
     expect((await member.client.from('inventory_items').insert({ household_id: home, name: 'Bread', location: 'pantry' })).error).toBeNull()
     expect((await member.client.rpc('use_ai_quota', { p_kind: 'photo', p_household_id: home })).error).toBeNull()

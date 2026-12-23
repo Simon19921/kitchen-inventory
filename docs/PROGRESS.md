@@ -444,7 +444,7 @@ Things are moved, grouped, shortened or folded; nothing is taken away.
 
 **Verified here:** 1,040 app tests, 305 server-function tests, the scan, accessibility (English and French) and narrow-phone browser checks (also with wide letters), types and lint; the no-cooking ideas tried on the real AI in both languages.
 
-## Thirteen fixes from three bug hunts (upkeep 2026-12-23, not merged yet)
+## Thirteen fixes from three bug hunts (upkeep 2026-12-23, live 2026-12-23: CI 51291316632)
 
 Three helpers each searched one area: the week plan and saved recipes, the list and prices, dates and alerts.
 

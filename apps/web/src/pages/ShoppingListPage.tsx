@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useCan, useMyHousehold } from '../state/household'
 import { useTranslation } from 'react-i18next'
@@ -12,7 +12,8 @@ import { useShopping } from '../state/shopping'
 import { useInventory } from '../state/inventory'
 import { normalizeFoodName } from '../lib/shelfLife'
 import { byAisle, pickedAisles } from '../lib/aisles'
-import { byName } from '../lib/inventory'
+import { byName, formatQuantity } from '../lib/inventory'
+import { atHome } from '../lib/atHome'
 import { readCache, writeCache } from '../lib/cache'
 import { useAisleOrder } from '../state/aisles'
 import { Regulars } from '../components/Regulars'
@@ -22,6 +23,8 @@ import { usedNames } from '../lib/usedNames'
 import { useWakeLock } from '../lib/wakeLock'
 
 const MAX_SUGGESTIONS = 5
+/** A name is looked up at home once the typing pauses, so it isn't read out at every letter. */
+const TYPING_PAUSE_MS = 400
 
 const rowButton = 'flex size-touch shrink-0 items-center justify-center rounded-pill text-muted disabled:opacity-50'
 
@@ -34,7 +37,7 @@ type Removed = { lines: ShoppingItem[]; known: Set<string>; /** An Undo already 
  * gather at the bottom.
  */
 export function ShoppingListPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const canScan = useCan().editInventory
   const { household } = useMyHousehold()
   const { items, loadError, reload, canEdit, add, setChecked, change, remove } = useShopping()
@@ -84,6 +87,11 @@ export function ShoppingListPage() {
     },
     [items, editing, order, regulars],
   )
+
+  const typed = useSettled(name.trim(), TYPING_PAUSE_MS)
+  // Said only while the box still holds that name: it never stays under another one.
+  const have = typed === name.trim() && typed.length >= 3 && inventory ? atHome(typed, inventory) : null
+  const haveAmount = have?.amount && formatQuantity(have.amount, i18n.resolvedLanguage ?? 'en')
 
   const suggestions = suggest(name, household.id, regulars, inventory?.map((i) => i.name) ?? [], items ?? [])
 
@@ -329,6 +337,9 @@ export function ShoppingListPage() {
             {t('shopping.add')}
           </Button>
         </form>
+        <p role="status" className={have ? 'px-1 text-sm text-muted' : 'sr-only'}>
+          {have && t(haveAmount ? 'shopping.haveSome' : 'shopping.haveSomePlace', { amount: haveAmount, place: t(`location.${have.place}`).toLocaleLowerCase(i18n.resolvedLanguage) })}
+        </p>
         {canEdit && suggestions.length > 0 && (
           <ul className="flex flex-wrap gap-2" aria-label={t('shopping.suggestions')}>
             {suggestions.map((s) => (
@@ -454,6 +465,16 @@ export function ShoppingListPage() {
       </div>
     </div>
   )
+}
+
+/** The value once it has stopped changing for a moment. */
+function useSettled(value: string, ms: number) {
+  const [settled, setSettled] = useState(value)
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), ms)
+    return () => clearTimeout(timer)
+  }, [value, ms])
+  return settled
 }
 
 /** A line opened in place, like a regular: its name and amount, or off the list. */

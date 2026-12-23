@@ -562,3 +562,17 @@ The app was used like a new person would: joining with an invitation, an empty k
 **Second look before going live:** independent reviews found 4 faults in the household and inventory fixes, and 10, then 6 more, in the food dates (some names got more days than before). All are fixed, except one that ends by itself: a sandwich or burger dated before this change and renamed within its week can keep up to 4 days too many, never later than the date it showed.
 
 **Verified here:** each has a test that fails without the fix (1,448 app tests, 313 server tests). The dates of about 1,000 real names and 76,000 made-up ones were compared before and after: a food with meat or fish never keeps longer than before, spices aside.
+
+## The shopping list knows what is at home (larger idea, 2026-12-23: waits for the owner's yes)
+
+So that nothing is bought twice, and less is wasted.
+
+- **Regulars:** the main button adds only what is running out ("Add the 3 running out"), with the names above it. Running out means none at home, or less than half of the usual amount. **Add all** stays, under it.
+- **Each regular** says what is at home: "At home: 2 L · Expires in 5 days".
+- **Adding a food by hand:** one line says when it is already there ("You have some: 2 L, fridge"). It never blocks.
+- When an amount is unknown, or can't be compared (a bag against grams), the food at home counts as enough. Food in the fridge past its date doesn't count.
+- No AI, nothing new kept anywhere: it reads the inventory already on the phone.
+
+**Limit:** a French name doesn't find a food whose only name is in English ("Lait" and "Milk 2%"). Food added by photo or by typing has both names.
+
+**Verified here:** 1,104 app tests, the accessibility (English and French) and narrow-phone browser checks, types and lint.

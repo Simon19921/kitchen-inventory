@@ -1040,7 +1040,9 @@
     "scanGroceries": "De retour de l’épicerie ? Photographiez vos achats",
     "share": "Partager la liste",
     "shareCopied": "Copiée : collez-la dans un message.",
-    "shareFailed": "Impossible de partager la liste."
+    "shareFailed": "Impossible de partager la liste.",
+    "haveSome": "Vous en avez : {{amount}}, {{place}}",
+    "haveSomePlace": "Vous en avez : {{place}}"
   },
   "aisle": {
     "produce": "Fruits et légumes",
@@ -1335,7 +1337,15 @@
     "remove": "Retirer {{name}} de vos habituels",
     "addLabel": "Ajouter un habituel",
     "add": "Ajouter aux habituels",
-    "addShort": "Ajouter"
+    "addShort": "Ajouter",
+    "addOut_one": "Ajouter l’article à racheter",
+    "addOut_other": "Ajouter les {{count}} à racheter",
+    "addEvery_one": "L’ajouter quand même",
+    "addEvery_other": "Tout ajouter ({{count}})",
+    "allHome": "Vous avez tous vos habituels à la maison.",
+    "outOnList": "Ce qui manque est déjà sur la liste.",
+    "atHome": "À la maison : {{amount}}",
+    "atHomeNoAmount": "À la maison"
   },
   "translate": {
     "intoEn": "anglais",

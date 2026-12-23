@@ -51,7 +51,7 @@ export function PlanButton({ recipe }: { recipe: Recipe }) {
         {t('plan.button')}
       </Button>
       {picking && (
-        <fieldset className="order-last flex basis-full flex-col gap-2 rounded-card bg-card-raised p-3">
+        <fieldset className="order-last flex min-w-0 basis-full flex-col gap-2 rounded-card bg-card-raised p-3">
           <legend className="float-left mb-1 font-medium">{t('plan.pickDay')}</legend>
           <div className="flex flex-wrap gap-2">
             {nextDays().map((day) => (

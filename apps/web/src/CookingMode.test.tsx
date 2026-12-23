@@ -304,6 +304,31 @@ describe('cooking mode', () => {
     }
   })
 
+  it('tapping a running timer opens its recipe again at that step, from any screen (2026-12-23)', async () => {
+    open()
+    const card = await screen.findByRole('article', { name: 'Chicken soup' })
+    fireEvent.click(within(card).getByRole('button', { name: 'Cooking mode' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('checkbox')[0])
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Start a 20 min timer' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Close/ }))
+    fireEvent.click(screen.getByRole('link', { name: 'List' }))
+    const scrolled: string[] = []
+    Element.prototype.scrollIntoView = function () { scrolled.push(this.id) }
+    try {
+      const back = await screen.findByRole('button', { name: /Chicken soup.*step 3.*Open the recipe/s })
+      fireEvent.click(back)
+      const dialog = await screen.findByRole('dialog', { name: 'Cooking mode: Chicken soup' })
+      expect(within(dialog).getAllByRole('checkbox')[0]).toBeChecked()
+      expect(scrolled).toContain('cook-step-2')
+      fireEvent.click(within(dialog).getByRole('button', { name: /^Close/ }))
+      expect(screen.queryByRole('dialog')).toBeNull()
+      await waitFor(() => expect(back).toHaveFocus())
+      fireEvent.click(screen.getByRole('button', { name: 'Remove the 20 min timer, step 3' }))
+    } finally {
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+    }
+  })
+
   it('timers kept on the phone: one still running goes on, one that rang still shows, one long over is forgotten', async () => {
     const now = Date.now()
     const timer = (id: number, endsAt: number | null, left = 60) => ({ id, recipe: 'Stew', step: 0, label: '1 h', left, endsAt })

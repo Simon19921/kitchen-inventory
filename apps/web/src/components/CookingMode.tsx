@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import type { Recipe } from '../services/types'
 import { clock, ingredientsIn, timersIn } from '../lib/cookTimers'
-import { titleKey } from '../lib/recipes'
+import { isSearchResult, titleKey } from '../lib/recipes'
 import { lowTemperatures } from '../lib/safeTemp'
 import { AskRecipe } from './AskRecipe'
 import { holdUpdates } from '../lib/appUpdate'
@@ -70,10 +70,14 @@ function speak(text: string, lang: string) {
   window.speechSynthesis.speak(u)
 }
 
-export function CookingMode({ recipe, version = '', onClose, onCooked }: {
+export function CookingMode({ recipe, version = '', atStep, openedFrom, onClose, onCooked }: {
   recipe: Recipe
   /** Made for another food ("Which meat?"): other steps, so its own ticks. */
   version?: string
+  /** Opened from a timer: this step is brought into view. */
+  atStep?: number
+  /** The button that opened it: gets the focus back. */
+  openedFrom: RefObject<HTMLElement | null>
   onClose: () => void
   onCooked?: () => void
 }) {
@@ -102,15 +106,21 @@ export function CookingMode({ recipe, version = '', onClose, onCooked }: {
     const before = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     heading.current?.focus()
+    const opener = openedFrom.current
     return () => {
       for (const el of others) el.removeAttribute('inert')
       document.body.style.overflow = before
+      // Only now: behind this screen the button could not take the focus.
+      opener?.focus()
     }
-  }, [])
+  }, [openedFrom])
 
   // ---- Timers ----
   // Kept outside this screen: they go on after leaving it (owner decision 2026-12-22).
   const { timers, rang } = useCookTimers()
+  // The recipe goes with the timer, to open again from it. Never one found with Google Search: it
+  // may not be kept.
+  const dish = isSearchResult(recipe) ? undefined : { recipe, version }
 
   // ---- Back to the current step ----
   const scroller = useRef<HTMLDivElement>(null)
@@ -141,6 +151,9 @@ export function CookingMode({ recipe, version = '', onClose, onCooked }: {
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
     document.getElementById(`cook-step-${i}`)?.scrollIntoView?.({ behavior: reduce ? 'auto' : 'smooth', block: 'center' })
   }
+  useEffect(() => {
+    if (atStep !== undefined) document.getElementById(`cook-step-${atStep}`)?.scrollIntoView?.({ block: 'center' })
+  }, [atStep])
   function backToStep() {
     showStep(now)
     // The bubble goes away: the keyboard and the screen reader go on from the step.
@@ -206,7 +219,7 @@ export function CookingMode({ recipe, version = '', onClose, onCooked }: {
       </nav>
 
       {/* With the bubble, room under the last button so it is never covered. */}
-      <div ref={scroller} className={`flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-page pt-2 ${away ? 'pb-20' : 'pb-6'}`}>
+      <div ref={scroller} className={`flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto wrap-anywhere px-page pt-2 ${away ? 'pb-20' : 'pb-6'}`}>
         <section id="cook-ingredients" aria-labelledby="cook-ingredients-title" className="flex scroll-mt-2 flex-col gap-2">
           <h2 id="cook-ingredients-title" ref={heading} tabIndex={-1} className="text-base font-semibold text-accent outline-none">
             {t('cooking.ingredients', { count: recipe.servings })}
@@ -277,7 +290,7 @@ export function CookingMode({ recipe, version = '', onClose, onCooked }: {
                         <button
                           key={timer.seconds}
                           type="button"
-                          onClick={() => startTimer(recipe.title, i, timer)}
+                          onClick={() => startTimer(recipe.title, i, timer, dish)}
                           className="min-h-touch rounded-pill border border-accent px-4 font-medium text-accent"
                         >
                           {t('cooking.timerStart', { label: timer.label })}
@@ -319,8 +332,8 @@ export function CookingMode({ recipe, version = '', onClose, onCooked }: {
       {timers.length > 0 && (
         <section aria-label={t('cooking.timers')} className="flex flex-col gap-2 border-t border-border bg-card px-page py-2">
           {timers.map((x) => (
-            <div key={x.id} className="flex items-center gap-2">
-              <span className={`min-w-0 flex-1 truncate ${x.left <= 0 ? 'font-semibold text-accent' : ''}`}>
+            <div key={x.id} className="flex flex-wrap items-center justify-end gap-x-2">
+              <span className={`min-w-[9rem] flex-1 truncate ${x.left <= 0 ? 'font-semibold text-accent' : ''}`}>
                 <span className="font-mono text-xl tabular-nums">{x.left <= 0 ? t('cooking.timerOver') : clock(x.left)}</span>{' '}
                 <span className="text-sm text-muted">{x.recipe !== recipe.title && `${x.recipe} · `}{t('cooking.timerOf', { label: x.label, n: x.step + 1 })}</span>
               </span>
@@ -334,7 +347,7 @@ export function CookingMode({ recipe, version = '', onClose, onCooked }: {
               </Button>
             </div>
           ))}
-          <p className="text-xs text-muted">{t('cooking.timersNote')}</p>
+          <p className="text-xs text-muted [@media(max-height:500px)]:hidden">{t('cooking.timersNote')}</p>
         </section>
       )}
       <p role="alert" className="sr-only">

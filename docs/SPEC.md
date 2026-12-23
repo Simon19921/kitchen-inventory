@@ -72,7 +72,7 @@ Prices are **not** stored here. They live in the on-device cache. Quantities are
      - **Meal type**: breakfast, lunch, supper, starter (owner change 2026-12-19), dessert, snack (in Québec French: déjeuner, dîner, souper, entrée, dessert, collation). Every recipe has one.
      - **Suggestions are for supper**, whatever the time (owner change 2026-12-19). The meal type can be changed in one tap.
      - **Filters**, separate and usable together, on suggestions and chat results: **meal type**, **time** (prep + cook; for example under 20 min, under 45 min, any) and **difficulty** (easy / medium / hard).
-     - **Choose ingredients** (owner addition 2026-12-17): tick a few inventory items (closest to expiry first), optionally a site and the meal type. **Search the web** opens a normal Google search in the browser built by the app from those names in the user's language (for example `poulet riz brocoli recette dîner`, or `site:ricardocuisine.com poulet riz brocoli`): no AI, no daily limit, no cost. **Suggest with the AI** uses the same picks as "must use these" (and, with a site, the in-app search while the day's searches last).
+     - **Choose ingredients** (owner addition 2026-12-17): tick a few inventory items (what expires soon first, then by name: owner change 2026-12-22), optionally a site and the meal type. **Search the web** opens a normal Google search in the browser built by the app from those names in the user's language (for example `poulet riz brocoli recette dîner`, or `site:ricardocuisine.com poulet riz brocoli`): no AI, no daily limit, no cost. **Suggest with the AI** uses the same picks as "must use these" (and, with a site, the in-app search while the day's searches last).
      - **Recipe sites** (owner addition 2026-12-18): More → Food and recipes → Recipe sites lists the household's sites (Ricardo, Trois fois par jour, Coup de Pouce and Allrecipes to start). The owner or a manager can add one (name and address) or remove one (owner addition 2026-12-18: member levels); the list is shared and used by Choose ingredients and by "a recipe from <site>" requests.
      - **Don't suggest again.** A recipe the household didn't like can be hidden; it is no longer suggested. A "Hidden recipes" list in Settings undoes it.
      - **Favorites** (with saved recipes, M7). A recipe the household tried and liked can be starred: it is kept with its steps, pinned at the top of the Recipes tab, and suggested again when the ingredients are there. Marking a recipe as cooked asks "Did you like it?" (star, hide, or skip).
@@ -130,6 +130,8 @@ Prices are **not** stored here. They live in the on-device cache. Quantities are
 | App icon shortcuts (Android): Shopping list, Take photos, Type a change | 2026-12-22 |
 | Times once opened for cream, sour cream, tofu, hummus and plant drinks | 2026-12-23 |
 | Inventory: an Expires soon filter, with the places and the search | 2026-12-22 |
+| Food listed by name, what expires soon first; Recipes buttons show what is chosen, Clear in Ingredients; Unfold all categories on its own line | 2026-12-22 |
+| “I opened the cream” in Tell the app; a running timer opens its recipe | 2026-12-22 |
 | Regulars: a usual amount, editable, grouped by aisle; the aisles in the order of the household's store | 2026-12-22 |
 
 ## 6. AI behavior requirements
@@ -226,14 +228,14 @@ The mockup image (eight Android screens, dark theme, orange accent) is the visua
 
 ### Navigation
 
-Bottom bar with four tabs: **Home**, **Recipes**, **List**, **More**. Settings live under More. The Home screen has four tiles: Inventory, Recipes, Shopping List, Price Check.
+Bottom bar with four tabs: **Home**, **Recipes**, **List**, **More**. Settings live under More. The Home screen has three tiles on one row: Inventory, Recipes, Shopping List. Price Check opens from the top of the shopping list (owner change 2026-12-23, was: a fourth tile).
 
 ### Screens
 
 | Screen | What the mockup shows | Build notes |
 | --- | --- | --- |
-| Home | Welcome and tagline, four tiles, “last synchronized” status with a refresh button, “Expiring soon” list with View all. Owner addition 2026-12-22: Chef Popote’s pick, one recipe out of the day’s suggestions | Sync status reflects the real connection state (synced, syncing, offline) |
-| Inventory | Filter chips (All, Fridge, Freezer, Pantry), rows with icon, name, “Expires in N days”, quantity, search, overflow menu, Add Item button | Default sort is soonest expiry. See the deviations below for the thumbnails and the missing text-update entry. |
+| Home | Welcome and tagline, three tiles (four before 2026-12-23), “last synchronized” status with a refresh button, “Expiring soon” list with View all. Owner addition 2026-12-22: Chef Popote’s pick, one recipe out of the day’s suggestions | Sync status reflects the real connection state (synced, syncing, offline) |
+| Inventory | Filter chips (All, Fridge, Freezer, Pantry), rows with icon, name, “Expires in N days”, quantity, search, overflow menu, Add Item button | What expires within 3 days or is past its date comes first, soonest first; the rest is by name, here and in every list of food (owner change 2026-12-22, was: soonest expiry). See the deviations below for the thumbnails and the missing text-update entry. |
 | Scan Inventory | Camera view with a frame, flash button, “Detected Items” list with checks, Confirm Items, Retake Photo | Flow is photo, then analysis, then review (Spec section 5, feature 2) |
 | Recipe suggestion | Title, time, servings, available ingredients (green check), missing ingredients (warning), short description, Add to Shopping List, Save Recipe | Add to Shopping List adds only the missing items |
 | Shopping List | Grouped by category (Produce, Dairy, Pantry), quantity, checkboxes, Clear, Add Item | Clear removes checked items. Both users edit live. |

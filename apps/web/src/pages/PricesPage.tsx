@@ -9,6 +9,7 @@ import { LoadError } from '../components/LoadError'
 import { Button, Fold, Spinner, TextField } from '../components/ui'
 import type { ShoppingItem, Store } from '../services/types'
 import { withEstimates } from '../lib/priceEstimates'
+import { byName } from '../lib/inventory'
 import { buyingPlan, compare, GROCERYPULSE, manualPrice, parsePrice, priceHistory, priceInsight, quoteStale, quotesFor, setManualPrice, upcomingFlyer, type PriceInsight, type PriceQuote, type Quotes, type UnitPrice } from '../lib/prices'
 import { shareText } from '../lib/share'
 import { shoppingPictureUrl } from '../lib/foodPictures'
@@ -48,7 +49,7 @@ function PriceCheck({ onRetry }: { onRetry: () => void }) {
   const locale = i18n.resolvedLanguage === 'fr-CA' ? 'fr-CA' : 'en-CA'
   const money = useMemo(() => new Intl.NumberFormat(locale, { style: 'currency', currency: 'CAD' }), [locale])
   const day = useMemo(() => new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }), [locale])
-  const toBuy = useMemo(() => (items ?? []).filter((i) => !i.checked), [items])
+  const toBuy = useMemo(() => (items ?? []).filter((i) => !i.checked).sort((a, b) => byName(a, b)), [items])
 
   useEffect(() => {
     if (!stores) return

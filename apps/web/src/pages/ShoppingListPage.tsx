@@ -12,6 +12,7 @@ import { useShopping } from '../state/shopping'
 import { useInventory } from '../state/inventory'
 import { normalizeFoodName } from '../lib/shelfLife'
 import { byAisle, pickedAisles } from '../lib/aisles'
+import { byName } from '../lib/inventory'
 import { readCache, writeCache } from '../lib/cache'
 import { useAisleOrder } from '../state/aisles'
 import { Regulars } from '../components/Regulars'
@@ -67,11 +68,13 @@ export function ShoppingListPage() {
   const { order } = useAisleOrder()
   /** null until the person opens or closes it: then open only when nothing is left to buy. */
   const [cartOpen, setCartOpen] = useState<boolean | null>(null)
+  /** Being removed: the server has not answered yet. */
+  const [leaving, setLeaving] = useState<ReadonlySet<string>>(new Set())
   const nameInput = useRef<HTMLInputElement>(null)
   const toBuy = items?.filter((i) => !i.checked).length ?? 0
   // The open line stays where it was, ticked or renamed on the other phone: moving it would lose what is typed.
   const openId = editing?.line.id
-  const checked = items?.filter((i) => i.checked && i.id !== openId) ?? []
+  const checked = (items ?? []).filter((i) => i.checked && i.id !== openId).sort((a, b) => byName(a, b))
   // In the store, the list stays readable without touching the screen.
   useWakeLock(toBuy > 0)
   const groups = useMemo(
@@ -118,21 +121,24 @@ export function ShoppingListPage() {
   const alreadyText = (i: ShoppingItem) => t('shopping.already', { name: i.quantity ? `${i.name} (${i.quantity})` : i.name })
 
   async function addLine(line: { name: string; quantity: string | null }) {
+    // The next one may be typed already when the answer comes: that stays.
+    const clearTyped = () => {
+      setName((now) => (now === name ? '' : now))
+      setQuantity((now) => (now === quantity ? '' : now))
+    }
     // Typed again with nothing new to say: once is enough.
     const same = onList(line)
     if (same) {
       setError(null)
       setGone(null)
       setAlready(same)
-      setName('')
-      setQuantity('')
+      clearTyped()
       return
     }
     setBusy(true)
     await run(async () => {
       await add([line])
-      setName('')
-      setQuantity('')
+      clearTyped()
     })
     setBusy(false)
   }
@@ -142,8 +148,14 @@ export function ShoppingListPage() {
     if (name.trim()) await addLine({ name: name.trim(), quantity: quantity.trim() || null })
   }
 
-  function removeLines(lines: ShoppingItem[]) {
-    const removing = (on: boolean) => setEditing((e) => (e && lines.some((l) => l.id === e.line.id) ? { ...e, removing: on } : e))
+  function removeLines(all: ShoppingItem[]) {
+    // Tapped twice on a slow connection: removed once, with one Undo.
+    const lines = all.filter((l) => !leaving.has(l.id))
+    if (lines.length === 0) return
+    const removing = (on: boolean) => {
+      setLeaving((ids) => new Set([...ids].filter((id) => !lines.some((l) => l.id === id)).concat(on ? lines.map((l) => l.id) : [])))
+      setEditing((e) => (e && lines.some((l) => l.id === e.line.id) ? { ...e, removing: on } : e))
+    }
     removing(true)
     void run(async () => {
       try {
@@ -152,6 +164,7 @@ export function ShoppingListPage() {
         removing(false)
         throw e
       }
+      setLeaving((ids) => new Set([...ids].filter((id) => !lines.some((l) => l.id === id))))
       setEditing((e) => (e?.removing ? null : e))
       setRemovals((all) => [...all, { lines, known: new Set((items ?? []).map((i) => i.id)) }])
     }, setTickError)
@@ -204,7 +217,7 @@ export function ShoppingListPage() {
       />
     </li>
   ) : (
-    <li key={item.id} className="flex items-center">
+    <li key={item.id} className={`flex items-center ${leaving.has(item.id) ? 'opacity-50' : ''}`}>
       <label className="mr-1 flex min-h-touch min-w-0 flex-1 items-center gap-3 py-2">
         <input
           type="checkbox"
@@ -223,7 +236,7 @@ export function ShoppingListPage() {
           draggable={false}
           className={`shrink-0 ${item.checked ? 'opacity-50' : ''}`}
         />
-        <span className="min-w-0 flex-1">
+        <span className="min-w-0 flex-1 wrap-anywhere">
           <span className={`block ${item.checked ? 'text-muted line-through' : ''}`}>
             {item.name}
             {item.quantity ? <span className="text-muted"> · {item.quantity}</span> : null}
@@ -247,7 +260,7 @@ export function ShoppingListPage() {
           <EditIcon width={18} height={18} />
         </button>
       )}
-      <button type="button" disabled={!canEdit} onClick={() => removeLines([item])} aria-label={t('shopping.remove', { name: item.name })} className={`-mr-2 ${rowButton}`}>
+      <button type="button" disabled={!canEdit || leaving.has(item.id)} onClick={() => removeLines([item])} aria-label={t('shopping.remove', { name: item.name })} className={`-mr-2 ${rowButton}`}>
         <TrashIcon width={20} height={20} />
       </button>
     </li>
@@ -256,11 +269,21 @@ export function ShoppingListPage() {
   // Above the list while it is empty (the quickest way to fill it), below it once it has items.
   const regularsFirst = items !== null && items.length === 0
   const regularsCard = <Regulars key="regulars" onChange={onRegulars} order={order} orderLink={toBuy === 0} />
-  const link = 'flex min-h-touch items-center justify-center gap-2 rounded-card bg-card px-3 py-2 text-center text-sm font-semibold text-accent'
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title={t('pages.list')} />
+      <PageHeader
+        title={t('pages.list')}
+        action={
+          // Price Check (M8): what is left to buy, store by store. Its only door since it left Home, so at the top.
+          toBuy > 0 ? (
+            <Link to="/prices" aria-label={t('prices.listLink')} className="flex min-h-touch items-center gap-2 rounded-pill px-3 font-semibold text-accent">
+              <TagIcon />
+              {t('prices.listShort')}
+            </Link>
+          ) : null
+        }
+      />
 
       {!canEdit && (
         <p role="status" className="rounded-card border border-warn px-4 py-3 text-sm">
@@ -269,9 +292,10 @@ export function ShoppingListPage() {
       )}
 
       <div className="flex flex-col gap-2 rounded-card bg-card p-3">
-        {/* One row: the item, its amount and Add, so the list itself starts high on the screen. */}
-        <form onSubmit={(e) => void submit(e)} className="flex items-end gap-2">
-          <div className="min-w-0 flex-1">
+        {/* One row: the item, its amount and Add, so the list itself starts high on the screen. On a
+            narrow phone or with large text the row breaks: the item keeps room to be read. */}
+        <form onSubmit={(e) => void submit(e)} className="flex flex-wrap items-end gap-1.5">
+          <div className="min-w-[7rem] flex-1">
             <TextField
               ref={nameInput}
               label={t('shopping.addLabel')}
@@ -286,7 +310,7 @@ export function ShoppingListPage() {
               className="w-full"
             />
           </div>
-          <div className="w-24 shrink-0">
+          <div className="w-20 shrink-0">
             <TextField
               label={t('shopping.quantityLabel')}
               placeholder={t('shopping.quantityPlaceholder')}
@@ -297,7 +321,7 @@ export function ShoppingListPage() {
               className="w-full"
             />
           </div>
-          <Button type="submit" busy={busy} disabled={!canEdit || !name.trim()} className="shrink-0">
+          <Button type="submit" busy={busy} disabled={!canEdit || !name.trim()} className="ml-auto shrink-0">
             {t('shopping.add')}
           </Button>
         </form>
@@ -346,10 +370,10 @@ export function ShoppingListPage() {
         <EmptyState icon={<CartIcon width={32} height={32} />}>{t('empty.list')}</EmptyState>
       ) : (
         <>
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between">
             <p className="text-sm text-muted">{t('shopping.toBuy', { count: toBuy })}</p>
             {toBuy > 0 && (
-              <span className="flex shrink-0">
+              <span className="-mr-2 ml-auto flex flex-wrap justify-end">
                 <Link to="/list/aisles" className="flex min-h-touch items-center px-2 text-sm text-accent">
                   {t('aisles.link')}
                 </Link>
@@ -392,23 +416,12 @@ export function ShoppingListPage() {
         </>
       )}
 
-      {(toBuy > 0 || canScan) && (
-        <div className={`grid gap-2 ${toBuy > 0 && canScan ? 'grid-cols-2' : ''}`}>
-          {/* Price Check (M8): what is left to buy, store by store. */}
-          {toBuy > 0 && (
-            <Link to="/prices" className={link}>
-              <TagIcon width={20} height={20} className="shrink-0" />
-              {t('prices.listLink')}
-            </Link>
-          )}
-          {/* Back from the store: grocery mode (M6) puts what was bought away in the inventory. */}
-          {canScan && (
-            <Link to="/scan?in=groceries" aria-label={t('shopping.scanGroceries')} className={link}>
-              <CameraIcon width={20} height={20} className="shrink-0" />
-              {t('shopping.scanShort')}
-            </Link>
-          )}
-        </div>
+      {/* Back from the store: grocery mode (M6) puts what was bought away in the inventory. */}
+      {canScan && (
+        <Link to="/scan?in=groceries" className="flex min-h-touch items-center justify-center gap-2 rounded-card bg-card px-3 py-2 text-center text-sm font-semibold text-accent">
+          <CameraIcon width={20} height={20} className="shrink-0" />
+          {t('shopping.scanGroceries')}
+        </Link>
       )}
 
       {!regularsFirst && regularsCard}

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
-import { PhotoReview } from '../components/PhotoReview'
+import { PhotoReview, type SaveEnd } from '../components/PhotoReview'
 import { CameraIcon, ImageIcon } from '../components/icons'
 import { Disclosure } from '../components/Disclosure'
 import { Button, Segmented, Spinner } from '../components/ui'
@@ -34,7 +34,13 @@ type Step =
 type Run = { stopped: boolean; over?: boolean; stop: () => void; send: (update: (s: Step) => Step) => void }
 
 /** An analysis or a review left before Confirm (Back, a tab), shown again on return: its photos are already counted. */
-type Unfinished = { shots: Shot[]; step: Step; run?: Run }
+type Unfinished = { shots: Shot[]; step: Step; run?: Run; save?: Save; saveError?: string | null }
+
+/** Confirm going on: `end` reaches the screen, or what is kept in memory once it is left. */
+type Save = { end: (r: SaveEnd) => void }
+const endsWith = (save: Save, end: Save['end']) => {
+  save.end = end
+}
 const KEEP_MS = 2 * 3_600_000
 
 // Previews kept with a review: freed when it is dropped by sign-out or age, not only by the screen.
@@ -61,6 +67,8 @@ export function ScanPage() {
   const [shots, setShots] = useState<Shot[]>(kept?.shots ?? [])
   const [step, setStep] = useState<Step>(kept?.step ?? { kind: 'capture' })
   const runRef = useRef<Run | undefined>(kept?.run)
+  const [save, setSave] = useState<Save | undefined>(kept?.save)
+  const [saveError, setSaveError] = useState<string | null>(kept?.saveError ?? null)
   const cameraInput = useRef<HTMLInputElement>(null)
   const galleryInput = useRef<HTMLInputElement>(null)
 
@@ -75,9 +83,37 @@ export function ScanPage() {
     shotsRef.current = shots
     const run = runRef.current?.over ? undefined : runRef.current
     const keep = step.kind === 'review' || (step.kind === 'analyzing' && run)
-    keepInMemory(memoryKey, keep ? ({ shots, step, run } satisfies Unfinished) : null)
+    keepInMemory(memoryKey, keep ? ({ shots, step, run, save, saveError } satisfies Unfinished) : null)
     if (keep) held.set(memoryKey, shots)
-  }, [shots, step, memoryKey])
+  }, [shots, step, save, saveError, memoryKey])
+  useEffect(() => {
+    if (!save) return
+    // Back while Confirm is still going: its end comes to this screen.
+    endsWith(save, (r) => {
+      if (r.left) {
+        setSave(undefined)
+        const items = r.left
+        setStep((s) => (s.kind === 'review' ? { ...s, items } : s))
+        setSaveError(r.error)
+        return
+      }
+      keepInMemory(memoryKey, null)
+      navigate('/inventory', { replace: true, state: r.ticked.length ? { ticked: r.ticked } : null })
+    })
+    return () => {
+      // Left before the end: what is saved goes from the review kept, so it is never saved twice.
+      endsWith(save, (r) => {
+        const entry = fromMemory<Unfinished>(memoryKey, KEEP_MS)
+        if (entry?.save !== save || entry.step.kind !== 'review') return
+        if (r.left) keepInMemory(memoryKey, { ...entry, step: { ...entry.step, items: r.left }, save: undefined, saveError: r.error })
+        else {
+          keepInMemory(memoryKey, null)
+          held.delete(memoryKey)
+          free(entry.shots)
+        }
+      })
+    }
+  }, [save, memoryKey, navigate])
   useEffect(() => {
     // Back while photos are still being read: their results come to this screen.
     if (runRef.current) runRef.current.send = setStep
@@ -124,6 +160,7 @@ export function ScanPage() {
   function retake() {
     shots.forEach((s) => URL.revokeObjectURL(s.url))
     setShots([])
+    setSaveError(null)
     setStep({ kind: 'capture' })
   }
 
@@ -272,9 +309,13 @@ export function ScanPage() {
         }}
         onChange={(items) => setStep((s) => (s.kind === 'review' ? { ...s, items } : s))}
         onRetake={retake}
-        onSaved={(ticked) => {
-          keepInMemory(memoryKey, null)
-          navigate('/inventory', { replace: true, state: ticked.length ? { ticked } : null })
+        saving={save !== undefined}
+        saveError={saveError}
+        onSave={() => {
+          const going: Save = { end: () => {} }
+          setSaveError(null)
+          setSave(going)
+          return (r) => going.end(r)
         }}
       />
     )

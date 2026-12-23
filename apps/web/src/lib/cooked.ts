@@ -191,10 +191,34 @@ export function planCooked(recipe: Recipe, inventory: InventoryItem[]): CookedRo
  */
 export type CookedChoice = {
   item: InventoryItem
+  /** The tries to save this row that failed: the amount typed, and the amount sent. */
+  tried?: { left: number; sent: number }[]
+  /** What `leftText` is measured against, once a try turns out to have been saved (see `settle`). */
+  base?: number
   include: boolean
   leftText: string
   shownText: string
   shown: number | null
+}
+
+/** The amount left as reviewed, or null when none is given. */
+export const typedLeft = (c: CookedChoice) => (c.leftText === c.shownText ? c.shown : parseQuantity(c.leftText))
+
+/**
+ * A failed try whose amount shows up in the inventory was saved: only its answer got lost. From then
+ * on the row is measured against what that try left, so nothing is taken off twice, whatever is
+ * typed or eaten next. The same array when nothing changed.
+ */
+export function settle<T extends CookedChoice>(choices: T[], inventory: InventoryItem[]): T[] {
+  let changed = false
+  const next = choices.map((c) => {
+    const quantity = c.tried && inventory.find((i) => i.id === c.item.id)?.quantity
+    const saved = c.tried?.filter((x) => x.sent === quantity).at(-1)
+    if (!saved || c.base === saved.left) return c
+    changed = true
+    return { ...c, base: saved.left }
+  })
+  return changed ? next : choices
 }
 
 /**
@@ -204,14 +228,15 @@ export type CookedChoice = {
  */
 export function cookedOperations(choices: CookedChoice[], inventory: InventoryItem[]): Operation[] {
   const ops: Operation[] = []
-  for (const c of choices) {
+  for (const c of settle(choices, inventory)) {
     if (!c.include) continue
     const current = inventory.find((i) => i.id === c.item.id)
     if (!current) continue
-    let left = c.leftText === c.shownText ? c.shown : parseQuantity(c.leftText)
+    let left = typedLeft(c)
     if (left === null || Number.isNaN(left)) continue
-    if (c.item.quantity !== null && current.quantity !== null && current.quantity !== c.item.quantity) {
-      left = Math.max(0, Math.round((current.quantity - (c.item.quantity - left)) * 1000) / 1000)
+    const from = c.base ?? c.item.quantity
+    if (from !== null && current.quantity !== null && current.quantity !== from) {
+      left = Math.max(0, Math.round((current.quantity - (from - left)) * 1000) / 1000)
     }
     if (left === current.quantity) continue
     if (left <= 0) ops.push({ kind: 'remove', source: c.item.id, id: c.item.id, as: 'used' })

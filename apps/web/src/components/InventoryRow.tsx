@@ -111,7 +111,7 @@ export function InventoryRow({
           <FoodIcon category={item.category} name={item.name} canonicalName={item.canonicalName} size={32} />
           <span className="min-w-0 flex-1">
             <span className="flex items-baseline gap-2">
-              <span className="truncate font-semibold">{item.name}</span>
+              <span className="line-clamp-2 min-w-0 font-semibold wrap-anywhere">{item.name}</span>
               {amount && <span className="max-w-1/2 shrink-0 truncate text-sm text-muted">{amount}</span>}
             </span>
             <span className="block text-sm">

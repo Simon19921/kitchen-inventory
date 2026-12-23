@@ -15,7 +15,10 @@ export function todayIso(today: Date = new Date()): string {
   return `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`
 }
 
-/** Default inventory order: soonest expiry first, undated items last, then by name. */
+/** By name, capitals and accents aside. */
+export const byName = (a: { name: string }, b: { name: string }, locale?: string) => a.name.localeCompare(b.name, locale, { sensitivity: 'base' })
+
+/** For what is about to expire: soonest first, undated items last, then by name. */
 export function sortBySoonestExpiry(items: InventoryItem[], locale = 'en'): InventoryItem[] {
   return [...items].sort((a, b) => {
     if (a.expiresOn !== b.expiresOn) {
@@ -23,8 +26,16 @@ export function sortBySoonestExpiry(items: InventoryItem[], locale = 'en'): Inve
       if (!b.expiresOn) return -1
       return a.expiresOn < b.expiresOn ? -1 : 1
     }
-    return a.name.localeCompare(b.name, locale, { sensitivity: 'base' })
+    return byName(a, b, locale)
   })
+}
+
+/** The order of every list of food (owner request 2026-12-22): what expires soon first, soonest at
+ *  the top, then the rest by name. */
+export function sortFood(items: InventoryItem[], locale = 'en', today: Date = new Date()): InventoryItem[] {
+  const soon = expiringSoon(items, EXPIRING_SOON_DAYS, today, locale)
+  const first = new Set(soon)
+  return [...soon, ...items.filter((i) => !first.has(i)).sort((a, b) => byName(a, b, locale))]
 }
 
 /** Match on the name without minding capitals, accents, plurals or word order: "oeufs" finds "Œuf",

@@ -18,6 +18,8 @@ export type ExpectedChange = {
   unit?: string
   /** remove: eaten or used up, or thrown out (2026-12-20). */
   as?: RemovedAs
+  /** update or add: opened this many days ago (0: today); left out when nothing was opened (2026-12-23). */
+  opened?: number
 }
 
 /** A recipe asked for in the sentence: any of these words in the dish, and whether to save it. */
@@ -64,6 +66,7 @@ export function changeMismatch(want: ExpectedChange, got: ProposedChange): strin
   if (want.location && got.location !== want.location) return `place ${got.location ?? '-'}, wanted ${want.location}`
   if (want.quantity !== undefined && got.quantity !== want.quantity) return `quantity ${got.quantity ?? '-'}, wanted ${want.quantity}`
   if (want.unit && !sameUnit(got.unit, want.unit)) return `unit ${got.unit ?? '-'}, wanted ${want.unit}`
+  if ((want.opened ?? null) !== (got.openedDaysAgo ?? null)) return `opened ${got.openedDaysAgo ?? '-'} days ago, wanted ${want.opened ?? '-'}`
   if (want.as && got.removedAs !== want.as) return `removed as ${got.removedAs ?? '-'}, wanted ${want.as}`
   return null
 }

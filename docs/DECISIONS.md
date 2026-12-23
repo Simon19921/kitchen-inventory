@@ -977,3 +977,25 @@ On the four cases where the second look ran, it found much more with right still
 - **Finished plans and history before 2026-12-22 are in `docs/archive/`,** word for word. `docs/PROGRESS.md` keeps the one-line overview and the latest details; `docs/BACKLOG.md` and `docs/PLANS-M10.md` keep only what isn't built.
 - **`DECISIONS.md` stays whole:** those choices still hold.
 - **`FIRST_PROMPT.txt` removed:** `CLAUDE.md` replaced it. A check of the app found no unused file, text or package.
+
+## Orders, buttons and slow connections (2026-12-22)
+- **Food is listed by name** (owner request), except what expires within 3 days or is past its date, which stays first. The same rule everywhere food is listed; the shopping list is by name within each aisle. Only the "expiring soon" lists stay by date.
+- **"Unfold all categories" has its own line** (owner request): beside the first category it looked like that category's button.
+- **The Recipes buttons show what is chosen in small text** (owner request). The text never makes a button wider: it is cut, and several foods show as "Milk +2".
+- **"I opened X" in Tell the app** keeps the amount as it is. Of two or more closed packages, one becomes its own opened entry and the others keep their date. The opened one never gets a later date than theirs.
+- **A running timer keeps its recipe on the phone** so a tap can open it. Not for recipes found with Google Search, which may not be kept.
+- **An answer lost on a slow connection** is treated as "maybe saved": the same amount is not taken off twice and Undo is still offered. Two cases are left as they are: a new line, or an amount added to food you have, can be counted twice if the answer is lost and the person tries again. Fixing them needs a request number checked by the database.
+- **Narrow phones and large text:** rows break instead of squeezing the food's name. Checked at 320 and 360 px, and at 360 px with text at 150%.
+
+## Price Check leaves Home (owner request 2026-12-23)
+- **Three tiles on one row, not a fourth in its place.** Price Check compares what is on the shopping list, so it opens from there; with an empty list its tile led to an empty screen. A Photo tile was considered: photos are one tap away in the inventory, on the list after shopping, and on the app icon. One row shows what expires soon and today's menu without scrolling.
+- **Prices is at the top of the list,** where Photo is in the inventory. Its link was under the whole list.
+
+## Working alone (owner request 2026-12-22)
+- **The `keep-improving` skill:** Claude does round after round (review, tests, security, speed, new ideas) and doesn't stop until the owner says so. An hourly scheduled task wakes the session after a usage limit.
+- **New ideas:** small, free and uncluttered ones are built and reported. Bigger ones go in `BACKLOG.md` for the owner to choose.
+
+## Outside tools for code checks (owner requests 2026-12-23)
+- **GitHub's free scans are on** (turned on by the owner): known holes and malware in the packages (Dependabot alerts), the code scan (CodeQL), and secrets, blocked before they are pushed. They are free for a public repo.
+- **Left off:** Dependabot's automatic pull requests (packages are updated and tested in upkeep rounds, and `main` deploys to production), automatic dependency submission, and GitHub's AI scans and agentic autofix (they use paid AI credits).
+- **CodeRabbit: not for now.** It reviews pull requests, which this project doesn't use, and needs write access to a repo whose `main` deploys to production. Worth another look if other people start sending changes.

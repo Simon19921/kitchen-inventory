@@ -91,8 +91,9 @@ export function Regulars({ onChange, order, orderLink = false }: { onChange?: (r
       const added = await service.addRegular(household.id, { name: n, quantity: quantity.trim() || null })
       changes.current++
       setRegulars((prev) => [...(prev ?? []), added])
-      setName('')
-      setQuantity('')
+      // The next one may be typed already when the answer comes: that stays.
+      setName((now) => (now === name ? '' : now))
+      setQuantity((now) => (now === quantity ? '' : now))
     })
   }
 
@@ -148,7 +149,7 @@ export function Regulars({ onChange, order, orderLink = false }: { onChange?: (r
                                 className="flex min-h-touch w-full items-center gap-2 text-left"
                               >
                                 <img src={shoppingPictureUrl(r.name)} alt="" width={24} height={24} draggable={false} loading="lazy" decoding="async" className="shrink-0" />
-                                <span className="min-w-0 flex-1">
+                                <span className="min-w-0 flex-1 wrap-anywhere">
                                   {r.name}
                                   {r.quantity && <span className="text-muted"> · {r.quantity}</span>}
                                 </span>
@@ -167,14 +168,14 @@ export function Regulars({ onChange, order, orderLink = false }: { onChange?: (r
                   )}
                 </>
               )}
-              <form onSubmit={addRegular} className="flex items-end gap-2">
-                <div className="min-w-0 flex-1">
+              <form onSubmit={addRegular} className="flex flex-wrap items-end gap-2">
+                <div className="min-w-[8rem] flex-1">
                   <TextField label={t('regulars.addLabel')} value={name} maxLength={120} autoComplete="off" onChange={(e) => setName(e.target.value)} disabled={!canEdit} className="w-full" />
                 </div>
                 <div className="w-20 shrink-0">
                   <TextField id="regular-amount" label={t('regulars.amount')} placeholder={t('shopping.quantityPlaceholder')} value={quantity} maxLength={40} autoComplete="off" onChange={(e) => setQuantity(e.target.value)} disabled={!canEdit} className="w-full px-3!" />
                 </div>
-                <Button type="submit" variant="secondary" className="shrink-0 px-4! whitespace-nowrap" aria-label={t('regulars.add')} disabled={!canEdit || busy || !name.trim()}>
+                <Button type="submit" variant="secondary" className="ml-auto shrink-0 px-4! whitespace-nowrap" aria-label={t('regulars.add')} disabled={!canEdit || busy || !name.trim()}>
                   {t('regulars.addShort')}
                 </Button>
               </form>
@@ -229,8 +230,8 @@ function EditRegular({
       }}
       className="flex flex-col gap-3 py-3"
     >
-      <div className="flex gap-2">
-        <div className="min-w-0 flex-1">
+      <div className="flex flex-wrap gap-2">
+        <div className="min-w-[8rem] flex-1">
           <TextField id="regular-edit-name" label={t('item.name')} value={name} maxLength={120} autoComplete="off" onChange={(e) => setName(e.target.value)} className="w-full" />
         </div>
         <div className="w-28 shrink-0">

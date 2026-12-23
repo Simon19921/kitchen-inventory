@@ -313,7 +313,7 @@ export function RecipeCard({
         </p>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 wrap-anywhere sm:grid-cols-2">
         {(have.length > 0 || staples.length > 0) && (
           <div>
             <Part className="font-semibold">{t('recipe.have')}</Part>
@@ -374,10 +374,8 @@ export function RecipeCard({
         <CookingMode
           recipe={recipe}
           version={adapted?.food}
-          onClose={() => {
-            setCooking(false)
-            cookButton.current?.focus()
-          }}
+          openedFrom={cookButton}
+          onClose={() => setCooking(false)}
           onCooked={
             canCook && cooked === 'no'
               ? () => {

@@ -114,7 +114,7 @@ export const textJsonSchema = {
             type: 'string',
             enum: [...ACTIONS],
             description:
-              'add: new food, or more of an existing item (item_id + quantity added). remove: finished or thrown out. move: to another place (location). update: new amount left (quantity, unit).',
+              'add: new food, or more of an existing item (item_id + quantity added). remove: finished or thrown out. move: to another place (location). update: new amount left (quantity, unit), or a package was opened (opened_days_ago).',
           },
           item_id: { type: 'string', description: 'id of the inventory item the change is about. Leave out for a new item or when unsure.' },
           candidate_ids: { type: 'array', items: { type: 'string' }, description: 'When several inventory items could match: their ids, and ask a question.' },
@@ -131,6 +131,7 @@ export const textJsonSchema = {
             enum: [...REMOVED_AS],
             description: 'For remove only. used: eaten, finished, cooked with. thrown: thrown out, gone bad, expired, moldy.',
           },
+          opened_days_ago: { type: 'integer', description: 'For update or add, only when the user says a package was opened: 0 today, 1 yesterday.' },
         },
         required: ['action', 'name', 'canonical_name', 'category', 'confidence'],
       },
@@ -171,6 +172,7 @@ export const changeOut = z.object({
   confidence: z.number().min(0).max(1),
   question: optText(200),
   removed_as: z.enum(REMOVED_AS).nullish().catch(undefined).transform((v) => v ?? undefined),
+  opened_days_ago: z.number().int().min(0).max(60).nullish().catch(undefined).transform((v) => v ?? undefined),
 })
 export const recipeWishOut = z.object({ dish: z.string().trim().min(1).transform((d) => d.slice(0, 120)), save: z.boolean().nullish().transform((v) => v ?? false) })
 const cookedDishOut = z.object({ dish: z.string().trim().min(1).transform((d) => d.slice(0, 120)) })

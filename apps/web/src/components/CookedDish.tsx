@@ -128,7 +128,7 @@ export function CookedDish({ dish, exclude }: { dish: string; exclude: string[] 
         <>
           <p className="text-sm text-muted">{t('tell.cookedIntro')}</p>
           {options.length > 0 && (
-            <fieldset className="flex flex-col gap-2">
+            <fieldset className="flex min-w-0 flex-col gap-2">
               <legend className="mb-1 font-medium">{t('tell.cookedWhich')}</legend>
               {options.map((o) => {
                 const names = o.recipe.ingredients.filter((g) => g.status !== 'staple').map((g) => g.name)

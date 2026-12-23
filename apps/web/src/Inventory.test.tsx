@@ -196,9 +196,9 @@ describe('inventory screen', () => {
     expect(screen.queryByRole('button', { name: /^Other/ })).not.toBeInTheDocument()
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search' }), { target: { value: '' } })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Fold all' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Fold all categories' }))
     expect(within(list()).queryAllByRole('link')).toEqual([])
-    fireEvent.click(screen.getByRole('button', { name: 'Unfold all' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Unfold all categories' }))
     expect(names()).toEqual(['Rice', 'Old yogurt', 'Pâté'])
   })
 

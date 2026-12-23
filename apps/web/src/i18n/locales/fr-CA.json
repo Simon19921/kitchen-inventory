@@ -13,22 +13,9 @@
   "home": {
     "welcome": "Bienvenue, {{name}} !",
     "tiles": {
-      "inventory": {
-        "title": "Inventaire",
-        "subtitle": "Voir et gérer vos aliments"
-      },
-      "recipes": {
-        "title": "Recettes",
-        "subtitle": "Trouver des idées de repas"
-      },
-      "list": {
-        "title": "Liste d’épicerie",
-        "subtitle": "Ce qu’il vous faut"
-      },
-      "prices": {
-        "title": "Comparer les prix",
-        "subtitle": "Trouver le meilleur prix"
-      }
+      "inventory": "Inventaire",
+      "recipes": "Recettes",
+      "list": "Liste d’épicerie"
     },
     "expiringSoon": "Expire bientôt",
     "viewAll": "Tout voir",
@@ -313,8 +300,8 @@
     "ticked_one": "Coché sur la liste d’épicerie : {{list}}.",
     "ticked_other": "Cochés sur la liste d’épicerie ({{count}}) : {{list}}.",
     "openList": "Ouvrir la liste d’épicerie",
-    "foldAll": "Tout replier",
-    "unfoldAll": "Tout déplier",
+    "foldAll": "Replier toutes les catégories",
+    "unfoldAll": "Déplier toutes les catégories",
     "soonInFolded_one": "{{count}} à utiliser bientôt",
     "soonInFolded_other": "{{count}} à utiliser bientôt"
   },
@@ -593,6 +580,9 @@
     "remove": "Retirer {{name}} (terminé)",
     "move": "Déplacer {{name}} → {{place}}",
     "update": "{{name}} : il en reste {{qty}}",
+    "othersClosed_one": "{{count}} autre reste fermé",
+    "othersClosed_many": "{{count}} autres restent fermés",
+    "othersClosed_other": "{{count}} autres restent fermés",
     "confirm_one": "Confirmer {{count}} changement",
     "confirm_other": "Confirmer {{count}} changements",
     "confirm_many": "Confirmer {{count}} changements",
@@ -969,6 +959,8 @@
     "itemsLabel": "Aliments, ceux qui expirent bientôt en premier",
     "picked_one": "{{count}} aliment choisi",
     "picked_other": "{{count}} aliments choisis",
+    "clear": "Effacer",
+    "clearLabel": "Effacer les aliments choisis",
     "showAll": "Afficher les {{count}}",
     "siteLabel": "Site (facultatif)",
     "anySite": "N’importe quel site",
@@ -1030,7 +1022,6 @@
     "clearChecked_other": "Retirer {{count}} articles cochés",
     "offline": "Pas de connexion : la liste ne peut pas être modifiée pour le moment.",
     "scanGroceries": "De retour de l’épicerie ? Photographiez vos achats",
-    "scanShort": "Photographiez vos achats",
     "share": "Partager la liste",
     "shareCopied": "Copiée : collez-la dans un message.",
     "shareFailed": "Impossible de partager la liste."
@@ -1091,6 +1082,7 @@
     "remove": "Retirer le prix",
     "noStores": "Cochez les chaînes à comparer dans Plus → Magasins.",
     "listLink": "Comparer les prix",
+    "listShort": "Prix",
     "addStores": "Ajouter vos magasins",
     "sourceTitle": "D’où viennent les prix",
     "onlineNote": "Les prix en ligne sont des estimations de GroceryPulse pour la ville, pour environ 90 aliments courants chez Maxi, IGA, Provigo, Tigre Géant, Club Entrepôt et Voilà. Votre magasin peut différer. À Montréal et à Québec, il n’y en a pas pour Metro ni Super C : entrez-les ou numérisez la circulaire.",
@@ -1301,6 +1293,7 @@
     "timerOver": "Terminé",
     "timerDone": "La minuterie de {{label}} de l’étape {{n}} est terminée.",
     "timerRemove": "Retirer la minuterie de {{label}}, étape {{n}}",
+    "timerOpen": "Ouvrir la recette",
     "pause": "Pause",
     "resume": "Reprendre",
     "timersNote": "Les minuteries continuent si vous quittez le mode cuisine. Gardez l’app ouverte pour les entendre.",

@@ -6,6 +6,7 @@ import { PageHeader } from '../components/PageHeader'
 import { Button, Segmented, TextField } from '../components/ui'
 import { CloseIcon, PlusIcon } from '../components/icons'
 import { MAX_SERVINGS, MIN_SERVINGS } from '../lib/scale'
+import { useMounted } from '../lib/useMounted'
 import { MEAL_TYPES, ServiceError, type MealType, type Recipe, type RecipeIngredient, type SavedRecipe } from '../services/types'
 import { useSavedRecipes } from '../state/saved'
 import { useKeepTyped, useTypedBefore } from '../state/typed'
@@ -87,7 +88,10 @@ function EditForm({ current }: { current: SavedRecipe | null }) {
   const titleRef = useRef<HTMLInputElement>(null)
   const focusNext = useRef<string | null>(null)
 
+  const mounted = useMounted()
   const leave = () => {
+    // Gone elsewhere while it was saving: they stay there.
+    if (!mounted.current) return
     // Back to where the person came from; to the saved recipes when opened directly.
     if (routerLocation.key !== 'default') navigate(-1)
     else navigate('/recipes/saved', { replace: true })
@@ -257,7 +261,7 @@ function EditForm({ current }: { current: SavedRecipe | null }) {
           />
         </div>
 
-        <fieldset className="flex flex-col gap-2">
+        <fieldset className="flex min-w-0 flex-col gap-2">
           <legend className="mb-2 text-lg font-semibold">{t(meal ? 'meal.items' : 'editRecipe.ingredients')}</legend>
           {rows.length > 0 && (
             <p aria-hidden="true" className="grid grid-cols-[1fr_7rem_var(--spacing-touch)] gap-2 text-sm text-muted">
@@ -267,7 +271,7 @@ function EditForm({ current }: { current: SavedRecipe | null }) {
           )}
           <ul className="flex flex-col gap-2">
             {rows.map((r, i) => (
-              <li key={r.key} className="grid grid-cols-[1fr_7rem_var(--spacing-touch)] items-center gap-2">
+              <li key={r.key} className="flex flex-wrap items-center justify-end gap-2">
                 <input
                   id={`ing-${r.key}`}
                   ref={ref(`ing-${r.key}`)}
@@ -275,14 +279,14 @@ function EditForm({ current }: { current: SavedRecipe | null }) {
                   value={r.name}
                   maxLength={EDIT_LIMITS.name}
                   onChange={(e) => setRow(r.key, { name: e.target.value })}
-                  className={inputClass}
+                  className={`${inputClass} min-w-[9rem]! flex-1`}
                 />
                 <input
                   aria-label={t(meal ? 'meal.amountN' : 'editRecipe.amountN', { n: i + 1 })}
                   value={r.quantity}
                   maxLength={EDIT_LIMITS.quantity}
                   onChange={(e) => setRow(r.key, { quantity: e.target.value })}
-                  className={inputClass}
+                  className={`${inputClass} w-28!`}
                 />
                 <button
                   type="button"
@@ -309,7 +313,7 @@ function EditForm({ current }: { current: SavedRecipe | null }) {
         </fieldset>
 
         {!meal && (
-          <fieldset className="flex flex-col gap-2">
+          <fieldset className="flex min-w-0 flex-col gap-2">
             <legend className="mb-2 text-lg font-semibold">{t('editRecipe.steps')}</legend>
             <ol className="flex flex-col gap-3">
               {steps.map((s, i) => (

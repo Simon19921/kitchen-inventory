@@ -151,7 +151,7 @@ describe('Price Check', () => {
     expect(within(form).getByLabelText('Milk 2%')).toHaveAttribute('aria-invalid', 'true')
 
     fireEvent.change(within(form).getByLabelText('Milk 2%'), { target: { value: '6,49' } })
-    fireEvent.click(within(form).getAllByRole('checkbox', { name: 'On sale' })[0])
+    fireEvent.click(within(form).getAllByRole('checkbox', { name: 'On sale' })[2])
     fireEvent.change(within(form).getByLabelText('Eggs'), { target: { value: '' } })
     fireEvent.click(within(form).getByRole('button', { name: 'Save the prices' }))
 
@@ -279,7 +279,7 @@ describe('Price Check', () => {
     expect(within(eggs).getByText(/^Typed .+, maybe out of date$/)).toBeInTheDocument()
   })
 
-  it('opens from the Home tile and the shopping list; says when the list is empty; in French too', async () => {
+  it('opens from the top of the shopping list; says when the list is empty; in French too', async () => {
     const fake = withList(line('e', 'Eggs'))
     renderApp(fake.services, '/list')
     fireEvent.click(await screen.findByRole('link', { name: 'Compare prices' }))

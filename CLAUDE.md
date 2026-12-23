@@ -33,7 +33,7 @@ The main session (Opus) plans, coordinates and reviews. Sonnet subagents do the 
 - **Subagents never** push, merge, deploy, change settings or secrets, or contact anyone. The main session does that, under the usual approval rules.
 
 ## Skills
-- Project skills in `.claude/skills/`: `milestone-done`, `local-stack`, `ai-eval`, `add-ui-text`. Third-party: `supabase`, `supabase-postgres-best-practices`, `frontend-design` (sources in `.claude/skills/THIRD_PARTY.md`).
+- Project skills in `.claude/skills/`: `milestone-done`, `local-stack`, `ai-eval`, `add-ui-text`, `keep-improving` (work alone without going idle; only the owner turns it off). Third-party: `supabase`, `supabase-postgres-best-practices`, `frontend-design` (sources in `.claude/skills/THIRD_PARTY.md`).
 - This file and the Spec win over third-party skills:
   - UI: the mockup and Spec section 11 set the look (dark background, one accent color, the current components). Use `frontend-design` for polish and wording on new screens, not to restyle the app.
   - Supabase: no MCP server and no SQL on the hosted project. Migrations are hand-written in `supabase/migrations/`, tested on the local stack, and reach the hosted project only through the Deploy Supabase workflow after the owner approves a merge.

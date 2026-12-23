@@ -51,6 +51,8 @@ export type ProposedChange = {
   unmatched: boolean
   /** remove: eaten or used up, or thrown out (counted for the month); null when not said. */
   removedAs: RemovedAs | null
+  /** update or add: a package was opened this many days ago (0: today); null when not said. */
+  openedDaysAgo: number | null
 }
 
 const FALLBACK: Record<Language, { isThis: (n: string) => string; which: (n: string) => string; notFound: (n: string) => string }> = {
@@ -200,6 +202,10 @@ export function normalizeChanges(raw: ChangeOut[], inventory: InventoryContextIt
     // New leftovers (2026-12-21) get the leftovers keeping time and are counted in portions, as
     // the app's own leftovers are, whatever the dish is called.
     const leftovers = r.action === 'add' && !itemId && r.category === 'leftovers'
+    const openedDaysAgo = r.action === 'update' || r.action === 'add' ? (r.opened_days_ago ?? null) : null
+    // Opened, with the amount it already has: only the opening is news.
+    const item = inventory.find((i) => i.id === itemId)
+    const sameAmount = r.action === 'update' && openedDaysAgo !== null && item && r.quantity === item.quantity && (!r.unit || r.unit === item.unit)
     return {
       action: r.action,
       itemId,
@@ -207,13 +213,14 @@ export function normalizeChanges(raw: ChangeOut[], inventory: InventoryContextIt
       name: r.name,
       canonicalName: leftovers ? 'leftovers' : key(r.canonical_name),
       category: r.category,
-      quantity: r.quantity ?? null,
-      unit: leftovers && (!r.unit || /^(portions?|pcs?|servings?)$/i.test(r.unit)) ? 'portion' : (r.unit ?? null),
+      quantity: sameAmount ? null : (r.quantity ?? null),
+      unit: sameAmount ? null : leftovers && (!r.unit || /^(portions?|pcs?|servings?)$/i.test(r.unit)) ? 'portion' : (r.unit ?? null),
       location: r.location ?? null,
       confidence: r.confidence,
       question,
       unmatched,
       removedAs: r.action === 'remove' ? (r.removed_as ?? null) : null,
+      openedDaysAgo,
     }
   })
 }

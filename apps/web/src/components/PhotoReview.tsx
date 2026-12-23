@@ -42,9 +42,15 @@ type Props = {
   report: Omit<ComponentProps<typeof PhotoReport>, 'items' | 'disabled'>
   onChange: (items: ReviewItem[]) => void
   onRetake: () => void
-  /** Saved; `ticked`: shopping list lines ticked off because that food was bought. */
-  onSaved: (ticked: string[]) => void
+  /** Confirm is going on, maybe since before this screen was left and opened again. */
+  saving: boolean
+  saveError: string | null
+  /** Confirm starts; what it gives back is called at the end, even if the screen was left. */
+  onSave: () => (r: SaveEnd) => void
 }
+
+/** All saved (`ticked`: shopping list lines ticked off because that food was bought), or what is left to save and why. */
+export type SaveEnd = { left: null; ticked: string[] } | { left: ReviewItem[]; error: string }
 
 /**
  * Review of what the AI saw: every item can be edited or left out, unsure items ask a
@@ -52,17 +58,15 @@ type Props = {
  * proposed as an update (bought groceries add to it). Nothing is saved until Confirm (Spec
  * section 11, deviation 6).
  */
-export function PhotoReview({ items, unread, onRetryUnread, retrying = false, photoUrls, report, onChange, onRetake, onSaved }: Props) {
+export function PhotoReview({ items, unread, onRetryUnread, retrying = false, photoUrls, report, onChange, onRetake, saving: busy, saveError: error, onSave }: Props) {
   const { t } = useTranslation()
   const { canEdit, items: inventory } = useInventory()
   const sizes = usePackageSizes(items)
   const apply = useApplyOperations()
   const shopping = useShopping()
   const tick = useTickBought()
-  const [busy, setBusy] = useState(false)
   // Photos are being read again: what they add must be in the list before Confirm.
   const reading = retrying || report.looking !== undefined
-  const [error, setError] = useState<string | null>(null)
   const householdId = useMyHousehold().household.id
   const { stores } = useStores(householdId)
   // Receipt prices go to Price Check on this phone only, for the store the person picks.
@@ -115,25 +119,24 @@ export function PhotoReview({ items, unread, onRetryUnread, retrying = false, ph
   }
 
   async function confirm() {
-    setBusy(true)
-    setError(null)
+    const end = onSave()
     try {
       await apply(plan.ops)
       // Prices are kept only once the change is saved: a failed Confirm leaves typed prices as they were.
       keepPrices()
       await tickBought()
-      onSaved(ticked.current)
+      end({ left: null, ticked: ticked.current })
     } catch (e) {
+      let left = items
       // What was saved leaves the list, so trying again does not save it twice; its price is kept now.
       if (e instanceof ApplyError) {
         keepPrices(e.saved)
         await tickBought(e.saved)
         // Frozen food already added to the freezer: only its fridge entry is left, never added twice.
-        onChange(items.filter((i) => !e.saved.includes(i.key)).map((i) => (e.half.includes(i.key) ? { ...i, joined: true } : i)))
+        left = items.filter((i) => !e.saved.includes(i.key)).map((i) => (e.half.includes(i.key) ? { ...i, joined: true } : i))
       }
       const code = e instanceof ApplyError ? e.reason.code : e instanceof ServiceError ? e.code : 'unknown'
-      setError(t(`errors.${code}`))
-      setBusy(false)
+      end({ left, error: t(`errors.${code}`) })
     }
   }
 
@@ -273,7 +276,7 @@ function ReviewRow({ item, photoUrl, sizes, update, onChange }: { item: ReviewIt
 
   return (
     <li className={`flex scroll-mt-4 flex-col gap-3 rounded-card bg-card p-3 ${asking ? 'border border-warn' : ''}`}>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-3">
         <input
           type="checkbox"
           checked={item.include}
@@ -284,7 +287,7 @@ function ReviewRow({ item, photoUrl, sizes, update, onChange }: { item: ReviewIt
         <span className={item.include ? '' : 'opacity-50'}>
           <FoodIcon category={item.category} name={item.name} canonicalName={item.canonicalName} size={28} />
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[6rem] flex-1">
           <p id={nameId} className={`font-semibold wrap-anywhere ${item.include ? '' : 'text-muted line-through'}`}>
             {item.name}
           </p>
@@ -299,7 +302,7 @@ function ReviewRow({ item, photoUrl, sizes, update, onChange }: { item: ReviewIt
             )}
           </p>
         </div>
-        <div className="flex shrink-0 flex-col items-end">
+        <div className="ml-auto flex shrink-0 flex-col items-end">
           <Button variant="ghost" className="px-3" onClick={() => setEditing((v) => !v)} aria-expanded={editing} aria-label={t(editing ? 'review.doneItem' : 'review.editItem', { name: item.name })}>
             {editing ? t('review.done') : t('review.edit')}
           </Button>

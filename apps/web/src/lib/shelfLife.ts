@@ -199,7 +199,8 @@ type Expiry = { expiresOn: string | null; expiryEstimated: boolean }
 
 /** The expiry fields to save with a new item: the date given, or an estimate when none was given. */
 export function expiryForNew(item: NewItem, today: Date = new Date()): Expiry {
-  if (item.expiresOn !== undefined) return { expiresOn: item.expiresOn, expiryEstimated: false }
+  // Both given: the date of the package it was taken from (see planText), as sure as it was.
+  if (item.expiresOn !== undefined) return { expiresOn: item.expiresOn, expiryEstimated: item.expiryEstimated ?? false }
   const estimate = estimateExpiry(item, item.location, todayIso(today))
   return { expiresOn: withOpened(estimate, item, item.location, item.openedOn ?? null, todayIso(today)), expiryEstimated: true }
 }

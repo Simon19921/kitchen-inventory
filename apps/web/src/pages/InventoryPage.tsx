@@ -8,7 +8,7 @@ import { AlertPrompt } from '../components/ExpiryAlerts'
 import { FinishedBar, InventoryRow, type RowDone } from '../components/InventoryRow'
 import { CameraIcon, ChatIcon, ChevronRightIcon, FridgeIcon, PlusIcon, SearchIcon } from '../components/icons'
 import { Spinner } from '../components/ui'
-import { EXPIRING_SOON_DAYS, expiringSoon, filterItems, sortBySoonestExpiry } from '../lib/inventory'
+import { EXPIRING_SOON_DAYS, expiringSoon, filterItems, sortFood } from '../lib/inventory'
 import { CATEGORIES, LOCATIONS, type Category, type InventoryItem, type ItemLocation } from '../services/types'
 import { getFinished, setFinished as setFinishedElsewhere } from '../state/finished'
 import { useInventory } from '../state/inventory'
@@ -62,7 +62,7 @@ export function InventoryPage() {
     setParams(next, { replace: true })
   }
 
-  const sorted = useMemo(() => sortBySoonestExpiry(items ?? [], locale), [items, locale])
+  const sorted = useMemo(() => sortFood(items ?? [], locale), [items, locale])
   const soon = useMemo(() => expiringSoon(sorted, EXPIRING_SOON_DAYS, new Date(), locale), [sorted, locale])
   const pool = soonOnly ? soon : sorted
   const shown = useMemo(() => filterItems(pool, filter, query), [pool, filter, query])
@@ -139,8 +139,8 @@ export function InventoryPage() {
 
       {!empty && (
         <>
-          <div className="flex gap-1.5">
-            <div className="relative min-w-0 flex-1">
+          <div className="flex flex-wrap gap-1.5">
+            <div className="relative min-w-[9rem] flex-1">
             <SearchIcon className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" width={20} height={20} />
             <input
               type="search"
@@ -162,8 +162,8 @@ export function InventoryPage() {
           </button>
           </div>
 
-          {/* All four places on one row: each as wide as its name, the count under it. */}
-          <div role="radiogroup" aria-label={t('inventory.filterLabel')} className="flex gap-1.5">
+          {/* All four places on one row: each as wide as its name, the count under it. Large text takes two. */}
+          <div role="radiogroup" aria-label={t('inventory.filterLabel')} className="flex flex-wrap gap-1.5">
             {FILTERS.map((f) => {
               const active = f === filter
               return (
@@ -219,9 +219,15 @@ export function InventoryPage() {
           {shown.map(row)}
         </ul>
       ) : (
-        // Grouped by type, in the order of the categories; soonest to expire first in each.
+        // Grouped by type, in the order of the categories; in each, what expires soon first, then by name.
         <div role="group" aria-label={t('inventory.listLabel')} className="flex flex-col gap-3">
-          {groups.map(([category, list], index) => (
+          {/* On a line of its own: beside a category, it looked like that category's button (owner, 2026-12-22). */}
+          {!searching && groups.length > 1 && (
+            <button type="button" onClick={foldAll} className="-my-2 min-h-touch self-end px-1 text-sm font-medium text-accent">
+              {allFolded ? t('inventory.unfoldAll') : t('inventory.foldAll')}
+            </button>
+          )}
+          {groups.map(([category, list]) => (
             <section key={category} aria-labelledby={`cat-${category}`} className="flex flex-col gap-2">
               <div className="flex items-center gap-2">
                 <h2 className="min-w-0 flex-1 text-base font-semibold">
@@ -251,11 +257,6 @@ export function InventoryPage() {
                     </button>
                   )}
                 </h2>
-                {index === 0 && !searching && groups.length > 1 && (
-                  <button type="button" onClick={foldAll} className="min-h-touch shrink-0 px-1 text-sm font-medium text-accent">
-                    {allFolded ? t('inventory.unfoldAll') : t('inventory.foldAll')}
-                  </button>
-                )}
               </div>
               <ul id={`list-${category}`} hidden={!isOpen(category)} className="flex flex-col gap-2">
                 {list.map(row)}

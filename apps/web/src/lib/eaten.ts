@@ -2,7 +2,7 @@
 // part 2): what to show first, what the picked food becomes, and the Home line.
 import type { InventoryItem, Profile } from '../services/types'
 import type { Operation } from './proposals'
-import { matchesSearch, parseQuantity, sortBySoonestExpiry, todayIso } from './inventory'
+import { matchesSearch, parseQuantity, sortFood, todayIso } from './inventory'
 
 /** On this phone: the last local day the screen was opened (the Home line stays away until tomorrow). */
 export const EAT_SEEN = 'eat:seen'
@@ -21,11 +21,11 @@ export function formatTime(hhmm: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(new Date(2000, 0, 1, h, m))
 }
 
-/** Leftovers first, then the fridge, then the other places; soonest expiry first in each. */
+/** Leftovers first, then the fridge, then the other places; what expires soon first in each, then by name. */
 export function eatenOrder(items: readonly InventoryItem[], query: string, locale = 'en'): InventoryItem[] {
   const rank = (i: InventoryItem) => (i.category === 'leftovers' ? 0 : i.location === 'fridge' ? 1 : 2)
   const left = items.filter((i) => i.status !== 'used_up' && matchesSearch(i, query))
-  return sortBySoonestExpiry(left, locale).sort((a, b) => rank(a) - rank(b))
+  return sortFood(left, locale).sort((a, b) => rank(a) - rank(b))
 }
 
 /** One picked item: all of it eaten, or the amount left as typed (empty: nothing to change). */

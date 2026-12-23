@@ -3,7 +3,7 @@
 import type { InventoryContextItem } from './provider.ts'
 import type { ItemToCheck, Language, PhotoSource } from './schemas.ts'
 
-export const PROMPT_VERSION = 'v10'
+export const PROMPT_VERSION = 'v11'
 
 const LANGUAGE_NAME: Record<Language, string> = { en: 'English', 'fr-CA': 'Canadian French (Québec)' }
 
@@ -86,7 +86,7 @@ Actions:
 - add: new food bought or made. If the same food already exists in the same place, use item_id and give the quantity ADDED.
 - remove: finished, eaten, thrown out, gone bad. Needs item_id. removed_as: "used" when eaten, finished or cooked with; "thrown" when thrown out, gone bad, expired or moldy.
 - move: all of it moved to another place. Needs item_id; location is the destination. Only a part moved ("froze 2 of the 4 chicken breasts"): two changes instead, an update of the item to what stays (2) and an add of the part moved (2), with its new place and without item_id.
-- update: the amount left changed ("half the milk is left"). Needs item_id and the new quantity.
+- update: the amount left changed ("half the milk is left"). Needs item_id and the new quantity. Also a package opened but not finished ("I opened the salsa"): item_id and opened_days_ago (0 today, 1 yesterday), without quantity unless the user says how much is left.
 
 Rules:
 - Match items by meaning, across languages ("lait" = "milk", "poulet" = "chicken").

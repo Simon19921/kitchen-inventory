@@ -128,7 +128,7 @@ export function Segmented<T extends string>({
             lang={o.lang}
             disabled={disabled}
             onClick={() => onChange(o.value)}
-            className={`min-h-touch shrink-0 rounded-pill px-5 font-medium disabled:opacity-50 ${
+            className={`min-h-touch ${scroll ? 'shrink-0' : 'max-w-full'} rounded-pill px-5 font-medium disabled:opacity-50 ${
               active ? 'bg-accent text-on-accent' : 'bg-card-raised text-text'
             }`}
           >

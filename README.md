@@ -105,6 +105,7 @@ Who holds which secret (never in this repo or in the chat):
 | Secret | Where it lives |
 | --- | --- |
 | Supabase access token, database password | GitHub → Settings → Secrets and variables → Actions (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`; **variable** `SUPABASE_PROJECT_REF` = `ihwebxsskudvqfnteylm`, in the Variables tab), in this repo (deploys) and in the private repo `Simon19921/kitchen-inventory-private` (backup, error log) |
+| Claude reviewer's token | This repo's Actions secrets (`CLAUDE_CODE_OAUTH_TOKEN`). It uses the owner's Claude plan and lasts one year; how to make a new one: [`docs/PHONE-TESTS.md`](docs/PHONE-TESTS.md), part 6 |
 | Brevo SMTP key | Supabase → Authentication → SMTP settings only (not in GitHub, not in `supabase/config.jsonc`) |
 | Gemini API key (M3) | Supabase → Edge Functions → Secrets (`GEMINI_API_KEY`, used by the app) and Actions secrets (`GEMINI_API_KEY`, used only by the **AI eval** workflows) in the private repo `Simon19921/kitchen-inventory-private` (photos) and, to run the other parts here, in this repo (Settings → Secrets and variables → Actions). Optional Supabase secrets `GEMINI_VISION_MODELS` / `GEMINI_TEXT_MODELS` / `GEMINI_RECIPE_MODELS` / `GEMINI_SEARCH_MODELS` (comma-separated model IDs, best first) override the default model lists without a code change |
 | Web Push keys and the hourly job's secret (M4) | Made automatically (no one types or sees them) and kept in Supabase Vault (project dashboard → **Integrations → Vault**). The public key is sent to the app on request. The hourly job and its past runs: **Integrations → Cron** |
@@ -115,6 +116,8 @@ Who holds which secret (never in this repo or in the chat):
 ---
 
 ## How deployment works
+
+- **Every change goes through a pull request.** An independent Claude reviews it (GitHub Actions workflow **Claude review**, `.github/workflows/claude-review.yml`; what it looks for: `.github/claude-review/prompt.md`) and approves it or asks for changes. `main` accepts only a commit with its **Claude approval**: https://github.com/Simon19921/kitchen-inventory/pulls
 
 - **App:** push to `main` → Cloudflare builds (`npm run build`) and publishes `apps/web/dist` (config: `wrangler.jsonc`). Other branches are not built there (owner, 2026-12-23).
 - **Database, sign-in settings and server functions:** push to `main` that changes `supabase/` → GitHub Actions workflow **Deploy Supabase** (`.github/workflows/deploy-supabase.yml`) applies new migrations, the Auth settings and email templates from `supabase/config.jsonc`, and deploys the Edge Functions (`analyze-photo`, `parse-text-update`, `translate-names`, `check-item`, `suggest-recipes`, `read-recipe-link`, `ask-recipe`, `edit-recipe`, `read-flyer`, `send-expiry-push`). Seven Supabase Cron jobs are created by migrations: `expiry-alerts` (hourly, calls `send-expiry-push` once someone has turned alerts on), `delete-stale-guests` (daily, guest accounts that never joined a household) and five daily clean-ups: `purge-old-rows` (removed items and list lines after 7 days, old suggestions, AI counts and invitation codes), `purge-meal-plan` (past week-plan days), `purge-planned-recipes` (generated recipes after their day, unless starred) `purge-app-errors` (error lines after 30 days) and `purge-feedback` (feedback after 180 days). The full list: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), section 9. It can also be run by hand from the Actions tab. The Supabase access token needs Edge Functions read and write.
@@ -192,6 +195,7 @@ e2e/                   Browser checks run against the local stack (Playwright)
 docs/                  Spec, progress, decisions, service limits, UI mockup (finished plans and older history in docs/archive/)
 .claude/skills/        Instructions Claude follows for repeated work: milestone-done, ship, status, local-stack, ai-eval, add-ui-text,
                        food-data, keep-improving, plus Supabase and frontend-design skills (sources: THIRD_PARTY.md)
+.github/claude-review/ The required reviewer of pull requests: what it looks for, and its scripts
 .claude/agents/        Specialized helpers: bug-hunter, fixer, risk-reviewer, screen-reviewer, source-reader
 wrangler.jsonc         Cloudflare deploy config
 ```

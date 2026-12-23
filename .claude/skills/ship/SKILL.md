@@ -14,6 +14,8 @@ database and server functions (Deploy Supabase workflow).
   in `keep-improving`, step 6). If neither, ask.
 - **The `milestone-done` checks passed**, and risky work (saving, dates, rights, database, prompts)
   had its `risk-reviewer`.
+- **The docs already say it is live:** `docs/PROGRESS.md` heading "(…, merged <date>)", README status if it
+  changed. Nothing can be pushed to `main` afterwards without a new pull request.
 - **Everything is committed and pushed**, docs included, and CI is green **for that exact commit**:
 
 ```bash
@@ -30,13 +32,39 @@ A push with only docs starts no CI: the newest run in the list can belong to an 
 - **The app needs a new column, right or function:** put the migration live first, in its own merge. The app
   and the database deploy separately, and the app can be there first.
 
-## Merge
+## Pull request and approval
+
+Claude reviews every pull request that is not a draft, again after each push, in one to five minutes. Each review
+uses the owner's plan: keep it a draft while you work, and push fixes together. (`gh pr` doesn't work in a cloud session.)
 
 ```bash
-git checkout -q main && git pull -q --ff-only origin main
-git -c user.name=Simon19921 -c user.email=Simon19921@users.noreply.github.com \
-  merge --no-ff -q "$B" -F <message file>      # what changes for the household, then the session's attribution lines
-git push -q origin main
+gh api repos/{owner}/{repo}/pulls -f base=main -f head="$B" -f title="…" -F body=@<file> -F draft=true --jq .number
+gh api -X POST repos/{owner}/{repo}/pulls/<n>/ccr/ready_for_review       # when finished: the review starts
+```
+
+Then `subscribe_pr_activity` and end the turn: the review and the checks wake the session. To read them:
+
+```bash
+gh api repos/{owner}/{repo}/commits/<sha>/status --jq '.statuses[]|select(.context=="Claude approval")|.state+": "+.description'
+gh api "repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100" --jq '.[-1].body'
+```
+
+- **Changes requested:** check each finding in the code. Fix the real ones, with a test that fails without the fix,
+  run the checks, push once. The new commit is reviewed by itself. Points marked "not blocking" are your call.
+- **A finding is wrong:** answer in a comment on the pull request, with the proof from the code, then ask again:
+  `gh api -X POST repos/{owner}/{repo}/actions/workflows/claude-review.yml/dispatches -f ref=main -f 'inputs[pr]=<n>'`
+- **No answer from Claude** (usage limit): ask again the same way, once the limit is over. Every time: tell the owner,
+  the yearly token may have expired (`docs/PHONE-TESTS.md`, part 6).
+- **Three rounds without approval,** or a choice that is the owner's: stop and ask them.
+- **Never** set the status yourself, or change the reviewer or the rules of `main` to get through.
+
+## Merge
+
+Only with **Claude approval** and every check green on that commit. `sha` makes GitHub refuse if something was pushed since:
+
+```bash
+gh api -X PUT repos/{owner}/{repo}/pulls/<n>/merge -f merge_method=merge -f sha=<approved commit> \
+  -f commit_title="…" -F commit_message=@<file>   # what changes for the household, then the session's attribution lines
 ```
 
 Wait for **CI**, **Deploy Supabase** (if `supabase/` changed) and **CodeQL** on the merge commit, as above.
@@ -65,8 +93,7 @@ the live `assets/index-….js` name before and after.
 
 ## After
 
-- `docs/PROGRESS.md` heading: "(…, merged <date>: CI <run id>, live)", README status if it changed.
-  Commit on `main` (docs only: no CI).
+- If it did not go live, correct the docs in the pull request that fixes it.
 - Tell the owner in plain words what is new for them, and what only they can check.
 - **Code scan** (owner request 2026-12-23): its results can't be read from a cloud session. When CodeQL
   has run on a merge that changed code, remind the owner to look, with the link

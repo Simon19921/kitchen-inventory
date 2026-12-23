@@ -5,7 +5,7 @@ description: End-of-milestone (or end-of-feature) checklist for this app - run e
 
 # Milestone done
 
-Work on a branch, never on `main` (only the "live" mark in the docs is committed there, after a merge). Merging to `main` deploys the app (Cloudflare) and the
+Work on a branch, never on `main`: it accepts only pull requests that Claude approved. Merging to `main` deploys the app (Cloudflare) and the
 database migrations and Edge Functions (Deploy Supabase workflow): it needs the owner's "yes",
 for that branch or as a standing go-ahead still in force (see `keep-improving`, step 6).
 
@@ -80,5 +80,5 @@ change does: "Should I merge <what it does> (the `<branch>` branch) to main?"
 
 ## Merge
 
-Once the merge is covered or the owner says yes, follow the `ship` skill: merge, wait for the checks, confirm it is live, mark it live.
+Once the merge is covered or the owner says yes, follow the `ship` skill: pull request, Claude's approval, merge, wait for the checks, confirm it is live.
 Then stop and wait for the owner before starting the next milestone (not while `keep-improving` is on).

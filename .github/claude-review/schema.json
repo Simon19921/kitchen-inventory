@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["verdict", "summary", "findings"],
+  "properties": {
+    "verdict": { "type": "string", "enum": ["approve", "request_changes"] },
+    "summary": { "type": "string", "description": "Two to four plain sentences: what the change does, and why this verdict." },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["blocking", "file", "line", "problem", "fix"],
+        "properties": {
+          "blocking": { "type": "boolean" },
+          "file": { "type": "string" },
+          "line": { "type": "integer" },
+          "problem": { "type": "string", "description": "Who does what, what goes wrong, and how you know." },
+          "fix": { "type": "string", "description": "The smallest fix." }
+        }
+      }
+    }
+  }
+}

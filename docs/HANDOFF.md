@@ -14,9 +14,9 @@ When an item is done, delete its line here and record the work in `docs/PROGRESS
    [code scan](https://github.com/Simon19921/kitchen-inventory/security/code-scanning). Sessions can't read its
    results. Four known ones can be dismissed as "False positive"; for anything else, ask for a screenshot.
 
-5. **Several sessions may be working at once (owner, 2026-12-23).** Skip every line marked **[TAKEN …]**. Before starting
-   one, pull `main`, put **[TAKEN date, branch]** in front of its line, and push that note alone to `main`. If the push is
-   refused, pull and read this file again: another session may have taken it. Avoid a line that changes the same files as a taken one.
+5. **Several sessions may be working at once (owner, 2026-12-23).** `main` accepts only approved pull requests, so a line
+   is taken by a draft pull request: look at the [open ones](https://github.com/Simon19921/kitchen-inventory/pulls) and skip what they cover, and every line marked **[TAKEN …]**.
+   Then open yours as a draft from the first commit, with the line in its title. Its last commit deletes the line here. Avoid a line that changes the same files as a taken one.
 
 **Live app:** everything on `main` is live, up to "a lighter grocery list"
 (87771b3). All its checks passed.
@@ -39,6 +39,7 @@ two examples on the typed page, "What was found in each photo" below the list, m
 
 The full list, with steps, is [`PHONE-TESTS.md`](PHONE-TESTS.md). The ones with a date or that block something:
 
+- [ ] **The reviewer's token** (part 6). Then a session merges the reviewer, tries it on a real pull request, and makes **Claude approval** required on `main`.
 - [ ] **Before January 2027:** the Android signing key, then Google's free registration (part 6). Once the two secrets
   are in, a session starts the build: `gh workflow run android.yml --ref main`.
 - [ ] **After January 1:** the private repo's secrets, so the weekly backup and the error log summary run again.

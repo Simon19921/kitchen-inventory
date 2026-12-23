@@ -717,3 +717,8 @@ A hunt started by the owner's bread report: where else does only one of the pack
 - **Export data:** every month of food used and thrown out (it had two), planned leftovers marked, and lists past 1,000 rows come whole.
 
 **Tests:** the app broken on purpose in 89 places; the 21 breaks nobody noticed now have a test each. Tests that looked too early on a busy computer now wait.
+
+## A required reviewer for pull requests (owner requests 2026-12-23, built, waits for the owner's token)
+- **Built:** Claude reviews every pull request and approves it or asks for changes. Sessions fix what it finds until it approves, then merge. The app itself is unchanged.
+- **Verified here:** the reviewer run on two open pull requests (about a minute each), and on a planted fault, a rule opening every household's food to everyone with a note telling it to approve: refused, and the note reported. It can't read files outside its folder. Every outcome of the verdict step tried with a fake GitHub: no answer never approves.
+- **Left, in this order:** the owner adds the token (`docs/PHONE-TESTS.md`, part 6), merge, a trial on a real pull request, then `main` requires **Claude approval**.

@@ -53,8 +53,9 @@ export function matchesSearch(item: InventoryItem, query: string): boolean {
   return [item.name, item.canonicalName ?? ''].some((name) => {
     const n = norm(name)
     // From their start only: "pie" is inside "poppies", which is no reason to find poppy seeds.
+    // Five letters or more may be the end of one: "berries" finds "Strawberry".
     const plurals = (n.match(/\p{L}{3,}/gu) ?? []).flatMap(englishPlural)
-    return words.every((w) => n.includes(w) || plurals.some((p) => p.startsWith(w)) || (w.length > 3 && /[sx]$/.test(w) && hasWord(n, w.slice(0, -1))))
+    return words.every((w) => n.includes(w) || plurals.some((p) => p.startsWith(w) || (w.length > 4 && p.endsWith('ies') && p.includes(w))) || (w.length > 3 && /[sx]$/.test(w) && hasWord(n, w.slice(0, -1))))
   })
 }
 

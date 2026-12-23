@@ -172,6 +172,23 @@ describe('on a bad connection', () => {
     await waitFor(() => expect(amounts(fake)).toEqual([4]))
   })
 
+  it('Undo of a half whose answer got lost can be tapped again: all of it back, not “changed since”', async () => {
+    const fake = start([chili])
+    renderApp(fake.services, '/inventory')
+    await screen.findByRole('button', { name: 'Used or thrown out: Chili' })
+    await halve()
+    const undo = await screen.findByRole('button', { name: 'Undo' })
+    fake.state.lostAnswers = 1
+    fake.state.noReads = true
+    fireEvent.click(undo)
+    await waitFor(() => expect(amounts(fake)).toEqual([4]))
+    await waitFor(() => expect(undo).not.toHaveAttribute('aria-busy', 'true'))
+    act(() => fake.remoteChange({ type: 'upsert', item: fake.state.items[0] }))
+    fireEvent.click(undo)
+    expect(await screen.findByText('Chili: undone.')).toBeInTheDocument()
+    expect(amounts(fake)).toEqual([4])
+  })
+
   it('“½ left” tapped again keeps a date typed since the first tap', async () => {
     const fake = start([{ id: 'c', name: 'Chili', canonicalName: 'salsa', category: 'condiments', location: 'fridge', quantity: 1, unit: 'jar', expiresOn: '2099-01-01', expiryEstimated: true }])
     renderApp(fake.services, '/inventory')

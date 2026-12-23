@@ -56,6 +56,23 @@ describe('“½ left” on a row', () => {
     expect(fake.state.items[0]).toMatchObject({ quantity: 1, openedOn: null, expiresOn: '2027-05-01', expiryEstimated: true })
   })
 
+  it.each([
+    ['the amount', { quantity: 3 }],
+    ['the opened day', { openedOn: '2026-12-20' }],
+  ])('Undo of a half changes nothing once another phone changed %s, and says so', async (_what, change) => {
+    const fake = createFakeServices({ ...signedIn, items: [cheese] })
+    renderApp(fake.services, '/inventory')
+    fireEvent.click(within(await open('Cheddar')).getByRole('button', { name: '½ left' }))
+    await screen.findByText('Half left: Cheddar')
+    const theirs = { ...fake.state.items[0], ...change }
+    fake.state.items = [theirs]
+    act(() => fake.remoteChange({ type: 'upsert', item: theirs }))
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(await screen.findByText('Cheddar was changed since, so nothing was undone.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
+    expect(fake.state.items[0]).toEqual(theirs)
+  })
+
   it('never makes food keep longer: it was opened some day before', async () => {
     // Hummus counts a week from the day added; opened today, it would be a week from now.
     const fake = createFakeServices({ ...signedIn, items: [{ id: 'h', name: 'Hummus', category: 'other', quantity: 1, unit: 'tub', expiresOn: '2026-12-24', expiryEstimated: true, addedAt: '2026-12-17T12:00:00Z' }] })

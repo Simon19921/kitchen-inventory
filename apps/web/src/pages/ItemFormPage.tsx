@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type FormEvent, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type RefObject } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
@@ -127,6 +127,12 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
   const [quantityError, setQuantityError] = useState<string | null>(null)
   const [fromBarcode, setFromBarcode] = useState(false)
   const showQuantity = (n: number) => String(n).replace('.', i18n.resolvedLanguage === 'fr-CA' ? ',' : '.')
+  // For a barcode found later: what the form holds then, and the name when the scan started.
+  const typedNow = useRef({ name, quantity, unit })
+  useEffect(() => {
+    typedNow.current = { name, quantity, unit }
+  }, [name, quantity, unit])
+  const nameAtScan = useRef(name)
   const rename = useRenameCheck(opened?.name, canEdit)
   const suggestionRef = useRef<HTMLParagraphElement>(null)
   const checkName = () => {
@@ -144,15 +150,21 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
   }
   const fill = useCallback(
     (p: FoundProduct) => {
-      setName(p.name)
-      setCategory(p.category)
-      if (!placePicked) setLocation(usualPlace(p.category, p.name, true))
-      setCategoryPicked(true)
-      setCategoryGuessed(false)
+      // A name typed during a slow lookup is kept, with its category and amount.
+      const now = typedNow.current
+      const renamed = now.name !== nameAtScan.current
+      if (renamed && (now.quantity || now.unit)) return
+      if (!renamed) {
+        setName(p.name)
+        setCategory(p.category)
+        if (!placePicked) setLocation(usualPlace(p.category, p.name, true))
+        setCategoryPicked(true)
+        setCategoryGuessed(false)
+        setNameError(null)
+      }
       setQuantity(p.quantity === null ? '' : String(p.quantity).replace('.', i18n.resolvedLanguage === 'fr-CA' ? ',' : '.'))
       setUnit(unitText(p.unit ?? null, locale))
       setUnitWas(p.unit ?? null)
-      setNameError(null)
       setFromBarcode(true)
     },
     [i18n.resolvedLanguage, locale, placePicked],
@@ -310,7 +322,7 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
       )}
 
       <fieldset disabled={!canEdit || busy} className="flex min-w-0 flex-col gap-5">
-        {!item && canEdit && canScanBarcodes() && <BarcodeScan onFound={fill} />}
+        {!item && canEdit && canScanBarcodes() && <BarcodeScan onStart={() => (nameAtScan.current = name)} onFound={fill} />}
         {fromBarcode && (
           <p role="status" className="text-sm text-muted">
             {t('barcode.filled')}

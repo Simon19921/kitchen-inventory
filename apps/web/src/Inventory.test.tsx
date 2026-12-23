@@ -65,6 +65,14 @@ describe('inventory helpers', () => {
     expect(parseQuantity('100000000')).toBeNaN()
   })
 
+  it('in English, a comma before three digits separates thousands; in French it stays the decimal', () => {
+    expect(['1,000', '12,500.5', '1,000,000'].map((q) => parseQuantity(q, 'en'))).toEqual([1000, 12500.5, 1000000])
+    expect(['0,500', '1,5', '1,25'].map((q) => parseQuantity(q, 'en'))).toEqual([0.5, 1.5, 1.25])
+    expect(parseQuantity('1,000', 'fr-CA')).toBe(1)
+    expect(parseQuantity('100,000,000', 'en')).toBeNaN()
+    expect(parseQuantity('1000,000', 'en')).toBe(1000)
+  })
+
   it('expiring soon includes past items and the next few days only', () => {
     const today = new Date(2026, 11, 17)
     const items = [
@@ -115,6 +123,20 @@ describe('inventory screen', () => {
     expect(await screen.findByText('Enter a name.')).toBeInTheDocument()
     expect(screen.getByText('Enter a number, like 2 or 0.5.')).toBeInTheDocument()
     expect(state.items).toEqual([])
+  })
+
+  it.each([
+    ['en', 'Name', 'Quantity', 'Add to inventory', 1000],
+    ['fr-CA', 'Nom', 'Quantité', 'Ajouter à l’inventaire', 1],
+  ])('saves “1,000” as the language reads it (%s)', async (language, name, quantity, save, saved) => {
+    await act(() => i18n.changeLanguage(language))
+    const fake = createFakeServices({ signedIn: true, household: true })
+    renderApp(fake.services, '/inventory/new')
+    fireEvent.change(await screen.findByLabelText(name), { target: { value: 'Flour' } })
+    fireEvent.change(screen.getByLabelText(quantity), { target: { value: '1,000' } })
+    fireEvent.click(screen.getByRole('button', { name: save }))
+    await waitFor(() => expect(fake.state.items.map((i) => i.quantity)).toEqual([saved]))
+    await act(() => i18n.changeLanguage('en'))
   })
 
   it('groups by type, soonest expiry first in each, filters by place, and searches without accents', async () => {

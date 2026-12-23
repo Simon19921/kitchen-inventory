@@ -180,6 +180,26 @@ describe('Undo', () => {
     tab('List')
     await waitFor(() => expect(screen.queryByText('Eggs: removed.')).not.toBeInTheDocument())
   })
+
+  it('after Undo on Home, neither Home nor the inventory says it was used up again', async () => {
+    const fake = home()
+    fake.state.items = [fakeItem({ id: 'm', name: 'Milk', expiresOn: nextDays()[1] })]
+    renderApp(fake.services, '/')
+    fireEvent.click(await screen.findByRole('link', { name: /Milk/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove from inventory' }))
+    fireEvent.click(screen.getByRole('button', { name: /Used it all/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+    // Said here once, as before.
+    expect(await screen.findByText('Milk is back.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('link', { name: /^Inventory/ }))
+    expect(await screen.findByRole('link', { name: /^Milk/ })).toBeInTheDocument()
+    expect(screen.queryByText('Milk: used it all.')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
+    tab('Home')
+    await screen.findByRole('link', { name: /Milk/ })
+    expect(screen.queryByText('Milk: used it all.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Milk is back.')).not.toBeInTheDocument()
+  })
 })
 
 describe('Tell the app: we bought milk', () => {

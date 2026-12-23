@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
@@ -17,7 +17,7 @@ import { useSavedRecipes } from '../state/saved'
 import { useShopping } from '../state/shopping'
 import { missingForList } from '../lib/recipes'
 import { extraPortions, fedLunches, mealFor, weekMissing } from '../lib/plan'
-import { dayLabel, nextDays } from '../lib/week'
+import { dayInSentence, dayLabel, dayRange, nextDays } from '../lib/week'
 import { normalizeFoodName } from '../lib/shelfLife'
 
 type Place = 'days' | 'ai' | 'add'
@@ -89,6 +89,8 @@ export function WeekPlanPage() {
     [plan.plan, today, byId],
   )
   const days = [...new Set([...week, ...upcoming.map((p) => p.day)])].sort()
+  // A week with nothing in it is said in one line, not seven.
+  const weekEmpty = !upcoming.some((p) => week.includes(p.day))
   const loaded = saved !== null && plan.plan !== null
   if (loaded && aiOpen === null) setAiOpen(upcoming.length === 0)
 
@@ -116,7 +118,7 @@ export function WeekPlanPage() {
       } else {
         await plan.add(chosen!.recipe, on, { meal })
       }
-      say('add', t('plan.done', { day: label(on) }))
+      say('add', t('plan.done', { day: dayInSentence(on, i18n.language) }))
     } catch (e) {
       fail('add', e)
     } finally {
@@ -124,14 +126,20 @@ export function WeekPlanPage() {
     }
   }
 
-  async function addMissing() {
+  // The message after Plan, and what comes with it, is brought above the bottom bar.
+  const added = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (note?.at === 'add') added.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [note])
+
+  async function addMissing(at: Place) {
     setBusy('list')
     setNote(null)
     try {
       await shopping.add(toAdd)
-      say('days', t('plan.added'))
+      say(at, t('plan.added'))
     } catch (e) {
-      fail('days', e)
+      fail(at, e)
     } finally {
       setBusy(null)
     }
@@ -214,7 +222,7 @@ export function WeekPlanPage() {
         <>
           {upcoming.length > 0 &&
             (toAdd.length > 0 ? (
-              <Button variant="secondary" busy={busy === 'list'} disabled={!shopping.canEdit} onClick={() => void addMissing()} className="text-center">
+              <Button variant="secondary" busy={busy === 'list'} disabled={!shopping.canEdit} onClick={() => void addMissing('days')} className="text-center">
                 {t('plan.addMissing', { count: toAdd.length })}
               </Button>
             ) : missing.length > 0 ? (
@@ -225,7 +233,9 @@ export function WeekPlanPage() {
 
           {noteAt('days')}
 
-          {days.map((d) => {
+          {weekEmpty && <p className="text-sm text-muted">{t(week[0].slice(0, 7) === week[6].slice(0, 7) ? 'plan.nothingRange' : 'plan.nothingRangeMonths', dayRange(week[0], week[6], i18n.language))}</p>}
+
+          {days.filter((d) => !weekEmpty || !week.includes(d)).map((d) => {
             const lines = upcoming.filter((p) => p.day === d)
             if (lines.length === 0) {
               return (
@@ -343,35 +353,48 @@ export function WeekPlanPage() {
                 className="w-full"
               />
             )}
-            <div className="flex gap-2">
-              <div className="min-w-0 flex-[3]">
+            {/* Side by side when both fit, else one under the other. */}
+            <div className="flex flex-wrap gap-2">
+              <div className="min-w-0 flex-[3_1_10rem]">
                 <SelectField
                   id="plan-day"
                   label={t('plan.day')}
                   value={day}
                   onChange={(e) => setDay(e.target.value)}
                   options={week.map((d) => ({ value: d, label: label(d) }))}
-                  className="w-full"
+                  className="w-full px-3!"
                 />
               </div>
-              <div className="min-w-0 flex-[2]">
+              <div className="min-w-0 flex-[2_1_7rem]">
                 <SelectField
                   id="plan-meal"
                   label={t('plan.meal')}
                   value={meal}
                   onChange={(e) => setMeal(e.target.value as PlanMeal)}
                   options={PLAN_MEALS.map((m) => ({ value: m, label: t(`recipes.meal.${m}`) }))}
-                  className="w-full"
+                  className="w-full px-3!"
                 />
               </div>
             </div>
+            {/* Above the button just tapped, so it is seen; with what the week is now missing. */}
+            {note?.at === 'add' && (
+              <div ref={added} className="flex scroll-mb-[calc(var(--spacing-nav)+env(safe-area-inset-bottom)+4rem)] flex-col gap-2">
+                {noteAt('add')}
+                {!note.failed && toAdd.length > 0 && (
+                  <Button variant="secondary" busy={busy === 'list'} disabled={!shopping.canEdit} onClick={() => void addMissing('add')} className="text-center">
+                    {t('plan.addMissing', { count: toAdd.length })}
+                  </Button>
+                )}
+              </div>
+            )}
             <Button type="submit" busy={busy === 'plan'} disabled={!plan.canEdit}>
               {t(out ? 'plan.addOut' : 'plan.add')}
             </Button>
           </form>
 
           </Fold>
-          {noteAt('add')}
+          {/* Folded after planning: the message stays. */}
+          {!addOpen && noteAt('add')}
         </>
       )}
     </div>

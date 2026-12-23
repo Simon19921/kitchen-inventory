@@ -108,6 +108,7 @@ export function CookedReview({
       ) : (
         <>
           <p className="text-sm text-muted">{t('cooked.intro')}</p>
+          {rows.some((r) => r.include && r.left === null) && <p className="text-sm text-muted">{t('cooked.unknownIntro')}</p>}
           <ul className="flex flex-col gap-3">
             {rows.map((r) => {
               const id = `left-${titleId}-${r.item.id}`
@@ -137,8 +138,8 @@ export function CookedReview({
                   {r.include && (
                     <div className="flex flex-col gap-1">
                       {/* The note goes under the row, so the button stays level with the box. */}
-                      <div className="flex items-end gap-2">
-                        <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-end gap-2">
+                        <div className="min-w-0 flex-[1_1_6rem]">
                           <TextField
                             id={id}
                             label={r.item.unit ? t('cooked.leftIn', { unit: r.item.unit }) : t('cooked.left')}
@@ -147,6 +148,9 @@ export function CookedReview({
                             aria-invalid={badAmount(r.leftText) || undefined}
                             aria-describedby={badAmount(r.leftText) || r.left === null ? `${id}-note` : undefined}
                             onChange={(e) => set(r.item.id, { leftText: e.target.value })}
+                            // Never under the buttons that stay at the bottom.
+                            onFocus={(e) => e.target.scrollIntoView?.({ block: 'nearest' })}
+                            className="w-full scroll-mb-[calc(var(--spacing-nav)+env(safe-area-inset-bottom)+5rem)]"
                           />
                         </div>
                         <Button
@@ -189,9 +193,12 @@ export function CookedReview({
           {error}
         </p>
       )}
-      <Button busy={busy} disabled={!canEdit || rows.some((r) => r.include && badAmount(r.leftText))} onClick={() => void confirm()}>
-        {t(rows.length === 0 ? 'cooked.confirmNothing' : 'cooked.confirm')}
-      </Button>
+      {/* Stays above the bottom bar while a long list is scrolled; Cancel waits at the end. */}
+      <div className="sticky bottom-[calc(var(--spacing-nav)+env(safe-area-inset-bottom))] z-[5] -mx-3 -my-2 flex flex-col rounded-card bg-card-raised px-3 py-2">
+        <Button busy={busy} disabled={!canEdit || rows.some((r) => r.include && badAmount(r.leftText))} onClick={() => void confirm()} className="px-3!">
+          {t(rows.length === 0 ? 'cooked.confirmNothing' : 'cooked.confirm')}
+        </Button>
+      </div>
       <Button variant="ghost" disabled={busy} onClick={onCancel}>
         {t('common.cancel')}
       </Button>

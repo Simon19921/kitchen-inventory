@@ -19,6 +19,15 @@ export function dayLabel(day: string, locale: string, short = false): string {
   return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString(locale, { weekday: short ? 'short' : 'long', month: 'short', day: 'numeric', timeZone: 'UTC' })
 }
 
+/** A day just before a sentence's period: French short months end with one already. */
+export const dayInSentence = (day: string, locale: string) => dayLabel(day, locale).replace(/\.$/, '')
+
+/** The parts of "from Dec 22 to 28": each language picks the ones its sentence needs. */
+export function dayRange(from: string, to: string, locale: string) {
+  const part = (day: string, month?: 'short') => new Date(`${day}T12:00:00Z`).toLocaleDateString(locale, { month, day: 'numeric', timeZone: 'UTC' })
+  return { fromDay: part(from), fromDate: part(from, 'short'), toDay: part(to), toDate: part(to, 'short') }
+}
+
 const addDays = (day: string, n: number) => {
   const [y, m, d] = day.split('-').map(Number)
   return new Date(Date.UTC(y, m - 1, d + n, 12)).toISOString().slice(0, 10)

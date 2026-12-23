@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from './PageHeader'
 import { FoodIcon } from './FoodIcon'
+import { EditIcon } from './icons'
 import { Button, ConfirmAction, Segmented, SelectField, TextField } from './ui'
 import { formatQuantity, parseQuantity } from '../lib/inventory'
 import { changeReviewed, needsAnswer, noteTried, planPhotos, toCheck, type MatchedUpdate, type ReviewItem } from '../lib/proposals'
@@ -301,23 +302,21 @@ function ReviewRow({ item, photoUrl, sizes, update, onChange }: { item: ReviewIt
               <span className={`whitespace-nowrap ${toCheck(item) && !item.answered ? 'text-warn' : ''}`}>{t('review.sure', { percent: sure })}</span>
             )}
           </p>
-        </div>
-        <div className="ml-auto flex shrink-0 flex-col items-end">
-          <Button variant="ghost" className="px-3" onClick={() => setEditing((v) => !v)} aria-expanded={editing} aria-label={t(editing ? 'review.doneItem' : 'review.editItem', { name: item.name })}>
-            {editing ? t('review.done') : t('review.edit')}
-          </Button>
-          {/* In the column under Edit, so it takes no row of its own. */}
           {item.include && !item.bought && item.couldFreeze && item.location === 'fridge' && !editing && (
             <button
               type="button"
               onClick={() => onChange({ location: 'freezer', freezing: true })}
               aria-label={t('review.freezeItem', { name: item.name })}
-              className="min-h-touch min-w-touch rounded-pill px-3 text-sm text-muted underline"
+              className="-mb-2 min-h-touch min-w-touch text-left text-sm text-muted underline"
             >
               {t('review.freezeShort')}
             </button>
           )}
         </div>
+        {/* A pencil, as on the shopping list: the word took a third of the row from the name. */}
+        <Button variant="ghost" className={`-mr-2 ml-auto shrink-0 ${editing ? 'px-3!' : 'size-touch px-0!'}`} onClick={() => setEditing((v) => !v)} aria-expanded={editing} aria-label={t(editing ? 'review.doneItem' : 'review.editItem', { name: item.name })}>
+          {editing ? t('review.done') : <EditIcon width={18} height={18} />}
+        </Button>
       </div>
       {/* Said on the closed row too: it is what holds Confirm. */}
       {item.badAmount !== undefined && item.include && !editing && <p className="text-sm text-warn">{t('item.quantityInvalid')}</p>}

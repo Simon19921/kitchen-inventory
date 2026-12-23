@@ -164,8 +164,9 @@ export function SavedRecipesPage() {
       ) : (
         <>
           <div className="flex flex-col gap-2">
-            <div className="flex gap-2">
-              <div className="relative min-w-0 flex-1">
+            {/* Side by side when there is room, else one under the other. */}
+            <div className="flex flex-wrap gap-2">
+              <div className="relative min-w-0 flex-[999_1_11rem]">
                 <SearchIcon className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" width={20} height={20} />
                 <input
                   type="search"
@@ -181,7 +182,7 @@ export function SavedRecipesPage() {
                 value={meal}
                 aria-label={t('recipes.mealLabel')}
                 onChange={(e) => setMeal(e.target.value as MealType | 'any')}
-                className={`min-h-touch max-w-[45%] shrink-0 rounded-pill border bg-card-raised px-3 text-sm text-text focus:border-accent focus:outline-none ${meal === 'any' ? 'border-border' : 'border-accent'}`}
+                className={`min-h-touch max-w-full flex-[1_0_auto] rounded-pill border bg-card-raised px-3 text-sm text-text focus:border-accent focus:outline-none ${meal === 'any' ? 'border-border' : 'border-accent'}`}
               >
                 <option value="any">{t('savedFilters.anyMeal')}</option>
                 {MEAL_TYPES.map((m) => (

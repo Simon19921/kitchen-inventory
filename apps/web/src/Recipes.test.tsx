@@ -302,34 +302,105 @@ describe('Recipes tab', () => {
     expect(screen.getByRole('button', { name: 'Meatless' })).toHaveAttribute('aria-pressed', 'false')
   })
 
+  it('an idea, an occasion or Just suggestions closes the panel: focus on its button, results brought into view', async () => {
+    openRecipes()
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    const button = screen.getByRole('button', { name: /^Quick ideas/ })
+    const scroll = vi.fn()
+    for (const name of [/^Something from the freezer$/, /^Christmas & Réveillon/, /^Just suggestions$/]) {
+      fireEvent.click(button)
+      // The results heading is above the screen.
+      const heading = screen.getAllByRole('heading', { level: 2 })[0]
+      heading.getBoundingClientRect = () => ({ top: -300, bottom: -270 }) as DOMRect
+      heading.scrollIntoView = scroll
+      scroll.mockClear()
+      fireEvent.click(screen.getByRole('button', { name }))
+      expect(button).toHaveAttribute('aria-expanded', 'false')
+      expect(screen.queryByRole('region', { name: 'Seasons and holidays' })).not.toBeInTheDocument()
+      expect(button).toHaveFocus()
+      expect(scroll).toHaveBeenCalled()
+      await waitFor(() => expect(cards().length).toBeGreaterThan(0))
+    }
+  })
+
+  it('each kind of filter folds: closed unless something is chosen, its count in the header', async () => {
+    openRecipes()
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'More filters' }))
+    const group = (name: string) => screen.getByText(name, { selector: 'summary span' }).closest('details')!
+    for (const name of ['Cuisine', 'Main ingredient', 'Kind of dish', 'Cooked in']) expect(group(name).open).toBe(false)
+    fireEvent.click(within(group('Cuisine')).getByText('Cuisine'))
+    fireEvent.click(screen.getByRole('button', { name: 'Thai' }))
+    expect(group('Cuisine (1)').open).toBe(true)
+    // Unchoosing it doesn't close the group under the finger.
+    fireEvent.click(screen.getByRole('button', { name: 'Thai' }))
+    expect(group('Cuisine').open).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Thai' }))
+    cleanup()
+
+    openRecipes()
+    fireEvent.click(await screen.findByRole('button', { name: /^Filters/ }))
+    expect(group('Cuisine (1)').open).toBe(true)
+    expect(group('Cooked in').open).toBe(false)
+  })
+
+  it('occasions out of season fold under one row, open when one of them is chosen', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 23, 12) })
+    openRecipes()
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    const button = screen.getByRole('button', { name: /^Quick ideas/ })
+    fireEvent.click(button)
+    const others = () => screen.getByText('Other occasions').closest('details')!
+    expect(others().open).toBe(false)
+    expect(screen.getByRole('button', { name: /^Christmas/ })).toBeVisible()
+    expect(within(others()).getByRole('button', { name: 'Halloween', hidden: true })).not.toBeVisible()
+    expect(within(others()).queryByRole('button', { name: /in season/, hidden: true })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByText('Other occasions'))
+    fireEvent.click(screen.getByRole('button', { name: 'Halloween' }))
+    await screen.findByRole('heading', { name: 'Halloween' })
+    fireEvent.click(button)
+    expect(others().open).toBe(true)
+  })
+
   it('seasons and holidays: the season first, every holiday offered, kept for the day', async () => {
     const fake = openRecipes()
     await waitFor(() => expect(cards()).toHaveLength(4))
-    fireEvent.click(screen.getByRole('button', { name: /^Quick ideas, seasons and holidays/ }))
-    const row = screen.getByRole('region', { name: 'Seasons and holidays' })
+    const ideas = () => fireEvent.click(screen.getByRole('button', { name: /^Quick ideas/ }))
+    /** A choice closes the panel: opened again, the row is a new one. */
+    const pick = (name: RegExp) => {
+      if (!screen.queryByRole('region', { name: 'Seasons and holidays' })) ideas()
+      fireEvent.click(within(screen.getByRole('region', { name: 'Seasons and holidays' })).getByRole('button', { name }))
+    }
+    ideas()
+    let row = screen.getByRole('region', { name: 'Seasons and holidays' })
     const chips = within(row).getAllByRole('button')
     expect(chips).toHaveLength(10)
     // The season first, marked "in season" (a dot, not a highlight); nothing chosen yet.
     expect(chips[0]).toHaveAccessibleName(/^(Winter|Spring|Summer|Fall) dishes \(in season\)$/)
     for (const c of chips) expect(c).toHaveAttribute('aria-pressed', 'false')
     expect(screen.getByRole('button', { name: 'Just suggestions' })).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(within(row).getByRole('button', { name: /^Christmas & Réveillon/ }))
+    pick(/^Christmas & Réveillon/)
     await screen.findByRole('heading', { name: 'Christmas & Réveillon' })
     expect(fake.state.recipeCalls.at(-1)).toMatchObject({ mode: 'occasion', occasion: 'christmas', mealType: expect.any(String) })
     await waitFor(() => expect(cards()).toHaveLength(4))
     const calls = fake.state.recipeAiCalls
-    fireEvent.click(within(row).getByRole('button', { name: /^Barbecue/ }))
+    pick(/^Barbecue/)
     await screen.findByRole('heading', { name: 'Barbecue' })
     await waitFor(() => expect(cards()).toHaveLength(4))
-    fireEvent.click(within(row).getByRole('button', { name: /^Christmas & Réveillon/ }))
+    pick(/^Christmas & Réveillon/)
     await screen.findByRole('heading', { name: 'Christmas & Réveillon' })
     await screen.findByText(/kept from earlier today/i)
     expect(fake.state.recipeAiCalls).toBe(calls + 1)
     // The chosen one shows as chosen; Just suggestions goes back to the plain ones.
+    ideas()
+    row = screen.getByRole('region', { name: 'Seasons and holidays' })
     expect(within(row).getByRole('button', { name: /^Christmas & Réveillon/ })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: 'Just suggestions' })).toHaveAttribute('aria-pressed', 'false')
     fireEvent.click(screen.getByRole('button', { name: 'Just suggestions' }))
     await waitFor(() => expect(fake.state.recipeCalls.at(-1)).toMatchObject({ mode: 'suggest' }))
+    ideas()
+    row = screen.getByRole('region', { name: 'Seasons and holidays' })
     await waitFor(() => expect(screen.getByRole('button', { name: 'Just suggestions' })).toHaveAttribute('aria-pressed', 'true'))
     expect(within(row).getByRole('button', { name: /^Christmas & Réveillon/ })).toHaveAttribute('aria-pressed', 'false')
   })
@@ -411,13 +482,13 @@ describe('Recipes tab', () => {
     expect(screen.queryByRole('region', { name: 'Leftovers to reheat' })).not.toBeInTheDocument()
   })
 
-  it('the Lunch with no cooking idea shows the leftovers to reheat, in French', async () => {
+  it('the no-cooking idea shows the leftovers to reheat, in French', async () => {
     await act(() => i18n.changeLanguage('fr-CA'))
     const leftovers = { id: 'soupe', name: 'Restes : Soupe', canonicalName: 'leftovers', category: 'leftovers' as const, quantity: 1, unit: 'portion', location: 'fridge' as const, expiresOn: isoIn(1) }
     openRecipes({ items: [...food, leftovers] })
     await waitFor(() => expect(cards()).toHaveLength(4))
     fireEvent.click(screen.getByRole('button', { name: /^Idées rapides/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Dîner sans cuisson' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Repas sans cuisson' }))
     const reheat = await screen.findByRole('region', { name: 'Restes à réchauffer' })
     expect(within(reheat).getByRole('button', { expanded: false })).toHaveTextContent(/1\s: Restes : Soupe/)
     fireEvent.click(within(reheat).getByRole('button', { expanded: false }))
@@ -436,14 +507,14 @@ describe('Recipes tab', () => {
   it('each ready-made prompt asks the AI with its key', async () => {
     const fake = openRecipes()
     await waitFor(() => expect(cards()).toHaveLength(4))
-    fireEvent.click(screen.getByRole('button', { name: /^Quick ideas, seasons and holidays/ }))
     for (const [label, key] of [
       ['Use what expires soon', 'expiring'],
       ['Quick meal under 30 min', 'quick'],
       ['Something from the freezer', 'freezer'],
       ['A meal with the leftovers', 'leftovers'],
-      ['Lunch with no cooking', 'nocook'],
+      ['Meal with no cooking', 'nocook'],
     ] as const) {
+      fireEvent.click(screen.getByRole('button', { name: /^Quick ideas/ }))
       fireEvent.click(screen.getByRole('button', { name: label }))
       await screen.findByRole('heading', { name: label })
       expect(fake.state.recipeCalls.at(-1)).toMatchObject({ mode: 'prompt', promptKey: key })

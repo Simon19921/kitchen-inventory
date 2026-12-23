@@ -394,7 +394,7 @@ An independent review of everything merged today found four bugs; the rest are g
 - **GitHub's free scans** are on (by the owner). They found two moderate faults in a tool used only to build the app: updated, with the other small package updates.
 - **Skills:** `/ship` (put a branch live and prove it), `/status` (where things stand), `/food-data` (what the app knows about a food); the older ones brought up to date. **Helpers:** five specialized agents in `.claude/agents/`.
 
-## Nothing counted twice on a bad connection (upkeep, 2026-12-23)
+## Nothing counted twice on a bad connection (upkeep, merged 2026-12-23: CI 51251513454, live)
 
 When the food was saved but the answer got lost on the way back, the app said it didn't work, and the person tried again. Now the app looks at what was really saved before saying so.
 
@@ -414,3 +414,22 @@ When the food was saved but the answer got lost on the way back, the app said it
 **Verified here:** 1,032 app tests, 305 server-function tests, 212 database tests, the scan and narrow-phone browser checks, the Android build, types and lint.
 
 **Owner checks:** none, all tested automatically.
+
+## Simpler screens (owner request 2026-12-23)
+
+Things are moved, grouped, shortened or folded; nothing is taken away.
+
+**Scan review:** "Edit" is now a pencil, as on the shopping list, and "Freeze" sits under the food. Names have a third more room and the list is shorter.
+
+**Recipes:**
+- **Quick ideas** closes once an idea is chosen, so its recipes are seen at once. Holidays out of season wait under "Other occasions".
+- **More filters:** each kind of filter opens on its own and says how many are chosen.
+- **Plan it:** the days are in two columns. The message, with "Add the missing items", now shows above the button just tapped.
+- **My week:** an empty week is one line ("Nothing planned from Dec 22 to 28") instead of seven.
+- **"I made it":** shorter labels, and "Update the inventory" stays in view on a long list. Then the card goes to its next questions by itself.
+- **Clearer words:** "Original units" (was "As written"), "Meal with no cooking" (was "Lunch", also for a supper).
+- **Large text:** the search and the meal in My recipes, and the day and the meal in My week, go one under the other when they don't fit.
+
+**Kept as they are,** because the owner asked for them: Chef Popote's tip, and the box to ask for a change to a recipe.
+
+**Verified here:** 1,040 app tests, 305 server-function tests, the scan, accessibility (English and French) and narrow-phone browser checks (also with wide letters), types and lint; the no-cooking ideas tried on the real AI in both languages.

@@ -15,6 +15,7 @@ import { expiryForChange, expiryForNew } from '../lib/shelfLife'
 import { sameTry } from '../lib/sameTry'
 import { beforeTap, forgetTap, hasPatch, lookAgain, noteTap } from '../lib/noAnswer'
 import { useOnline } from '../lib/online'
+import { useRetry } from '../lib/retry'
 import { useCan } from './household'
 
 export type SyncState = 'syncing' | 'synced' | 'offline' | 'error'
@@ -90,10 +91,11 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
     setSync('synced')
   }, [])
 
-  const refresh = useCallback(async () => {
+  /** `quietly`: a try by itself, which changes what is shown only once it succeeds. */
+  const load = useCallback(async (quietly: boolean) => {
     const ticket = ++latestLoad.current
     loading.current++
-    setSync('syncing')
+    if (!quietly) setSync('syncing')
     try {
       const list = await inventory.list(householdId)
       // A newer load is on its way.
@@ -115,6 +117,9 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
       if (--loading.current === 0) buffered.current = []
     }
   }, [inventory, householdId, markSynced])
+  const refresh = useCallback(() => load(false), [load])
+  const retry = useCallback(() => load(true), [load])
+  useRetry(online && sync === 'offline', retry)
 
   /** Waits for the first list from the server: a change worked out from the phone's old copy could
    *  undo what another phone changed since (a typed date, an amount). */

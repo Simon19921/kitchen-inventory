@@ -143,8 +143,8 @@ QC_OPENED = {
 COLD = {'sandwich', 'fish sandwich', 'fresh pasta', 'hummus', 'guacamole', 'fresh salsa', 'cheesecake', 'cookie dough'}
 
 # Entries found only by the whole name, never inside a longer one: "Macaroni au fromage et poulet" is
-# not the box, and dishIn (shelfLife.ts) decides when a longer name is a sandwich.
-WHOLE = {'sandwich', 'fish sandwich', 'mac and cheese', 'burger sauce'}
+# not the box, dishIn (shelfLife.ts) decides when a longer name is a sandwich, and "chicken brioche" is chicken.
+WHOLE = {'sandwich', 'fish sandwich', 'mac and cheese', 'burger sauce', 'brioche'}
 
 # Dry food that is in the fridge once cooked, by first name: the cooked food's time (FoodKeeper's
 # "Pasta, cooked"), not the six months of its category.
@@ -337,6 +337,7 @@ FOODS = [
     (['bread', 'sliced bread', 'roll', 'bun', 'pita', 'naan', 'flatbread', 'english muffin', 'pain',
       'pain tranche', 'petit pain', 'pain pita', 'pain naan', 'muffin anglais', 'hamburger bun',
       'hot dog bun', 'pain a hamburger', 'pain a hot dog', 'sandwich bread', 'pain burger', 'pain hamburger'], 195),
+    (['brioche', 'brioche au beurre', 'butter brioche', 'brioche tranchee', 'sliced brioche', 'brioche tressee'], 195),
     (['baguette', 'french bread', 'pain francais'], {'fridge': 3, 'freezer': 90, 'pantry': 2}),
     (['bagel'], 449),
     (['tortilla', 'wrap', 'tortillas'], 196),
@@ -411,7 +412,9 @@ FOODS = [
     (['salad mix', 'bagged salad', 'mesclun', 'spring mix', 'salade', 'salade en sac', 'melange printanier'], 415),
     (['arugula', 'roquette'], 678),
     (['mushroom', 'champignon'], 292),
-    (['onion', 'red onion', 'shallot', 'oignon', 'oignon rouge', 'echalote', 'echalote francaise'], 294),
+    (['onion', 'red onion', 'shallot', 'oignon', 'oignon rouge', 'echalote', 'echalote francaise',
+      # Cut from the vegetable, not the breaded ones ("onion rings").
+      'red onion ring', 'raw onion ring', 'rondelle d oignon rouge', 'rondelle d oignon frais', 'rondelle d oignon cru'], 294),
     (['green onion', 'scallion', 'oignon vert', 'echalote verte'], 295),
     (['pepper', 'bell pepper', 'green pepper', 'red pepper', 'poivron', 'poivron rouge', 'poivron vert'], 296),
     (['hot pepper', 'jalapeno', 'chili pepper', 'piment', 'piment fort'], 548),
@@ -493,7 +496,8 @@ FOODS = [
     (['tomato paste', 'pate de tomate'], 501),
     (['breadcrumbs', 'panko', 'chapelure'], 643),
     (['crackers', 'craquelins', 'biscuits soda', 'rice cake', 'galette de riz', 'galette de mais'], 377),
-    (['chips', 'potato chips', 'croustilles'], 392),
+    (['chips', 'onion ring chips', 'onion ring flavoured chips', 'onion ring flavored chips', 'croustilles rondelles d oignon',
+      'croustilles saveur rondelles d oignon', 'chips rondelles d oignon', 'chips saveur rondelles d oignon', 'potato chips', 'croustilles'], 392),
     (['pretzels', 'bretzels'], 394),
     (['popcorn', 'mais souffle'], 391),
     (['nuts', 'mixed nuts', 'noix', 'trail mix', 'melange montagnard', 'melange du randonneur'], 386),
@@ -531,7 +535,7 @@ FOODS = [
     (['mustard', 'dijon mustard', 'yellow mustard', 'moutarde', 'moutarde de dijon', 'moutarde a l ancienne'], 351),
     (['olive', 'olives'], 352),
     (['pickle', 'pickles', 'cornichon', 'cornichons', 'marinade a l aneth', 'pickled onion', 'pickled beet',
-      'oignon marine', 'betterave marinee', 'pickled egg', 'oeuf dans le vinaigre', 'oeuf marine'], 353),
+      'oignon marine', 'pickled onion ring', 'rondelle d oignon marine', 'rondelle d oignon marinee', 'betterave marinee', 'pickled egg', 'oeuf dans le vinaigre', 'oeuf marine'], 353),
     (['relish'], 500),
     (['pesto'], 354),
     (['salad dressing', 'dressing', 'vinaigrette', 'caesar dressing', 'ranch', 'vinaigrette cesar'], 625),
@@ -578,9 +582,16 @@ FOODS = [
     (['wine', 'red wine', 'vin', 'vin rouge'], 462),
     (['white wine', 'sparkling wine', 'vin blanc', 'vin mousseux'], 463),
     (['liquor', 'spirits', 'alcool', 'spiritueux'], 539),
-    # Frozen desserts
+    # Frozen snacks and desserts
     AISLE('frozen'),
+    # Breaded and fried, not the vegetable. Freezer: FoodKeeper's frozen fries (313). Fridge: Health Canada's
+    # cooked dishes, 3 to 4 days.
+    (['onion rings', 'rondelle d oignon', 'rondelles d oignons'], {'fridge': 3, 'freezer': 365, 'pantry': 1}),
     (['ice cream', 'creme glacee'], 317),
+    # FoodKeeper has no frozen yogurt: it keeps like ice cream, not like the yogurt in the fridge.
+    (['frozen yogurt', 'frozen yogourt', 'frozen yoghurt', 'frozen greek yogurt', 'froyo', 'yogourt glace', 'yaourt glace',
+      'yogourt grec glace', 'yaourt grec glace', 'barre glacee au yogourt',
+      'frozen strawberry yogurt', 'frozen vanilla yogurt'], 317),
     (['popsicle', 'ice pop', 'sucette glacee'], 318),
     (['sorbet', 'sherbet'], 324),
     # Baby food

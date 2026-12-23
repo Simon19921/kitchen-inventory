@@ -117,7 +117,7 @@ const RULES: [picture: string, words: string[]][] = [
   ['pretzel', ['pretzel', 'bretzel']],
   ['rice_cracker', ['cracker', 'craquelin', 'rice cake', 'galette de riz', 'melba']],
   ['ice_cream', ['ice cream', 'creme glacee', 'gelato', 'sorbet', 'sherbet', 'popsicle', 'sucette glacee', 'frozen dessert']],
-  ['soft_ice_cream', ['frozen yogurt', 'yogourt glace', 'sundae', 'cornet']],
+  ['soft_ice_cream', ['frozen yogurt', 'frozen yogourt', 'frozen greek yogurt', 'froyo', 'yogourt glace', 'yogourt grec glace', 'yaourt glace', 'barre glacee', 'sundae', 'cornet']],
   ['birthday_cake', ['cake', 'gateau', 'cheesecake', 'buche', 'log']],
   ['shortcake', ['shortcake', 'strawberry shortcake', 'tiramisu', 'mousse', 'pouding chomeur']],
   ['cupcake', ['cupcake', 'muffin', 'petit gateau']],

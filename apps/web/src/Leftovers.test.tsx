@@ -204,6 +204,17 @@ describe('leftovers: Home', () => {
     await waitFor(() => expect(fake.state.items.find((i) => i.id === 'stew')?.quantity).toBe(3))
   })
 
+  it('Undo of Freeze puts opened leftovers back as they were', async () => {
+    const was = { location: 'fridge' as const, openedOn: addDays(-5), expiresOn: addDays(1), expiryEstimated: true }
+    const fake = createFakeServices({ signedIn: true, household: true, items: [{ id: 'stew', name: 'Stew', category: 'leftovers', quantity: 3, unit: 'portion', ...was }] })
+    renderApp(fake.services, '/')
+    const card = await unfold('Leftovers to eat')
+    fireEvent.click(within(card).getByRole('button', { name: 'Freeze: Stew' }))
+    await waitFor(() => expect(fake.state.items[0]).toMatchObject({ location: 'freezer', daysLeft: 1 }))
+    fireEvent.click(await within(card).findByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(fake.state.items[0]).toMatchObject({ ...was, daysLeft: null }))
+  })
+
   it('Freeze moves them to the freezer, off the card, with a new date', async () => {
     const fake = open()
     const card = await unfold('Leftovers to eat')

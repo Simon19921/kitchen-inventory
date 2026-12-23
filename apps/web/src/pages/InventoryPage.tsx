@@ -21,6 +21,9 @@ function byCategory(items: InventoryItem[]): [Category, InventoryItem[]][] {
 }
 const FILTERS: Filter[] = ['all', ...LOCATIONS]
 
+/** With fewer foods than this in the whole inventory, all are in view: no search, no filters. */
+const FOODS_FOR_FILTERS = 8
+
 /** Categories folded on this phone (owner request 2026-12-19), kept between visits. */
 const FOLDED_KEY = 'inventory.folded'
 function useFolded() {
@@ -93,6 +96,12 @@ export function InventoryPage() {
   const [barHeight, setBarHeight] = useState(0)
   useLayoutEffect(() => setBarHeight(bar.current?.offsetHeight ?? 0), [last])
   const empty = items !== null && sorted.length === 0
+  // Once the search has had the cursor, it stays for the visit: it never leaves under the fingers, and
+  // a tap on a filter beside it is never lost to the row closing as the field loses the cursor.
+  const [searchUsed, setSearchUsed] = useState(false)
+  // Always there while a search or a filter is on, so there is a way out. Not while loading: no flash.
+  const filtering = filter !== 'all' || soonOnly || query !== ''
+  const showFilters = !empty && (filtering || searchUsed || sorted.length >= FOODS_FOR_FILTERS)
   // Each number is what a tap on that button would show.
   const count = (f: Filter, list = pool) => filterItems(list, f, '').length
   const row = (item: InventoryItem) => (
@@ -141,7 +150,7 @@ export function InventoryPage() {
         </div>
       )}
 
-      {!empty && (
+      {showFilters && (
         <>
           <div className="flex flex-wrap gap-1.5">
             <div className="relative min-w-[9rem] flex-1">
@@ -150,6 +159,7 @@ export function InventoryPage() {
               type="search"
               value={query}
               onChange={(e) => setParam('q', e.target.value)}
+              onFocus={() => setSearchUsed(true)}
               placeholder={t('inventory.search')}
               aria-label={t('inventory.search')}
               className="min-h-touch w-full rounded-pill border border-border bg-card pr-4 pl-11 text-base text-text placeholder:text-muted focus:border-accent focus:outline-none"

@@ -87,10 +87,11 @@ type ItemRow = {
   updated_at: string
   deleted_at: string | null
   opened_on: string | null
+  days_left: number | null
 }
 
 const ITEM_COLUMNS =
-  'id, household_id, name, canonical_name, category, quantity, unit, location, added_at, expires_on, expiry_estimated, status, confirmed, updated_at, deleted_at, opened_on'
+  'id, household_id, name, canonical_name, category, quantity, unit, location, added_at, expires_on, expiry_estimated, status, confirmed, updated_at, deleted_at, opened_on, days_left'
 
 const KNOWN_DB_ERRORS = [
   'already_in_household', 'already_member', 'too_many_households', 'choose_household', 'invalid_invite', 'not_in_household', 'not_owner', 'not_allowed', 'too_many_invites', 'too_many_sites', 'list_full', 'saved_full', 'too_many_stores', 'wrong_name', 'regulars_full', 'plan_full', 'plan_day', 'invalid_endpoint', 'feedback_limit', 'too_many_rows',
@@ -181,6 +182,7 @@ function toItem(r: ItemRow): InventoryItem {
     confirmed: r.confirmed,
     updatedAt: r.updated_at,
     openedOn: r.opened_on ?? null,
+    daysLeft: r.days_left ?? null,
   }
 }
 
@@ -196,6 +198,7 @@ function toItemColumns(i: ItemPatch) {
   if (i.expiryEstimated !== undefined) row.expiry_estimated = i.expiryEstimated
   if (i.status !== undefined) row.status = i.status
   if (i.openedOn !== undefined) row.opened_on = i.openedOn
+  if (i.daysLeft !== undefined) row.days_left = i.daysLeft
   return row
 }
 

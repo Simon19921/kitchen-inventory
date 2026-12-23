@@ -576,3 +576,17 @@ So that nothing is bought twice, and less is wasted.
 **Limit:** a French name doesn't find a food whose only name is in English ("Lait" and "Milk 2%"). Food added by photo or by typing has both names.
 
 **Verified here:** 1,104 app tests, the accessibility (English and French) and narrow-phone browser checks, types and lint.
+
+## Thawed food, and quieter screens (owner decisions 2026-12-23)
+
+**Built**
+- **Opened, frozen, then thawed:** the food has only the days it had left before it was frozen. Cheddar opened 10 days before freezing gets 11 days, not a new 21. Food never opened starts again once thawed, as before.
+- **Inventory:** no search and no filters with fewer than 8 foods, unless one is on.
+- **Home:** the slogan is gone (it stays on the sign-in page).
+- **The alerts question** is one line: "Get an alert before food expires?", **Turn on**, and an X.
+
+**Fixed on the way**
+- **Android app:** when its "ready" signal came just before the page listened for it, the alerts were not planned that time. Found through a test that failed now and then.
+- Renaming thawed food no longer shows it as long expired.
+
+**An independent review** of a first version found that it gave too many days in ordinary cases (cream close to its date, tomato paste). It was rewritten: the days left are kept when the food is frozen.

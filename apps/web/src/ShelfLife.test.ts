@@ -3,7 +3,7 @@ import table from './lib/shelfLife.data.json'
 import { aisleOf } from './lib/aisles'
 import { guessCategory, KEPT_COLD, usualPlace } from './lib/guessCategory'
 import { AISLES, estimateExpiry, expiryForChange, expiryForNew, findFood, normalizeFoodName, fridgeOnceOpened, openedDays, openedUntil, roughDuration, shelfLifeDays } from './lib/shelfLife'
-import { CATEGORIES, LOCATIONS, type Category } from './services/types'
+import { CATEGORIES, LOCATIONS, type Category, type InventoryItem, type ItemLocation } from './services/types'
 import { fakeItem } from './test/fakeServices'
 
 const today = new Date(2026, 11, 18, 9, 0)
@@ -162,8 +162,111 @@ describe('once opened', () => {
   it('moving counts from the day opened, but time in the freezer doesn’t count', () => {
     const crackers = item({ name: 'Crackers', category: 'snacks', location: 'fridge', openedOn: '2026-12-01', expiresOn: '2027-01-01' })
     expect(expiryForChange(crackers, { location: 'pantry' }, today)).toEqual({ expiresOn: '2026-12-31', expiryEstimated: true })
-    const frozen = item({ location: 'freezer', openedOn: '2026-06-01', expiresOn: '2027-01-01' })
-    expect(expiryForChange(frozen, { location: 'fridge' }, today)).toEqual({ expiresOn: '2027-01-08', expiryEstimated: true })
+  })
+
+  // Cheddar once opened: 21 days in the fridge.
+  describe('opened, frozen, then thawed (owner decision 2026-12-23)', () => {
+    const on = (d: string) => new Date(`${d}T12:00:00`)
+    const change = (i: InventoryItem, d: string, patch: object) => ({ ...i, ...patch, ...expiryForChange(i, patch, on(d)) })
+    const freeze = (i: InventoryItem, d: string) => change(i, d, { location: 'freezer' })
+    const thaw = (i: InventoryItem, d = '2027-02-10') => change(i, d, { location: 'fridge' })
+    const bought = (name: string, category: Category, location: ItemLocation, d = '2026-12-01') =>
+      item({ name, category, location, addedAt: `${d}T12:00:00Z`, ...expiryForNew({ name, category, location, quantity: 1, unit: null }, on(d)) })
+    const opened = item({ openedOn: '2026-12-01', expiresOn: '2026-12-22', addedAt: '2026-12-01T12:00:00Z' })
+
+    it('has the days it had left before freezing', () => {
+      const frozen = freeze(opened, '2026-12-11')
+      expect(frozen).toMatchObject({ location: 'freezer', openedOn: '2026-12-01', daysLeft: 11 })
+      expect(frozen.expiresOn).toBe(estimateExpiry(opened, 'freezer', '2026-12-11'))
+      expect(thaw(frozen)).toMatchObject({ expiresOn: '2027-02-21', openedOn: '2026-12-01' })
+      expect(thaw(freeze(opened, '2026-12-01')).expiresOn).toBe('2027-03-03') // frozen the day it was opened
+      expect(thaw(freeze(opened, '2026-12-22')).expiresOn).toBe('2027-02-10') // none left
+      expect(thaw(freeze(opened, '2026-12-25')).expiresOn).toBe('2027-02-07') // already past its date when frozen
+      // Opened and frozen in one go in the item form.
+      expect(change(item({ addedAt: '2026-12-01T12:00:00Z' }), '2026-12-11', { openedOn: '2026-12-09', location: 'freezer' }).daysLeft).toBe(19)
+    })
+
+    it('also food without a time once opened, or opened just before its own date', () => {
+      const paste = change(bought('Tomato paste', 'canned', 'pantry', '2026-10-01'), '2026-12-01', { location: 'fridge', openedOn: '2026-12-01' })
+      const left = freeze(paste, '2026-12-04')
+      expect(left.daysLeft).toBeLessThan(shelfLifeDays(paste, 'fridge') as number)
+      expect(thaw(left).expiresOn).toBe(estimateExpiry(paste, 'fridge', '2027-02-07'))
+      for (const [name, d] of [['Milk', '2026-12-07'], ['Ricotta', '2026-12-14'], ['Sour cream', '2026-12-14']] as const) {
+        const food = change(bought(name, 'dairy', 'fridge'), d, { openedOn: d })
+        const days = (Date.parse(food.expiresOn!) - Date.parse(d)) / 86_400_000
+        expect(freeze(food, d).daysLeft, name).toBe(days)
+        expect(thaw(freeze(food, d), '2027-01-20').expiresOn, name).toBe(`2027-01-${20 + days}`)
+      }
+    })
+
+    it('a new name, place or opened day after thawing keeps counting from there', () => {
+      const back = thaw(freeze(opened, '2026-12-11'))
+      expect(change(back, '2027-02-12', { name: 'Vieux cheddar' }).expiresOn).toBe('2027-02-21')
+      expect(change(back, '2027-02-12', { category: 'other' }).expiresOn).toBe('2027-02-21')
+      expect(change(back, '2027-02-12', { openedOn: '2026-11-30' }).expiresOn).toBe('2027-02-20')
+      // Named as a food that keeps less: its time from now.
+      expect(change(back, '2027-02-10', { name: 'Milk' }).expiresOn).toBe('2027-02-13')
+      const pantry = change(back, '2027-02-10', { location: 'pantry' })
+      expect(pantry.expiresOn! <= '2027-02-21').toBe(true)
+      expect(change(pantry, '2027-02-10', { location: 'fridge' }).expiresOn).toBe(pantry.expiresOn)
+      const milk = thaw(freeze(change(bought('Milk', 'dairy', 'fridge'), '2026-12-01', { openedOn: '2026-12-01' }), '2026-12-02'))
+      expect(change(milk, '2027-02-10', { name: 'Milk bio' }).expiresOn).toBe(milk.expiresOn)
+    })
+
+    it('frozen again, it has what was left the second time', () => {
+      const twice = freeze(thaw(freeze(opened, '2026-12-11')), '2027-02-12')
+      expect(twice.daysLeft).toBe(9)
+      expect(thaw(twice, '2027-04-01').expiresOn).toBe('2027-04-10')
+    })
+
+    it('in the freezer, a new name gives no days back and a corrected day counts', () => {
+      const frozen = freeze(opened, '2026-12-11')
+      const named = change(frozen, '2027-01-05', { name: 'Mozzarella' })
+      expect(named.daysLeft).toBe(11)
+      expect(named.expiresOn).toBe(estimateExpiry({ name: 'Mozzarella', category: 'dairy' }, 'freezer', '2026-12-11'))
+      expect(thaw(named).expiresOn).toBe('2027-02-21')
+      expect(change(frozen, '2027-01-05', { openedOn: '2026-11-29' }).daysLeft).toBe(9)
+    })
+
+    it('marked "Not opened": the days left are forgotten', () => {
+      expect(change(freeze(opened, '2026-12-11'), '2027-01-05', { openedOn: null }).daysLeft).toBeNull()
+      const closed = change(thaw(freeze(opened, '2026-12-11')), '2027-02-12', { openedOn: null })
+      expect(closed).toMatchObject({ daysLeft: null, expiresOn: estimateExpiry(opened, 'fridge', '2027-02-10') })
+      // A date typed by hand ends them too, and stays.
+      const typed = change(freeze(opened, '2026-12-11'), '2027-01-05', { expiresOn: '2027-03-01' })
+      expect(typed).toMatchObject({ daysLeft: null, expiryEstimated: false })
+      expect(thaw(typed).expiresOn).toBe('2027-03-01')
+    })
+
+    it('opened while in the freezer, or never opened: its time starts once thawed', () => {
+      expect(thaw(change(freeze(item({}), '2026-12-11'), '2027-01-20', { openedOn: '2027-01-20' })).expiresOn).toBe('2027-03-03')
+      const closed = freeze(item({ expiresOn: '2027-06-08' }), '2026-12-11')
+      expect(closed.daysLeft).toBeUndefined()
+      expect(thaw(closed).expiresOn).toBe(estimateExpiry(closed, 'fridge', '2027-02-10'))
+    })
+
+    it('several changes in one save, and undone or replaced food', () => {
+      const frozen = freeze(opened, '2026-12-11')
+      expect(change(frozen, '2027-01-05', { name: 'Vieux cheddar', openedOn: '2026-11-26' }).daysLeft).toBe(6)
+      // The opened day corrected after thawing, then "Not opened": still from the day it was thawed.
+      const fixed = change(thaw(frozen), '2027-02-10', { openedOn: '2026-12-03' })
+      expect(change(fixed, '2027-02-10', { openedOn: null }).expiresOn).toBe(change(thaw(frozen), '2027-02-10', { openedOn: null }).expiresOn)
+      // Replaced in the freezer by one opened two days ago (Tell the app): its own days.
+      const fresh = { name: 'Cheddar', category: 'dairy' as const, location: 'freezer' as const, quantity: 1, unit: null, openedOn: '2027-01-08' }
+      expect(change(frozen, '2027-01-10', { openedOn: '2027-01-08', ...expiryForNew(fresh, on('2027-01-10')) }).daysLeft).toBe(19)
+      // An older app marked it "Not opened" and left the days: they don't count.
+      const stale = { ...freeze(item({}), '2026-12-11'), daysLeft: -1 }
+      expect(change(stale, '2027-01-20', { openedOn: '2027-01-20' }).daysLeft).toBeNull()
+      // A year typed wrong never goes past what the database takes.
+      expect(change(item({}), '2026-12-11', { openedOn: '0202-12-01', location: 'freezer' }).daysLeft).toBe(-9999)
+    })
+
+    it('added to the freezer already opened', () => {
+      const cream = { name: 'Cheddar', category: 'dairy' as const, location: 'freezer' as const, quantity: 1, unit: null, openedOn: '2026-12-08' }
+      expect(expiryForNew(cream, today).daysLeft).toBe(11)
+      expect(expiryForNew({ ...cream, name: 'Tomato paste', category: 'canned', openedOn: '2026-12-14' }, today).daysLeft).toBe((shelfLifeDays({ name: 'Tomato paste', category: 'canned' }, 'fridge') as number) - 4)
+      expect(expiryForNew({ ...cream, openedOn: null }, today)).not.toHaveProperty('daysLeft')
+    })
   })
 
   it('renaming counts from the day added, then the time once opened', () => {

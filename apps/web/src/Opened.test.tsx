@@ -329,6 +329,20 @@ describe('one package opened out of several (evening walkthrough 2026-12-23)', (
     for (const i of fake.state.items) expect(i).toMatchObject({ name: 'Red beans', location: 'fridge' })
   })
 
+  it('the other phone bought more meanwhile: only one is opened', async () => {
+    const fake = createFakeServices({ ...signedIn, items: [{ ...beans, quantity: 1 }] })
+    renderApp(fake.services, '/inventory/beans')
+    await openToday()
+    act(() => {
+      fake.state.items[0] = { ...fake.state.items[0], quantity: 4 }
+      fake.remoteChange({ type: 'upsert', item: fake.state.items[0] })
+    })
+    save()
+    await waitFor(() => expect(fake.state.items).toHaveLength(2))
+    expect(fake.state.items.find((i) => i.id === 'beans')).toMatchObject({ quantity: 3, openedOn: null })
+    expect(fake.state.items.find((i) => i.id !== 'beans')).toMatchObject({ quantity: 1, openedOn: '2026-12-22' })
+  })
+
   it('renamed and opened at once: the date shown is the one saved', async () => {
     const fake = createFakeServices({ ...signedIn, items: [{ ...cheese, quantity: 3, unit: 'pack', addedAt: '2026-12-22T10:00:00Z' }] })
     renderApp(fake.services, '/inventory/cheese')

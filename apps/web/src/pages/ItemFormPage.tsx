@@ -203,20 +203,19 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
       // Saved before the list has loaded, the food may be in the freezer already: it waits to know.
       const joins = !item && location === 'freezer' ? joinsIn(await latest()) : null
       // A renamed item's old simple name (from a scan) may no longer fit: the AI then goes by the name.
-      if (opened && opening) {
-        // The others stay closed, where they are, with their date. A corrected name, category, amount
-        // or unit is for all of them; a new place or a typed date for the opened one.
+      if (opened) {
+        // What the form changes, for all the closed ones when one of several is opened: a corrected
+        // name, category, amount or unit. A new place or a typed date is for the opened one.
         const rest = changedFields(opened, { ...values, location: opened.location, openedOn: undefined, expiresOn: undefined })
         if (rest.name !== undefined) rest.canonicalName = null
         for (const k of Object.keys(openSent) as (keyof ItemPatch)[]) {
           if (!(k in rest)) Object.assign(rest, { [k]: k === 'canonicalName' ? opened.canonicalName : values[k as keyof NewItem] })
         }
-        const list = await latest()
+        const opens = !opened.openedOn && Boolean(openedOn) && location !== 'freezer'
+        const list = opens ? await latest() : []
         const now = list.find((i) => i.id === opened.id)
-        if (now && !opensOne({ ...now, ...rest }) && !list.some((i) => i.id === openId)) {
-          // The other phone used the others meanwhile: this one is the one opened.
-          await update(opened.id, { ...rest, ...changedFields(opened, { ...values, quantity: opened.quantity }) })
-        } else {
+        // Several by now, whatever the form showed: the other phone may have used or bought some.
+        if (opens && (list.some((i) => i.id === openId) || (now ? opensOne({ ...now, ...rest }) : opening))) {
           await openOne(opened.id, openId, rest, (closed) => ({
             ...openedOne({ ...closed, location: location === opened.location ? closed.location : location }, openedOn!),
             ...(dateTouched ? { expiresOn: expiresOn || null, expiryEstimated: false } : {}),
@@ -224,10 +223,10 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
             if (e instanceof ServiceError && e.code === 'network') setOpenSent(rest)
             throw e
           })
+        } else {
+          const patch = changedFields(opened, values)
+          if (Object.keys(patch).length > 0) await update(opened.id, patch.name === undefined ? patch : { ...patch, canonicalName: null })
         }
-      } else if (opened) {
-        const patch = changedFields(opened, values)
-        if (Object.keys(patch).length > 0) await update(opened.id, patch.name === undefined ? patch : { ...patch, canonicalName: null })
       } else if (joins && addAmounts(joins, values)) {
         const sent: Tried[] = []
         try {

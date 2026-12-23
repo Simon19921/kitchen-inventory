@@ -502,5 +502,5 @@ Two evenings were played through in the app like a person would (French, narrow 
 - **Foods made from another one** (strawberry jam bar, apple crisp, crab cakes, almond drink) get their own dates, and don't tick the plain food off the list.
 
 **Verified here**
-- 1,228 app, 307 function, 152 AI and 224 database tests (12 skipped), lint and types pass; "Everything fits" on narrow phones with large text; the fixed moments replayed in a real browser.
-- Two more reviews before going live found 13 faults, all fixed with tests. The worst: "chicken with dried apricots" and "sausage crumbles" got the long time of the dried fruit or the crumble; an opened can could be lost if the connection dropped between two saves (now one database step).
+- 1,229 app, 307 function, 152 AI and 224 database tests (12 skipped), lint and types pass; "Everything fits" on narrow phones with large text; the fixed moments replayed in a real browser.
+- Two more reviews and a replay in a real browser found 14 faults, all fixed with tests. The worst: "chicken with dried apricots" and "sausage crumbles" got the long time of the dried fruit or the crumble; an opened can could be lost if the connection dropped between two saves (now one database step).

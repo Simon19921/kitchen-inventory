@@ -1,13 +1,13 @@
 // The substitutes offered for an ingredient (owner request 2026-12-23): the AI's own, a table of
 // usual swaps, and the household's food of the same kind. No AI request is made to list them.
-import { anyFood, foodsOfKind, kindOfFood, type AnyFood } from './anyFood'
+import { anyFood, foodsOfKind, kindOfFood } from './anyFood'
 import { guessCategory } from './guessCategory'
 import { fold } from './proposals'
 import { pastDate, sameFood } from './recipes'
 import { metricQuantity } from './metric'
 import { scaleQuantity, scaleRecipe } from './scale'
 import { normalizeFoodName } from './shelfLife'
-import { COOKED_BEANS, SWAPS, type Swap, type SwapEntry } from './substitutes.table'
+import { SWAPS, type Swap, type SwapEntry } from './substitutes.table'
 import { EDIT_REQUEST_MAX, type Category, type InventoryItem, type Recipe, type RecipeIngredient } from '../services/types'
 
 export type Substitute = {
@@ -18,11 +18,12 @@ export type Substitute = {
   /** The household's item, when it has it. */
   have: InventoryItem | null
   ratio: number | null
-  /** From the table or the household's food: can be swapped on the phone without the AI. */
+  /** Safe to swap on the phone when the AI can't be reached: usual swaps of the table, never meat,
+   *  fish, eggs or beans, whose cooking changes. */
   local: boolean
 }
 
-const MAX_SUBSTITUTES = 8
+const MAX_SUBSTITUTES = 6
 
 const words = (s: string) => normalizeFoodName(s).split(' ').filter(Boolean)
 const wordSet = (s: string) => new Set(words(s))
@@ -74,7 +75,38 @@ export function isMeatOrFish(name: string): boolean {
   )
 }
 
-const dried = (n: string) => /\b(dried|dry|seche|sechee|seches|sechees|sec)\b/.test(n)
+const EGGS = /\b(eggs?|oeufs?)\b/
+const BEANS = /\b(beans?|lentils?|chickpeas?|haricots?|lentilles?|pois chiches?|feves?|legumineuses?)\b/
+/** Dry or raw beans ("haricots rouges secs"): hours of soaking and cooking, never a quick swap. */
+const isDryBeans = (name: string) => BEANS.test(fold(name)) && /\b(dried|dry|raw|uncooked|sec|secs|seche|seches|sechee|sechees|crus?|crues?|a cuire)\b/.test(fold(name))
+
+/** The cooking or the safety depends on it: only the AI swaps it. */
+const needsAi = (...foods: string[]) => foods.some((n) => isMeatOrFish(n) || EGGS.test(fold(n)) || BEANS.test(fold(n)))
+
+/** Not what their words say. */
+const NOT_THAT = /\b(frozen yogh?o?urt|yogh?o?urt glace|petits? suisses?)\b/
+
+const CHEESES = wordSet('cheese fromage cheddar mozzarella parmesan feta brie gouda gruyere swiss suisse provolone havarti bocconcini camembert emmental oka jarlsberg monterey jack colby romano asiago manchego edam raclette marbled marbré white blanc yellow jaune orange block bloc shredded')
+const PASTAS = wordSet('spaghetti spaghettini penne macaroni fusilli rotini linguine linguini fettuccine farfalle rigatoni tagliatelle orzo pasta noodle nouille vermicelli short long whole wheat courte longue de blé entier')
+/** Every word is of the kind or says its state: "penne", not "pasta water". */
+const only = (name: string, kind: Set<string>) => words(name).every((w) => kind.has(w) || SAYS_STATE.has(w) || /^\d+$/.test(w))
+
+/** The kind whose household food can stand in: cheeses, pasta, and cuts of meat or fish. The rest
+ *  has the table only: "green beans" are no beans, and rosemary is no basil. */
+function swapKind(name: string, known?: Category): 'cheese' | 'pasta' | 'meat' | 'fish' | null {
+  const n = fold(name)
+  const category = known ?? guessCategory(name) ?? (/\b(dinde|dindon|poultry)\b/.test(n) ? 'meat' : null)
+  const kind = kindOfFood(name, category)
+  if (kind === 'cheese') return only(name, CHEESES) ? kind : null
+  if (kind === 'pasta') return only(name, PASTAS) ? kind : null
+  if (kind !== 'meat' && kind !== 'poultry' && kind !== 'fish') return null
+  if (/\b(flour|farine|paste|pate|powder|poudre|sauce|soup|soupe|seasoning|assaisonnement|broth|stock|bouillon|fat|gras|bones?)\b/.test(n)) return null
+  if (/\b(bacon|pancetta|ham|jambon|prosciutto|salami|pepperoni|sausages?|saucisses?|merguez|boudin|hot dogs?|deli|smoked|fumee?s?|cretons|canned|conserve|anchov\w*|anchois|caviar|surimi|nuggets?|croquettes?|breaded|panee?s?|burgers?|meatballs?|boulettes?|meatloaf|pain de viande|pies?|tourtieres?|liver|foie)\b/.test(n)) return null
+  return kind === 'fish' ? 'fish' : 'meat'
+}
+
+/** Ground for ground and cooked for cooked: chicken breasts don't make tacos of ground beef. */
+const form = (name: string) => [/\b(ground|minced|hachee?s?)\b/, /\b(cooked|cuite?s?|rotisserie|roti|effilochee?|pulled)\b/].map((r) => r.test(fold(name))).join()
 
 /** A few spoonfuls at most ("2 tbsp", "30 ml", "15 g"). */
 function isSpoonfuls(quantity: string | null): boolean {
@@ -82,19 +114,6 @@ function isSpoonfuls(quantity: string | null): boolean {
   if (/\b(tsp|tbsp|teaspoons?|tablespoons?|c\.? a (the|soupe|cafe|table)|cuilleres?)\b/.test(q)) return true
   const small = /^(\d+)\s*(ml|g)\b/.exec(q)
   return small !== null && Number(small[1]) <= 60
-}
-
-/** The kind whose household food can stand in, or null. Vegetables and fruit never: a carrot is
- *  no lettuce. Cured meat, soft cheeses, flours and the like only have the table. */
-function swapKind(name: string, known?: Category): AnyFood | null {
-  const n = fold(name)
-  const category = known ?? guessCategory(name) ?? (/\b(dinde|dindon|poultry)\b/.test(n) ? 'meat' : null)
-  const kind = kindOfFood(name, category)
-  if (!kind || kind === 'broth') return kind
-  if (/\b(flour|farine|extract|extrait|essence|paste|pate|pesto|powder|poudre|sauce|soup|soupe|juice|jus|syrup|sirop|milk|lait|seasoning|assaisonnement|oil|huile|butter|beurre|salt|sel|vinegar|vinaigre)\b/.test(n)) return null
-  if (kind === 'cheese' && /\b(cottage|ricotta|mascarpone|cream|creme)\b/.test(n)) return null
-  if ((kind === 'meat' || kind === 'poultry' || kind === 'fish') && /\b(bacon|pancetta|ham|jambon|prosciutto|salami|pepperoni|sausages?|saucisses?|hot dogs?|deli|smoked|fumee?s?|cretons|pate|canned|conserve|anchov\w*|anchois|caviar|surimi)\b/.test(n)) return null
-  return kind
 }
 
 /**
@@ -111,7 +130,8 @@ export function substitutesFor(
 ): Substitute[] {
   // "Meat", "cheese": the card asks which one instead (WhichFood).
   if (ingredient.status === 'staple' || anyFood(ingredient.name)) return []
-  const usable = items.filter((i) => i.status === 'ok' && !pastDate(i))
+  if (NOT_THAT.test(fold(ingredient.name)) || isDryBeans(ingredient.name)) return []
+  const usable = items.filter((i) => i.status === 'ok' && !pastDate(i) && !itemNames(i).some(isDryBeans))
   const entry = entryFor(ingredient.name)
   const others = recipe.ingredients.filter((g) => g !== ingredient).map((g) => g.name)
   const dislikes = disliked.map(wordSet).filter((d) => d.size > 0)
@@ -136,7 +156,9 @@ export function substitutesFor(
     for (const s of entry.options.filter(fits)) {
       if (!allowed(s.en, s.fr)) continue
       const ratio = s.ratio ?? null
-      add({ name: s[language], quantity: amount(ratio), note: s.note?.[language] ?? null, have: has(s.en, s.fr), ratio, local: true })
+      const have = has(s.en, s.fr)
+      const local = !needsAi(ingredient.name, s.en) && have?.category !== 'meat' && have?.category !== 'seafood'
+      add({ name: s[language], quantity: amount(ratio), note: s.note?.[language] ?? null, have, ratio, local })
     }
   }
   const own = ingredient.substitute?.name
@@ -144,34 +166,32 @@ export function substitutesFor(
     const have = has(own)
     // The table's line says the same food with its amount: keep that one.
     const listed = list.some((x) => same(x.name, own) || (entryFor(x.name) !== null && entryFor(x.name) === entryFor(own)))
-    if (!listed) add({ name: own, quantity: null, note: null, have, ratio: null, local: have !== null })
+    if (!listed) add({ name: own, quantity: null, note: null, have, ratio: null, local: false })
   }
-  // Dry beans each have their own soaking and cooking time.
-  const itsKind = swapKind(ingredient.name)
-  const kind = itsKind === 'beans' && dried(fold(ingredient.name)) ? null : itsKind
+  const kind = swapKind(ingredient.name)
   if (kind) {
-    const food = [...foodsOfKind(kind, usable), ...(kind === 'poultry' ? foodsOfKind('meat', usable) : [])]
-    const mixes = kind === 'herbs' || kind === 'beans'
-    for (const item of food) {
-      if (swapKind(item.name, item.category) === null) continue
-      if (mixes && dried(fold(item.name)) !== dried(fold(ingredient.name))) continue
+    for (const item of foodsOfKind(kind, usable)) {
+      if (swapKind(item.name, item.category) !== kind || form(item.name) !== form(ingredient.name)) continue
       if (!allowed(...itemNames(item)) || (entry && entryFor(item.name) === entry)) continue
       const listed = list.find((x) => x.have?.id === item.id || same(x.name, item.name))
       // The household's own name for it.
       if (listed) Object.assign(listed, { name: item.name, have: item })
-      else add({ name: item.name, quantity: amount(1), note: kind === 'beans' ? COOKED_BEANS[language] : null, have: item, ratio: 1, local: true })
+      else add({ name: item.name, quantity: amount(1), note: null, have: item, ratio: 1, local: false })
     }
   }
   return [...list.filter((s) => s.have), ...list.filter((s) => !s.have)].slice(0, MAX_SUBSTITUTES)
 }
 
-/** The substitutes of each ingredient, at the servings shown. `recipe` is as written, so the
- *  amounts here are the ones the card shows once swapped; `metric`: shown in metric. */
+/** Keeps "250 g" on one line. */
+const glued = (q: string | null) => q && q.replace(/([\d\u00bc-\u00be\u2150-\u215e])\s+(?=[^\s(])/g, '$1\u00a0')
+
+/** The substitutes of each ingredient, with the amounts at the servings shown; `metric`: shown in
+ *  metric, as on the card. */
 export function recipeSubstitutes(recipe: Recipe, servings: number, metric: boolean, items: InventoryItem[] | null, disliked: readonly string[], language: 'en' | 'fr'): Substitute[][] {
   const written = scaleRecipe(recipe, servings)
   return written.ingredients.map((g) => {
     const list = substitutesFor(g, written, items ?? [], disliked, language)
-    return metric ? list.map((s) => ({ ...s, quantity: metricQuantity(s.quantity, language) })) : list
+    return list.map((s) => ({ ...s, quantity: glued(metric ? metricQuantity(s.quantity, language) : s.quantity) }))
   })
 }
 

@@ -1,6 +1,6 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { isMeatOrFish, replaceRequest, type Substitute } from '../lib/substitutes'
+import { replaceRequest, type Substitute } from '../lib/substitutes'
 import { useAdapt } from '../lib/useAdapt'
 import { scaleQuantity } from '../lib/scale'
 import { useServices } from '../services/ServicesContext'
@@ -35,7 +35,7 @@ export function useDislikedNames(wanted: boolean): string[] {
 }
 
 /** An ingredient that can be replaced: the text and the icon are one button. */
-export function SwapLine({ text, open, disabled, onToggle }: { text: string; open: boolean; disabled: boolean; onToggle: () => void }) {
+export function SwapLine({ text, open, disabled, missing, onToggle }: { text: string; open: boolean; disabled: boolean; missing: boolean; onToggle: () => void }) {
   const { t } = useTranslation()
   return (
     <button
@@ -44,12 +44,12 @@ export function SwapLine({ text, open, disabled, onToggle }: { text: string; ope
       aria-label={t('substitute.open', { line: text })}
       disabled={disabled}
       onClick={onToggle}
-      className="-my-0.5 min-h-8 max-w-full py-1 pr-6 text-left align-top disabled:opacity-60"
+      className="-my-0.5 min-h-8 max-w-full py-1 pr-[1.6em] text-left align-top disabled:opacity-60"
     >
       {text}
       {/* No width of its own, in the room kept at the right: it never wraps alone. */}
       <span className="inline-block w-0 whitespace-nowrap">
-        <SwapIcon width={16} height={16} className="ml-1.5 inline-block align-[-0.15em] text-accent" />
+        <SwapIcon width="1.1em" height="1.1em" className={`ml-1.5 inline-block align-[-0.15em] ${missing ? 'text-accent' : 'text-muted'}`} />
       </span>
     </button>
   )
@@ -78,10 +78,9 @@ export function SubstitutePanel({ recipe, index, shownName, options, disabled, o
   function without(option: Substitute, quantity: string | null): Adapted {
     const name = /^\p{Lu}/u.test(ingredient.name) ? capital(option.name) : option.name
     const ingredients = recipe.ingredients.map((g, i) => (i === index ? { name, quantity, status: option.have ? ('have' as const) : ('missing' as const), itemId: option.have?.id ?? null } : g))
-    // The message gives the amount as the card shows it.
-    const values = { from: ingredient.name, to: option.name, amount: option.quantity ?? '' }
-    const changes = [t(option.quantity ? 'substitute.replacedAmount' : 'substitute.replaced', values), ...(option.note ? [option.note] : []), t('substitute.stepsOld')]
-    return { food: option.name, recipe: { ...recipe, ingredients }, changes }
+    // No amount: the card's own line gives it, for the servings shown.
+    const changes = [t('substitute.replaced', { from: ingredient.name, to: option.name }), ...(option.note ? [option.note] : []), t('substitute.stepsOld')]
+    return { food: option.name, recipe: { ...recipe, ingredients }, changes, phoneOnly: true }
   }
 
   function choose(name: string, option?: Substitute) {
@@ -90,8 +89,7 @@ export function SubstitutePanel({ recipe, index, shownName, options, disabled, o
     const scaled = ratio === null ? null : scaleQuantity(ingredient.quantity, ratio)
     const amount = ratio !== 1 && scaled === ingredient.quantity ? null : scaled
     const request = replaceRequest((key, values) => t(key, values), ingredient.name, name, amount)
-    const local = option?.local && !isMeatOrFish(ingredient.name) && !isMeatOrFish(option.name)
-    void change(name, request, local ? () => without(option, amount) : undefined)
+    void change(name, request, option?.local ? () => without(option, amount) : undefined)
   }
 
   return (
@@ -115,6 +113,7 @@ export function SubstitutePanel({ recipe, index, shownName, options, disabled, o
                     {option.quantity && <span className="text-sm text-muted"> · {option.quantity}</span>}
                   </span>
                   {option.note && <span className="block text-xs text-muted">{option.note}</span>}
+                  {busy === option.name && <span className="block text-sm text-accent">{t('substitute.busy')}</span>}
                 </span>
                 {option.have && <span className="ml-auto text-xs font-semibold text-accent">{t('substitute.have')}</span>}
               </button>
@@ -139,13 +138,13 @@ export function SubstitutePanel({ recipe, index, shownName, options, disabled, o
           onChange={(e) => setTyped(e.target.value)}
           className="min-h-touch min-w-0 flex-1 basis-24 rounded-pill border border-border bg-card-raised px-4 text-base text-text placeholder:text-muted focus:border-accent focus:outline-none"
         />
-        <Button type="submit" variant="secondary" busy={busy !== null} disabled={off || typed.trim().length < 2} className="ml-auto shrink-0 px-4!">
+        <Button type="submit" variant="secondary" busy={busy !== null && busy === typed.trim()} disabled={off || typed.trim().length < 2} className="ml-auto shrink-0 px-4!">
           {t('whichFood.use')}
         </Button>
       </form>
       <p className="text-sm text-muted">{t('substitute.hint')}</p>
       {busy !== null && (
-        <p role="status" className="text-sm text-muted">
+        <p role="status" className={options.some((o) => o.name === busy) ? 'sr-only' : 'text-sm text-muted'}>
           {t('whichFood.busy', { food: busy })}
         </p>
       )}

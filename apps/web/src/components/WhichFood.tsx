@@ -10,7 +10,16 @@ import { ChevronRightIcon } from './icons'
 import { Button } from './ui'
 
 /** A recipe made for the food chosen, this time: the recipe as it was stays the saved one. */
-export type Adapted = { food: string; recipe: Recipe; changes: string[] }
+export type Adapted = {
+  food: string
+  recipe: Recipe
+  changes: string[]
+  /** Swapped on the phone, the AI out of reach: the steps still name the old food. */
+  phoneOnly?: boolean
+  /** Each line's amount as first written, and for how many servings: "Keep this version" starts
+   *  from it, never from an amount already rounded for other servings. */
+  written?: { quantity: string | null; servings: number }[]
+}
 
 const MAX_CHOICES = 6
 
@@ -21,7 +30,7 @@ const MAX_CHOICES = 6
  * are always asked; "vegetables" or "cheese" is one line that opens, and several can be picked.
  * Its box also lists what was changed by a substitute (Substitutes).
  */
-export function WhichFood({ recipe, adapted, disabled, locked = false, onBusy, onAdapt, onBack, onKeep, keeping = false }: {
+export function WhichFood({ recipe, adapted, disabled, locked = false, onBusy, onAdapt, onBack, onKeep, keeping = false, servings }: {
   /** The recipe as it is now (already made for another choice, when it has two), at the servings
    *  shown: the amounts in the answer are the ones on the card. */
   recipe: Recipe
@@ -36,6 +45,8 @@ export function WhichFood({ recipe, adapted, disabled, locked = false, onBusy, o
   /** A saved recipe: keep the changed one. Left out: no such button. */
   onKeep?: () => void
   keeping?: boolean
+  /** Shown on the card: the box says so when its amounts are for another number. */
+  servings: number
 }) {
   const { t, i18n } = useTranslation()
   const { items } = useInventory()
@@ -70,6 +81,7 @@ export function WhichFood({ recipe, adapted, disabled, locked = false, onBusy, o
       {adapted && (
         <div role="status" className="flex flex-col gap-1 rounded-card bg-card-raised p-3 text-sm">
           <p className="font-semibold">{t('whichFood.done', { food: adapted.food })}</p>
+          {adapted.recipe.servings !== servings && <p className="text-muted">{t('whichFood.forServings', { count: adapted.recipe.servings })}</p>}
           <ul className="list-disc pl-5">
             {adapted.changes.map((c, i) => (
               <li key={i} className="wrap-anywhere">

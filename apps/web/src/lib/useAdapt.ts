@@ -39,7 +39,7 @@ export function useAdapt({ recipe, onBusy, onAdapt }: { recipe: Recipe; onBusy: 
         onAdapt(without())
         return true
       }
-      setProblem(code === 'household_limit' ? t('recipes.limit') : t(`errors.${code}`))
+      setProblem(t(code === 'household_limit' ? 'recipes.limit' : code === 'network' ? 'whichFood.offline' : AI_DOWN.includes(code as ServiceErrorCode) ? 'whichFood.later' : `errors.${code}`))
       return false
     } finally {
       setBusy(null)

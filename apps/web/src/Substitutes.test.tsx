@@ -54,7 +54,7 @@ describe('which substitutes (owner request 2026-12-23)', () => {
     ]
     expect(swaps('Butter', { items }).map((s) => [s.name, Boolean(s.have)])).toEqual([['olive oil', true], ['coconut oil', true], ['margarine', false], ['vegetable oil', false]])
     expect(swaps('Cheddar', { items })[0]).toMatchObject({ name: 'Havarti', have: { id: 'h' } })
-    expect(swaps('Walnuts', { items })[0]).toMatchObject({ name: 'Pecans', have: { id: 'p' } })
+    expect(swaps('Walnuts', { items })[0]).toMatchObject({ name: 'pecans', have: { id: 'p' } })
   })
 
   it('says beans must be canned or cooked, and never swaps dry ones: dry kidney beans undercooked are unsafe', () => {
@@ -67,10 +67,44 @@ describe('which substitutes (owner request 2026-12-23)', () => {
     expect(names('Dried lentils', { items })).toEqual([])
   })
 
+  it('knows dry beans in French, by either name of the household’s food', () => {
+    const dry = [fakeItem({ id: 'd1', name: 'Haricots rouges secs', category: 'grains' }), fakeItem({ id: 'd2', name: 'Dried kidney beans', canonicalName: 'kidney beans', category: 'grains' })]
+    for (const name of ['Chickpeas', 'Canned chickpeas', 'Lentils']) expect(swaps(name, { items: dry }).some((s) => s.have), name).toBe(false)
+    for (const name of ['Pois chiches secs', 'Haricots secs', 'Raw kidney beans', 'Haricots rouges crus']) expect(names(name), name).toEqual([])
+  })
+
+  it('leaves to the AI what changes the cooking: meat, fish, eggs, beans', () => {
+    const merguez = [fakeItem({ name: 'Firm tofu', category: 'produce' }), fakeItem({ name: 'Merguez', category: 'meat' })]
+    for (const s of [...swaps('Chicken', { items: merguez }), ...swaps('Eggs', { baking: true }), ...swaps('Lentils'), ...swaps('Firm tofu', { own: 'Merguez', items: merguez })]) expect(s.local, s.name).toBe(false)
+    expect(swaps('Butter').every((s) => s.local)).toBe(true)
+  })
+
+  it('swaps ground meat for ground, a cut for a cut', () => {
+    const items = [fakeItem({ name: 'Chicken breasts', category: 'meat' }), fakeItem({ name: 'Ground pork', category: 'meat' }), fakeItem({ name: 'Pork chops', category: 'meat' })]
+    const mine = (name: string) => swaps(name, { items }).filter((s) => s.have).map((s) => s.name)
+    expect(mine('Ground beef')).toEqual(['Ground pork'])
+    expect(mine('Beef sirloin')).toEqual(['Chicken breasts', 'Pork chops'])
+  })
+
+  it('takes a word inside another food’s name for nothing', () => {
+    const items = [
+      fakeItem({ name: 'Pinto beans', category: 'canned' }), fakeItem({ name: 'Penne', category: 'grains' }), fakeItem({ name: 'Fresh basil', category: 'produce' }),
+      fakeItem({ name: 'Graines de coriandre', category: 'condiments' }), fakeItem({ name: 'Pecans', category: 'snacks' }),
+    ]
+    for (const n of ['Haricots jaunes', 'Wax beans', 'Fèves germées', 'Fèves de cacao', 'Pasta water', 'Eau de cuisson des pâtes', 'Dill pickles', 'Diced tomatoes with basil', 'Mint chocolate', 'Coriandre moulue', 'Pain aux noix', 'Muesli aux noix'])
+      expect(swaps(n, { items }).filter((s) => s.have).map((s) => s.name), n).toEqual([])
+    expect(swaps('Basil', { items: items.slice(3) }).some((s) => s.have)).toBe(false)
+    expect(names('Spaghetti', { items })).toEqual(['Penne'])
+    for (const n of ['Frozen yogurt', 'Petit suisse', 'Yogourt glacé']) expect(names(n, { items: [fakeItem({ name: 'Gruyère', category: 'dairy' })] }), n).toEqual([])
+    expect(names('Cornstarch', { quantity: '1 cup' })).toEqual([])
+    expect(names('Cornstarch', { quantity: '1 tbsp' })).toEqual(['flour'])
+  })
+
   it('never offers a vegetable for another, a cured meat for a cut, nor the recipe’s own foods', () => {
     const items = [fakeItem({ name: 'Carrots', category: 'produce' }), fakeItem({ id: 'ham', name: 'Ham', category: 'meat' }), fakeItem({ id: 'beef', name: 'Beef', category: 'meat' })]
     expect(names('Lettuce', { items })).toEqual([])
     expect(names('Chicken', { items })).toEqual(['Beef', 'turkey', 'pork tenderloin', 'firm tofu'])
+    expect(names('Chicken breast')[0]).toBe('chicken thighs')
     expect(names('Bacon', { items })).toEqual(['pancetta', 'smoked ham'])
     expect(names('Butter', { others: ['Margarine'] })).not.toContain('margarine')
     expect(names('Milk', { items: [fakeItem({ name: 'Milk 2%', canonicalName: 'milk', category: 'dairy' })] })[0]).toBe('lactose-free milk')
@@ -93,11 +127,11 @@ describe('which substitutes (owner request 2026-12-23)', () => {
     expect(names('Yogurt')).toEqual(['sour cream'])
   })
 
-  it('adds the AI’s own, once, and keeps at most 8', () => {
+  it('adds the AI’s own, once, and keeps at most 6', () => {
     expect(names('Harissa', { own: 'Sriracha' })).toEqual(['Sriracha'])
     expect(names('Butter', { own: 'Margarine' })).toEqual(['margarine', 'vegetable oil', 'olive oil', 'coconut oil'])
     const cheeses = ['Gouda', 'Brie', 'Feta', 'Oka', 'Havarti', 'Provolone', 'Camembert', 'Emmental', 'Bocconcini', 'Parmesan'].map((name) => fakeItem({ name, category: 'dairy' }))
-    expect(swaps('Cheddar', { items: cheeses })).toHaveLength(8)
+    expect(swaps('Cheddar', { items: cheeses })).toHaveLength(6)
   })
 
   it('keeps the request within the limit with the longest names, rules whole', () => {
@@ -144,11 +178,11 @@ describe('substituting on the card', () => {
   it('marks only what can be replaced, one list at a time', async () => {
     open()
     await card()
-    const butter = await screen.findByRole('button', { name: 'Butter (250 mL), replace' })
+    const butter = await screen.findByRole('button', { name: /^Butter \(250\smL\), replace$/ })
     expect(screen.queryByRole('button', { name: /^Lettuce/ })).not.toBeInTheDocument()
     fireEvent.click(butter)
     expect(butter).toHaveAttribute('aria-expanded', 'true')
-    expect(within(panel('Butter')).getByRole('button', { name: /Vegetable oil.*190 mL|Vegetable oil.*175 mL/ })).toBeInTheDocument()
+    expect(within(panel('Butter')).getByRole('button', { name: /Vegetable oil.*(190|175)\smL/ })).toBeInTheDocument()
     fireEvent.click(line(/^Sugar .*replace/))
     expect(screen.queryByRole('region', { name: 'Replace: Butter' })).not.toBeInTheDocument()
     fireEvent.click(line(/^Sugar .*replace/))
@@ -188,7 +222,7 @@ describe('substituting on the card', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add 3 to list: the missing items' }))
     await waitFor(() => expect(fake.state.shoppingItems.map((i) => i.name)).toEqual(['Vegetable oil', 'Honey', 'Lettuce']))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Back to the original recipe' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the original' }))
     expect(await screen.findByText('Melt the butter.')).toBeInTheDocument()
     expect(line(/^Butter .*replace/)).toBeInTheDocument()
   })
@@ -202,7 +236,7 @@ describe('substituting on the card', () => {
     const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     act(() => void window.dispatchEvent(new Event('offline')))
     fireEvent.click(within(panel('Butter')).getByRole('button', { name: /Vegetable oil.*You have it/ }))
-    expect(await screen.findByText('Butter replaced by vegetable oil (175 mL)')).toBeInTheDocument()
+    expect(await screen.findByText('Butter replaced by vegetable oil')).toBeInTheDocument()
     expect(screen.getByText('The steps still name the old ingredient.')).toBeInTheDocument()
     expect(screen.getByText('Vegetable oil (175 mL)')).toBeInTheDocument()
     expect(screen.getByText('Melt the butter.')).toBeInTheDocument()
@@ -219,7 +253,7 @@ describe('substituting on the card', () => {
     await card()
     fireEvent.click(await screen.findByRole('button', { name: /^Chicken .*replace/ }))
     fireEvent.click(within(panel('Chicken')).getByRole('button', { name: /Firm tofu/ }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(en.errors.ai_unavailable)
+    expect(await screen.findByRole('alert')).toHaveTextContent(en.whichFood.later)
     fireEvent.change(screen.getByLabelText('Something else'), { target: { value: 'seitan' } })
     fireEvent.click(screen.getByRole('button', { name: 'Use it' }))
     expect(await screen.findByText(en.recipes.limit)).toBeInTheDocument()
@@ -246,6 +280,71 @@ describe('substituting on the card', () => {
     expect(kept.note).toBe('Less salt.')
     expect(kept.ingredients.map((i) => i.quantity)).toEqual(['⅔ cup', '100 g', '1'])
     await waitFor(() => expect(screen.queryByText(/Adjusted for this time/)).not.toBeInTheDocument())
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(fake.state.savedRecipes[0].recipe).toMatchObject({ title: 'Tart', ingredients: tart.ingredients, steps: tart.steps }))
+    expect(await screen.findByRole('button', { name: 'Keep this version' })).toBeInTheDocument()
+  })
+
+  /** Swaps an ingredient; the AI's answer is what it would write. */
+  const swap = async (from: RegExp, to: RegExp) => {
+    fireEvent.click(await screen.findByRole('button', { name: from }))
+    fireEvent.click(within(screen.getByRole('region', { name: /^Replace: / })).getByRole('button', { name: to }))
+    await screen.findByText(/Adjusted for this time/)
+  }
+
+  it('keeps the amounts of a food named twice, and of lines left alone through two servings', async () => {
+    const cake = { ...tart, ingredients: [g('Flour', '2 tbsp'), g('Butter', '⅓ cup'), g('Sugar', '¼ tsp'), g('Flour', '3 cups')] }
+    const fake = open(cake)
+    await card()
+    // The AI gets the lines as sent and changes one: here at 1 serving, then at 4.
+    fake.services.recipes.changeWithAi = async (_h, sent, request) => ({
+      changes: [request],
+      reason: null,
+      usage: null,
+      recipe: { ...sent, ingredients: sent.ingredients.map((x) => (request.includes('“Butter”') && x.name === 'Butter' ? g('Margarine', x.quantity) : request.includes('“Sugar”') && x.name === 'Sugar' ? g('Honey', x.quantity) : x)) },
+    })
+    for (let i = 0; i < 3; i++) fireEvent.click(await screen.findByRole('button', { name: 'Fewer servings' }))
+    await swap(/^Butter .*replace/, /^Margarine/)
+    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole('button', { name: 'More servings' }))
+    expect(screen.getByText('Amounts for 1 serving:')).toBeInTheDocument()
+    await swap(/^Sugar .*replace/, /^Honey/)
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep this version' }))
+    await waitFor(() => expect(fake.state.savedRecipes[0].recipe.ingredients.map((i) => i.name)).toEqual(['Flour', 'Margarine', 'Honey', 'Flour']))
+    const kept = fake.state.savedRecipes[0].recipe.ingredients.map((i) => i.quantity)
+    expect([kept[0], kept[3]]).toEqual(['2 tbsp', '3 cups'])
+  })
+
+  it('never keeps a swap the AI didn’t write in the steps', async () => {
+    const fake = open()
+    fake.state.editAnswers = [new ServiceError('household_limit')]
+    await card()
+    await swap(/^Butter .*replace/, /^Vegetable oil/)
+    expect(screen.getByText('The steps still name the old ingredient.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Keep this version' })).not.toBeInTheDocument()
+  })
+
+  it('never writes over a recipe changed on another phone', async () => {
+    const fake = open()
+    fake.state.editAnswers = [changed({})]
+    await card()
+    await swap(/^Butter .*replace/, /^Vegetable oil/)
+    fake.state.savedRecipes = [{ ...fake.state.savedRecipes[0], recipe: { ...fake.state.savedRecipes[0].recipe, note: 'Their note.' } }]
+    fireEvent.click(screen.getByRole('button', { name: 'Keep this version' }))
+    await waitFor(() => expect(screen.getByText('Their note.')).toBeInTheDocument())
+    expect(screen.getByText(en.errors.saved_changed)).toBeInTheDocument()
+    expect(fake.state.savedRecipes[0].recipe).toMatchObject({ note: 'Their note.', ingredients: tart.ingredients })
+  })
+
+  it('offers to keep only over the very same recipe, not one that shares the name', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: [{ id: 'r', name: 'Rice', category: 'grains' }] })
+    const mine = { ...tart, steps: ['Grandma’s way.'], note: 'Ours.' }
+    fake.state.savedRecipes = [{ id: 'sv', recipe: mine, starred: false, createdAt: new Date().toISOString() }] as typeof fake.state.savedRecipes
+    fake.state.recipeAnswers = [[{ ...tart, minutes: 21 }]]
+    fake.state.editAnswers = [changed({})]
+    renderApp(fake.services, '/recipes')
+    await swap(/^Butter .*replace/, /^Vegetable oil/)
+    expect(screen.queryByRole('button', { name: 'Keep this version' })).not.toBeInTheDocument()
+    expect(fake.state.savedRecipes[0].recipe).toEqual(mine)
   })
 
   it('says why it couldn’t be kept', async () => {

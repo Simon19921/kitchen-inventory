@@ -229,7 +229,19 @@ function ingredientIn(key: string): Food | null {
   return food
 }
 
-const wordsOf = remember((s): ReadonlySet<string> => new Set(normalizeFoodName(s).split(' ').filter(Boolean)))
+const wordsOf = remember((s): ReadonlySet<string> => {
+  const name = OTHER_NAMES.reduce((n, [other, usual]) => ` ${n} `.replace(` ${other} `, ` ${usual} `).trim(), normalizeFoodName(s))
+  return new Set(name.split(' ').filter(Boolean))
+})
+/** Foods with two everyday names in Québec: read as one. */
+const OTHER_NAMES = [
+  ['pommes de terre', 'patates'],
+  ['steak haché', 'boeuf haché'],
+  ['blé d’Inde', 'maïs'],
+  ['melon d’eau', 'pastèque'],
+  ['yaourt', 'yogourt'],
+  ['beurre de peanut', 'beurre d’arachide'],
+].map((names) => names.map(normalizeFoodName))
 const words = (s: string | null | undefined) => wordsOf(s ?? '')
 const within = (a: ReadonlySet<string>, b: ReadonlySet<string>) => a.size > 0 && [...a].every((w) => b.has(w))
 
@@ -238,7 +250,7 @@ const within = (a: ReadonlySet<string>, b: ReadonlySet<string>) => a.size > 0 &&
 const SAME_FOOD = new Set(
   (
     'fresh frozen organic whole large small medium boneless skinless thigh breast leg drumstick wing fillet filet raw ripe baby ' +
-    'frais fraiche surgele congele bio entier entiere gro petit petite moyen cuisse haut poitrine pilon aile desosse de du des d'
+    'frais fraiche surgele congele bio entier entiere gro petit petite moyen cuisse haut poitrine pilon aile desosse mur mure nantaise de du des d'
   ).split(' '),
 )
 
@@ -283,6 +295,15 @@ const RISKY = new Set(['meat', 'seafood', 'leftovers'])
  *  the app guessed counts only for food that is a risk, out of the freezer. */
 export function pastDate(i: InventoryItem, today: string = todayIso()): boolean {
   return Boolean(i.expiresOn && i.expiresOn < today && (!i.expiryEstimated || (i.location !== 'freezer' && RISKY.has(i.category))))
+}
+
+/** The food to use first when several packages are the same food: still good, out of the freezer, then the soonest date. */
+export function bestFirst(items: InventoryItem[], today: string = todayIso()): InventoryItem[] {
+  const rank = (i: InventoryItem) => Number(pastDate(i, today)) * 2 + Number(i.location === 'freezer')
+  return items
+    .map((i) => ({ i, rank: rank(i), date: i.expiresOn ?? '9999' }))
+    .sort((a, b) => a.rank - b.rank || (a.date < b.date ? -1 : Number(a.date > b.date)))
+    .map(({ i }) => i)
 }
 
 export { matching }

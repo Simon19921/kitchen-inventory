@@ -8,7 +8,7 @@ import { Button } from './ui'
 import { readCache, writeCache } from '../lib/cache'
 import { frozenIngredients, missingCount, titleKey, withInventory } from '../lib/recipes'
 import { thawFor } from '../lib/thaw'
-import { leftoversToEat } from '../lib/leftovers'
+import { keptPortions } from '../lib/leftovers'
 import { nextDays } from '../lib/week'
 import { PLAN_MEALS, type PlannedMeal } from '../services/types'
 import { useInventory } from '../state/inventory'
@@ -28,8 +28,7 @@ export function TodayMeals() {
   const { meals, thaw } = useMemo(() => {
     const byId = new Map((saved ?? []).map((s) => [s.id, s]))
     // A leftovers lunch (part 4): the leftovers item kept after that supper, if any.
-    const kept = leftoversToEat(items ?? [])
-    const keptFor = (title: string) => kept.find((i) => titleKey(i.name).includes(titleKey(title))) ?? null
+    const keptFor = (title: string) => keptPortions(items ?? [], (name) => titleKey(name).includes(titleKey(title)))
     const on = (day: string) =>
       (plan ?? [])
         .filter((p) => p.day === day && (p.restaurant || (p.savedId !== null && byId.has(p.savedId))))
@@ -69,7 +68,7 @@ export function TodayMeals() {
                 {line.leftovers ? (
                   // Nothing to buy for leftovers: are they in the fridge?
                   <span className={`text-sm ${leftovers ? 'text-ok' : 'text-muted'}`}>
-                    {leftovers ? t('home.leftoversKept', { count: leftovers.quantity ?? 1 }) : t('home.noLeftovers')}
+                    {leftovers ? t(leftovers.place === 'freezer' ? 'home.leftoversFrozen' : 'home.leftoversKept', { count: leftovers.portions }) : t('home.noLeftovers')}
                   </span>
                 ) : (
                   <span className={`text-sm ${missing === 0 ? 'text-ok' : 'text-muted'}`}>

@@ -40,6 +40,9 @@
     "tomorrow": "Pour demain",
     "leftoversKept_one": "{{count}} portion au frigo",
     "leftoversKept_other": "{{count}} portions au frigo",
+    "leftoversFrozen_one": "{{count}} portion au congélateur",
+    "leftoversFrozen_other": "{{count}} portions au congélateur",
+    "leftoversFrozen_many": "{{count}} portions au congélateur",
     "noLeftovers": "Aucun reste gardé hier soir : voyez les Restes à manger",
     "leftoversKept_many": "{{count}} portions au frigo"
   },

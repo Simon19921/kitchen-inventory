@@ -95,6 +95,10 @@ const CASES: [string, Food[], Meal[], string[]][] = [
   ['a substitute in the freezer', [{ name: 'Turkey' }], [{ needs: [{ name: 'veal', substitute: 'turkey' }] }], []],
   ['a kind of food, none named', [{ name: 'Pork' }], [{ needs: ['meat'] }], []],
   ['not another food with a shared word', [{ name: 'Peanut butter' }, { name: 'Chicken broth' }], [{ needs: ['butter', 'chicken'] }], []],
+  ['in the fridge, too old for tomorrow', [{ name: 'Chicken', location: 'fridge', expiresOn: TODAY }, { name: 'Chicken' }], [{ needs: ['chicken'] }], ['chicken']],
+  ['the same, linked by id', [{ name: 'Chicken', location: 'fridge', expiresOn: TODAY }, { name: 'Chicken' }], [{ needs: [{ name: 'chicken', status: 'have', itemId: 'i0' }] }], ['chicken']],
+  ['in the fridge, good until tomorrow', [{ name: 'Chicken' }, { name: 'Chicken', location: 'fridge', expiresOn: TOMORROW }], [{ needs: ['chicken'] }], []],
+  ['two names of one food', [{ name: 'Steak haché' }], [{ needs: ['boeuf haché'] }], ['boeuf haché']],
   ['used up', [{ name: 'Chicken', status: 'used_up' }], [{ needs: ['chicken'] }], []],
   ['a leftovers meal, another day', [{ name: 'Chicken' }], [{ needs: ['chicken'], leftovers: true }, { needs: ['chicken'], day: TODAY }], []],
   [

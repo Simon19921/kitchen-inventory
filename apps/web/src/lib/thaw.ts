@@ -3,15 +3,14 @@
 // whose test runs both over the same cases.
 import { PLAN_MEALS, type InventoryItem, type PlannedMeal, type SavedRecipe } from '../services/types'
 import { todayIso } from './inventory'
-import { frozenIngredients, withInventory } from './recipes'
+import { frozenIngredients, pastDate, withInventory } from './recipes'
 
 /** The foods in the freezer that the recipes planned on `day` need, and the meals that need
  *  them. Leftovers are cooked the day before, and a meal out has nothing to take out. `today`:
- *  the day the food is taken out, against which food past its date is left out. */
+ *  the day the food is taken out. Frozen food past its date that day is left out; food in the
+ *  fridge must still be good on `day`, or it is the frozen one that will be used. */
 export function thawFor(day: string, plan: PlannedMeal[], saved: SavedRecipe[], all: InventoryItem[], today: string = todayIso()) {
-  // Food that is already out of the freezer first: then nothing has to be taken out.
-  const frozen = (i: InventoryItem) => Number(i.location === 'freezer')
-  const items = all.filter((i) => i.status !== 'used_up').sort((a, b) => frozen(a) - frozen(b))
+  const items = all.filter((i) => i.status !== 'used_up' && !pastDate(i, i.location === 'freezer' ? today : day))
   const byId = new Map(saved.map((s) => [s.id, s.recipe]))
   const foods = new Set<string>()
   const meals = new Set<string>()

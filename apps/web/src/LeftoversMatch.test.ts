@@ -1,7 +1,10 @@
 // Leftovers are a dish, not the food they are named after (evening walkthrough 2026-12-23).
 import { describe, expect, it } from 'vitest'
 import { leftAfter, parseRecipeAmount, planCooked } from './lib/cooked'
-import { withInventory } from './lib/recipes'
+import { keptPortions } from './lib/leftovers'
+import { sameFood, withInventory } from './lib/recipes'
+import { todayIso } from './lib/inventory'
+import { findFood } from './lib/shelfLife'
 import { substitutesFor } from './lib/substitutes'
 import { fakeItem, fakeRecipe } from './test/fakeServices'
 
@@ -45,5 +48,83 @@ describe('a French unit in a recipe', () => {
     expect(leftAfter(beans, parseRecipeAmount('1 conserve')!)).toBe(3)
     expect(leftAfter(beans, parseRecipeAmount('1 boîte')!)).toBe(3)
     expect(leftAfter(beans, parseRecipeAmount('1 pot')!)).toBeNull()
+  })
+})
+
+describe('the same food in several packages', () => {
+  const in2 = (days: number) => todayIso(new Date(Date.now() + days * 86_400_000))
+  const beef = (id: string, p: Parameters<typeof fakeItem>[0] = {}) => fakeItem({ id, name: 'Boeuf haché', canonicalName: 'ground beef', category: 'meat', quantity: 500, unit: 'g', expiryEstimated: false, ...p })
+  const used = (items: ReturnType<typeof fakeItem>[], expiredToo = false) => planCooked(withInventory(needs('Boeuf haché'), items, expiredToo), items).map((r) => [r.item.id, r.left])
+
+  it('uses the fresh one before the frozen one, whichever was added first', () => {
+    const items = [beef('frozen', { location: 'freezer', quantity: 900 }), beef('fresh', { location: 'fridge', expiresOn: in2(2) })]
+    expect(used(items)).toEqual([['fresh', 0]])
+  })
+
+  it('uses the one to expire first', () => {
+    expect(used([beef('undated', { location: 'fridge' }), beef('later', { location: 'fridge', expiresOn: in2(4) }), beef('soon', { location: 'fridge', expiresOn: in2(1) })])).toEqual([['soon', 0]])
+  })
+
+  it('a dish already cooked used the good one, not the one past its date', () => {
+    const past = beef('past', { location: 'fridge', expiresOn: in2(-3) })
+    expect(used([past, beef('fresh', { location: 'fridge', expiresOn: in2(2) })], true)).toEqual([['fresh', 0]])
+    expect(used([past, beef('frozen', { location: 'freezer' })], true)).toEqual([['frozen', 0]])
+    expect(used([past], true)).toEqual([['past', 0]])
+  })
+
+  it('counts every container of a leftover dish, the fridge first, not what is past its date', () => {
+    const chili = (location: 'fridge' | 'freezer', quantity: number, expiresOn: string | null = in2(3)) => fakeItem({ id: `${location}${quantity}`, name: 'Restes : Chili', category: 'leftovers', location, quantity, unit: 'portion', expiresOn })
+    const kept = (...items: ReturnType<typeof fakeItem>[]) => keptPortions(items, (name) => name.includes('Chili'))
+    expect(kept(chili('freezer', 4), chili('fridge', 2), chili('fridge', 1))).toEqual({ place: 'fridge', portions: 3 })
+    expect(kept(chili('freezer', 4), chili('fridge', 2, in2(-1)))).toEqual({ place: 'freezer', portions: 4 })
+    expect(kept(fakeItem({ name: 'Chili', category: 'condiments' }))).toBeNull()
+  })
+})
+
+describe('names in Québec', () => {
+  it.each([
+    ['Patates', 'Pommes de terre'],
+    ['Patates rouges', 'Pommes de terre'],
+    ['Steak haché', 'Boeuf haché'],
+    ['Blé d’Inde', 'Maïs'],
+    ['Yaourt', 'Yogourt'],
+    ['Beurre de peanut', 'Beurre d’arachide'],
+    ['Melon d’eau', 'Pastèque'],
+    ['Bananes', 'Bananes mûres'],
+    ['Carottes', 'Carottes nantaises'],
+  ])('%s and %s are one food', (a, b) => {
+    expect(sameFood(a, b)).toBe(true)
+    expect(sameFood(b, a)).toBe(true)
+  })
+
+  it.each([
+    ['Patates', 'Patates douces'],
+    ['Pommes de terre', 'Patates douces'],
+    ['Pommes', 'Pommes de terre'],
+    ['Steak', 'Steak haché'],
+    ['Pommes de terre', 'Fécule de pomme de terre'],
+    ['Bananes', 'Mûres'],
+    ['Beurre', 'Beurre de pinottes'],
+    ['Beurre', 'Beurre de peanut'],
+    ['Melon', 'Melon d’eau'],
+    ['Patates', 'Salade de patates'],
+  ])('%s and %s are not', (a, b) => {
+    expect(sameFood(a, b)).toBe(false)
+  })
+})
+
+describe('the food table knows the everyday names', () => {
+  it.each([
+    // Ground meat keeps a day, a steak three.
+    ...['Steak haché', 'Steaks hachés maigres', 'Minced beef', 'Bison haché', 'Orignal haché', 'Kefta'].map((n) => [n, 'ground beef']),
+    ['Steak', 'beef'],
+    ['Dinde hachée', 'ground chicken'],
+    ['Beurre de peanuts crémeux', 'peanut butter'],
+    ['Beurre de pinottes', 'peanut butter'],
+    ['Beurre salé', 'butter'],
+    ['Fécule de pomme de terre', 'cornstarch'],
+    ['Yaourt nature', 'yogurt'],
+  ])('%s is %s', (name, food) => {
+    expect(findFood(name)?.names[0]).toBe(food)
   })
 })

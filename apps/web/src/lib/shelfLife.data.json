@@ -377,7 +377,9 @@
     "yoghurt",
     "greek yogurt",
     "yogourt",
-    "yogourt grec"
+    "yogourt grec",
+    "yaourt",
+    "yaourt grec"
    ],
    "fridge": 14,
    "freezer": 30,
@@ -547,6 +549,20 @@
     "veau hache",
     "agneau hache",
     "viande hachee",
+    "steak hache",
+    "hache de boeuf",
+    "minced beef",
+    "beef mince",
+    "minced pork",
+    "minced veal",
+    "minced lamb",
+    "kefta",
+    "ground bison",
+    "bison hache",
+    "ground venison",
+    "cerf hache",
+    "chevreuil hache",
+    "orignal hache",
     "burger patty",
     "burger patties",
     "hamburger patty",
@@ -576,7 +592,9 @@
     "ground chicken",
     "ground turkey",
     "poulet hache",
-    "dinde hachee"
+    "dinde hachee",
+    "minced chicken",
+    "minced turkey"
    ],
    "fridge": 1,
    "freezer": 60,
@@ -2695,7 +2713,10 @@
   {
    "names": [
     "cornstarch",
-    "fecule de mais"
+    "fecule de mais",
+    "potato starch",
+    "fecule de pomme de terre",
+    "fecule"
    ],
    "pantry": 540,
    "aisle": "pantry",
@@ -3259,7 +3280,8 @@
    "names": [
     "peanut",
     "arachide",
-    "cacahuete"
+    "cacahuete",
+    "pinotte"
    ],
    "fridge": 360,
    "freezer": 720,
@@ -3314,7 +3336,9 @@
   {
    "names": [
     "peanut butter",
-    "beurre d arachide"
+    "beurre d arachide",
+    "beurre de peanut",
+    "beurre de pinotte"
    ],
    "pantry": 180,
    "opened": {

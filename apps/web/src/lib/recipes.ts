@@ -108,9 +108,21 @@ export function isSearchResult(recipe: Recipe): boolean {
   }
 }
 
-// From here to the end of pastDate is copied word for word for the thaw alert, into
+// From here to the end of bestFirst is copied word for word for the thaw alert, into
 // supabase/functions/_shared/push/app-copy.ts (a test there fails when the two differ).
-const wordsOf = remember((s): ReadonlySet<string> => new Set(normalizeFoodName(s).split(' ').filter(Boolean)))
+const wordsOf = remember((s): ReadonlySet<string> => {
+  const name = OTHER_NAMES.reduce((n, [other, usual]) => ` ${n} `.replace(` ${other} `, ` ${usual} `).trim(), normalizeFoodName(s))
+  return new Set(name.split(' ').filter(Boolean))
+})
+/** Foods with two everyday names in Québec: read as one. */
+const OTHER_NAMES = [
+  ['pommes de terre', 'patates'],
+  ['steak haché', 'boeuf haché'],
+  ['blé d’Inde', 'maïs'],
+  ['melon d’eau', 'pastèque'],
+  ['yaourt', 'yogourt'],
+  ['beurre de peanut', 'beurre d’arachide'],
+].map((names) => names.map(normalizeFoodName))
 const words = (s: string | null | undefined) => wordsOf(s ?? '')
 const within = (a: ReadonlySet<string>, b: ReadonlySet<string>) => a.size > 0 && [...a].every((w) => b.has(w))
 
@@ -119,7 +131,7 @@ const within = (a: ReadonlySet<string>, b: ReadonlySet<string>) => a.size > 0 &&
 const SAME_FOOD = new Set(
   (
     'fresh frozen organic whole large small medium boneless skinless thigh breast leg drumstick wing fillet filet raw ripe baby ' +
-    'frais fraiche surgele congele bio entier entiere gro petit petite moyen cuisse haut poitrine pilon aile desosse de du des d'
+    'frais fraiche surgele congele bio entier entiere gro petit petite moyen cuisse haut poitrine pilon aile desosse mur mure nantaise de du des d'
   ).split(' '),
 )
 
@@ -166,6 +178,15 @@ export function pastDate(i: InventoryItem, today: string = todayIso()): boolean 
   return Boolean(i.expiresOn && i.expiresOn < today && (!i.expiryEstimated || (i.location !== 'freezer' && RISKY.has(i.category))))
 }
 
+/** The food to use first when several packages are the same food: still good, out of the freezer, then the soonest date. */
+export function bestFirst(items: InventoryItem[], today: string = todayIso()): InventoryItem[] {
+  const rank = (i: InventoryItem) => Number(pastDate(i, today)) * 2 + Number(i.location === 'freezer')
+  return items
+    .map((i) => ({ i, rank: rank(i), date: i.expiresOn ?? '9999' }))
+    .sort((a, b) => a.rank - b.rank || (a.date < b.date ? -1 : Number(a.date > b.date)))
+    .map(({ i }) => i)
+}
+
 /**
  * A kept recipe against the inventory as it is now: an ingredient is "have" when its item is
  * still there, or when an item is the same food ("chicken" and "chicken thighs", see sameFood).
@@ -173,8 +194,7 @@ export function pastDate(i: InventoryItem, today: string = todayIso()): boolean 
  * in a dish already cooked (`expiredToo`). `today`: another day to judge the dates by.
  */
 export function withInventory(recipe: Recipe, all: InventoryItem[], expiredToo = false, today: string = todayIso()): Recipe {
-  const inventory = expiredToo ? all : all.filter((i) => !pastDate(i, today))
-  const ids = new Set(inventory.map((i) => i.id))
+  const { inventory, ids } = usable(all, expiredToo, today)
   return {
     ...recipe,
     ingredients: recipe.ingredients.map((g) => {
@@ -190,6 +210,17 @@ export function withInventory(recipe: Recipe, all: InventoryItem[], expiredToo =
       return { ...g, status: 'missing' as const, itemId: null, ...(sub ? { substitute: sub } : {}) }
     }),
   }
+}
+
+/** The food that counts, best first. Kept for the last inventory: a list of saved recipes asks for each one. */
+let last: { all: InventoryItem[]; key: string; inventory: InventoryItem[]; ids: Set<string> } | null = null
+function usable(all: InventoryItem[], expiredToo: boolean, today: string) {
+  const key = `${expiredToo} ${today}`
+  if (last?.all !== all || last.key !== key) {
+    const inventory = bestFirst(expiredToo ? all : all.filter((i) => !pastDate(i, today)), today)
+    last = { all, key, inventory, ids: new Set(inventory.map((i) => i.id)) }
+  }
+  return last
 }
 
 export const missingCount = (recipe: Recipe) => recipe.ingredients.filter((g) => g.status === 'missing').length

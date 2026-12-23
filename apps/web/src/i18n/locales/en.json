@@ -40,6 +40,8 @@
     "tomorrow": "For tomorrow",
     "leftoversKept_one": "{{count}} portion in the fridge",
     "leftoversKept_other": "{{count}} portions in the fridge",
+    "leftoversFrozen_one": "{{count}} portion in the freezer",
+    "leftoversFrozen_other": "{{count}} portions in the freezer",
     "noLeftovers": "No leftovers kept from last night: see Leftovers to eat"
   },
   "sync": {

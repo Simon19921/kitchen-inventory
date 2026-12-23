@@ -785,6 +785,15 @@ A hunt started by the owner's bread report: where else does only one of the pack
   recipe; its meatballs started by thawing too. Four requests in all; the other recipe cases were not run.
 - The app itself is unchanged.
 
+## Timers with large text (handoff item, 2026-12-23)
+
+- **Fault:** in cooking mode with large text (150%), two timers and the note under them took 40% of a phone's screen. On the other
+  screens, the room kept for the timer bar was measured only when a timer was added or removed, not when the text size changed or the phone was turned.
+- **Now:** the note ("Timers keep going if you leave cooking mode…") is in the recipe, under the step whose timer was started last, and
+  scrolls with it. Two timers take under a third of the screen. The bar is measured again each time its height changes.
+- The browser test of narrow phones checks both, and fails without the fix; so do two unit tests.
+- **Owner check:** [ ] In cooking mode, start a timer: the note is under that step, and the bar at the bottom shows only the timers.
+
 ## Online prices: no more price of another food (handoff item, 2026-12-23) — live (merged 2026-12-23)
 
 Price Check gave "Petit lait" (whey) the price of milk and "Jaune d'œuf" the price of a dozen eggs: "petit" and "jaune"
@@ -792,7 +801,7 @@ counted as words that only describe a food. Same fault, same fix: "Petits pains"
 These names now have no online price; a typed price still works. "Petits œufs", "Oignons jaunes" and "Petits pains à
 hamburger" keep theirs. Tested with both apostrophes, "oe" and "œ", one or several.
 
-## Very long lists: no food skipped (handoff item, 2026-12-23)
+## Very long lists: no food skipped (handoff item, merged 2026-12-23: CI 51458330814, live)
 
 - **Fault:** with more than 1,000 foods, the inventory is read in several parts. If someone removed a food between two parts, the
   next one moved up and was missing from the screen until the list was read again. It stayed saved. The hidden recipes had the same fault.

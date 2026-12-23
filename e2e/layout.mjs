@@ -5,6 +5,7 @@
 //   - two buttons, links or fields overlap;
 //   - with the page scrolled to its end, a button, link or field is still covered by something;
 //   - a text is squeezed into a column so narrow that its words break in the middle;
+//   - the cooking timers take more than a third of the screen, or the page keeps the wrong room for their bar;
 //   - a screen can't be reached (one of its steps fails).
 // The AI functions are answered in the browser, and so are the removals (nothing is deleted).
 // Run: npm run db:start, then build and preview the app (or npm run dev), then
@@ -550,11 +551,27 @@ async function fullHousehold(size, state) {
     await cooking.locator('#cook-step-0').getByRole('checkbox').check()
     // The next step scrolls into view: until it is there, the bubble that leads to it floats over the steps.
     await cooking.getByRole('button', { name: t('cooking.backToStep', { n: 2 }) }).waitFor({ state: 'hidden' })
+    // Always in view, so they must leave room for the recipe, with large text too.
+    const { height } = await cooking.getByRole('region', { name: t('cooking.timers') }).boundingBox()
+    if (height > size.height / 3) throw new Error(`two timers take ${Math.round(height)}px of the ${size.height}px screen`)
   })
   await screen('shopping list with timers', async () => {
     await button(t('cooking.close')).click()
     await page.getByRole('navigation').getByRole('link', { name: t('nav.list') }).click()
     await page.waitForLoadState('networkidle')
+    // What the app scrolls to stops under the timer bar, also after the text size changes.
+    const [before, after, room] = await page.getByRole('region', { name: t('cooking.timers') }).evaluate(async (bar) => {
+      const root = document.documentElement
+      const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+      const before = bar.offsetHeight
+      root.style.setProperty('font-size', '300%', 'important')
+      await frames()
+      const sizes = [before, bar.offsetHeight, parseFloat(root.style.scrollPaddingTop)]
+      root.style.removeProperty('font-size')
+      await frames()
+      return sizes
+    })
+    if (after <= before || room !== after) throw new Error(`the timer bar went from ${before}px to ${after}px, but ${room}px is kept for it`)
   })
   await screen('recipes: filters', async () => {
     await go('/recipes')

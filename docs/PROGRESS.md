@@ -1748,7 +1748,7 @@ An independent review of everything merged today found four bugs; the rest are g
 
 **Owner checks:** I12, R20 and L5 in `docs/PHONE-TESTS.md`.
 
-## Yogurt and kefir keep Québec's 2 weeks (owner choice 2026-12-23)
+## Yogurt and kefir keep Québec's 2 weeks (owner choice 2026-12-23, merged 2026-12-23: CI 51216814332, live)
 
 **Built:** yogurt and kefir keep 14 days once opened (they had 3 days and 1 day), and a new one starts at 14 days instead of 7. Dates already saved change only when the item is opened, moved or edited.
 

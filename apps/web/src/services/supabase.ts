@@ -27,6 +27,7 @@ import {
   type TranslatedName,
   type ItemSuggestion,
   type FlyerDeal,
+  type WrittenLine,
   type ProposedItem,
   type ServiceErrorCode,
   type Invite,
@@ -786,6 +787,10 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     async readFlyer(householdId, pages, list, language) {
       const r = await callFunction<{ deals: FlyerDeal[]; ended?: number; used: number; limit: number }>('read-flyer', { pages, list, language, household_id: householdId })
       return { deals: r.deals, ended: r.ended ?? 0, usage: { used: r.used, limit: r.limit } }
+    },
+    async readList(householdId, photos) {
+      const r = await callFunction<{ lines: WrittenLine[]; used: number; limit: number }>('read-list', { photos, household_id: householdId })
+      return { lines: r.lines, usage: { used: r.used, limit: r.limit } }
     },
   }
 

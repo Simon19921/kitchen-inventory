@@ -766,3 +766,18 @@ A hunt started by the owner's bread report: where else does only one of the pack
 - **Result** (Gemini 3.1 Flash-Lite, prompt unchanged): 2 of 2. A first run showed 0 of 2 because the cases wrongly wanted the beef in every
   recipe; its meatballs started by thawing too. Four requests in all; the other recipe cases were not run.
 - The app itself is unchanged.
+
+## Scan a written list (owner request 2026-12-23)
+
+**Built**
+- **List → Scan a written list:** a photo of a grocery list on paper (or up to 4 photos). The AI reads the lines, the person corrects them, and only the ticked ones go on the shared list. Crossed-out lines and those already on the list start unticked; hard-to-read ones are marked. Also what isn't food (paper towels).
+- Under the box while the list is empty, below the list after. Leaving in the middle loses nothing for 2 hours.
+- A new server function, `read-list`. No database change. The privacy notice names these photos.
+
+**Verified here**
+- App, function and database tests, lint, types; every screen audited in English and French; narrow phones with large text; the scan in a real browser with the real function and the stand-in AI.
+- AI eval, new part "written lists": 26/26 on made-up lists in handwriting fonts (Gemini 3.1 Flash-Lite). Real handwriting is not tested.
+- Independent review: four faults found and fixed, each with a test (lines added twice after leaving while saving; a line ticking itself when bought on the other phone; one unreadable line losing the rest; a list that could not load).
+
+**Owner checks**
+- [ ] PHONE-TESTS L4 (your own handwriting).

@@ -114,6 +114,13 @@ site, or your own judgement.
 
   **You should see:** the flyer's real prices for food on your list, with "Until …".
 
+- [ ] **L4. Scan a written list** (2 minutes)
+  1. Write a short list by hand, as you usually do, with an amount or two and one line crossed out.
+  2. **List** → **Scan a written list** → **Take a photo**.
+
+  **You should see:** your lines, with the amounts beside them; the crossed-out one unticked. **Add N items** puts them on the list.
+  **Tell me:** the words it misread. The AI was tested on computer-made handwriting only, never on real writing.
+
 - [ ] **L1. Share the list** (1 minute)
   1. **List** → **Share the list** → send it to yourself.
 

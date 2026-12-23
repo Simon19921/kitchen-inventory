@@ -165,6 +165,13 @@ await page.route('**/functions/v1/read-flyer', async (route) => {
   const until = new Date(Date.now() + 4 * 86_400_000).toISOString().slice(0, 10)
   await route.fulfill({ json: { deals: body.list.slice(0, 2).map((name, i) => ({ name, brand: null, price: i ? 4.99 : 3.49, per: 'item', size: null, until, listItem: name })), used: 1, limit: 30 } })
 })
+const listRequests = []
+await page.route('**/functions/v1/read-list', async (route) => {
+  listRequests.push(route.request().postDataJSON())
+  if (!MOCK) return route.continue()
+  // The fake AI's answer (supabase/functions/_shared/ai/fake.ts).
+  await route.fulfill({ json: { lines: [['Oat milk', '2 L'], ['Paper towels', null], ['Leeks', '3', true], ['Mustard', null, false, true]].map(([name, quantity, unsure = false, crossedOut = false]) => ({ name, quantity, unsure, crossedOut })), used: 1, limit: 100 } })
+})
 await page.route('**/functions/v1/check-item', async (route) => {
   if (MOCK) await route.fulfill({ json: { suggestion: { category: 'eggs', why: 'This category fits the new name better.' }, used: 1, limit: 60 } })
   else await route.continue()
@@ -299,6 +306,19 @@ await page.getByRole('heading', { name: 'Price Check' }).waitFor()
 await page.getByRole('region', { name: 'Butter' }).getByRole('button', { name: /^Butter/ }).click()
 await page.getByRole('region', { name: 'Butter' }).getByText(/Flyer price until/).waitFor({ timeout: 10_000 })
 check(true, 'flyer deals become Maxi sale prices until the flyer ends')
+
+// Scan a written list (2026-12-23): a photo, read by the read-list function, its lines checked then added.
+await page.goto(`${APP}/list`)
+await page.getByRole('link', { name: 'Scan a written list' }).click()
+await page.getByTestId('list-gallery').setInputFiles(PHOTO)
+await page.getByRole('heading', { name: 'Check the list' }).waitFor({ timeout: 30_000 })
+const listSize = jpegSize(Buffer.from(listRequests[0].photos[0], 'base64'))
+check(listSize && Math.max(listSize.width, listSize.height) === 2048, `list photo resized to 2048 px on the long side (${listSize?.width}×${listSize?.height})`)
+check(!(await page.getByRole('checkbox', { name: 'Add Mustard' }).isChecked()), 'a line crossed out on paper is not ticked')
+await page.getByRole('textbox', { name: 'Item 3', exact: true }).fill('Green leeks')
+await page.getByRole('button', { name: 'Add 3 items' }).click()
+await page.getByRole('checkbox', { name: /Green leeks · 3/ }).waitFor()
+check((await page.getByRole('checkbox', { name: /Oat milk · 2 L|Paper towels/ }).count()) === 2 && (await page.getByRole('checkbox', { name: /Mustard/ }).count()) === 0, 'the checked lines of a written list go on the shopping list')
 
 // The Recipes tab: recipes arrive as server-sent events and show as cards.
 await page.goto(`${APP}/recipes`)

@@ -359,7 +359,14 @@ export interface AIService {
    *  list's lines (A1, 2026-12-20). One photo request per page. Nothing is stored on the server.
    *  `ended`: how many were left out because they are over. */
   readFlyer(householdId: string, pagesJpegBase64: string[], list: string[], language: Language): Promise<{ deals: FlyerDeal[]; ended: number; usage: AIUsage }>
+  /** The lines of a written grocery list (base64 JPEG, at most MAX_LIST_PHOTOS), to check before
+   *  they go on the list (2026-12-23). One photo request per photo. Nothing is stored. */
+  readList(householdId: string, photosJpegBase64: string[]): Promise<{ lines: WrittenLine[]; usage: AIUsage }>
 }
+
+export const MAX_LIST_PHOTOS = 4
+/** A line of a list on paper, as the AI read it. `unsure`: hard to read. */
+export type WrittenLine = { name: string; quantity: string | null; crossedOut: boolean; unsure: boolean }
 
 export const MAX_FLYER_PAGES = 4
 

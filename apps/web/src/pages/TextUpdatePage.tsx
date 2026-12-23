@@ -417,6 +417,8 @@ function ChangeRow({
     update: opened && c.quantity === null ? name : t('textUpdate.update', { name, qty: qty || '—' }),
   }[c.action]
   const labelId = `chg-${c.key}`
+  // Where the food it changes is now (owner request 2026-12-23): the same food can be in two places.
+  const where = target && (c.action === 'move' ? t('textUpdate.now', { place: t(`location.${target.location}`) }) : t(`location.${target.location}`))
   const choosing = !c.itemId && c.candidateIds.length > 1 && c.action !== 'add'
   const candidates = c.candidateIds.flatMap((id) => inventory.find((i) => i.id === id) ?? [])
   const label = (it: InventoryItem) => [it.name, t(`location.${it.location}`), formatQuantity(it, locale)].filter(Boolean).join(' · ')
@@ -432,6 +434,7 @@ function ChangeRow({
           disabled={c.unmatched || !!problem}
           onChange={(e) => onChange({ include: e.target.checked })}
           aria-labelledby={labelId}
+          aria-describedby={where ? `${labelId}-where` : undefined}
           className="size-6 shrink-0 accent-[var(--color-accent)]"
         />
         <span className={c.include && !problem ? '' : 'opacity-50'}>
@@ -447,6 +450,11 @@ function ChangeRow({
               </span>
             )}
           </p>
+          {where && (
+            <p id={`${labelId}-where`} className="text-sm text-muted">
+              {where}
+            </p>
+          )}
           {c.unmatched && !problem && <p className="text-sm text-muted">{t('textUpdate.leftOut')}</p>}
         </div>
       </div>

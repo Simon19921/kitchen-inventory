@@ -6,7 +6,7 @@ import { EditIcon } from './icons'
 import { Button, ConfirmAction, Segmented, SelectField, TextField } from './ui'
 import { formatQuantity, parseQuantity } from '../lib/inventory'
 import { changeReviewed, needsAnswer, noteTried, planPhotos, toCheck, type MatchedUpdate, type ReviewItem } from '../lib/proposals'
-import { CATEGORIES, LOCATIONS, ServiceError, type Category, type ItemSuggestion } from '../services/types'
+import { CATEGORIES, LOCATIONS, ServiceError, type Category, type InventoryItem, type ItemSuggestion } from '../services/types'
 import { useInventory } from '../state/inventory'
 import { ApplyError, useApplyOperations } from '../state/applyOperations'
 import { useShopping } from '../state/shopping'
@@ -285,6 +285,8 @@ function ReviewRow({ item, photoUrl, sizes, update, onChange }: { item: ReviewIt
   }
   const locale = i18n.resolvedLanguage ?? 'en'
   const match = item.matchId ? inventory?.find((i) => i.id === item.matchId) : undefined
+  /** Food there already: where it is and how much ("Freezer · 1 kg"; owner request 2026-12-23). */
+  const there = (i: Pick<InventoryItem, 'location' | 'quantity' | 'unit'>) => [t(`location.${i.location}`), formatQuantity(i, locale)].filter(Boolean).join(' · ')
   // Bought food that keeps in the freezer: say where it goes (Spec section 6, freezer prompt).
   const chooseCold = item.include && item.bought && item.couldFreeze && item.location !== 'pantry' && !editing
   const asking = needsAnswer(item)
@@ -350,7 +352,7 @@ function ReviewRow({ item, photoUrl, sizes, update, onChange }: { item: ReviewIt
         <p className="text-sm text-ok">
           {update.moves
             ? t('review.freezes', { name: update.existing.name, qty: formatQuantity(update.next, locale) || '—' })
-            : t('review.addsTo', { name: update.existing.name, qty: formatQuantity(update.existing, locale) || '—', total: formatQuantity(update.next, locale) || '—' })}
+            : t('review.addsTo', { name: update.existing.name, qty: there(update.existing), total: formatQuantity(update.next, locale) || '—' })}
         </p>
       )}
       {/* Bought food can replace the old one even when the amounts don't add up (1 lb, 450 g). */}
@@ -359,16 +361,16 @@ function ReviewRow({ item, photoUrl, sizes, update, onChange }: { item: ReviewIt
       )}
       {match && update && !update.fresh && !item.bought && !item.freezing && (
         <p className="text-sm text-ok">
-          {t('review.updates', { name: match.name, qty: formatQuantity(match, locale) || '—' })}
+          {t('review.updates', { name: match.name, qty: there(match) })}
         </p>
       )}
       {match && item.bought && update && !update.fresh && (
         <p className="text-sm text-ok">
-          {t('review.addsTo', { name: match.name, qty: formatQuantity(match, locale) || '—', total: formatQuantity(update.next, locale) || '—' })}
+          {t('review.addsTo', { name: match.name, qty: there(match), total: formatQuantity(update.next, locale) || '—' })}
         </p>
       )}
       {match && item.include && item.bought && !update && (
-        <p className="text-sm text-muted">{t('review.savedApart', { name: match.name, qty: formatQuantity(match, locale) || '—' })}</p>
+        <p className="text-sm text-muted">{t('review.savedApart', { name: match.name, qty: there(match) })}</p>
       )}
       {/* The AI estimated or left out a branded package's amount: the sizes it is sold in (Open Food Facts). */}
       {sizes && item.brand && (item.quantity === null || isWeightOrVolume(item.unit)) && item.include && !editing &&

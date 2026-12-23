@@ -588,6 +588,7 @@
     "addMore": "Ajouter {{qty}} à {{name}}",
     "remove": "Retirer {{name}} (terminé)",
     "move": "Déplacer {{name}} → {{place}}",
+    "now": "Actuellement : {{place}}",
     "update": "{{name}} : il en reste {{qty}}",
     "othersClosed_one": "{{count}} autre reste fermé",
     "othersClosed_many": "{{count}} autres restent fermés",

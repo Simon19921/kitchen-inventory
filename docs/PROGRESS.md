@@ -592,3 +592,13 @@ So that nothing is bought twice, and less is wasted.
 **An independent review** of a first version found that it gave too many days in ordinary cases (cream close to its date, tomato paste). It was rewritten: the days left are kept when the food is frozen. A second review found rare cases, fixed with tests.
 
 **Verified here:** 1,505 app tests, 225 database tests (12 skipped), lint and types.
+
+## Where the food is, on every change the AI suggests (owner request 2026-12-23)
+
+**Built:** the same food can be in the fridge and in the freezer, and the suggested change didn't say which one it was about. Now it does:
+- **Tell the app:** the place under each change to a food at home; for a move, "Now: Fridge".
+- **Photo review:** "Already in inventory: Milk (Fridge · 0.5 L)", the same for food added to what is there or saved apart.
+- **What's left after cooking?:** the place before the amount, and in the list of other foods to pick.
+
+**Owner check:**
+- [ ] In **Tell the app**, write a sentence about a food you have (for example "we ate the chicken"): the change says where it is.

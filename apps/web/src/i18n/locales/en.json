@@ -574,6 +574,7 @@
     "addMore": "Add {{qty}} to {{name}}",
     "remove": "Remove {{name}} (finished)",
     "move": "Move {{name}} → {{place}}",
+    "now": "Now: {{place}}",
     "update": "{{name}}: {{qty}} left",
     "othersClosed_one": "{{count}} other stays closed",
     "othersClosed_other": "{{count}} others stay closed",

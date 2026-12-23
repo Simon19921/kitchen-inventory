@@ -137,6 +137,8 @@ export function CookedReview({
                     <span className="min-w-0 flex-1">
                       <span className={`block font-medium wrap-anywhere ${r.include ? '' : 'text-muted line-through'}`}>{r.item.name}</span>
                       <span className="block text-sm text-muted">
+                        {t(`location.${r.item.location}`)}
+                        {' · '}
                         {r.uses.length === 0
                           ? r.item.quantity === null
                             ? t('cooked.addedByYou')
@@ -197,7 +199,7 @@ export function CookedReview({
           label={t('cooked.alsoUsed')}
           value=""
           onChange={(e) => addRow(e.target.value)}
-          options={[{ value: '', label: t('cooked.alsoUsedPick') }, ...addable.map((i) => ({ value: i.id, label: i.name }))]}
+          options={[{ value: '', label: t('cooked.alsoUsedPick') }, ...addable.map((i) => ({ value: i.id, label: `${i.name} · ${t(`location.${i.location}`)}` }))]}
         />
       )}
       {error && (

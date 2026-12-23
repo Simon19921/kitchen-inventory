@@ -39,6 +39,8 @@ const t = (key, vars = {}) => key.split('.').reduce((o, k) => o[k], dict).replac
 // The household: long names, long amounts, long recipe titles.
 
 const COTTAGE = 'Fromage cottage sans lactose 1 % biologique'
+/** Its id in the household: the AI's answers change this food, so the reviews say where it is. */
+const COTTAGE_ID = crypto.randomUUID()
 const PIE = 'Restes : Pâté chinois aux lentilles et patates douces'
 const ONE_WORD = 'Anticonstitutionnellement-Superlongmotsansespacedutout'
 const CHICKEN = 'Poitrines de poulet désossées sans peau'
@@ -98,11 +100,12 @@ async function fill(email) {
     ['Pain', 'bakery', 1, null, 'pantry'],
     ['Petits pois surgelés extra-fins', 'frozen', 12, 'paquets', 'freezer'],
   ].map(([name, category, quantity, unit, location], i) => ({
-    name, category, quantity, unit, location, household_id,
+    id: name === COTTAGE ? COTTAGE_ID : crypto.randomUUID(), name, category, quantity, unit, location, household_id,
     expires_on: day(i - 2), expiry_estimated: i % 2 === 0, opened_on: i === 0 || i === 2 ? day(-1) : null,
   }))
   // Enough more for long, scrolling lists.
   const filler = Array.from({ length: 60 }, (_, i) => ({
+    id: crypto.randomUUID(),
     name: `Sauce tomate aux fines herbes numéro ${i + 1}`,
     category: ['canned', 'condiments', 'grains', 'snacks', 'produce', 'fruit'][i % 6],
     quantity: i % 5 ? 12 : null, unit: i % 5 ? 'paquets' : null,
@@ -143,7 +146,7 @@ async function fill(email) {
 const found = { quantity: null, unit: null, confidence: 0.9, couldFreeze: false, question: null, choices: [], matchId: null, location: 'fridge', photo: 0 }
 const photoAnswer = {
   items: [
-    { ...found, name: COTTAGE, canonicalName: 'cottage', category: 'dairy', quantity: 12, unit: 'paquets', couldFreeze: true },
+    { ...found, name: COTTAGE, canonicalName: 'cottage', category: 'dairy', quantity: 12, unit: 'paquets', couldFreeze: true, matchId: COTTAGE_ID },
     { ...found, name: PIE, canonicalName: 'leftovers', category: 'leftovers', confidence: 0.4, couldFreeze: true, box: [550, 300, 750, 600],
       question: 'Qu’y a-t-il dans le contenant bleu au fond de la tablette du haut ?', choices: ['Restes de soupe aux lentilles corail', 'Chili végétarien aux haricots noirs'] },
     { ...found, name: ONE_WORD, canonicalName: 'x', category: 'other', quantity: 999999, unit: 'paquets' },
@@ -155,6 +158,8 @@ const change = { itemId: null, candidateIds: [], quantity: null, unit: null, loc
 const textAnswer = {
   changes: [
     { ...change, action: 'add', name: COTTAGE, canonicalName: 'cottage', category: 'dairy', quantity: 12, unit: 'paquets', location: 'fridge' },
+    { ...change, action: 'update', itemId: COTTAGE_ID, name: COTTAGE, canonicalName: 'cottage', category: 'dairy', quantity: 6, unit: 'paquets', openedDaysAgo: 0 },
+    { ...change, action: 'move', itemId: COTTAGE_ID, name: COTTAGE, canonicalName: 'cottage', category: 'dairy', location: 'freezer' },
     { ...change, action: 'add', name: PIE, canonicalName: 'leftovers', category: 'leftovers', quantity: 4, unit: 'portions', location: 'freezer' },
     { ...change, action: 'remove', name: 'caviar', canonicalName: 'caviar', category: 'other', question: '« caviar » n’est pas dans l’inventaire.', unmatched: true },
   ],

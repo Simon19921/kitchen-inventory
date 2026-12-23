@@ -173,7 +173,7 @@ describe('cooked: I made it', () => {
     fireEvent.click(within(card).getByRole('button', { name: 'I made it' }))
 
     const panel = within(card).getByRole('region', { name: 'What’s left after cooking?' })
-    expect(within(panel).getByText('Had 1 kg · the recipe uses 500 g')).toBeInTheDocument()
+    expect(within(panel).getByText('Fridge · Had 1 kg · the recipe uses 500 g')).toBeInTheDocument()
     expect(within(panel).getAllByLabelText('Left (kg)').map((i) => (i as HTMLInputElement).value)).toEqual(['0.5', '2'])
     expect(within(panel).getByLabelText('Left')).toHaveValue('4')
     expect(within(panel).getAllByRole('textbox').map((i) => (i as HTMLInputElement).value)).toEqual(['0.5', '2', '4', '1'])
@@ -231,7 +231,7 @@ describe('cooked: I made it', () => {
     const card = await screen.findByRole('article', { name: 'Chicken fried rice' })
     fireEvent.click(within(card).getByRole('button', { name: 'J’ai cuisiné' }))
     const panel = within(card).getByRole('region', { name: /^Que reste-t-il après la recette/ })
-    expect(within(panel).getByText('Vous aviez 1 kg · la recette utilise 500 g')).toBeInTheDocument()
+    expect(within(panel).getByText('Frigo · Vous aviez 1 kg · la recette utilise 500 g')).toBeInTheDocument()
     expect(within(panel).getAllByRole('textbox').map((i) => (i as HTMLInputElement).value)).toEqual(['0,5', '2', '4', '1'])
     expect(within(panel).getByRole('button', { name: 'Mettre à jour l’inventaire' })).toBeInTheDocument()
   })

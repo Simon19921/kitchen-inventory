@@ -135,6 +135,7 @@ Prices are **not** stored here. They live in the on-device cache. Quantities are
 | Regulars: a usual amount, editable, grouped by aisle; the aisles in the order of the household's store | 2026-12-22 |
 | Replace an ingredient from a list of substitutes; the ingredients, steps and time follow | 2026-12-23 |
 | The shopping list knows what is at home: Regulars adds what is running out, and typing a food already there says so | 2026-12-23 |
+| Every change the AI suggests to a food at home says where that food is (fridge, freezer or pantry) | 2026-12-23 |
 
 ## 6. AI behavior requirements
 

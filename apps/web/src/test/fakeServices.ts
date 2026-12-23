@@ -806,7 +806,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
         if (clean) state.appCode = null
         const household: Household = { id: state.mine ? `h${pool().length + 10}` : 'h1', name, dietaryPreference: null, language: 'fr-CA' }
         addMembership({ household, members: [me()] })
-        return household
+        return answer(household)
       },
       join: async (code) => {
         online()
@@ -815,7 +815,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
         if (pool().length >= 5) throw new ServiceError('too_many_households')
         const household: Household = { id: 'h2', name: 'Their home', dietaryPreference: null, language: 'fr-CA' }
         addMembership({ household, members: [{ userId: 'u0', displayName: 'Alex', role: 'owner' }, me('member')] })
-        return household
+        return answer(household)
       },
       inviteKind: async (code) => {
         online()
@@ -834,8 +834,8 @@ export function createFakeServices(opts: FakeOptions = {}) {
         state.appInvites--
       },
       createInvite: async () => {
-        state.invite = { code: 'WXYZ2345', expiresAt: new Date(Date.now() + 72 * 3600e3) }
-        return state.invite
+        state.invite = { code: state.invite ? 'NEWC2345' : 'WXYZ2345', expiresAt: new Date(Date.now() + 72 * 3600e3) }
+        return answer(state.invite)
       },
       getActiveInvite: async () => state.invite,
       update: async (id, patch) => {
@@ -854,6 +854,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
         membership(id)
         dropMembership(id)
         state.items = state.items.filter((i) => i.householdId !== id)
+        answer(null)
       },
       deleteAll: async (id, confirmName) => {
         online()
@@ -864,6 +865,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
         state.items = state.items.filter((i) => i.householdId !== id)
         state.shoppingItems = []
         state.savedRecipes = []
+        answer(null)
       },
       removeMember: async (id, userId) => {
         online()

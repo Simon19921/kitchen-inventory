@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError } from '../services/types'
@@ -19,7 +19,7 @@ export function HouseholdsCard() {
   const { t } = useTranslation()
   const { households } = useServices()
   const { household, all } = useMyHousehold()
-  const { switchTo } = useHousehold()
+  const { switchTo, reload } = useHousehold()
   const online = useOnline()
   const [code, setCode] = useState(() => getPendingInvite() ?? '')
   // An invitation waiting: its code is in the field, so the fold starts open.
@@ -27,6 +27,8 @@ export function HouseholdsCard() {
   const [name, setName] = useState('')
   const [busy, setBusy] = useState<'join' | 'start' | string | null>(null)
   const [error, setError] = useState<{ where: 'list' | 'join' | 'start'; text: string } | null>(null)
+  // A try that may have been saved without an answer: looked for before anything is sent again.
+  const unsure = useRef<{ what: 'join' | 'start'; key: string; before: string[] } | null>(null)
   const full = all.length >= MAX_HOUSEHOLDS
   const clean = normalizeInviteCode(code)
 
@@ -45,26 +47,59 @@ export function HouseholdsCard() {
     }
   }
 
+  /** The household made (`key`: its name) or joined (its code) by a try that got no answer, if the server has it. Throws when it can't tell. */
+  async function madeBefore(what: 'join' | 'start', key: string): Promise<{ id: string } | undefined> {
+    const last = unsure.current
+    if (last?.what !== what || last.key !== key) return undefined
+    const now = await households.getMine(household.id)
+    const found = now?.all.find((h) => !last.before.includes(h.id) && (what === 'join' || h.name === key))
+    if (!found) unsure.current = null
+    return found
+  }
+
+  /** Sends it, unless a try before it was saved; then opens the household. */
+  async function open(what: 'join' | 'start', key: string, send: () => Promise<{ id: string }>) {
+    let made = await madeBefore(what, key)
+    if (!made) {
+      const before = all.map((h) => h.id)
+      try {
+        made = await send()
+        unsure.current = { what, key, before }
+      } catch (e) {
+        if (!(e instanceof ServiceError && e.code === 'network')) throw e
+        unsure.current = { what, key, before }
+        made = await madeBefore(what, key).catch(() => undefined)
+        if (!made) {
+          void reload()
+          throw e
+        }
+      }
+    }
+    await switchTo(made.id)
+    unsure.current = null
+  }
+
   function join(ev: FormEvent) {
     ev.preventDefault()
     if (!clean) return
     void run('join', 'join', async () => {
-      // A "Share the app" code starts a household; a household's invite joins it.
-      const kind = await households.inviteKind(clean)
-      if (!kind) throw new ServiceError('invalid_invite')
-      const joined = kind === 'join' ? await households.join(clean) : await households.create(t('setup.defaultHouseholdName'), clean)
+      await open('join', clean, async () => {
+        // A "Share the app" code starts a household; a household's invite joins it.
+        const kind = await households.inviteKind(clean)
+        if (!kind) throw new ServiceError('invalid_invite')
+        return kind === 'join' ? households.join(clean) : households.create(t('setup.defaultHouseholdName'), clean)
+      })
       clearPendingInvite()
       setCode('')
-      await switchTo(joined.id)
     })
   }
 
   function start(ev: FormEvent) {
     ev.preventDefault()
     void run('start', 'start', async () => {
-      const made = await households.create(name.trim() || t('setup.defaultHouseholdName'), '')
+      const wanted = name.trim() || t('setup.defaultHouseholdName')
+      await open('start', wanted, () => households.create(wanted, ''))
       setName('')
-      await switchTo(made.id)
     })
   }
 

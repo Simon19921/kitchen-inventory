@@ -74,6 +74,12 @@ export function HouseholdSetupPage() {
       clearPendingInvite()
       await reload()
     } catch (e) {
+      // The answer may have been lost after it was saved (the code then counts as used): look first.
+      if (await households.getMine(null).catch(() => null)) {
+        clearPendingInvite()
+        await reload()
+        return
+      }
       setSubmitError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
       setBusy(false)
     }

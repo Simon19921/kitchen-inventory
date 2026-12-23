@@ -718,7 +718,7 @@ A hunt started by the owner's bread report: where else does only one of the pack
 
 **Tests:** the app broken on purpose in 89 places; the 21 breaks nobody noticed now have a test each. Tests that looked too early on a busy computer now wait.
 
-## Undo on Home, with the inventory opened meanwhile (2026-12-23)
+## Undo on Home, with the inventory opened meanwhile (handoff item, merged 2026-12-23: CI 51444448182, live)
 
 - **Fault:** Undo tapped on Home, then the inventory opened before it was saved: the milk came back, but the inventory kept saying
   "Milk: used it all" with an Undo that had nothing left to do. Nothing was lost.

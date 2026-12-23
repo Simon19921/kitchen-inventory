@@ -52,7 +52,10 @@ function foods(): Map<string, Food> {
  */
 export const findFood = (name: string | null | undefined): Food | null => (name ? lookUp(name) : null)
 
-const lookUp = remember((name: string): Food | null => {
+/** For comparing: food that keeps, or that has no time in the fridge, is the longest. */
+const fridgeDays = (f: Food) => (typeof f.fridge === 'number' ? f.fridge : Infinity)
+
+const lookUp: (name: string) => Food | null = remember((name: string): Food | null => {
   const key = normalizeFoodName(name)
   if (!key) return null
   const all = foods()
@@ -71,6 +74,16 @@ const lookUp = remember((name: string): Food | null => {
   // French names the food first: "farine de maïs" is flour, "confiture de fraises" is jam. Not when
   // what follows is meat or fish, which keeps the least: "riz au poulet" stays chicken.
   let { food, start } = best
+  // What comes with the food never gives it more time. Dried fruit and rice cakes are often a side:
+  // "turkey, dried cranberries", "dried apricot chicken" and "rice cakes with shrimp" keep like the
+  // rest of the name. So does what stands before "with" ("chicken with apples").
+  const matched = words.slice(start, best.end).join(' ')
+  const isSide = food.names[0] === 'dried fruit' || /\b(?:rice cake|galette de ri)/.test(matched)
+  const main = isSide
+    ? lookUp([...words.slice(0, start), ...words.slice(best.end)].join(' '))
+    : / (?:with|avec) /.test(key) ? lookUp(key.slice(0, key.search(/ (?:with|avec) /))) : null
+  // Without a time of its own in the fridge (canned tuna), it takes its category's.
+  if (main && (main.fridge == null || fridgeDays(main) < fridgeDays(food))) return main
   while (food.aisle !== 'meat') {
     const link = /(?:^| )(?:de la|de l|a la|a l|de|du|des|d|au|aux)$/.exec(words.slice(0, start).join(' '))
     const before = link ? words.slice(0, start).join(' ').slice(0, link.index).split(' ').filter(Boolean) : []

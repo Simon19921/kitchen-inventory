@@ -257,7 +257,7 @@ of the server and a phone-size browser. If one ever surprises you, tell me its n
 | I1, I2, I13 | Estimated dates, categories, folding, renaming, dish names from here | `ItemExpiry`, `RenameCheck`, `FoodNames`, `PhoneChecks1` |
 | I3, I4, I7 | Running low, used up, thrown out, clearing a place, Undo, two phones on one food | `Inventory`, `Crisper`, `PhoneChecks1` |
 | I5 | Leftovers and their reminder | `Leftovers`; `supabase/tests/alerts` |
-| I8, I11, I12 | Opened food, ½ left, new food on an old date | `Opened`, `ShelfLife`, `Ai` |
+| I8, I11, I12 | Opened food, one can opened of several, ½ left, new food on an old date | `Opened`, `ShelfLife`, `Ai` |
 | I9, I10 | Expires soon, "oeuf" finds "Œufs" | `Inventory`, `letters` |
 | I14, I15 | Undo after removing, the right place, half-typed then Back, the place in a list | `KeepTyped`; `e2e/back.mjs` |
 | P7, P8 | Freezing food you already have, leaving a scan and coming back | `Ai`, `ScanKeep` |

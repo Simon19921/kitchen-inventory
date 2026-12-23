@@ -4,6 +4,7 @@ Newest first. One line per round: what was looked at, what was found. Details ar
 
 | Date | Kind | Area | Found |
 |---|---|---|---|
+| 2026-12-23 | Use it like a person | Two evenings: cooking, timers, leftovers, opened cans, two phones, another level | Leftovers counted as the raw food, opening one can opened all four, a hidden message, English units: fixed |
 | 2026-12-23 | Security and privacy | Database rights, server functions, phone side, Android, changes since 2026-12-21 | No way between households, no leak. Row limits, long messages, a photo button for the wrong level, alerts left after signing out, the eval's key: fixed |
 | 2026-12-23 | Deep review | Week plan and saved recipes; list and prices; dates and Android alerts | 13 faults (an opened package dated from today, plain food ticked off by a product containing it, a lost alert): fixed |
 | 2026-12-23 | Performance | Recipe cards against a large inventory | The new substitutes took 94 ms a card with 400 foods, about 7 cards a screen: names are now cleaned up once, 4.5 ms |

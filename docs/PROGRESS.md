@@ -444,7 +444,7 @@ Things are moved, grouped, shortened or folded; nothing is taken away.
 
 **Verified here:** 1,040 app tests, 305 server-function tests, the scan, accessibility (English and French) and narrow-phone browser checks (also with wide letters), types and lint; the no-cooking ideas tried on the real AI in both languages.
 
-## Security and privacy round (2026-12-23), not live yet
+## Security and privacy round (2026-12-23, merged 2026-12-23: CI 51296720136, live)
 
 Two read-only reviews of everything added since 2026-12-21, one of the server and one of the phone and Android app. No way from one household into another, and no leak of photos or typed text. Five smaller points, all fixed:
 
@@ -488,6 +488,22 @@ Three helpers each searched one area: the week plan and saved recipes, the list 
 **Verified here:** 1,066 app tests, 305 server-function tests, 151 AI-case tests, the accessibility (English and French) and narrow-phone browser checks (also with wide letters), types and lint. On the real AI: butter to oil, cream to evaporated milk, chicken to pork at 71 °C; 19 of all 21 kinds of recipe change passed in one run (target 80%).
 
 **Owner check:** `docs/PHONE-TESTS.md`, R21.
+
+## An evening in the kitchen, and foods made from others (2026-12-23, live 2026-12-23: CI 51306142332)
+
+Two evenings were played through in the app like a person would (French, narrow phone, large text).
+
+**Built**
+- **Opened today with several packages** (4 cans): one is opened and becomes its own line; the others stay closed, where they are, with their date. Before, all four got the 3 days of an opened can. The form says how many stay closed.
+- **Leftovers are a dish, not an ingredient:** leftovers of creamy ground chicken no longer count as ground chicken on recipe cards, among the substitutes, or in what is taken off after cooking. Cooked rice asked for by a recipe still finds leftover rice.
+- **After cooking:** the review opens at its first food, with one short line above; "not worked out" is explained beside the food it is about. A running timer no longer hides "Inventory updated".
+- **Units in French** in the item form and the cooking review ("conserve", not "can"). What is stored doesn't change.
+- **Recipes and list level:** no greyed-out buttons on Home's leftovers, and a shorter notice.
+- **Foods made from another one** (strawberry jam bar, apple crisp, crab cakes, almond drink) get their own dates, and don't tick the plain food off the list.
+
+**Verified here**
+- 1,229 app, 307 function, 152 AI and 224 database tests (12 skipped), lint and types pass; "Everything fits" on narrow phones with large text; the fixed moments replayed in a real browser.
+- Two more reviews and a replay in a real browser found 14 faults, all fixed with tests. The worst: "chicken with dried apricots" and "sausage crumbles" got the long time of the dried fruit or the crumble; an opened can could be lost if the connection dropped between two saves (now one database step).
 
 ## The shopping list knows what is at home (larger idea, 2026-12-23: waits for the owner's yes)
 

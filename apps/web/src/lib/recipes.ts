@@ -133,10 +133,24 @@ export function sameFood(a: string, b: string): boolean {
   return f !== null && f === findFood(b)
 }
 
+/** Words of food cooked already: "riz cuit", "restes de poulet", "cooked chicken". */
+const COOKED = new Set(['leftover', 'cooked', 'reste', 'restant', 'cuit', 'cuite'])
+/** What a name says once "cooked", the cut and the state are left out. */
+const bare = remember((s) => [...words(s)].filter((w) => !COOKED.has(w) && !SAME_FOOD.has(w)).sort().join(' '))
+
+/** A dish already made, not the food it is named after. */
+export const isLeftovers = (i: Pick<InventoryItem, 'category' | 'canonicalName'>) => i.category === 'leftovers' || i.canonicalName === 'leftovers'
+
 /** The inventory item that is this food (by its name or the AI's English name; not the key
- *  all leftovers share, which names no dish). */
+ *  all leftovers share, which names no dish). Leftovers of a dish named after its ground chicken
+ *  are not ground chicken: they count only under their own name, or as the cooked food an ingredient
+ *  asks for ("riz cuit" and "Restes : riz"). */
 function matching(name: string, inventory: InventoryItem[]): InventoryItem | undefined {
-  return inventory.find((i) => [i.name, i.canonicalName === 'leftovers' ? null : i.canonicalName].some((n) => n && sameFood(name, n)))
+  const cooked = [...words(name)].some((w) => COOKED.has(w))
+  return inventory.find((i) => {
+    if (isLeftovers(i)) return normalizeFoodName(i.name) === normalizeFoodName(name) || (cooked && bare(name) !== '' && bare(i.name) === bare(name))
+    return [i.name, i.canonicalName === 'leftovers' ? null : i.canonicalName].some((n) => n && sameFood(name, n))
+  })
 }
 
 /** Food that is a risk past its date, even when the app only guessed the date. */

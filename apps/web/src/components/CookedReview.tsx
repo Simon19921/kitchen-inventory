@@ -4,7 +4,7 @@ import { Button, SelectField, TextField } from './ui'
 import { FoodIcon } from './FoodIcon'
 import { clearCookTicks } from './CookingMode'
 import { cookedOperations, planCooked, settle, typedLeft, type CookedChoice, type CookedRow } from '../lib/cooked'
-import { formatQuantity, parseQuantity } from '../lib/inventory'
+import { formatQuantity, parseQuantity, unitLabel } from '../lib/inventory'
 import { withInventory } from '../lib/recipes'
 import { ServiceError, type Recipe } from '../services/types'
 import { useInventory } from '../state/inventory'
@@ -108,7 +108,6 @@ export function CookedReview({
       ) : (
         <>
           <p className="text-sm text-muted">{t('cooked.intro')}</p>
-          {rows.some((r) => r.include && r.left === null) && <p className="text-sm text-muted">{t('cooked.unknownIntro')}</p>}
           <ul className="flex flex-col gap-3">
             {rows.map((r) => {
               const id = `left-${titleId}-${r.item.id}`
@@ -142,7 +141,7 @@ export function CookedReview({
                         <div className="min-w-0 flex-[1_1_6rem]">
                           <TextField
                             id={id}
-                            label={r.item.unit ? t('cooked.leftIn', { unit: r.item.unit }) : t('cooked.left')}
+                            label={r.item.unit ? t('cooked.leftIn', { unit: unitLabel(r.item.unit, r.item.quantity, locale) }) : t('cooked.left')}
                             value={r.leftText}
                             inputMode="decimal"
                             aria-invalid={badAmount(r.leftText) || undefined}

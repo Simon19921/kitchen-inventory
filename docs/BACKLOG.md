@@ -59,3 +59,7 @@ Google lists May 7, 2027 as the earliest shutdown of `gemini-3.1-flash-lite`, th
 ## Failed AI requests, before a public release
 
 A request the AI fails is given back to the household. Before opening to everyone: count failures per person per day, separately (security round 2026-12-23).
+
+## "Tell the app" opens one package in one step
+
+"I opened a can of beans" still makes two saves (the review remembers a half-done one and finishes it on Confirm). It could use the same database step as the food's page (`open_one`), so leaving the page in between can't leave it half done (evening round 2026-12-23).

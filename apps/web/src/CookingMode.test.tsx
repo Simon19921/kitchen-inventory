@@ -291,11 +291,14 @@ describe('cooking mode', () => {
       expect(bar).toHaveTextContent('19:00')
       expect(bar).toHaveTextContent('Chicken soup · 20 min, step 3')
       expect(JSON.parse(localStorage.getItem('cache:cookTimers')!).timers).toHaveLength(1)
+      // What the app scrolls to stops under the bar.
+      expect(document.documentElement.style.scrollPaddingTop).toBe('0px')
       act(() => vi.advanceTimersByTime(19 * 60_000 + 500))
       expect(bar).toHaveTextContent('Time’s up')
       expect(vibrate).toHaveBeenCalledTimes(1)
       expect(screen.getAllByRole('alert').map((a) => a.textContent)).toContain('The 20 min timer for step 3 is done.')
       fireEvent.click(within(bar).getByRole('button', { name: 'Remove the 20 min timer, step 3' }))
+      expect(document.documentElement.style.scrollPaddingTop).toBe('')
       expect(screen.queryByRole('region', { name: 'Timers' })).toBeNull()
       expect(localStorage.getItem('cache:cookTimers')).toBeNull()
     } finally {

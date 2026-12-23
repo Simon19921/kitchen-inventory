@@ -127,6 +127,14 @@ describe('leftovers: Home', () => {
     return card
   }
 
+  it('the “recipes and list” level sees the leftovers without buttons it can’t use', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, myRole: 'recipes', items: [{ id: 'chili', name: 'Restes : Chili', category: 'leftovers', quantity: 2, unit: 'portion', location: 'fridge', expiresOn: addDays(1) }] })
+    renderApp(fake.services, '/')
+    const card = await unfold('Leftovers to eat')
+    expect(within(card).getByRole('link', { name: /Restes : Chili/ })).toBeInTheDocument()
+    expect(within(card).getAllByRole('button')).toHaveLength(1)
+  })
+
   it('folded at first: the row says how many and which; opening is remembered on the phone', async () => {
     open()
     const card = await screen.findByRole('region', { name: 'Leftovers to eat' })

@@ -34,6 +34,9 @@ type InventoryContextValue = {
   /** A function gets the food as the server has it now, and returns the change. */
   /** `tap`: the name of a one-tap button whose change counts from the amount there is (lib/noAnswer.ts). */
   update: (id: string, change: ItemPatch | ((now: InventoryItem) => ItemPatch), tap?: string) => Promise<InventoryItem>
+  /** One package opened out of several (lib/proposals.ts): `rest` is a change to the closed ones,
+   *  `opened` the item it becomes, made from them. The same `newId` for a second try. */
+  openOne: (id: string, newId: string, rest: ItemPatch, opened: (closed: InventoryItem) => NewItem) => Promise<void>
   /** `as`: used up or thrown out (counted for the month). */
   remove: (id: string, as?: RemovedAs) => Promise<void>
   /** Removes every item in one place. Returns the ids removed, for undo. */
@@ -217,6 +220,28 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
     [guard, inventory, householdId, whenLoaded],
   )
 
+  const openOne = useCallback(
+    async (id: string, newId: string, rest: ItemPatch, opened: (closed: InventoryItem) => NewItem) => {
+      guard()
+      await whenLoaded()
+      const now = itemsRef.current?.find((i) => i.id === id)
+      if (!now) throw new ServiceError('item_gone')
+      const closed = { ...rest, ...expiryForChange(now, rest) }
+      const one = opened({ ...now, ...closed })
+      const pair = await inventory.openOne(id, newId, closed, { ...one, ...expiryForNew(one) }).catch(async (e: unknown) => {
+        const list = await lookAgain(e, () => inventory.list(householdId))
+        const [left, there] = [list.find((i) => i.id === id), list.find((i) => i.id === newId)]
+        // Being there isn't enough: a second try may carry a correction that wasn't saved.
+        const details = { ...one, ...expiryForNew(one), addedAt: undefined, quantity: undefined }
+        const wanted = { ...closed, quantity: closed.quantity == null ? undefined : closed.quantity - 1 }
+        if (!left || !there || !hasPatch(there, details) || !hasPatch(left, wanted)) throw e
+        return [left, there]
+      })
+      setItems((prev) => pair.reduce<InventoryItem[]>((all, item) => apply(all, { type: 'upsert', item }), prev ?? []))
+    },
+    [guard, inventory, householdId, whenLoaded],
+  )
+
   const remove = useCallback(
     async (id: string, as?: RemovedAs) => {
       guard()
@@ -253,8 +278,8 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
   )
 
   const value = useMemo(
-    () => ({ items, sync: shownSync, lastSyncedAt, canEdit, allowed, refresh, latest, add, update, remove, clearLocation, restore }),
-    [items, shownSync, lastSyncedAt, canEdit, allowed, refresh, latest, add, update, remove, clearLocation, restore],
+    () => ({ items, sync: shownSync, lastSyncedAt, canEdit, allowed, refresh, latest, add, update, openOne, remove, clearLocation, restore }),
+    [items, shownSync, lastSyncedAt, canEdit, allowed, refresh, latest, add, update, openOne, remove, clearLocation, restore],
   )
   return <InventoryContext.Provider value={value}>{children}</InventoryContext.Provider>
 }

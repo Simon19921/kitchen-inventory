@@ -728,6 +728,14 @@ A hunt started by the owner's bread report: where else does only one of the pack
 
 **Tests:** the app broken on purpose in 89 places; the 21 breaks nobody noticed now have a test each. Tests that looked too early on a busy computer now wait.
 
+## An estimated amount stays marked as estimated (2026-12-23)
+
+- **Why it matters:** the photo review offers the sizes a branded package is sold in only when the AI estimated its amount.
+- **Tests added:** two groceries photos of the same food added up stay "estimated" when either amount was; an amount taken from
+  another photo of the same food comes with its own mark. Each test was seen to fail with its behavior broken.
+- **Small fault found and fixed:** when one photo showed the food without an amount and the other had an estimated one, the
+  amount was kept but not its mark, so no sizes were offered. How photos are read did not change.
+
 ## Searching berries, and names in the other language (handoff item, merged 2026-12-23: CI 51454996607, live)
 
 - **Search:** "berries" finds strawberries, blueberries and the others, at every letter typed. "Pies" still doesn't find poppy seeds.

@@ -73,8 +73,8 @@ The full list, with steps, is [`PHONE-TESTS.md`](PHONE-TESTS.md). The ones with 
 
 ## 4. Tied to a date
 
-- **From January 1, 2027** (the private repo's free minutes come back): run the photo eval there. The photo
-  instructions are now v11; the last score written down is for v6 (88% right, 73% found). Changes to photo reading are on hold until then.
+- **From January 1, 2027** (the private repo's free minutes come back): run the photo eval there. Compare with
+  the last score, 2026-12-23: 90% right and 77% found, 84% found with a second look (`docs/DECISIONS.md`). Changes to photo reading are on hold until then.
 - **Spring 2027, before May 7:** the first photo model may be retired. See "Gemini 3.1 Flash-Lite" in
   [`BACKLOG.md`](BACKLOG.md).
 - **When Google takes YouTube links out of preview:** recipes from a video ([`PLANS-M10.md`](PLANS-M10.md), 6d). The owner said to wait.

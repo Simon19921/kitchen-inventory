@@ -12,7 +12,7 @@ import { ChevronRightIcon } from '../components/icons'
 import { Button, Spinner } from '../components/ui'
 import { aiLanguage } from '../lib/aiLanguage'
 import { formatQuantity } from '../lib/inventory'
-import { needsChoice, noteTried, openedDate, opensOne, planText, type ChangeProblem, type ReviewChange } from '../lib/proposals'
+import { needsChoice, notBought, noteTried, openedDate, opensOne, planText, type ChangeProblem, type ReviewChange } from '../lib/proposals'
 import { titleKey } from '../lib/recipes'
 import { useMounted } from '../lib/useMounted'
 import { useServices } from '../services/ServicesContext'
@@ -33,6 +33,8 @@ type Typed = {
   wish: RecipeWish | null
   cooked: string[]
   handled: string[]
+  /** Cooked dishes already taken off (or skipped), with how many foods changed: not offered again. */
+  dishes: Record<string, number>
   found: { recipes: Recipe[]; usage: AIUsage | null } | null
   savedTitle: string | null
 }
@@ -69,13 +71,14 @@ export function TextUpdatePage() {
   const [cooked, setCooked] = useState<string[]>(before?.cooked ?? [])
   // Item ids the changes take care of, fixed at Confirm so the recipe step doesn't take them off again.
   const [handled, setHandled] = useState<string[]>(before?.handled ?? [])
+  const [dishes, setDishes] = useState<Record<string, number>>(before?.dishes ?? {})
   const [found, setFound] = useState<{ recipes: Recipe[]; usage: AIUsage | null } | null>(before?.found ?? null)
   const [finding, setFinding] = useState(false)
   const [findError, setFindError] = useState<ServiceError | null>(null)
   const [savedTitle, setSavedTitle] = useState<string | null>(before?.savedTitle ?? null)
   const [message, setMessage] = useState<string | null>(null)
   const [listed, setListed] = useState<string[]>([])
-  useKeepTyped('tell', { text, changes, updated, wish, cooked, handled, found, savedTitle } satisfies Typed, saving)
+  useKeepTyped('tell', { text, changes, updated, wish, cooked, handled, dishes, found, savedTitle } satisfies Typed, saving)
   const language = aiLanguage(i18n.resolvedLanguage)
   /** A new sentence was read meanwhile: the answer for the old one is not shown (nor saved). */
   const turn = useRef(0)
@@ -114,6 +117,7 @@ export function TextUpdatePage() {
     setWish(null)
     setCooked([])
     setHandled([])
+    setDishes({})
     setFound(null)
     setFindError(null)
     setSavedTitle(null)
@@ -122,7 +126,7 @@ export function TextUpdatePage() {
     ticked.current = []
     try {
       const r = await ai.parseText(householdId, text.trim(), language)
-      setChanges(r.changes.map((c, i) => ({ ...c, key: `c${i}`, include: !c.unmatched })))
+      setChanges(r.changes.map((c, i) => ({ ...c, key: `c${i}`, include: !c.unmatched, taken: notBought(c, r.changes, inventory ?? []) || undefined })))
       setWish(r.recipe)
       setCooked(r.cooked)
       if (r.recipe) void findRecipe(r.recipe)
@@ -163,7 +167,7 @@ export function TextUpdatePage() {
       await tickAdded(ops.map((o) => o.source))
       // With a recipe or a cooked dish on the page, stay: the person may still want it.
       if (wish || cooked.length > 0) {
-        setHandled(itemsInChanges(changes))
+        setHandled((h) => [...h, ...itemsInChanges(changes)])
         setChanges(null)
         setUpdated(true)
         setListed(ticked.current)
@@ -173,6 +177,7 @@ export function TextUpdatePage() {
       // What was saved leaves the list, so trying again does not save it twice.
       if (err instanceof ApplyError) {
         await tickAdded(err.saved)
+        setHandled((h) => [...h, ...itemsInChanges(changes.filter((c) => err.saved.includes(c.key)))])
         // One of several cans opened, and only the count was saved: the opened one is still to add.
         const half = (c: ReviewChange): ReviewChange => {
           if (!err.half.includes(c.key) || err.failed.kind !== 'add') return c
@@ -303,7 +308,7 @@ export function TextUpdatePage() {
             {t('tell.cookedHeading', { count: cooked.length })}
           </h2>
           {cooked.map((dish) => (
-            <CookedDish key={dish} dish={dish} exclude={covered} />
+            <CookedDish key={dish} dish={dish} exclude={covered} done={dishes[dish] ?? null} onDone={(changed) => setDishes((d) => ({ ...d, [dish]: changed }))} />
           ))}
         </section>
       )}
@@ -394,6 +399,10 @@ function ChangeRow({
   }[c.action]
   const labelId = `chg-${c.key}`
   const choosing = !c.itemId && c.candidateIds.length > 1 && c.action !== 'add'
+  const candidates = c.candidateIds.flatMap((id) => inventory.find((i) => i.id === id) ?? [])
+  const label = (it: InventoryItem) => [it.name, t(`location.${it.location}`), formatQuantity(it, locale)].filter(Boolean).join(' · ')
+  /** Two that read the same ("Tomato sauce · Fridge · 1 can") are told apart by their dates. */
+  const dates = (it: InventoryItem) => (candidates.some((o) => o.id !== it.id && label(o) === label(it)) ? datesText(it, locale, t) : '')
 
   return (
     <li className={`flex flex-col gap-3 rounded-card bg-card p-3 ${needsChoice(c) ? 'border border-warn' : ''}`}>
@@ -433,23 +442,19 @@ function ChangeRow({
       {c.question && (choosing || c.unmatched || !c.itemId) && <p className="text-sm text-warn">{c.question}</p>}
       {choosing && (
         <div role="radiogroup" aria-label={c.question ?? name} className="flex flex-col gap-2">
-          {c.candidateIds.map((id) => {
-            const it = inventory.find((i) => i.id === id)
-            if (!it) return null
-            return (
-              <button
-                key={id}
-                type="button"
-                role="radio"
-                aria-checked={c.itemId === id}
-                onClick={() => onChange({ itemId: id, include: true })}
-                className="min-h-touch rounded-pill bg-card-raised px-4 text-left"
-              >
-                {it.name} · {t(`location.${it.location}`)}
-                {formatQuantity(it, locale) ? ` · ${formatQuantity(it, locale)}` : ''}
-              </button>
-            )
-          })}
+          {candidates.map((it) => (
+            <button
+              key={it.id}
+              type="button"
+              role="radio"
+              aria-checked={c.itemId === it.id}
+              onClick={() => onChange({ itemId: it.id, include: true })}
+              className="min-h-touch rounded-pill bg-card-raised px-4 py-1 text-left"
+            >
+              {label(it)}
+              {dates(it) && <span className="block text-sm text-muted">{dates(it)}</span>}
+            </button>
+          ))}
         </div>
       )}
     </li>
@@ -459,8 +464,15 @@ function ChangeRow({
 /** "Opened today", or "Opened on December 21". */
 function openedText(daysAgo: number, locale: string, t: TFunction): string {
   if (daysAgo === 0) return t('item.openedToday')
-  const day = new Date(`${openedDate(daysAgo)}T12:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long' })
-  return `${t('item.openedOn')} ${day}`
+  return `${t('item.openedOn')} ${dayText(openedDate(daysAgo), locale)}`
+}
+
+const dayText = (iso: string, locale: string) => new Date(`${iso}T12:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long' })
+
+/** "Opened on December 20 · Expires December 27", or "Not opened · Expires December 27". */
+function datesText(it: InventoryItem, locale: string, t: TFunction): string {
+  const opened = it.openedOn ? `${t('item.openedOn')} ${dayText(it.openedOn, locale)}` : t('textUpdate.notOpened')
+  return it.expiresOn ? `${opened} · ${t('textUpdate.until', { date: dayText(it.expiresOn, locale) })}` : opened
 }
 
 const WHY: RemovedAs[] = ['used', 'thrown']

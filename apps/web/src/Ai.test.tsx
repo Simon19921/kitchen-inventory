@@ -348,6 +348,26 @@ describe('groceries: amounts and matches', () => {
     ])
   })
 
+  it('two readings of one bought food added up are as sure as the less sure one, whichever came first', () => {
+    const sure = proposedItem({ name: 'Sausages', quantity: 1, unit: 'pack', bought: true, confidence: 0.95 })
+    const unsure = { ...sure, photo: 1, confidence: 0.4, question: 'Sausages?', choices: ['Sausages', 'Hot dogs'] }
+    for (const batches of [[[sure], [unsure]], [[unsure], [sure]]]) {
+      expect(mergeDetected(batches)).toEqual([expect.objectContaining({ quantity: 2, confidence: 0.4, question: 'Sausages?', choices: ['Sausages', 'Hot dogs'], photo: 1 })])
+    }
+  })
+
+  it('a name typed letter by letter past the name of a food kept elsewhere leaves the row where it was', () => {
+    const inventory = [fakeItem({ id: 'ch', name: 'Poulet', location: 'freezer' }), fakeItem({ id: 'rice', name: 'Riz', location: 'pantry' })]
+    const typed = (row: ReviewItem, name: string) => [...name].reduce((r, _, n) => changeReviewed(r, { name: name.slice(0, n + 1) }, inventory, new Set()), row)
+    const row: ReviewItem = { ...proposedItem({ name: 'Viande', location: 'fridge', bought: true }), key: 'a', include: true, answered: true }
+    expect(typed(row, 'Poulet')).toMatchObject({ matchId: 'ch', location: 'freezer' })
+    expect(typed(row, 'Poulet rôti')).toMatchObject({ matchId: null, location: 'fridge' })
+    expect(typed(typed(row, 'Poulet'), 'Riz au lait')).toMatchObject({ matchId: null, location: 'fridge' })
+    // A place picked by hand is the one it goes back to.
+    const picked = changeReviewed(typed(row, 'Poulet'), { location: 'pantry' }, inventory, new Set())
+    expect(typed(picked, 'Poulet rôti')).toMatchObject({ matchId: null, location: 'pantry' })
+  })
+
   it('renamed bought food tops up the same food in another place when that place has none', () => {
     const inventory = [fakeItem({ id: 'rice', name: 'Rice', location: 'pantry' }), fakeItem({ id: 'ch1', name: 'Chicken', location: 'fridge' }), fakeItem({ id: 'ch2', name: 'Chicken', location: 'freezer' })]
     expect(rematchBought({ location: 'fridge' }, 'Rice', inventory)).toEqual({ matchId: 'rice', location: 'pantry' })

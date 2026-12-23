@@ -575,11 +575,14 @@
     "confirm_one": "Confirm {{count}} change",
     "confirm_other": "Confirm {{count}} changes",
     "addApart": "Add it as another item",
+    "notOpened": "Not opened",
+    "until": "Expires {{date}}",
     "problem": {
       "noAmount": "No amount was given, so nothing would change. It is left out.",
       "units": "These units don’t add up (bags and grams, for example). It is left out: change the amount on the inventory page.",
       "noPlace": "No place was given, so it can’t be moved. It is left out.",
-      "gone": "This item is no longer in the inventory. It is left out."
+      "gone": "This item is no longer in the inventory. It is left out.",
+      "opened": "This is already marked as opened, so its date stays. To correct it, open the food’s page."
     },
     "hint": "Write it the way you would say it, in English or French. You can also ask for a recipe like a dish you ate out.",
     "removed": {

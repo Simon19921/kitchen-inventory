@@ -591,11 +591,14 @@
     "confirm_other": "Confirmer {{count}} changements",
     "confirm_many": "Confirmer {{count}} changements",
     "addApart": "L’ajouter comme un autre aliment",
+    "notOpened": "Pas ouvert",
+    "until": "Expire le {{date}}",
     "problem": {
       "noAmount": "Aucune quantité indiquée : rien ne changerait. Ce changement est mis de côté.",
       "units": "Ces unités ne s’additionnent pas (des sacs et des grammes, par exemple). Ce changement est mis de côté : modifiez la quantité dans l’inventaire.",
       "noPlace": "Aucun endroit indiqué : impossible de le déplacer. Ce changement est mis de côté.",
-      "gone": "Cet aliment n’est plus dans l’inventaire. Ce changement est mis de côté."
+      "gone": "Cet aliment n’est plus dans l’inventaire. Ce changement est mis de côté.",
+      "opened": "Cet aliment est déjà indiqué comme ouvert : sa date reste la même. Pour la corriger, ouvrez la page de l’aliment."
     },
     "hint": "Écrivez-le comme vous le diriez, en français ou en anglais. Vous pouvez aussi demander une recette comme un plat mangé ailleurs.",
     "removed": {

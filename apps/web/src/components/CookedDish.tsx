@@ -18,9 +18,10 @@ type Option = { key: string; recipe: Recipe; saved: boolean }
  * A dish the household cooked, from Tell the app (owner request 2026-12-21): the recipes that
  * could be it (saved ones first, then the AI's, found at once when none is saved), the person
  * picks the closest and says how many portions were made, then fixes what is left of each
- * ingredient (CookedReview). Items the sentence's own changes already cover are left out.
+ * ingredient (CookedReview). Items the sentence's own changes already cover are left out. `done` is
+ * kept by the page, so coming back to it never takes the dish off a second time.
  */
-export function CookedDish({ dish, exclude }: { dish: string; exclude: string[] }) {
+export function CookedDish({ dish, exclude, done, onDone }: { dish: string; exclude: string[]; done: number | null; onDone: (changed: number) => void }) {
   const { t, i18n } = useTranslation()
   const { household } = useMyHousehold()
   const { recipes } = useServices()
@@ -32,7 +33,6 @@ export function CookedDish({ dish, exclude }: { dish: string; exclude: string[] 
   const [error, setError] = useState<ServiceError | null>(null)
   const [chosen, setChosen] = useState<string | null>(null)
   const [portions, setPortions] = useState('')
-  const [done, setDone] = useState<number | null>(null)
   const [savedNow, setSavedNow] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -65,7 +65,7 @@ export function CookedDish({ dish, exclude }: { dish: string; exclude: string[] 
   // No saved recipe for it: look for some at once (once, once the saved list is known).
   const asked = useRef(false)
   useEffect(() => {
-    if (asked.current || !kept.saved || fromSaved.length > 0) return
+    if (done !== null || asked.current || !kept.saved || fromSaved.length > 0) return
     asked.current = true
     void find()
     // Only when the saved list arrives.
@@ -85,7 +85,7 @@ export function CookedDish({ dish, exclude }: { dish: string; exclude: string[] 
   }
 
   function finish(changed: number) {
-    setDone(changed)
+    onDone(changed)
     // As on a recipe card: a saved recipe remembers when it was made (the week plan goes by it).
     const copy = choice && kept.find(choice.recipe.title)
     if (copy) void kept.markCooked(copy.id).catch(() => undefined)
@@ -189,7 +189,7 @@ export function CookedDish({ dish, exclude }: { dish: string; exclude: string[] 
             </>
           )}
           {!choice && (
-            <Button variant="ghost" onClick={() => setDone(0)}>
+            <Button variant="ghost" onClick={() => onDone(0)}>
               {t('tell.cookedSkip')}
             </Button>
           )}

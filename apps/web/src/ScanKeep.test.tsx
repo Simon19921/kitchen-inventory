@@ -137,6 +137,13 @@ describe('trying unread photos again', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('1 photo could not be read.')
   })
 
+  it('a second look at a groceries photo does not buy the same food twice; another photo can', () => {
+    const pasta = { ...eggs, name: 'Pâtes fraîches', canonicalName: 'fresh pasta', bought: true, photo: 0 }
+    const row: ReviewItem = { ...pasta, key: 'd0', include: true, answered: false }
+    expect(foundByRetry([row], [pasta], [{ ...pasta, name: 'Pates fraiche' }])).toEqual([])
+    expect(foundByRetry([row], [pasta], [{ ...pasta, photo: 1 }])).toHaveLength(1)
+  })
+
   it('matches against the name as read, so a renamed row is not added twice', () => {
     const row: ReviewItem = { ...eggs, name: 'Quail eggs', key: 'd0', include: true, answered: true }
     expect(foundByRetry([row], [eggs], [{ ...eggs, photo: 1 }])).toEqual([])

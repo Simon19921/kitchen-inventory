@@ -29,6 +29,9 @@ const KEEP_MS = 2 * 3_600_000
  * chain; the AI reads the deals and matches them to the shopping list; the ones kept become that
  * chain's sale prices on this phone, until the flyer's last day. The pages are never saved.
  */
+/** The most list lines one reading compares with (the server refuses more). */
+const MAX_LIST = 100
+
 export function FlyerScanPage() {
   // Trying again is opening the screen again: the stores are asked for once more.
   const [attempt, setAttempt] = useState(0)
@@ -99,7 +102,7 @@ function FlyerScan({ onRetry }: { onRetry: () => void }) {
     try {
       // The pages stay in memory only: resized, sent once, then dropped.
       const pages = await Promise.all(files.map((f) => prepareImage(f, FLYER_MAX_SIDE)))
-      const { deals } = await ai.readFlyer(household.id, pages, toBuy, language)
+      const { deals } = await ai.readFlyer(household.id, pages, toBuy.slice(0, MAX_LIST), language)
       run.send({ kind: 'review', deals, ticked: new Set(cheapestDeals(deals)) })
     } catch (err) {
       run.send({ kind: 'pick' }, t(`errors.${err instanceof ServiceError ? err.code : 'unknown'}`))

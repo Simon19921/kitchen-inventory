@@ -467,4 +467,4 @@ So that nothing is bought twice, and less is wasted.
 
 **Limit:** a French name doesn't find a food whose only name is in English ("Lait" and "Milk 2%"). Food added by photo or by typing has both names.
 
-**Verified here:** 1,079 app tests, the accessibility (English and French) and narrow-phone browser checks, types and lint.
+**Verified here:** 1,104 app tests, the accessibility (English and French) and narrow-phone browser checks, types and lint.

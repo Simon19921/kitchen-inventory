@@ -963,3 +963,12 @@ On the four cases where the second look ran, it found much more with right still
 - **The AI is sent the names already listed** and gives only the rest; the app also drops food already in the list. Rows already there never change. Each look counts as one photo.
 - **"About N not recognized" is a rough count** by the AI, from 0 to 15 on the test photos: it points to the photos worth opening, no more.
 - **Measured on the 6 test cases** (Gemini 3.1 Flash-Lite, 2026-12-23): first answer 90% right, 77% found, so asking for the count did no harm (80 to 86% and 71 to 78% before). With a second look on every photo: 83% right, 84% found. It finds more but is less sure, so its rows say "Second look".
+
+## Removing, undoing and coming back (2026-12-23)
+- **A line of the shopping list is removed in one tap** (owner request): a bin beside the pencil, with Undo. No question first: Undo is quicker than a confirmation on every line.
+- **What was typed is kept by place in the history:** Back finds it, opening the screen again starts empty. In memory only, for 2 hours, and not while it is being saved, so nothing is offered or saved twice.
+- **"We bought milk" with no amount** still never changes the amount you have (the app would be guessing). It can now be added as another item instead of only being left out.
+- **Food added by typing ticks its lines off the shopping list,** as a groceries photo does.
+- **A new food's place follows its kind** until someone picks one: dry and canned food in the pantry. A sauce goes in the pantry when its barcode is scanned (a new, closed jar) and in the fridge when typed (it may be open).
+- **Barcodes:** how a product is sold (frozen, canned, drink, spread) decides before what it is made of: canned tomatoes were "fruit".
+- **Recipes asked for are kept in memory for 2 hours,** so changing tabs doesn't lose them or cost another AI request.

@@ -92,7 +92,7 @@ Prices are **not** stored here. They live in the on-device cache. Quantities are
 
 - **Grocery mode.** After shopping, the user photographs the groceries (or the receipt: built 2026-12-18). The AI proposes inventory updates, and the user confirms.
 - Freezer prompt (built for photo and text updates in the MVP, then extended to grocery mode): when an item is added and could be frozen (e.g. meat or bread), the app asks whether it goes in the freezer.
-- **Shopping list** auto-built from missing recipe ingredients, editable by both users.
+- **Shopping list** auto-built from missing recipe ingredients, editable by both users. A line is removed in one tap, with Undo (owner addition 2026-12-23).
 - **Substitution suggestions** when an ingredient is missing.
 - **Using up items.** Deduct ingredients when the user marks a recipe as cooked. Deductions are approximate and editable.
 - **Saved recipes.** The user can save a suggested recipe (Save Recipe button) and find it again in a saved list. Favorites (tried and liked) are pinned and feed the "You might like these" / "Something new to explore" sections (owner addition).

@@ -39,15 +39,24 @@ export function Regulars({ onChange, order, orderLink = false }: { onChange?: (r
 
   useEffect(() => {
     let live = true
-    const at = changes.current
-    service
-      .regulars(household.id)
-      .then((r) => {
-        if (live && changes.current === at) setRegulars(r)
-      })
-      .catch(() => {})
+    const load = () => {
+      const at = changes.current
+      service
+        .regulars(household.id)
+        .then((r) => {
+          if (live && changes.current === at) setRegulars(r)
+        })
+        .catch(() => {})
+    }
+    load()
+    // Back in front (the phone was on another app): catch up with the other phone.
+    const catchUp = () => {
+      if (document.visibilityState === 'visible') load()
+    }
+    document.addEventListener('visibilitychange', catchUp)
     return () => {
       live = false
+      document.removeEventListener('visibilitychange', catchUp)
     }
   }, [service, household.id, canEdit])
 

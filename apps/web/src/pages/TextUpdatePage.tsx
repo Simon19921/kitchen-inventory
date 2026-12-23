@@ -20,6 +20,20 @@ import { ApplyError, useApplyOperations } from '../state/applyOperations'
 import { useMyHousehold } from '../state/household'
 import { useSavedRecipes } from '../state/saved'
 import { useShopping } from '../state/shopping'
+import { useTickBought } from '../state/tickBought'
+import { useKeepTyped, useTypedBefore } from '../state/typed'
+
+/** The sentence, what was read in it and what was changed on it, kept when the page is left. */
+type Typed = {
+  text: string
+  changes: ReviewChange[] | null
+  updated: boolean
+  wish: RecipeWish | null
+  cooked: string[]
+  handled: string[]
+  found: { recipes: Recipe[]; usage: AIUsage | null } | null
+  savedTitle: string | null
+}
 
 /** What Home sends: the sentence, read at once (2026-12-20). */
 export type TellState = { text?: string; auto?: boolean }
@@ -40,22 +54,26 @@ export function TextUpdatePage() {
   const apply = useApplyOperations()
   const kept = useSavedRecipes()
   const shopping = useShopping()
+  const tickBought = useTickBought()
   const sent = routerLocation.state as TellState | null
-  const [text, setText] = useState(sent?.text ?? '')
-  const [changes, setChanges] = useState<ReviewChange[] | null>(null)
+  const before = useTypedBefore<Typed>('tell')
+  const [text, setText] = useState(before?.text ?? sent?.text ?? '')
+  const [changes, setChanges] = useState<ReviewChange[] | null>(before?.changes ?? null)
   const [reading, setReading] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [updated, setUpdated] = useState(false)
+  const [updated, setUpdated] = useState(before?.updated ?? false)
   const [error, setError] = useState<ServiceError | null>(null)
-  const [wish, setWish] = useState<RecipeWish | null>(null)
-  const [cooked, setCooked] = useState<string[]>([])
+  const [wish, setWish] = useState<RecipeWish | null>(before?.wish ?? null)
+  const [cooked, setCooked] = useState<string[]>(before?.cooked ?? [])
   // Item ids the changes take care of, fixed at Confirm so the recipe step doesn't take them off again.
-  const [handled, setHandled] = useState<string[]>([])
-  const [found, setFound] = useState<{ recipes: Recipe[]; usage: AIUsage | null } | null>(null)
+  const [handled, setHandled] = useState<string[]>(before?.handled ?? [])
+  const [found, setFound] = useState<{ recipes: Recipe[]; usage: AIUsage | null } | null>(before?.found ?? null)
   const [finding, setFinding] = useState(false)
   const [findError, setFindError] = useState<ServiceError | null>(null)
-  const [savedTitle, setSavedTitle] = useState<string | null>(null)
+  const [savedTitle, setSavedTitle] = useState<string | null>(before?.savedTitle ?? null)
   const [message, setMessage] = useState<string | null>(null)
+  const [listed, setListed] = useState<string[]>([])
+  useKeepTyped('tell', { text, changes, updated, wish, cooked, handled, found, savedTitle } satisfies Typed, saving)
   const language = aiLanguage(i18n.resolvedLanguage)
   /** A new sentence was read meanwhile: the answer for the old one is not shown (nor saved). */
   const turn = useRef(0)
@@ -97,6 +115,8 @@ export function TextUpdatePage() {
     setFindError(null)
     setSavedTitle(null)
     setMessage(null)
+    setListed([])
+    ticked.current = []
     try {
       const r = await ai.parseText(householdId, text.trim(), language)
       setChanges(r.changes.map((c, i) => ({ ...c, key: `c${i}`, include: !c.unmatched })))
@@ -122,22 +142,34 @@ export function TextUpdatePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canEdit])
 
+  // Shopping list lines ticked off, over every try of Confirm.
+  const ticked = useRef<string[]>([])
+  /** Food added is bought: its lines on the shopping list are ticked off, as after a groceries photo. */
+  async function tickAdded(saved: string[]) {
+    const added = (changes ?? []).filter((c) => c.action === 'add' && saved.includes(c.key))
+    ticked.current.push(...(await tickBought(added)))
+  }
+
   async function confirm() {
     if (!changes) return
     setSaving(true)
     setError(null)
     try {
-      await apply(planText(changes, inventory ?? []).ops)
+      const { ops } = planText(changes, inventory ?? [])
+      await apply(ops)
+      await tickAdded(ops.map((o) => o.source))
       // With a recipe or a cooked dish on the page, stay: the person may still want it.
       if (wish || cooked.length > 0) {
         setHandled(itemsInChanges(changes))
         setChanges(null)
         setUpdated(true)
+        setListed(ticked.current)
         setSaving(false)
-      } else navigate('/inventory', { replace: true })
+      } else navigate('/inventory', { replace: true, state: ticked.current.length ? { ticked: ticked.current } : null })
     } catch (err) {
       // What was saved leaves the list, so trying again does not save it twice.
       if (err instanceof ApplyError) {
+        await tickAdded(err.saved)
         setChanges(changes.filter((c) => !err.saved.includes(c.key)))
         setError(err.reason)
       } else setError(err instanceof ServiceError ? err : new ServiceError('unknown'))
@@ -226,6 +258,7 @@ export function TextUpdatePage() {
       {updated && (
         <p role="status" className="rounded-card bg-card p-4">
           {t('textUpdate.updated')}
+          {listed.length > 0 && ` ${t('inventory.ticked', { count: listed.length, list: listed.join(', ') })}`}
         </p>
       )}
 
@@ -370,6 +403,12 @@ function ChangeRow({
         <OldDate className="pl-9" item={target} replaced={c.replaces === target.id} onChange={(on) => onChange({ replaces: on ? target.id : undefined })} />
       )}
       {problem && <p className="text-sm text-warn">{t(`textUpdate.problem.${problem}`)}</p>}
+      {/* Bought, but it can't be added up: kept as an item of its own instead of left out. */}
+      {c.action === 'add' && target && (problem === 'noAmount' || problem === 'units') && (
+        <Button variant="secondary" className="self-start" onClick={() => onChange({ itemId: null, location: c.location ?? target.location })}>
+          {t('textUpdate.addApart')}
+        </Button>
+      )}
       {c.action === 'remove' && c.include && !problem && <WhyGone value={c.removedAs} name={name} onChange={(removedAs) => onChange({ removedAs })} />}
       {c.question && (choosing || c.unmatched || !c.itemId) && <p className="text-sm text-warn">{c.question}</p>}
       {choosing && (

@@ -52,8 +52,9 @@ export function WeekPlanPage() {
   const [outName, setOutName] = useState('')
   const [busy, setBusy] = useState<'plan' | 'list' | null>(null)
   // Each message shows beside what was tapped: the days, the AI plan or the form.
-  const [note, setNote] = useState<{ at: Place; text: string; failed: boolean } | null>(null)
-  const say = (at: Place, text: string) => setNote({ at, text, failed: false })
+  const [note, setNote] = useState<{ at: Place; text: string; failed: boolean; undo?: () => Promise<unknown> } | null>(null)
+  const say = (at: Place, text: string, undo?: () => Promise<unknown>) => setNote({ at, text, failed: false, undo })
+  const [undoing, setUndoing] = useState(false)
   const fail = (at: Place, e: unknown) => setNote({ at, text: t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`), failed: true })
   // The AI fold starts open when nothing is planned; decided once, when the plan is known.
   const [aiOpen, setAiOpen] = useState<boolean | null>(null)
@@ -144,9 +145,30 @@ export function WeekPlanPage() {
     try {
       await plan.remove(id)
       for (const l of lunches) await plan.remove(l.id)
-      say('days', t('plan.removed', { title, day: label(d) }))
+      const gone = line ? [line, ...lunches] : []
+      say('days', t('plan.removed', { title, day: label(d) }), gone.length > 0 ? () => putBack(gone) : undefined)
     } catch (e) {
       fail('days', e)
+    }
+  }
+
+  /** Undo: the meal and the leftovers lunch that left with it, where they were. */
+  async function putBack(lines: PlannedMeal[]) {
+    for (const l of lines) {
+      const s = l.savedId ? byId.get(l.savedId) : undefined
+      if (s) await plan.add(s.recipe, l.day, { meal: l.meal, leftovers: l.leftovers, generated: Boolean(s.plannedUntil) })
+      else if (l.restaurant) await plan.addRestaurant(l.day, l.meal, l.name ?? null)
+    }
+  }
+  async function undo(back: () => Promise<unknown>) {
+    setUndoing(true)
+    try {
+      await back()
+      setNote(null)
+    } catch (e) {
+      fail('days', e)
+    } finally {
+      setUndoing(false)
     }
   }
 
@@ -169,9 +191,16 @@ export function WeekPlanPage() {
         {note.text}
       </p>
     ) : (
-      <p role="status" className="rounded-card bg-card p-3 text-sm">
-        {note.text}
-      </p>
+      <div className="flex items-center justify-between gap-2 rounded-card bg-card px-3 py-1">
+        <p role="status" className="min-w-0 py-2 text-sm">
+          {note.text}
+        </p>
+        {note.undo && (
+          <Button variant="ghost" className="shrink-0 px-3! font-semibold" busy={undoing} disabled={!plan.canEdit} onClick={() => void undo(note.undo!)}>
+            {t('clear.undo')}
+          </Button>
+        )}
+      </div>
     ))
 
   return (

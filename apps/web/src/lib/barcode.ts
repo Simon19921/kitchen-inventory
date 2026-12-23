@@ -45,21 +45,25 @@ export function parsePackageSize(text: string | undefined | null): { quantity: n
   return { quantity: value, unit }
 }
 
-/** The app's category from Open Food Facts' categories (most specific first). */
+/**
+ * The app's category from Open Food Facts' tags, the first rule that fits. The order matters: a
+ * product has many tags, and wide ones ("fruits-and-vegetables-based-foods" on a can of tomatoes,
+ * "legumes-and-their-products" on peanut butter) say less than how it is sold.
+ */
 const CATEGORY_TAGS: [RegExp, Category][] = [
   [/^en:(frozen-foods|frozen-desserts|ice-creams)/, 'frozen'],
+  [/^en:(canned-foods|canned-)/, 'canned'],
   [/^en:eggs$/, 'eggs'],
   [/^en:(seafood|fishes|fish-and-seafood|shrimps)/, 'seafood'],
   [/^en:(meats|poultries|sausages|hams|bacon)/, 'meat'],
   [/^en:(dairies|milks|cheeses|yogurts|butters|creams)/, 'dairy'],
   [/^en:(breads|viennoiseries|tortillas|bagels)/, 'bakery'],
-  [/^en:(fruits|fresh-fruits)/, 'fruit'],
-  [/^en:(vegetables|fresh-vegetables|potatoes)/, 'produce'],
-  [/^en:(canned-foods|canned-)/, 'canned'],
-  [/^en:(cereals-and-potatoes|cereals-and-their-products|pastas|rices|flours|breakfast-cereals|legumes)/, 'grains'],
+  [/^en:(beverages|waters|juices|fruit-juices|sodas|coffees|teas)/, 'beverages'],
   [/^en:(sauces|condiments|spreads|oils|vinegars|spices|sweet-spreads)/, 'condiments'],
   [/^en:(snacks|biscuits|chips|crackers|confectioneries|chocolates)/, 'snacks'],
-  [/^en:(beverages|waters|juices|sodas|coffees|teas)/, 'beverages'],
+  [/^en:(fruits|fresh-fruits|dried-fruits|fruits-based-foods)$/, 'fruit'],
+  [/^en:(vegetables|fresh-vegetables|potatoes)/, 'produce'],
+  [/^en:(cereals-and-potatoes|cereals-and-their-products|pastas|rices|flours|breakfast-cereals|legumes)/, 'grains'],
 ]
 
 export function categoryFromTags(tags: readonly string[] | undefined): Category {

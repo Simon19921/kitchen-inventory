@@ -107,7 +107,8 @@ describe('tell the app', () => {
     expect(await screen.findByLabelText('What did you eat, throw out or buy?')).toHaveValue(sentence)
     await act(() => new Promise((r) => setTimeout(r, 20)))
     expect(fake.state.aiTextCalls).toHaveLength(1)
-    expect(screen.queryByRole('heading', { name: 'Proposed changes' })).not.toBeInTheDocument()
+    // What was proposed and not confirmed yet is still there (2026-12-23).
+    expect(screen.getByRole('heading', { name: 'Proposed changes' })).toBeInTheDocument()
   })
 })
 

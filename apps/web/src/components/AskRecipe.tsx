@@ -1,15 +1,33 @@
-import { useId, useRef, useState, type FormEvent } from 'react'
+import { useId, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ASK_QUESTION_MAX, ServiceError, type AIUsage, type Recipe } from '../services/types'
 import { useServices } from '../services/ServicesContext'
 import { useMyHousehold } from '../state/household'
 import { aiLanguage } from '../lib/aiLanguage'
+import { fromMemory, keepInMemory } from '../lib/memory'
+import { titleKey } from '../lib/recipes'
 import { Button, TextField } from './ui'
+
+type Asked = { question: string; answer: string; usage: AIUsage | null }
+
+// The last answer stays while the app is open, the same one on the card and in cooking mode.
+const KEEP_MS = 2 * 60 * 60 * 1000
+const watchers = new Set<() => void>()
+function watch(tell: () => void) {
+  watchers.add(tell)
+  return () => {
+    watchers.delete(tell)
+  }
+}
+function keep(key: string, asked: Asked | null) {
+  keepInMemory(key, asked)
+  for (const tell of watchers) tell()
+}
 
 /**
  * Ask about the recipe (2026-12-19): "Can I replace the cream?" on a card, answered in a few lines
  * with what the household has. The recipe is sent as it is shown (servings, metric). Each
- * question is one of the day's recipe requests; answers are not kept.
+ * question is one of the day's recipe requests; the last answer is kept until closed.
  */
 export function AskRecipe({ recipe }: { recipe: Recipe }) {
   const { t, i18n } = useTranslation()
@@ -17,7 +35,8 @@ export function AskRecipe({ recipe }: { recipe: Recipe }) {
   const { household } = useMyHousehold()
   const [open, setOpen] = useState(false)
   const [question, setQuestion] = useState('')
-  const [asked, setAsked] = useState<{ question: string; answer: string; usage: AIUsage | null } | null>(null)
+  const key = `ask:${household.id}:${titleKey(recipe.title)}`
+  const asked = useSyncExternalStore(watch, () => fromMemory<Asked>(key, KEEP_MS))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -32,7 +51,7 @@ export function AskRecipe({ recipe }: { recipe: Recipe }) {
     setError(null)
     try {
       const a = await recipes.ask(household.id, recipe, q, aiLanguage(i18n.resolvedLanguage))
-      setAsked({ question: q, answer: a.answer, usage: a.usage })
+      keep(key, { question: q, answer: a.answer, usage: a.usage })
       setQuestion('')
     } catch (err) {
       const code = err instanceof ServiceError ? err.code : 'unknown'
@@ -42,7 +61,7 @@ export function AskRecipe({ recipe }: { recipe: Recipe }) {
     }
   }
 
-  if (!open) {
+  if (!open && !asked) {
     return (
       <Button
         ref={openButton}
@@ -91,7 +110,7 @@ export function AskRecipe({ recipe }: { recipe: Recipe }) {
           variant="ghost"
           onClick={() => {
             setOpen(false)
-            setAsked(null)
+            keep(key, null)
             setError(null)
             requestAnimationFrame(() => openButton.current?.focus())
           }}

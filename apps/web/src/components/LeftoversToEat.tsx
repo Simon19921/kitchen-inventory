@@ -7,7 +7,7 @@ import { Button } from './ui'
 import { ChevronRightIcon } from './icons'
 import { inPortions, leftoversToEat } from '../lib/leftovers'
 import { formatQuantity } from '../lib/inventory'
-import { ServiceError, type InventoryItem } from '../services/types'
+import { ServiceError, type InventoryItem, type ItemPatch } from '../services/types'
 import { useInventory } from '../state/inventory'
 
 /** The portion eaten is the last one (by now). */
@@ -16,7 +16,8 @@ const LAST = Symbol('last portion')
 /**
  * Home: the leftovers in the fridge, the ones that go bad first first (owner request 2026-12-19,
  * docs/PLANS-LEFTOVERS.md, part 1). "Ate a portion" takes one off (the last one counts as used up
- * for This month); what isn't counted in portions ("1 L" of soup) can only be all eaten. Undo for both; "Freeze" moves them to the freezer, where they keep about 2 months.
+ * for This month); what isn't counted in portions ("1 L" of soup) can only be all eaten. "Freeze" moves them to the freezer,
+ * where they keep about 2 months. Undo for each.
  * `reheat`: the same list in Recipes when No cooking is on (part 4), with how to reheat them.
  * Folded by default (owner request 2026-12-20): the row shows how many and which; open or folded
  * is remembered on the phone.
@@ -101,8 +102,12 @@ export function LeftoversToEat({ reheat = false }: { reheat?: boolean }) {
 
   const freeze = (item: InventoryItem) =>
     run(item, async () => {
-      await update(item.id, { location: 'freezer' })
-      return { said: t('leftovers.frozen', { name: item.name }) }
+      let was: ItemPatch = {}
+      await update(item.id, (now) => {
+        was = { location: now.location, expiresOn: now.expiresOn, expiryEstimated: now.expiryEstimated }
+        return { location: 'freezer' }
+      })
+      return { said: t('leftovers.frozen', { name: item.name }), back: () => update(item.id, was) }
     })
 
   return (

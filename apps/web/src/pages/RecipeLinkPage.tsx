@@ -1,11 +1,12 @@
 import { PasteLinkButton } from '../components/PasteLinkButton'
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { RecipeCard } from '../components/RecipeCard'
 import { Button, Spinner } from '../components/ui'
 import { aiLanguage } from '../lib/aiLanguage'
+import { fromMemory, keepInMemory } from '../lib/memory'
 import { preparePhoto } from '../lib/photos'
 import { cleanDomain, findLink, withInventory } from '../lib/recipes'
 import { useServices } from '../services/ServicesContext'
@@ -43,6 +44,10 @@ function hashText(hash: string): string {
   }
 }
 
+/** The recipe read stays while the app is open, so leaving the screen doesn't lose it. */
+const KEEP_MS = 2 * 60 * 60 * 1000
+type Kept = { answer: LinkAnswer; message: string | null; text: string; shared: string; at: number }
+
 export function RecipeLinkPage() {
   const { t, i18n } = useTranslation()
   const language = aiLanguage(i18n.resolvedLanguage)
@@ -63,7 +68,13 @@ export function RecipeLinkPage() {
   // Chrome puts the selection in quotes, then the page's link.
   const sharedText = textParam.replace(sharedLink ?? '\u0000', '').trim().replace(/^["“«\s]+|["”»\s]+$/gu, '')
   const sharedIsRecipe = sharedText.length >= SHARED_RECIPE_TEXT
-  const [text, setText] = useState(() => (sharedIsRecipe ? '' : (sharedLink ?? shared)))
+  // What was read before the screen was left; something newly shared wins over it.
+  const keptKey = `link:${householdId}:${language}`
+  const [restored] = useState(() => {
+    const kept = fromMemory<Kept>(keptKey, KEEP_MS)
+    return kept && Date.now() - kept.at < KEEP_MS && (!shared || shared === kept.shared) ? kept : null
+  })
+  const [text, setText] = useState(() => restored?.text ?? (sharedIsRecipe ? '' : (sharedLink ?? shared)))
   const [copied, setCopied] = useState(() => (sharedIsRecipe ? sharedText : ''))
   const [copiedShort, setCopiedShort] = useState(false)
   const [loading, setLoading] = useState<'link' | 'copied' | null>(null)
@@ -71,14 +82,20 @@ export function RecipeLinkPage() {
   const [tooManyPhotos, setTooManyPhotos] = useState(false)
   const lastCopied = useRef<CopiedRecipe | null>(null)
   const result = useRef<HTMLElement>(null)
-  const [answer, setAnswer] = useState<LinkAnswer | null>(null)
+  const [answer, setAnswer] = useState<LinkAnswer | null>(restored?.answer ?? null)
+  const answeredAt = useRef(restored?.at ?? 0)
+  const got = useCallback((a: LinkAnswer) => {
+    answeredAt.current = Date.now()
+    setAnswer(a)
+  }, [])
   const [error, setError] = useState<ServiceError | null>(null)
-  const [message, setMessage] = useState<string | null>(null)
+  const [message, setMessage] = useState<string | null>(restored?.message ?? null)
   const ticket = useRef(0)
 
   const read = useCallback(
     async (value: string) => {
       const mine = ++ticket.current
+      keepInMemory(keptKey, null)
       setAnswer(null)
       setMessage(null)
       // Only the link leaves the phone, not the rest of the shared text.
@@ -92,21 +109,21 @@ export function RecipeLinkPage() {
       // A page the household saved already opens from there: no AI request.
       const already = kept.saved?.find((r) => r.recipe.source && samePage(r.recipe.source.url, link))
       if (already?.recipe.source) {
-        setAnswer({ recipe: withInventory(already.recipe, items ?? []), reason: null, site: already.recipe.source.site, kind: 'recipe', usage: null })
+        got({ recipe: withInventory(already.recipe, items ?? []), reason: null, site: already.recipe.source.site, kind: 'recipe', usage: null })
         setMessage(t('link.alreadySaved'))
         return
       }
       setLoading('link')
       try {
         const a = await recipes.readLink(householdId, link, language)
-        if (mine === ticket.current) setAnswer(a)
+        if (mine === ticket.current) got(a)
       } catch (e) {
         if (mine === ticket.current) setError(e instanceof ServiceError ? e : new ServiceError('unknown'))
       } finally {
         if (mine === ticket.current) setLoading(null)
       }
     },
-    [recipes, language, householdId, kept.saved, items, t],
+    [recipes, language, householdId, kept.saved, items, t, got, keptKey],
   )
 
   /** page: the page the text was copied from (shared with it from Chrome, or Use this recipe in the
@@ -114,6 +131,7 @@ export function RecipeLinkPage() {
   const readCopied = useCallback(
     async (from: CopiedRecipe, page?: string | null) => {
       const mine = ++ticket.current
+      keepInMemory(keptKey, null)
       setAnswer(null)
       setMessage(null)
       setError(null)
@@ -123,7 +141,7 @@ export function RecipeLinkPage() {
       const site = page ? cleanDomain(page) : null
       const already = page && site ? kept.saved?.find((r) => r.recipe.source && samePage(r.recipe.source.url, page)) : undefined
       if (already?.recipe.source) {
-        setAnswer({ recipe: withInventory(already.recipe, items ?? []), reason: null, site: already.recipe.source.site, kind: 'recipe', usage: null })
+        got({ recipe: withInventory(already.recipe, items ?? []), reason: null, site: already.recipe.source.site, kind: 'recipe', usage: null })
         setMessage(t('link.alreadySaved'))
         return
       }
@@ -133,18 +151,18 @@ export function RecipeLinkPage() {
       try {
         const a = await recipes.readCopied(householdId, from, language)
         if (mine === ticket.current)
-          setAnswer(page && site && a.recipe ? { ...a, site, recipe: { ...a.recipe, source: { site, url: page }, copied: undefined } } : a)
+          got(page && site && a.recipe ? { ...a, site, recipe: { ...a.recipe, source: { site, url: page }, copied: undefined } } : a)
       } catch (e) {
         if (mine === ticket.current) setError(e instanceof ServiceError ? e : new ServiceError('unknown'))
       } finally {
         if (mine === ticket.current) setLoading(null)
       }
     },
-    [recipes, language, householdId, kept.saved, items, t],
+    [recipes, language, householdId, kept.saved, items, t, got, keptKey],
   )
 
   // A shared page (or shared recipe text) is read once, as soon as the screen opens.
-  const sharedRead = useRef(false)
+  const sharedRead = useRef(restored !== null)
   // Wait for the saved list (a page saved already opens without the AI), at most 2 seconds.
   const [savedWait, setSavedWait] = useState(true)
   useEffect(() => {
@@ -163,6 +181,16 @@ export function RecipeLinkPage() {
       void Promise.resolve().then(() => read(shared))
     }
   }, [shared, sharedLink, sharedIsRecipe, sharedText, read, readCopied, waitForSaved])
+
+  useEffect(() => {
+    if (answer?.recipe && !loading) keepInMemory(keptKey, { answer, message, text, shared, at: answeredAt.current } satisfies Kept)
+  }, [answer, loading, message, text, shared, keptKey])
+
+  // A recipe shown again follows the food there is now, as reading it again would.
+  const card = useMemo(
+    () => (restored && answer === restored.answer && answer.recipe && items ? withInventory(answer.recipe, items) : answer?.recipe),
+    [restored, answer, items],
+  )
 
   function submitCopied(e: FormEvent) {
     e.preventDefault()
@@ -274,9 +302,9 @@ export function RecipeLinkPage() {
               </a>
             )}
           </div>
-        ) : answer?.recipe ? (
+        ) : answer && card ? (
           <>
-            <RecipeCard recipe={answer.recipe} onAddMissing={shopping.addMissing} onHide={(r) => void hide(r)} disabled={!shopping.canEdit} />
+            <RecipeCard recipe={card} onAddMissing={shopping.addMissing} onHide={(r) => void hide(r)} disabled={!shopping.canEdit} />
             {answer.usage && <p className="text-sm text-muted">{t(answer.kind === 'photo' ? 'link.photoUsage' : 'recipes.usage', answer.usage)}</p>}
           </>
         ) : null}

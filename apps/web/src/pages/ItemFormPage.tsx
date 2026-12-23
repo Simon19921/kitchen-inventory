@@ -10,12 +10,30 @@ import { CATEGORIES, LOCATIONS, ServiceError, type Category, type InventoryItem,
 import { useMyProfile } from '../state/household'
 import { useInventory } from '../state/inventory'
 import { useShopping } from '../state/shopping'
+import { setFinished } from '../state/finished'
+import { useKeepTyped, useTypedBefore } from '../state/typed'
 import { BarcodeScan } from '../components/BarcodeScan'
 import { canScanBarcodes, type FoundProduct } from '../lib/barcode'
 import { RenameSuggestion, useRenameCheck } from '../components/RenameCheck'
-import { guessCategory } from '../lib/guessCategory'
+import { guessCategory, usualPlace } from '../lib/guessCategory'
 import { LEFTOVERS_KEY, PORTION } from '../lib/leftovers'
 import { addAmounts, fold } from '../lib/proposals'
+
+/** What the form holds, kept when it is left without saving. */
+type Typed = {
+  opened?: InventoryItem
+  name: string
+  location: ItemLocation
+  category: Category
+  categoryPicked: boolean
+  categoryGuessed: boolean
+  placePicked: boolean
+  quantity: string
+  unit: string
+  expiresOn: string
+  dateTouched: boolean
+  openedOn: string | null
+}
 
 /** Add (/inventory/new) or edit (/inventory/:id) one item. Moving = changing its location. */
 export function ItemFormPage() {
@@ -47,37 +65,43 @@ function ItemForm({ item }: { item?: InventoryItem }) {
 
   // What the form opened with: only what the person changes is saved, so a change made on
   // another phone meanwhile is not overwritten.
-  const [opened] = useState(item)
+  const typedName = `item:${item?.id ?? 'new'}`
+  const before = useTypedBefore<Typed>(typedName)
+  const [opened] = useState(before ? before.opened : item)
   const startLocation = (LOCATIONS as readonly string[]).includes(params.get('in') ?? '') ? (params.get('in') as ItemLocation) : 'fridge'
-  const [name, setName] = useState(item?.name ?? '')
-  const [location, setLocation] = useState<ItemLocation>(item?.location ?? startLocation)
-  const [category, setCategory] = useState<Category>(item?.category ?? 'other')
+  const [name, setName] = useState(before?.name ?? item?.name ?? '')
+  const [location, setLocation] = useState<ItemLocation>(before?.location ?? item?.location ?? startLocation)
+  const [category, setCategory] = useState<Category>(before?.category ?? item?.category ?? 'other')
   // A new food's category follows its name until the person picks one (owner request 2026-12-19).
-  const [categoryPicked, setCategoryPicked] = useState(false)
-  const [categoryGuessed, setCategoryGuessed] = useState(false)
+  const [categoryPicked, setCategoryPicked] = useState(before?.categoryPicked ?? false)
+  const [categoryGuessed, setCategoryGuessed] = useState(before?.categoryGuessed ?? false)
+  // So does its place (rice goes in the pantry), unless the add came from one place's list.
+  const [placePicked, setPlacePicked] = useState(before?.placePicked ?? params.has('in'))
   const typeName = (value: string) => {
     setName(value)
     if (item || categoryPicked) return
     const guess = guessCategory(value)
     setCategory(guess ?? 'other')
     setCategoryGuessed(guess !== null)
+    if (!placePicked) setLocation(usualPlace(guess ?? 'other'))
   }
-  const [quantity, setQuantity] = useState(item?.quantity === null || item?.quantity === undefined ? '' : String(item.quantity).replace('.', i18n.resolvedLanguage === 'fr-CA' ? ',' : '.'))
-  const [unit, setUnit] = useState(item?.unit ?? '')
-  const [expiresOn, setExpiresOn] = useState(item?.expiresOn ?? '')
+  const [quantity, setQuantity] = useState(before ? before.quantity : item?.quantity === null || item?.quantity === undefined ? '' : String(item.quantity).replace('.', i18n.resolvedLanguage === 'fr-CA' ? ',' : '.'))
+  const [unit, setUnit] = useState(before?.unit ?? item?.unit ?? '')
+  const [expiresOn, setExpiresOn] = useState(before?.expiresOn ?? item?.expiresOn ?? '')
   // Only a date the person picks or clears is saved as theirs; otherwise the app estimates it.
-  const [dateTouched, setDateTouched] = useState(false)
+  const [dateTouched, setDateTouched] = useState(before?.dateTouched ?? false)
   const pickDate = (value: string) => {
     setExpiresOn(value)
     setDateTouched(true)
   }
   // null: not opened. '': the date field is shown but emptied, which saves as not opened.
-  const [openedOn, setOpenedOn] = useState<string | null>(item?.openedOn ?? null)
+  const [openedOn, setOpenedOn] = useState<string | null>(before ? before.openedOn : (item?.openedOn ?? null))
   const openedInput = useRef<HTMLInputElement>(null)
   const openButton = useRef<HTMLButtonElement>(null)
   const expiryInput = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  useKeepTyped(typedName, { opened, name, location, category, categoryPicked, categoryGuessed, placePicked, quantity, unit, expiresOn, dateTouched, openedOn } satisfies Typed, busy)
   const [nameError, setNameError] = useState<string | null>(null)
   const [quantityError, setQuantityError] = useState<string | null>(null)
   const [fromBarcode, setFromBarcode] = useState(false)
@@ -101,6 +125,7 @@ function ItemForm({ item }: { item?: InventoryItem }) {
     (p: FoundProduct) => {
       setName(p.name)
       setCategory(p.category)
+      if (!placePicked) setLocation(usualPlace(p.category, true))
       setCategoryPicked(true)
       setCategoryGuessed(false)
       setQuantity(p.quantity === null ? '' : String(p.quantity).replace('.', i18n.resolvedLanguage === 'fr-CA' ? ',' : '.'))
@@ -108,7 +133,7 @@ function ItemForm({ item }: { item?: InventoryItem }) {
       setNameError(null)
       setFromBarcode(true)
     },
-    [i18n.resolvedLanguage],
+    [i18n.resolvedLanguage, placePicked],
   )
 
   const done = () => {
@@ -255,6 +280,7 @@ function ItemForm({ item }: { item?: InventoryItem }) {
               setCategoryGuessed(false)
               setUnit(PORTION)
               setLocation('fridge')
+              setPlacePicked(true)
               requestAnimationFrame(() => document.getElementById('item-name')?.focus())
             }}
           >
@@ -270,7 +296,10 @@ function ItemForm({ item }: { item?: InventoryItem }) {
           <Segmented
             label={t('item.location')}
             value={location}
-            onChange={setLocation}
+            onChange={(l) => {
+              setLocation(l)
+              setPlacePicked(true)
+            }}
             options={LOCATIONS.map((l) => ({ value: l, label: t(`location.${l}`) }))}
           />
         </div>
@@ -421,7 +450,10 @@ function ItemForm({ item }: { item?: InventoryItem }) {
       </Button>
 
       {item && <ToShoppingList item={item} />}
-      {item && <RemoveItem item={item} disabled={!canEdit} onRemove={(as) => remove(item.id, as)} onDone={done} onError={fail} />}
+      {item && <RemoveItem item={item} disabled={!canEdit} onRemove={async (as) => {
+        await remove(item.id, as)
+        setFinished({ item, as: as ?? 'mistake' })
+      }} onDone={done} onError={fail} />}
     </form>
   )
 }

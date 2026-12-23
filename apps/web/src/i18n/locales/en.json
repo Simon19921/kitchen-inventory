@@ -303,6 +303,9 @@
     "finishedHalfUndone": "{{name}}: undone.",
     "finishedUsed": "{{name}}: used it all.",
     "finishedThrown": "{{name}}: thrown out.",
+    "buyAgain": "Add to the shopping list",
+    "buyAgainFailed": "Not added. Try again",
+    "finishedRemoved": "{{name}}: removed.",
     "finishedUndone": "{{name}} is back.",
     "finishedClose": "Close",
     "ticked_one": "Ticked off on the shopping list: {{list}}.",
@@ -579,6 +582,7 @@
     "update": "{{name}}: {{qty}} left",
     "confirm_one": "Confirm {{count}} change",
     "confirm_other": "Confirm {{count}} changes",
+    "addApart": "Add it as another item",
     "problem": {
       "noAmount": "No amount was given, so nothing would change. It is left out.",
       "units": "These units don’t add up (bags and grams, for example). It is left out: change the amount on the inventory page.",

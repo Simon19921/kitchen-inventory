@@ -42,6 +42,8 @@ import { useInventory } from '../state/inventory'
 import { useMyHousehold } from '../state/household'
 import { suggestOnce } from '../state/recipeRequests'
 import { useShopping } from '../state/shopping'
+import { fromMemory, keepInMemory } from '../lib/memory'
+import { quebecDay } from '../lib/week'
 
 /** Fewer recipes than this left by the filters: ask the AI again, with the filters. */
 const TOO_FEW = 2
@@ -114,7 +116,25 @@ const PILL = 'min-h-touch rounded-pill border px-4 font-medium'
 /** How far to pull down (px) at the top of the page for new ideas. */
 const PULL = 80
 
-type Shown = { request: RecipeRequest; answer: RecipeAnswer; filtered: boolean }
+/** `at`: when the answer came; `extended`: "More suggestions" added to it. */
+type Shown = { request: RecipeRequest; answer: RecipeAnswer; filtered: boolean; language: string; at: number; extended?: boolean }
+
+/** Recipes asked for stay while the app is open, so leaving the screen doesn't lose them. */
+const KEEP_MS = 2 * 60 * 60 * 1000
+type Kept = { shown: Shown; hidden: string[]; use: string }
+const keptKey = (householdId: string, language: string) => `recipes:${householdId}:${language}`
+
+/** What to show again, if it still answers what the page would ask now. */
+function readKept(key: string, meal: MealType, noCook: boolean, use: string): Kept | null {
+  const kept = fromMemory<Kept>(key, KEEP_MS)
+  if (!kept) return null
+  const { request, at } = kept.shown
+  if (Date.now() - at >= KEEP_MS || request.mealType !== meal || Boolean(request.noCook) !== noCook) return null
+  // A new alert (?use=) wins; the meal's suggestions are another day's after midnight.
+  if (use && use !== kept.use) return null
+  if (request.mode === 'suggest' && quebecDay(new Date(at)) !== quebecDay()) return null
+  return kept
+}
 
 /**
  * The Recipes tab (Spec 5 feature 6, section 11 note 9): suggestions for the next meal right away,
@@ -162,16 +182,18 @@ export function RecipesPage() {
   // The season and holidays, in date order from today (M10).
   const occasions = useMemo(() => occasionsFor(new Date()), [])
 
-  const [shown, setShown] = useState<Shown | null>(null)
+  // What was here when the screen was left.
+  const [restored] = useState(() => readKept(keptKey(householdId, language), saved.meal, saved.noCook, use.join(',')))
+  const [shown, setShown] = useState<Shown | null>(restored?.shown ?? null)
   const [loading, setLoading] = useState(false)
   // Still loading, with the first recipes of the new answer on screen.
   const [arriving, setArriving] = useState(false)
   // Nothing of the new answer yet: the big spinner, and no new request from the buttons.
   const waiting = loading && !arriving
   const [error, setError] = useState<ServiceError | null>(null)
-  const [hidden, setHidden] = useState<Set<string>>(new Set())
+  const [hidden, setHidden] = useState<Set<string>>(() => new Set(restored?.hidden))
   const [lastHidden, setLastHidden] = useState<HiddenRecipe | null>(null)
-  const [lastAsked, setLastAsked] = useState<{ request: RecipeRequest; filtered: boolean } | null>(null)
+  const [lastAsked, setLastAsked] = useState<{ request: RecipeRequest; filtered: boolean } | null>(restored?.shown ?? null)
   /** More suggestions: asking, or what went wrong, or nothing new came back. */
   const [more, setMore] = useState<'idle' | 'loading' | 'none' | ServiceError>('idle')
   // Cards being used (cooking, I made it, a question): they stay until the filters or the answer change.
@@ -196,10 +218,12 @@ export function RecipesPage() {
       setError(null)
       setMore('idle')
       setLastAsked({ request, filtered })
+      // Left before the answer: the old one doesn't come back in its place.
+      keepInMemory(keptKey(householdId, language), null)
       try {
         const arrived: Recipe[] = []
         // A filter changed while they arrive clears `filtered`: it stays cleared.
-        const show = (answer: RecipeAnswer) => setShown((s) => ({ request, answer, filtered: s?.request === request ? s.filtered : filtered }))
+        const show = (answer: RecipeAnswer) => setShown((s) => ({ request, answer, language, at: Date.now(), filtered: s?.request === request ? s.filtered : filtered }))
         const answer = await suggestOnce(recipes, householdId, request, language, (recipe) => {
           if (mine !== ticket.current) return
           arrived.push(recipe)
@@ -222,11 +246,32 @@ export function RecipesPage() {
   )
 
   // Suggestions for the meal as soon as the tab opens (kept for the day: usually no AI request).
+  // Restored results need no request until the meal (or language) changes.
+  const [covered] = useState(() => (restored ? { forMeal, language } : null))
   useEffect(() => {
+    if (covered?.forMeal === forMeal && covered.language === language) return
     // ask() talks to the server, then sets state with the answer.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (hasFood) void ask({ mode: 'suggest', ...forMeal })
-  }, [hasFood, forMeal, ask])
+  }, [hasFood, forMeal, ask, covered, language])
+
+  // Recipes hidden (or shown again) elsewhere since they were kept.
+  useEffect(() => {
+    if (!restored) return
+    const before = new Set(restored.hidden)
+    recipes
+      .hidden(householdId)
+      .then((rows) => setHidden((now) => new Set([...rows.map((h) => titleKey(h.title)), ...[...now].filter((t) => !before.has(t))])))
+      .catch(() => undefined)
+  }, [restored, recipes, householdId])
+
+  // The plain suggestions are kept for the day already: only what was asked for is kept here.
+  useEffect(() => {
+    if (!shown || loading || error) return
+    // Never what came from Google Search.
+    const worth = (shown.request.mode !== 'suggest' || shown.extended) && !shown.answer.searchSuggestionsHtml
+    keepInMemory(keptKey(householdId, shown.language), worth ? ({ shown, hidden: [...hidden], use: use.join(',') } satisfies Kept) : null)
+  }, [shown, loading, error, hidden, use, householdId])
 
   useEffect(() => {
     recipes
@@ -292,7 +337,7 @@ export function RecipesPage() {
         fresh.forEach((r) => seen.add(titleKey(r.title)))
         added += fresh.length
         setShown((s) =>
-          s?.request === base.request ? { ...s, answer: { ...s.answer, recipes: [...s.answer.recipes, ...fresh], cached: false, usage: usage ?? s.answer.usage } } : s,
+          s?.request === base.request ? { ...s, extended: s.extended || fresh.length > 0, answer: { ...s.answer, recipes: [...s.answer.recipes, ...fresh], cached: false, usage: usage ?? s.answer.usage } } : s,
         )
       }
       const answer = await recipes.suggest(householdId, request, language, (recipe) => {

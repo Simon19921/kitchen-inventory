@@ -3,7 +3,7 @@
 // ~300 foods (English and French names) with their category below, then a few words that name a
 // category on their own ("frozen …", "canned …", "… juice"). Unknown names give null and the
 // form keeps what it has.
-import type { Category } from '../services/types'
+import type { Category, ItemLocation } from '../services/types'
 import { findFood, normalizeFoodName } from './shelfLife'
 
 /** The table's foods (by their first English name) whose category isn't their aisle's. */
@@ -174,3 +174,11 @@ export function guessCategory(name: string): Category | null {
 
 /** For the tests: the foods named in BY_FOOD (each must be a first name in the table). */
 export const CATEGORY_FOODS = Object.keys(BY_FOOD)
+
+const PANTRY = new Set<Category>(['grains', 'canned', 'snacks', 'bakery'])
+
+/** Where a kind of food is usually kept. `closed`: a package just bought, whose sauces wait in the pantry. */
+export function usualPlace(category: Category, closed = false): ItemLocation {
+  if (category === 'frozen') return 'freezer'
+  return PANTRY.has(category) || (closed && category === 'condiments') ? 'pantry' : 'fridge'
+}

@@ -9,6 +9,7 @@ import { CATEGORIES, LOCATIONS, ServiceError, type Category, type ItemSuggestion
 import { useInventory } from '../state/inventory'
 import { ApplyError, useApplyOperations } from '../state/applyOperations'
 import { useShopping } from '../state/shopping'
+import { useTickBought } from '../state/tickBought'
 import { boughtLines } from '../lib/bought'
 import { OldDate, pastItsDate } from './OldDate'
 import { PhotoZoom } from './PhotoZoom'
@@ -57,6 +58,7 @@ export function PhotoReview({ items, unread, onRetryUnread, retrying = false, ph
   const sizes = usePackageSizes(items)
   const apply = useApplyOperations()
   const shopping = useShopping()
+  const tick = useTickBought()
   const [busy, setBusy] = useState(false)
   // Photos are being read again: what they add must be in the list before Confirm.
   const reading = retrying || report.looking !== undefined
@@ -99,15 +101,7 @@ export function PhotoReview({ items, unread, onRetryUnread, retrying = false, ph
   /** Groceries photo: the list lines for food just bought are ticked off (a failure only skips one). */
   async function tickBought(saved?: string[]) {
     const bought = items.filter((i) => i.include && i.bought && (!saved || saved.includes(i.key)))
-    if (!bought.length || !shopping.canEdit || !shopping.items) return
-    for (const line of boughtLines(shopping.items, bought)) {
-      try {
-        await shopping.setChecked(line.id, true)
-        ticked.current.push(line.name)
-      } catch {
-        // Left unticked: the list still shows it.
-      }
-    }
+    ticked.current.push(...(await tick(bought)))
   }
 
   /** The receipt's prices, under the food's name and the list lines it covers (Price Check reads by line). */

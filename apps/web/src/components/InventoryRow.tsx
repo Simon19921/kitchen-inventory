@@ -6,12 +6,13 @@ import { FoodIcon } from './FoodIcon'
 import { CloseIcon, TrashIcon } from './icons'
 import { Button } from './ui'
 import { formatQuantity, isCountUnit, todayIso } from '../lib/inventory'
-import { expiryForChange } from '../lib/shelfLife'
+import { expiryForChange, normalizeFoodName } from '../lib/shelfLife'
 import { ServiceError, type InventoryItem, type ItemPatch, type RemovedAs } from '../services/types'
 import { useInventory } from '../state/inventory'
+import { useShopping } from '../state/shopping'
 
 /** What was done from a row, for the bar that follows: finished, or halved (with what Undo saves). */
-export type RowDone = { as: RemovedAs } | { as: 'half'; undo: ItemPatch }
+export type RowDone = { as: RemovedAs | 'mistake' } | { as: 'half'; undo: ItemPatch }
 
 /** Half an amount, to two decimals. */
 const halfOf = (quantity: number) => Math.round(quantity * 50) / 100
@@ -193,6 +194,7 @@ export function FinishedBar({ item, done, onUndone, onClose }: { item: Inventory
   const said = {
     used: ['inventory.finishedUsed', 'inventory.finishedUndone'],
     thrown: ['inventory.finishedThrown', 'inventory.finishedUndone'],
+    mistake: ['inventory.finishedRemoved', 'inventory.finishedUndone'],
     half: ['inventory.finishedHalf', 'inventory.finishedHalfUndone'],
   }[done.as]
 
@@ -212,7 +214,7 @@ export function FinishedBar({ item, done, onUndone, onClose }: { item: Inventory
   }
 
   return (
-    <div className="pointer-events-auto flex w-full max-w-[448px] items-center gap-1 rounded-card border border-border bg-card-raised py-1 pr-1 pl-4 shadow-lg">
+    <div className="pointer-events-auto flex w-full max-w-[448px] flex-wrap items-center gap-x-1 rounded-card border border-border bg-card-raised py-1 pr-1 pl-4 shadow-lg">
       <p role="status" className="min-w-0 flex-1 text-sm">
         {error ?? t(said[undone ? 1 : 0], { name: item.name })}
       </p>
@@ -224,6 +226,40 @@ export function FinishedBar({ item, done, onUndone, onClose }: { item: Inventory
       <button type="button" aria-label={t('inventory.finishedClose')} onClick={onClose} className="flex size-touch shrink-0 items-center justify-center rounded-pill text-muted">
         <CloseIcon width={20} height={20} />
       </button>
+      {/* Finished: the moment one thinks of buying more (not of leftovers). */}
+      {gone && done.as !== 'mistake' && item.category !== 'leftovers' && !undone && <BuyAgain name={item.name} />}
     </div>
+  )
+}
+
+function BuyAgain({ name }: { name: string }) {
+  const { t } = useTranslation()
+  const shopping = useShopping()
+  const [state, setState] = useState<'idle' | 'busy' | 'added' | 'failed'>('idle')
+  const key = normalizeFoodName(name)
+  const listed = shopping.items?.some((l) => !l.checked && normalizeFoodName(l.name) === key)
+  if (listed || state === 'added') {
+    return (
+      <p role="status" className="w-full pb-2 text-sm text-muted">
+        {t('item.onList')}
+      </p>
+    )
+  }
+  if (!shopping.canEdit || !shopping.items) return null
+  return (
+    <button
+      type="button"
+      disabled={state === 'busy'}
+      onClick={() => {
+        setState('busy')
+        shopping.add([{ name }]).then(
+          () => setState('added'),
+          () => setState('failed'),
+        )
+      }}
+      className="min-h-touch w-full text-left text-sm font-semibold text-accent disabled:opacity-50"
+    >
+      {t(state === 'failed' ? 'inventory.buyAgainFailed' : 'inventory.buyAgain')}
+    </button>
   )
 }

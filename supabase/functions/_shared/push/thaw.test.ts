@@ -1,7 +1,10 @@
 // The thaw alert's copy of the app's matching (app-copy.ts, thaw.ts) must stay the app's: the
 // copied lines word for word, and the same foods as Home for the same cases.
 import { readFileSync } from 'node:fs'
+import { createInstance } from 'i18next'
 import { describe, expect, it } from 'vitest'
+import en from '../../../../apps/web/src/i18n/locales/en.json' with { type: 'json' }
+import fr from '../../../../apps/web/src/i18n/locales/fr-CA.json' with { type: 'json' }
 import { thawFor } from '../../../../apps/web/src/lib/thaw.ts'
 import type { InventoryItem, PlannedMeal, SavedRecipe } from '../../../../apps/web/src/services/types.ts'
 import { thawNotice } from './messages.ts'
@@ -129,5 +132,14 @@ describe('the thaw alert’s words', () => {
     ]
     expect(thawNotice('en', many)!.body).toBe('A (Home), b (Home), c (Home), a (Cottage) and 2 more, for tomorrow: Soup, Stew.')
     expect(thawNotice('fr-CA', many)!.body).toBe('A (Home), b (Home), c (Home), a (Cottage) et 2 autres, pour demain\u00a0: Soup, Stew.')
+  })
+
+  it.each([['en', en], ['fr-CA', fr]] as const)('the Android app’s words are the same (%s)', async (language, words) => {
+    const i18n = createInstance()
+    await i18n.init({ lng: language, resources: { [language]: { translation: words } }, interpolation: { escapeValue: false } })
+    const server = thawNotice(language, [{ household: null, foods: ['a', 'b', 'c', 'd', 'e'], meals: ['Soup', 'Stew'] }])!
+    const list = i18n.t('alerts.thawListMore', { list: 'a, b, c, d', count: 1 })
+    expect(server.title).toBe(i18n.t('alerts.thawTitle'))
+    expect(server.body).toBe(i18n.t('alerts.thawBody', { list: `A${list.slice(1)}`, meals: 'Soup, Stew' }))
   })
 })

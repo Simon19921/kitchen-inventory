@@ -124,6 +124,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
       notifyDaysBefore: 2,
       eatReminder: false,
       eatReminderTime: '19:30',
+      thawReminder: false,
     } as Omit<Profile, 'id' | 'displayName'>,
     /** Phones saved for alerts (push addresses). */
     pushAddresses: [] as PushAddress[],

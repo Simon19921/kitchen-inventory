@@ -3,7 +3,9 @@
 // the app, which shows each one at its time (AlarmManager), even when the app is closed. The
 // plan is renewed each time the app is open and the inventory or the alert settings change.
 import type { TFunction } from 'i18next'
-import type { InventoryItem } from '../services/types'
+import type { InventoryItem, PlannedMeal, SavedRecipe } from '../services/types'
+import { todayIso } from './inventory'
+import { thawFor } from './thaw'
 
 export type AndroidPermission = 'default' | 'granted' | 'denied'
 export type PlannedAlert = { at: number; title: string; body: string; url: string }
@@ -133,6 +135,25 @@ export function expiryNotice(t: TFunction, items: Expiring[]): Notice | null {
   }
 }
 
+/** What to take out of the freezer for the meals of the next day (the same words as the web
+ *  alert, supabase/functions/_shared/push/messages.ts). household: its name, for a person in
+ *  several households (only the open one's week plan is on the phone). */
+export function thawNotice(t: TFunction, { foods, meals }: { foods: string[]; meals: string[] }, household?: string | null): Notice | null {
+  if (foods.length === 0) return null
+  const named = household ? foods.map((f) => `${f} (${household})`) : foods
+  const some = named.slice(0, MAX_IN_BODY).join(', ')
+  const more = named.length - MAX_IN_BODY
+  const list = more > 0 ? t('alerts.thawListMore', { list: some, count: more }) : some
+  return {
+    title: t('alerts.thawTitle'),
+    body: t('alerts.thawBody', { list: list.charAt(0).toUpperCase() + list.slice(1), meals: meals.join(', ') }),
+    url: '/recipes/week',
+  }
+}
+
+/** The thaw alert's own settings and data: the open household's week plan and food. */
+export type ThawPlan = { time: string; plan: PlannedMeal[]; saved: SavedRecipe[]; items: InventoryItem[]; household?: string | null }
+
 /** Food expiring from `day` to `day + daysBefore`, soonest first. Leftovers in the fridge come
  *  the day before and on their last day whatever `daysBefore` is (like the web push alert). */
 function expiringOn(items: readonly AlertFood[], day: number, daysBefore: number): Expiring[] {
@@ -151,7 +172,8 @@ function expiringOn(items: readonly AlertFood[], day: number, daysBefore: number
 
 /**
  * The morning alerts of the next two weeks, at the chosen time in the phone's time zone, and the
- * evening reminder each day when `eatTime` is given (owner request 2026-12-19).
+ * evening reminder each day when `eatTime` is given (owner request 2026-12-19). With `thaw`, the
+ * evenings before a planned meal that needs frozen food say what to take out (2026-12-23).
  */
 export function planAlerts(
   t: TFunction,
@@ -160,18 +182,25 @@ export function planAlerts(
   daysBefore: number,
   now = new Date(),
   eatTime: string | null = null,
+  thaw: ThawPlan | null = null,
 ): PlannedAlert[] {
   const [h, m] = notifyTime.split(':').map(Number)
-  const [eh, em] = (eatTime ?? '').split(':').map(Number)
+  const [eh, em] = (eatTime ?? thaw?.time ?? '').split(':').map(Number)
   const today = localDay(now)
   const plan: PlannedAlert[] = []
   for (let d = 0; d < DAYS_AHEAD; d++) {
     const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, h, m).getTime()
     const notice = at > now.getTime() ? expiryNotice(t, expiringOn(items, today + d, daysBefore)) : null
     if (notice) plan.push({ at, ...notice })
-    if (eatTime === null) continue
+    if (eatTime === null && thaw === null) continue
     const evening = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, eh, em).getTime()
-    if (evening > now.getTime()) plan.push({ at: evening, title: t('eaten.notifyTitle'), body: t('eaten.notifyBody'), url: '/eaten' })
+    if (evening <= now.getTime()) continue
+    const tomorrow = todayIso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + d + 1))
+    const out = thaw && thawNotice(t, thawFor(tomorrow, thaw.plan, thaw.saved, thaw.items, todayIso(new Date(evening))), thaw.household)
+    const eat = eatTime === null ? null : { title: t('eaten.notifyTitle'), body: t('eaten.notifyBody'), url: '/eaten' }
+    // The app shows one alert when two are due together (Alerts.java, showDue): both in one.
+    if (out && eat) plan.push({ at: evening, title: out.title, body: `${out.body}\n${eat.title} ${eat.body}`, url: eat.url })
+    else if (out ?? eat) plan.push({ at: evening, ...(out ?? eat)! })
   }
   return plan.sort((a, b) => a.at - b.at)
 }

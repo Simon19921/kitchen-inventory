@@ -164,6 +164,13 @@ site, or your own judgement.
 
   **You should see:** a recipe that starts with thawing it; that evening, Home says to take it out.
 
+- [ ] **R22. The thawing alert** (2 minutes, then up to an hour)
+  1. With meat in the freezer, plan a recipe that uses it for tomorrow (**Plan it**).
+  2. More → **Expiry alerts** → tick **Tell me what to take out of the freezer for tomorrow**, pick the next half hour.
+
+  **You should see:** within the hour after that time, "Take out of the freezer tonight" with the food and the meal;
+  tapping it opens the week plan.
+
 ### 5. As you use the app
 
 - [ ] **H8. Offline, and fast** (also covers H12). In airplane mode, open the app from its icon. You should see: your

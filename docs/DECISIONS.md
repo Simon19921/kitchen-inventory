@@ -664,7 +664,8 @@ On the four cases where the second look ran, it found much more with right still
 
 - **Ask:** "When suggested recipes are using things from the freezer, it should mention it and take it into account for defreezing it."
 - **Choice:** two parts. In the app, with no AI: an ingredient matched to an inventory item whose place is the freezer is marked on the card with a thawing tip, and Home reminds the evening before a planned meal (today's meals and tomorrow's, leftovers excluded: they were cooked the day before). In the AI's rules (prompt r5): a thawing first step unless the food is cooked from frozen, and the night in the fridge stays out of the total time, so time filters still mean active time. The inventory already told the AI each item's place.
-- **Not done:** a push alert the evening before (alerts stay for food that expires); Home is where the day's plan is read.
+- **Not done then:** a push alert the evening before; added 2026-12-23 (next line).
+- **The alert (owner, 2026-12-23):** its own setting, off by default, at the evening reminder's time. Sent only when something has to come out. The server marks a person as done for the day only when a meal is planned for tomorrow and something is frozen, so a plan made a little after the chosen time is still seen. The foods are Home's: the server functions can't import from the app, so they hold a copy of the matching (`supabase/functions/_shared/push/app-copy.ts` and the food table), and a test fails when it differs from the app's. "Tomorrow" is the person's own day.
 
 ## Leftovers as inventory items (owner answers 2026-12-20)
 - **Ask:** the four leftovers features of `docs/archive/PLANS-LEFTOVERS.md`; every open question as suggested (3 days in the fridge, reminders inside the morning alert).

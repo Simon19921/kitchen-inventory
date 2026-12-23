@@ -661,7 +661,11 @@
     "leftoversTomorrow": "{{name}}: eat by tomorrow",
     "leftoversLastDay": "{{name}}: last day",
     "leftoversEatNow": "Eat them today, or throw them out.",
-    "leftoversFreeze": "Or freeze them: they keep about 2 months."
+    "leftoversFreeze": "Or freeze them: they keep about 2 months.",
+    "thawTitle": "Take out of the freezer tonight",
+    "thawBody": "{{list}}, for tomorrow: {{meals}}.",
+    "thawListMore_one": "{{list}} and {{count}} more",
+    "thawListMore_other": "{{list}} and {{count}} more"
   },
   "recipes": {
     "mealLabel": "Meal",
@@ -1603,7 +1607,9 @@
     "offerOn": "Turn on the reminder",
     "offerNo": "No thanks",
     "offerDone": "The evening reminder is on, at {{time}}. Change it in More → Expiry alerts.",
-    "search": "Search the inventory"
+    "search": "Search the inventory",
+    "thawLabel": "Tell me what to take out of the freezer for tomorrow",
+    "thawHint": "For tomorrow’s meals in the week plan. A notification only when something has to come out."
   },
   "flyer": {
     "title": "Scan a flyer",

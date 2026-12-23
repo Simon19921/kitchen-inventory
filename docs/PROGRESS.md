@@ -345,7 +345,7 @@ An independent review of everything merged today found four bugs; the rest are g
 
 **Owner check:** P9 in `docs/PHONE-TESTS.md`.
 
-## Undo, coming back, and one-tap removal on the list (owner request and review fixes 2026-12-23)
+## Undo, coming back, and one-tap removal on the list (owner request and review fixes 2026-12-23, merged 2026-12-23: CI 51229879089, live)
 
 **Built:**
 - **Shopping list:** a bin beside each line takes it off in one tap; Undo brings lines back one by one.
@@ -359,10 +359,28 @@ An independent review of everything merged today found four bugs; the rest are g
 
 **Owner checks:** none, all tested automatically.
 
-## A shorter checklist, more tests, a lighter repo (owner requests 2026-12-23)
+## A shorter checklist, more tests, a lighter repo (owner requests 2026-12-23, merged 2026-12-23: CI 51229879089, live)
 
 - **Checklist:** `docs/PHONE-TESTS.md` has everything only the owner can do in one section, in the order one would do it. 40 checks moved to a table of what the tests cover; the ones about the real AI are grouped.
 - **New tests:** 49 app tests (`PhoneChecks1`, `PhoneChecks2`), signing out and back in by email (database), food pictures and every tab without a connection, the place filters not cut off, and `e2e/back.mjs` (typed text, place in a list and Undo after the phone's Back).
 - **Checklist mistakes found on the way:** Price Check leaves out a line already ticked, so a receipt's price shows once the food is back on the list (P4); Valentine's desserts need the Dessert filter (R2); the chef's tip is above the steps (R13).
 - **A test that failed now and then** (Recipes, No cooking) depended on which came first, the answer or the reopening. The app was right; the test is fixed.
 - **Repo:** finished plans and the history before 2026-12-22 are in `docs/archive/`, word for word.
+
+## Lists by name, clearer buttons, opened food, slow connections, narrow phones (owner requests 2026-12-22)
+
+**Built:**
+- **Lists of food are by name,** except what expires within 3 days or is past its date, which stays first.
+- **Recipes:** the idea and the ingredients chosen show in small text on their buttons, and Ingredients has **Clear**.
+- **Inventory:** **Unfold all categories** has its own line above the categories.
+- **Tell the app:** "I opened the cream yesterday" notes the day; with several cans, one opens and the others stay closed.
+- **Timers:** tapping a running timer opens its recipe at that step.
+- **`/keep-improving`:** Claude works alone, round after round, until told to stop.
+
+**Fixed:**
+- **Slow connection:** a photo review left while it saves is never saved twice; an amount already taken off is not taken off again; clearing a place still offers Undo; a screen no longer jumps away after you left it; what you type while a line saves is kept.
+- **Narrow phones and large text:** food names were cut to a few letters or broken letter by letter, the Ingredients list was wider than the screen, and cooking mode's close button could be out of reach.
+
+**Verified here:** 1,006 app tests, 305 function tests, 151 eval tests, types and lint; every screen in a browser in English and French, with the accessibility check; 40 screens in French at 320 px, 360 px and 360 px with text at 150%; the real AI on 29 typed sentences: 29 right (4 new, about opened food).
+
+**Owner checks:** none, all tested automatically.

@@ -977,3 +977,16 @@ On the four cases where the second look ran, it found much more with right still
 - **Finished plans and history before 2026-12-22 are in `docs/archive/`,** word for word. `docs/PROGRESS.md` keeps the one-line overview and the latest details; `docs/BACKLOG.md` and `docs/PLANS-M10.md` keep only what isn't built.
 - **`DECISIONS.md` stays whole:** those choices still hold.
 - **`FIRST_PROMPT.txt` removed:** `CLAUDE.md` replaced it. A check of the app found no unused file, text or package.
+
+## Orders, buttons and slow connections (2026-12-22)
+- **Food is listed by name** (owner request), except what expires within 3 days or is past its date, which stays first. The same rule everywhere food is listed; the shopping list is by name within each aisle. Only the "expiring soon" lists stay by date.
+- **"Unfold all categories" has its own line** (owner request): beside the first category it looked like that category's button.
+- **The Recipes buttons show what is chosen in small text** (owner request). The text never makes a button wider: it is cut, and several foods show as "Milk +2".
+- **"I opened X" in Tell the app** keeps the amount as it is. Of two or more closed packages, one becomes its own opened entry and the others keep their date.
+- **A running timer keeps its recipe on the phone** so a tap can open it. Not for recipes found with Google Search, which may not be kept.
+- **An answer lost on a slow connection** is treated as "maybe saved": the same amount is not taken off twice and Undo is still offered. Two cases are left as they are: a new line, or an amount added to food you have, can be counted twice if the answer is lost and the person tries again. Fixing them needs a request number checked by the database.
+- **Narrow phones and large text:** rows break instead of squeezing the food's name. Checked at 320 and 360 px, and at 360 px with text at 150%.
+
+## Working alone (owner request 2026-12-22)
+- **The `keep-improving` skill:** Claude does round after round (review, tests, security, speed, new ideas) and doesn't stop until the owner says so. An hourly scheduled task wakes the session after a usage limit.
+- **New ideas:** small, free and uncluttered ones are built and reported. Bigger ones go in `BACKLOG.md` for the owner to choose.

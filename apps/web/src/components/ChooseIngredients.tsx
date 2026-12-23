@@ -73,7 +73,7 @@ export function ChooseIngredients({
           />
         </div>
       )}
-      <fieldset ref={list} tabIndex={-1} className="flex flex-col gap-1 outline-none">
+      <fieldset ref={list} tabIndex={-1} className="flex min-w-0 flex-col gap-1 outline-none">
         <legend className="mb-1 font-medium">{t('choose.itemsLabel')}</legend>
         {searching && shown.length === 0 && <p className="px-2 text-sm text-muted">{t('choose.noMatch')}</p>}
         {shown.map((item) => {
@@ -89,7 +89,7 @@ export function ChooseIngredients({
               />
               <FoodIcon category={item.category} name={item.name} canonicalName={item.canonicalName} size={28} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate">{item.name}</span>
+                <span className="line-clamp-2 wrap-anywhere">{item.name}</span>
                 <span className="block text-sm">
                   <ExpiryLabel expiresOn={item.expiresOn} />
                 </span>

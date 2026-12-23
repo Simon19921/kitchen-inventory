@@ -207,7 +207,7 @@ function FlyerScan({ onRetry }: { onRetry: () => void }) {
           online && <Spinner className="self-center text-accent" />
         )
       ) : (
-        <fieldset className="flex flex-col gap-1">
+        <fieldset className="flex min-w-0 flex-col gap-1">
           <legend className="mb-2 font-semibold">{t('flyer.whichChain')}</legend>
           {stores.map((s) => (
             <label key={s.id} className="flex min-h-touch cursor-pointer items-center gap-3 rounded-card bg-card px-3 py-2">

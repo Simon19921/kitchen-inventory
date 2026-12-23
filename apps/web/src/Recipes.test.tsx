@@ -879,7 +879,10 @@ describe('More: recipe sites and hidden recipes', () => {
     renderApp(fake.services, '/more/food')
     const input = await screen.findByLabelText('Add a food')
     fireEvent.change(input, { target: { value: 'Peas' } })
-    fireEvent.click(screen.getAllByRole('button', { name: 'Add' })[0])
+    // Off until the list has loaded: a click before that does nothing.
+    const add = screen.getAllByRole('button', { name: 'Add' })[0]
+    await waitFor(() => expect(add).toBeEnabled())
+    fireEvent.click(add)
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     expect(input).toHaveValue('Peas')
   })

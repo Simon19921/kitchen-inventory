@@ -486,7 +486,7 @@ export function RecipesPage() {
       </form>
 
       {/* Filters, quick ideas and Choose ingredients fold into one row: the recipes start sooner. */}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button type="button" aria-expanded={panel === 'filters'} aria-controls="recipe-filters" onClick={() => toggle('filters')} className={`${TOGGLE} ${panel === 'filters' ? 'bg-card-raised' : 'bg-card'}`}>
           {t('recipes.filtersTitle')}{' '}
           <span className={`block text-xs font-normal whitespace-nowrap ${filtersSet ? 'text-text' : 'text-muted'}`}>
@@ -714,8 +714,8 @@ export function RecipesPage() {
       {(noCook || (shown?.request.mode === 'prompt' && shown.request.promptKey === 'nocook')) && <LeftoversToEat reheat />}
 
       <section aria-labelledby="recipes-results" aria-busy={loading} className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
-          <h2 id="recipes-results" className="min-w-0 flex-1 text-lg font-bold">
+        <div className="flex flex-wrap items-center justify-end gap-x-2">
+          <h2 id="recipes-results" className="min-w-[7rem] flex-1 text-lg font-bold">
             {heading}
           </h2>
           {shown && !fromSearch && (

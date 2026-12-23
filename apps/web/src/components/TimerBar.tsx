@@ -63,7 +63,7 @@ export function TimerBar() {
                 type="button"
                 onClick={() => removeTimer(x.id)}
                 aria-label={t('cooking.timerRemove', { label: x.label, n: x.step + 1 })}
-                className="-mr-3 flex size-touch shrink-0 items-center justify-center rounded-pill text-muted"
+                className="-mr-[12px] flex size-touch shrink-0 items-center justify-center rounded-pill text-muted"
               >
                 <CloseIcon width={20} height={20} />
               </button>

@@ -236,7 +236,7 @@ export function ShoppingListPage() {
           draggable={false}
           className={`shrink-0 ${item.checked ? 'opacity-50' : ''}`}
         />
-        <span className="min-w-0 flex-1">
+        <span className="min-w-0 flex-1 wrap-anywhere">
           <span className={`block ${item.checked ? 'text-muted line-through' : ''}`}>
             {item.name}
             {item.quantity ? <span className="text-muted"> · {item.quantity}</span> : null}
@@ -282,9 +282,10 @@ export function ShoppingListPage() {
       )}
 
       <div className="flex flex-col gap-2 rounded-card bg-card p-3">
-        {/* One row: the item, its amount and Add, so the list itself starts high on the screen. */}
-        <form onSubmit={(e) => void submit(e)} className="flex items-end gap-2">
-          <div className="min-w-0 flex-1">
+        {/* One row: the item, its amount and Add, so the list itself starts high on the screen. On a
+            narrow phone or with large text the row breaks: the item keeps room to be read. */}
+        <form onSubmit={(e) => void submit(e)} className="flex flex-wrap items-end gap-1.5">
+          <div className="min-w-[7rem] flex-1">
             <TextField
               ref={nameInput}
               label={t('shopping.addLabel')}
@@ -299,7 +300,7 @@ export function ShoppingListPage() {
               className="w-full"
             />
           </div>
-          <div className="w-24 shrink-0">
+          <div className="w-20 shrink-0">
             <TextField
               label={t('shopping.quantityLabel')}
               placeholder={t('shopping.quantityPlaceholder')}
@@ -310,7 +311,7 @@ export function ShoppingListPage() {
               className="w-full"
             />
           </div>
-          <Button type="submit" busy={busy} disabled={!canEdit || !name.trim()} className="shrink-0">
+          <Button type="submit" busy={busy} disabled={!canEdit || !name.trim()} className="ml-auto shrink-0">
             {t('shopping.add')}
           </Button>
         </form>
@@ -359,10 +360,10 @@ export function ShoppingListPage() {
         <EmptyState icon={<CartIcon width={32} height={32} />}>{t('empty.list')}</EmptyState>
       ) : (
         <>
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-x-2">
             <p className="text-sm text-muted">{t('shopping.toBuy', { count: toBuy })}</p>
             {toBuy > 0 && (
-              <span className="flex shrink-0">
+              <span className="-mr-2 ml-auto flex flex-wrap justify-end">
                 <Link to="/list/aisles" className="flex min-h-touch items-center px-2 text-sm text-accent">
                   {t('aisles.link')}
                 </Link>

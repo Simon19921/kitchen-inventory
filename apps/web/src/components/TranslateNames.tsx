@@ -117,7 +117,7 @@ export function TranslateNames({ householdId, language, onClose }: { householdId
         <h3 id="translate-title" className="font-semibold">
           {t('translate.check')}
         </h3>
-        <fieldset className="flex flex-col gap-1" disabled={step.at === 'saving'}>
+        <fieldset className="flex min-w-0 flex-col gap-1" disabled={step.at === 'saving'}>
           <legend className="mb-1 text-sm text-muted">{t('translate.checkHint')}</legend>
           {step.proposals.map((p, i) => (
             <label key={p.from} className="flex min-h-touch items-center gap-3 rounded-card px-2 active:bg-card-raised">

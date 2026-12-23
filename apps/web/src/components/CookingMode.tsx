@@ -214,7 +214,7 @@ export function CookingMode({ recipe, version = '', atStep, onClose, onCooked }:
       </nav>
 
       {/* With the bubble, room under the last button so it is never covered. */}
-      <div ref={scroller} className={`flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-page pt-2 ${away ? 'pb-20' : 'pb-6'}`}>
+      <div ref={scroller} className={`flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto wrap-anywhere px-page pt-2 ${away ? 'pb-20' : 'pb-6'}`}>
         <section id="cook-ingredients" aria-labelledby="cook-ingredients-title" className="flex scroll-mt-2 flex-col gap-2">
           <h2 id="cook-ingredients-title" ref={heading} tabIndex={-1} className="text-base font-semibold text-accent outline-none">
             {t('cooking.ingredients', { count: recipe.servings })}
@@ -327,8 +327,8 @@ export function CookingMode({ recipe, version = '', atStep, onClose, onCooked }:
       {timers.length > 0 && (
         <section aria-label={t('cooking.timers')} className="flex flex-col gap-2 border-t border-border bg-card px-page py-2">
           {timers.map((x) => (
-            <div key={x.id} className="flex items-center gap-2">
-              <span className={`min-w-0 flex-1 truncate ${x.left <= 0 ? 'font-semibold text-accent' : ''}`}>
+            <div key={x.id} className="flex flex-wrap items-center justify-end gap-x-2">
+              <span className={`min-w-[9rem] flex-1 truncate ${x.left <= 0 ? 'font-semibold text-accent' : ''}`}>
                 <span className="font-mono text-xl tabular-nums">{x.left <= 0 ? t('cooking.timerOver') : clock(x.left)}</span>{' '}
                 <span className="text-sm text-muted">{x.recipe !== recipe.title && `${x.recipe} · `}{t('cooking.timerOf', { label: x.label, n: x.step + 1 })}</span>
               </span>
@@ -342,7 +342,7 @@ export function CookingMode({ recipe, version = '', atStep, onClose, onCooked }:
               </Button>
             </div>
           ))}
-          <p className="text-xs text-muted">{t('cooking.timersNote')}</p>
+          <p className="text-xs text-muted [@media(max-height:500px)]:hidden">{t('cooking.timersNote')}</p>
         </section>
       )}
       <p role="alert" className="sr-only">

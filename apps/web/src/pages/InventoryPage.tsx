@@ -139,8 +139,8 @@ export function InventoryPage() {
 
       {!empty && (
         <>
-          <div className="flex gap-1.5">
-            <div className="relative min-w-0 flex-1">
+          <div className="flex flex-wrap gap-1.5">
+            <div className="relative min-w-[9rem] flex-1">
             <SearchIcon className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" width={20} height={20} />
             <input
               type="search"
@@ -162,8 +162,8 @@ export function InventoryPage() {
           </button>
           </div>
 
-          {/* All four places on one row: each as wide as its name, the count under it. */}
-          <div role="radiogroup" aria-label={t('inventory.filterLabel')} className="flex gap-1.5">
+          {/* All four places on one row: each as wide as its name, the count under it. Large text takes two. */}
+          <div role="radiogroup" aria-label={t('inventory.filterLabel')} className="flex flex-wrap gap-1.5">
             {FILTERS.map((f) => {
               const active = f === filter
               return (

@@ -65,7 +65,7 @@ export function MemberPanel({ member, onClose }: { member: Member; onClose: () =
         </Button>
       </form>
 
-      <fieldset className="flex flex-col gap-2">
+      <fieldset className="flex min-w-0 flex-col gap-2">
         <legend className="mb-1 font-semibold">{t('roles.levelLabel')}</legend>
         {ASSIGNABLE.map((r) => (
           <label key={r} className="flex min-h-touch cursor-pointer items-start gap-3 rounded-card bg-card p-3">

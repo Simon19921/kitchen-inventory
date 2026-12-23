@@ -276,7 +276,7 @@ function ReviewRow({ item, photoUrl, sizes, update, onChange }: { item: ReviewIt
 
   return (
     <li className={`flex scroll-mt-4 flex-col gap-3 rounded-card bg-card p-3 ${asking ? 'border border-warn' : ''}`}>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-3">
         <input
           type="checkbox"
           checked={item.include}
@@ -287,7 +287,7 @@ function ReviewRow({ item, photoUrl, sizes, update, onChange }: { item: ReviewIt
         <span className={item.include ? '' : 'opacity-50'}>
           <FoodIcon category={item.category} name={item.name} canonicalName={item.canonicalName} size={28} />
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[6rem] flex-1">
           <p id={nameId} className={`font-semibold wrap-anywhere ${item.include ? '' : 'text-muted line-through'}`}>
             {item.name}
           </p>
@@ -302,7 +302,7 @@ function ReviewRow({ item, photoUrl, sizes, update, onChange }: { item: ReviewIt
             )}
           </p>
         </div>
-        <div className="flex shrink-0 flex-col items-end">
+        <div className="ml-auto flex shrink-0 flex-col items-end">
           <Button variant="ghost" className="px-3" onClick={() => setEditing((v) => !v)} aria-expanded={editing} aria-label={t(editing ? 'review.doneItem' : 'review.editItem', { name: item.name })}>
             {editing ? t('review.done') : t('review.edit')}
           </Button>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import table from './lib/shelfLife.data.json'
 import { aisleOf } from './lib/aisles'
-import { AISLES, estimateExpiry, expiryForChange, expiryForNew, findFood, normalizeFoodName, openedDays, openedUntil, roughDuration, shelfLifeDays } from './lib/shelfLife'
+import { AISLES, estimateExpiry, expiryForChange, expiryForNew, findFood, normalizeFoodName, fridgeOnceOpened, openedDays, openedUntil, roughDuration, shelfLifeDays } from './lib/shelfLife'
 import { CATEGORIES, LOCATIONS, type Category } from './services/types'
 import { fakeItem } from './test/fakeServices'
 
@@ -248,5 +248,17 @@ describe('what comes with a food never gives it more time (second review 2026-12
     ['Crackers with cheese', 'crackers'], ['Rice cakes', 'crackers'], ['Dried apple slices', 'dried fruit'], ['Mixed dried fruit', 'dried fruit'],
   ])('%s: %s', (name, food) => {
     expect(findFood(name)?.names[0]).toBe(food)
+  })
+})
+
+describe('names and places the table must not mix up', () => {
+  it('potatoes opened in the pantry keep their date: only food kept for months moves to the fridge', () => {
+    const potatoes = fakeItem({ name: 'Potatoes', canonicalName: 'potato', category: 'produce', location: 'pantry', expiresOn: '2027-01-15', expiryEstimated: true })
+    const after = expiryForChange(potatoes, { openedOn: '2026-12-20' }, new Date(2026, 11, 20))
+    expect(after.expiresOn ?? potatoes.expiresOn).toBe('2027-01-15')
+  })
+
+  it('coffee has its own time once opened in the pantry: no advice to put it in the fridge', () => {
+    expect(fridgeOnceOpened({ name: 'Coffee', category: 'pantry' as Category })).toBeNull()
   })
 })

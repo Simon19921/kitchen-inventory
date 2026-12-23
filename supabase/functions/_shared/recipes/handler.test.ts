@@ -108,6 +108,11 @@ async function call(s: ReturnType<typeof setup>, b: object = {}) {
 describe('suggest-recipes: access', () => {
   it('needs a sign-in, a valid request and a household', async () => {
     expect((await handleSuggestRecipes(post(ask(), null), setup().deps)).status).toBe(401)
+    // An expired sign-in: the token is there, but it names nobody.
+    const expired = setup()
+    const db = expired.deps.db()
+    expired.deps.db = () => ({ ...db, userId: async () => null })
+    expect((await call(expired)).status).toBe(401)
     expect((await call(setup(), { mode: 'chat' })).status).toBe(400)
     expect((await call(setup({ household: false }))).body).toEqual({ error: 'not_in_household' })
     expect((await call(setup({ provider: null }))).status).toBe(503)
@@ -191,6 +196,13 @@ describe('suggest-recipes: suggestions kept for the day', () => {
   it('"Quick" asks for 30 minutes at most', async () => {
     const r = await call(setup(), { mode: 'prompt', prompt_key: 'quick' })
     expect(r.body.recipes.every((x: { minutes: number }) => x.minutes <= 30)).toBe(true)
+    // The AI is told so too, also when a longer time was picked before.
+    const s = setup()
+    const asked: (number | undefined)[] = []
+    const real = s.deps.provider!
+    s.deps.provider = { ...real, suggestRecipes: (i) => (asked.push(i.ask.maxMinutes), real.suggestRecipes(i)) }
+    await call(s, { mode: 'prompt', prompt_key: 'quick', max_minutes: 60 })
+    expect(asked).toEqual([30])
   })
 
   it('filters are part of the kept answer and are enforced', async () => {
@@ -302,6 +314,12 @@ describe('suggest-recipes: limits and failures', () => {
     expect(await call(s)).toEqual({ status: 429, body: { error: 'household_limit', limit: DAILY_LIMITS.recipe } })
     // Given back: it must not eat into the person's share in another household.
     expect(s.calls.refunds).toBe(1)
+  })
+
+  it('the last request of the day is still answered', async () => {
+    const s = setup({ used: DAILY_LIMITS.recipe })
+    expect((await call(s)).status).toBe(200)
+    expect(s.calls.refunds).toBe(0)
   })
 
   it('a kept answer costs nothing even at the limit', async () => {

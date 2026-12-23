@@ -459,6 +459,12 @@ async function run(lang) {
   const timerBar = page.getByRole('region', { name: t('cooking.timers') })
   await timerBar.waitFor()
   await audit(page, lang, 'a timer outside cooking mode')
+  // What is at home of the food typed, opened, then one food in it (2026-12-23).
+  await page.getByLabel(t('shopping.addLabel'), { exact: true }).fill('Extra 1')
+  await page.locator('[role=status] > button[aria-expanded]').click()
+  await page.getByRole('button', { name: /^Extra 1/ }).first().click()
+  await page.getByRole('link', { name: t('atHome.fullPage') }).waitFor()
+  await audit(page, lang, 'list: a food at home opened')
   await page.goto(APP + '/recipes')
   await page.getByRole('article').first().waitFor()
   // A tap on the timer opens its recipe at that step; the X takes the timer off.

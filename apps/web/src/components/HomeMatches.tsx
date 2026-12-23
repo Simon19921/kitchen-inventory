@@ -111,7 +111,7 @@ export function HomeMatches({
       )}
       {after}
       {open && (
-        <div id={panelId} className="mb-2 flex w-full basis-full flex-col gap-2 rounded-card bg-card-raised p-2">
+        <div id={panelId} className="mb-2 flex w-full basis-full flex-col gap-2 rounded-card border border-border bg-bg px-3 py-2">
           {counted.length > 0 && (
             <ul className="divide-y divide-border" aria-label={t('atHome.foods', { name: asked })}>
               {counted.map((item) => (
@@ -277,7 +277,7 @@ function FoodActions({
       {allowed && (
         <>
           <form onSubmit={saveAmount} className="flex flex-wrap items-end gap-2">
-            <div className="min-w-[7rem] flex-1">
+            <div className="min-w-[5rem] flex-1">
               <TextField
                 id={`amount-${item.id}`}
                 label={unit ? t('atHome.amountIn', { unit }) : t('item.quantity')}
@@ -308,19 +308,19 @@ function FoodActions({
           {error}
         </p>
       )}
-      <Link to={`/inventory/${item.id}`} className="flex min-h-touch items-center self-start text-sm font-semibold text-accent">
-        {t('atHome.fullPage')}
-      </Link>
       {canSetApart && (
         <div>
-          <Button variant="secondary" className="w-full px-3! wrap-anywhere" disabled={!canExclude || busy !== null} aria-describedby={`apart-${item.id}`} onClick={onSetApart}>
+          <Button variant="ghost" className="justify-start px-0! text-left text-sm font-semibold wrap-anywhere" disabled={!canExclude || busy !== null} aria-describedby={`apart-${item.id}`} onClick={onSetApart}>
             {t('atHome.countsOnly', { name: item.name })}
           </Button>
-          <p id={`apart-${item.id}`} className="pt-1 text-sm text-muted">
+          <p id={`apart-${item.id}`} className="text-sm text-muted">
             {t('atHome.countsOnlyHint', { name: item.name })}
           </p>
         </div>
       )}
+      <Link to={`/inventory/${item.id}`} className="flex min-h-touch items-center self-start text-sm font-semibold text-accent">
+        {t('atHome.fullPage')}
+      </Link>
     </div>
   )
 }

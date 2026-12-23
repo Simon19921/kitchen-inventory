@@ -165,6 +165,7 @@ Dashboards and links for each service are in the README's **Services and dashboa
 | `recipe_sites` | site | The household's recipe sites (four to start) |
 | `hidden_recipes` | title | Recipes the household asked not to see again |
 | `disliked_foods` | household, food | Foods the household doesn't like: left out of recipe suggestions unless asked for |
+| `exact_foods` | household, food | Foods that count only under their own name on the shopping list ("Pain fesse" is not "Pain") |
 | `saved_recipes` | saved recipe or meal | The whole card (ingredients, steps, servings, meal type), favorite or not, a note, last made, until when it is planned |
 | `meal_plan` | day and meal | The week plan (breakfast, lunch, supper): a saved recipe, its leftovers, or a meal out (restaurant, with an optional name) |
 | `recipe_suggestions` | household, kind of request | The day's suggestions, shared by the household so nobody asks twice (kept 7 days) |

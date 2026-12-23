@@ -637,7 +637,19 @@ So that nothing is bought twice, and less is wasted.
 **Owner check:**
 - [ ] R22 in `docs/PHONE-TESTS.md`.
 
-## The same food in several places (2026-12-23)
+## What is at home, opened on the shopping list (owner request, 2026-12-23)
+
+"Expand the items that are a match so I can update the inventory from there", and Pain fesse must not count as Pain. The owner chose a
+switch on the food itself, shared by the household, for the shopping list only.
+
+- **Built:** the "At home" line of a regular, and "You have some" under the add box, open the foods they are about. Each can have its amount
+  changed, be finished (with Undo) or open its full page. **Counts only as Pain fesse** leaves it out of "Pain" (at home, running out, ticking
+  off what was bought); it is kept by name for the next one, and **Count it again** takes it back.
+- **Verified here:** app, function and database tests, a new accessibility check, pictures in French at 320 px and with large text.
+- **Known limits:** a food renamed or translated is a new name, so it counts again. The choice can be taken back only while that food is at home.
+- **Owner checks:** Liste → Habituels → the "À la maison" line of Pain → Pain fesse → "Compte seulement comme Pain fesse".
+
+## The same food in several places (2026-12-23) — live (merged 2026-12-23)
 
 A hunt started by the owner's bread report: where else does only one of the packages count?
 

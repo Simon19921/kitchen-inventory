@@ -7,6 +7,7 @@ import { AIErrorMessage } from '../components/AIErrorMessage'
 import { FoodIcon } from '../components/FoodIcon'
 import { OldDate, pastItsDate } from '../components/OldDate'
 import { CookedDish } from '../components/CookedDish'
+import type { Taken } from '../components/CookedReview'
 import { RecipeCard } from '../components/RecipeCard'
 import { ChevronRightIcon } from '../components/icons'
 import { Button, Spinner } from '../components/ui'
@@ -35,6 +36,8 @@ type Typed = {
   handled: string[]
   /** Cooked dishes already taken off (or skipped), with how many foods changed: not offered again. */
   dishes: Record<string, number>
+  /** What a save of a dish that failed has taken off all the same. */
+  dishTaken: Record<string, Taken[]>
   found: { recipes: Recipe[]; usage: AIUsage | null } | null
   savedTitle: string | null
 }
@@ -72,13 +75,16 @@ export function TextUpdatePage() {
   // Item ids the changes take care of, fixed at Confirm so the recipe step doesn't take them off again.
   const [handled, setHandled] = useState<string[]>(before?.handled ?? [])
   const [dishes, setDishes] = useState<Record<string, number>>(before?.dishes ?? {})
+  const [dishTaken, setDishTaken] = useState<Record<string, Taken[]>>(before?.dishTaken ?? {})
   const [found, setFound] = useState<{ recipes: Recipe[]; usage: AIUsage | null } | null>(before?.found ?? null)
   const [finding, setFinding] = useState(false)
   const [findError, setFindError] = useState<ServiceError | null>(null)
   const [savedTitle, setSavedTitle] = useState<string | null>(before?.savedTitle ?? null)
   const [message, setMessage] = useState<string | null>(null)
   const [listed, setListed] = useState<string[]>([])
-  useKeepTyped('tell', { text, changes, updated, wish, cooked, handled, dishes, found, savedTitle } satisfies Typed, saving)
+  // Dishes being taken off right now: left meanwhile, the page is not kept, so they are not offered twice.
+  const [dishesSaving, setDishesSaving] = useState(0)
+  useKeepTyped('tell', { text, changes, updated, wish, cooked, handled, dishes, dishTaken, found, savedTitle } satisfies Typed, saving || dishesSaving > 0)
   const language = aiLanguage(i18n.resolvedLanguage)
   /** A new sentence was read meanwhile: the answer for the old one is not shown (nor saved). */
   const turn = useRef(0)
@@ -118,6 +124,7 @@ export function TextUpdatePage() {
     setCooked([])
     setHandled([])
     setDishes({})
+    setDishTaken({})
     setFound(null)
     setFindError(null)
     setSavedTitle(null)
@@ -126,7 +133,7 @@ export function TextUpdatePage() {
     ticked.current = []
     try {
       const r = await ai.parseText(householdId, text.trim(), language)
-      setChanges(r.changes.map((c, i) => ({ ...c, key: `c${i}`, include: !c.unmatched, taken: notBought(c, r.changes, inventory ?? []) || undefined })))
+      setChanges(r.changes.map((c, i) => ({ ...c, key: `c${i}`, include: !c.unmatched })))
       setWish(r.recipe)
       setCooked(r.cooked)
       if (r.recipe) void findRecipe(r.recipe)
@@ -152,22 +159,24 @@ export function TextUpdatePage() {
   // Shopping list lines ticked off, over every try of Confirm.
   const ticked = useRef<string[]>([])
   /** Food added is bought: its lines on the shopping list are ticked off, as after a groceries photo. */
-  async function tickAdded(saved: string[]) {
-    const added = (changes ?? []).filter((c) => c.action === 'add' && !c.taken && saved.includes(c.key))
+  async function tickAdded(all: ReviewChange[], saved: string[]) {
+    const added = all.filter((c) => c.action === 'add' && !c.taken && saved.includes(c.key))
     ticked.current.push(...(await tickBought(added)))
   }
 
   async function confirm() {
     if (!changes) return
+    // Before anything is saved: what is not bought, and what each change is about.
+    const now = changes.map((c) => (notBought(c, changes, inventory ?? []) ? { ...c, taken: true } : c))
     setSaving(true)
     setError(null)
     try {
-      const { ops } = planText(changes, inventory ?? [])
+      const { ops, problems } = planText(now, inventory ?? [])
       await apply(ops)
-      await tickAdded(ops.map((o) => o.source))
+      await tickAdded(now, ops.map((o) => o.source))
       // With a recipe or a cooked dish on the page, stay: the person may still want it.
       if (wish || cooked.length > 0) {
-        setHandled((h) => [...h, ...itemsInChanges(changes)])
+        setHandled((h) => [...h, ...itemsInChanges(now, problems)])
         setChanges(null)
         setUpdated(true)
         setListed(ticked.current)
@@ -176,15 +185,16 @@ export function TextUpdatePage() {
     } catch (err) {
       // What was saved leaves the list, so trying again does not save it twice.
       if (err instanceof ApplyError) {
-        await tickAdded(err.saved)
-        setHandled((h) => [...h, ...itemsInChanges(changes.filter((c) => err.saved.includes(c.key)))])
+        await tickAdded(now, err.saved)
+        // Half saved too: that can is out of the count already.
+        setHandled((h) => [...h, ...itemsInChanges(now.filter((c) => err.saved.includes(c.key) || err.half.includes(c.key)))])
         // One of several cans opened, and only the count was saved: the opened one is still to add.
         const half = (c: ReviewChange): ReviewChange => {
           if (!err.half.includes(c.key) || err.failed.kind !== 'add') return c
           const { name, category, quantity, unit, location, ...own } = err.failed.item
           return { ...c, action: 'add', taken: true, tried: undefined, itemId: null, candidateIds: [], name, category, quantity, unit, location, own }
         }
-        setChanges(noteTried(changes.filter((c) => !err.saved.includes(c.key)), err).map(half))
+        setChanges(noteTried(now.filter((c) => !err.saved.includes(c.key)), err).map(half))
         setError(err.reason)
       } else setError(err instanceof ServiceError ? err : new ServiceError('unknown'))
       setSaving(false)
@@ -220,7 +230,7 @@ export function TextUpdatePage() {
   // A sentence that only asks for a recipe or names a cooked dish has no other change to show.
   const showChanges = changes && (changes.length > 0 || (!wish && cooked.length === 0))
   // What the changes on the page take care of: the cooked dish leaves those items alone.
-  const covered = [...new Set([...handled, ...itemsInChanges(changes ?? [])])]
+  const covered = [...new Set([...handled, ...itemsInChanges(changes ?? [], problems)])]
   // Once there is a result, the how-to is in the way.
   const answered = changes !== null || updated
 
@@ -308,7 +318,16 @@ export function TextUpdatePage() {
             {t('tell.cookedHeading', { count: cooked.length })}
           </h2>
           {cooked.map((dish) => (
-            <CookedDish key={dish} dish={dish} exclude={covered} done={dishes[dish] ?? null} onDone={(changed) => setDishes((d) => ({ ...d, [dish]: changed }))} />
+            <CookedDish
+              key={dish}
+              dish={dish}
+              exclude={covered}
+              taken={dishTaken[dish] ?? []}
+              done={dishes[dish] ?? null}
+              onDone={(changed) => setDishes((d) => ({ ...d, [dish]: changed }))}
+              onSaving={(on) => setDishesSaving((n) => n + (on ? 1 : -1))}
+              onTaken={(taken) => setDishTaken((d) => ({ ...d, [dish]: [...(d[dish] ?? []), ...taken] }))}
+            />
           ))}
         </section>
       )}
@@ -500,7 +519,7 @@ function WhyGone({ value, name, onChange }: { value: RemovedAs | null; name: str
   )
 }
 
-/** The inventory items changes point to (included, or still to be answered). */
-function itemsInChanges(changes: ReviewChange[]): string[] {
-  return changes.filter((c) => c.include && c.itemId).map((c) => c.itemId!)
+/** The inventory items changes point to (included, or still to be answered); not those that can't be saved. */
+function itemsInChanges(changes: ReviewChange[], problems?: ReadonlyMap<string, unknown>): string[] {
+  return changes.filter((c) => c.include && c.itemId && !problems?.has(c.key)).map((c) => c.itemId!)
 }

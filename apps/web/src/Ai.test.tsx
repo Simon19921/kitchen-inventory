@@ -348,12 +348,20 @@ describe('groceries: amounts and matches', () => {
     ])
   })
 
-  it('two readings of one bought food added up are as sure as the less sure one, whichever came first', () => {
+  it('two readings of one bought food: never one sure row when one is to check, whichever came first', () => {
     const sure = proposedItem({ name: 'Sausages', quantity: 1, unit: 'pack', bought: true, confidence: 0.95 })
     const unsure = { ...sure, photo: 1, confidence: 0.4, question: 'Sausages?', choices: ['Sausages', 'Hot dogs'] }
+    // Two rows: skipping the unsure one keeps the sure one.
     for (const batches of [[[sure], [unsure]], [[unsure], [sure]]]) {
-      expect(mergeDetected(batches)).toEqual([expect.objectContaining({ quantity: 2, confidence: 0.4, question: 'Sausages?', choices: ['Sausages', 'Hot dogs'], photo: 1 })])
+      expect(mergeDetected(batches).map((i) => [i.quantity, i.question]).sort()).toEqual([[1, null], [1, 'Sausages?']])
     }
+    // The sure ones meet, whatever comes first, and have the inventory item.
+    const old = { matchId: 'old' }
+    expect(mergeDetected([[{ ...unsure, ...old }], [{ ...sure, ...old, photo: 2 }], [{ ...sure, ...old, photo: 3 }]]).map((i) => [i.quantity, i.matchId])).toEqual([[1, null], [2, 'old']])
+    expect(mergeDetected([[sure], [{ ...sure, photo: 1, confidence: 0.6 }]]).map((i) => i.confidence)).toEqual([0.95, 0.6])
+    // Both to check: one row, as sure as the less sure one.
+    expect(mergeDetected([[unsure], [{ ...unsure, photo: 2, confidence: 0.3 }]])).toEqual([expect.objectContaining({ quantity: 2, confidence: 0.3, question: 'Sausages?' })])
+    expect(mergeDetected([[sure], [{ ...sure, photo: 1, confidence: 0.85 }]])).toEqual([expect.objectContaining({ quantity: 2, confidence: 0.85 })])
   })
 
   it('a name typed letter by letter past the name of a food kept elsewhere leaves the row where it was', () => {
@@ -366,6 +374,7 @@ describe('groceries: amounts and matches', () => {
     // A place picked by hand is the one it goes back to.
     const picked = changeReviewed(typed(row, 'Poulet'), { location: 'pantry' }, inventory, new Set())
     expect(typed(picked, 'Poulet rôti')).toMatchObject({ matchId: null, location: 'pantry' })
+    expect(typed(picked, 'Poulet')).toMatchObject({ matchId: null, location: 'pantry' })
   })
 
   it('renamed bought food tops up the same food in another place when that place has none', () => {

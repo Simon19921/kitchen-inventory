@@ -24,14 +24,14 @@ type Run = { send: (step: Step, error?: string) => void }
 type Unsaved = { step: Step; storeId: string; run?: Run }
 const KEEP_MS = 2 * 3_600_000
 
+/** The most list lines one reading compares with (the server refuses more). */
+const MAX_LIST = 100
+
 /**
  * Scan a flyer (A1, owner approval 2026-12-20): a photo or screenshot of a flyer page from one
  * chain; the AI reads the deals and matches them to the shopping list; the ones kept become that
  * chain's sale prices on this phone, until the flyer's last day. The pages are never saved.
  */
-/** The most list lines one reading compares with (the server refuses more). */
-const MAX_LIST = 100
-
 export function FlyerScanPage() {
   // Trying again is opening the screen again: the stores are asked for once more.
   const [attempt, setAttempt] = useState(0)

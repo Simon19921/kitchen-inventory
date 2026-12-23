@@ -11,6 +11,7 @@ import { useInventory } from '../state/inventory'
 import { ApplyError, useApplyOperations } from '../state/applyOperations'
 import { useShopping } from '../state/shopping'
 import { useTickBought } from '../state/tickBought'
+import { useExactFoods } from '../state/exactFoods'
 import { boughtLines } from '../lib/bought'
 import { OldDate, pastItsDate } from './OldDate'
 import { PhotoZoom } from './PhotoZoom'
@@ -66,6 +67,7 @@ export function PhotoReview({ items, unread, onRetryUnread, retrying = false, ph
   const apply = useApplyOperations()
   const shopping = useShopping()
   const tick = useTickBought()
+  const exact = useExactFoods()
   // Photos are being read again: what they add must be in the list before Confirm.
   const reading = retrying || report.looking !== undefined
   const householdId = useMyHousehold().household.id
@@ -120,7 +122,7 @@ export function PhotoReview({ items, unread, onRetryUnread, retrying = false, ph
       const { amount, per } = item.price!
       // Lines already ticked in the store count too: Price Check keeps the price under their names.
       const lines = (shopping.items ?? []).map((l) => ({ ...l, checked: false }))
-      const names = new Set([item.name, ...boughtLines(lines, [item]).map((l) => l.name)])
+      const names = new Set([item.name, ...boughtLines(lines, [item], exact.names).map((l) => l.name)])
       for (const name of names) setManualPrice(householdId, priceStore, name, { price: amount, size: per === 'kg' ? '1 kg' : null, onSale: false, from: 'receipt' })
     }
   }

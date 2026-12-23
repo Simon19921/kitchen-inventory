@@ -45,9 +45,31 @@ function isFood(name: string, item: InventoryItem): boolean {
   return names.some((n) => sameFood(bare(name), bare(n)))
 }
 
-export function atHome(name: string, items: readonly InventoryItem[], today: string = todayIso()): AtHome | null {
-  if (!normalizeFoodName(name)) return null
-  const found = sortBySoonestExpiry(
+const AMOUNT = /^(x?\d+x?|l|ml|g|kg|lb|lbs|oz|x|pack|paquet|dozen|douzaine|format)$/
+
+/** The food a line asks for, without its amount: "2 pains fesse", "Pain fesse 1 paquet". "Lait 2 %" keeps its 2. */
+function withoutAmount(asked: string): string {
+  const words = normalizeFoodName(asked.replace(/%/g, ' pct ')).split(' ')
+  let [from, to] = [0, words.length]
+  while (from < to && AMOUNT.test(words[from])) from++
+  if (from > 0 && /^(de|d|of)$/.test(words[from] ?? '')) from++
+  while (to > from && AMOUNT.test(words[to - 1])) to--
+  return words.slice(from, to).filter((w) => w !== 'pct').join(' ')
+}
+
+/** Whether a food may count for what the list asks. `exact`: the names of the foods that count only
+ *  under their own name ("Pain fesse" is not "Pain"). */
+export function countsFor(asked: string, food: string, exact: readonly string[]): boolean {
+  const name = normalizeFoodName(food)
+  // A name without a Latin letter or a digit is empty here: it can't be told from the others.
+  if (!name || !exact.some((e) => normalizeFoodName(e) === name)) return true
+  return name === normalizeFoodName(asked) || name === withoutAmount(asked)
+}
+
+/** The food at home under this name, counted or not, soonest to expire first. */
+function matching(name: string, items: readonly InventoryItem[], today: string): InventoryItem[] {
+  if (!normalizeFoodName(name)) return []
+  return sortBySoonestExpiry(
     items.filter(
       (i) =>
         i.status !== 'used_up' &&
@@ -58,6 +80,15 @@ export function atHome(name: string, items: readonly InventoryItem[], today: str
         isFood(name, i),
     ),
   )
+}
+
+/** What would count for this name, left out because it counts only under its own. */
+export function notCounted(name: string, items: readonly InventoryItem[], exact: readonly string[], today: string = todayIso()): InventoryItem[] {
+  return matching(name, items, today).filter((i) => !countsFor(name, i.name, exact))
+}
+
+export function atHome(name: string, items: readonly InventoryItem[], today: string = todayIso(), exact: readonly string[] = []): AtHome | null {
+  const found = matching(name, items, today).filter((i) => countsFor(name, i.name, exact))
   if (found.length === 0) return null
   const places: InPlace[] = []
   for (const i of found) {
@@ -120,8 +151,8 @@ function sumIn(items: readonly InventoryItem[], unit: string | null): number | n
  * A regular to buy: none at home, or less than half of the usual amount left. In the fridge, food
  * past a date the app only guessed is maybe gone bad: not counted. When either amount is unknown, or they can't be compared, what is at home counts as enough.
  */
-export function runningOut(regular: Pick<RegularItem, 'name' | 'quantity'>, items: readonly InventoryItem[], today: string = todayIso()): boolean {
-  const home = atHome(regular.name, items, today)
+export function runningOut(regular: Pick<RegularItem, 'name' | 'quantity'>, items: readonly InventoryItem[], today: string = todayIso(), exact: readonly string[] = []): boolean {
+  const home = atHome(regular.name, items, today, exact)
   if (!home) return true
   const good = home.items.filter((i) => !(i.location === 'fridge' && i.expiresOn && i.expiresOn < today))
   if (good.length === 0) return true

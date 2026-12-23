@@ -10,6 +10,7 @@ import type { Services } from './services/types'
 import { HouseholdProvider, useHousehold } from './state/household'
 import { InventoryProvider } from './state/inventory'
 import { ShoppingProvider } from './state/shopping'
+import { ExactFoodsProvider } from './state/exactFoods'
 import { SavedRecipesProvider } from './state/saved'
 import { PlanProvider } from './state/plan'
 import { SessionProvider, useSession } from './state/session'
@@ -100,11 +101,13 @@ function HouseholdGate() {
     // Keyed by household so leaving one and joining another starts clean.
     <InventoryProvider key={householdId} householdId={householdId}>
       <ShoppingProvider householdId={householdId}>
-        <SavedRecipesProvider householdId={householdId}>
-          <PlanProvider householdId={householdId}>
-            <App />
-          </PlanProvider>
-        </SavedRecipesProvider>
+        <ExactFoodsProvider householdId={householdId}>
+          <SavedRecipesProvider householdId={householdId}>
+            <PlanProvider householdId={householdId}>
+              <App />
+            </PlanProvider>
+          </SavedRecipesProvider>
+        </ExactFoodsProvider>
       </ShoppingProvider>
     </InventoryProvider>
   )

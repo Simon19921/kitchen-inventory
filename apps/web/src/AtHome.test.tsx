@@ -134,7 +134,7 @@ describe('adding a food that is at home', () => {
     fireEvent.change(field, { target: { value: 'Milk' } })
     // Not at once: the typing has to pause.
     expect(screen.queryByText(/You have some/)).not.toBeInTheDocument()
-    expect(await screen.findByText('You have some: 1 L, fridge')).toHaveAttribute('role', 'status')
+    expect((await screen.findByText('You have some: 1 L, fridge')).closest('[role="status"]')).not.toBeNull()
     fireEvent.change(field, { target: { value: 'Milkshake' } })
     expect(screen.queryByText(/You have some/)).not.toBeInTheDocument()
     fireEvent.change(field, { target: { value: 'Milk' } })

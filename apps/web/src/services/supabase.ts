@@ -40,7 +40,7 @@ import {
   type Services,
   type Session,
   type FeedStatus,
-  type DislikedFood, type HiddenRecipe,
+  type DislikedFood, type ExactFood, type HiddenRecipe,
   type LinkAnswer,
   type Recipe,
   type RecipeAnswer,
@@ -1236,6 +1236,24 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       // Another phone made the row meanwhile: it is changed instead.
       if (error?.code === '23505') await change()
       else if (error) throw toServiceError(error)
+    },
+    async exactFoods(householdId) {
+      const { data, error } = await sb.from('exact_foods').select('id, name').eq('household_id', householdId).order('created_at')
+      if (error) throw toServiceError(error)
+      return data as ExactFood[]
+    },
+    async addExactFood(householdId, name) {
+      const row = { household_id: householdId, name: name.trim().slice(0, 120).trim(), name_key: titleKey(name).slice(0, 200).trim() }
+      const { data, error } = await sb.from('exact_foods').insert(row).select('id, name').single()
+      if (!error) return data as ExactFood
+      // There already (another phone, or a second try after a lost answer).
+      const there = await sb.from('exact_foods').select('id, name').eq('household_id', householdId).eq('name_key', row.name_key).maybeSingle()
+      if (there.data) return there.data as ExactFood
+      throw toServiceError(error)
+    },
+    async removeExactFood(id) {
+      const { error } = await sb.from('exact_foods').delete().eq('id', id)
+      if (error) throw toServiceError(error)
     },
     async removeRegular(id) {
       const { error } = await sb.from('regular_items').delete().eq('id', id)

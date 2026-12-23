@@ -23,6 +23,7 @@ import {
   type Services,
   type Session,
   type DislikedFood,
+  type ExactFood,
   type HiddenRecipe,
   type LinkAnswer,
   type Recipe,
@@ -208,6 +209,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
     shoppingItems: [] as ShoppingItem[],
     regulars: [] as RegularItem[],
     aisleOrder: [] as string[],
+    exactFoods: [] as ExactFood[],
     aiTranslateCalls: [] as string[][],
     aiCheckCalls: [] as ItemToCheck[],
     /** What the rename check answers (null: everything fits). */
@@ -695,6 +697,20 @@ export function createFakeServices(opts: FakeOptions = {}) {
     setAisleOrder: async (_h, order) => {
       write()
       state.aisleOrder = [...order]
+    },
+    exactFoods: async () => {
+      online()
+      return [...state.exactFoods]
+    },
+    addExactFood: async (_h, name) => {
+      write()
+      let there = state.exactFoods.find((e) => titleKey(e.name) === titleKey(name))
+      if (!there) state.exactFoods = [...state.exactFoods, (there = { id: `exact-${nextId++}`, name })]
+      return there
+    },
+    removeExactFood: async (id) => {
+      write()
+      state.exactFoods = state.exactFoods.filter((e) => e.id !== id)
     },
     removeRegular: async (id) => {
       write()

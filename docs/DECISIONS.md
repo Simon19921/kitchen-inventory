@@ -1046,4 +1046,7 @@ On the four cases where the second look ran, it found much more with right still
   date; among equals, the very food named. For a dish already cooked, the freezer comes last (what was eaten had been thawed). An ingredient
   linked to one package keeps it. For a thaw alert, food in the fridge must still be good on the day of the meal.
 - **Raw meat or fish named first in French keeps its own time (2026-12-23):** "Poulet et riz", "Porc, sauce au yogourt". Canned food and spices don't.
+- **"Counts only as Pain fesse" (owner, 2026-12-23):** the switch is on the food, not on the regular, so nobody has to list in advance what a
+  regular accepts. Kept by name (`exact_foods`), shared by the household, every member can change it. Shopping list only: recipes and the thaw
+  alert still see a loaf of bread. 200 at most per household, in the database.
 - **Ground meat under any name (2026-12-23):** steak haché, minced beef, kefta and ground game get Health Canada's ground meat time.

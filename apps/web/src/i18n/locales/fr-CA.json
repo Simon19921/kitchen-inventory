@@ -1209,7 +1209,7 @@
     "title": "Confidentialité et vos données",
     "noAds": "Aucune publicité et aucun pistage.",
     "savedTitle": "Ce que l’application conserve",
-    "saved": "Les données de votre foyer sont conservées sur le serveur de l’application (Supabase, au Canada) : le nom, le régime et la langue du foyer, les aliments qu’il n’aime pas, l’inventaire, la liste d’épicerie et ses habituels, le nombre d’aliments utilisés ou jetés chaque mois, les recettes enregistrées et masquées, le plan de la semaine, les sites de recettes et les chaînes d’épicerie comparées, le nom de chaque membre et son courriel s’il en a ajouté un, le nombre de demandes à l’IA de la journée et, si les alertes sont activées, l’adresse que votre téléphone fournit pour les notifications et vos heures d’alerte et de rappel du soir. Sont aussi conservés les idées de recettes du jour (7 jours), le niveau de chaque membre, et votre langue, vos unités et votre fuseau horaire. Les autres foyers ne voient rien de tout cela ; la personne qui conçoit l’application a accès au serveur. Les aliments et les articles de liste retirés sont supprimés après 7 jours. Des copies de sauvegarde chiffrées, faites chaque semaine, sont gardées 90 jours : des données supprimées peuvent y rester ce temps-là.",
+    "saved": "Les données de votre foyer sont conservées sur le serveur de l’application (Supabase, au Canada) : le nom, le régime et la langue du foyer, les aliments qu’il n’aime pas, l’inventaire, la liste d’épicerie et ses habituels, les aliments qui comptent seulement sous leur propre nom, le nombre d’aliments utilisés ou jetés chaque mois, les recettes enregistrées et masquées, le plan de la semaine, les sites de recettes et les chaînes d’épicerie comparées, le nom de chaque membre et son courriel s’il en a ajouté un, le nombre de demandes à l’IA de la journée et, si les alertes sont activées, l’adresse que votre téléphone fournit pour les notifications et vos heures d’alerte et de rappel du soir. Sont aussi conservés les idées de recettes du jour (7 jours), le niveau de chaque membre, et votre langue, vos unités et votre fuseau horaire. Les autres foyers ne voient rien de tout cela ; la personne qui conçoit l’application a accès au serveur. Les aliments et les articles de liste retirés sont supprimés après 7 jours. Des copies de sauvegarde chiffrées, faites chaque semaine, sont gardées 90 jours : des données supprimées peuvent y rester ce temps-là.",
     "aiTitle": "Ce qui est envoyé à l’IA de Google",
     "ai": "Les photos d’aliments, les photos de reçus (seulement la liste des articles : pliez le numéro de carte et ce qui est personnel), les photos de recettes, les pages et les captures de circulaires, les changements tapés, ce que vous tapez pour demander une recette, poser une question sur une recette ou la changer, cette recette avec votre note, les titres des recettes favorites et masquées, le nom des aliments de votre inventaire et de votre liste (pour reconnaître les articles, suggérer des recettes, vérifier la catégorie et la quantité d’un aliment renommé, trouver les rabais de votre liste dans une circulaire et traduire les noms quand vous changez la langue du foyer), le régime du foyer, les aliments qu’il n’aime pas et les liens et les textes de recettes que vous partagez ou collez sont envoyés à l’IA Gemini de Google pour obtenir une réponse (quand Gemini est occupée, à l’IA de Cloudflare, qui ne s’en sert pas pour s’entraîner). Les photos ne sont jamais conservées. Avec le service gratuit, Google peut utiliser ce qui est envoyé pour améliorer ses produits : photographiez seulement des aliments, des circulaires et des recettes. Les noms et les courriels ne sont jamais envoyés.",
     "phoneTitle": "Ce qui reste sur ce téléphone",
@@ -1386,6 +1386,17 @@
     "atHome": "À la maison : {{amount}}",
     "atHomeNoAmount": "À la maison",
     "more": "d’autre"
+  },
+  "atHome": {
+    "foods": "Aliments à la maison pour {{name}}",
+    "notCounted": "Pas compté",
+    "notCountedLine": "À la maison, pas compté : {{names}}",
+    "amountIn": "Quantité ({{unit}})",
+    "fullPage": "Page complète",
+    "countsOnly": "Compte seulement comme {{name}}",
+    "countsOnlyHint": "Il compte alors seulement si votre liste dit {{name}}.",
+    "countAgain": "Compter de nouveau",
+    "changed": "Cet aliment a été modifié sur un autre téléphone. Rien n’a été enregistré : vérifiez la quantité."
   },
   "translate": {
     "intoEn": "anglais",

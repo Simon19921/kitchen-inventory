@@ -444,7 +444,7 @@ Things are moved, grouped, shortened or folded; nothing is taken away.
 
 **Verified here:** 1,040 app tests, 305 server-function tests, the scan, accessibility (English and French) and narrow-phone browser checks (also with wide letters), types and lint; the no-cooking ideas tried on the real AI in both languages.
 
-## Security and privacy round (2026-12-23), not live yet
+## Security and privacy round (2026-12-23, merged 2026-12-23: CI 51296720136, live)
 
 Two read-only reviews of everything added since 2026-12-21, one of the server and one of the phone and Android app. No way from one household into another, and no leak of photos or typed text. Five smaller points, all fixed:
 

@@ -1,9 +1,9 @@
-import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { countsFor } from '../lib/atHome'
 import { formatQuantity, parseQuantity, unitText } from '../lib/inventory'
 import { titleKey } from '../lib/recipes'
-import { normalizeFoodName } from '../lib/shelfLife'
 import { ServiceError, type InventoryItem, type RemovedAs } from '../services/types'
 import { useExactFoods } from '../state/exactFoods'
 import { useInventory } from '../state/inventory'
@@ -53,7 +53,13 @@ export function HomeMatches({
   /** The name the list was opened for: another one typed closes it. */
   const [openFor, setOpenFor] = useState<string | null>(null)
   const [food, setFood] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  /** A save that failed, and the name it was made under: another one typed hides it. */
+  const [failed, setFailed] = useState<{ asked: string; text: string } | null>(null)
+  const error = failed?.asked === asked ? failed.text : null
+  const now = useRef(asked)
+  useEffect(() => {
+    now.current = asked
+  }, [asked])
 
   const any = counted.length > 0 || others.length > 0
   const open = any && openFor === asked
@@ -75,8 +81,8 @@ export function HomeMatches({
   /** `back`: where the focus goes if the save fails and the food returns there. */
   function save(done: Promise<void>, back: string) {
     done.catch((e: unknown) => {
-      setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
-      focusOn(back, toggleId)
+      setFailed({ asked, text: t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`) })
+      if (now.current === asked) focusOn(back, toggleId)
     })
   }
 
@@ -89,7 +95,7 @@ export function HomeMatches({
       onClick={() => {
         setOpenFor(open ? null : asked)
         setFood(null)
-        setError(null)
+        setFailed(null)
       }}
       className={`flex min-h-touch max-w-full items-center gap-1 text-left text-sm ${tone} ${lineClass}`}
     >
@@ -128,7 +134,7 @@ export function HomeMatches({
                     type="button"
                     aria-expanded={food === item.id}
                     onClick={() => {
-                      setError(null)
+                      setFailed(null)
                       setFood(food === item.id ? null : item.id)
                     }}
                     className="flex min-h-touch w-full items-center gap-2 py-1 text-left"
@@ -140,7 +146,7 @@ export function HomeMatches({
                     <FoodActions
                       item={item}
                       // Saying it is only that food makes no sense when that is what is asked.
-                      canSetApart={normalizeFoodName(item.name) !== normalizeFoodName(asked) && titleKey(item.name) !== ''}
+                      canSetApart={!countsFor(asked, item.name, [item.name]) && titleKey(item.name) !== ''}
                       onSaved={() => {
                         setFood(null)
                         focusOn(rowId(item.id), toggleId)
@@ -150,7 +156,7 @@ export function HomeMatches({
                         onFinished(item, as)
                       }}
                       onSetApart={() => {
-                        setError(null)
+                        setFailed(null)
                         setFood(null)
                         save(countOnlyAs(item.name), rowId(item.id))
                         focusOn(againId(item.id), toggleId)
@@ -179,7 +185,7 @@ export function HomeMatches({
                       disabled={!canExclude}
                       aria-describedby={`${againId(item.id)}-food`}
                       onClick={() => {
-                        setError(null)
+                        setFailed(null)
                         save(countAgain(item.name), againId(item.id))
                         focusOn(rowId(item.id), toggleId)
                       }}
@@ -237,9 +243,11 @@ function FoodActions({
   const { update, remove, canEdit, allowed } = useInventory()
   const canExclude = useShopping().canEdit
   const language = i18n.resolvedLanguage ?? 'en'
+  const uid = useId()
+  const inBox = (quantity: number | null) => (quantity === null ? '' : String(quantity).replace('.', language.startsWith('fr') ? ',' : '.'))
   /** As the food was opened: the other phone may change it meanwhile. */
-  const [opened] = useState(() => (item.quantity === null ? '' : String(item.quantity).replace('.', language.startsWith('fr') ? ',' : '.')))
-  const [amount, setAmount] = useState(opened)
+  const [opened, setOpened] = useState({ quantity: item.quantity, unit: item.unit })
+  const [amount, setAmount] = useState(() => inBox(item.quantity))
   const [busy, setBusy] = useState<RemovedAs | 'save' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const unit = unitText(item.unit, language)
@@ -255,22 +263,30 @@ function FoodActions({
     }
   }
 
-  function saveAmount(e: FormEvent) {
-    e.preventDefault()
-    const quantity = parseQuantity(amount, item.unit)
-    if (Number.isNaN(quantity)) return setError(t('item.quantityInvalid'))
-    if (amount.trim() === opened) return onSaved()
-    void run('save', async () => {
-      await update(item.id, { quantity })
-      onSaved()
-    })
-  }
-
   const finish = (as: RemovedAs) =>
     void run(as, async () => {
       await remove(item.id, as)
       onFinished(as)
     })
+
+  function saveAmount(e: FormEvent) {
+    e.preventDefault()
+    if (item.quantity !== opened.quantity || item.unit !== opened.unit) {
+      // The number typed was for the amount seen, maybe in another unit.
+      setOpened({ quantity: item.quantity, unit: item.unit })
+      setAmount(inBox(item.quantity))
+      return setError(t('atHome.changed'))
+    }
+    const quantity = parseQuantity(amount, item.unit)
+    if (Number.isNaN(quantity)) return setError(t('item.quantityInvalid'))
+    if (quantity === opened.quantity) return onSaved()
+    // None left: finished, with its Undo, not a food at 0 that no line shows.
+    if (quantity === 0) return finish('used')
+    void run('save', async () => {
+      await update(item.id, { quantity })
+      onSaved()
+    })
+  }
 
   return (
     <div role="group" aria-label={item.name} className="flex flex-col gap-2 pb-3">
@@ -279,7 +295,7 @@ function FoodActions({
           <form onSubmit={saveAmount} className="flex flex-wrap items-end gap-2">
             <div className="min-w-[5rem] flex-1">
               <TextField
-                id={`amount-${item.id}`}
+                id={`${uid}-amount`}
                 label={unit ? t('atHome.amountIn', { unit }) : t('item.quantity')}
                 value={amount}
                 inputMode="decimal"
@@ -310,10 +326,10 @@ function FoodActions({
       )}
       {canSetApart && (
         <div>
-          <Button variant="ghost" className="justify-start px-0! text-left text-sm font-semibold wrap-anywhere" disabled={!canExclude || busy !== null} aria-describedby={`apart-${item.id}`} onClick={onSetApart}>
+          <Button variant="ghost" className="justify-start px-0! text-left text-sm font-semibold wrap-anywhere" disabled={!canExclude || busy !== null} aria-describedby={`${uid}-apart`} onClick={onSetApart}>
             {t('atHome.countsOnly', { name: item.name })}
           </Button>
-          <p id={`apart-${item.id}`} className="text-sm text-muted">
+          <p id={`${uid}-apart`} className="text-sm text-muted">
             {t('atHome.countsOnlyHint', { name: item.name })}
           </p>
         </div>

@@ -366,7 +366,7 @@ export function ShoppingListPage() {
         </form>
         {/* The box's text is read out; tapping it lists the food it is about. */}
         <HomeMatches
-          asked={typed}
+          asked={name.trim()}
           counted={have?.items ?? []}
           others={others}
           line={haveText || null}

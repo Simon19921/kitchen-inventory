@@ -9,7 +9,7 @@ type ExactFoodsValue = {
   /** The names of the foods that count only under their own name (lib/atHome.ts). */
   names: readonly string[]
   reload: () => Promise<void>
-  /** The names once the load under way has ended. */
+  /** The names once the load under way has ended, or those the phone has when it takes too long. */
   loaded: () => Promise<readonly string[]>
   /** Shown at once; put back if the save fails. */
   countOnlyAs: (name: string) => Promise<void>
@@ -17,6 +17,9 @@ type ExactFoodsValue = {
 }
 
 const ExactFoodsContext = createContext<ExactFoodsValue | null>(null)
+
+/** How long to wait for the names when something else needs them: on a weak signal a load may never answer. */
+const WAIT_MS = 3000
 
 /** A food not saved yet. */
 const NEW = 'new:'
@@ -49,7 +52,8 @@ export function ExactFoodsProvider({ householdId, children }: { householdId: str
     loading.current ??= (async () => {
       try {
         for (;;) {
-          await saving.current
+          // Every save, those made while waiting too: `changes` already counts them.
+          for (let last; last !== saving.current; ) await (last = saving.current)
           const at = changes.current
           const list = await shopping.exactFoods(householdId)
           // A change made here while this was loading is the newer one: read again after it.
@@ -75,7 +79,7 @@ export function ExactFoodsProvider({ householdId, children }: { householdId: str
   }, [online, reload])
 
   const loaded = useCallback(async () => {
-    await loading.current
+    if (loading.current) await Promise.race([loading.current, new Promise((done) => setTimeout(done, WAIT_MS))])
     return current.current.map((f) => f.name)
   }, [])
 

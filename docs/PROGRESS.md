@@ -646,6 +646,9 @@ switch on the food itself, shared by the household, for the shopping list only.
   changed, be finished (with Undo) or open its full page. **Counts only as Pain fesse** leaves it out of "Pain" (at home, running out, ticking
   off what was bought); it is kept by name for the next one, and **Count it again** takes it back.
 - **Verified here:** app, function and database tests, a new accessibility check, pictures in French at 320 px and with large text.
+- **Independent review before going live:** seven corrections, each with a test: a load without an answer on a weak signal no longer holds up
+  what was bought (3 seconds at most), two quick taps end as saved, "2 pains fesse" still finds Pain fesse, an amount changed on the other
+  phone is shown instead of written over, 0 left is finished with Undo, a failure shows only under the name it was for.
 - **Known limits:** a food renamed or translated is a new name, so it counts again. The choice can be taken back only while that food is at home.
 - **Owner checks:** Liste → Habituels → the "À la maison" line of Pain → Pain fesse → "Compte seulement comme Pain fesse".
 

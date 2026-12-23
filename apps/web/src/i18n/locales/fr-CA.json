@@ -1395,7 +1395,8 @@
     "fullPage": "Page complète",
     "countsOnly": "Compte seulement comme {{name}}",
     "countsOnlyHint": "Il compte alors seulement si votre liste dit {{name}}.",
-    "countAgain": "Compter de nouveau"
+    "countAgain": "Compter de nouveau",
+    "changed": "Cet aliment a été modifié sur un autre téléphone. Rien n’a été enregistré : vérifiez la quantité."
   },
   "translate": {
     "intoEn": "anglais",

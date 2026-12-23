@@ -315,3 +315,113 @@ describe('ticking off what was bought', () => {
     await waitFor(() => expect(fake.state.shoppingItems.map((l) => l.checked)).toEqual([false, true]))
   })
 })
+
+describe('slow answers and two phones (review of 2026-12-23)', () => {
+  const gate = () => {
+    let open!: () => void
+    const closed = new Promise<void>((r) => (open = r))
+    return { closed, open }
+  }
+  const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 20))))
+
+  it('a load that never answers doesn’t hold up what was bought', async () => {
+    const fake = setup({ items: [] })
+    fake.state.regulars = []
+    fake.services.shopping.exactFoods = () => new Promise(() => {})
+    fake.state.shoppingItems = [{ id: '1', name: 'Milk', quantity: null, recipeTitle: null, checked: false, createdAt: '2026-12-18T00:00:01Z' }]
+    fake.state.aiChanges = [proposedChange({ action: 'add', name: 'Milk', location: null })]
+    renderApp(fake.services)
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Tell the app what you ate, threw out or bought' }), { target: { value: 'I bought milk' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm 1 change' }))
+    await waitFor(() => expect(fake.state.shoppingItems[0].checked).toBe(true), { timeout: 4500 })
+  }, 10_000)
+
+  it('two quick taps while the names load: the screen ends as saved', async () => {
+    const fake = setup()
+    const { exactFoods, addExactFood, removeExactFood } = fake.services.shopping
+    const [load, add, remove] = [gate(), gate(), gate()]
+    let loads = 0
+    fake.services.shopping.exactFoods = async (h) => {
+      const list = await exactFoods(h)
+      if (++loads === 1) await load.closed
+      return list
+    }
+    fake.services.shopping.addExactFood = async (h, name) => (await add.closed, addExactFood(h, name))
+    fake.services.shopping.removeExactFood = async (id) => (await remove.closed, removeExactFood(id))
+    renderApp(fake.services, '/list')
+    const box = await regularsCard()
+    await openLine(box)
+    await openFood(box, FESSE)
+    fireEvent.click(within(box).getByRole('button', { name: 'Counts only as Pain fesse' }))
+    await settle()
+    load.open()
+    await settle()
+    fireEvent.click(within(box).getByRole('button', { name: 'Count it again' }))
+    add.open()
+    await settle()
+    remove.open()
+    await settle()
+    expect(counted(fake)).toEqual([])
+    expect(within(box).queryByText('Not counted')).not.toBeInTheDocument()
+  })
+
+  it('an amount changed on the other phone is shown, not written over', async () => {
+    const fake = setup()
+    renderApp(fake.services, '/list')
+    const box = await regularsCard()
+    await openLine(box)
+    const { actions } = await openFood(box, PAIN)
+    const pain = () => fake.state.items.find((i) => i.id === 'pain')!
+    act(() => fake.remoteChange({ type: 'upsert', item: { ...pain(), quantity: 675, unit: 'g' } }))
+    const field = within(actions).getByLabelText('Amount (g)')
+    fireEvent.change(field, { target: { value: '1' } })
+    fireEvent.click(within(actions).getByRole('button', { name: 'Save' }))
+    expect(await within(actions).findByRole('alert')).toHaveTextContent('This food was changed on another phone. Nothing was saved: check the amount.')
+    expect(field).toHaveValue('675')
+    expect(pain()).toMatchObject({ quantity: 675, unit: 'g' })
+    // Looked at: the next save is theirs.
+    fireEvent.change(field, { target: { value: '300' } })
+    fireEvent.click(within(actions).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(pain()).toMatchObject({ quantity: 300, unit: 'g' }))
+  })
+
+  it('0 left is finished, with Undo', async () => {
+    const fake = setup()
+    renderApp(fake.services, '/list')
+    const box = await regularsCard()
+    await openLine(box)
+    const { actions } = await openFood(box, FESSE)
+    fireEvent.change(within(actions).getByRole('textbox'), { target: { value: '0' } })
+    fireEvent.click(within(actions).getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('button', { name: 'Undo' })).toBeInTheDocument()
+    expect(fake.state.items.find((i) => i.id === 'fesse')).not.toMatchObject({ quantity: 0 })
+  })
+
+  it('a failed save doesn’t show under another name typed since; two places don’t share a field', async () => {
+    const fake = setup()
+    const add = gate()
+    fake.services.shopping.addExactFood = async () => {
+      await add.closed
+      throw new ServiceError('network')
+    }
+    renderApp(fake.services, '/list')
+    const box = await regularsCard()
+    await openLine(box)
+    await openFood(box, FESSE)
+    const field = screen.getByLabelText('Add an item')
+    fireEvent.change(field, { target: { value: 'Pain' } })
+    fireEvent.click(await screen.findByRole('button', { name: /^You have some/ }))
+    fireEvent.click(screen.getAllByRole('button', { name: FESSE }).find((b) => !box.contains(b))!)
+    const amounts = screen.getAllByLabelText('Amount')
+    expect(new Set(amounts.map((a) => a.id)).size).toBe(amounts.length)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Counts only as Pain fesse' }).find((b) => !box.contains(b))!)
+    fireEvent.change(field, { target: { value: 'Milk' } })
+    field.focus()
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^You have some/ })).not.toBeInTheDocument())
+    add.open()
+    await settle()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(field).toHaveFocus()
+  })
+})

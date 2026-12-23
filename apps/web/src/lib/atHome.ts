@@ -45,11 +45,25 @@ function isFood(name: string, item: InventoryItem): boolean {
   return names.some((n) => sameFood(bare(name), bare(n)))
 }
 
+const AMOUNT = /^(x?\d+x?|l|ml|g|kg|lb|lbs|oz|x|pack|paquet|dozen|douzaine|format)$/
+
+/** The food a line asks for, without its amount: "2 pains fesse", "Pain fesse 1 paquet". "Lait 2 %" keeps its 2. */
+function withoutAmount(asked: string): string {
+  const words = normalizeFoodName(asked.replace(/%/g, ' pct ')).split(' ')
+  let [from, to] = [0, words.length]
+  while (from < to && AMOUNT.test(words[from])) from++
+  if (from > 0 && /^(de|d|of)$/.test(words[from] ?? '')) from++
+  while (to > from && AMOUNT.test(words[to - 1])) to--
+  return words.slice(from, to).filter((w) => w !== 'pct').join(' ')
+}
+
 /** Whether a food may count for what the list asks. `exact`: the names of the foods that count only
  *  under their own name ("Pain fesse" is not "Pain"). */
 export function countsFor(asked: string, food: string, exact: readonly string[]): boolean {
   const name = normalizeFoodName(food)
-  return name === normalizeFoodName(asked) || !exact.some((e) => normalizeFoodName(e) === name)
+  // A name without a Latin letter or a digit is empty here: it can't be told from the others.
+  if (!name || !exact.some((e) => normalizeFoodName(e) === name)) return true
+  return name === normalizeFoodName(asked) || name === withoutAmount(asked)
 }
 
 /** The food at home under this name, counted or not, soonest to expire first. */

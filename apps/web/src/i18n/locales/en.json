@@ -1362,7 +1362,8 @@
     "fullPage": "Full page",
     "countsOnly": "Counts only as {{name}}",
     "countsOnlyHint": "It then counts only when your list says {{name}}.",
-    "countAgain": "Count it again"
+    "countAgain": "Count it again",
+    "changed": "This food was changed on another phone. Nothing was saved: check the amount."
   },
   "translate": {
     "intoEn": "English",

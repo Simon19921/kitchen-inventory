@@ -114,4 +114,12 @@ describe('a bought food that counts only under its own name', () => {
     expect(ticked([])).toEqual(['Pain', 'Pain fesse'])
     expect(ticked(['Pain fesse'])).toEqual(['Pain fesse'])
   })
+
+  it('a line that writes the amount in the name is still its own', () => {
+    const ticks = (asked: string, food: string) =>
+      boughtLines([{ id: '1', name: asked, quantity: null, recipeTitle: null, checked: false, createdAt: '' }], [{ name: food }], [food]).length > 0
+    for (const asked of ['2 pains fesse', 'Pain fesse 1 paquet', '2 paquets de pain fesse', '1,5 kg pain fesse']) expect([asked, ticks(asked, 'Pain fesse')]).toEqual([asked, true])
+    expect([ticks('2 pains', 'Pain fesse'), ticks('Lait', 'Lait 2 %'), ticks('2 L de lait', 'Lait 2 %')]).toEqual([false, false, false])
+    expect([ticks('Lait 2 %', 'Lait 2 %'), ticks('4 L lait 2 %', 'Lait 2 %')]).toEqual([true, true])
+  })
 })

@@ -1361,7 +1361,7 @@
     "title": "Habituels",
     "titleCount_one": "Habituels ({{count}})",
     "titleCount_other": "Habituels ({{count}})",
-    "intro": "Ce que vous achetez chaque semaine, comme le lait, le pain et les œufs. Touchez-en un pour le modifier. Partagé avec votre foyer.",
+    "intro": "Ce que vous achetez chaque semaine. Partagé avec votre foyer.",
     "offline": "Vos habituels s’affichent quand le téléphone est connecté.",
     "addAll_one": "Ajouter {{count}} habituel à la liste",
     "addAll_other": "Ajouter {{count}} habituels à la liste",
@@ -1383,6 +1383,7 @@
     "addEvery_other": "Tout ajouter ({{count}})",
     "allHome": "Vous avez tous vos habituels à la maison.",
     "outOnList": "Ce qui manque est déjà sur la liste.",
+    "low": "À racheter",
     "atHome": "À la maison : {{amount}}",
     "atHomeNoAmount": "À la maison",
     "more": "d’autre"

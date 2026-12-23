@@ -64,7 +64,7 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
   const navigate = useNavigate()
   const routerLocation = useLocation()
   const [params] = useSearchParams()
-  const { items, canEdit, allowed, add, update, remove } = useInventory()
+  const { items, canEdit, allowed, latest, add, update, remove } = useInventory()
   const units = useMyProfile()?.units ?? 'metric'
 
   // What the form opened with: only what the person changes is saved, so a change made on
@@ -182,11 +182,13 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
       }
     }
     try {
+      // Saved before the list has loaded, the food may be in the freezer already: it waits to know.
+      const joins = !item && location === 'freezer' ? joinsIn(await latest()) : null
       // A renamed item's old simple name (from a scan) may no longer fit: the AI then goes by the name.
       if (opened) {
         const patch = changedFields(opened, values)
         if (Object.keys(patch).length > 0) await update(opened.id, patch.name === undefined ? patch : { ...patch, canonicalName: null })
-      } else if (joins && joined) {
+      } else if (joins && addAmounts(joins, values)) {
         const sent: Tried[] = []
         try {
           await update(joins.id, (now) => {
@@ -211,11 +213,12 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
   // More of a food already in the freezer adds to it (owner decision 2026-12-22), unless it has
   // something of its own to keep (a date typed, opened) or no amount to add.
   const typed = parseQuantity(quantity)
-  const inFreezer =
-    !item && location === 'freezer' && !dateTouched && !openedOn && typed !== null && !Number.isNaN(typed)
-      ? (items ?? []).filter((i) => i.location === 'freezer' && fold(i.name) === fold(name))
-      : []
-  const joins = inFreezer.length === 1 ? inFreezer[0] : null
+  function joinsIn(list: InventoryItem[]) {
+    if (item || location !== 'freezer' || dateTouched || openedOn || typed === null || Number.isNaN(typed)) return null
+    const same = list.filter((i) => i.location === 'freezer' && fold(i.name) === fold(name))
+    return same.length === 1 ? same[0] : null
+  }
+  const joins = joinsIn(items ?? [])
   const joined = joins && addAmounts(joins, { quantity: typed, unit: unit.trim() || null })
 
   // What the date field says about estimates.

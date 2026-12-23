@@ -11,6 +11,8 @@ A shared fridge, freezer and pantry tracker for a household, with recipe ideas f
 > 2. **Before January 2027:** the Android signing key, then Google's free app registration.
 > 3. **After January 1:** the private repo's secrets, so the weekly backup and the error log summary run again (paused since its free Actions minutes ran out).
 
+> **What is left to do, for a new session:** [`docs/HANDOFF.md`](docs/HANDOFF.md)
+>
 > Personal project. Built milestone by milestone (M0 to M10) following `docs/SPEC.md`. See [Status](#status) for what works today.
 
 ---

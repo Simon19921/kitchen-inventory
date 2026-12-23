@@ -923,7 +923,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
         write()
         const there = state.items.find((i) => i.id === id)
         if (there) return there
-        const created = fakeItem({ ...item, id, quantity: kept(item.quantity), expiresOn: item.expiresOn ?? null, name: item.name.trim(), householdId, addedAt: new Date().toISOString() })
+        const created = fakeItem({ ...item, id, quantity: kept(item.quantity), expiresOn: item.expiresOn ?? null, name: item.name.trim(), householdId, addedAt: item.addedAt ?? new Date().toISOString() })
         state.items = [...state.items, created]
         return answer(created)
       },

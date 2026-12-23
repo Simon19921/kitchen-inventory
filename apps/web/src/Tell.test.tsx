@@ -6,7 +6,7 @@ import i18n from './i18n'
 import { dishMatches } from './lib/recipes'
 import { todayIso } from './lib/inventory'
 import { planText } from './lib/proposals'
-import { expiryForNew } from './lib/shelfLife'
+import { expiryForChange, expiryForNew } from './lib/shelfLife'
 import { ServiceError, type InventoryItem } from './services/types'
 import { createFakeServices, fakeItem, fakeRecipe, proposedChange } from './test/fakeServices'
 import { renderApp } from './test/render'
@@ -157,6 +157,24 @@ describe('tell the app from Home', () => {
     const bought = { ...proposedChange({ action: 'add', itemId: 'y', name: 'yogurt', quantity: 1, unit: 'tubs', openedDaysAgo: 0 }), key: 'c0', include: true }
     expect(planText([{ ...bought, replaces: 'y' }], [tubs], today).ops).toMatchObject([{ patch: { quantity: 1, openedOn: '2026-12-23', expiryEstimated: true } }])
     expect(planText([bought], [tubs], today).ops).toEqual([{ kind: 'update', source: 'c0', id: 'y', patch: { quantity: 4, unit: 'tubs' }, base: 3 }])
+  })
+
+  it('the opened one counts from the day its package was added: a correction dates it like a single package (2026-12-23)', () => {
+    const today = new Date(2026, 11, 23)
+    // Added long enough ago that the closed tubs' own date comes first, and lately.
+    const tubs = fakeItem({ id: 'y', name: 'Yogurt', canonicalName: 'yogurt', category: 'dairy', location: 'fridge', quantity: 3, unit: 'tubs', addedAt: '2026-12-05T17:00:00Z' })
+    for (const added of ['2026-12-05', '2026-12-20']) {
+      const from = { ...tubs, addedAt: `${added}T17:00:00Z`, ...expiryForNew({ ...tubs, expiresOn: undefined }, new Date(`${added}T12:00:00`)) }
+      const change = { ...proposedChange({ action: 'update', itemId: 'y', name: 'yogurt', openedDaysAgo: 0 }), key: 'c0', include: true }
+      const add = planText([change], [from], today).ops[1]
+      if (add.kind !== 'add') throw new Error('expected an add')
+      const opened = fakeItem({ ...add.item, id: 'o', ...expiryForNew(add.item, today) })
+      expect(opened.expiresOn! <= from.expiresOn!, added).toBe(true)
+      expect(expiryForChange(opened, { openedOn: null }, today).expiresOn, added).toBe(from.expiresOn)
+      const single = { ...from, ...expiryForChange(from, { openedOn: '2026-12-23' }, today), openedOn: '2026-12-23' }
+      for (const patch of [{ openedOn: '2026-12-22' }, { name: 'Milk', canonicalName: 'milk' }])
+        expect(expiryForChange(opened, patch, today).expiresOn, `${added} ${JSON.stringify(patch)}`).toBe(expiryForChange(single, patch, today).expiresOn)
+    }
   })
 
   it('an opened jar saved in two tries is not “bought”: its line stays on the shopping list', async () => {

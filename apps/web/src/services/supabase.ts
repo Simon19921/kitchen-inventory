@@ -504,7 +504,7 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     },
     async add(householdId, item: NewItem, id) {
       const insert = (own: { id?: string }) =>
-        sb.from('inventory_items').insert({ ...own, household_id: householdId, ...toItemColumns(item) }).select(ITEM_COLUMNS).single()
+        sb.from('inventory_items').insert({ ...own, household_id: householdId, ...toItemColumns(item), ...(item.addedAt ? { added_at: item.addedAt } : {}) }).select(ITEM_COLUMNS).single()
       let { data, error } = await insert({ id })
       if (error?.code === ALREADY_THERE) {
         const there = await sb.from('inventory_items').select(ITEM_COLUMNS).eq('id', id).is('deleted_at', null).maybeSingle()

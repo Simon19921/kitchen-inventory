@@ -104,9 +104,11 @@ export type NewItem = Pick<InventoryItem, 'name' | 'category' | 'quantity' | 'un
   /** Set by the app with the date (see lib/shelfLife.ts). */
   expiryEstimated?: boolean
   openedOn?: string | null
+  /** Only for a package taken out of an item: the day that one was added, which its date counts from. */
+  addedAt?: string
 }
 
-export type ItemPatch = Partial<NewItem & Pick<InventoryItem, 'status'>>
+export type ItemPatch = Partial<Omit<NewItem, 'addedAt'> & Pick<InventoryItem, 'status'>>
 
 /** A change pushed by the server. Removals arrive as 'remove'. */
 export type InventoryChange = { type: 'upsert'; item: InventoryItem } | { type: 'remove'; id: string }

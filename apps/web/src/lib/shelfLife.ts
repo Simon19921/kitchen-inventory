@@ -188,7 +188,7 @@ function withOpened(estimate: string | null, food: FoodLike, location: ItemLocat
 
 /** The day an estimate was counted from: the day added, or later when the food was replaced by new
  *  or came out of the freezer since. */
-function countedFrom(item: InventoryItem, today: Date): string {
+export function countedFrom(item: InventoryItem, today: Date): string {
   const added = todayIso(new Date(item.addedAt))
   const days = shelfLifeDays(item, item.location)
   // Once opened, the date may come from that day instead.

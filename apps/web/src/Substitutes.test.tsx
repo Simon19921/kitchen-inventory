@@ -4,7 +4,7 @@ import i18n from './i18n'
 import en from './i18n/locales/en.json'
 import fr from './i18n/locales/fr-CA.json'
 import { clearAllCaches } from './lib/cache'
-import { isMeatOrFish, replaceRequest, substitutesFor } from './lib/substitutes'
+import { carryOrigins, isMeatOrFish, recipeSubstitutes, replaceRequest, substitutesFor } from './lib/substitutes'
 import { SWAPS } from './lib/substitutes.table'
 import { EDIT_REQUEST_MAX, ServiceError, type Recipe, type RecipeIngredient } from './services/types'
 import { createFakeServices, fakeItem, fakeRecipe } from './test/fakeServices'
@@ -176,6 +176,30 @@ const line = (name: RegExp) => screen.getByRole('button', { name })
 const panel = (name: string) => screen.getByRole('region', { name: `Replace: ${name}` })
 const changed = (p: Partial<Recipe>) => ({ recipe: { ...tart, ...p }, changes: ['Vegetable oil instead of butter.'] })
 
+describe('a line already replaced', () => {
+  const origin = { ingredient: g('Butter', '1 cup'), servings: 4 }
+  const before = [g('Butter', '1 cup'), g('Sugar', '100 g')]
+
+  it('finds the replaced line wherever the answer put it, and marks none when unsure', () => {
+    const swapped = { food: 'vegetable oil', origin }
+    expect(carryOrigins(before, [], [g('Sugar'), g('Salt'), g('Vegetable oil')], swapped)).toEqual([null, null, origin])
+    expect(carryOrigins(before, [], [g('Canola'), g('Sugar')], swapped)).toEqual([origin, null])
+    expect(carryOrigins(before, [], [g('Flaxseed'), g('Water'), g('Sugar')], { food: 'egg replacer', origin })).toEqual([null, null, null])
+    // Another change keeps it; the original back in place needs no mark.
+    expect(carryOrigins([g('Oil'), g('Sugar')], [origin, null], [g('Honey'), g('oil')])).toEqual([null, origin])
+    expect(carryOrigins([g('Oil'), g('Sugar')], [origin, null], before, { food: 'Butter', origin })).toEqual([null, null])
+  })
+
+  it('works out the amounts at the servings shown, and leaves meat to the AI both ways', () => {
+    const oil = fakeRecipe({ servings: 4, ingredients: [g('Vegetable oil', '¾ cup')] })
+    expect(recipeSubstitutes(oil, 8, false, [], [], 'en', [origin])[0].map((s) => [s.name, s.quantity])).toEqual([['Butter', '2\u00a0cup'], ['margarine', '2\u00a0cup'], ['olive oil', '1\u00a0½\u00a0cup'], ['coconut oil', '2\u00a0cup']])
+    const seitan = fakeRecipe({ servings: 4, ingredients: [g('Seitan', '500 g')] })
+    expect(recipeSubstitutes(seitan, 4, false, [], [], 'en', [{ ingredient: g('Chicken', '500 g'), servings: 4 }])[0].some((s) => s.local)).toBe(false)
+    const bacon = fakeRecipe({ servings: 4, ingredients: [g('Bacon', '100 g')] })
+    expect(recipeSubstitutes(bacon, 4, false, [], [], 'en', [origin])[0].some((s) => s.local)).toBe(false)
+  })
+})
+
 describe('substituting on the card', () => {
   it('marks only what can be replaced, one list at a time', async () => {
     open()
@@ -227,6 +251,47 @@ describe('substituting on the card', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back to the original' }))
     expect(await screen.findByText('Melt the butter.')).toBeInTheDocument()
     expect(line(/^Butter .*replace/)).toBeInTheDocument()
+  })
+
+  it('keeps the button on a replaced ingredient, with the original’s list and amounts', async () => {
+    const fake = open()
+    const oil = [g('Vegetable oil', '188 mL'), g('Sugar', '100 g'), g('Lettuce', '1')]
+    fake.state.editAnswers = [
+      changed({ ingredients: oil, steps: ['Warm the oil.'] }),
+      changed({ ingredients: [oil[0], g('Honey', '75 g'), oil[2]] }),
+      changed({ ingredients: [g('Olive oil', '188 mL'), g('Honey', '75 g'), oil[2]] }),
+    ]
+    await card()
+    fireEvent.click(await screen.findByRole('button', { name: /^Butter .*replace/ }))
+    fireEvent.click(within(panel('Butter')).getByRole('button', { name: /Vegetable oil/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Vegetable oil .*replace/ }))
+    const offered = () => within(panel('Vegetable oil')).getAllByRole('listitem').map((li) => li.textContent?.replace(/\s/g, ' '))
+    expect(offered()).toEqual(['Butter · 250 mL', 'Margarine · 250 mL', expect.stringMatching(/^Olive oil · 1\d\d mL/), 'Coconut oil · 250 mL'])
+
+    // Another ingredient changes: this one still knows where it comes from.
+    fireEvent.click(line(/^Sugar .*replace/))
+    fireEvent.click(within(panel('Sugar')).getByRole('button', { name: /Honey/ }))
+    await screen.findByText(/^Adjusted for this time: vegetable oil, honey/)
+    fireEvent.click(line(/^Vegetable oil .*replace/))
+    fireEvent.click(within(panel('Vegetable oil')).getByRole('button', { name: /Olive oil/ }))
+    await waitFor(() => expect(fake.state.editCalls).toHaveLength(3))
+    expect(fake.state.editCalls[2].request).toContain('Replace “Vegetable oil” with “olive oil” (use about ¾ cup)')
+    fireEvent.click(await screen.findByRole('button', { name: /^Olive oil .*replace/ }))
+    expect(within(panel('Olive oil')).getByRole('button', { name: /^Butter/ })).toBeInTheDocument()
+  })
+
+  it('goes back to the only ingredient replaced without a request, also after a typed one', async () => {
+    const fake = open()
+    fake.state.editAnswers = [changed({ ingredients: [g('Applesauce', '1 cup'), g('Sugar', '100 g'), g('Lettuce', '1')], steps: ['Stir the applesauce.'] })]
+    await card()
+    fireEvent.click(await screen.findByRole('button', { name: /^Butter .*replace/ }))
+    fireEvent.change(screen.getByLabelText('Something else'), { target: { value: 'applesauce' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Use it' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Applesauce .*replace/ }))
+    fireEvent.click(within(panel('Applesauce')).getByRole('button', { name: /^Butter/ }))
+    expect(await screen.findByText('Melt the butter.')).toBeInTheDocument()
+    expect(screen.queryByText(/Adjusted for this time/)).not.toBeInTheDocument()
+    expect(fake.state.editCalls).toHaveLength(1)
   })
 
   it('offline, swaps the line on the phone and says the steps still name the old one', async () => {

@@ -261,6 +261,9 @@ describe('proposal logic', () => {
     expect(price(milk(4, 7.29), milk(4, 7.29))).toEqual([[8, 7.29]])
     expect(price(milk(4, 7.29), milk(4))).toEqual([[8, 7.29]])
     expect(price(milk(4), milk(4, 7.29), milk(4, 7.29))).toEqual([[12, 7.29]])
+    // A count is not a size: two cans and one can cost the same each.
+    const cans = (quantity: number, amount?: number) => proposedItem({ name: 'Beans', quantity, unit: 'can', bought: true, ...(amount ? { price: { amount, per: 'item' as const } } : {}) })
+    expect(price(cans(2, 1.29), cans(1))).toEqual([[3, 1.29]])
   })
 
   it('photo items: one inventory item is updated once at most', () => {

@@ -66,7 +66,7 @@ describe('matching a list line to a GroceryPulse product', () => {
     ['Whole chicken', null], ['Poulet entier', null], ['Chicken leg', null], ['Cuisse de porc désossée', null], ['Chicken fillet', null],
     ['Chicken bones', null], ['Os de poulet', null], ['Chicken skin', null], ['Peau de poulet', null], ['Saumon entier', null], ['Salmon skin', null],
     ['Chicken breast', 7], ['Poitrines de poulet', 7], ['Poulet, poitrines', 7], ['Boneless skinless chicken breasts', 7], ['Bone-in skin-on chicken breasts', 7],
-    ['Poitrines de poulet avec peau', 7], ['Chicken breast fillets', 7], ['Filets de poitrine de poulet', 7],
+    ['Poitrines de poulet avec peau', 7], ['Chicken breast fillets', 7], ['Chicken breast filets', 7], ['Chicken thigh fillets', 50], ['Filets de poitrine de poulet', 7],
     ['Chicken thighs', 50], ['Cuisses de poulet', 50], ['Hauts de cuisse désossés', 50], ['Skin-on drumsticks', 120], ['Pilons de poulet avec peau', 120],
     ['Boneless pork chops', 9], ['Côtelettes de porc désossées', 9], ['Boneless skinless pork chops', 9],
     ['Salmon fillet', 11], ['Filets de saumon', 11], ['Filet de saumon sans peau', 11], ['Skinless salmon fillets', 11],

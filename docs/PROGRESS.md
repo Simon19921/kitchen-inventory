@@ -640,7 +640,7 @@ So that nothing is bought twice, and less is wasted.
 ## Prices, receipts, signing out and Export data: faults from two bug hunts (2026-12-23)
 
 **Fixed, each with a test:**
-- **Flyer:** a flyer already over was offered as a current sale; its deals are now left out, and the app says so. Opening a flyer's price and saving it unchanged took away its last day and the usual price under it; the same for a receipt's price, which became "typed".
+- **Flyer:** a flyer already over was offered as a current sale; its deals are now left out, and the app says so (the instructions to the AI asked only for a last day still to come; flyer eval 28 of 28, and two flyers already over added to it). Opening a flyer's price and saving it unchanged took away its last day and the usual price under it; the same for a receipt's price, which became "typed".
 - **Online prices:** a cut of meat got another product's price ("filet de boeuf" that of ground beef, a whole chicken that of chicken breasts). A cut is now recognized only for the product it describes; otherwise, no online price.
 - **Receipt:** the same food twice at different prices (milk, 1 L and 4 L) kept the first price for both. No price is kept then.
 - **Where to buy each item:** an estimated price has its ≈ there too.

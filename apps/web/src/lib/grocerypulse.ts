@@ -59,7 +59,7 @@ const PRODUCTS: [number, string, string][] = [
   [4, '400 g', 'cheese|fromage|cheddar'],
   [5, '750 g', 'yogurt|yoghurt|yogourt|yaourt|greek yogurt|yogourt grec'],
   [6, '250 g', 'cream cheese|fromage a la creme|philadelphia'],
-  [7, '1 kg', 'chicken|poulet|chicken breast|chicken breasts|poitrine de poulet|poitrines de poulet|blanc de poulet|chicken breast fillet|filet de poitrine de poulet|filets de poitrine de poulet'],
+  [7, '1 kg', 'chicken|poulet|chicken breast|chicken breasts|poitrine de poulet|poitrines de poulet|blanc de poulet|chicken breast fillet|chicken breast filet|filet de poitrine de poulet|filets de poitrine de poulet'],
   [8, '1 kg', 'ground beef|boeuf hache|beef|boeuf|steak hache'],
   [9, '1 kg', 'pork|porc|pork chop|pork chops|cotelette de porc|cotelettes de porc|cotes de porc'],
   [10, '375 g', 'bacon|bacon tranche'],
@@ -180,7 +180,7 @@ const CUTS: Record<number, string> = {
   7: `${BONES}|breast|poitrine`,
   9: 'boneless|skinless|désossé|désossée|sans os|avec os|bone in',
   11: `${BONES}|fillet|filet`,
-  50: BONES,
+  50: `${BONES}|fillet|filet`,
   120: 'sans peau|avec peau|bone in|skin on|skinless',
   121: 'sans peau|avec peau|bone in|skin on',
 }

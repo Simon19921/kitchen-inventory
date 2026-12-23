@@ -27,6 +27,15 @@ describe('a flyer’s last day', () => {
     expect(read({ until: '2027-12-31' }, '2027-01-03')).toBeUndefined()
   })
 
+  it('keeps one that starts today or later: its last day was misread', () => {
+    expect(read({ from: '2026-12-24', until: '2026-12-18' })).toMatchObject({ from: '2026-12-24', until: null })
+    expect(read({ from: '2026-12-10', until: '2026-12-16' })).toBeUndefined()
+  })
+
+  it('the AI is asked for the printed day, even past', () => {
+    expect(flyerSystemPrompt({ language: 'en', today: '2026-12-23' })).toContain('even when it is already past')
+  })
+
   it('keeps one valid today or later under some year, and one whose date can’t be read', () => {
     expect(read({ until: '2026-12-23' })).toMatchObject({ until: '2026-12-23' })
     // The page printed no year and the AI took the wrong one.

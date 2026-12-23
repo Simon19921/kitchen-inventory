@@ -64,13 +64,13 @@ export function mergeDetected(batches: ProposedItem[][], receiptPhotos: Readonly
 
 /**
  * The price of lines added up: none when they differ, or when a line without one is another size
- * than those with one (a 1 L price is not the price of a 4 L).
+ * than those with one (a 1 L price is not the price of a 4 L; one can and two cans are the same size).
  */
 function onePrice(lines: ProposedItem[]): ProposedItem['price'] {
   const priced = lines.filter((l) => l.price)
   const price = priced[0]?.price
   const same = priced.every((l) => l.price!.amount === price!.amount && l.price!.per === price!.per)
-  const sizes = lines.every((l) => l.price || priced.some((p) => p.quantity === l.quantity && p.unit === l.unit))
+  const sizes = lines.every((l) => l.price || priced.some((p) => p.unit === l.unit && (p.quantity === l.quantity || !isMeasure(l.unit))))
   return same && sizes ? price : undefined
 }
 

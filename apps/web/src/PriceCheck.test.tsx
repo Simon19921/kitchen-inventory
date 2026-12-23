@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import { saveCity, savedCity } from './lib/grocerypulse'
-import { manualPrice, setManualPrice, upcomingFlyer } from './lib/prices'
+import { manualPrice, priceHistory, setManualPrice, upcomingFlyer } from './lib/prices'
 import type { ShoppingItem } from './services/types'
 import { createFakeServices } from './test/fakeServices'
 import { renderApp } from './test/render'
@@ -378,6 +378,34 @@ describe('Price Check', () => {
     fireEvent.click(within(butter).getByRole('button', { name: 'Save' }))
     expect(upcomingFlyer('h1', 'st-maxi', 'Butter')).toBe(day(3))
     expect(manualPrice('h1', 'st-maxi', 'Butter')).toMatchObject({ price: 4.44, from: 'flyer', until: day(4) })
+  })
+
+  it('an old flyer or receipt price saved unchanged was checked: typed today, and compared again', async () => {
+    const ago = (days: number) => new Date(Date.now() - days * 86_400_000)
+    const fake = withList(line('b', 'Butter'), line('e', 'Eggs'))
+    setManualPrice('h1', 'st-metro', 'Butter', { price: 4.44, size: null, onSale: true, from: 'flyer' }, ago(9))
+    setManualPrice('h1', 'st-metro', 'Eggs', { price: 4.99, size: null, onSale: false, from: 'receipt' }, ago(40))
+    renderApp(fake.services, '/prices')
+    for (const name of ['Butter', 'Eggs']) {
+      const item = await openItem(name)
+      fireEvent.click(within(item).getByRole('button', { name: /^Change the price at Metro/ }))
+      fireEvent.click(within(item).getByRole('button', { name: 'Save' }))
+      const now = manualPrice('h1', 'st-metro', name)!
+      expect(now.from).toBe('typed')
+      expect(Date.now() - Date.parse(now.at)).toBeLessThan(60_000)
+    }
+  })
+
+  it('a size added to a receipt price reaches its history: the usual price needs it', async () => {
+    const ago = (days: number) => new Date(Date.now() - days * 86_400_000)
+    const fake = withList(line('b', 'Butter'))
+    setManualPrice('h1', 'st-metro', 'Butter', { price: 4.99, size: null, onSale: false, from: 'receipt' }, ago(5))
+    renderApp(fake.services, '/prices')
+    const butter = await openItem('Butter')
+    fireEvent.click(within(butter).getByRole('button', { name: /^Change the price at Metro/ }))
+    fireEvent.change(within(butter).getByLabelText('Size (optional)'), { target: { value: '454 g' } })
+    fireEvent.click(within(butter).getByRole('button', { name: 'Save' }))
+    expect(priceHistory('h1', 'st-metro', 'Butter')).toMatchObject([{ price: 4.99, size: '454 g', from: 'receipt' }])
   })
 
   it('saving a receipt price unchanged keeps it from the receipt, on the day it was paid; a new price is typed', async () => {

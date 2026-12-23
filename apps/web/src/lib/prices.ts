@@ -172,6 +172,8 @@ export function setManualPrice(
   writeCache(bookKey(householdId), book)
   // A flyer that hasn't started is not a price seen yet.
   if (saved && notStarted(saved, today)) return
+  // A price of an earlier day saved again: only its size can be new.
+  if (saved && quebecDay(new Date(saved.at)) !== today) return resizeHistory(householdId, storeId, key, saved, now)
   // Removing a flyer's price brings the regular one back, in today's history too if typed today.
   const back = saved ?? inEffect(next, today)
   recordHistory(householdId, storeId, key, back && quebecDay(new Date(back.at)) === today ? back : null, now)
@@ -209,6 +211,14 @@ function recordHistory(householdId: string, storeId: string, key: string, price:
   if (price) points.push({ price: price.price, size: price.size, onSale: price.onSale, at: price.at, from: price.from ?? 'typed' })
   if (points.length) (history[storeId] ??= {})[key] = points.slice(-HISTORY_MAX)
   else if (history[storeId]) delete history[storeId][key]
+  writeCache(historyKey(householdId), history)
+}
+
+function resizeHistory(householdId: string, storeId: string, key: string, price: ManualPrice, now: Date) {
+  const history = readHistory(householdId, now.getTime())
+  const point = history[storeId]?.[key]?.find((p) => p.at === price.at)
+  if (!point) return
+  point.size = price.size
   writeCache(historyKey(householdId), history)
 }
 

@@ -775,3 +775,10 @@ A hunt started by the owner's bread report: where else does only one of the pack
   scrolls with it. Two timers take under a third of the screen. The bar is measured again each time its height changes.
 - The browser test of narrow phones checks both, and fails without the fix; so do two unit tests.
 - **Owner check:** [ ] In cooking mode, start a timer: the note is under that step, and the bar at the bottom shows only the timers.
+
+## Online prices: no more price of another food (handoff item, 2026-12-23) — live (merged 2026-12-23)
+
+Price Check gave "Petit lait" (whey) the price of milk and "Jaune d'œuf" the price of a dozen eggs: "petit" and "jaune"
+counted as words that only describe a food. Same fault, same fix: "Petits pains" (bread) and "Petit beurre" (butter).
+These names now have no online price; a typed price still works. "Petits œufs", "Oignons jaunes" and "Petits pains à
+hamburger" keep theirs. Tested with both apostrophes, "oe" and "œ", one or several.

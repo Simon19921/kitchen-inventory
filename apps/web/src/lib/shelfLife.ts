@@ -328,8 +328,8 @@ function withOpened(estimate: string | null, food: FoodLike, location: ItemLocat
 function countedFrom(item: InventoryItem, today: Date): string {
   const added = todayIso(new Date(item.addedAt))
   const days = shelfLifeDays(item, item.location)
-  // Once opened, the date may come from that day instead.
-  if (item.openedOn || !item.expiresOn || days === NEVER) return added
+  // Once opened, the date may come from that day instead (never in the freezer).
+  if ((item.openedOn && item.location !== 'freezer') || !item.expiresOn || days === NEVER) return added
   const from = addDays(item.expiresOn, -days)
   return from > added && from <= todayIso(today) ? from : added
 }
@@ -346,6 +346,30 @@ export function packageDay(item: InventoryItem, today: Date): string {
   return latest < from ? latest : from
 }
 
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)
+
+/**
+ * The day an opened food coming out of the freezer counts as opened: today, less the days it was
+ * already open before it was frozen (owner decision 2026-12-23). The day it was frozen comes from
+ * its date there. When that can't be, it has one day left.
+ */
+function openedOnceThawed(item: InventoryItem, openedOn: string, next: InventoryItem, today: Date): string {
+  const now = todayIso(today)
+  const days = shelfLifeDays(item, 'freezer')
+  const frozen = item.expiresOn && days !== NEVER ? addDays(item.expiresOn, -days) : null
+  if (!frozen || frozen > now || frozen < todayIso(new Date(item.addedAt))) return addDays(now, 1 - (openedDays(next, next.location) ?? 1))
+  // Opened while in the freezer: no day used yet.
+  return addDays(now, -Math.max(daysBetween(openedOn, frozen), 0))
+}
+
+/** The day an opened food counts as opened: later than the real one when it was frozen since. */
+function countsAsOpened(item: InventoryItem, openedOn: string, today: Date): string {
+  const days = openedDays(item, item.location)
+  if (days === null || !item.expiresOn) return openedOn
+  const from = addDays(item.expiresOn, -days)
+  return from > openedOn && from <= todayIso(today) ? from : openedOn
+}
+
 type Expiry = { expiresOn: string | null; expiryEstimated: boolean }
 
 /** The expiry fields to save with a new item: the date given, or an estimate when none was given. */
@@ -359,7 +383,8 @@ export function expiryForNew(item: NewItem, today: Date = new Date()): Expiry {
 /**
  * The expiry fields to add to a change, or nothing. A date the user gives always wins (and stops
  * estimates for that item). An estimated date follows the item: moved to another place, it is
- * counted again from today (freezing pauses the clock, thawing restarts it); renamed or
+ * counted again from today (freezing pauses the clock; thawing restarts it, but an opened food
+ * only has the days it had left); renamed or
  * recategorized, it is counted again from the day the estimate was counted from. Once opened, the
  * estimate is never later than the time the food keeps opened.
  */
@@ -378,17 +403,18 @@ export function expiryForChange(current: InventoryItem, patch: ItemPatch, today:
   let from = countedFrom(current, today)
   let estimate: string | null
   // The day the time once opened counts from: time in the freezer doesn't count.
-  let openedFrom = openedOn
+  let openedFrom = openedOn && openedOn === wasOpened && current.location !== 'freezer' ? countsAsOpened(current, openedOn, today) : openedOn
   if (moved) {
     from = todayIso(today)
     estimate = estimateExpiry(next, next.location, from)
-    if (openedOn && current.location === 'freezer') openedFrom = todayIso(today)
+    if (openedOn && current.location === 'freezer') openedFrom = openedOnceThawed(current, openedOn, next, today)
   } else if (renamed) {
     estimate = estimateExpiry(next, next.location, from)
     // A date worked out with an older, longer time puts that day too late: a new name alone never
     // gives more than its time since the day it was added.
     const most = later(current.expiresOn, estimateExpiry(next, next.location, todayIso(new Date(current.addedAt))))
-    if (estimate && most && estimate > most) estimate = most
+    // In the freezer, the date of an opened food also says when it was frozen.
+    if (estimate && most && estimate > most && !(openedOn && next.location === 'freezer')) estimate = most
   } else if (wasOpened === null) {
     estimate = current.expiresOn
   } else {

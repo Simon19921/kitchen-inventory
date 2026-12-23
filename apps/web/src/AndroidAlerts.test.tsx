@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import i18n from './i18n'
 import { todayIso } from './lib/inventory'
@@ -186,6 +186,21 @@ describe('Android app alerts: settings', () => {
     await waitFor(() => expect(lastPlan(app)?.length).toBeGreaterThan(0), { timeout: 5000 })
     expect(app.keysSeen.has('')).toBe(false)
   }, 15_000)
+
+  it('the key given just before the page listens for it is not missed', async () => {
+    localStorage.setItem('androidAlertsOn', '1')
+    const app = fakeApp({ permission: 'granted', key: null })
+    const listen = window.addEventListener.bind(window)
+    const spy = vi.spyOn(window, 'addEventListener').mockImplementation((type: string, ...rest: unknown[]) => {
+      // The app's signal has just gone by.
+      if (type === 'kitchen-android-ready') (window as { KitchenAndroidKey?: string }).KitchenAndroidKey = 'k'
+      ;(listen as (...args: unknown[]) => void)(type, ...rest)
+    })
+    renderApp(setup().services, '/more/alerts')
+    expect(await screen.findByText(/^On\./, undefined, { timeout: 3000 })).toBeInTheDocument()
+    await waitFor(() => expect(lastPlan(app)?.length).toBeGreaterThan(0))
+    spy.mockRestore()
+  })
 
   it('in no household any more: the alerts already planned go, the setting stays', async () => {
     localStorage.setItem('androidAlertsOn', '1')

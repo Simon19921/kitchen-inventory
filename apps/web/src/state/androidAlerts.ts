@@ -53,6 +53,8 @@ function useAlertsState(alerts: AndroidAlerts | null) {
     window.addEventListener(PERMISSION_EVENT, read)
     window.addEventListener(CHANGED_EVENT, read)
     document.addEventListener('visibilitychange', read)
+    // The app's signal may have come between the first drawing and here.
+    read()
     return () => {
       window.removeEventListener(READY_EVENT, read)
       window.removeEventListener(PERMISSION_EVENT, read)

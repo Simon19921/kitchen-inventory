@@ -76,11 +76,9 @@ details, are in [`BACKLOG.md`](BACKLOG.md); ideas there are built only when the 
 
 **Two phones, and rare cases**
 - **[TAKEN 2026-12-23, branch `claude/regular-form`]** The form of a regular is rebuilt if the other phone moves that regular while it is open.
-- **[TAKEN 2026-12-23, branch `claude/long-lists`]** A household with more than 1,000 rows: a food can be skipped if the list changes while its pages are read.
-- **[TAKEN 2026-12-23, branch `claude/estimated-test`]** No test for a merged amount losing its "estimated" mark.
 
 **Upkeep**
-- Used only by tests: `leftAfter`, `photoOperations`, `textOperations`.
+- **[TAKEN 2026-12-23, branch `claude/unused-code`]** Used only by tests: `leftAfter`, `photoOperations`, `textOperations`.
 - Before turning Google Search back on: the web search limits must not come from the caller (`docs/DECISIONS.md`, `use_web_search`).
 - Before the Play Store: Android target 36.
 

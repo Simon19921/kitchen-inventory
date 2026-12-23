@@ -19,7 +19,7 @@ type Food = NonNullable<ReturnType<typeof findFood>>
 
 /** Foods the table keeps apart for their dates, though one is just a more precise name for the other. */
 const FAMILIES = [
-  ['cheese', 'shredded cheese', 'brie'],
+  ['cheese', 'shredded cheese', 'sliced cheese', 'parmesan', 'brie'],
   ['syrup', 'maple syrup'],
   ['coffee cream', 'whipping cream'],
   ['juice', 'orange juice'],
@@ -31,7 +31,10 @@ const sameKind = (a: Food, b: Food) =>
 /** After one of these, a name says what a product is made of or tastes like. */
 const LINK = /\b(?:de|d|du|des|au|aux|a la|a l|saveur|with|flavou?red|flavou?r)\b/g
 /** Products the food table doesn't know by that first word. */
-const PRODUCTS = ['sauce', 'boisson', 'tartinade']
+const PRODUCTS = [
+  'sauce', 'boisson', 'limonade', 'tartinade', 'trempette', 'vinaigrette', 'barre', 'galette', 'croustade', 'croquette', 'puree', 'dessert', 'pouding',
+  'gaufre', 'crepe',
+]
 /** "Conserve de thon", "Fromage de chèvre", "Noix de cajou": the food is what follows. */
 const KIND_OF = /^(?:conserve|fromage|noix?)$/ // "noix" is cleaned up to "noi"
 /** Named like a butter, but another food; the table has no entry for it. */

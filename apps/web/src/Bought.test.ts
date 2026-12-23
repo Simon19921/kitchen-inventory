@@ -47,6 +47,14 @@ describe('a food named inside another product', () => {
     ['Butter', 'Beurre d’érable', 'maple butter'],
     ['Beurre', 'Beurre d’érable', 'butter'],
     ['Butter', 'Maple butter', undefined],
+    ['Fraises', 'Barres aux fraises', 'strawberry bars'],
+    ['Riz', 'Galettes de riz', 'rice cakes'],
+    ['Pommes', 'Croustade aux pommes', 'apple crisp'],
+    ['Pommes', 'Purée de pommes', 'applesauce'],
+    ['Poulet', 'Croquettes de poulet', 'chicken nuggets'],
+    ['Citron', 'Limonade au citron', 'lemonade'],
+    ['Tofu', 'Dessert de tofu', 'tofu dessert'],
+    ['Ail', 'Trempette à l’ail', 'garlic dip'],
   ])('“%s” stays to buy after “%s” (%s)', (wanted, name, canonicalName) => {
     expect(ticked([wanted], name, canonicalName)).toEqual([])
   })
@@ -80,6 +88,11 @@ describe('a food named inside another product', () => {
     ['Cajous', 'Noix de cajou', 'cashew'],
     ['Pacanes', 'Noix de pacanes', 'pecan'],
     ['Coco', 'Noix de coco', 'coconut'],
+    ['Fromage', 'Tranches de fromage', 'cheese slices'],
+    ['Fromage', 'Fromage en tranches', 'sliced cheese'],
+    ['Galettes de riz', 'Galettes de riz', 'rice cakes'],
+    ['Barres', 'Barres tendres', 'granola bars'],
+    ['Purée de pommes', 'Purée de pommes', 'applesauce'],
   ])('“%s” is ticked by “%s” (%s)', (wanted, name, canonicalName) => {
     expect(ticked([wanted], name, canonicalName)).toEqual([wanted])
   })

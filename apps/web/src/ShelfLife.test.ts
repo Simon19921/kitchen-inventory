@@ -216,3 +216,17 @@ describe('once opened', () => {
     expect(expiryForChange(old, { openedOn: null }, today)).toEqual({})
   })
 })
+
+describe('a product made from a food has its own time, not that of the food or of a cake', () => {
+  it.each([
+    // Kept too long before: seven days as a cake, a month as an apple.
+    ['Fish cakes', 'fish'], ['Crab cakes', 'shrimp'], ['Salmon cakes', 'salmon'], ['Galettes de poisson', 'fish'],
+    ['Croustade aux pommes', 'pie'], ['Apple crisp', 'pie'], ['Purée de pommes', 'applesauce'], ['Boisson aux amandes', 'almond milk'],
+    // Thrown out too early before: two days, as fresh strawberries.
+    ['Barres aux fraises', 'granola bar'], ['Strawberry bars', 'granola bar'], ['Fraises séchées', 'dried fruit'], ['Rice cakes', 'crackers'], ['Galettes de riz', 'crackers'],
+    // Not changed by these.
+    ['Purée de pommes de terre', 'mashed potato'], ['Fraises', 'strawberry'], ['Pommes', 'apple'], ['Riz', 'rice'], ['Gâteau aux fraises', 'cake'], ['Barre de chocolat', 'chocolate'],
+  ])('%s: %s', (name, food) => {
+    expect(findFood(name)?.names[0]).toBe(food)
+  })
+})

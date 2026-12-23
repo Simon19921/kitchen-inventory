@@ -453,6 +453,7 @@
     "almond beverage",
     "almond drink",
     "boisson d amande",
+    "boisson aux amandes",
     "lait d amande"
    ],
    "fridge": 7,
@@ -979,7 +980,9 @@
     "aiglefin",
     "goberge",
     "fletan",
-    "doré"
+    "doré",
+    "fish cake",
+    "cod cake"
    ],
    "fridge": 3,
    "freezer": 180,
@@ -995,7 +998,9 @@
     "tuna steak",
     "saumon",
     "truite",
-    "maquereau"
+    "maquereau",
+    "salmon cake",
+    "tuna cake"
    ],
    "fridge": 3,
    "freezer": 60,
@@ -1021,7 +1026,9 @@
     "huitre",
     "calmar",
     "seafood",
-    "fruits de mer"
+    "fruits de mer",
+    "crab cake",
+    "shrimp cake"
    ],
    "fridge": 1,
    "freezer": 60,
@@ -1600,7 +1607,11 @@
     "fruit pie",
     "apple pie",
     "tarte",
-    "tarte aux pommes"
+    "tarte aux pommes",
+    "apple crisp",
+    "fruit crisp",
+    "crumble",
+    "croustade"
    ],
    "fridge": 7,
    "freezer": 240,
@@ -1924,7 +1935,22 @@
     "dried cranberry",
     "fruits seches",
     "raisins secs",
-    "canneberges sechees"
+    "canneberges sechees",
+    "dried strawberry",
+    "dried apple",
+    "dried mango",
+    "dried apricot",
+    "dried fig",
+    "dried blueberry",
+    "dried cherry",
+    "fraises sechees",
+    "pommes sechees",
+    "mangues sechees",
+    "abricots secs",
+    "abricots seches",
+    "figues sechees",
+    "bleuets seches",
+    "cerises sechees"
    ],
    "fridge": 180,
    "pantry": 180,
@@ -1939,7 +1965,8 @@
     "applesauce",
     "apple sauce",
     "compote de pommes",
-    "compote"
+    "compote",
+    "puree de pommes"
    ],
    "fridge": 7,
    "pantry": 360,
@@ -2888,7 +2915,21 @@
     "granola bar",
     "cereal bar",
     "barre tendre",
-    "barre granola"
+    "barre granola",
+    "fruit bar",
+    "strawberry bar",
+    "blueberry bar",
+    "apple bar",
+    "barre aux fruits",
+    "barre de fruits",
+    "barre aux fraises",
+    "barre aux bleuets",
+    "barre aux pommes",
+    "barre de cereales",
+    "oat bar",
+    "barre d avoine",
+    "protein bar",
+    "barre proteinee"
    ],
    "pantry": 180,
    "aisle": "pantry",
@@ -3003,7 +3044,10 @@
    "names": [
     "crackers",
     "craquelins",
-    "biscuits soda"
+    "biscuits soda",
+    "rice cake",
+    "galette de riz",
+    "galette de mais"
    ],
    "fridge": 90,
    "freezer": 90,

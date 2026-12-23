@@ -721,7 +721,7 @@ A hunt started by the owner's bread report: where else does only one of the pack
 ## Searching berries, and names in the other language (small faults, 2026-12-23)
 
 - **Search:** "berries" finds strawberries, blueberries and the others, at every letter typed. "Pies" still doesn't find poppy seeds.
-- **Shopping list and regulars:** a food typed by hand in one language is found under its name in the other: "Lait" sees "Milk 2%" at home, "Potatoes" sees "Patates". It is a list of about 130 everyday foods in the app (no AI), used only when the food has no English name from the AI.
+- **Shopping list and regulars:** a food typed by hand in one language is found under its name in the other: "Lait" sees "Milk 2%" at home, "Potatoes" sees "Patates". It is a list of about 150 pairs of everyday names in the app (no AI), used only when the food has no English name from the AI.
 - **Kept apart:** coconut milk, peanut butter, pears for "Pêches", and words that are another food in the other language ("Raisins" are grapes in French).
 
 **Limit:** a food that isn't on that list, or typed with more words ("Lait biologique"), is found only in its own language.

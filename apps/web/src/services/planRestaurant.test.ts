@@ -10,13 +10,13 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const duplicate = () => json({ code: '23505', message: 'duplicate key' }, 409)
 
 /** The database's answers in order; gives back the methods asked. */
-async function plan(name: string | null, answers: Response[]) {
+async function plan(name: string | null, answers: Response[], rename = true) {
   const asked: string[] = []
   vi.stubGlobal('fetch', async (url: unknown, init: RequestInit) => {
     asked.push(init.method === 'DELETE' ? `DELETE ${new URL(String(url)).searchParams.get('id')}` : init.method!)
     return answers.shift()!
   })
-  const line = await createSupabaseServices('http://localhost:54321', 'key').recipes.planRestaurant('h', '2026-12-24', 'supper', name)
+  const line = await createSupabaseServices('http://localhost:54321', 'key').recipes.planRestaurant('h', '2026-12-24', 'supper', name, rename)
   return { line, asked }
 }
 
@@ -31,6 +31,18 @@ describe('recipes.planRestaurant, already planned out for that meal', () => {
     const r = await plan(name, [duplicate(), json([row('old', 'Pizza')])])
     expect(r.asked).toEqual(['POST', 'GET'])
     expect(r.line).toMatchObject({ id: 'old', name: 'Pizza' })
+  })
+
+  it('keeps the line with another name when it isn’t to be renamed (Undo)', async () => {
+    const r = await plan('Sushi', [duplicate(), json([row('old', 'Pizza')])], false)
+    expect(r.asked).toEqual(['POST', 'GET'])
+    expect(r.line).toMatchObject({ id: 'old', name: 'Pizza' })
+  })
+
+  it('puts the old line back when the new one can’t be saved', async () => {
+    const answers = [duplicate(), json([row('old', 'Pizza')]), new Response(null, { status: 204 }), json({ code: 'XX000', message: 'no' }, 500), json([row('back', 'Pizza')], 201)]
+    await expect(plan('Sushi', answers)).rejects.toThrow()
+    expect(answers).toEqual([])
   })
 
   it('gives the other phone’s line when it plans one again after the removal', async () => {

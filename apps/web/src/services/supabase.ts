@@ -1039,9 +1039,9 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       if (!row) throw new ServiceError('saved_gone')
       return toPlanned(row)
     },
-    async planRestaurant(householdId, day, meal, name) {
+    async planRestaurant(householdId, day, meal, name, rename) {
       const clean = name?.trim().slice(0, RESTAURANT_NAME_MAX) || null
-      const insert = () => sb.from('meal_plan').insert({ household_id: householdId, day, meal, restaurant: true, name: clean }).select(PLAN_COLUMNS)
+      const insert = (called = clean) => sb.from('meal_plan').insert({ household_id: householdId, day, meal, restaurant: true, name: called }).select(PLAN_COLUMNS)
       // The line already planned out for that meal (maybe by the other member).
       const there = async () => {
         const { data: row, error: failed } = await sb.from('meal_plan').select(PLAN_COLUMNS)
@@ -1053,7 +1053,7 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       if (error?.code === '23505') {
         const row = await there()
         if (row) {
-          if (!clean || clean === row.name) return toPlanned(row)
+          if (!rename || !clean || clean === row.name) return toPlanned(row)
           // A new name: members can't update a line, so it is removed and planned again.
           const { error: kept } = await sb.from('meal_plan').delete().eq('id', row.id)
           if (kept) throw toServiceError(kept)
@@ -1062,6 +1062,8 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
             const theirs = await there()
             if (theirs) return toPlanned(theirs)
           }
+          // Not planned again: the meal out that was there comes back, if it can.
+          if (error) await insert(row.name)
         }
       }
       if (error) throw toServiceError(error)

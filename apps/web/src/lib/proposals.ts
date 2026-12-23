@@ -2,7 +2,7 @@ import { countUnitKeys, todayIso } from './inventory'
 import { twoLetters } from './letters'
 import { sameAmount } from './noAnswer'
 import { remember } from './remember'
-import { countedFrom, expiryForNew, markPate, normalizeFoodName } from './shelfLife'
+import { expiryForNew, markPate, normalizeFoodName, packageDay } from './shelfLife'
 import type { InventoryItem, ItemPatch, NewItem, ProposedChange, ProposedItem, RemovedAs, ServiceError } from '../services/types'
 
 /** Lower case, no accents, œ as oe, trimmed: how names are compared. "Pâté" stays apart from "pâte" (dough). */
@@ -297,7 +297,7 @@ function newDate({ name, canonicalName, category, quantity, unit, location }: In
  */
 function openedOne(from: InventoryItem, openedOn: string, today: Date): NewItem {
   const { name, canonicalName, category, unit, location, expiresOn, expiryEstimated } = from
-  const [y, m, d] = countedFrom(from, today).split('-').map(Number)
+  const [y, m, d] = packageDay(from, today).split('-').map(Number)
   const item: NewItem = { name, canonicalName, category, quantity: 1, unit, location, openedOn, addedAt: new Date(y, m - 1, d, 12).toISOString() }
   const own = expiryForNew(item, today).expiresOn
   return expiresOn && (!own || expiresOn < own) ? { ...item, expiresOn, expiryEstimated } : item

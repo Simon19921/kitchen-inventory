@@ -614,11 +614,11 @@ export function createFakeServices(opts: FakeOptions = {}) {
       state.mealPlan.push(line)
       return line
     },
-    planRestaurant: async (_householdId, day, meal, name) => {
+    planRestaurant: async (_householdId, day, meal, name, rename) => {
       online()
       const existing = state.mealPlan.find((p) => p.day === day && p.meal === meal && p.restaurant)
       const clean = name?.trim() || null
-      if (existing && (!clean || clean === existing.name)) return existing
+      if (existing && (!rename || !clean || clean === existing.name)) return existing
       // A new name: the old line is removed and the meal planned again.
       if (existing) state.mealPlan = state.mealPlan.filter((p) => p !== existing)
       if (state.mealPlan.filter((p) => p.day >= nextDays(1)[0]).length >= 40) throw new ServiceError('plan_full')

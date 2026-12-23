@@ -41,9 +41,10 @@ final class Alerts {
      * A new plan from the web app: a JSON array of { at, title, body, url }. It only holds what is
      * to come, and an alarm may ring some minutes late: an alert that is due but not shown yet
      * (showDue takes the shown ones out) stays in the plan. An empty plan clears everything: signed
-     * out, or alerts switched off.
+     * out, or alerts switched off. Called from the page's thread, showDue from the main one: one at
+     * a time, or an alert just shown would come back.
      */
-    static void save(Context c, String json) {
+    static synchronized void save(Context c, String json) {
         long now = System.currentTimeMillis();
         JSONArray next;
         try {
@@ -95,7 +96,7 @@ final class Alerts {
     }
 
     /** The alarm rang: shows the alert that is due (the latest one if several are), then the next alarm. */
-    static void showDue(Context c) {
+    static synchronized void showDue(Context c) {
         long now = System.currentTimeMillis();
         JSONArray plan = plan(c);
         JSONArray rest = new JSONArray();

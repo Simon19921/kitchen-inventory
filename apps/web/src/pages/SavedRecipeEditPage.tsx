@@ -66,6 +66,7 @@ function EditForm({ current }: { current: SavedRecipe | null }) {
   const [original] = useState(() => before?.original ?? current?.recipe ?? newMeal(usual))
   // The saved version that Save may write over: the one the form was filled from.
   const [was, setWas] = useState(before?.was ?? original)
+  const sent = useRef<Recipe[]>([])
   // Another phone changed it: once told, the next Save replaces that newer version.
   const [changedElsewhere, setChangedElsewhere] = useState(false)
   if (changedElsewhere && current) {
@@ -185,9 +186,10 @@ function EditForm({ current }: { current: SavedRecipe | null }) {
       return
     }
     setBusy(true)
+    const now = edited()
     try {
-      if (current) await update(current.id, edited(), was)
-      else await save(edited(), starred)
+      if (current) await update(current.id, now, was, ...sent.current)
+      else await save(now, starred)
       leave()
     } catch (err) {
       const code = err instanceof ServiceError ? err.code : 'unknown'
@@ -197,7 +199,11 @@ function EditForm({ current }: { current: SavedRecipe | null }) {
       } else if (code === 'saved_changed') {
         setChangedElsewhere(true)
         setError(t('editRecipe.changedElsewhere'))
-      } else setError(t(`errors.${code}`))
+      } else {
+        // It may have been saved without an answer: then it is this phone's change, not another's.
+        sent.current.push(now)
+        setError(t(`errors.${code}`))
+      }
       setBusy(false)
     }
   }

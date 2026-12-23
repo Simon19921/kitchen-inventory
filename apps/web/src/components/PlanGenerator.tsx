@@ -68,8 +68,13 @@ export function PlanGenerator({ onMessage, onError }: { onMessage: (text: string
     // Running from here, so a second tap during the reading does nothing.
     planRuns.set(household.id, { done: 0, total: recipeCount + work.leftovers.length })
     // Read from the server first: the other phone may have planned a meal since this one last read.
-    const [freshPlan, freshSaved] = await Promise.all([plan.reload(), reloadSaved()])
-    const current = freshPlan ?? plan.plan ?? []
+    const [current, freshSaved] = await Promise.all([plan.reload(), reloadSaved()])
+    if (!current) {
+      // Without the plan as it is now, a meal could be planned twice.
+      planRuns.reporter(household.id)?.onError(new ServiceError('network'))
+      planRuns.set(household.id, null)
+      return
+    }
     // Worked out again at the tap: the date may have changed since the screen was drawn.
     const now = planAroundHolidays(onWeek(stored, nextDays()), current)
     const total = now.requests.reduce((n, r) => n + r.days.length, 0) + now.leftovers.length

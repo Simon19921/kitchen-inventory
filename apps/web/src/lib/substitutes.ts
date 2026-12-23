@@ -101,7 +101,7 @@ function swapKind(name: string, known?: Category): 'cheese' | 'pasta' | 'meat' |
   if (kind === 'cheese') return only(name, CHEESES) ? kind : null
   if (kind === 'pasta') return only(name, PASTAS) ? kind : null
   if (kind !== 'meat' && kind !== 'poultry' && kind !== 'fish') return null
-  if (/\b(flour|farine|paste|pate|powder|poudre|sauce|soup|soupe|seasoning|assaisonnement|broth|stock|bouillon|fat|gras|bones?)\b/.test(n)) return null
+  if (/\b(flour|farine|paste|pate|patees?|powder|poudre|sauce|soup|soupe|seasoning|assaisonnement|broth|stock|bouillon|fat|gras|bones?)\b/.test(n)) return null
   if (/\b(bacon|pancetta|ham|jambon|prosciutto|salami|pepperoni|sausages?|saucisses?|merguez|boudin|hot dogs?|deli|smoked|fumee?s?|cretons|canned|conserve|anchov\w*|anchois|caviar|surimi|nuggets?|croquettes?|breaded|panee?s?|burgers?|meatballs?|boulettes?|meatloaf|pain de viande|pies?|tourtieres?|liver|foie)\b/.test(n)) return null
   return kind === 'fish' ? 'fish' : 'meat'
 }

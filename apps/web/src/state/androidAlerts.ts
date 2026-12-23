@@ -11,6 +11,7 @@ import {
   PERMISSION_EVENT,
   READY_EVENT,
   planAlerts,
+  type PlannedAlert,
   setAlertsOnHere,
   testNotice,
   type AlertFood,
@@ -103,6 +104,12 @@ export function useAndroidAlertState() {
 }
 
 /**
+ * Nothing to come, alerts still on: long past, so never shown. An empty plan would also drop this
+ * morning's alert when it is a few minutes late (Alerts.java, save).
+ */
+const NOTHING_AHEAD: PlannedAlert = { at: 0, title: '', body: '', url: '' }
+
+/**
  * Keeps the app's plan of alerts current while it is open: when the inventory, the alert time,
  * the days before or the language change. Nothing is sent before the inventory has loaded, so
  * the last plan stays when the app opens offline.
@@ -154,6 +161,7 @@ export function useAndroidAlertPlan() {
     }
     const extra = othersFood && othersFood.key === othersKey ? othersFood.food : []
     const mine: AlertFood[] = extra.length > 0 && current ? items.map((i) => ({ ...i, household: current.name })) : items
-    alerts.set(planAlerts(t, [...mine, ...extra], notifyTime, daysBefore, new Date(), eatTime))
+    const plan = planAlerts(t, [...mine, ...extra], notifyTime, daysBefore, new Date(), eatTime)
+    alerts.set(plan.length > 0 ? plan : [NOTHING_AHEAD])
   }, [alerts, ready, active, items, othersFood, othersKey, current, notifyTime, daysBefore, eatTime, t, i18n.resolvedLanguage])
 }

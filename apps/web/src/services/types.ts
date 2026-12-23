@@ -592,7 +592,7 @@ export interface RecipeService {
   /** Plans a saved recipe for a day (once per day). ServiceError 'plan_full' past 40, 'plan_day' outside two weeks. */
   planMeal(householdId: string, savedId: string, day: string, meal?: PlanMeal, leftovers?: boolean): Promise<PlannedMeal>
   /** Plans a restaurant or takeout meal (once per day and meal), with an optional name. Same errors as planMeal. */
-  planRestaurant(householdId: string, day: string, meal: PlanMeal, name: string | null): Promise<PlannedMeal>
+  planRestaurant(householdId: string, day: string, meal: PlanMeal, name: string | null, rename?: boolean): Promise<PlannedMeal>
   unplanMeal(id: string): Promise<void>
 }
 

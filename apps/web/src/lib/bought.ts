@@ -32,6 +32,8 @@ const sameKind = (a: Food, b: Food) =>
 const LINK = /\b(?:de|d|du|des|au|aux|a la|a l|saveur|with|flavou?red|flavou?r)\b/g
 /** Products the food table doesn't know by that first word. */
 const PRODUCTS = ['sauce', 'boisson', 'tartinade']
+/** "Conserve de thon", "Fromage de chèvre", "Noix de cajou": the food is what follows. */
+const KIND_OF = /^(?:conserve|fromage|noix?)$/ // "noix" is cleaned up to "noi"
 /** Named like a butter, but another food; the table has no entry for it. */
 const NOT_BUTTER = /\b(?:beurre d erable|maple butter)\b/
 
@@ -51,6 +53,7 @@ function onlyAnIngredient(line: string, name: string): boolean {
     const added = flipped ? before : after
     last = link.index + link[0].length
     if (words.some((w) => core(flipped ? after : before).includes(w))) return false
+    if (KIND_OF.test(product) && /^d[eu]?s?$/.test(link[0])) return false
     const made = findFood(product)
     if (made ? food && sameKind(made, food) : !PRODUCTS.includes(product.split(' ')[0])) return false
     const inside = findFood(added)

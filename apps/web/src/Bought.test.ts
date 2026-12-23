@@ -72,6 +72,14 @@ describe('a food named inside another product', () => {
     ['Noodles', 'Chicken flavoured noodles', undefined],
     ['Yogurt', 'Vanilla flavoured yogurt', undefined],
     ['Savon', 'Savon à vaisselle', 'dish soap'],
+    ['Thon', 'Conserve de thon', 'canned tuna'],
+    ['Saumon', 'Conserves de saumon', 'canned salmon'],
+    ['Sardines', 'Conserve de sardines', 'canned sardines'],
+    ['Chèvre', 'Fromage de chèvre', 'goat cheese'],
+    ['Parmesan', 'Fromage de type parmesan', 'parmesan'],
+    ['Cajous', 'Noix de cajou', 'cashew'],
+    ['Pacanes', 'Noix de pacanes', 'pecan'],
+    ['Coco', 'Noix de coco', 'coconut'],
   ])('“%s” is ticked by “%s” (%s)', (wanted, name, canonicalName) => {
     expect(ticked([wanted], name, canonicalName)).toEqual([wanted])
   })

@@ -177,6 +177,19 @@ describe('tell the app from Home', () => {
     }
   })
 
+  it('packages with a typed date: “Not opened” never goes past it (2026-12-23)', () => {
+    const today = new Date(2026, 11, 23)
+    const change = { ...proposedChange({ action: 'update', itemId: 'y', openedDaysAgo: 0 }), key: 'c0', include: true }
+    for (const [name, added, typed] of [['Cottage cheese', '23', '2026-12-28'], ['Milk', '23', '2026-12-27'], ['Ricotta', '23', '2026-12-31'], ['Cheddar', '20', '2027-01-20']]) {
+      const from = fakeItem({ id: 'y', name, category: 'dairy', location: 'fridge', quantity: 3, unit: 'tubs', addedAt: `2026-12-${added}T17:00:00Z`, expiresOn: typed, expiryEstimated: false })
+      const add = planText([change], [from], today).ops[1]
+      if (add.kind !== 'add') throw new Error('expected an add')
+      const opened = fakeItem({ ...add.item, id: 'o', ...expiryForNew(add.item, today) })
+      expect(opened.expiresOn! <= typed, name).toBe(true)
+      expect((expiryForChange(opened, { openedOn: null }, today).expiresOn ?? opened.expiresOn)! <= typed, name).toBe(true)
+    }
+  })
+
   it('an opened jar saved in two tries is not “bought”: its line stays on the shopping list', async () => {
     const fake = createFakeServices({ signedIn: true, household: true, items: [{ id: 's', name: 'Salsa', canonicalName: 'salsa', category: 'condiments', location: 'pantry', quantity: 3, unit: 'jars' }] })
     fake.state.shoppingItems = [{ id: 'l', name: 'Salsa', quantity: null, recipeTitle: null, checked: false, createdAt: '2026-12-18T00:00:00Z' }]

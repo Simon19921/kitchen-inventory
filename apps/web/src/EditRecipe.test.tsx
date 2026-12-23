@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import { createFakeServices, fakeRecipe } from './test/fakeServices'
@@ -139,6 +139,36 @@ describe('edit a saved recipe', () => {
     await screen.findByRole('heading', { name: 'Saved recipes' })
     expect(fake.state.savedRecipes[0].recipe.title).toBe('My soup')
     expect(fake.state.savedRecipes[0].recipe).not.toHaveProperty('note')
+  })
+
+  it('says so when the other phone only changed the meal; its own lost answer is no one else’s change', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    fake.state.savedRecipes = [saved('Old soup')]
+    renderApp(fake.services, '/recipes/saved')
+    await openEditor('Old soup')
+    const name = (value: string) => fireEvent.change(screen.getByLabelText('Name'), { target: { value } })
+    const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save the changes' }))
+    // Saved, but the answer is lost; then corrected again.
+    const real = fake.services.recipes.updateSaved
+    vi.spyOn(fake.services.recipes, 'updateSaved').mockImplementationOnce(async (...a) => {
+      await real(...a)
+      throw new ServiceError('network')
+    })
+    name('My soup')
+    save()
+    await screen.findByRole('alert')
+    expect(fake.state.savedRecipes[0].recipe.title).toBe('My soup')
+    name('My good soup')
+    save()
+    await screen.findByRole('heading', { name: 'Saved recipes' })
+    expect(fake.state.savedRecipes[0].recipe.title).toBe('My good soup')
+
+    await openEditor('My good soup')
+    const r = fake.state.savedRecipes[0]
+    fake.state.savedRecipes = [{ ...r, recipe: { ...r.recipe, mealType: r.recipe.mealType === 'lunch' ? 'supper' : 'lunch' } }]
+    name('Soup')
+    save()
+    expect(await screen.findByText(/^This recipe was changed on another phone/)).toBeInTheDocument()
   })
 
   it('Cancel goes back without saving; the page reads in French', async () => {

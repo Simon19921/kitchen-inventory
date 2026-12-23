@@ -21,7 +21,7 @@ type SavedContextValue = {
   setStarred: (id: string, starred: boolean) => Promise<void>
   /** Saves an edited copy (title, card, note). ServiceError 'saved_exists' or 'saved_gone'; with
    *  `was`, 'saved_changed' and nothing written when the saved one is no longer that. */
-  update: (id: string, recipe: Recipe, was?: Recipe) => Promise<SavedRecipe>
+  update: (id: string, recipe: Recipe, ...was: Recipe[]) => Promise<SavedRecipe>
   unsave: (id: string) => Promise<void>
   /** The list as the server has it now, or null when it can't be read. */
   reload: () => Promise<SavedRecipe[] | null>
@@ -119,14 +119,14 @@ export function SavedRecipesProvider({ householdId, children }: { householdId: s
   )
 
   const update = useCallback(
-    async (id: string, recipe: Recipe, was?: Recipe) => {
+    async (id: string, recipe: Recipe, ...was: Recipe[]) => {
       try {
-        if (was) {
+        if (was.length > 0) {
           const now = (await recipes.saved(householdId)).find((x) => x.id === id)
           if (!now) throw new ServiceError('saved_gone')
           // Already what is being saved (an earlier try whose answer was lost): write it again,
-          // which also covers what the key leaves out (meal, difficulty, tags, tip).
-          if (recipeKey(now.recipe) !== recipeKey(was) && recipeKey(now.recipe) !== recipeKey(recipe)) {
+          // which also covers what the key leaves out (difficulty, tags, tip).
+          if (![...was, recipe].some((r) => recipeKey(r) === recipeKey(now.recipe))) {
             setSaved((prev) => prev && prev.map((x) => (x.id === id ? now : x)))
             throw new ServiceError('saved_changed')
           }

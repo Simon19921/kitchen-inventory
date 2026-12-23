@@ -105,6 +105,8 @@ describe('which substitutes (owner request 2026-12-23)', () => {
     expect(names('Lettuce', { items })).toEqual([])
     expect(names('Chicken', { items })).toEqual(['Beef', 'turkey', 'pork tenderloin', 'firm tofu'])
     expect(names('Chicken breast')[0]).toBe('chicken thighs')
+    const pates = ['Pâté de campagne', 'Pâtés au poulet', 'Pâté au saumon'].map((name, i) => fakeItem({ id: `p${i}`, name, category: i === 2 ? 'seafood' : 'meat' }))
+    for (const food of ['Poulet', 'Filet de porc', 'Saumon']) expect(names(food, { items: pates }).filter((n) => n.startsWith('Pât')), food).toEqual([])
     expect(names('Bacon', { items })).toEqual(['pancetta', 'smoked ham'])
     expect(names('Butter', { others: ['Margarine'] })).not.toContain('margarine')
     expect(names('Milk', { items: [fakeItem({ name: 'Milk 2%', canonicalName: 'milk', category: 'dairy' })] })[0]).toBe('lactose-free milk')

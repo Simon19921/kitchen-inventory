@@ -456,7 +456,9 @@ Three helpers each searched one area: the week plan and saved recipes, the list 
 - **Shopping list:** "Sauce aux tomates" bought no longer ticks "Tomates" (same for noodles with chicken flavour, coconut milk, maple butter). **Undo** of ticked lines finishes on a second try. Editing a regular sends only what was changed.
 - **Prices:** a receipt scanned after ticking the list in the store keeps its prices under the list's names. A new price typed for a store forgets the old package size, which gave a wrong price per litre.
 
-**Verified here:** each fix has a test that failed before it (except the Android one, checked by building the app and by reading); 1,125 app tests, the database tests, types, lint. An independent review: see below.
+**Verified here:** each fix has a test that failed before it (except the Android one, checked by building the app and by reading); 1,140 app tests, the database tests, types, lint.
+
+**An independent review before going live** found 10 more points, 9 fixed with tests: Undo of a meal out could remove the one the other phone had just planned; pâté was offered in place of raw chicken; "Not opened" could still pass a date typed by hand; canned tuna and goat cheese no longer ticked "Thon" and "Chèvre"; a meal changed from supper to lunch on the other phone was overwritten without a word. Left as is, very rare: after an Undo that failed completely, a second try can also tick the same food added by the other phone in between.
 
 ## Substitutes (owner request 2026-12-23, live 2026-12-23: CI 51265905831)
 

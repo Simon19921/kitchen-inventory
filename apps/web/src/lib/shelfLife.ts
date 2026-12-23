@@ -188,13 +188,25 @@ function withOpened(estimate: string | null, food: FoodLike, location: ItemLocat
 
 /** The day an estimate was counted from: the day added, or later when the food was replaced by new
  *  or came out of the freezer since. */
-export function countedFrom(item: InventoryItem, today: Date): string {
+function countedFrom(item: InventoryItem, today: Date): string {
   const added = todayIso(new Date(item.addedAt))
   const days = shelfLifeDays(item, item.location)
   // Once opened, the date may come from that day instead.
   if (item.openedOn || !item.expiresOn || days === NEVER) return added
   const from = addDays(item.expiresOn, -days)
   return from > added && from <= todayIso(today) ? from : added
+}
+
+/**
+ * The day a package taken out of an item counts from: the item's own. When its date was typed (from
+ * the package), early enough that an estimate never goes past that date.
+ */
+export function packageDay(item: InventoryItem, today: Date): string {
+  const from = countedFrom(item, today)
+  const days = shelfLifeDays(item, item.location)
+  if (item.expiryEstimated || !item.expiresOn || days === NEVER) return from
+  const latest = addDays(item.expiresOn, -days)
+  return latest < from ? latest : from
 }
 
 type Expiry = { expiresOn: string | null; expiryEstimated: boolean }

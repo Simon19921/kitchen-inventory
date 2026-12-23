@@ -232,6 +232,19 @@ describe('week plan: the page', () => {
     expect(within(today).getByText('Sushi place')).toBeInTheDocument()
   })
 
+  it('Undo never takes the place of the meal out the other phone planned meanwhile', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    const line = { day: nextDays(1)[0], savedId: null, meal: 'supper' as const, leftovers: false, restaurant: true }
+    fake.state.mealPlan = [{ ...line, id: 'mine', name: 'Pizza' }]
+    renderApp(fake.services, '/recipes/week')
+    fireEvent.click(await screen.findByRole('button', { name: /^Take Pizza.*off the plan/ }))
+    const undo = await screen.findByRole('button', { name: 'Undo' })
+    fake.state.mealPlan = [{ ...line, id: 'theirs', name: 'Sushi' }]
+    fireEvent.click(undo)
+    expect(await screen.findByText('Sushi')).toBeInTheDocument()
+    expect(fake.state.mealPlan.map((p) => p.id)).toEqual(['theirs'])
+  })
+
   it('reads in French', async () => {
     await act(() => i18n.changeLanguage('fr-CA'))
     const fake = createFakeServices({ signedIn: true, household: true, items: food })
@@ -369,6 +382,17 @@ describe('week plan: made by the AI (owner request, 2026-12-19)', () => {
     await screen.findByText(/meals planned\./)
     expect(fake.state.recipeCalls).toEqual([expect.objectContaining({ count: 5, shownTitles: ['Their pie'] })])
     expect(fake.state.mealPlan.filter((p) => p.day === week[1] && p.meal === 'supper').map((p) => p.id)).toEqual(['theirs'])
+  })
+
+  it('plans nothing when the plan can’t be read again', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    renderApp(fake.services, '/recipes/week')
+    const gen = await screen.findByRole('region', { name: 'Plan with the AI' })
+    vi.spyOn(fake.services.recipes, 'plan').mockRejectedValueOnce(new ServiceError('network'))
+    fireEvent.click(within(gen).getByRole('button', { name: 'Make the plan' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(fake.state.recipeCalls).toEqual([])
+    expect(within(gen).getByRole('button', { name: 'Make the plan' })).toBeEnabled()
   })
 
   it('everything planned on the other phone meanwhile: no request, the usual message', async () => {

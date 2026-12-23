@@ -489,7 +489,7 @@ Three helpers each searched one area: the week plan and saved recipes, the list 
 
 **Owner check:** `docs/PHONE-TESTS.md`, R21.
 
-## An evening in the kitchen, and foods made from others (branch `evening-fixes`, 2026-12-23)
+## An evening in the kitchen, and foods made from others (2026-12-23, live 2026-12-23: CI 51306142332)
 
 Two evenings were played through in the app like a person would (French, narrow phone, large text).
 

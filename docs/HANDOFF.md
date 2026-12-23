@@ -67,7 +67,6 @@ Noted during reviews. Check each one in the code before fixing it: some may have
 details, are in [`BACKLOG.md`](BACKLOG.md); ideas there are built only when the owner asks.
 
 **Recipes and cooking**
-- **[TAKEN 2026-12-23, branch `claude/garlic-cloves`]** "2 garlic cloves" against a Garlic item counted as 1.
 - The timer note in cooking mode is tall at 150% text; the timer bar's height is measured only when the number of timers changes.
 - **[TAKEN 2026-12-23, branch `claude/thaw-recipe-test`]** No AI test checks that a recipe with frozen food starts by thawing it.
 

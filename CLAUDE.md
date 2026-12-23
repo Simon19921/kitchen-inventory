@@ -35,6 +35,11 @@ The main session (Opus) plans, coordinates and reviews. Sonnet subagents do the 
 - **If a subagent gets it wrong twice**, the main session takes the task over.
 - **Subagents never** push, merge, deploy, change settings or secrets, or contact anyone. The main session does that, under the usual approval rules.
 
+## Pull requests and merging (owner decision 2026-12-23)
+Create pull requests and merge them into `main` yourself, without asking each time, once every check passes on the exact commit being merged. Risky work also has its independent review done first. Merging puts the app live: follow the `ship` skill, then tell the owner what changed.
+- **Never merge** with a failing, skipped or unfinished check, and never weaken a test to pass. A change to docs only runs no checks: read the diff again instead.
+- **Still wait for the owner's yes** for a larger new feature, or a change to how photos are read (their earlier decision, `keep-improving`, step 6).
+
 ## New subject, new session (owner request 2026-12-23)
 One session, one subject, so its context stays small. When the owner brings a new feature, a big fix or an idea to build in a session that is working on something else, or has already finished something else, start it in a new session. No need to ask each time.
 - **Stay here** for a follow-up or correction of this session's work, a question, or a small fix (a few edits). If unsure whether it is the same subject, stay.

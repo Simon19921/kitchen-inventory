@@ -14,9 +14,14 @@ type Food = Times & { names: string[]; aisle: Aisle; src: string; opened?: Parti
 
 const NEVER = 'never'
 
-/** Lowercase, no accents or punctuation, and no plural "s", "x" or "es" ("tomatoes") on each word. */
+/** "Pâté" as "patee", and so is a name ending in "pate" (English "liver pate"); "pâte" (dough) and
+ *  "pâtes" or "pates" (pasta) stay. */
+export const markPate = (s: string) => s.normalize('NFC').replace(/(p[âa]t)é/gi, '$1ee').replace(/\bpate\s*$/i, 'patee')
+
+/** Lowercase, no accents or punctuation, and no plural "s", "x" or "es" ("tomatoes") on each word.
+ *  "Pâté" keeps a mark of its é: without it, it would be the same word as "pâtes" (pasta). */
 export function normalizeFoodName(s: string): string {
-  return s
+  return markPate(s)
     .replace(/œ/gi, 'oe')
     .replace(/æ/gi, 'ae')
     .normalize('NFD')
@@ -52,15 +57,29 @@ export function findFood(name: string | null | undefined): Food | null {
   const exact = all.get(key)
   if (exact) return exact
   const words = key.split(' ')
-  let best: { food: Food; len: number; end: number } | null = null
+  let best: { food: Food; len: number; start: number; end: number } | null = null
   for (let start = 0; start < words.length; start++) {
     for (let end = start + 1; end <= words.length; end++) {
       const food = all.get(words.slice(start, end).join(' '))
       const len = end - start
-      if (food && (!best || len > best.len || (len === best.len && end >= best.end))) best = { food, len, end }
+      if (food && (!best || len > best.len || (len === best.len && end >= best.end))) best = { food, len, start, end }
     }
   }
-  return best?.food ?? null
+  if (!best) return null
+  // French names the food first: "farine de maïs" is flour, "confiture de fraises" is jam. Not when
+  // what follows is meat or fish, which keeps the least: "riz au poulet" stays chicken.
+  let { food, start } = best
+  while (food.aisle !== 'meat') {
+    const link = /(?:^| )(?:de la|de l|a la|a l|de|du|des|d|au|aux)$/.exec(words.slice(0, start).join(' '))
+    const before = link ? words.slice(0, start).join(' ').slice(0, link.index).split(' ').filter(Boolean) : []
+    // "Pâte de/à" is dough or paste, not pasta; "pâtes au fromage" is.
+    const dough = before.at(-1) === 'pate' && !/ aux?$/.test(link?.[0] ?? '')
+    const from = dough ? -1 : before.findIndex((_, i) => all.has(before.slice(i).join(' ')))
+    if (from < 0) break
+    food = all.get(before.slice(from).join(' '))!
+    start = from
+  }
+  return food
 }
 
 type FoodLike = { name: string; canonicalName?: string | null; category: Category }

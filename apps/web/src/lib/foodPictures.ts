@@ -1,5 +1,6 @@
 import type { Category } from '../services/types'
 import { aisleOf, type Aisle } from './aisles'
+import { markPate } from './shelfLife'
 
 /**
  * A picture for each food (owner request 2026-12-20, "really nice images" as in the mockup):
@@ -21,7 +22,7 @@ const RULES: [picture: string, words: string[]][] = [
   ['poultry_leg', ['chicken', 'poulet', 'turkey', 'dinde', 'duck', 'canard', 'drumstick', 'pilon', 'wing', 'aile', 'volaille', 'poultry']],
   ['cut_of_meat', ['beef', 'boeuf', 'bœuf', 'steak', 'pork', 'porc', 'veal', 'veau', 'lamb', 'agneau', 'ground meat', 'viande', 'hache', 'roast', 'roti', 'roti de', 'tenderloin', 'filet mignon', 'chop', 'cotelette', 'venison', 'cerf', 'bison', 'meat']],
   ['meat_on_bone', ['rib', 'cote leve', 'cotes levees', 'ribs', 'bone']],
-  ['bacon', ['bacon', 'ham', 'jambon', 'prosciutto', 'pancetta', 'salami', 'pepperoni', 'deli', 'charcuterie', 'smoked meat', 'viande fumee', 'cold cut']],
+  ['bacon', ['bacon', 'ham', 'jambon', 'prosciutto', 'pancetta', 'salami', 'pepperoni', 'deli', 'charcuterie', 'smoked meat', 'viande fumee', 'cold cut', 'pâté', 'terrine', 'rillettes']],
   ['hot_dog', ['sausage', 'saucisse', 'saucisson', 'hot dog', 'hotdog', 'wiener', 'chorizo', 'merguez', 'kielbasa']],
   ['fish', ['fish', 'poisson', 'salmon', 'saumon', 'cod', 'morue', 'tilapia', 'haddock', 'aiglefin', 'sole', 'trout', 'truite', 'tuna', 'thon', 'halibut', 'fletan', 'pollock', 'goberge', 'sardine', 'mackerel', 'maquereau', 'herring', 'hareng', 'anchovy', 'anchois', 'doré', 'dore', 'walleye', 'perch', 'perchaude']],
   ['shrimp', ['shrimp', 'crevette', 'prawn', 'scampi']],
@@ -169,6 +170,8 @@ const PICTURES = import.meta.glob<string>('../assets/food3d/*.webp', { eager: tr
 /** Accents, case, apostrophes and hyphens ignored. */
 const fold = (s: string) =>
   s
+    .normalize('NFC')
+    .replace(/(p[âa]t)é/gi, '$1ee')
     .toLowerCase()
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
@@ -198,7 +201,7 @@ function longest(patterns: typeof PATTERNS, texts: (string | null | undefined)[]
   // The English key first: on a tie, its word wins over the name's.
   let best: { picture: string; length: number } | null = null
   for (const text of texts) {
-    const t = fold(text ?? '')
+    const t = fold(markPate(text ?? ''))
     if (!t) continue
     for (const p of patterns) if (p.length > (best?.length ?? 0) && p.re.test(t)) best = p
   }

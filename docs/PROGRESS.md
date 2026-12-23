@@ -724,6 +724,16 @@ A hunt started by the owner's bread report: where else does only one of the pack
   "Milk: used it all" with an Undo that had nothing left to do. Nothing was lost.
 - **Now:** that line goes away as soon as the milk is back. If the save fails, it stays, so Undo can be tapped again.
 
+## Foods dated like a word in their name (from the handoff list, merged 2026-12-23: CI 51442194288, live)
+
+- **Fault:** onion rings kept 60 days like onions, frozen yogurt 14 days like yogurt, brioche burger buns "au beurre" like butter,
+  and bacon ranch dressing only 7 days, like bacon.
+- **Now:** onion rings and frozen yogurt go in the freezer (3 days in the fridge), brioche is bread, the dressing keeps 21 days in the
+  fridge. Category, aisle and picture follow. Dates already set don't change by themselves.
+- **Independent review:** a first version gave "Naan, poulet au beurre" bread's two weeks and "Burger bacon ranch dressing" the dressing's
+  time. Corrected before going live, each with a test; old and new dates then compared on 24,640 made-up names.
+- **Known limit:** a dressing from a brand the app doesn't know still counts as bacon (too early, never too late).
+
 ## "I made it": garlic cloves are not whole garlics (handoff item, 2026-12-23)
 
 - **Fault:** "2 garlic cloves" (or "2" of "Garlic cloves") against 1 garlic at home was read as 2 whole garlics: "I made it" proposed

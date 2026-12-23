@@ -610,7 +610,7 @@ So that nothing is bought twice, and less is wasted.
 **Owner check:**
 - [ ] On **List**, type a food you have (for example "milk"), tap **None left**, then **Undo**.
 
-## Past a best-before date: "check it" (owner request, 2026-12-23)
+## Past a best-before date: "check it" (owner request, 2026-12-23) — live (merged 2026-12-23)
 
 **Built:** plain dry and canned food in the pantry, never opened, says **Best before passed: check it** past its date instead of **Maybe gone bad**. Its page says what to look at, and that a swollen, leaking or dented can is thrown out without tasting. All other food keeps the strong warning, and so does any food whose name has a word the app doesn't know. No database change.
 
@@ -619,7 +619,7 @@ So that nothing is bought twice, and less is wasted.
 **Owner check:**
 - [ ] Give a bag of pasta yesterday's date: the inventory says **Best before passed: check it**. Do the same with meat in the fridge: **Maybe gone bad**. Put the dates back.
 
-## Clear expired food in one pass (owner request, 2026-12-23)
+## Clear expired food in one pass (owner request, 2026-12-23) — live (merged 2026-12-23)
 
 **Built:** under **Expires soon**, with 2 or more foods past their date, **Clear them** lists them. Nothing is ticked at the start; tick what is gone (or **Tick all**), then **Used it all** or **Threw it out** once, counted for the month. **Undo** brings them back. A food bought again or changed on another phone meanwhile is left alone, and the app says so. No database change.
 

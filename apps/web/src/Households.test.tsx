@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
-import { createFakeServices, fakeItem } from './test/fakeServices'
+import { ServiceError } from './services/types'
+import { createFakeServices, fakeItem, fakeRecipe } from './test/fakeServices'
 import { renderApp } from './test/render'
 
 beforeEach(async () => {
@@ -135,6 +136,40 @@ describe('one person in several households', () => {
     expect(await screen.findByRole('heading', { name: 'Vos foyers' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Ouvrir Le chalet' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Créer ce foyer' })).toBeInTheDocument()
+  })
+})
+
+describe('what this phone keeps of each household, read without signal', () => {
+  /** Chez nous is seen, then Le chalet is opened: the server answers for neither after. */
+  async function openTheCottage(fake: ReturnType<typeof twoHouseholds>, path: string, seen: string, cut: () => void) {
+    renderApp(fake.services, path)
+    expect(await screen.findByText(seen)).toBeInTheDocument()
+    cleanup()
+    cut()
+    renderApp(fake.services, '/')
+    fireEvent.click(within(await switcher()).getByRole('button', { name: 'Le chalet' }))
+    await waitFor(async () => expect(within(await switcher()).getByRole('button', { name: 'Le chalet' })).toHaveAttribute('aria-pressed', 'true'))
+    cleanup()
+    renderApp(fake.services, path)
+  }
+  const fails = () => Promise.reject(new ServiceError('network'))
+
+  it('never shows one household’s shopping list in the other', async () => {
+    const fake = twoHouseholds()
+    fake.state.shoppingItems = [{ id: '1', name: 'Leeks', quantity: null, recipeTitle: null, checked: false, createdAt: '2026-12-18T00:00:00Z' }]
+    await openTheCottage(fake, '/list', 'Leeks', () => (fake.services.shopping.list = fails))
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    expect(screen.queryByText('Leeks')).not.toBeInTheDocument()
+  })
+
+  it('never shows one household’s saved recipes in the other', async () => {
+    const fake = twoHouseholds()
+    fake.state.savedRecipes = [{ id: 's1', recipe: fakeRecipe({ title: 'Onion soup' }), starred: true, createdAt: '2026-12-18T00:00:00Z' }]
+    const asked = vi.fn(fails)
+    await openTheCottage(fake, '/recipes/saved', 'Onion soup', () => (fake.services.recipes.saved = asked))
+    await screen.findByRole('heading', { level: 1, name: 'Saved recipes' })
+    await waitFor(() => expect(asked).toHaveBeenCalled())
+    expect(screen.queryByText('Onion soup')).not.toBeInTheDocument()
   })
 })
 

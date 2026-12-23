@@ -6,7 +6,10 @@ import { planAlerts, testNotice, type PlannedAlert } from './lib/androidAlerts'
 import { createFakeServices, fakeItem } from './test/fakeServices'
 import { renderApp } from './test/render'
 
-const isoIn = (days: number) => todayIso(new Date(Date.now() + days * 86_400_000))
+const isoIn = (days: number) => {
+  const d = new Date()
+  return todayIso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + days))
+}
 const en = () => i18n.getFixedT('en')
 const fr = () => i18n.getFixedT('fr-CA')
 
@@ -28,6 +31,7 @@ function fakeApp(o: { permission?: string; answer?: string; key?: string | null 
       setTimeout(() => window.dispatchEvent(new Event('kitchen-alerts-permission')), 0)
     },
     setAlerts: (key: string, plan: string) => {
+      app.keysSeen.add(key)
       if (key === 'k') app.plans.push(JSON.parse(plan) as PlannedAlert[])
     },
     showAlert: (key: string, title: string, body: string, url: string) => {
@@ -177,6 +181,8 @@ describe('Android app alerts: settings', () => {
     await screen.findByRole('heading', { name: 'Alerts on this phone' })
     expect(screen.queryByText(/^On\./)).not.toBeInTheDocument()
     expect(app.plans).toEqual([])
+    // The food is there, so only the missing key holds the plan back.
+    await waitFor(() => expect(localStorage.getItem('cache:inventory:h1')).toContain('Milk'))
     ;(window as { KitchenAndroidKey?: string }).KitchenAndroidKey = 'k'
     act(() => {
       window.dispatchEvent(new Event('kitchen-android-ready'))
@@ -212,6 +218,55 @@ describe('Android app alerts: settings', () => {
     renderApp(createFakeServices({ signedIn: true }).services, '/')
     await waitFor(() => expect(lastPlan(app)).toEqual([]))
     expect(localStorage.getItem('androidAlertsOn')).toBe('1')
+  })
+
+  it('in no household, seen before the key is there: the planned alerts go once it is', async () => {
+    const app = fakeApp({ permission: 'granted', key: null })
+    renderApp(createFakeServices({ signedIn: true }).services, '/')
+    await screen.findByRole('heading', { name: 'Set up your household' })
+    ;(window as { KitchenAndroidKey?: string }).KitchenAndroidKey = 'k'
+    act(() => void window.dispatchEvent(new Event('kitchen-android-ready')))
+    expect(app.plans).toEqual([[]])
+  })
+
+  it('plans again when the food changes', async () => {
+    localStorage.setItem('androidAlertsOn', '1')
+    const app = fakeApp({ permission: 'granted' })
+    const fake = setup()
+    renderApp(fake.services, '/more/alerts')
+    await waitFor(() => expect(lastPlan(app)?.some((a) => a.body.length > 0)).toBe(true))
+    act(() => fake.remoteChange({ type: 'upsert', item: fakeItem({ id: 'y', name: 'Yogurt', expiresOn: isoIn(1) }) }))
+    await waitFor(() => expect(lastPlan(app).some((a) => a.body.includes('Yogurt'))).toBe(true))
+  })
+
+  it('a household no longer mine leaves the alerts', async () => {
+    localStorage.setItem('androidAlertsOn', '1')
+    const app = fakeApp({ permission: 'granted' })
+    const fake = setup()
+    fake.state.others = [{ household: { id: 'h3', name: 'Le chalet', dietaryPreference: null, language: 'fr-CA' }, members: [{ userId: 'u1', displayName: 'Me', role: 'member' }] }]
+    fake.state.items = [...fake.state.items, fakeItem({ id: 's', name: 'Maple syrup', householdId: 'h3', expiresOn: isoIn(1) })]
+    renderApp(fake.services, '/more/alerts')
+    await waitFor(() => expect(lastPlan(app)?.some((a) => a.body.includes('Maple syrup'))).toBe(true))
+    // Removed from the cottage: the app learns it when it comes back to the front, a while later.
+    fake.state.others = []
+    const later = Date.now() + 2 * 60_000
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(later)
+    try {
+      act(() => void document.dispatchEvent(new Event('visibilitychange')))
+      await waitFor(() => expect(lastPlan(app).some((a) => a.body.includes('Maple syrup'))).toBe(false))
+    } finally {
+      clock.mockRestore()
+    }
+  })
+
+  it('alerts blocked in the phone’s settings while the app was away show as blocked on return', async () => {
+    localStorage.setItem('androidAlertsOn', '1')
+    const app = fakeApp({ permission: 'granted' })
+    renderApp(setup().services, '/more/alerts')
+    expect(await screen.findByText(/^On\./)).toBeInTheDocument()
+    app.permission = 'denied'
+    act(() => void document.dispatchEvent(new Event('visibilitychange')))
+    expect(await screen.findByText('Notifications are blocked for this app on this phone.')).toBeInTheDocument()
   })
 
   it('signing out stops the alerts on this phone', async () => {

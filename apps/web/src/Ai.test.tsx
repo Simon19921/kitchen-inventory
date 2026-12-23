@@ -362,6 +362,13 @@ describe('groceries: amounts and matches', () => {
     // Both to check: one row, as sure as the less sure one.
     expect(mergeDetected([[unsure], [{ ...unsure, photo: 2, confidence: 0.3 }]])).toEqual([expect.objectContaining({ quantity: 2, confidence: 0.3, question: 'Sausages?' })])
     expect(mergeDetected([[sure], [{ ...sure, photo: 1, confidence: 0.85 }]])).toEqual([expect.objectContaining({ quantity: 2, confidence: 0.85 })])
+    // The question, its choices and the picture of the doubtful one stay, whichever came first.
+    const box = [1, 2, 3, 4] as const
+    const asked = { ...unsure, box: [...box] as [number, number, number, number] }
+    const dim = { ...sure, confidence: 0.5 }
+    for (const batches of [[[dim], [asked]], [[asked], [dim]]]) {
+      expect(mergeDetected(batches)).toEqual([expect.objectContaining({ quantity: 2, question: 'Sausages?', choices: ['Sausages', 'Hot dogs'], photo: 1, box: [...box] })])
+    }
   })
 
   it('a name typed letter by letter past the name of a food kept elsewhere leaves the row where it was', () => {
@@ -783,6 +790,8 @@ describe('scan: photo, analysis, review', () => {
     await waitFor(() => expect(fake.state.shoppingItems.map((i) => i.checked)).toEqual([true, false]))
     fireEvent.click(await screen.findByRole('button', { name: 'Confirm 1 item' }))
     await waitFor(() => expect(fake.state.shoppingItems.map((i) => i.checked)).toEqual([true, true]))
+    // Both lines are named, the one ticked before the failure too.
+    expect(await screen.findByText('Ticked off on the shopping list (2): Eggs, Butter.')).toBeInTheDocument()
   })
 
   it('a photo can be removed before sending; at most 20 per scan; Retake starts over and frees the photos', async () => {

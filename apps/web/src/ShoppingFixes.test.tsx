@@ -137,6 +137,27 @@ describe('one tap to take a line off (owner request 2026-12-23)', () => {
   })
 })
 
+describe('“Remove checked” tapped twice on a slow connection', () => {
+  it('removes once, with one Undo', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.shoppingItems = [line('Milk', null, true), line('Bread', null, true)]
+    const real = fake.services.shopping.remove
+    let answer = () => {}
+    const slow = new Promise<void>((r) => (answer = r))
+    const remove = vi.fn((ids: string[]) => slow.then(() => real(ids)))
+    fake.services.shopping.remove = remove
+    renderApp(fake.services, '/list')
+    const button = await screen.findByRole('button', { name: /^Remove \d+ checked/ })
+    fireEvent.click(button)
+    fireEvent.click(button)
+    await act(async () => answer())
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(fake.state.shoppingItems).toHaveLength(2))
+    expect(remove).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
+  })
+})
+
 describe('Undo of ticked lines on a weak signal', () => {
   async function cleared() {
     const fake = createFakeServices({ signedIn: true, household: true })

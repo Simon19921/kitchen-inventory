@@ -55,6 +55,14 @@ describe('cooked: amounts', () => {
     expect(planCooked(need('a', '2 portions'), [leftover('a', 'Chili'), leftover('b', 'Soup')]).map((r) => r.item.id)).toEqual(['a'])
   })
 
+  it('what is still missing after a container in another unit is taken from the next', () => {
+    const flour = (id: string, quantity: number, unit: string, expiresOn: string) => fakeItem({ id, name: 'Flour', quantity, unit, expiresOn })
+    const inventory = [flour('a', 200, 'g', '2099-01-01'), flour('b', 0.3, 'kg', '2099-01-02'), flour('c', 1000, 'g', '2099-01-03')]
+    const recipe = fakeRecipe({ ingredients: [{ name: 'flour', quantity: '1 kg', status: 'have', itemId: 'a' }] })
+    // 1000 g: 200 from the first, 300 (0.3 kg) from the second, 500 from the third.
+    expect(planCooked(recipe, inventory).map((r) => [r.item.id, r.left])).toEqual([['a', 0], ['b', 0], ['c', 500]])
+  })
+
   it('plans one row per item still in the inventory, adding up two uses of one item', () => {
     const inventory = [fakeItem({ id: 'eggs', name: 'Eggs', quantity: 6, unit: 'pcs' }), fakeItem({ id: 'milk', name: 'Milk', quantity: 1, unit: 'L' })]
     const rows = planCooked(
@@ -106,6 +114,13 @@ describe('cooked: amounts', () => {
         [{ ...milk, quantity: 1 }],
       ),
     ).toEqual([{ kind: 'update', source: 'milk', id: 'milk', patch: { quantity: 0.75 } }])
+  })
+
+  it('two tries that would leave the same amount: the last one is what was saved', () => {
+    const item = fakeItem({ id: 'r', quantity: 10 })
+    // First 8 left was typed (not saved), then 6 with 2 more on the other phone: both send 8.
+    const choice = { item, include: true, leftText: '6', shownText: '8', shown: 8, tried: [{ left: 8, sent: 8 }, { left: 6, sent: 8 }] }
+    expect(cookedOperations([choice], [{ ...item, quantity: 8 }])).toEqual([])
   })
 
   it('an item removed on another phone does not stop the others from being saved', () => {

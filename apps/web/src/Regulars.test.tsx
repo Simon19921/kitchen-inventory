@@ -79,6 +79,31 @@ describe('regulars back in front', () => {
   })
 })
 
+describe('a regulars load that answers late', () => {
+  it('does not bring back a regular removed meanwhile', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.regulars = [{ id: 'r1', name: 'Milk', quantity: null }, { id: 'r2', name: 'Bread', quantity: null }]
+    const load = fake.services.shopping.regulars
+    renderApp(fake.services, '/list')
+    fireEvent.click(await screen.findByRole('button', { name: 'Change Milk' }))
+    let answer = () => {}
+    const slow = new Promise<void>((r) => (answer = r))
+    const asked = vi.fn(async (id: string) => {
+      const before = await load(id)
+      await slow
+      return before
+    })
+    fake.services.shopping.regulars = asked
+    act(() => void document.dispatchEvent(new Event('visibilitychange')))
+    await waitFor(() => expect(asked).toHaveBeenCalled())
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Milk from your regulars' }))
+    await screen.findByText('Regulars (1)')
+    await act(async () => answer())
+    expect(screen.getByText('Regulars (1)')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Change Milk' })).not.toBeInTheDocument()
+  })
+})
+
 describe('usual amounts and aisles (owner request 2026-12-22)', () => {
   const button = (name: string | RegExp) => screen.getByRole('button', { name })
   const headings = () => [...document.querySelectorAll('main h2[id^="aisle-"]')].map((h) => h.textContent)

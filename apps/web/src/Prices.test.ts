@@ -89,6 +89,9 @@ describe('price history on this phone', () => {
       expect(quoteStale(quote, Date.parse('2026-12-24T20:00:00Z'))).toBe(false)
       vi.setSystemTime(Date.parse('2026-12-24T20:00:00Z'))
       expect(manualPrice('h1', 's', 'Butter')).not.toBeNull()
+      // 9 p.m. on its last day in Québec, already the 25th in UTC.
+      vi.setSystemTime(Date.parse('2026-12-25T02:00:00Z'))
+      expect(manualPrice('h1', 's', 'Butter')).not.toBeNull()
       vi.setSystemTime(Date.parse('2026-12-25T15:00:00Z'))
       expect(manualPrice('h1', 's', 'Butter')).toBeNull()
     } finally {

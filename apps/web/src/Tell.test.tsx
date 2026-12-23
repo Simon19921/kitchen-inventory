@@ -46,7 +46,8 @@ describe('tell the app from Home', () => {
       proposedChange({ action: 'remove', itemId: 'yog', name: 'yogurt', removedAs: 'thrown' }),
     ]
     renderApp(fake.services)
-    expect(screen.queryByRole('button', { name: 'Send' })).not.toBeInTheDocument()
+    // Nothing to send while the box is empty.
+    expect(await screen.findByRole('button', { name: 'Send' })).toBeDisabled()
     await send('We ate the soup and threw out the yogurt, it was expired')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Tell the app' })).toBeInTheDocument()
@@ -194,9 +195,10 @@ describe('tell the app from Home', () => {
   it('the opened one counts from the day its package was added: a correction dates it like a single package (2026-12-23)', () => {
     const today = new Date(2026, 11, 23)
     // Added long enough ago that the closed tubs' own date comes first, and lately.
-    const tubs = fakeItem({ id: 'y', name: 'Yogurt', canonicalName: 'yogurt', category: 'dairy', location: 'fridge', quantity: 3, unit: 'tubs', addedAt: '2026-12-05T17:00:00Z' })
+    const tubs = fakeItem({ id: 'y', name: 'Yogurt', canonicalName: 'yogurt', category: 'dairy', location: 'fridge', quantity: 3, unit: 'tubs' })
     for (const added of ['2026-12-05', '2026-12-20']) {
-      const from = { ...tubs, addedAt: `${added}T17:00:00Z`, ...expiryForNew({ ...tubs, expiresOn: undefined }, new Date(`${added}T12:00:00`)) }
+      // A local noon: the same day in every time zone.
+      const from = { ...tubs, addedAt: new Date(`${added}T12:00:00`).toISOString(), ...expiryForNew({ ...tubs, expiresOn: undefined }, new Date(`${added}T12:00:00`)) }
       const change = { ...proposedChange({ action: 'update', itemId: 'y', name: 'yogurt', openedDaysAgo: 0 }), key: 'c0', include: true }
       const add = planText([change], [from], today).ops[1]
       if (add.kind !== 'add') throw new Error('expected an add')

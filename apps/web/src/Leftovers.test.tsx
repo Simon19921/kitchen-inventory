@@ -175,6 +175,32 @@ describe('leftovers: Home', () => {
     expect(await within(card).findByText('Restes : Soupe: all eaten.')).toBeInTheDocument()
     expect(fake.state.items.some((i) => i.id === 'soup')).toBe(false)
     expect(fake.state.outcomes).toEqual({ used: 1, thrown: 0 })
+    // Undo brings back the one portion there was, not an empty leftover.
+    fireEvent.click(within(card).getByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(fake.state.items.find((i) => i.id === 'soup')?.quantity).toBe(1))
+  })
+
+  it('Undo tapped twice on a slow connection adds one portion back, not two', async () => {
+    const fake = open()
+    const card = await unfold('Leftovers to eat')
+    fireEvent.click(within(card).getByRole('button', { name: 'Ate a portion: Restes : Chili' }))
+    await within(card).findByText('Restes : Chili: 1 portion left.')
+    const update = fake.services.inventory.update
+    let answer = () => {}
+    const slow = new Promise<void>((r) => (answer = r))
+    // Saved at once and seen on the live feed; only the answer is slow.
+    fake.services.inventory.update = async (...args) => {
+      const saved = await update(...args)
+      act(() => fake.remoteChange({ type: 'upsert', item: saved }))
+      await slow
+      return saved
+    }
+    const undo = within(card).getByRole('button', { name: 'Undo' })
+    await act(async () => void fireEvent.click(undo))
+    await act(async () => void fireEvent.click(undo))
+    await act(async () => answer())
+    await waitFor(() => expect(within(card).queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument())
+    expect(fake.state.items.find((i) => i.id === 'chili')?.quantity).toBe(2)
   })
 
   it('leftovers not counted in portions can only be all eaten; Undo puts back either way', async () => {

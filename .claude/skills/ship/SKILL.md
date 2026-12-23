@@ -25,6 +25,11 @@ gh run view <id> --json conclusion,jobs -q '.conclusion, (.jobs[]|.name+" "+.con
 
 A push with only docs starts no CI: the newest run in the list can belong to an older commit.
 
+- **`android/` changed:** no check runs on a branch by itself. Start the build and wait for it:
+  `gh workflow run android.yml --ref $B`.
+- **The app needs a new column, right or function:** put the migration live first, in its own merge. The app
+  and the database deploy separately, and the app can be there first.
+
 ## Merge
 
 ```bash

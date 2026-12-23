@@ -3,6 +3,7 @@ import { useServices } from '../services/ServicesContext'
 import { ServiceError, type Recipe, type SavedRecipe } from '../services/types'
 import { readCache, writeCache } from '../lib/cache'
 import { useOnline } from '../lib/online'
+import { useRetry } from '../lib/retry'
 import { recipeKey, titleKey } from '../lib/recipes'
 
 type SavedContextValue = {
@@ -46,14 +47,19 @@ export function SavedRecipesProvider({ householdId, children }: { householdId: s
 
   // Only the latest load is shown (an older answer arriving late never replaces it).
   const latest = useRef(0)
+  const [lost, setLost] = useState(false)
   const reload = useCallback(async () => {
     const ticket = ++latest.current
     try {
       const list = await recipes.saved(householdId)
-      if (ticket === latest.current) setSaved(list)
+      if (ticket === latest.current) {
+        setSaved(list)
+        setLost(false)
+      }
       return list
-    } catch {
+    } catch (e) {
       // Offline or a passing error: keep what is shown.
+      if (ticket === latest.current) setLost(e instanceof ServiceError && e.code === 'network')
       return null
     }
   }, [recipes, householdId])
@@ -63,6 +69,7 @@ export function SavedRecipesProvider({ householdId, children }: { householdId: s
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (online) void reload()
   }, [online, reload])
+  useRetry(online && lost, reload)
 
   useEffect(() => {
     if (saved) writeCache(cacheKey, saved)

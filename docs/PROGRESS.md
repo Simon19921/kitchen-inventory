@@ -637,13 +637,13 @@ So that nothing is bought twice, and less is wasted.
 **Owner check:**
 - [ ] R22 in `docs/PHONE-TESTS.md`.
 
-## A dead signal no longer freezes a screen (2026-12-23)
+## A dead signal no longer freezes a screen (2026-12-23) — live (merged 2026-12-23)
 
 Found while following up on the review below: the app's requests had no time limit, so on a signal that connects but answers nothing, a
 screen could wait for minutes.
 
 - **Built:** a read without an answer ends after 30 seconds as "No connection": what the phone kept stays on screen, and the usual retry works.
-  While a load has failed and the phone has a connection, the inventory and the list try again by themselves every 15 seconds: before, the app
+  While a load has failed and the phone has a connection, the inventory, the list, the saved recipes and the week plan try again by themselves every 15 seconds: before, the app
   stayed "offline", with changes paused and nothing to tap, until it was closed and opened again.
   Saves, AI requests and the sign-in are never cut off (a save may have been done; a renewal cut off could sign the person out).
 - **Verified here:** tests with a server that never answers, and all the others.

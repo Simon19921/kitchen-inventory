@@ -3,6 +3,7 @@ import { useServices } from '../services/ServicesContext'
 import { ServiceError, type PlanMeal, type PlannedMeal, type Recipe } from '../services/types'
 import { readCache, writeCache } from '../lib/cache'
 import { useOnline } from '../lib/online'
+import { useRetry } from '../lib/retry'
 import { useSavedRecipes } from './saved'
 
 type PlanContextValue = {
@@ -66,14 +67,19 @@ export function PlanProvider({ householdId, children }: { householdId: string; c
   const [plan, setPlan] = useState<PlannedMeal[] | null>(() => readCache<PlannedMeal[]>(cacheKey))
 
   const latest = useRef(0)
+  const [lost, setLost] = useState(false)
   const reload = useCallback(async () => {
     const ticket = ++latest.current
     try {
       const list = await recipes.plan(householdId)
-      if (ticket === latest.current) setPlan(list)
+      if (ticket === latest.current) {
+        setPlan(list)
+        setLost(false)
+      }
       return list
-    } catch {
+    } catch (e) {
       // Offline or a passing error: keep what is shown.
+      if (ticket === latest.current) setLost(e instanceof ServiceError && e.code === 'network')
       return null
     }
   }, [recipes, householdId])
@@ -83,6 +89,7 @@ export function PlanProvider({ householdId, children }: { householdId: string; c
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (online) void reload()
   }, [online, reload])
+  useRetry(online && lost, reload)
 
   useEffect(() => {
     if (plan) writeCache(cacheKey, plan)

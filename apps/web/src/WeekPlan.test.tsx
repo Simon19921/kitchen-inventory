@@ -6,6 +6,7 @@ import { dayLabel, isWorkday, nextDays, quebecDay } from './lib/week'
 import en from './i18n/locales/en.json'
 import { createFakeServices, fakeRecipe } from './test/fakeServices'
 import { renderApp } from './test/render'
+import { RETRY_MS } from './lib/retry'
 import { ServiceError, type SavedRecipe } from './services/types'
 
 beforeEach(async () => {
@@ -76,6 +77,33 @@ describe('week plan: on a recipe card', () => {
 })
 
 describe('week plan: the page', () => {
+  it('a load that failed is tried again by itself, the saved recipes too', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const fake = createFakeServices({ signedIn: true, household: true })
+      const { recipes } = fake.services
+      const [plan, saved] = [recipes.plan, recipes.saved]
+      const lost = vi.fn(async () => Promise.reject(new ServiceError('network')))
+      recipes.plan = lost
+      recipes.saved = lost
+      renderApp(fake.services, '/recipes/week')
+      await screen.findByRole('heading', { level: 1 })
+      const before = lost.mock.calls.length
+      await act(() => vi.advanceTimersByTimeAsync(RETRY_MS))
+      expect(lost).toHaveBeenCalledTimes(before + 2)
+      expect(screen.queryByText(/^Nothing planned from/)).not.toBeInTheDocument()
+      recipes.plan = vi.fn(plan)
+      recipes.saved = vi.fn(saved)
+      await act(() => vi.advanceTimersByTimeAsync(RETRY_MS))
+      expect(await screen.findByText(/^Nothing planned from/)).toBeInTheDocument()
+      await act(() => vi.advanceTimersByTimeAsync(RETRY_MS * 3))
+      expect(recipes.plan).toHaveBeenCalledTimes(1)
+      expect(recipes.saved).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('shows the 7 days, adds what the meals miss to the list once each, and takes a meal off', async () => {
     const [today, tomorrow] = nextDays(2)
     const fake = createFakeServices({ signedIn: true, household: true, items: food })

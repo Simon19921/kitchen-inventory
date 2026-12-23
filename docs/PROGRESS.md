@@ -717,3 +717,12 @@ A hunt started by the owner's bread report: where else does only one of the pack
 - **Export data:** every month of food used and thrown out (it had two), planned leftovers marked, and lists past 1,000 rows come whole.
 
 **Tests:** the app broken on purpose in 89 places; the 21 breaks nobody noticed now have a test each. Tests that looked too early on a busy computer now wait.
+
+## An AI test for thawing (2026-12-23)
+
+- **Why:** the AI is told to start a recipe by thawing its frozen food, but only the wording of that rule was tested, not what the AI answers.
+- **Now:** two recipe cases in the AI eval, meatballs with the frozen ground beef, in English and in French. At least one recipe must use
+  the beef, and every recipe that does must say to thaw it in its first step.
+- **Result** (Gemini 3.1 Flash-Lite, prompt unchanged): 2 of 2. A first run showed 0 of 2 because the cases wrongly wanted the beef in every
+  recipe; its meatballs started by thawing too. Four requests in all; the other recipe cases were not run.
+- The app itself is unchanged.

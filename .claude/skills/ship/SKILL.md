@@ -51,7 +51,7 @@ stays live and nothing else shows it (it happened on 2026-12-23):
 gh api repos/{owner}/{repo}/commits/main/check-runs -q '.check_runs[]|select(.app.slug|test("cloudflare"))|.status+" "+(.conclusion//"")'
 ```
 
-Its log is only in the owner's Cloudflare dashboard. Side branches always fail there: that says nothing.
+Its log is only in the owner's Cloudflare dashboard. Only `main` is built there (owner, 2026-12-23).
 
 Then give the script one new text per language, copied from the locale files (French uses the ’
 apostrophe). It must be **new in this merge**: a text already live proves nothing.

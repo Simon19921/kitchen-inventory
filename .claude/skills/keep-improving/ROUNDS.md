@@ -4,6 +4,7 @@ Newest first. One line per round: what was looked at, what was found. Details ar
 
 | Date | Kind | Area | Found |
 |---|---|---|---|
+| 2026-12-23 | Second review | The thawed food rule, twice, before going live | The first version gave too many days for food close to its date: rewritten; then 7 rare cases, 6 fixed with tests. An unsteady test hid a real fault: the Android app could miss its ready signal and plan no alerts |
 | 2026-12-23 | Deep review | Inventory screen and food dates; households when an answer is lost | A ham and cheese sandwich dated like cheese (six months), fresh pasta a year in the pantry, Undo coming back, a household made twice: fixed, each with a test |
 | 2026-12-23 | Use it like a person: first day | Invitation, empty kitchen, first photo, first sentence, look-only member | Ten faults fixed; ideas to fold or hide more wait for the owner |
 | 2026-12-23 | Deep review | Photo scanning and its review; Tell the app and cooked dishes | 10 faults (expired cream dated good again, cooked chicken filed in the freezer, a dish taken off twice): fixed, each with a test |

@@ -407,7 +407,7 @@ When the food was saved but the answer got lost on the way back, the app said it
 **Also:**
 - **Cooking mode:** the "current step" bubble no longer covers the last button.
 - **Household:** a very long member name no longer runs off a narrow phone. Same on Home. With large text, the photo buttons fit and the Undo bar no longer hides the last button.
-- **Code scan:** 4 of the 6 findings fixed in the code. The two others were false alarms.
+- **Code scan:** 4 of the 6 findings changed in the code; GitHub closed 2. The 4 still listed (photos shown as pictures, the frame for Google's suggestions, Export data in the Android app, now checked) were read again on 2026-12-23: safe to dismiss.
 - **Checks on GitHub** now include narrow phones with large text.
 - **Clean-up button** for old branches (see the README, "Deploy").
 
@@ -577,7 +577,7 @@ So that nothing is bought twice, and less is wasted.
 
 **Verified here:** 1,104 app tests, the accessibility (English and French) and narrow-phone browser checks, types and lint.
 
-## Thawed food, and quieter screens (owner decisions 2026-12-23)
+## Thawed food, and quieter screens (owner decisions 2026-12-23, live 2026-12-23: CI 51354357117)
 
 **Built**
 - **Opened, frozen, then thawed:** the food has only the days it had left before it was frozen. Cheddar opened 10 days before freezing gets 11 days, not a new 21. Food never opened starts again once thawed, as before.
@@ -589,4 +589,6 @@ So that nothing is bought twice, and less is wasted.
 - **Android app:** when its "ready" signal came just before the page listened for it, the alerts were not planned that time. Found through a test that failed now and then.
 - Renaming thawed food no longer shows it as long expired.
 
-**An independent review** of a first version found that it gave too many days in ordinary cases (cream close to its date, tomato paste). It was rewritten: the days left are kept when the food is frozen.
+**An independent review** of a first version found that it gave too many days in ordinary cases (cream close to its date, tomato paste). It was rewritten: the days left are kept when the food is frozen. A second review found rare cases, fixed with tests.
+
+**Verified here:** 1,505 app tests, 225 database tests (12 skipped), lint and types.

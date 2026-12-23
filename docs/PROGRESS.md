@@ -583,7 +583,7 @@ So that nothing is bought twice, and less is wasted.
 - When an amount is unknown, or can't be compared (a bag against grams), the food at home counts as enough. Food in the fridge past its date doesn't count.
 - No AI, nothing new kept anywhere: it reads the inventory already on the phone.
 
-**Limit:** a French name doesn't find a food whose only name is in English ("Lait" and "Milk 2%"). Food added by photo or by typing has both names.
+**Limit, lifted the same day for everyday foods** (see "Searching berries"): a French name doesn't find a food whose only name is in English ("Lait" and "Milk 2%"). Food added by photo or by typing has both names.
 
 **Verified here:** 1,104 app tests, the accessibility (English and French) and narrow-phone browser checks, types and lint.
 
@@ -728,6 +728,16 @@ A hunt started by the owner's bread report: where else does only one of the pack
 
 **Tests:** the app broken on purpose in 89 places; the 21 breaks nobody noticed now have a test each. Tests that looked too early on a busy computer now wait.
 
+## Searching berries, and names in the other language (handoff item, merged 2026-12-23: CI 51454996607, live)
+
+- **Search:** "berries" finds strawberries, blueberries and the others, at every letter typed. "Pies" still doesn't find poppy seeds.
+- **Shopping list and regulars:** a food typed by hand in one language is found under its name in the other: "Lait" sees "Milk 2%" at home, "Potatoes" sees "Patates". It is a list of about 150 pairs of everyday names in the app (no AI), used only when the food has no English name from the AI.
+- **Kept apart:** coconut milk, peanut butter, pears for "Pêches", and words that are another food in the other language ("Raisins" are grapes in French).
+
+**Limit:** a food that isn't on that list, or typed with more words ("Lait biologique"), is found only in its own language.
+
+**Verified here:** 14 tests that fail without the fix; every name of the food table compared with every pair, with no unrelated food found.
+
 ## Undo on Home, with the inventory opened meanwhile (handoff item, merged 2026-12-23: CI 51444448182, live)
 
 - **Fault:** Undo tapped on Home, then the inventory opened before it was saved: the milk came back, but the inventory kept saying
@@ -767,16 +777,16 @@ A hunt started by the owner's bread report: where else does only one of the pack
   recipe; its meatballs started by thawing too. Four requests in all; the other recipe cases were not run.
 - The app itself is unchanged.
 
+## Online prices: no more price of another food (handoff item, 2026-12-23) — live (merged 2026-12-23)
+
+Price Check gave "Petit lait" (whey) the price of milk and "Jaune d'œuf" the price of a dozen eggs: "petit" and "jaune"
+counted as words that only describe a food. Same fault, same fix: "Petits pains" (bread) and "Petit beurre" (butter).
+These names now have no online price; a typed price still works. "Petits œufs", "Oignons jaunes" and "Petits pains à
+hamburger" keep theirs. Tested with both apostrophes, "oe" and "œ", one or several.
+
 ## A regular's form, when the other phone moves it meanwhile (handoff item, 2026-12-23)
 
 - **Fault:** a regular open for a change, then given another aisle (or a name that goes in another aisle) on the other phone: the form
   started over, and what was typed was lost.
 - **Now:** the open regular stays in its place, with what is typed and the keyboard, and goes to its new aisle once the form closes.
   Two new tests, which fail without the fix.
-
-## Online prices: no more price of another food (handoff item, 2026-12-23)
-
-Price Check gave "Petit lait" (whey) the price of milk and "Jaune d'œuf" the price of a dozen eggs: "petit" and "jaune"
-counted as words that only describe a food. Same fault, same fix: "Petits pains" (bread) and "Petit beurre" (butter).
-These names now have no online price; a typed price still works. "Petits œufs", "Oignons jaunes" and "Petits pains à
-hamburger" keep theirs. Tested with both apostrophes, "oe" and "œ", one or several.

@@ -7,7 +7,7 @@ A shared fridge, freezer and pantry tracker for a household, with recipe ideas f
 **Live app:** https://kitchen-inventory.simon-charbonneau.workers.dev/
 
 > **Waiting on the owner** (steps in [`docs/PHONE-TESTS.md`](docs/PHONE-TESTS.md#6-on-a-computer), "On a computer")
-> 1. **Sent, waiting for their answer:** the request to GitHub Support to clear the old commits.
+> 1. **Sent, waiting for their answer:** the request to GitHub Support to clear the old commits (nothing to do: ["Waiting on others"](docs/PHONE-TESTS.md#waiting-on-others-nothing-to-do)).
 > 2. **Before January 2027:** the Android signing key, then Google's free app registration.
 > 3. **After January 1:** the private repo's secrets, so the weekly backup and the error log summary run again (paused since its free Actions minutes ran out).
 

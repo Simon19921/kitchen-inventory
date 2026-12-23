@@ -67,28 +67,27 @@ Noted during reviews. Check each one in the code before fixing it: some may have
 details, are in [`BACKLOG.md`](BACKLOG.md); ideas there are built only when the owner asks.
 
 **Recipes and cooking**
-- A replaced ingredient loses its swap button until "Back to the original".
-- "2 garlic cloves" against a Garlic item counted as 1.
-- The timer note in cooking mode is tall at 150% text; the timer bar's height is measured only when the number of timers changes.
-- No AI test checks that a recipe with frozen food starts by thawing it.
+- **[TAKEN 2026-12-23, branch `claude/swap-button`]** A replaced ingredient loses its swap button until "Back to the original".
+- **[TAKEN 2026-12-23, branch `claude/garlic-cloves`]** "2 garlic cloves" against a Garlic item counted as 1.
+- **[TAKEN 2026-12-23, branch `claude/timer-note`]** The timer note in cooking mode is tall at 150% text; the timer bar's height is measured only when the number of timers changes.
+- **[TAKEN 2026-12-23, branch `claude/thaw-recipe-test`]** No AI test checks that a recipe with frozen food starts by thawing it.
 
 **Food names and dates**
 - **[TAKEN 2026-12-23, branch `claude/gallant-galileo-p0azqg`]** "Onion rings" dated as onions; frozen yogurt ("Yogourt glacé") as yogurt; "Pains briochés burger au beurre" read as
   butter; "Bacon ranch dressing" as meat (too early, never too late).
 - Turkey and lamb burgers keep 2 to 3 days: compare with ground meat's 1 day.
-- Searching "berries" doesn't find "Strawberry". On the list, a French name doesn't find a food that has only an English name.
-- Online prices: "Petit lait" and "jaune d'oeuf" match the wrong product.
+- **[TAKEN 2026-12-23, branch `claude/search-names`]** Searching "berries" doesn't find "Strawberry". On the list, a French name doesn't find a food that has only an English name.
+- **[TAKEN 2026-12-23, branch `claude/price-matches`]** Online prices: "Petit lait" and "jaune d'oeuf" match the wrong product.
 
 **Two phones, and rare cases**
-- The form of a regular is rebuilt if the other phone moves that regular while it is open.
-- "Milk: used it all" can come back if the inventory is opened while Home's Undo is saving (harmless).
-- A household with more than 1,000 rows: a food can be skipped if the list changes while its pages are read.
-- No test for a merged amount losing its "estimated" mark.
-- Very old browsers: `Intl.ListFormat` has no fallback.
+- **[TAKEN 2026-12-23, branch `claude/regular-form`]** The form of a regular is rebuilt if the other phone moves that regular while it is open.
+- **[TAKEN 2026-12-23, branch `claude/undo-race`]** "Milk: used it all" can come back if the inventory is opened while Home's Undo is saving (harmless).
+- **[TAKEN 2026-12-23, branch `claude/long-lists`]** A household with more than 1,000 rows: a food can be skipped if the list changes while its pages are read.
+- **[TAKEN 2026-12-23, branch `claude/estimated-test`]** No test for a merged amount losing its "estimated" mark.
+- **[TAKEN 2026-12-23, branch `claude/list-format`]** Very old browsers: `Intl.ListFormat` has no fallback.
 
 **Upkeep**
 - Used only by tests: `leftAfter`, `photoOperations`, `textOperations`.
-- README's "Waiting on the owner" sends the GitHub Support line to "On a computer"; it is under "Waiting on others".
 - Before turning Google Search back on: the web search limits must not come from the caller (`docs/DECISIONS.md`, `use_web_search`).
 - Before the Play Store: Android target 36.
 

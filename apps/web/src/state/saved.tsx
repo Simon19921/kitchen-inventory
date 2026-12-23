@@ -3,7 +3,7 @@ import { useServices } from '../services/ServicesContext'
 import { ServiceError, type Recipe, type SavedRecipe } from '../services/types'
 import { readCache, writeCache } from '../lib/cache'
 import { useOnline } from '../lib/online'
-import { titleKey } from '../lib/recipes'
+import { recipeKey, titleKey } from '../lib/recipes'
 
 type SavedContextValue = {
   /** null until the first load (from the server or the offline cache). Favorites first. */
@@ -19,8 +19,9 @@ type SavedContextValue = {
   /** "I made it" on a saved recipe: remembered as when it was last made. */
   markCooked: (id: string) => Promise<void>
   setStarred: (id: string, starred: boolean) => Promise<void>
-  /** Saves an edited copy (title, card, note). ServiceError 'saved_exists' or 'saved_gone'. */
-  update: (id: string, recipe: Recipe) => Promise<SavedRecipe>
+  /** Saves an edited copy (title, card, note). ServiceError 'saved_exists' or 'saved_gone'; with
+   *  `was`, 'saved_changed' and nothing written when the saved one is no longer that. */
+  update: (id: string, recipe: Recipe, was?: Recipe) => Promise<SavedRecipe>
   unsave: (id: string) => Promise<void>
   reload: () => Promise<void>
   /** Title of a recipe that turned out to be removed on another phone (shown once, then cleared). */
@@ -115,8 +116,16 @@ export function SavedRecipesProvider({ householdId, children }: { householdId: s
   )
 
   const update = useCallback(
-    async (id: string, recipe: Recipe) => {
+    async (id: string, recipe: Recipe, was?: Recipe) => {
       try {
+        if (was) {
+          const now = (await recipes.saved(householdId)).find((x) => x.id === id)
+          if (!now) throw new ServiceError('saved_gone')
+          if (recipeKey(now.recipe) !== recipeKey(was)) {
+            setSaved((prev) => prev && prev.map((x) => (x.id === id ? now : x)))
+            throw new ServiceError('saved_changed')
+          }
+        }
         const s = await recipes.updateSaved(id, recipe)
         setSaved((prev) => prev && prev.map((x) => (x.id === id ? s : x)))
         return s
@@ -129,7 +138,7 @@ export function SavedRecipesProvider({ householdId, children }: { householdId: s
         throw e
       }
     },
-    [recipes, reload],
+    [recipes, reload, householdId],
   )
 
   const unsave = useCallback(

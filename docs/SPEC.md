@@ -93,7 +93,7 @@ Prices are **not** stored here. They live in the on-device cache. Quantities are
 - **Grocery mode.** After shopping, the user photographs the groceries (or the receipt: built 2026-12-18). The AI proposes inventory updates, and the user confirms.
 - Freezer prompt (built for photo and text updates in the MVP, then extended to grocery mode): when an item is added and could be frozen (e.g. meat or bread), the app asks whether it goes in the freezer.
 - **Shopping list** auto-built from missing recipe ingredients, editable by both users. A line is removed in one tap, with Undo (owner addition 2026-12-23).
-- **Substitution suggestions** when an ingredient is missing.
+- **Substitution suggestions** when an ingredient is missing. Any ingredient that can be replaced carries a small icon that opens its substitutes; the recipe then follows the choice (owner request 2026-12-23).
 - **Using up items.** Deduct ingredients when the user marks a recipe as cooked. Deductions are approximate and editable.
 - **Saved recipes.** The user can save a suggested recipe (Save Recipe button) and find it again in a saved list. Favorites (tried and liked) are pinned and feed the "You might like these" / "Something new to explore" sections (owner addition).
 
@@ -133,6 +133,7 @@ Prices are **not** stored here. They live in the on-device cache. Quantities are
 | Food listed by name, what expires soon first; Recipes buttons show what is chosen, Clear in Ingredients; Unfold all categories on its own line | 2026-12-22 |
 | “I opened the cream” in Tell the app; a running timer opens its recipe | 2026-12-22 |
 | Regulars: a usual amount, editable, grouped by aisle; the aisles in the order of the household's store | 2026-12-22 |
+| Replace an ingredient from a list of substitutes; the ingredients, steps and time follow | 2026-12-23 |
 
 ## 6. AI behavior requirements
 

@@ -35,6 +35,12 @@ export const HomeIcon = (p: IconProps) => (
     <path d="M5 9v11.5h5v-6h4v6h5V9" />
   </Icon>
 )
+/** Replace one thing with another. */
+export const SwapIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4" />
+  </Icon>
+)
 export const PotIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M3 9h18M5 9v8a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3V9M1.5 11H3M21 11h1.5M9 5.5c0-1 .5-2 1.5-2.5M14 5.5c0-1 .5-2 1.5-2.5" />

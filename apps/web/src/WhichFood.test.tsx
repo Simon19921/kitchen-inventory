@@ -74,7 +74,7 @@ describe('an ingredient that is just "meat" (owner question 2026-12-23)', () => 
     fireEvent.click(screen.getByRole('button', { name: /^Tacos/ }))
     expect(await screen.findByText('Adjusted for this time: Ground beef')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Back to the original recipe' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the original' }))
     expect(await screen.findByRole('region', { name: 'Which meat will you use?' })).toBeInTheDocument()
     expect(screen.getByText('Cook the meat.')).toBeInTheDocument()
     unmount()

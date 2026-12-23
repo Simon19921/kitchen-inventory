@@ -77,6 +77,10 @@ export function filterRecipes(recipes: Recipe[], f: ShownFilters, hidden: Set<st
   )
 }
 
+/** What a recipe says, to know whether two copies are the same or one was edited meanwhile. */
+export const recipeKey = (r: Recipe) =>
+  JSON.stringify([titleKey(r.title), r.servings, r.minutes, r.note ?? null, r.ingredients.map((g) => [g.name, g.quantity]), r.steps])
+
 /** A site address typed by the user, made bare ("https://www.Ricardo.com/fr/" → "ricardo.com"). */
 export function cleanDomain(input: string): string | null {
   let t = input.trim().toLowerCase()
@@ -118,7 +122,7 @@ const SAME_FOOD = new Set(
 /** Two names for the same food: all the words of one are in the other, and the extra words only
  *  say the cut or state, or both names are the same food in the shelf-life table ("basmati rice"
  *  and "rice"). Not "butter" and "peanut butter", nor "chicken" and "chicken broth". */
-function sameFood(a: string, b: string): boolean {
+export function sameFood(a: string, b: string): boolean {
   const [x, y] = [words(a), words(b)]
   const [small, big] = x.size <= y.size ? [x, y] : [y, x]
   if (!within(small, big)) return false

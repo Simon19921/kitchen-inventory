@@ -1041,13 +1041,28 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     },
     async planRestaurant(householdId, day, meal, name) {
       const clean = name?.trim().slice(0, RESTAURANT_NAME_MAX) || null
-      const { data, error } = await sb.from('meal_plan').insert({ household_id: householdId, day, meal, restaurant: true, name: clean }).select(PLAN_COLUMNS)
-      // Already planned out for that meal (maybe by the other member): return that line.
-      if (error?.code === '23505') {
-        const { data: row, error: again } = await sb.from('meal_plan').select(PLAN_COLUMNS)
+      const insert = () => sb.from('meal_plan').insert({ household_id: householdId, day, meal, restaurant: true, name: clean }).select(PLAN_COLUMNS)
+      // The line already planned out for that meal (maybe by the other member).
+      const there = async () => {
+        const { data: row, error: failed } = await sb.from('meal_plan').select(PLAN_COLUMNS)
           .eq('household_id', householdId).eq('day', day).eq('meal', meal).eq('restaurant', true).maybeSingle()
-        if (again) throw toServiceError(again)
-        if (row) return toPlanned(row as PlanRow)
+        if (failed) throw toServiceError(failed)
+        return row as PlanRow | null
+      }
+      let { data, error } = await insert()
+      if (error?.code === '23505') {
+        const row = await there()
+        if (row) {
+          if (!clean || clean === row.name) return toPlanned(row)
+          // A new name: members can't update a line, so it is removed and planned again.
+          const { error: kept } = await sb.from('meal_plan').delete().eq('id', row.id)
+          if (kept) throw toServiceError(kept)
+          ;({ data, error } = await insert())
+          if (error?.code === '23505') {
+            const theirs = await there()
+            if (theirs) return toPlanned(theirs)
+          }
+        }
       }
       if (error) throw toServiceError(error)
       return toPlanned((data as PlanRow[])[0])

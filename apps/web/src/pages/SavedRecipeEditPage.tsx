@@ -47,7 +47,7 @@ let lastKey = 0
 const key = () => ++lastKey
 type Step = { key: number; text: string }
 /** What the form holds, kept when it is left without saving. */
-type Typed = { original: Recipe; base: Recipe; starred: boolean; title: string; mealType: MealType; minutes: string; servings: string; rows: Row[]; steps: Step[]; note: string }
+type Typed = { original: Recipe; was: Recipe; base: Recipe; starred: boolean; title: string; mealType: MealType; minutes: string; servings: string; rows: Row[]; steps: Step[]; note: string }
 
 /** A new meal without a recipe: no time, difficulty or steps; supper by default. */
 function newMeal(servings: number): Recipe {
@@ -64,6 +64,14 @@ function EditForm({ current }: { current: SavedRecipe | null }) {
   const typedName = `recipe:${current?.id ?? 'new'}`
   const before = useTypedBefore<Typed>(typedName)
   const [original] = useState(() => before?.original ?? current?.recipe ?? newMeal(usual))
+  // The saved version that Save may write over: the one the form was filled from.
+  const [was, setWas] = useState(before?.was ?? original)
+  // Another phone changed it: once told, the next Save replaces that newer version.
+  const [changedElsewhere, setChangedElsewhere] = useState(false)
+  if (changedElsewhere && current) {
+    setChangedElsewhere(false)
+    setWas(current.recipe)
+  }
   // What the form doesn't show (difficulty, tags, tip): the AI's after a change by asking.
   const [base, setBase] = useState(before?.base ?? original)
   const [changing, setChanging] = useState(false)
@@ -81,7 +89,7 @@ function EditForm({ current }: { current: SavedRecipe | null }) {
   const [steps, setSteps] = useState<Step[]>(() => before?.steps ?? original.steps.map((s) => ({ key: key(), text: s })))
   const [note, setNote] = useState(before?.note ?? original.note ?? '')
   const [busy, setBusy] = useState(false)
-  useKeepTyped(typedName, { original, base, starred, title, mealType, minutes, servings, rows, steps, note } satisfies Typed, busy)
+  useKeepTyped(typedName, { original, was, base, starred, title, mealType, minutes, servings, rows, steps, note } satisfies Typed, busy)
   const [error, setError] = useState<string | null>(null)
   const [titleError, setTitleError] = useState<string | null>(null)
   const [itemsError, setItemsError] = useState<string | null>(null)
@@ -178,7 +186,7 @@ function EditForm({ current }: { current: SavedRecipe | null }) {
     }
     setBusy(true)
     try {
-      if (current) await update(current.id, edited())
+      if (current) await update(current.id, edited(), was)
       else await save(edited(), starred)
       leave()
     } catch (err) {
@@ -186,6 +194,9 @@ function EditForm({ current }: { current: SavedRecipe | null }) {
       if (code === 'saved_exists') {
         setTitleError(t('errors.saved_exists'))
         titleRef.current?.focus()
+      } else if (code === 'saved_changed') {
+        setChangedElsewhere(true)
+        setError(t('editRecipe.changedElsewhere'))
       } else setError(t(`errors.${code}`))
       setBusy(false)
     }

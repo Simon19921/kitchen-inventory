@@ -26,7 +26,7 @@ const MAX_SUGGESTIONS = 5
 const rowButton = 'flex size-touch shrink-0 items-center justify-center rounded-pill text-muted disabled:opacity-50'
 
 /** The lines taken off, and the lines there were then (one added since may already put one back). */
-type Removed = { lines: ShoppingItem[]; known: Set<string> }
+type Removed = { lines: ShoppingItem[]; known: Set<string>; /** An Undo already failed. */ tried?: boolean }
 
 /**
  * The household's shopping list: add, tick, remove, live on both phones (M5), grouped by store
@@ -172,22 +172,25 @@ export function ShoppingListPage() {
 
   function undo() {
     if (!removed) return
-    const { lines, known } = removed
+    const { lines, known, tried } = removed
     setRemovals((all) => all.filter((r) => r !== removed))
     const same = (a: ShoppingItem, b: ShoppingItem) => normalizeFoodName(a.name) === normalizeFoodName(b.name) && a.quantity === b.quantity
+    const isBack = (i: ShoppingItem, line: ShoppingItem) => i.id === line.id || (!known.has(i.id) && same(i, line))
     // Another phone may have put one back meanwhile: then it isn't added again.
-    const gone = lines.filter((line) => !(items ?? []).some((i) => i.id === line.id || (!known.has(i.id) && same(i, line))))
-    if (gone.length === 0) return
+    const gone = lines.filter((line) => !(items ?? []).some((i) => isBack(i, line)))
+    const ticked = lines.filter((l) => l.checked)
+    // After a failed Undo, lines may be back without their tick.
+    const unticked = tried ? (items ?? []).filter((i) => !i.checked && ticked.some((l) => isBack(i, l))) : []
+    if (gone.length === 0 && unticked.length === 0) return
     void run(async () => {
-      let made: ShoppingItem[]
       try {
-        made = await add(gone.map(({ name, quantity, recipeTitle }) => ({ name, quantity, recipeTitle })))
+        const made = gone.length ? await add(gone.map(({ name, quantity, recipeTitle }) => ({ name, quantity, recipeTitle }))) : []
+        const toTick = [...unticked, ...made.filter((m) => ticked.some((l) => same(l, m)))]
+        await Promise.all(toTick.map((i) => setChecked(i.id, true)))
       } catch (e) {
-        setRemovals((all) => [...all, removed])
+        setRemovals((all) => [...all, { ...removed, tried: true }])
         throw e
       }
-      const ticked = gone.filter((l) => l.checked)
-      await Promise.all(made.filter((m) => ticked.some((l) => same(l, m))).map((m) => setChecked(m.id, true)))
     }, setTickError)
   }
 

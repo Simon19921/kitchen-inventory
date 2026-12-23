@@ -68,7 +68,6 @@ details, are in [`BACKLOG.md`](BACKLOG.md); ideas there are built only when the 
 
 **Recipes and cooking**
 - The timer note in cooking mode is tall at 150% text; the timer bar's height is measured only when the number of timers changes.
-- **[TAKEN 2026-12-23, branch `claude/thaw-recipe-test`]** No AI test checks that a recipe with frozen food starts by thawing it.
 
 **Food names and dates**
 - Other burgers and meatballs, not looked at with the turkey and lamb ones: chicken burgers get 2 days, pork, veal, bison and fish

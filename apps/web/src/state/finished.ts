@@ -21,4 +21,15 @@ const watch = (tell: () => void) => {
     watchers.delete(tell)
   }
 }
+/** Undone on the screen before, whose save ended after the inventory had taken the food over. */
+const undoneWatchers = new Set<(done: Finished) => void>()
+export function tellUndone(done: Finished) {
+  for (const tell of undoneWatchers) tell(done)
+}
+export function onUndoneElsewhere(tell: (done: Finished) => void) {
+  undoneWatchers.add(tell)
+  return () => {
+    undoneWatchers.delete(tell)
+  }
+}
 export const useFinished = () => useSyncExternalStore(watch, getFinished)

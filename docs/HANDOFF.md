@@ -77,7 +77,6 @@ details, are in [`BACKLOG.md`](BACKLOG.md); ideas there are built only when the 
 
 **Two phones, and rare cases**
 - The form of a regular is rebuilt if the other phone moves that regular while it is open.
-- **[TAKEN 2026-12-23, branch `claude/undo-race`]** "Milk: used it all" can come back if the inventory is opened while Home's Undo is saving (harmless).
 - A household with more than 1,000 rows: a food can be skipped if the list changes while its pages are read.
 - **[TAKEN 2026-12-23, branch `claude/estimated-test`]** No test for a merged amount losing its "estimated" mark.
 - **[TAKEN 2026-12-23, branch `claude/list-format`]** Very old browsers: `Intl.ListFormat` has no fallback.

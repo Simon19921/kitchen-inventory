@@ -1,6 +1,6 @@
 ---
 name: milestone-done
-description: End-of-milestone (or end-of-feature) checklist for this app - run every check, update PROGRESS, README, DECISIONS, SERVICES and .env.example, push the branch, then ask the owner before merging to main. Use when a milestone's "Done when" test passes, when an owner-requested feature is finished, or before asking to merge any branch.
+description: End-of-milestone (or end-of-feature) checklist for this app - run every check, update PROGRESS, README, DECISIONS, SERVICES and .env.example, push the branch, then merge if the owner's standing go-ahead covers it, else ask. Use when a milestone's "Done when" test passes, when an owner-requested feature is finished, or before asking to merge any branch.
 ---
 
 # Milestone done
@@ -21,7 +21,8 @@ npm run test:rls           # database rules, Realtime, RPCs (needs the local sta
 ```
 
 Then the browser checks against a build of the app on the local stack (`local-stack` skill,
-"Browser tests"): `e2e/ai.mjs` with `MOCK_AI=1` and `e2e/a11y.mjs`. When a screen or a flow
+"Browser tests"): `e2e/ai.mjs` with `MOCK_AI=1`, `e2e/a11y.mjs` and `e2e/layout.mjs` (narrow phones,
+large text). When a screen or a flow
 was added, add it to `e2e/a11y.mjs` so the accessibility audit covers it in English and French.
 
 New behaviour needs new tests: app tests in `apps/web/src/*.test.tsx` (with the fakes in
@@ -65,16 +66,19 @@ git push -u origin <branch>
 gh run list --commit "$(git rev-parse HEAD)"      # CI must be green
 ```
 
-After a prompt or AI change, run the **AI eval** by hand in the owner's private repo
-(`Simon19921/kitchen-inventory-private` → Actions → AI eval → Run workflow; `ai-eval` skill).
+After a prompt or AI change, run the **AI eval** (`ai-eval` skill): the parts without photos from the
+cloud session, the photos in the owner's private repo.
 
-## 5. Report and ask
+## 5. Report, then merge or ask
 
 Tell the owner, in plain words: what changed for them, what was verified, any eval change, and
-what only they can check on the phone. End with one question on its own line naming the branch:
-"Should I merge the `<branch>` branch to main?"
+what only they can check on the phone.
 
-## After the owner says yes
+If the standing go-ahead covers this work (`keep-improving`, step 6), go on to the merge. Otherwise (a
+larger new feature, or no go-ahead in force) end with one question on its own line, saying what the
+change does: "Should I merge <what it does> (the `<branch>` branch) to main?"
 
-Follow the `ship` skill: merge, wait for the checks, confirm it is live, mark it live.
+## Merge
+
+Once the merge is covered or the owner says yes, follow the `ship` skill: merge, wait for the checks, confirm it is live, mark it live.
 Then stop and wait for the owner before starting the next milestone (not while `keep-improving` is on).

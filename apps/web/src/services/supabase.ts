@@ -131,7 +131,7 @@ export function toServiceError(err: AuthError | PostgrestError | Error | null | 
   if (err instanceof ServiceError) return err
   const e = (err ?? {}) as { message?: string; code?: string; status?: number; name?: string }
   const message = e.message ?? ''
-  if (e.name === 'AuthRetryableFetchError' || /Failed to fetch|NetworkError|Load failed/i.test(message)) {
+  if (e.name === 'AuthRetryableFetchError' || /Failed to fetch|NetworkError|Load failed|network connection was lost|Internet connection appears to be offline/i.test(message)) {
     return new ServiceError('network', message)
   }
   const known = KNOWN_DB_ERRORS.find((k) => message === k)

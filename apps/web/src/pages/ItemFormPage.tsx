@@ -34,6 +34,7 @@ type Typed = {
   expiresOn: string
   dateTouched: boolean
   openedOn: string | null
+  tried: Tried[]
 }
 
 /** Add (/inventory/new) or edit (/inventory/:id) one item. Moving = changing its location. */
@@ -105,8 +106,8 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // More of a food already there whose saving got no answer, not to add it twice.
-  const tried = useRef<Tried[]>([])
-  useKeepTyped(typedName, { opened, name, location, category, categoryPicked, categoryGuessed, placePicked, quantity, unit, expiresOn, dateTouched, openedOn } satisfies Typed, busy)
+  const [tried, setTried] = useState<Tried[]>(before?.tried ?? [])
+  useKeepTyped(typedName, { opened, name, location, category, categoryPicked, categoryGuessed, placePicked, quantity, unit, expiresOn, dateTouched, openedOn, tried } satisfies Typed, busy)
   const [nameError, setNameError] = useState<string | null>(null)
   const [quantityError, setQuantityError] = useState<string | null>(null)
   const [fromBarcode, setFromBarcode] = useState(false)
@@ -189,14 +190,14 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
         const sent: Tried[] = []
         try {
           await update(joins.id, (now) => {
-            const before = beforeTry(now, tried.current)
+            const before = beforeTry(now, tried)
             const sum = addAmounts(before, values)
             if (!sum) throw new ServiceError('unknown')
             sent.push({ id: now.id, base: before.quantity, sent: sum.quantity })
             return sum
           })
         } catch (e) {
-          if (e instanceof ServiceError && e.unsure) tried.current.push(...sent)
+          if (e instanceof ServiceError && e.unsure) setTried((prev) => [...prev, ...sent])
           throw e
         }
       } else await add(values)

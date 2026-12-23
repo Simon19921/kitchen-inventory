@@ -177,7 +177,7 @@ export function TextUpdatePage() {
         const half = (c: ReviewChange): ReviewChange => {
           if (!err.half.includes(c.key) || err.failed.kind !== 'add') return c
           const { name, category, quantity, unit, location, ...own } = err.failed.item
-          return { ...c, action: 'add', taken: true, itemId: null, candidateIds: [], name, category, quantity, unit, location, own }
+          return { ...c, action: 'add', taken: true, tried: undefined, itemId: null, candidateIds: [], name, category, quantity, unit, location, own }
         }
         setChanges(noteTried(changes.filter((c) => !err.saved.includes(c.key)), err).map(half))
         setError(err.reason)

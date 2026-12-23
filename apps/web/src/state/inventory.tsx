@@ -12,7 +12,7 @@ import {
 import { readCache, writeCache } from '../lib/cache'
 import { expiryForChange, expiryForNew } from '../lib/shelfLife'
 import { sameTry } from '../lib/sameTry'
-import { hasPatch, lookAgain } from '../lib/noAnswer'
+import { beforeTap, forgetTap, hasPatch, lookAgain, noteTap } from '../lib/noAnswer'
 import { useOnline } from '../lib/online'
 import { useCan } from './household'
 
@@ -30,7 +30,8 @@ type InventoryContextValue = {
   refresh: () => Promise<void>
   add: (item: NewItem) => Promise<InventoryItem>
   /** A function gets the food as the server has it now, and returns the change. */
-  update: (id: string, change: ItemPatch | ((now: InventoryItem) => ItemPatch)) => Promise<InventoryItem>
+  /** `tap`: the name of a one-tap button whose change counts from the amount there is (lib/noAnswer.ts). */
+  update: (id: string, change: ItemPatch | ((now: InventoryItem) => ItemPatch), tap?: string) => Promise<InventoryItem>
   /** `as`: used up or thrown out (counted for the month). */
   remove: (id: string, as?: RemovedAs) => Promise<void>
   /** Removes every item in one place. Returns the ids removed, for undo. */
@@ -182,20 +183,27 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
   )
 
   const update = useCallback(
-    async (id: string, change: ItemPatch | ((now: InventoryItem) => ItemPatch)) => {
+    async (id: string, change: ItemPatch | ((now: InventoryItem) => ItemPatch), tap?: string) => {
       guard()
       await whenLoaded()
-      const current = itemsRef.current?.find((i) => i.id === id)
+      const what = `${tap}:${id}`
+      const now = itemsRef.current?.find((i) => i.id === id)
+      const current = now && tap ? beforeTap(what, now) : now
       if (!current && typeof change === 'function') throw new ServiceError('item_gone')
       const patch = typeof change === 'function' ? change(current!) : change
       const full = current ? { ...patch, ...expiryForChange(current, patch) } : patch
       const updated = await inventory.update(id, full).catch(async (e: unknown) => {
         // Removed on another phone meanwhile: drop it here too, then say so.
         if (e instanceof ServiceError && e.code === 'item_gone') setItems((prev) => apply(prev ?? [], { type: 'remove', id }))
-        const there = (await lookAgain(e, () => inventory.list(householdId))).find((i) => i.id === id)
+        const list = await lookAgain(e, () => inventory.list(householdId)).catch((err: unknown) => {
+          if (tap && current && full.quantity != null && err instanceof ServiceError && err.unsure) noteTap(what, current, full.quantity)
+          throw err
+        })
+        const there = list.find((i) => i.id === id)
         if (!there || !hasPatch(there, full)) throw e
         return there
       })
+      if (tap) forgetTap(what)
       setItems((prev) => apply(prev ?? [], { type: 'upsert', item: updated }))
       return updated
     },

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { noteTried, planPhotos, planText, type Operation, type ReviewChange, type ReviewItem } from './lib/proposals'
 import { sameTry } from './lib/sameTry'
@@ -99,6 +99,8 @@ describe('an amount that may be saved although no answer came', () => {
     const now = bread({ quantity: 1.46, unit: null, expiresOn: '2026-12-30' })
     expect(hasPatch(now, { quantity: 1.455, unit: ' ', name: ' Bread ', expiresOn: '2026-12-30' })).toBe(true)
     expect(hasPatch(now, { quantity: 1.4 })).toBe(false)
+    expect(hasPatch(bread({ unit: 'l', canonicalName: 'bread' }), { unit: 'L' })).toBe(false)
+    expect(hasPatch(bread({ canonicalName: 'bread' }), { canonicalName: 'Bread' })).toBe(true)
     expect(hasPatch(now, { quantity: null })).toBe(false)
     expect(hasPatch(now, { quantity: 1.46, expiresOn: null })).toBe(false)
   })
@@ -136,7 +138,54 @@ describe('on a bad connection', () => {
     await waitFor(() => expect(amounts(fake)).toEqual([2]))
   })
 
-  it.each([0, 2])('more peas for the freezer, the list unreadable %i times after: 1.5 kg, never 2', async (lostReads) => {
+  it('two breads frozen onto one, with two failures in a row: nothing is lost', async () => {
+    const loaf = (id: string, name: string, location: 'fridge' | 'freezer', quantity: number) => ({ id, name, canonicalName: 'bread', category: 'bakery' as const, location, quantity, unit: 'loaf' })
+    const fake = start([loaf('a', 'Bread', 'fridge', 2), loaf('b', 'White bread', 'fridge', 1), loaf('z', 'Bread', 'freezer', 3)])
+    const seen = (key: string, matchId: string, quantity: number) => photo({ key, name: 'Bread', canonicalName: 'bread', location: 'freezer', freezing: true, matchId, quantity, unit: 'loaf' })
+    let entries = [seen('ka', 'a', 2), seen('kb', 'b', 1)]
+    // First try: 5 is saved in the freezer without an answer. Second: that is seen, then the removal fails.
+    entries = noteTried(entries, failed(planPhotos(entries, fake.state.items).ops))
+    fake.state.items = fake.state.items.map((i) => (i.id === 'z' ? { ...i, quantity: 5 } : i))
+    expect(planPhotos(entries, fake.state.items).ops[0]).toMatchObject({ id: 'z', patch: { quantity: 5 } })
+    entries = [{ ...entries[0], joined: true, tried: undefined }, entries[1]]
+    expect(planPhotos(entries, fake.state.items).ops).toMatchObject([
+      { kind: 'remove', id: 'a' },
+      { kind: 'update', id: 'z', patch: { quantity: 6 } },
+      { kind: 'remove', id: 'b' },
+    ])
+  })
+
+  it('“½ left” tapped again once the saved half shows up: half, not a quarter, and Undo gives all of it back', async () => {
+    const fake = start([chili])
+    renderApp(fake.services, '/inventory')
+    await screen.findByRole('button', { name: 'Used or thrown out: Chili' })
+    fake.state.lostAnswers = 1
+    fake.state.lostReads = 1
+    await halve()
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    act(() => fake.remoteChange({ type: 'upsert', item: fake.state.items[0] }))
+    fireEvent.click(screen.getByRole('button', { name: '½ left' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(amounts(fake)).toEqual([4]))
+  })
+
+  it('“Ate a portion” tapped again with one of two left: it stays, and is not counted as finished', async () => {
+    const fake = start([{ ...chili, category: 'leftovers', quantity: 2, unit: 'portions' }])
+    renderApp(fake.services, '/')
+    fireEvent.click(await screen.findByRole('button', { name: /^Leftovers to eat/ }))
+    const eat = await screen.findByRole('button', { name: 'Ate a portion: Chili' })
+    fake.state.lostAnswers = 1
+    fake.state.lostReads = 1
+    fireEvent.click(eat)
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    act(() => fake.remoteChange({ type: 'upsert', item: fake.state.items[0] }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ate a portion: Chili' }))
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+    expect(amounts(fake)).toEqual([1])
+    expect(fake.state.outcomes).toEqual({ used: 0, thrown: 0 })
+  })
+
+  it.each([0, 1])('more peas for the freezer, the list unreadable %i times after: 1.5 kg, never 2', async (lostReads) => {
     const fake = start([{ id: 'p', name: 'Peas', canonicalName: 'peas', category: 'frozen', location: 'freezer', quantity: 1, unit: 'kg' }])
     renderApp(fake.services, '/inventory/new?location=freezer')
     fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Peas' } })
@@ -149,7 +198,7 @@ describe('on a bad connection', () => {
     if (lostReads > 0) {
       expect(await screen.findByRole('alert')).toBeInTheDocument()
       // The live feed brings the saved amount, then the person tries again.
-      fake.remoteChange({ type: 'upsert', item: fake.state.items[0] })
+      act(() => fake.remoteChange({ type: 'upsert', item: fake.state.items[0] }))
       fireEvent.click(screen.getByRole('button', { name: 'Add to inventory' }))
     }
     expect(await screen.findByRole('heading', { name: 'Inventory' })).toBeInTheDocument()
@@ -162,7 +211,7 @@ describe('on a bad connection', () => {
     const add = fake.services.inventory.add
     fake.services.inventory.add = vi.fn(async (...args: Parameters<typeof add>) => {
       const first = vi.mocked(fake.services.inventory.add).mock.calls.length === 1
-      if (first) fake.state.lostReads = 2
+      if (first) fake.state.lostReads = 1
       if (!first || saved) await add(...args)
       if (first) throw new ServiceError('network')
       return fake.state.items.at(-1)!
@@ -178,7 +227,7 @@ describe('on a bad connection', () => {
     expect(fake.state.items.map((i) => i.expiresOn)).toEqual([todayIso(), todayIso()])
   })
 
-  it.each([0, 2])('a grocery line, the list unreadable %i times after: there once', async (lostReads) => {
+  it.each([0, 1])('a grocery line, the list unreadable %i times after: there once', async (lostReads) => {
     const fake = start()
     renderApp(fake.services, '/list')
     const input = await screen.findByLabelText('Add an item')

@@ -469,15 +469,14 @@
   },
   "review": {
     "title": "Detected items",
-    "intro": "Untick what is wrong. Tap Edit to fix a name or amount.",
-    "introGroceries": "Check what you bought. Each item goes to the place shown, and food you already have is topped up. Untick what is wrong, tap Edit to fix it.",
+    "intro": "Untick what is wrong. Tap the pencil to fix a name or amount.",
+    "introGroceries": "Check what you bought. Each item goes to the place shown, and food you already have is topped up. Untick what is wrong, tap the pencil to fix it.",
     "listLabel": "Detected items",
     "nothingFound": "No food was found in these photos. Try again closer, with more light.",
     "updates": "Already in inventory: {{name}} ({{qty}}). Saving updates it.",
     "addsTo": "Adds to {{name}} ({{qty}}): {{total}} after saving.",
     "freezes": "{{name}} ({{qty}}) moves from the fridge to the freezer.",
     "savedApart": "Saved as its own item: {{name}} ({{qty}}) uses another unit.",
-    "edit": "Edit",
     "done": "Done",
     "editItem": "Edit {{name}}",
     "doneItem": "Done editing {{name}}",
@@ -1170,7 +1169,7 @@
       "privacy": "What does the app keep about me?"
     },
     "a": {
-      "scan": "Nothing is saved before you check it. On the “{{review}}” screen, untick what is wrong and tap “{{edit}}” to fix a name or an amount. For a food the photo missed, tap “{{add}}” on the Inventory page, or “{{text}}” to write it in a sentence.",
+      "scan": "Nothing is saved before you check it. On the “{{review}}” screen, untick what is wrong and tap the pencil to fix a name or an amount. For a food the photo missed, tap “{{add}}” on the Inventory page, or “{{text}}” to write it in a sentence.",
       "expiry": "If you leave the date empty, the app estimates it from the kind of food and where you keep it (fridge, freezer or pantry), using public food storage guides. Leftovers get a week in the fridge, longer than the guides say (3 to 4 days): eat or freeze them early. It is only a guess, and food can be unsafe without smelling or looking bad: when in doubt, throw it out. The date changes by itself if you move or rename the food. Type your own date and the app keeps it. “{{clear}}” takes a date away.",
       "invite": "Open “{{more}}”, then “{{household}}”, and tap “{{create}}”, then “{{share}}” to send it by text, email or any messaging app. The person opens the link, installs the app, taps “{{next}}” and types their name. No email or password is needed. The invite works once and expires after 3 days. Only the owner and managers can invite.",
       "alerts": "Alerts are set for each phone. Open “{{more}}”, then “{{alerts}}”, and check that they are on for this phone (tap “{{turnOn}}” if not). If the phone says they are blocked, open the phone’s Settings, then Apps, then Kitchen (or Chrome), then Notifications, and turn them on. Tap “{{test}}” to get one right away. On iPhone, alerts only work in the app installed from Safari’s Share menu, not in a browser tab. You get one alert in the morning, and only when food is about to expire.",

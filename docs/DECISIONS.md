@@ -1014,3 +1014,4 @@ On the four cases where the second look ran, it found much more with right still
 - **This project's main rules (`CLAUDE.md`):** proposed changes are shown to the owner first. Skills and helper instructions may be corrected directly.
 - **Old branches on GitHub:** a clean-up button (Actions), pressed by the owner, because cloud sessions may not delete branches.
 - **Code scan:** the owner is reminded to look after each scan of changed code, because a cloud session can't read the results.
+- **Main rules changed with the owner's yes (2026-12-23):** no waiting between milestones while `keep-improving` is on; the specialized helpers keep their own model; a standing go-ahead counts as the approval for database changes.

@@ -394,7 +394,7 @@ An independent review of everything merged today found four bugs; the rest are g
 - **GitHub's free scans** are on (by the owner). They found two moderate faults in a tool used only to build the app: updated, with the other small package updates.
 - **Skills:** `/ship` (put a branch live and prove it), `/status` (where things stand), `/food-data` (what the app knows about a food); the older ones brought up to date. **Helpers:** five specialized agents in `.claude/agents/`.
 
-## Nothing counted twice on a bad connection (upkeep, 2026-12-23)
+## Nothing counted twice on a bad connection (upkeep, merged 2026-12-23: CI 51251513454, live)
 
 When the food was saved but the answer got lost on the way back, the app said it didn't work, and the person tried again. Now the app looks at what was really saved before saying so.
 
@@ -406,7 +406,7 @@ When the food was saved but the answer got lost on the way back, the app said it
 
 **Also:**
 - **Cooking mode:** the "current step" bubble no longer covers the last button.
-- **Household:** a very long member name no longer runs off a narrow phone.
+- **Household:** a very long member name no longer runs off a narrow phone. Same on Home. With large text, the photo buttons fit and the Undo bar no longer hides the last button.
 - **Code scan:** 4 of the 6 findings fixed in the code. The two others were false alarms.
 - **Checks on GitHub** now include narrow phones with large text.
 - **Clean-up button** for old branches (see the README, "Deploy").
@@ -414,3 +414,9 @@ When the food was saved but the answer got lost on the way back, the app said it
 **Verified here:** 1,032 app tests, 305 server-function tests, 212 database tests, the scan and narrow-phone browser checks, the Android build, types and lint.
 
 **Owner checks:** none, all tested automatically.
+
+## Simpler screens (owner request 2026-12-23)
+
+Things are moved, grouped, shortened or folded; nothing is taken away.
+
+**Scan review:** "Edit" is now a pencil, as on the shopping list, and "Freeze" sits under the food. Names have a third more room and the list is shorter.

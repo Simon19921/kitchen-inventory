@@ -45,7 +45,7 @@ export function HomePage() {
       <InvitationWaiting />
 
       <div className="text-center">
-        <h1 className="text-xl font-bold">{t('home.welcome', { name })}</h1>
+        <h1 className="text-xl font-bold wrap-anywhere">{t('home.welcome', { name })}</h1>
         <p className="text-sm text-muted">{t('app.tagline')}</p>
       </div>
 

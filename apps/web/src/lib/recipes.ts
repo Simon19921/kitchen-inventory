@@ -4,6 +4,7 @@ import { anyFood, foodsOfKind } from './anyFood'
 import type { Difficulty, InventoryItem, Language, MealType, NewShoppingItem, Recipe, RecipeKinds, RecipeRequest, SavedRecipe } from '../services/types'
 import { todayIso } from './inventory'
 import { twoLetters } from './letters'
+import { remember } from './remember'
 import { findFood, normalizeFoodName } from './shelfLife'
 
 /** Lowercase, no accents, no punctuation, single spaces: "Pâté chinois!" → "pate chinois".
@@ -79,7 +80,7 @@ export function filterRecipes(recipes: Recipe[], f: ShownFilters, hidden: Set<st
 
 /** What a recipe says, to know whether two copies are the same or one was edited meanwhile. */
 export const recipeKey = (r: Recipe) =>
-  JSON.stringify([titleKey(r.title), r.servings, r.minutes, r.note ?? null, r.ingredients.map((g) => [g.name, g.quantity]), r.steps])
+  JSON.stringify([titleKey(r.title), r.mealType, r.servings, r.minutes, r.note ?? null, r.ingredients.map((g) => [g.name, g.quantity]), r.steps])
 
 /** A site address typed by the user, made bare ("https://www.Ricardo.com/fr/" → "ricardo.com"). */
 export function cleanDomain(input: string): string | null {
@@ -107,8 +108,9 @@ export function isSearchResult(recipe: Recipe): boolean {
   }
 }
 
-const words = (s: string | null | undefined) => new Set(normalizeFoodName(s ?? '').split(' ').filter(Boolean))
-const within = (a: Set<string>, b: Set<string>) => a.size > 0 && [...a].every((w) => b.has(w))
+const wordsOf = remember((s): ReadonlySet<string> => new Set(normalizeFoodName(s).split(' ').filter(Boolean)))
+const words = (s: string | null | undefined) => wordsOf(s ?? '')
+const within = (a: ReadonlySet<string>, b: ReadonlySet<string>) => a.size > 0 && [...a].every((w) => b.has(w))
 
 /** Words that say which cut or what state, not which food: "chicken thighs" is still chicken.
  *  Normalized (no accents, no plural s). */

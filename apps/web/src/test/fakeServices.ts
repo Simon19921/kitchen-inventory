@@ -614,12 +614,15 @@ export function createFakeServices(opts: FakeOptions = {}) {
       state.mealPlan.push(line)
       return line
     },
-    planRestaurant: async (_householdId, day, meal, name) => {
+    planRestaurant: async (_householdId, day, meal, name, rename) => {
       online()
       const existing = state.mealPlan.find((p) => p.day === day && p.meal === meal && p.restaurant)
-      if (existing) return existing
+      const clean = name?.trim() || null
+      if (existing && (!rename || !clean || clean === existing.name)) return existing
+      // A new name: the old line is removed and the meal planned again.
+      if (existing) state.mealPlan = state.mealPlan.filter((p) => p !== existing)
       if (state.mealPlan.filter((p) => p.day >= nextDays(1)[0]).length >= 40) throw new ServiceError('plan_full')
-      const line: PlannedMeal = { id: `plan-${state.mealPlan.length + 1}-${day}-${meal}-out`, day, savedId: null, meal, leftovers: false, restaurant: true, name: name?.trim() || null }
+      const line: PlannedMeal = { id: `plan-${nextId++}-${day}-${meal}-out`, day, savedId: null, meal, leftovers: false, restaurant: true, name: clean }
       state.mealPlan.push(line)
       return line
     },
@@ -923,7 +926,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
         write()
         const there = state.items.find((i) => i.id === id)
         if (there) return there
-        const created = fakeItem({ ...item, id, quantity: kept(item.quantity), expiresOn: item.expiresOn ?? null, name: item.name.trim(), householdId, addedAt: new Date().toISOString() })
+        const created = fakeItem({ ...item, id, quantity: kept(item.quantity), expiresOn: item.expiresOn ?? null, name: item.name.trim(), householdId, addedAt: item.addedAt ?? new Date().toISOString() })
         state.items = [...state.items, created]
         return answer(created)
       },

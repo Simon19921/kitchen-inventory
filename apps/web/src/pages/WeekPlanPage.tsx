@@ -113,7 +113,7 @@ export function WeekPlanPage() {
     setNote(null)
     try {
       if (out) {
-        await plan.addRestaurant(on, meal, outName.trim() || null)
+        await plan.addRestaurant(on, meal, outName.trim() || null, true)
         setOutName('')
       } else {
         await plan.add(chosen!.recipe, on, { meal })

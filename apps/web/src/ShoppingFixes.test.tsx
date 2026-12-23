@@ -136,3 +136,42 @@ describe('one tap to take a line off (owner request 2026-12-23)', () => {
     expect(screen.queryByText('Removed: Eggs.')).not.toBeInTheDocument()
   })
 })
+
+describe('Undo of ticked lines on a weak signal', () => {
+  async function cleared() {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.shoppingItems = [line('Milk', null, true), line('Bread', null, true)]
+    renderApp(fake.services, '/list')
+    fireEvent.click(await screen.findByRole('button', { name: /^Remove \d+ checked/ }))
+    await screen.findByRole('button', { name: 'Undo' })
+    return fake
+  }
+  const lines = (fake: ReturnType<typeof createFakeServices>) => fake.state.shoppingItems.map((i) => [i.name, i.checked])
+  const bothTicked = [['Milk', true], ['Bread', true]]
+
+  it('an answer lost: the second Undo ticks the lines that came back', async () => {
+    const fake = await cleared()
+    fake.state.lostAnswers = 1
+    fake.state.noReads = true
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    // The live feed is back: the lines were saved, unticked.
+    fake.state.noReads = false
+    act(() => [...fake.state.shoppingItems].forEach((item) => fake.remoteShoppingChange({ type: 'upsert', item })))
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(lines(fake)).toEqual(expect.arrayContaining(bothTicked)))
+    expect(lines(fake)).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
+  })
+
+  it('a tick that fails after the lines are added: the second Undo finishes, adding nothing twice', async () => {
+    const fake = await cleared()
+    fake.state.writesBeforeFailure = 1
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(lines(fake)).toEqual(expect.arrayContaining(bothTicked)))
+    expect(lines(fake)).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
+  })
+})

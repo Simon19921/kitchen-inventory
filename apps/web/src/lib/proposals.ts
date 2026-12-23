@@ -1,11 +1,13 @@
 import { countUnitKeys, todayIso } from './inventory'
 import { twoLetters } from './letters'
 import { sameAmount } from './noAnswer'
-import { expiryForNew, normalizeFoodName } from './shelfLife'
+import { remember } from './remember'
+import { expiryForNew, markPate, normalizeFoodName, packageDay } from './shelfLife'
 import type { InventoryItem, ItemPatch, NewItem, ProposedChange, ProposedItem, RemovedAs, ServiceError } from '../services/types'
 
-/** Lower case, no accents, œ as oe, trimmed: how names are compared. */
-export const fold = (s: string | null | undefined) => twoLetters(s ?? '').trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
+/** Lower case, no accents, œ as oe, trimmed: how names are compared. "Pâté" stays apart from "pâte" (dough). */
+const folded = remember((s: string) => twoLetters(markPate(s)).trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, ''))
+export const fold = (s: string | null | undefined) => folded(s ?? '')
 
 /**
  * Merges results of several photo requests: the same product in the same place once. Compared
@@ -290,11 +292,13 @@ function newDate({ name, canonicalName, category, quantity, unit, location }: In
 
 /**
  * One package opened out of several: its own item. Opening never makes food keep longer, so its
- * date is the packages' own when that comes first.
+ * date is the packages' own when that comes first. It keeps the day they were counted from, or
+ * "Not opened", a corrected day or a new name would count again from today.
  */
 function openedOne(from: InventoryItem, openedOn: string, today: Date): NewItem {
   const { name, canonicalName, category, unit, location, expiresOn, expiryEstimated } = from
-  const item: NewItem = { name, canonicalName, category, quantity: 1, unit, location, openedOn }
+  const [y, m, d] = packageDay(from, today).split('-').map(Number)
+  const item: NewItem = { name, canonicalName, category, quantity: 1, unit, location, openedOn, addedAt: new Date(y, m - 1, d, 12).toISOString() }
   const own = expiryForNew(item, today).expiresOn
   return expiresOn && (!own || expiresOn < own) ? { ...item, expiresOn, expiryEstimated } : item
 }

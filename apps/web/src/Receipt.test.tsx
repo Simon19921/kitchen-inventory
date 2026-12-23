@@ -82,6 +82,19 @@ describe('a grocery receipt', () => {
     expect(manualPrice('h1', 'st-metro', 'Milk')).toBeNull()
   })
 
+  it('keeps the price under a line already ticked in the store', async () => {
+    const fake = receiptFake()
+    fake.state.shoppingItems = [{ ...line('1', 'Milk'), checked: true }]
+    renderApp(fake.services, '/scan')
+    await scanReceipt()
+    const store = await screen.findByRole('combobox', { name: 'Keep them in Price Check for' })
+    await within(store).findByRole('option', { name: 'Super C' })
+    fireEvent.change(store, { target: { value: 'st-superc' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 3 items' }))
+    await screen.findByRole('group', { name: 'Items' })
+    expect(manualPrice('h1', 'st-superc', 'Milk')).toMatchObject({ price: 6.49 })
+  })
+
   it('keeps no price unless a store is picked', async () => {
     const fake = receiptFake()
     renderApp(fake.services, '/scan?in=receipt')

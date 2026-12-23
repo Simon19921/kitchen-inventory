@@ -1,4 +1,5 @@
 import { fold } from './proposals'
+import { remember } from './remember'
 import type { Category, InventoryItem, Recipe } from '../services/types'
 
 /** An ingredient that names no particular food ("meat", "fromage au choix"): how it is cooked, and
@@ -49,7 +50,7 @@ const OF_KIND: Partial<Record<AnyFood, Set<string>>> = {
   broth: set('hot warm chaud'),
 }
 
-export function anyFood(name: string): AnyFood | null {
+export const anyFood = remember((name: string): AnyFood | null => {
   // Without its accents, "pâtés" would read as pasta.
   if (/pâté/i.test(name)) return null
   const all = fold(name).replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ')
@@ -59,7 +60,7 @@ export function anyFood(name: string): AnyFood | null {
   if (kinds.length > 1 && !kinds.every((k) => COOKED_BY_KIND.includes(k))) return null
   if (!all.every((w) => KINDS.has(w) || SAYS_NOTHING.has(w) || kinds.some((k) => OF_KIND[k]?.has(w)))) return null
   return kinds.length > 1 ? 'protein' : kinds[0]
-}
+})
 
 /** The first ingredient to choose, those that change the cooking first. One the AI already took
  *  from the inventory ("Cheese", the household's cheddar) is chosen. */

@@ -4,6 +4,7 @@
 import table from './shelfLife.data.json'
 import type { Category, InventoryItem, ItemLocation, ItemPatch, NewItem } from '../services/types'
 import { todayIso } from './inventory'
+import { remember } from './remember'
 
 type Days = number | 'never'
 type Times = Partial<Record<ItemLocation, Days>>
@@ -20,8 +21,8 @@ export const markPate = (s: string) => s.normalize('NFC').replace(/(p[âa]t)é/g
 
 /** Lowercase, no accents or punctuation, and no plural "s", "x" or "es" ("tomatoes") on each word.
  *  "Pâté" keeps a mark of its é: without it, it would be the same word as "pâtes" (pasta). */
-export function normalizeFoodName(s: string): string {
-  return markPate(s)
+export const normalizeFoodName = remember((s: string): string =>
+  markPate(s)
     .replace(/œ/gi, 'oe')
     .replace(/æ/gi, 'ae')
     .normalize('NFD')
@@ -32,8 +33,8 @@ export function normalizeFoodName(s: string): string {
     .split(' ')
     .filter(Boolean)
     .map((w) => (/[^aeiou]oes$/.test(w) && w.length > 6 ? w.slice(0, -2) : w.length > 3 && /[sx]$/.test(w) && !/ss$/.test(w) ? w.slice(0, -1) : w))
-    .join(' ')
-}
+    .join(' '),
+)
 
 let index: Map<string, Food> | null = null
 function foods(): Map<string, Food> {
@@ -49,8 +50,9 @@ function foods(): Map<string, Food> {
  * ("frozen ground beef" → ground beef). On a tie the last one wins, the main word in English
  * ("milk chocolate" → chocolate).
  */
-export function findFood(name: string | null | undefined): Food | null {
-  if (!name) return null
+export const findFood = (name: string | null | undefined): Food | null => (name ? lookUp(name) : null)
+
+const lookUp = remember((name: string): Food | null => {
   const key = normalizeFoodName(name)
   if (!key) return null
   const all = foods()
@@ -80,7 +82,7 @@ export function findFood(name: string | null | undefined): Food | null {
     start = from
   }
   return food
-}
+})
 
 type FoodLike = { name: string; canonicalName?: string | null; category: Category }
 
@@ -193,6 +195,18 @@ function countedFrom(item: InventoryItem, today: Date): string {
   if (item.openedOn || !item.expiresOn || days === NEVER) return added
   const from = addDays(item.expiresOn, -days)
   return from > added && from <= todayIso(today) ? from : added
+}
+
+/**
+ * The day a package taken out of an item counts from: the item's own. When its date was typed (from
+ * the package), early enough that an estimate never goes past that date.
+ */
+export function packageDay(item: InventoryItem, today: Date): string {
+  const from = countedFrom(item, today)
+  const days = shelfLifeDays(item, item.location)
+  if (item.expiryEstimated || !item.expiresOn || days === NEVER) return from
+  const latest = addDays(item.expiresOn, -days)
+  return latest < from ? latest : from
 }
 
 type Expiry = { expiresOn: string | null; expiryEstimated: boolean }

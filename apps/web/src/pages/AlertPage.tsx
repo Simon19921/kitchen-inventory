@@ -51,7 +51,7 @@ export function AlertPage() {
                 <Link to={`/inventory/${i.id}`} className="flex min-h-touch items-center gap-3 rounded-card bg-card px-4 py-3">
                   <FoodIcon category={i.category} name={i.name} canonicalName={i.canonicalName} />
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate font-semibold">{i.name}</span>
+                    <span className="line-clamp-2 font-semibold wrap-anywhere">{i.name}</span>
                     <span className="text-sm">
                       <ExpiryLabel expiresOn={i.expiresOn} />
                     </span>

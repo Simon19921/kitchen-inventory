@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import type { ShoppingItem } from './services/types'
@@ -97,6 +97,27 @@ describe('usual amounts and aisles (owner request 2026-12-22)', () => {
     await screen.findByRole('button', { name: 'Change Eggs, 18' })
     fireEvent.click(button('Add the one running out'))
     await waitFor(() => expect(fake.state.shoppingItems.map((i) => [i.name, i.quantity])).toEqual([['Eggs', '18']]))
+  })
+
+  it('saving sends only what was changed here, not what the other phone changed meanwhile', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.regulars = [{ id: 'r1', name: 'Milk', quantity: '2 L' }]
+    const update = vi.spyOn(fake.services.shopping, 'updateRegular')
+    renderApp(fake.services, '/list')
+    fireEvent.click(await screen.findByRole('button', { name: 'Change Milk, 2 L' }))
+    fake.state.regulars = [{ id: 'r1', name: 'Milk 2%', quantity: '2 L' }]
+    act(() => void document.dispatchEvent(new Event('visibilitychange')))
+    const form = within(await screen.findByRole('form', { name: 'Milk 2%' }))
+    fireEvent.change(form.getByLabelText('Amount'), { target: { value: '4 L' } })
+    fireEvent.click(form.getByRole('button', { name: 'Save' }))
+    await screen.findByRole('button', { name: 'Change Milk 2%, 4 L' })
+    expect(update).toHaveBeenCalledWith('r1', { quantity: '4 L' })
+
+    // Nothing changed: the form just closes.
+    fireEvent.click(button('Change Milk 2%, 4 L'))
+    fireEvent.click(button('Save'))
+    expect(screen.queryByRole('form', { name: 'Milk 2%' })).not.toBeInTheDocument()
+    expect(update).toHaveBeenCalledTimes(1)
   })
 
   it('a new name already used by another regular is refused, and the form stays open', async () => {

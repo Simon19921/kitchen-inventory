@@ -105,6 +105,8 @@ describe('which substitutes (owner request 2026-12-23)', () => {
     expect(names('Lettuce', { items })).toEqual([])
     expect(names('Chicken', { items })).toEqual(['Beef', 'turkey', 'pork tenderloin', 'firm tofu'])
     expect(names('Chicken breast')[0]).toBe('chicken thighs')
+    const pates = ['Pâté de campagne', 'Pâtés au poulet', 'Pâté au saumon'].map((name, i) => fakeItem({ id: `p${i}`, name, category: i === 2 ? 'seafood' : 'meat' }))
+    for (const food of ['Poulet', 'Filet de porc', 'Saumon']) expect(names(food, { items: pates }).filter((n) => n.startsWith('Pât')), food).toEqual([])
     expect(names('Bacon', { items })).toEqual(['pancetta', 'smoked ham'])
     expect(names('Butter', { others: ['Margarine'] })).not.toContain('margarine')
     expect(names('Milk', { items: [fakeItem({ name: 'Milk 2%', canonicalName: 'milk', category: 'dairy' })] })[0]).toBe('lactose-free milk')
@@ -333,6 +335,34 @@ describe('substituting on the card', () => {
     await waitFor(() => expect(screen.getByText('Their note.')).toBeInTheDocument())
     expect(screen.getByText(en.errors.saved_changed)).toBeInTheDocument()
     expect(fake.state.savedRecipes[0].recipe).toMatchObject({ note: 'Their note.', ingredients: tart.ingredients })
+  })
+
+  it('keeps and undoes on a second tap when the answer was lost', async () => {
+    const fake = open()
+    fake.state.editAnswers = [changed({ ingredients: [g('Vegetable oil', '188 mL'), g('Sugar', '100 g'), g('Lettuce', '1')], steps: ['Warm the oil.'] })]
+    const real = fake.services.recipes.updateSaved
+    let lose = true
+    fake.services.recipes.updateSaved = async (id, recipe) => {
+      const s = await real(id, recipe)
+      if (!lose) return s
+      lose = false
+      throw new ServiceError('network')
+    }
+    await card()
+    await swap(/^Butter .*replace/, /^Vegetable oil/)
+    fireEvent.click(screen.getByRole('button', { name: 'Keep this version' }))
+    expect(await screen.findByText(en.errors.network)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep this version' }))
+    const undo = await screen.findByRole('button', { name: 'Undo' })
+    expect(screen.queryByText(en.errors.saved_changed)).not.toBeInTheDocument()
+
+    lose = true
+    fireEvent.click(undo)
+    expect(await screen.findByText(en.errors.network)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(await screen.findByRole('button', { name: 'Keep this version' })).toBeInTheDocument()
+    expect(screen.queryByText(en.errors.saved_changed)).not.toBeInTheDocument()
+    expect(fake.state.savedRecipes[0].recipe).toMatchObject({ ingredients: tart.ingredients, steps: tart.steps })
   })
 
   it('offers to keep only over the very same recipe, not one that shares the name', async () => {

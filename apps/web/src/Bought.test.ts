@@ -22,3 +22,65 @@ describe('list lines covered by bought food', () => {
     expect(names([{ name: 'Soda', canonicalName: 'soda' }])).toEqual([])
   })
 })
+
+describe('a food named inside another product', () => {
+  const ticked = (lines: string[], name: string, canonicalName?: string) => boughtLines(lines.map((n) => line(n)), [{ name, canonicalName }]).map((l) => l.name)
+
+  it.each([
+    ['Tomates', 'Sauce aux tomates', 'tomato sauce'],
+    ['Tomatoes', 'Sauce aux tomates', 'tomato sauce'],
+    ['Tomates', 'Pot de sauce aux tomates', undefined],
+    ['Tomates', 'Pâte de tomates', 'tomato paste'],
+    ['Poulet', 'Nouilles saveur poulet', 'chicken noodles'],
+    ['Chicken', 'Nouilles saveur poulet', 'chicken noodles'],
+    ['Chicken', 'Chicken flavoured noodles', undefined],
+    ['Chicken', 'Chicken flavored noodles', undefined],
+    ['Chicken', 'Noodles with chicken', undefined],
+    ['Poulet', 'Soupe au poulet', 'chicken soup'],
+    ['Coco', 'Lait de coco', 'coconut milk'],
+    ['Pêches', 'Thé glacé aux pêches', 'peach iced tea'],
+    ['Peach', 'Thé glacé aux pêches', 'peach iced tea'],
+    ['Olives', 'Huile d’olive', 'olive oil'],
+    ['Vanille', 'Yogourt à la vanille', 'vanilla yogurt'],
+    ['Orange', 'Jus d’orange', 'orange juice'],
+    ['Beurre', 'Beurre d’érable', 'maple butter'],
+    ['Butter', 'Beurre d’érable', 'maple butter'],
+    ['Beurre', 'Beurre d’érable', 'butter'],
+    ['Butter', 'Maple butter', undefined],
+  ])('“%s” stays to buy after “%s” (%s)', (wanted, name, canonicalName) => {
+    expect(ticked([wanted], name, canonicalName)).toEqual([])
+  })
+
+  it.each([
+    ['Poulet', 'Poitrines de poulet', 'chicken breast'],
+    ['Poulet', 'Cuisses de poulet', 'chicken thigh'],
+    ['Saumon', 'Filet de saumon', 'salmon'],
+    ['Ail', 'Gousses d’ail', 'garlic'],
+    ['Carottes', 'Sac de carottes', 'carrot'],
+    ['Tomates', 'Boîte de tomates', 'canned tomato'],
+    ['Fromage', 'Fromage de chèvre', 'goat cheese'],
+    ['Jus', 'Jus d’orange', 'orange juice'],
+    ['Pain', 'Pain de blé entier', 'bread'],
+    ['Lait', 'Lait 2 %', 'milk'],
+    ['Sirop', 'Sirop d’érable', 'maple syrup'],
+    ['Beurre d’érable', 'Beurre d’érable', 'maple butter'],
+    ['Maple butter', 'Maple butter', undefined],
+    ['Sauce aux tomates', 'Sauce aux tomates', 'tomato sauce'],
+    ['Lait de coco', 'Lait de coco', 'coconut milk'],
+    ['Pommes de terre', 'Pommes de terre', 'potato'],
+    ['Pommes de terre', 'Sac de pommes de terre', 'potato'],
+    ['Noodles', 'Chicken flavoured noodles', undefined],
+    ['Yogurt', 'Vanilla flavoured yogurt', undefined],
+    ['Savon', 'Savon à vaisselle', 'dish soap'],
+    ['Thon', 'Conserve de thon', 'canned tuna'],
+    ['Saumon', 'Conserves de saumon', 'canned salmon'],
+    ['Sardines', 'Conserve de sardines', 'canned sardines'],
+    ['Chèvre', 'Fromage de chèvre', 'goat cheese'],
+    ['Parmesan', 'Fromage de type parmesan', 'parmesan'],
+    ['Cajous', 'Noix de cajou', 'cashew'],
+    ['Pacanes', 'Noix de pacanes', 'pecan'],
+    ['Coco', 'Noix de coco', 'coconut'],
+  ])('“%s” is ticked by “%s” (%s)', (wanted, name, canonicalName) => {
+    expect(ticked([wanted], name, canonicalName)).toEqual([wanted])
+  })
+})

@@ -56,6 +56,8 @@ export function RecipeSitesCard() {
       setDomain('')
     } catch (err) {
       setError(errorText(err))
+      // Added on another phone, or saved without an answer: show what the server has.
+      await recipes.sites(household.id).then(setSites, () => undefined)
     } finally {
       setBusy(false)
     }

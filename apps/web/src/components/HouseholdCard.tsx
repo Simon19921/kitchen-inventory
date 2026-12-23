@@ -47,6 +47,8 @@ export function HouseholdCard() {
     try {
       setInvite(await households.createInvite(household.id))
     } catch (e) {
+      // The old code may be gone already: only show one the server still has.
+      setInvite(await households.getActiveInvite(household.id).catch(() => null))
       setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
     } finally {
       setBusy(false)
@@ -204,6 +206,7 @@ export function LeaveHousehold() {
       await reload() // Opens another household, or the setup screen when none is left.
     } catch (e) {
       explain(e)
+      await reload() // The answer may have been lost after leaving.
     }
   }
 

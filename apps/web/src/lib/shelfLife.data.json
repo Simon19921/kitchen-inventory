@@ -1583,6 +1583,22 @@
   },
   {
    "names": [
+    "brioche",
+    "brioche au beurre",
+    "butter brioche",
+    "brioche tranchee",
+    "sliced brioche",
+    "brioche tressee"
+   ],
+   "fridge": 14,
+   "freezer": 90,
+   "pantry": 14,
+   "whole": true,
+   "aisle": "bakery",
+   "src": "FK195"
+  },
+  {
+   "names": [
     "baguette",
     "french bread",
     "pain francais"
@@ -2364,7 +2380,12 @@
     "oignon",
     "oignon rouge",
     "echalote",
-    "echalote francaise"
+    "echalote francaise",
+    "red onion ring",
+    "raw onion ring",
+    "rondelle d oignon rouge",
+    "rondelle d oignon frais",
+    "rondelle d oignon cru"
    ],
    "fridge": 60,
    "freezer": 300,
@@ -3209,6 +3230,13 @@
   {
    "names": [
     "chips",
+    "onion ring chips",
+    "onion ring flavoured chips",
+    "onion ring flavored chips",
+    "croustilles rondelles d oignon",
+    "croustilles saveur rondelles d oignon",
+    "chips rondelles d oignon",
+    "chips saveur rondelles d oignon",
     "potato chips",
     "croustilles"
    ],
@@ -3596,6 +3624,9 @@
     "pickled onion",
     "pickled beet",
     "oignon marine",
+    "pickled onion ring",
+    "rondelle d oignon marine",
+    "rondelle d oignon marinee",
     "betterave marinee",
     "pickled egg",
     "oeuf dans le vinaigre",
@@ -4081,8 +4112,38 @@
   },
   {
    "names": [
+    "onion rings",
+    "rondelle d oignon"
+   ],
+   "fridge": 3,
+   "freezer": 365,
+   "pantry": 1,
+   "aisle": "frozen",
+   "src": "app"
+  },
+  {
+   "names": [
     "ice cream",
     "creme glacee"
+   ],
+   "freezer": 180,
+   "aisle": "frozen",
+   "src": "FK317"
+  },
+  {
+   "names": [
+    "frozen yogurt",
+    "frozen yogourt",
+    "frozen yoghurt",
+    "frozen greek yogurt",
+    "froyo",
+    "yogourt glace",
+    "yaourt glace",
+    "yogourt grec glace",
+    "yaourt grec glace",
+    "barre glacee au yogourt",
+    "frozen strawberry yogurt",
+    "frozen vanilla yogurt"
    ],
    "freezer": 180,
    "aisle": "frozen",

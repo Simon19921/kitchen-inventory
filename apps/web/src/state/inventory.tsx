@@ -11,6 +11,8 @@ import {
 } from '../services/types'
 import { readCache, writeCache } from '../lib/cache'
 import { expiryForChange, expiryForNew } from '../lib/shelfLife'
+import { sameTry } from '../lib/sameTry'
+import { beforeTap, forgetTap, hasPatch, lookAgain, noteTap } from '../lib/noAnswer'
 import { useOnline } from '../lib/online'
 import { useCan } from './household'
 
@@ -28,7 +30,8 @@ type InventoryContextValue = {
   refresh: () => Promise<void>
   add: (item: NewItem) => Promise<InventoryItem>
   /** A function gets the food as the server has it now, and returns the change. */
-  update: (id: string, change: ItemPatch | ((now: InventoryItem) => ItemPatch)) => Promise<InventoryItem>
+  /** `tap`: the name of a one-tap button whose change counts from the amount there is (lib/noAnswer.ts). */
+  update: (id: string, change: ItemPatch | ((now: InventoryItem) => ItemPatch), tap?: string) => Promise<InventoryItem>
   /** `as`: used up or thrown out (counted for the month). */
   remove: (id: string, as?: RemovedAs) => Promise<void>
   /** Removes every item in one place. Returns the ids removed, for undo. */
@@ -166,7 +169,13 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
   const add = useCallback(
     async (item: NewItem) => {
       guard()
-      const created = await inventory.add(householdId, { ...item, ...expiryForNew(item) })
+      const created = await sameTry(['food', householdId, item], 1, ([id]) =>
+        inventory.add(householdId, { ...item, ...expiryForNew(item) }, id).catch(async (e: unknown) => {
+          const there = (await lookAgain(e, () => inventory.list(householdId))).find((i) => i.id === id)
+          if (!there) throw e
+          return there
+        }),
+      )
       setItems((prev) => apply(prev ?? [], { type: 'upsert', item: created }))
       return created
     },
@@ -174,21 +183,34 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
   )
 
   const update = useCallback(
-    async (id: string, change: ItemPatch | ((now: InventoryItem) => ItemPatch)) => {
+    async (id: string, change: ItemPatch | ((now: InventoryItem) => ItemPatch), tap?: string) => {
       guard()
       await whenLoaded()
-      const current = itemsRef.current?.find((i) => i.id === id)
+      const what = `${tap}:${id}`
+      const now = itemsRef.current?.find((i) => i.id === id)
+      const current = now && tap ? beforeTap(what, now) : now
       if (!current && typeof change === 'function') throw new ServiceError('item_gone')
       const patch = typeof change === 'function' ? change(current!) : change
-      const updated = await inventory.update(id, current ? { ...patch, ...expiryForChange(current, patch) } : patch).catch((e: unknown) => {
+      // An earlier tap was saved, its dates too: only the amount again, a date typed since stays.
+      const full = current !== now ? { quantity: patch.quantity } : current ? { ...patch, ...expiryForChange(current, patch) } : patch
+      const updated = await inventory.update(id, full).catch(async (e: unknown) => {
         // Removed on another phone meanwhile: drop it here too, then say so.
         if (e instanceof ServiceError && e.code === 'item_gone') setItems((prev) => apply(prev ?? [], { type: 'remove', id }))
-        throw e
+        const list = await lookAgain(e, () => inventory.list(householdId)).catch((err: unknown) => {
+          if (tap && current && full.quantity != null && err instanceof ServiceError && err.unsure) noteTap(what, current, full.quantity)
+          throw err
+        })
+        const there = list.find((i) => i.id === id)
+        // Read, and not saved: neither was any earlier tap.
+        if (tap) forgetTap(what)
+        if (!there || !hasPatch(there, full)) throw e
+        return there
       })
+      if (tap) forgetTap(what)
       setItems((prev) => apply(prev ?? [], { type: 'upsert', item: updated }))
       return updated
     },
-    [guard, inventory, whenLoaded],
+    [guard, inventory, householdId, whenLoaded],
   )
 
   const remove = useCallback(

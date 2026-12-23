@@ -218,8 +218,8 @@ export function CookingMode({ recipe, version = '', atStep, openedFrom, onClose,
         </button>
       </nav>
 
-      {/* With the bubble, room under the last button so it is never covered. */}
-      <div ref={scroller} className={`flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto wrap-anywhere px-page pt-2 ${away ? 'pb-20' : 'pb-6'}`}>
+      {/* Room under the last button for the bubble, before it shows: it appears once scrolled there. */}
+      <div ref={scroller} className={`flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto wrap-anywhere px-page pt-2 ${now >= 0 ? 'pb-20' : 'pb-6'}`}>
         <section id="cook-ingredients" aria-labelledby="cook-ingredients-title" className="flex scroll-mt-2 flex-col gap-2">
           <h2 id="cook-ingredients-title" ref={heading} tabIndex={-1} className="text-base font-semibold text-accent outline-none">
             {t('cooking.ingredients', { count: recipe.servings })}

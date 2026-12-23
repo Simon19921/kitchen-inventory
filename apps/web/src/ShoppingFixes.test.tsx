@@ -119,7 +119,7 @@ describe('a tick that fails', () => {
 describe('one tap to take a line off (owner request 2026-12-23)', () => {
   it('removes lines to buy at once, and Undo brings them back one by one', async () => {
     const fake = createFakeServices({ signedIn: true, household: true })
-    await fake.services.shopping.add('h1', [{ name: 'Milk', quantity: '2 L' }, { name: 'Bread' }, { name: 'Eggs' }] as never)
+    await fake.services.shopping.add('h1', [{ name: 'Milk', quantity: '2 L' }, { name: 'Bread' }, { name: 'Eggs' }], ['a', 'b', 'c'])
     renderApp(fake.services, '/list')
     fireEvent.click(await screen.findByRole('button', { name: 'Remove Milk' }))
     expect(await screen.findByText('Removed: Milk.')).toBeInTheDocument()

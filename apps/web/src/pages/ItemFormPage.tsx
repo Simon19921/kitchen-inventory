@@ -17,7 +17,7 @@ import { canScanBarcodes, type FoundProduct } from '../lib/barcode'
 import { RenameSuggestion, useRenameCheck } from '../components/RenameCheck'
 import { guessCategory, usualPlace } from '../lib/guessCategory'
 import { LEFTOVERS_KEY, PORTION } from '../lib/leftovers'
-import { addAmounts, fold } from '../lib/proposals'
+import { addAmounts, beforeTry, fold, type Tried } from '../lib/proposals'
 import { useMounted } from '../lib/useMounted'
 
 /** What the form holds, kept when it is left without saving. */
@@ -34,6 +34,7 @@ type Typed = {
   expiresOn: string
   dateTouched: boolean
   openedOn: string | null
+  tried: Tried[]
 }
 
 /** Add (/inventory/new) or edit (/inventory/:id) one item. Moving = changing its location. */
@@ -104,7 +105,9 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
   const expiryInput = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  useKeepTyped(typedName, { opened, name, location, category, categoryPicked, categoryGuessed, placePicked, quantity, unit, expiresOn, dateTouched, openedOn } satisfies Typed, busy)
+  // More of a food already there whose saving got no answer, not to add it twice.
+  const [tried, setTried] = useState<Tried[]>(before?.tried ?? [])
+  useKeepTyped(typedName, { opened, name, location, category, categoryPicked, categoryGuessed, placePicked, quantity, unit, expiresOn, dateTouched, openedOn, tried } satisfies Typed, busy)
   const [nameError, setNameError] = useState<string | null>(null)
   const [quantityError, setQuantityError] = useState<string | null>(null)
   const [fromBarcode, setFromBarcode] = useState(false)
@@ -184,11 +187,19 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
         const patch = changedFields(opened, values)
         if (Object.keys(patch).length > 0) await update(opened.id, patch.name === undefined ? patch : { ...patch, canonicalName: null })
       } else if (joins && joined) {
-        await update(joins.id, (now) => {
-          const sum = addAmounts(now, values)
-          if (!sum) throw new ServiceError('unknown')
-          return sum
-        })
+        const sent: Tried[] = []
+        try {
+          await update(joins.id, (now) => {
+            const before = beforeTry(now, tried)
+            const sum = addAmounts(before, values)
+            if (!sum) throw new ServiceError('unknown')
+            sent.push({ id: now.id, base: before.quantity, sent: sum.quantity })
+            return sum
+          })
+        } catch (e) {
+          if (e instanceof ServiceError && e.unsure) setTried((prev) => [...prev, ...sent])
+          throw e
+        }
       } else await add(values)
       done()
     } catch (err) {

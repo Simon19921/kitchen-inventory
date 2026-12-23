@@ -14,6 +14,8 @@ let other: TestUser // in another household
 let otherHousehold: string
 let h: string
 
+const newId = () => crypto.randomUUID()
+
 const code = async (p: Promise<unknown>) => {
   try {
     await p
@@ -89,9 +91,9 @@ describe('the app’s database code, against the real database', () => {
   })
 
   it('inventory: add, list, update, clear a place and restore, remove', async () => {
-    const milk = await app.inventory.add(h, { name: 'Milk 2%', canonicalName: 'milk', category: 'dairy', quantity: 2, unit: 'L', location: 'fridge' })
+    const milk = await app.inventory.add(h, { name: 'Milk 2%', canonicalName: 'milk', category: 'dairy', quantity: 2, unit: 'L', location: 'fridge' }, newId())
     expect(milk).toMatchObject({ name: 'Milk 2%', quantity: 2, unit: 'L', location: 'fridge' })
-    const peas = await app.inventory.add(h, { name: 'Frozen peas', category: 'frozen', quantity: null, unit: null, location: 'freezer', expiresOn: null })
+    const peas = await app.inventory.add(h, { name: 'Frozen peas', category: 'frozen', quantity: null, unit: null, location: 'freezer', expiresOn: null }, newId())
     expect(peas.expiresOn).toBeNull()
     expect((await app.inventory.list(h)).map((i) => i.name).sort()).toEqual(['Frozen peas', 'Milk 2%'])
 
@@ -119,7 +121,7 @@ describe('the app’s database code, against the real database', () => {
   })
 
   it('shopping list: add, tick, remove', async () => {
-    const added = await app.shopping.add(h, [{ name: 'Eggs', quantity: '12' }, { name: 'Flour', recipeTitle: 'Crêpes' }])
+    const added = await app.shopping.add(h, [{ name: 'Eggs', quantity: '12' }, { name: 'Flour', recipeTitle: 'Crêpes' }], [newId(), newId()])
     expect(added.map((i) => i.name)).toEqual(['Eggs', 'Flour'])
     const ticked = await app.shopping.update(added[0].id, { checked: true })
     expect(ticked?.checked).toBe(true)
@@ -131,15 +133,45 @@ describe('the app’s database code, against the real database', () => {
     expect(await app.shopping.update(added[0].id, { checked: false })).toBeNull()
   })
 
+  it('added again after a lost answer: there once; removed since, it is added anew', async () => {
+    const id = newId()
+    const soup = { name: 'Soup', category: 'canned' as const, quantity: 2, unit: 'cans', location: 'pantry' as const }
+    await app.inventory.add(h, soup, id)
+    expect(await app.inventory.add(h, soup, id)).toMatchObject({ id, name: 'Soup', quantity: 2 })
+    const mine = async () => (await app.inventory.list(h)).filter((i) => i.name === 'Soup')
+    expect(await mine()).toHaveLength(1)
+    await app.inventory.remove(id)
+    expect((await app.inventory.add(h, soup, id)).id).not.toBe(id)
+    expect(await mine()).toHaveLength(1)
+    await app.inventory.remove((await mine())[0].id)
+
+    const ids = [newId(), newId()]
+    const lines = [{ name: 'Rice' }, { name: 'Beans', quantity: '2 cans' }]
+    await app.shopping.add(h, lines, ids)
+    expect((await app.shopping.add(h, lines, ids)).map((i) => i.id).sort()).toEqual([...ids].sort())
+    expect(await app.shopping.list(h)).toHaveLength(2)
+    await app.shopping.remove(ids)
+    const anew = await app.shopping.add(h, lines, ids)
+    expect(anew.map((i) => i.name)).toEqual(['Rice', 'Beans'])
+    expect(await app.shopping.list(h)).toHaveLength(2)
+    await app.shopping.remove(anew.map((i) => i.id))
+
+    // A number taken in another household says nothing about it, and doesn't stop the addition.
+    const theirs = await other.client.from('inventory_items').insert({ household_id: otherHousehold, name: 'Secret', category: 'other', location: 'pantry' }).select('id').single()
+    const own = await app.inventory.add(h, soup, theirs.data!.id)
+    expect(own).toMatchObject({ name: 'Soup', householdId: h })
+    await app.inventory.remove(own.id)
+  })
+
   it('used up or thrown out, counted for this month; regulars', async () => {
     expect(await app.inventory.outcomes(h)).toEqual({ used: 0, thrown: 0 })
-    const a = await app.inventory.add(h, { name: 'Yogurt', category: 'dairy', quantity: 1, unit: null, location: 'fridge' })
-    const b = await app.inventory.add(h, { name: 'Lettuce', category: 'produce', quantity: 1, unit: null, location: 'fridge' })
+    const a = await app.inventory.add(h, { name: 'Yogurt', category: 'dairy', quantity: 1, unit: null, location: 'fridge' }, newId())
+    const b = await app.inventory.add(h, { name: 'Lettuce', category: 'produce', quantity: 1, unit: null, location: 'fridge' }, newId())
     await app.inventory.remove(a.id, 'used')
     await app.inventory.remove(b.id, 'thrown')
     expect(await app.inventory.outcomes(h)).toEqual({ used: 1, thrown: 1 })
     // What the money saved estimate reads: only what was removed with a reason; Undo takes it out.
-    const c = await app.inventory.add(h, { name: 'Bread', category: 'bakery', quantity: 1, unit: null, location: 'pantry' })
+    const c = await app.inventory.add(h, { name: 'Bread', category: 'bakery', quantity: 1, unit: null, location: 'pantry' }, newId())
     await app.inventory.remove(c.id)
     const removed = await app.inventory.removed(h)
     expect(removed.map((r) => [r.name, r.category, r.quantity, r.removedAs]).sort()).toEqual([['Lettuce', 'produce', 1, 'thrown'], ['Yogurt', 'dairy', 1, 'used']])

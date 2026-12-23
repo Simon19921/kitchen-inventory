@@ -127,7 +127,7 @@ export function HouseholdCard() {
         {members.map((m) => (
           <li key={m.userId} className="flex flex-col gap-2">
             <div className="flex min-h-touch items-center justify-between gap-2">
-              <span>
+              <span className="min-w-0 wrap-anywhere">
                 {m.displayName}
                 {m.userId === session.userId && <span className="text-muted"> ({t('household.you')})</span>}
               </span>

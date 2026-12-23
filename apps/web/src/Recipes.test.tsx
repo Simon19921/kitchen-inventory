@@ -860,6 +860,7 @@ describe('More: recipe sites and hidden recipes', () => {
     const add = screen.getAllByRole('button', { name: 'Add' })[0]
     expect(add).toBeDisabled()
     fireEvent.change(input, { target: { value: 'Mushrooms, olives,  , mushrooms' } })
+    await waitFor(() => expect(add).toBeEnabled())
     fireEvent.click(add)
     const list = await screen.findByRole('list', { name: 'Foods we don’t like' })
     expect(within(list).getAllByRole('listitem').map((x) => x.textContent)).toEqual(['Mushrooms', 'olives'])

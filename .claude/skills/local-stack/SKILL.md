@@ -1,6 +1,6 @@
 ---
 name: local-stack
-description: Start, repair and use the local Supabase stack (Docker) for this app, build the app against it, and run the database and browser tests (RLS, ai, a11y, sync, offline, invite). Use before npm run test:rls or any e2e script, when Docker or Supabase is down ("Cannot connect to the Docker daemon"), or to look at the app in a browser.
+description: Start, repair and use the local Supabase stack (Docker) for this app, build the app against it, and run the database and browser tests (RLS, ai, a11y, layout, sync, offline, back). Use before npm run test:rls or any e2e script, when Docker or Supabase is down ("Cannot connect to the Docker daemon"), or to look at the app in a browser.
 ---
 
 # Local stack
@@ -66,10 +66,13 @@ node e2e/layout.mjs <scratchpad>/layout
 ```
 
 Add `HEADERS_FILE=apps/web/dist/_headers` to `e2e/ai.mjs` to apply the live app's security headers.
-In a git worktree, use another port, and remove its links to `node_modules` before deleting it.
+In a git worktree, use another port (a second preview also needs `--bypass-lock`), and remove its links to `node_modules` before deleting it.
 
-Other scripts (see the comment at the top of each): `e2e/sync.mjs` (two users, real-time),
-`e2e/offline.mjs` (read-only offline), `e2e/invite.mjs` (invite links),
+GitHub's computer has wider letters than this one, like some phones. When `layout.mjs` fails only there,
+run it with `FONTCONFIG_FILE` pointing to a small fonts.conf that turns every family into DejaVu Sans.
+
+Other scripts (see the comment at the top of each; give them `APP_URL=http://localhost:4173`):
+`e2e/sync.mjs` (two users, real-time), `e2e/offline.mjs` (read-only offline),
 `e2e/back.mjs` (the phone's Back, places in lists, Undo). Pass a folder as
 the first argument to save screenshots.
 

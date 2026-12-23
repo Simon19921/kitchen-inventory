@@ -212,7 +212,7 @@ describe('opened food elsewhere', () => {
     expect(photoOperations([bought('fridge')], inventory)[0]).toMatchObject({ patch: { quantity: 2 } })
     expect(photoOperations([bought('fridge')], inventory)[0]).not.toHaveProperty('patch.openedOn')
     // Moved on another phone during the review: it stays there.
-    expect(photoOperations([bought('pantry')], inventory)[0]).toEqual({ kind: 'update', source: 'k', id: 'cheese', patch: { quantity: 2, unit: 'block' } })
+    expect(photoOperations([bought('pantry')], inventory)[0]).toEqual({ kind: 'update', source: 'k', id: 'cheese', patch: { quantity: 2, unit: 'block' }, base: 1 })
   })
 
   it('a can or carton opened in the pantry counts the time in the fridge, and says to keep it there', async () => {

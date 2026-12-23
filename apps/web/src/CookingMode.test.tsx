@@ -319,7 +319,7 @@ describe('cooking mode', () => {
       fireEvent.click(back)
       const dialog = await screen.findByRole('dialog', { name: 'Cooking mode: Chicken soup' })
       expect(within(dialog).getAllByRole('checkbox')[0]).toBeChecked()
-      expect(scrolled).toContain('cook-step-2')
+      await waitFor(() => expect(scrolled).toContain('cook-step-2'))
       fireEvent.click(within(dialog).getByRole('button', { name: /^Close/ }))
       expect(screen.queryByRole('dialog')).toBeNull()
       await waitFor(() => expect(back).toHaveFocus())

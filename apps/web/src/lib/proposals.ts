@@ -1,7 +1,8 @@
 import { countUnitKeys, todayIso } from './inventory'
 import { twoLetters } from './letters'
+import { sameAmount } from './noAnswer'
 import { expiryForNew, normalizeFoodName } from './shelfLife'
-import type { InventoryItem, ItemPatch, NewItem, ProposedChange, ProposedItem, RemovedAs } from '../services/types'
+import type { InventoryItem, ItemPatch, NewItem, ProposedChange, ProposedItem, RemovedAs, ServiceError } from '../services/types'
 
 /** Lower case, no accents, œ as oe, trimmed: how names are compared. */
 export const fold = (s: string | null | undefined) => twoLetters(s ?? '').trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
@@ -133,6 +134,7 @@ export type ReviewItem = ProposedItem & {
   replaces?: string
   /** Its food is in the freezer already, but saving stopped there: only its fridge entry is left to remove. */
   joined?: boolean
+  tried?: Tried[]
 }
 
 /**
@@ -155,6 +157,34 @@ export type ReviewChange = ProposedChange & {
   replaces?: string
   /** The opened one of several packages, still to add after a half-saved change: not bought. */
   taken?: boolean
+  /** Its simple name and its dates, exactly as in the try that failed. */
+  own?: Pick<NewItem, 'canonicalName' | 'openedOn' | 'expiresOn' | 'expiryEstimated'>
+  tried?: Tried[]
+}
+
+/** A try to add to an item that got no answer: the amount before, and the amount sent. */
+export type Tried = { id: string; base: number | null; sent: number | null }
+
+/**
+ * An item as it was before this entry was added to it. When its amount is the one a failed try
+ * sent, that try was saved and only its answer got lost: adding to it again would count it twice.
+ */
+export function beforeTry<T extends { id: string; quantity: number | null }>(item: T, tried: Tried[]): T {
+  const saved = tried.filter((x) => x.id === item.id && sameAmount(x.sent, item.quantity)).at(-1)
+  return saved ? { ...item, quantity: saved.base } : item
+}
+
+/** The inventory as it was before the tries of these entries that turn out to be saved. */
+const beforeTries = (inventory: InventoryItem[], entries: { tried?: Tried[] }[]) => {
+  const tried = entries.flatMap((e) => e.tried ?? [])
+  return tried.length > 0 ? inventory.map((i) => beforeTry(i, tried)) : inventory
+}
+
+/** Notes on the entry whose saving got no answer what was sent, for the next try. */
+export function noteTried<T extends { key: string; tried?: Tried[] }>(entries: T[], { failed, reason }: { failed: Operation; reason: ServiceError }): T[] {
+  if (!reason.unsure || failed.kind !== 'update' || failed.base === undefined || failed.patch.quantity === undefined) return entries
+  const tried = { id: failed.id, base: failed.base, sent: failed.patch.quantity }
+  return entries.map((e) => (e.key === failed.source ? { ...e, tried: [...(e.tried ?? []), tried] } : e))
 }
 
 export const needsChoice = (c: ReviewChange) => c.include && !c.itemId && c.action !== 'add'
@@ -215,7 +245,8 @@ export function rematchBought(
 export type Operation =
   /** `also`: other review entries saved by it (the same food, frozen). */
   | { kind: 'add'; source: string; item: NewItem; also?: string[] }
-  | { kind: 'update'; source: string; id: string; patch: ItemPatch }
+  /** `base`: for an amount added to the item, the amount it was added to. */
+  | { kind: 'update'; source: string; id: string; patch: ItemPatch; base?: number | null }
   /** `as`: why, when it is known (cooking uses the food up). */
   | { kind: 'remove'; source: string; id: string; as?: RemovedAs }
 
@@ -283,7 +314,8 @@ function matchedUpdate(item: ReviewItem, stock: Stock[]): MatchedUpdate | null {
   if (item.freezing) {
     // An amount the AI did not read: the one its entry in the fridge has.
     const amount: Amount = item.quantity !== null || !existing ? item : existing
-    const there = inFreezer(item, stock)
+    // Never itself: moved already by a try whose answer got lost, it would be doubled, then removed.
+    const there = inFreezer(item, stock.filter((i) => i !== existing))
     const sum = there && addAmounts(there, amount)
     if (there && sum) return { existing: there, next: sum, ...(existing ? { leaves: existing.id } : {}) }
     return existing ? { existing, next: { quantity: amount.quantity, unit: amount.unit }, moves: true } : null
@@ -308,8 +340,8 @@ export function planPhotos(items: ReviewItem[], inventory: InventoryItem[]): { o
   const updates = new Map<string, MatchedUpdate>()
   const ops: Operation[] = []
   // The items as the entries before leave them. One this review adds has its key for id.
-  let stock: Stock[] = inventory
   const included = items.filter((i) => i.include)
+  let stock: Stock[] = beforeTries(inventory, included)
   for (const i of included.filter((x) => x.joined)) {
     if (stock.some((s) => s.id === i.matchId)) ops.push({ kind: 'remove', source: i.key, id: i.matchId! })
     stock = stock.filter((s) => s.id !== i.matchId)
@@ -336,7 +368,7 @@ export function planPhotos(items: ReviewItem[], inventory: InventoryItem[]): { o
       // one here means it was moved on another phone during the review.
       const old = fresh ? inventory.find((s) => s.id === existing.id) : undefined
       const patch: ItemPatch = old ? { ...amount, ...newDate(old) } : moves ? { location: 'freezer' as const, ...amount } : i.freezing || i.bought || i.quantity !== null ? amount : {}
-      ops.push({ kind: 'update', source: i.key, id: existing.id, patch })
+      ops.push({ kind: 'update', source: i.key, id: existing.id, patch, ...(!fresh && !moves && (i.bought || i.freezing) ? { base: existing.quantity } : {}) })
     }
     // In the freezer first, then out of the fridge: stopped between the two, no food is lost.
     if (leaves) {
@@ -400,7 +432,7 @@ export function opensOne(item: { quantity: number | null; unit: string | null })
  */
 export function planText(changes: ReviewChange[], inventory: InventoryItem[], today: Date = new Date()): { ops: Operation[]; problems: Map<string, ChangeProblem> } {
   // The items as the earlier changes of this sentence leave them.
-  const state = new Map(inventory.map((i) => [i.id, { quantity: i.quantity, unit: i.unit }]))
+  const state = new Map(beforeTries(inventory, changes.filter((c) => c.include)).map((i) => [i.id, { quantity: i.quantity, unit: i.unit }]))
   const ops: Operation[] = []
   const problems = new Map<string, ChangeProblem>()
   for (const c of changes) {
@@ -430,12 +462,12 @@ export function planText(changes: ReviewChange[], inventory: InventoryItem[], to
         continue
       }
       state.set(c.itemId, next)
-      ops.push({ kind: 'update', source: c.key, id: c.itemId, patch: next })
+      ops.push({ kind: 'update', source: c.key, id: c.itemId, patch: next, base: existing.quantity })
     } else if (c.action === 'add') {
       ops.push({
         kind: 'add',
         source: c.key,
-        item: { name: c.name, canonicalName: c.canonicalName, category: c.category, quantity: c.quantity, unit: c.unit, location: c.location ?? 'fridge', ...opened },
+        item: { name: c.name, canonicalName: c.canonicalName, category: c.category, quantity: c.quantity, unit: c.unit, location: c.location ?? 'fridge', ...(c.own ?? opened) },
       })
     } else if (c.action === 'remove') {
       state.delete(c.itemId!)
@@ -445,11 +477,11 @@ export function planText(changes: ReviewChange[], inventory: InventoryItem[], to
       else ops.push({ kind: 'update', source: c.key, id: c.itemId!, patch: { location: c.location } })
     } else {
       const item = inventory.find((i) => i.id === c.itemId)
-      if (c.openedDaysAgo != null && c.quantity === null && item && opensOne(existing!)) {
+      if (c.openedDaysAgo != null && c.quantity === null && item && opensOne({ ...item, ...existing! })) {
         // One of several cans: the others stay closed, with their date.
         const left = { quantity: existing!.quantity! - 1, unit: existing!.unit }
         state.set(c.itemId!, left)
-        ops.push({ kind: 'update', source: c.key, id: item.id, patch: { quantity: left.quantity } })
+        ops.push({ kind: 'update', source: c.key, id: item.id, patch: { quantity: left.quantity }, base: existing!.quantity })
         ops.push({ kind: 'add', source: c.key, item: openedOne({ ...item, unit: existing!.unit }, opened.openedOn!, today) })
         continue
       }

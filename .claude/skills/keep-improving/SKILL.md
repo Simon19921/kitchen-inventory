@@ -34,14 +34,16 @@ usage limit, a restart, an ended turn). Find it with the scheduled-task tools by
 5. **Finish** with the `milestone-done` checklist (all checks, screens in French on a small phone, docs).
    Risky work gets the `risk-reviewer` agent before merging: it has found what the first look missed.
 6. **Merge** each finished work as you go, database changes included, when every check passes (owner,
-   2026-12-23, until they say stop). A larger new feature waits on its branch for their yes. Then
+   2026-12-23, until they say stop). A larger new feature waits on its branch for their yes. So does a
+   change to how photos are read, when the photo eval could not run (private repo out of minutes). Then
    confirm it is live. Steps: the `ship` skill, with its reminder about the code scan.
 7. **Note** the round in `ROUNDS.md`: one line, with what was found, "nothing" included.
 8. **Report** in a few plain lines, then start the next round. Do not wait for an answer.
 
 ## Kinds of rounds
 
-**First choice (owner, 2026-12-23):** simpler screens, then new ideas. The others still come round.
+**First choice (owner, 2026-12-23):** simpler screens (Recipes, then Home and scanning: move and fold,
+remove nothing without their yes), then new ideas. The others still come round.
 
 | Kind | What it means |
 |---|---|

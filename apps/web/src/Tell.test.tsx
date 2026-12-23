@@ -156,7 +156,7 @@ describe('tell the app from Home', () => {
     // New food that takes the old one's place, opened: the day is kept. Added to food already there: only the amount.
     const bought = { ...proposedChange({ action: 'add', itemId: 'y', name: 'yogurt', quantity: 1, unit: 'tubs', openedDaysAgo: 0 }), key: 'c0', include: true }
     expect(planText([{ ...bought, replaces: 'y' }], [tubs], today).ops).toMatchObject([{ patch: { quantity: 1, openedOn: '2026-12-23', expiryEstimated: true } }])
-    expect(planText([bought], [tubs], today).ops).toEqual([{ kind: 'update', source: 'c0', id: 'y', patch: { quantity: 4, unit: 'tubs' } }])
+    expect(planText([bought], [tubs], today).ops).toEqual([{ kind: 'update', source: 'c0', id: 'y', patch: { quantity: 4, unit: 'tubs' }, base: 3 }])
   })
 
   it('an opened jar saved in two tries is not “bought”: its line stays on the shopping list', async () => {

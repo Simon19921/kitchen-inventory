@@ -4,7 +4,7 @@ import { PageHeader } from './PageHeader'
 import { FoodIcon } from './FoodIcon'
 import { Button, ConfirmAction, Segmented, SelectField, TextField } from './ui'
 import { formatQuantity, parseQuantity } from '../lib/inventory'
-import { changeReviewed, needsAnswer, planPhotos, toCheck, type MatchedUpdate, type ReviewItem } from '../lib/proposals'
+import { changeReviewed, needsAnswer, noteTried, planPhotos, toCheck, type MatchedUpdate, type ReviewItem } from '../lib/proposals'
 import { CATEGORIES, LOCATIONS, ServiceError, type Category, type ItemSuggestion } from '../services/types'
 import { useInventory } from '../state/inventory'
 import { ApplyError, useApplyOperations } from '../state/applyOperations'
@@ -133,7 +133,7 @@ export function PhotoReview({ items, unread, onRetryUnread, retrying = false, ph
         keepPrices(e.saved)
         await tickBought(e.saved)
         // Frozen food already added to the freezer: only its fridge entry is left, never added twice.
-        left = items.filter((i) => !e.saved.includes(i.key)).map((i) => (e.half.includes(i.key) ? { ...i, joined: true } : i))
+        left = noteTried(items.filter((i) => !e.saved.includes(i.key)), e).map((i) => (e.half.includes(i.key) ? { ...i, joined: true, tried: undefined } : i))
       }
       const code = e instanceof ApplyError ? e.reason.code : e instanceof ServiceError ? e.code : 'unknown'
       end({ left, error: t(`errors.${code}`) })

@@ -35,6 +35,27 @@ const back = () => act(async () => {
 })
 
 describe('a form left without saving', () => {
+  it('add item: a save without an answer is still known after Back, not counted twice', async () => {
+    const fake = home()
+    fake.state.items = [fakeItem({ id: 'p', name: 'Peas', canonicalName: 'peas', category: 'frozen', location: 'freezer', quantity: 1, unit: 'kg' })]
+    renderWithHistory(fake.services, '/inventory/new?in=freezer')
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Peas' } })
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Where' })).getByRole('radio', { name: 'Freezer' }))
+    fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '500' } })
+    fireEvent.change(screen.getByLabelText('Unit'), { target: { value: 'g' } })
+    fake.state.lostAnswers = 1
+    fake.state.lostReads = 1
+    fireEvent.click(screen.getByRole('button', { name: 'Add to inventory' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    act(() => fake.remoteChange({ type: 'upsert', item: fake.state.items[0] }))
+    tab('Home')
+    await screen.findByRole('heading', { name: /^Welcome/ })
+    await back()
+    fireEvent.click(await screen.findByRole('button', { name: 'Add to inventory' }))
+    expect(await screen.findByRole('heading', { name: 'Inventory' })).toBeInTheDocument()
+    expect(fake.state.items.map((i) => i.quantity)).toEqual([1.5])
+  })
+
   it('add item: Back brings back what was typed; opened anew, it is empty', async () => {
     const fake = home()
     fake.state.items = [fakeItem({ id: 'e', name: 'Eggs' })]

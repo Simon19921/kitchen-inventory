@@ -88,13 +88,13 @@ export function LeftoversToEat({ reheat = false }: { reheat?: boolean }) {
             if (!inPortions(now) || now.quantity! <= 1) throw LAST
             left = now.quantity! - 1
             return { quantity: left }
-          })
+          }, 'ate')
         } catch (err) {
           if (err !== LAST) throw err
         }
       }
       if (left > 0) {
-        return { said: t('leftovers.ateSome', { name: item.name, count: left }), back: () => update(item.id, (now) => ({ quantity: (now.quantity ?? 0) + 1 })) }
+        return { said: t('leftovers.ateSome', { name: item.name, count: left }), back: () => update(item.id, (now) => ({ quantity: (now.quantity ?? 0) + 1 }), 'ate-undo') }
       }
       await remove(item.id, 'used')
       return { said: t('leftovers.ateAll', { name: item.name }), back: () => restore([item.id]) }

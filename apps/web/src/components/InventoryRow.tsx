@@ -76,7 +76,7 @@ export function InventoryRow({
         const date = expiryForChange(now, { openedOn: todayIso() }).expiresOn
         const longer = date && now.expiresOn && date > now.expiresOn
         return { quantity: left, openedOn: todayIso(), ...(longer ? { expiresOn: now.expiresOn, expiryEstimated: now.expiryEstimated } : {}) }
-      })
+      }, 'half')
       close()
       onFinished({ as: 'half', undo })
     } catch (e) {

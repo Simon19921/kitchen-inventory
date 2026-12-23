@@ -984,7 +984,7 @@ On the four cases where the second look ran, it found much more with right still
 - **The Recipes buttons show what is chosen in small text** (owner request). The text never makes a button wider: it is cut, and several foods show as "Milk +2".
 - **"I opened X" in Tell the app** keeps the amount as it is. Of two or more closed packages, one becomes its own opened entry and the others keep their date. The opened one never gets a later date than theirs.
 - **A running timer keeps its recipe on the phone** so a tap can open it. Not for recipes found with Google Search, which may not be kept.
-- **An answer lost on a slow connection** is treated as "maybe saved": the same amount is not taken off twice and Undo is still offered. Two cases are left as they are: a new line, or an amount added to food you have, can be counted twice if the answer is lost and the person tries again. Fixing them needs a request number checked by the database.
+- **An answer lost on a slow connection** is treated as "maybe saved": the same amount is not taken off twice and Undo is still offered. A new line and an amount added to food you have were left out at first; they are covered since 2026-12-23: what is added gets its number (id) from the app, the same one when it is sent again within 10 minutes. After a save without an answer, the app reads the list again: found saved, it says nothing; not there, it says so; list unreadable, the next try takes into account that the first may have gone through. A second identical add within 10 minutes of a failed one is taken for a new try.
 - **Narrow phones and large text:** rows break instead of squeezing the food's name. Checked at 320 and 360 px, and at 360 px with text at 150%.
 
 ## Price Check leaves Home (owner request 2026-12-23)
@@ -1008,6 +1008,10 @@ On the four cases where the second look ran, it found much more with right still
 ## Working alone (owner answers 2026-12-23)
 - **Merging:** finished work goes live by itself once every check passes, database changes included, until the owner says stop.
 - **New features:** small ones may be built and merged. Larger free ones may be built too, on a branch that waits for the owner's yes.
-- **Focus:** simpler screens and new ideas first.
+- **Focus:** simpler screens and new ideas first. Screens: Recipes, then Home and scanning.
+- **Simplifying:** existing buttons and sections may be moved, grouped, shortened or folded away. Nothing is removed without the owner's yes.
+- **Larger features** may help with any of these: wasting less food, planning meals faster, easier groceries, less typing. One at a time.
+- **This project's main rules (`CLAUDE.md`):** proposed changes are shown to the owner first. Skills and helper instructions may be corrected directly.
 - **Old branches on GitHub:** a clean-up button (Actions), pressed by the owner, because cloud sessions may not delete branches.
 - **Code scan:** the owner is reminded to look after each scan of changed code, because a cloud session can't read the results.
+- **Main rules changed with the owner's yes (2026-12-23):** no waiting between milestones while `keep-improving` is on; the specialized helpers keep their own model; a standing go-ahead counts as the approval for database changes.

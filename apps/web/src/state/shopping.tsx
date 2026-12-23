@@ -3,6 +3,8 @@ import { useServices } from '../services/ServicesContext'
 import { ServiceError, type NewShoppingItem, type ShoppingChange, type ShoppingItem } from '../services/types'
 import { readCache, writeCache } from '../lib/cache'
 import { useOnline } from '../lib/online'
+import { lookAgain } from '../lib/noAnswer'
+import { sameTry } from '../lib/sameTry'
 import { rememberNames } from '../lib/usedNames'
 import { missingForList } from '../lib/recipes'
 import { normalizeFoodName } from '../lib/shelfLife'
@@ -121,7 +123,13 @@ export function ShoppingProvider({ householdId, children }: { householdId: strin
   const add = useCallback(
     async (list: NewShoppingItem[]) => {
       guard()
-      const created = await shopping.add(householdId, list)
+      const created = await sameTry(['line', householdId, list], list.length, (ids) =>
+        shopping.add(householdId, list, ids).catch(async (e: unknown) => {
+          const there = (await lookAgain(e, () => shopping.list(householdId))).filter((i) => ids.includes(i.id))
+          if (there.length === 0) throw e
+          return there
+        }),
+      )
       rememberNames(householdId, created.map((i) => i.name))
       setItems((prev) => created.reduce((all, item) => apply(all, { type: 'upsert', item }), prev ?? []))
       return created

@@ -310,7 +310,7 @@ if (HEADERS) {
   // The policy is really applied: a request to another site is refused by the browser.
   const blocked = await page.evaluate(() => fetch('https://example.com/steal', { mode: 'no-cors' }).then(() => false, () => true))
   check(blocked, 'security policy refuses sending data to another site')
-  const byApp = cspViolations.filter((v) => !v.includes('example.com'))
+  const byApp = cspViolations.filter((v) => !v.includes('/steal'))
   check(byApp.length === 0, `no security-policy violations by the app${byApp.length ? `: ${byApp.join(' | ')}` : ''}`)
 }
 

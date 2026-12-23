@@ -9,6 +9,7 @@ describe('error messages: Supabase errors become the right message', () => {
     expect(code(new TypeError('Failed to fetch'))).toBe('network')
     expect(code({ name: 'AuthRetryableFetchError', message: '' })).toBe('network')
     expect(code(new TypeError('Load failed'))).toBe('network') // Safari
+    expect(code(new TypeError('The network connection was lost.'))).toBe('network') // Safari
   })
 
   it('the database functions’ own errors', () => {

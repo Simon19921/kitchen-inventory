@@ -172,7 +172,7 @@ describe('on a bad connection', () => {
   })
 
   it('“½ left” tapped again keeps a date typed since the first tap', async () => {
-    const fake = start([{ id: 'c', name: 'Chili', canonicalName: 'salsa', category: 'condiments', location: 'fridge', quantity: 1, unit: 'jar', expiresOn: '2099-01-01', expiryEstimated: false }])
+    const fake = start([{ id: 'c', name: 'Chili', canonicalName: 'salsa', category: 'condiments', location: 'fridge', quantity: 1, unit: 'jar', expiresOn: '2099-01-01', expiryEstimated: true }])
     renderApp(fake.services, '/inventory')
     await screen.findByRole('button', { name: 'Used or thrown out: Chili' })
     fake.state.lostAnswers = 1

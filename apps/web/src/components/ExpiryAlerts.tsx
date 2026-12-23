@@ -315,7 +315,7 @@ export function AlertPrompt() {
   return (
     <section className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-card border border-accent/40 bg-card py-2 pr-1 pl-4" aria-labelledby="alert-prompt-title">
       <BellIcon className="shrink-0 text-accent" />
-      <h2 id="alert-prompt-title" className="min-w-0 flex-[1_1_9rem] text-sm font-semibold">
+      <h2 id="alert-prompt-title" className="min-w-0 flex-[1_1_7rem] text-sm font-semibold">
         {t('alerts.promptTitle')}
       </h2>
       <div className="ml-auto flex items-center">

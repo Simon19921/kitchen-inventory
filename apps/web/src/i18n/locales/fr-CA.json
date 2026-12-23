@@ -645,7 +645,7 @@
     "testGone": "L’adresse d’alerte de ce téléphone ne fonctionne plus. Désactivez les alertes, puis réactivez-les.",
     "testFailed": "L’alerte n’a pas pu être envoyée. Réessayez dans quelques minutes.",
     "saveFailed": "Non enregistré. Vérifiez la connexion et réessayez.",
-    "promptTitle": "Être averti avant qu’un aliment expire ?",
+    "promptTitle": "Une alerte avant l’expiration ?",
     "promptTurnOn": "Activer",
     "promptOn": "Les alertes sont activées. Vous pouvez changer l’heure dans Plus.",
     "notNow": "Pas maintenant",

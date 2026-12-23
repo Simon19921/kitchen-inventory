@@ -252,7 +252,7 @@ describe('Inventory: the alerts question', () => {
     const { services, device } = setup()
     await act(() => i18n.changeLanguage('fr-CA'))
     renderApp(services, '/inventory', device)
-    expect(await screen.findByRole('heading', { name: 'Être averti avant qu’un aliment expire\u00a0?' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Une alerte avant l’expiration\u00a0?' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Activer' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Pas maintenant' })).toBeInTheDocument()
     await act(() => i18n.changeLanguage('en'))

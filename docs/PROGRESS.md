@@ -562,3 +562,17 @@ The app was used like a new person would: joining with an invitation, an empty k
 **Second look before going live:** independent reviews found 4 faults in the household and inventory fixes, and 10, then 6 more, in the food dates (some names got more days than before). All are fixed, except one that ends by itself: a sandwich or burger dated before this change and renamed within its week can keep up to 4 days too many, never later than the date it showed.
 
 **Verified here:** each has a test that fails without the fix (1,448 app tests, 313 server tests). The dates of about 1,000 real names and 76,000 made-up ones were compared before and after: a food with meat or fish never keeps longer than before, spices aside.
+
+## Thawed food, and quieter screens (owner decisions 2026-12-23)
+
+**Built**
+- **Opened, frozen, then thawed:** the food has only the days it had left before it was frozen. Cheddar opened 10 days before freezing gets 11 days, not a new 21. Food never opened starts again once thawed, as before.
+- **Inventory:** no search and no filters with fewer than 8 foods, unless one is on.
+- **Home:** the slogan is gone (it stays on the sign-in page).
+- **The alerts question** is one line: "Get an alert before food expires?", **Turn on**, and an X.
+
+**Fixed on the way**
+- **Android app:** when its "ready" signal came just before the page listened for it, the alerts were not planned that time. Found through a test that failed now and then.
+- Renaming thawed food no longer shows it as long expired.
+
+**An independent review** of a first version found that it gave too many days in ordinary cases (cream close to its date, tomato paste). It was rewritten: the days left are kept when the food is frozen.

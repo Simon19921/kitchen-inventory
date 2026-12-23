@@ -94,6 +94,8 @@ export type InventoryItem = {
   updatedAt: string
   /** The day the package was opened (YYYY-MM-DD). Missing in lists cached by an older app: null. */
   openedOn: string | null
+  /** An opened food frozen since: the days it had left that day (fewer than 0: past its date). It has only those once thawed. */
+  daysLeft?: number | null
 }
 
 export type NewItem = Pick<InventoryItem, 'name' | 'category' | 'quantity' | 'unit' | 'location'> & {
@@ -104,6 +106,8 @@ export type NewItem = Pick<InventoryItem, 'name' | 'category' | 'quantity' | 'un
   /** Set by the app with the date (see lib/shelfLife.ts). */
   expiryEstimated?: boolean
   openedOn?: string | null
+  /** Set by the app with the date, for opened food put in the freezer. */
+  daysLeft?: number | null
   /** Only for a package taken out of an item: the day that one was added, which its date counts from. */
   addedAt?: string
 }

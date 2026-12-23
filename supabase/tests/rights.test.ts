@@ -112,6 +112,18 @@ describe('member levels', () => {
     expect((await owner.client.from('inventory_items').select('opened_on').eq('id', added.data!.id).single()).data?.opened_on).toBe('2026-12-21')
   })
 
+  it('the days an opened, frozen food had left: a member sets and clears them; the others can’t', async () => {
+    const added = await member.client.from('inventory_items').insert({ household_id: home, name: 'Cream', location: 'freezer', opened_on: '2026-12-20', days_left: 4 }).select('id, days_left').single()
+    expect(added.data?.days_left).toBe(4)
+    const change = (u: TestUser, days_left: number | null) => u.client.from('inventory_items').update({ days_left }).eq('id', added.data!.id).select('days_left')
+    expect((await change(member, null)).data).toEqual([{ days_left: null }])
+    expect((await change(member, -2)).data).toEqual([{ days_left: -2 }])
+    expect((await change(member, 1_000_000)).error?.code).toBe('23514')
+    expect((await change(reader, null)).data).toEqual([])
+    expect((await change(outsider, null)).data).toEqual([])
+    expect((await owner.client.from('inventory_items').select('days_left').eq('id', added.data!.id).single()).data?.days_left).toBe(-2)
+  })
+
   it('the day added: given with a new item only, never changed afterwards', async () => {
     const day = '2026-12-05T17:00:00+00:00'
     const added = await member.client.from('inventory_items').insert({ household_id: home, name: 'Yogurt', location: 'fridge', added_at: day }).select('id, added_at').single()

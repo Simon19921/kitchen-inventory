@@ -29,7 +29,8 @@ export function mergeDetected(batches: ProposedItem[][], receiptPhotos: Readonly
     const prev = seen.get(key)
     if (prev && item.bought) {
       // The same food in two groceries photos (two bags): the amounts add up, or both stay.
-      const sum = addAmounts(prev, item)
+      // A sure one is never added to one to check: skipping or correcting that one would take both.
+      const sum = isDoubtful(prev) === isDoubtful(item) ? addAmounts(prev, item) : null
       seen.set(sum ? key : `${key}|${seen.size}`, sum ? { ...lessSure(prev, item), ...sum } : item)
       continue
     }
@@ -81,14 +82,21 @@ export function foundByRetry(rows: ReviewItem[], read: ProposedItem[], again: Pr
   const fresh = again.filter((i) => !overlaps.has(i))
   const known = [...read, ...rows]
   // Bought food is another bag or line, not the same object seen twice; except in a photo already
-  // read (Look again), where the same name is the same food named again.
-  const namedAgain = (n: ProposedItem) => known.some((o) => o.bought && o.photo === n.photo && normalizeFoodName(o.name) === normalizeFoodName(n.name))
-  const added = mergeDetected(fresh.map((i) => [i])).filter(
-    (n) => (n.bought ? !namedAgain(n) : !known.some((o) => !o.bought && ((fold(o.name) === fold(n.name) && o.location === n.location) || sameObject(o, n)))),
+  // read (Look again), where the same name in the same place is the same food named again.
+  const readPhotos = new Set(read.map((i) => i.photo))
+  const namedAgain = (n: ProposedItem) =>
+    n.bought && readPhotos.has(n.photo) && known.some((o) => o.bought && o.photo === n.photo && o.location === n.location && sameName(o, n))
+  const added = mergeDetected(fresh.filter((i) => !namedAgain(i)).map((i) => [i])).filter(
+    (n) => n.bought || !known.some((o) => !o.bought && ((fold(o.name) === fold(n.name) && o.location === n.location) || sameObject(o, n))),
   )
   const taken = new Set(rows.flatMap((r) => r.matchId ?? []))
   return added.map((n) => (n.matchId && taken.has(n.matchId) ? { ...n, matchId: null } : n))
 }
+
+/** The same name but for accents, capitals and plurals, and no two different foods ("pâte" is dough, "pâtes" is pasta). */
+const sameName = (a: ProposedItem, b: ProposedItem) =>
+  fold(a.name) === fold(b.name) ||
+  (normalizeFoodName(a.name) === normalizeFoodName(b.name) && (!a.canonicalName || !b.canonicalName || normalizeFoodName(a.canonicalName) === normalizeFoodName(b.canonicalName)))
 
 const words = (name: string) => new Set(fold(name).replace(/[^\p{L}\p{N}%]+/gu, ' ').split(' ').filter(Boolean))
 const within = (a: Set<string>, b: Set<string>) => [...a].every((w) => b.has(w))
@@ -133,6 +141,8 @@ export type ReviewItem = ProposedItem & {
   added?: 'look' | 'hand'
   /** Where it was before a new name matched food kept elsewhere: where it goes if the name changes again. */
   placeBefore?: ProposedItem['location']
+  /** The person picked the place: a new name doesn't move it. */
+  placePicked?: boolean
   /** The question was answered (a choice picked, or the item edited by hand). */
   answered: boolean
   /** What was typed in the amount box when it isn't a number: Confirm waits for it. */
@@ -159,6 +169,8 @@ export const CHECK_BELOW = 0.8
 
 /** Listed without a question, but not sure enough: checked by hand. */
 export const toCheck = (i: ProposedItem) => i.question === null && i.confidence < CHECK_BELOW
+
+const isDoubtful = (i: ProposedItem) => i.question !== null || toCheck(i)
 
 export const needsAnswer = (i: ReviewItem) => i.include && (i.question !== null || toCheck(i)) && !i.answered
 
@@ -234,12 +246,13 @@ export function changeReviewed(item: ReviewItem, patch: Partial<ReviewItem>, inv
   if (item.freezing && !renamed && next.location === 'fridge') return next
   // Renamed bought food may top up the same food in another place; a place the user picks stays.
   // Names are typed letter by letter ("Poulet", then "Poulet rôti"): a match on the way moves nothing for good.
-  if (next.bought && !moved) {
+  if (next.bought && !moved && !item.placePicked) {
     const place = item.placeBefore ?? item.location
     const match = rematchBought({ location: place }, next.name, inventory, taken)
     return { ...next, ...match, placeBefore: match.location === place ? undefined : place }
   }
   delete next.placeBefore
+  if (moved) next.placePicked = true
   return { ...next, matchId: rematch(next, next.name, inventory, taken) }
 }
 
@@ -442,7 +455,12 @@ export function notBought(c: ProposedChange, changes: ProposedChange[], inventor
   if (c.category === 'leftovers') return true
   return !c.itemId && changes.some((o) => {
     const from = o.action === 'update' && o.itemId ? inventory.find((i) => i.id === o.itemId) : undefined
-    return Boolean(from && c.location && from.location !== c.location && (fold(from.name) === fold(c.name) || fold(o.canonicalName) === fold(c.canonicalName)))
+    if (!from || !c.location || from.location === c.location || o.quantity === null) return false
+    if (fold(from.name) !== fold(c.name) && fold(o.canonicalName) !== fold(c.canonicalName)) return false
+    // What left is what was put there: "3 left in the freezer, and I bought 6 fresh" is not a part moved.
+    if (from.quantity === null || c.quantity === null) return true
+    const there = convertQuantity(c.quantity, c.unit, from.unit)
+    return there === null || Math.abs(from.quantity - (convertQuantity(o.quantity, o.unit, from.unit) ?? o.quantity) - there) < 0.01
   })
 }
 

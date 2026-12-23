@@ -510,11 +510,13 @@ Two evenings were played through in the app like a person would (French, narrow 
 **Fixed**, each with a test that fails without the fix:
 - Food already marked as opened gets no later date when someone says again that it was opened. The review says so.
 - Renaming bought food in the photo review no longer sends it to the freezer or pantry halfway through typing ("Poulet", then "Poulet rôti").
-- Two readings of the same bought food added up are only as sure as the less sure one, so the check is asked.
+- A bought food read surely in one photo and doubtfully in another stays two rows, so the doubtful one is checked and skipping it doesn't lose the other.
 - Look again on a groceries photo or receipt doesn't add a food twice when it is spelled a bit differently.
 - After a save that failed halfway, the cooked dish leaves alone what was already saved.
-- Going back to "Tell the app" shows a dish already taken off as done, instead of offering it again.
+- Going back to "Tell the app" shows a dish already taken off as done, instead of offering it again; also when the page was left while it was saving.
 - Freezing part of a food, or noting leftovers, no longer ticks its line on the shopping list.
 - Two foods that read the same in a choice show their dates.
 - "Anything to update?" shows units in French.
 - A flyer scan works with more than 100 lines left to buy.
+
+A second review before going live found 8 more points, fixed the same way. 1,243 app tests, lint and types pass.

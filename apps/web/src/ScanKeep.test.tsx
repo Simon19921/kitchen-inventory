@@ -142,6 +142,15 @@ describe('trying unread photos again', () => {
     const row: ReviewItem = { ...pasta, key: 'd0', include: true, answered: false }
     expect(foundByRetry([row], [pasta], [{ ...pasta, name: 'Pates fraiche' }])).toEqual([])
     expect(foundByRetry([row], [pasta], [{ ...pasta, photo: 1 }])).toHaveLength(1)
+    // Dough is not pasta, and some for the freezer is not the same food read twice.
+    expect(foundByRetry([row], [pasta], [{ ...pasta, name: 'Pâte fraîche', canonicalName: 'dough' }])).toHaveLength(1)
+    expect(foundByRetry([row], [pasta], [{ ...pasta, location: 'freezer' }])).toHaveLength(1)
+  })
+
+  it('unread photos tried again keep all they hold, even next to a row typed by hand', () => {
+    const milk = { ...eggs, name: 'Milk', canonicalName: 'milk', quantity: 1, unit: 'L', bought: true }
+    const typed: ReviewItem = { ...milk, quantity: null, unit: null, photo: 1, key: 'h', include: true, answered: true, added: 'hand' }
+    expect(foundByRetry([typed], [{ ...eggs, photo: 0 }], [{ ...milk, photo: 1 }, { ...milk, photo: 2 }])).toEqual([expect.objectContaining({ quantity: 2 })])
   })
 
   it('matches against the name as read, so a renamed row is not added twice', () => {

@@ -63,3 +63,8 @@ A request the AI fails is given back to the household. Before opening to everyon
 ## "Tell the app" opens one package in one step
 
 "I opened a can of beans" still makes two saves (the review remembers a half-done one and finishes it on Confirm). It could use the same database step as the food's page (`open_one`), so leaving the page in between can't leave it half done (evening round 2026-12-23).
+
+## Photo review, small points (2026-12-23)
+
+- The server matched "Poulet" to the one in the freezer and the person renames it "Poulet rôti": the row stays in the freezer, because the place seen in the photo isn't sent. The server could send both.
+- An unread groceries photo tried again: the same food as one already on the review is saved as its own item (the total is right, in two entries).

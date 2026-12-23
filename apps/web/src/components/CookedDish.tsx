@@ -21,7 +21,22 @@ type Option = { key: string; recipe: Recipe; saved: boolean }
  * ingredient (CookedReview). Items the sentence's own changes already cover are left out. `done` is
  * kept by the page, so coming back to it never takes the dish off a second time.
  */
-export function CookedDish({ dish, exclude, done, onDone }: { dish: string; exclude: string[]; done: number | null; onDone: (changed: number) => void }) {
+export function CookedDish({
+  dish,
+  exclude,
+  done,
+  onDone,
+  onSaving,
+  onTaken,
+}: {
+  dish: string
+  exclude: string[]
+  done: number | null
+  onDone: (changed: number) => void
+  onSaving: (on: boolean) => void
+  /** Taken off already by a save that failed further on. */
+  onTaken: (ids: string[]) => void
+}) {
   const { t, i18n } = useTranslation()
   const { household } = useMyHousehold()
   const { recipes } = useServices()
@@ -184,6 +199,8 @@ export function CookedDish({ dish, exclude, done, onDone }: { dish: string; excl
                 exclude={exclude}
                 allowAdd
                 onDone={finish}
+                onSaving={onSaving}
+                onTaken={onTaken}
                 onCancel={() => setChosen(null)}
               />
             </>

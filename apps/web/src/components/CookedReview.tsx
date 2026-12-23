@@ -30,12 +30,18 @@ export function CookedReview({
   recipe,
   onDone,
   onCancel,
+  onSaving,
+  onTaken,
   exclude = [],
   allowAdd = false,
 }: {
   recipe: Recipe
   onDone: (saved: number) => void
   onCancel: () => void
+  /** Saving starts, or is over (well or not). */
+  onSaving?: (on: boolean) => void
+  /** The items already saved when a save failed further on. */
+  onTaken?: (ids: string[]) => void
   exclude?: string[]
   allowAdd?: boolean
 }) {
@@ -72,6 +78,7 @@ export function CookedReview({
 
   async function confirm() {
     setBusy(true)
+    onSaving?.(true)
     setError(null)
     const ops = cookedOperations(rows, inventory ?? [])
     try {
@@ -84,6 +91,7 @@ export function CookedReview({
       const unsure = e instanceof ApplyError && e.reason.unsure ? e.failed : null
       const sent = new Map(ops.flatMap((op) => (op === unsure && op.kind === 'update' && op.patch.quantity != null ? [[op.id, op.patch.quantity] as const] : [])))
       const saved = e instanceof ApplyError ? e.saved : []
+      if (saved.length) onTaken?.(saved)
       // From the rows as they were sent: the boxes may have changed since.
       const tries = new Map(rows.flatMap((r) => (sent.has(r.item.id) ? [[r.item.id, { left: typedLeft(r)!, sent: sent.get(r.item.id)! }] as const] : [])))
       setRows((prev) =>
@@ -94,6 +102,8 @@ export function CookedReview({
       const code = e instanceof ApplyError ? e.reason.code : e instanceof ServiceError ? e.code : 'unknown'
       setError(t(`errors.${code}`))
       setBusy(false)
+    } finally {
+      onSaving?.(false)
     }
   }
 

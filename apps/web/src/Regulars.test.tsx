@@ -104,6 +104,69 @@ describe('a regulars load that answers late', () => {
   })
 })
 
+describe('closing the form of a regular', () => {
+  const button = (name: string) => screen.getByRole('button', { name })
+  async function open(name = 'Bread') {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    // The same aisle, so the order on the screen is this one.
+    fake.state.regulars = ['Bagels', 'Bread', 'Buns'].map((n, i) => ({ id: `r${i}`, name: n, quantity: null }))
+    renderApp(fake.services, '/list')
+    fireEvent.click(await screen.findByText('Regulars (3)'))
+    fireEvent.click(await screen.findByRole('button', { name: `Change ${name}` }))
+    expect(within(screen.getByRole('form', { name })).getByLabelText('Amount')).toHaveFocus()
+    return fake
+  }
+
+  it('Cancel and Escape put the focus back on it, and change nothing', async () => {
+    const fake = await open()
+    fireEvent.click(button('Cancel'))
+    expect(button('Change Bread')).toHaveFocus()
+    fireEvent.click(button('Change Bread'))
+    const amount = within(screen.getByRole('form', { name: 'Bread' })).getByLabelText('Amount')
+    fireEvent.change(amount, { target: { value: '2' } })
+    fireEvent.keyDown(amount, { key: 'Escape' })
+    expect(screen.queryByRole('form', { name: 'Bread' })).not.toBeInTheDocument()
+    expect(button('Change Bread')).toHaveFocus()
+    expect(fake.state.regulars[1].quantity).toBeNull()
+  })
+
+  it('Save puts it back on the regular, under its new name', async () => {
+    await open()
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Brown bread' } })
+    fireEvent.click(button('Save'))
+    expect(await screen.findByRole('button', { name: 'Change Brown bread' })).toHaveFocus()
+  })
+
+  it('Remove puts it on the next one, or on the one before the last', async () => {
+    await open()
+    fireEvent.click(button('Remove Bread from your regulars'))
+    await screen.findByText('Regulars (2)')
+    expect(button('Change Buns')).toHaveFocus()
+    fireEvent.click(button('Change Buns'))
+    await waitFor(() => expect(button('Remove Buns from your regulars')).toBeEnabled())
+    fireEvent.click(button('Remove Buns from your regulars'))
+    await screen.findByText('Regulars (1)')
+    expect(button('Change Bagels')).toHaveFocus()
+  })
+
+  it('a slow save leaves alone the regular opened meanwhile', async () => {
+    const fake = await open()
+    const update = fake.services.shopping.updateRegular
+    let answer = () => {}
+    const slow = new Promise<void>((r) => (answer = r))
+    fake.services.shopping.updateRegular = async (...args) => {
+      await slow
+      return update(...args)
+    }
+    fireEvent.change(within(screen.getByRole('form', { name: 'Bread' })).getByLabelText('Amount'), { target: { value: '2' } })
+    fireEvent.click(button('Save'))
+    fireEvent.click(button('Change Buns'))
+    await act(async () => answer())
+    expect(await screen.findByRole('button', { name: 'Change Bread, 2' })).not.toHaveFocus()
+    expect(within(screen.getByRole('form', { name: 'Buns' })).getByLabelText('Amount')).toHaveFocus()
+  })
+})
+
 describe('usual amounts and aisles (owner request 2026-12-22)', () => {
   const button = (name: string | RegExp) => screen.getByRole('button', { name })
   const headings = () => [...document.querySelectorAll('main h2[id^="aisle-"]')].map((h) => h.textContent)

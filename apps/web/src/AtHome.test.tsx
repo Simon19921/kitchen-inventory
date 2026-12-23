@@ -95,7 +95,8 @@ describe('regulars and what is at home', () => {
     const box = await card()
     fireEvent.click(screen.getByText('Regulars (4)'))
     const milk = await within(box).findByRole('button', { name: 'Change Milk, 4 L' })
-    expect(milk).toHaveAccessibleDescription('At home: 1 L')
+    // In words, not only in amber: a date warning has the same color.
+    expect(milk).toHaveAccessibleDescription('Running out · At home: 1 L')
     expect(document.getElementById('at-home-r1')).toHaveClass('text-warn')
     expect(within(box).getByRole('button', { name: 'Change Eggs, 12' })).toHaveAccessibleDescription('At home: 10 pcs')
     expect(document.getElementById('at-home-r3')).toHaveClass('text-muted')
@@ -120,6 +121,8 @@ describe('regulars and what is at home', () => {
     const box = (await screen.findByText('Habituels (4)')).closest('section')!
     expect(await within(box).findByRole('button', { name: 'Ajouter les 3 à racheter' })).toBeInTheDocument()
     expect(within(box).getByRole('button', { name: 'Tout ajouter (4)' })).toBeInTheDocument()
+    expect(within(box).getByRole('button', { name: 'Modifier Milk, 4 L', hidden: true })).toHaveAccessibleDescription(/^À racheter · À la maison\s: 1 L$/)
+    expect(within(box).getByRole('button', { name: 'Modifier Eggs, 12', hidden: true })).toHaveAccessibleDescription(/^À la maison\s: 10 unités$/)
     fireEvent.change(screen.getByLabelText('Article'), { target: { value: 'Eggs' } })
     expect(await screen.findByText(/^Vous en avez\s: 10 unités, frigo$/)).toBeInTheDocument()
   })

@@ -17,30 +17,7 @@ When an item is done, delete its line here and record the work in `docs/PROGRESS
 **Live app:** everything on `main` is live, up to "saved recipes and the week plan try again by themselves"
 (f98cf7b). All its checks passed.
 
-## 1. Unfinished: a lighter grocery list
-
-Branch `list-lighter`, one commit, not merged. It comes from a look at the list in French, at 320 px and at 360 px
-with 150% text. Nothing is removed from the screen, only moved, folded or shortened.
-
-**In the branch:**
-- Whole names in the Undo bar (up to 3 lines, buttons underneath if needed), on **Aisle order** (rows of equal height,
-  because dragging counts on it) and in the suggestion bubbles. A recipe's name under a line takes up to 2 lines.
-- The line's edit form wraps, so the name box is no longer a few letters wide with large text.
-- The **Aisle order** link is under the aisles, so the list starts higher.
-- Regulars: "Running out" / "À racheter" in words before the amount at home (it was only amber, like a date warning);
-  all the names the button will add; a shorter introduction; closing a regular's form gives the focus back, and Escape closes it.
-
-**Left to do:**
-- [ ] Fix the one failing test: `apps/web/src/AtHome.test.tsx`, "the open list says what is at home of each", expects
-  "At home: 1 L" and now gets "Running out · At home: 1 L". Everything else passed (database and browser checks too).
-- [ ] Add tests: the focus after closing a regular's form (Cancel, Save, Remove, Escape), and the wording above.
-- [ ] Look at it in the running app, both languages, 320 px and large text; drag a row on **Aisle order**.
-- [ ] Decide on one point left out: with the regulars open, the "Add the … running out" button is below all of them.
-- [ ] Notes in `docs/PROGRESS.md` and a line in `.claude/skills/keep-improving/ROUNDS.md`, then merge (`ship` skill).
-
-Left alone on purpose: "You have some" and "At home" stay two wordings, each reads well where it is.
-
-## 2. Waiting for the owner's choice
+## 1. Waiting for the owner's choice
 
 Asked on 2026-12-23, no answer yet. Don't build them before a yes.
 
@@ -54,7 +31,7 @@ Never asked, from the "first day in the app" round (move or fold, nothing remove
 two examples on the typed page, "What was found in each photo" below the list, member levels described twice, hiding
 **Regulars** while the list is empty, **Usual portions** higher in the settings, **Recipe sites** folded.
 
-## 3. Only the owner can do
+## 2. Only the owner can do
 
 The full list, with steps, is [`PHONE-TESTS.md`](PHONE-TESTS.md). The ones with a date or that block something:
 
@@ -71,7 +48,7 @@ The full list, with steps, is [`PHONE-TESTS.md`](PHONE-TESTS.md). The ones with 
   `photo-alternatives`, measured and not chosen. `cloudflare-build-fix` is a trial that went back to
   older packages: never merge it.
 
-## 4. Tied to a date
+## 3. Tied to a date
 
 - **From January 1, 2027** (the private repo's free minutes come back): run the photo eval there. Compare with
   the last score, 2026-12-23: 90% right and 77% found, 84% found with a second look (`docs/DECISIONS.md`). Changes to photo reading are on hold until then.
@@ -80,7 +57,7 @@ The full list, with steps, is [`PHONE-TESTS.md`](PHONE-TESTS.md). The ones with 
 - **When Google takes YouTube links out of preview:** recipes from a video ([`PLANS-M10.md`](PLANS-M10.md), 6d). The owner said to wait.
 - **iPhone:** a 20-minute check with the phone in hand ([`PLANS-M10.md`](PLANS-M10.md), 1).
 
-## 5. Small faults and ideas noted, not started
+## 4. Small faults and ideas noted, not started
 
 Noted during reviews. Check each one in the code before fixing it: some may have changed since. More of them, with
 details, are in [`BACKLOG.md`](BACKLOG.md); ideas there are built only when the owner asks.
@@ -111,13 +88,13 @@ details, are in [`BACKLOG.md`](BACKLOG.md); ideas there are built only when the 
 - Before turning Google Search back on: the web search limits must not come from the caller (`docs/DECISIONS.md`, `use_web_search`).
 - Before the Play Store: Android target 36.
 
-## 6. Larger, only if the owner decides
+## 5. Larger, only if the owner decides
 
 - **Fridge rescue** (weekly, on Home), **one AI quota per household**, **the app stores**: [`BACKLOG.md`](BACKLOG.md).
 - **AI on the PC**, **"Send to Kitchen" for computers**: [`PLANS-M10.md`](PLANS-M10.md).
 - **Opening the app to everyone**: the open decisions are in [`PLAN-PUBLIC.md`](PLAN-PUBLIC.md), section 13.
 
-## 7. Already refused or settled: don't propose again
+## 6. Already refused or settled: don't propose again
 
 - Flipp and Apify, sharing a flyer screenshot, an email inbox for flyers, 80 recipes, allergies, an email digest,
   CodeRabbit (for now), a cap on requests.
@@ -129,7 +106,7 @@ details, are in [`BACKLOG.md`](BACKLOG.md); ideas there are built only when the 
 **Limits accepted:** a renamed food counts again after "Counts only as …"; that choice reaches the other phone when it
 comes back to the list; in the Android app, the thaw alert covers only the open household.
 
-## 8. Good to know
+## 7. Good to know
 
 - The hosted database can't be reached from a session: test on the local stack (`local-stack` skill). Cloudflare builds of
   side branches usually fail; only `main`'s counts.

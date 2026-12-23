@@ -122,17 +122,23 @@ export function Regulars({
     })
   }
 
-  /** The form is closed: back on that regular, or on the one beside it, unless the person went elsewhere. */
+  /** The regular whose form just closed, and the one beside it, for when it was removed. */
+  const closed = useRef<[string, string | undefined] | null>(null)
   function close(id: string) {
     const ids = [...document.querySelectorAll('[id^="regular-row-"]')].map((row) => row.id.slice('regular-row-'.length))
-    const beside = ids[ids.indexOf(id) + 1] ?? ids[ids.indexOf(id) - 1]
-    setEditing(null)
-    requestAnimationFrame(() => {
-      if (document.activeElement !== document.body) return
-      const there = document.getElementById(`regular-${id}`) ?? document.getElementById(`regular-${beside}`)
-      there?.focus()
-    })
+    closed.current = [id, ids[ids.indexOf(id) + 1] ?? ids[ids.indexOf(id) - 1]]
+    // Another one may have been opened while this one was saving: that form stays.
+    setEditing((now) => (now === id ? null : now))
   }
+  // The form is off the screen: the focus goes back on that regular, unless the person went elsewhere.
+  useEffect(() => {
+    if (editing !== null || !closed.current) return
+    const [id, beside] = closed.current
+    closed.current = null
+    if (document.activeElement !== document.body) return
+    const there = document.getElementById(`regular-${id}`) ?? document.getElementById(`regular-${beside}`)
+    there?.focus()
+  }, [editing])
 
   function change(id: string, patch: Partial<Omit<RegularItem, 'id'>>) {
     void run(async () => {

@@ -97,6 +97,10 @@ export function fakeItem(p: Partial<InventoryItem> = {}): InventoryItem {
   }
 }
 
+/** Other foods, to have enough for the Inventory to show its search and filters (8). */
+export const moreFoods = (n: number, p: Partial<InventoryItem> = {}): Partial<InventoryItem>[] =>
+  Array.from({ length: n }, (_, i) => ({ name: `Zz extra ${i + 1}`, ...p }))
+
 /** In-memory backend for UI tests. Mirrors the rules enforced by the database. */
 /** English and French names the fake AI translates (saved names after a language change). */
 const FAKE_WORDS: [string, string][] = [['Milk 2%', 'Lait 2 %'], ['Milk', 'Lait'], ['Bread', 'Pain'], ['Eggs', 'Œufs'], ['Chicken', 'Poulet'], ['Apples', 'Pommes']]

@@ -489,6 +489,16 @@ Three helpers each searched one area: the week plan and saved recipes, the list 
 
 **Owner check:** `docs/PHONE-TESTS.md`, R21.
 
+## A replaced ingredient can be replaced again (2026-12-23, live 2026-12-23: CI 51446389769)
+
+- **Fault:** once butter was replaced by vegetable oil, the line lost its two small arrows: another substitute meant going "Back to the original" first.
+- **Now:** a replaced line keeps its arrows. Its list is the original ingredient's: the original first, then its other substitutes, with
+  the amounts worked out from the original's. It stays when another ingredient is replaced afterwards, or after a typed food.
+- **The original chosen again,** when it is the only ingredient changed: the recipe as it was, without using a recipe request.
+- **Known limits:** when the AI writes one ingredient as several lines (an egg as flaxseed and water), those lines have the arrows only if
+  they have substitutes of their own. After "Keep this version", the new food is the recipe's own ingredient.
+- **Owner check:** `docs/PHONE-TESTS.md`, R21.
+
 ## An evening in the kitchen, and foods made from others (2026-12-23, live 2026-12-23: CI 51306142332)
 
 Two evenings were played through in the app like a person would (French, narrow phone, large text).
@@ -718,7 +728,13 @@ A hunt started by the owner's bread report: where else does only one of the pack
 
 **Tests:** the app broken on purpose in 89 places; the 21 breaks nobody noticed now have a test each. Tests that looked too early on a busy computer now wait.
 
-## Foods dated like a word in their name (from the handoff list, 2026-12-23)
+## Undo on Home, with the inventory opened meanwhile (handoff item, merged 2026-12-23: CI 51444448182, live)
+
+- **Fault:** Undo tapped on Home, then the inventory opened before it was saved: the milk came back, but the inventory kept saying
+  "Milk: used it all" with an Undo that had nothing left to do. Nothing was lost.
+- **Now:** that line goes away as soon as the milk is back. If the save fails, it stays, so Undo can be tapped again.
+
+## Foods dated like a word in their name (from the handoff list, merged 2026-12-23: CI 51442194288, live)
 
 - **Fault:** onion rings kept 60 days like onions, frozen yogurt 14 days like yogurt, brioche burger buns "au beurre" like butter,
   and bacon ranch dressing only 7 days, like bacon.
@@ -735,6 +751,21 @@ A hunt started by the owner's bread report: where else does only one of the pack
 - **Now:** a clove, slice or stalk is only taken off food counted that way ("6 cloves"). Otherwise the amount stays as it was and the
   person says what is left, as for "3 cloves". One new test, which fails without the fix.
 - **Owner check:** [ ] With 1 garlic at home, open a recipe that uses garlic cloves → I made it: the garlic is not at 0.
+
+## Signing out on a very old browser (handoff item, 2026-12-23)
+
+- **Fault:** the Account page of someone without an email who owns a household crashed on browsers too old to write a list of
+  names ("A, B and C") by themselves.
+- **Now:** the names are joined by commas there. Nothing changes on other phones. One new test, which fails without the fix.
+
+## An AI test for thawing (2026-12-23)
+
+- **Why:** the AI is told to start a recipe by thawing its frozen food, but only the wording of that rule was tested, not what the AI answers.
+- **Now:** two recipe cases in the AI eval, meatballs with the frozen ground beef, in English and in French. At least one recipe must use
+  the beef, and every recipe that does must say to thaw it in its first step.
+- **Result** (Gemini 3.1 Flash-Lite, prompt unchanged): 2 of 2. A first run showed 0 of 2 because the cases wrongly wanted the beef in every
+  recipe; its meatballs started by thawing too. Four requests in all; the other recipe cases were not run.
+- The app itself is unchanged.
 
 ## Online prices: no more price of another food (handoff item, 2026-12-23)
 

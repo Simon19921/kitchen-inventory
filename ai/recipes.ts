@@ -20,6 +20,9 @@ export type RecipeExpect = {
   difficulties?: string[]
   /** Every recipe uses all these items. */
   uses?: string[]
+  /** Frozen items that can't be cooked as they are (2026-12-23): a recipe that uses one starts by
+   *  thawing it. Not for food cooked from frozen, like vegetables. */
+  thawFirst?: string[]
   /** No cooking (2026-12-20): no step uses heat other than the microwave or toaster. The code
    *  check drops such recipes, so a failure here means it let one through. */
   noCook?: boolean
@@ -101,6 +104,18 @@ export function looksLike(language: 'en' | 'fr-CA', text: string): boolean {
   return language === 'fr-CA' ? fr > en : en > fr
 }
 
+const THAW = /\b(thaw|defrost)(ing)?\b|d[ée]cong[eè]l(er|ez)|d[ée]cong[ée]lation|d[ée]g[eè]l(er|ez)/i
+const THAWED = /\b(thaw|defrost)ed\b|d[ée](con)?gel[ée]/i
+const THAW_HOW = /fridge|refrigerat|overnight|night before|day before|cold water|microwave|frigo|réfrigérateur|veille|eau froide|micro-?ondes/i
+const NO_THAW = /(\b(without|no need to|don['’]t|do not|not|instead of)|\b(sans|pas|inutile de|au lieu de))( [^\s,.:;]+){0,2} (thaw|defrost|d[ée](con)?g)\S*/gi
+
+/** True when a step says to thaw food. "Mix the thawed beef" alone takes it as done: it doesn't
+ *  count, unless the step says how ("leave in the fridge overnight until thawed"). */
+export function thaws(step: string): boolean {
+  const s = step.replace(NO_THAW, ' ')
+  return THAW.test(s) || (THAWED.test(s) && THAW_HOW.test(s))
+}
+
 /** Problems with an answer; none means the case passes. */
 export function scoreRecipes(c: RecipeCase, a: RecipeAnswer, grounding: GroundingMetadata | undefined): string[] {
   const p: string[] = []
@@ -138,6 +153,7 @@ export function scoreRecipes(c: RecipeCase, a: RecipeAnswer, grounding: Groundin
     if (e.methods && !r.tags?.methods.some((m) => e.methods!.includes(m))) p.push(`${name} uses ${r.tags?.methods.join(', ') || 'nothing tagged'}`)
     if (e.meatless) for (const g of r.ingredients.filter((g) => isMeat(g.name))) p.push(`${name} has meat: ${g.name}`)
     for (const id of e.uses ?? []) if (!r.ingredients.some((g) => g.itemId === id)) p.push(`${name} doesn't use ${id.slice(-2)}`)
+    if (r.ingredients.some((g) => g.itemId && e.thawFirst?.includes(g.itemId)) && !thaws(r.steps[0] ?? '')) p.push(`${name} doesn't start by thawing: “${(r.steps[0] ?? '').slice(0, 120)}”`)
     if (e.notTitles && new RegExp(e.notTitles, 'i').test(r.title)) p.push(`${name} was hidden`)
     if (e.notFoods) {
       const no = new RegExp(e.notFoods, 'i')

@@ -204,6 +204,21 @@ describe('More → Account for a guest', () => {
     expect(within(await openWarning()).getByText(many)).toBeInTheDocument()
   })
 
+  it('names the households with commas on a very old browser, which cannot write a list', async () => {
+    const real = Intl.ListFormat
+    Reflect.deleteProperty(Intl, 'ListFormat')
+    try {
+      const fake = createFakeServices({ signedIn: true, guest: true, household: true, myRole: 'member' })
+      const members = [{ userId: 'u1', displayName: 'Jo', role: 'owner' as const }]
+      fake.state.others = ['Chalet', 'Bureau'].map((name) => ({ household: { id: name, name, dietaryPreference: null, language: 'fr-CA' as const }, members }))
+      renderApp(fake.services, '/more/account')
+      const many = en.account.guestOwnerSignOutWarning_other.replace('{{names}}', '“Chalet”, “Bureau”')
+      expect(within(await openWarning()).getByText(many)).toBeInTheDocument()
+    } finally {
+      Object.defineProperty(Intl, 'ListFormat', { value: real, configurable: true, writable: true })
+    }
+  })
+
   it('on the first screen, with no household yet, asks a guest before signing out', async () => {
     const fake = createFakeServices({ signedIn: true, guest: true })
     renderApp(fake.services)

@@ -451,6 +451,8 @@ Things are moved, grouped, shortened or folded; nothing is taken away.
 - **Safety:** meat, fish, eggs and beans always go through the AI, with Health Canada's temperature. Beans are "canned or already cooked"; dry ones are never offered.
 - **Without a connection,** or once the day's requests are used, other foods are still replaced in the ingredients, and the card says the steps still name the old one.
 
+**Faster since:** a recipe card is ready about 20 times sooner with a large inventory (94 ms to 4.5 ms with 400 foods, measured on the computer; a phone is slower).
+
 **Two independent reviews before going live** found, among others: dry beans with a French name offered as canned, "Keep this version" able to write over another recipe of the same name or an edit from the other phone, and foods matched by one word ("pasta water" for pasta). All fixed, each with a test.
 
 **Verified here:** 1,066 app tests, 305 server-function tests, 151 AI-case tests, the accessibility (English and French) and narrow-phone browser checks (also with wide letters), types and lint. On the real AI: butter to oil, cream to evaporated milk, chicken to pork at 71 °C; 19 of all 21 kinds of recipe change passed in one run (target 80%).

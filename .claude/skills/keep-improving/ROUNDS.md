@@ -4,6 +4,9 @@ Newest first. One line per round: what was looked at, what was found. Details ar
 
 | Date | Kind | Area | Found |
 |---|---|---|---|
+| 2026-12-23 | Performance | Recipe cards against a large inventory | The new substitutes took 94 ms a card with 400 foods, about 7 cards a screen: names are now cleaned up once, 4.5 ms |
+| 2026-12-23 | Screens and wording | Recipes, inventory, Home, scanning, the list at 150% text | Folded, shortened, whole names; freezer food added too early got its own line: fixed |
+| 2026-12-23 | Second review | Substitutes, before going live | 12 findings (dry beans offered as canned, the wrong recipe overwritten): fixed, each with a test |
 | 2026-12-23 | Second review | The save logic of the round below | 8 faults, one about food safety (an opened package could get a later date): fixed, each with a test |
 | 2026-12-22 | Use it like a person | Every main screen in French, 320 and 360 px, large text | Names cut to a few letters, the Ingredients list wider than the screen, cooking mode's close button out of reach: fixed |
 | 2026-12-22 | Deep review | Slow and dropped connections | A photo review could be saved twice, a lost answer deducted twice: fixed |

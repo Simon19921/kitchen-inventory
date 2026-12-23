@@ -121,6 +121,9 @@ export function CookingMode({ recipe, version = '', atStep, openedFrom, onClose,
   // The recipe goes with the timer, to open again from it. Never one found with Google Search: it
   // may not be kept.
   const dish = isSearchResult(recipe) ? undefined : { recipe, version }
+  // The note about timers goes under the newest one's step, not in the bar: there it took room from
+  // the recipe all the time, a lot of it with large text.
+  const noteStep = timers.filter((x) => x.recipe === recipe.title).at(-1)?.step
 
   // ---- Back to the current step ----
   const scroller = useRef<HTMLDivElement>(null)
@@ -298,6 +301,7 @@ export function CookingMode({ recipe, version = '', atStep, openedFrom, onClose,
                       ))}
                     </div>
                   )}
+                  {i === noteStep && <p className="pl-9 text-sm text-muted">{t('cooking.timersNote')}</p>}
                 </li>
               )
             })}
@@ -347,7 +351,6 @@ export function CookingMode({ recipe, version = '', atStep, openedFrom, onClose,
               </Button>
             </div>
           ))}
-          <p className="text-xs text-muted [@media(max-height:500px)]:hidden">{t('cooking.timersNote')}</p>
         </section>
       )}
       <p role="alert" className="sr-only">

@@ -766,3 +766,12 @@ A hunt started by the owner's bread report: where else does only one of the pack
 - **Result** (Gemini 3.1 Flash-Lite, prompt unchanged): 2 of 2. A first run showed 0 of 2 because the cases wrongly wanted the beef in every
   recipe; its meatballs started by thawing too. Four requests in all; the other recipe cases were not run.
 - The app itself is unchanged.
+
+## Timers with large text (handoff item, 2026-12-23)
+
+- **Fault:** in cooking mode with large text (150%), two timers and the note under them took 40% of a phone's screen. On the other
+  screens, the room kept for the timer bar was measured only when a timer was added or removed, not when the text size changed or the phone was turned.
+- **Now:** the note ("Timers keep going if you leave cooking mode…") is in the recipe, under the step whose timer was started last, and
+  scrolls with it. Two timers take under a third of the screen. The bar is measured again each time its height changes.
+- The browser test of narrow phones checks both, and fails without the fix; so do two unit tests.
+- **Owner check:** [ ] In cooking mode, start a timer: the note is under that step, and the bar at the bottom shows only the timers.

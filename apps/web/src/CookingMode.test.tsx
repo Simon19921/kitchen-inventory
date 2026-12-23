@@ -256,6 +256,8 @@ describe('cooking mode', () => {
       fireEvent.click(within(dialog).getByRole('button', { name: 'Start a 20 min timer' }))
       const bar = within(dialog).getByRole('region', { name: 'Timers' })
       expect(within(bar).getByText('20:00')).toBeInTheDocument()
+      // The note is in the timer's step, not in the bar that is always in view.
+      expect(within(dialog).getByText(/^Timers keep going/).closest('li')).toHaveAttribute('id', 'cook-step-2')
       act(() => vi.advanceTimersByTime(60_000))
       expect(within(bar).getByText('19:00')).toBeInTheDocument()
       fireEvent.click(within(bar).getByRole('button', { name: 'Pause' }))
@@ -304,6 +306,34 @@ describe('cooking mode', () => {
     } finally {
       vi.useRealTimers()
       Reflect.deleteProperty(navigator, 'vibrate')
+    }
+  })
+
+  it('what the app scrolls to stops under the timer bar, also when only its height changes', async () => {
+    let resized = () => {}
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: () => void) { resized = callback }
+      observe() {}
+      disconnect() {}
+    })
+    let height = 45
+    const measured = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(() => height)
+    try {
+      open()
+      const card = await screen.findByRole('article', { name: 'Chicken soup' })
+      fireEvent.click(within(card).getByRole('button', { name: 'Cooking mode' }))
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Start a 20 min timer' }))
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Close/ }))
+      const page = document.documentElement
+      expect(page.style.scrollPaddingTop).toBe('45px')
+      height = 80
+      resized()
+      expect(page.style.scrollPaddingTop).toBe('80px')
+      fireEvent.click(screen.getByRole('button', { name: 'Remove the 20 min timer, step 3' }))
+      expect(page.style.scrollPaddingTop).toBe('')
+    } finally {
+      measured.mockRestore()
+      vi.unstubAllGlobals()
     }
   })
 

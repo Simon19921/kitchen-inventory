@@ -1727,6 +1727,6 @@ An independent review of everything merged today found four bugs; the rest are g
 - **New food on an item past its date:** the review says so; **The old one is gone** replaces it with a new date.
 - **Inventory search** in any word order, plurals ignored; **Price Check** says when an item's only price is an old sale.
 
-**Verified here:** 824 app tests and 302 function tests, types and lint; the new screens in a browser in English and French, with the accessibility check; the real AI on recipe changes, 16 of 18 (all four "Which …?" cases, with 74 °C for chicken and 71 °C for beef and pork), and questions, all cases.
+**Verified here:** 824 app tests and 302 function tests, types and lint; the new screens in a browser in English and French, with the accessibility check; the real AI: suggestions 42 of 42, questions all, changes 16 of 18, then 6 of 6 on the two that failed and the four "Which …?" cases after one rule was narrowed (74 °C for chicken, 71 °C for beef and pork).
 
 **Owner checks:** R19, L4 and I11 in `docs/PHONE-TESTS.md`.

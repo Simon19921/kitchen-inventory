@@ -725,3 +725,9 @@ A hunt started by the owner's bread report: where else does only one of the pack
 - **Now:** a clove, slice or stalk is only taken off food counted that way ("6 cloves"). Otherwise the amount stays as it was and the
   person says what is left, as for "3 cloves". One new test, which fails without the fix.
 - **Owner check:** [ ] With 1 garlic at home, open a recipe that uses garlic cloves → I made it: the garlic is not at 0.
+
+## Signing out on a very old browser (handoff item, 2026-12-23)
+
+- **Fault:** the Account page of someone without an email who owns a household crashed on browsers too old to write a list of
+  names ("A, B and C") by themselves.
+- **Now:** the names are joined by commas there. Nothing changes on other phones. One new test, which fails without the fix.

@@ -127,9 +127,10 @@ export async function handleAnalyzePhoto(req: Request, deps: Deps): Promise<Resp
     // From here on the request is counted: any failure gives it back.
     try {
       const [inventory, foodLanguage] = await Promise.all([p.db.inventory(p.householdId), p.db.foodLanguage(p.householdId)])
-      const r = await deps.provider!.detectItems(photos, { language: p.body.language, foodLanguage, inventory })
-      const items = normalizeDetected(r.value, inventory, p.body.language, photos.map((ph) => ph.location))
-      return json(200, { items, model: r.model, used: p.used, limit: p.limit })
+      const r = await deps.provider!.detectItems(photos, { language: p.body.language, foodLanguage, inventory, ...(p.body.listed ? { listed: p.body.listed } : {}) })
+      const seen = new Set((p.body.listed ?? []).map((n) => n.toLowerCase()))
+      const items = normalizeDetected(r.value.filter((i) => !seen.has(i.name.toLowerCase())), inventory, p.body.language, photos.map((ph) => ph.location))
+      return json(200, { items, unnamed: r.unnamed ?? null, model: r.model, used: p.used, limit: p.limit })
     } catch (e) {
       return await refundThenFail(e, p, 'photo', deps, 'analyze-photo')
     }

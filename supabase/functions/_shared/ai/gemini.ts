@@ -5,10 +5,10 @@
 // next one. Output must match the JSON schema; a bad answer is retried once on the same model.
 // Photos and text are never logged: only model, status and timing.
 import {
-  AIError, type AIProvider, type AIResult, type CopiedRecipe, type DetectContext, type OnRecipe, type PageResult, type PhotoInput, type RecipeInput, type SearchResult,
+  AIError, type AIProvider, type AIResult, type CopiedRecipe, type DetectContext, type DetectResult, type OnRecipe, type PageResult, type PhotoInput, type RecipeInput, type SearchResult,
   type StreamResult, type TextContext, type UrlRetrieval,
 } from './provider.ts'
-import { checkItemSystemPrompt, checkItemUserText, detectSystemPrompt, detectUserText, textSystemPrompt, textUserText, translateSystemPrompt, translateUserText } from './prompts.ts'
+import { checkItemSystemPrompt, checkItemUserText, detectSystemPrompt, detectUserText, lookAgainText, textSystemPrompt, textUserText, translateSystemPrompt, translateUserText } from './prompts.ts'
 import {
   checkItemJsonSchema, checkItemOut, detectJsonSchema, detectOut, textJsonSchema, textOut, translateJsonSchema, translateOut,
   type TextOut, type DetectedItemOut, type ItemCheck, type ItemToCheck, type Language, type TranslatedName,
@@ -24,15 +24,6 @@ import type { RecipeSite } from './recipes/sites.ts'
 import type { z } from 'zod'
 
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models'
-
-/** No second look when the first answer took longer: both must fit in the function's time. */
-const SECOND_LOOK_AFTER_MS = 45_000
-
-/** The second look: what is already listed, and the request for anything else. */
-function secondLookText(items: DetectedItemOut[]): string {
-  const listed = items.map((it) => `- ${it.name} (photo ${it.photo})`).join('\n') || '(nothing yet)'
-  return `Already listed from these photos:\n${listed}\n\nLook again, shelf by shelf, door bin by door bin, including the back, the corners and items partly hidden behind others. List only food or drinks that are NOT in the list above, with the same rules. If there are none, return an empty list.`
-}
 
 export type GeminiConfig = {
   apiKey: string
@@ -56,11 +47,6 @@ export type GeminiConfig = {
   mediaResolution?: MediaResolution
   /** Thinking for photos (default low). Higher may find more food but takes longer. */
   photoThinking?: ThinkingLevel
-  /** A second request per photo asking only for food the first answer missed (default off). */
-  secondLook?: boolean
-  /** Models for the second look, best first (default: the model that gave the first answer).
-   *  Another model has its own per-minute and daily quota. */
-  secondLookModels?: string[]
   /** No new call with less time than this left in the budget: it could not finish. */
   minCallMs?: number
 }
@@ -105,7 +91,7 @@ export class GeminiProvider implements AIProvider {
     return this.cfg.searchModels.length > 0
   }
 
-  private readonly cfg: Required<Omit<GeminiConfig, 'log' | 'photoThinking' | 'secondLookModels'>> & { log: (l: string) => void; photoThinking?: ThinkingLevel; secondLookModels?: string[] }
+  private readonly cfg: Required<Omit<GeminiConfig, 'log' | 'photoThinking'>> & { log: (l: string) => void; photoThinking?: ThinkingLevel }
 
   constructor(cfg: GeminiConfig) {
     this.cfg = {
@@ -120,12 +106,11 @@ export class GeminiProvider implements AIProvider {
       budgetMs: 110_000,
       minCallMs: 5_000,
       mediaResolution: 'MEDIA_RESOLUTION_HIGH',
-      secondLook: false,
       ...cfg,
     }
   }
 
-  async detectItems(photos: PhotoInput[], ctx: DetectContext): Promise<AIResult<DetectedItemOut[]>> {
+  async detectItems(photos: PhotoInput[], ctx: DetectContext): Promise<DetectResult> {
     const labels = detectUserText(photos.map((p) => p.location), ctx.inventory)
     // Inventory first, then each photo right after its label.
     const parts: Part[] = [{ text: labels[0] }]
@@ -138,20 +123,9 @@ export class GeminiProvider implements AIProvider {
       })
     })
     const system = detectSystemPrompt(ctx.language, photos.map((p) => p.location), ctx.foodLanguage)
-    const started = Date.now()
+    if (ctx.listed) parts.push({ text: lookAgainText(ctx.listed) })
     const r = await this.run(this.cfg.visionModels, system, parts, detectJsonSchema, detectOut, true, this.cfg.photoThinking)
-    if (!this.cfg.secondLook || Date.now() - started > SECOND_LOOK_AFTER_MS) return { value: r.value.items, model: r.model }
-    // A second look on the same model, for food the first answer missed. Its failure keeps the first answer.
-    try {
-      const again = await this.run(this.cfg.secondLookModels?.length ? this.cfg.secondLookModels : [r.model], system, [...parts, { text: secondLookText(r.value.items) }], detectJsonSchema, detectOut, true,
-        this.cfg.photoThinking, this.cfg.budgetMs - (Date.now() - started))
-      const seen = new Set(r.value.items.map((it) => `${it.photo}:${it.canonical_name.toLowerCase()}`))
-      const more = again.value.items.filter((it) => !seen.has(`${it.photo}:${it.canonical_name.toLowerCase()}`))
-      return { value: [...r.value.items, ...more], model: r.model }
-    } catch (e) {
-      this.cfg.log(`second look failed: ${(e as Error).message}`)
-      return { value: r.value.items, model: r.model }
-    }
+    return { value: r.value.items, model: r.model, unnamed: r.value.unnamed }
   }
 
   async parseInventoryText(sentence: string, ctx: TextContext): Promise<AIResult<TextOut>> {

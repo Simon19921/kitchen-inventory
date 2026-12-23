@@ -50,32 +50,29 @@ const { values: args } = parseArgs({
     together: { type: 'boolean', default: false },
     'medium-resolution': { type: 'boolean', default: false },
     // Several photo settings in one run, separated by ";", each a comma list of: base,
-    // ultra-high, medium-resolution, thinking=low|medium|high, second-look, second-look=<model>.
-    // Example: "base;ultra-high;thinking=medium;second-look".
+    // ultra-high, medium-resolution, thinking=low|medium|high, look-again (as the app's button, once per photo).
+    // Example: "base;ultra-high;look-again".
     'photo-variants': { type: 'string' },
   },
 })
 
-type PhotoVariant = { label: string; options: Pick<GeminiConfig, 'mediaResolution' | 'photoThinking' | 'secondLook' | 'secondLookModels'> }
+type PhotoVariant = { label: string; options: Pick<GeminiConfig, 'mediaResolution' | 'photoThinking'>; again?: boolean }
 
 function photoVariants(value: string | undefined): PhotoVariant[] {
   const base: PhotoVariant['options'] = args['medium-resolution'] ? { mediaResolution: 'MEDIA_RESOLUTION_MEDIUM' } : {}
   if (!value?.trim()) return [{ label: args['medium-resolution'] ? 'medium resolution' : '', options: base }]
   return value.split(';').map((v) => v.trim()).filter(Boolean).map((v) => {
     const options: PhotoVariant['options'] = {}
+    let again = false
     for (const word of v.split(',').map((w) => w.trim())) {
       if (word === 'base') continue
       else if (word === 'ultra-high') options.mediaResolution = 'MEDIA_RESOLUTION_ULTRA_HIGH'
       else if (word === 'medium-resolution') options.mediaResolution = 'MEDIA_RESOLUTION_MEDIUM'
-      else if (word === 'second-look') options.secondLook = true
-      else if (/^second-look=[a-z0-9.-]+$/.test(word)) {
-        options.secondLook = true
-        options.secondLookModels = [word.split('=')[1]]
-      }
+      else if (word === 'look-again') again = true
       else if (/^thinking=(low|medium|high)$/.test(word)) options.photoThinking = word.split('=')[1].toUpperCase() as 'LOW' | 'MEDIUM' | 'HIGH'
       else throw new Error(`Unknown photo setting: ${word}`)
     }
-    return { label: v, options }
+    return { label: v, options, again }
   })
 }
 
@@ -184,11 +181,20 @@ async function evalPhotos(model: string, cases: PhotoCase[], variant: PhotoVaria
       const ctx = { language: 'en' as const, inventory: [] }
       const groups = args.together ? [photos] : photos.map((p) => [p])
       const raw = []
+      /** Per photo: packages the AI saw but couldn't name (and what a second look added). */
+      const unnamed: string[] = []
       for (const [i, group] of groups.entries()) {
         if (i > 0) await sleep(pauseMs(model))
         // One photo per request: point each item at its photo in the case, as the app does.
         const offset = args.together ? 0 : i
-        raw.push(...(await retryBusy(() => provider.detectItems(group, ctx))).value.map((it) => ({ ...it, photo: it.photo + offset })))
+        const first = await retryBusy(() => provider.detectItems(group, ctx))
+        const found = [...first.value]
+        if (variant.again) {
+          await sleep(pauseMs(model))
+          found.push(...(await retryBusy(() => provider.detectItems(group, { ...ctx, listed: first.value.map((it) => it.name) }))).value)
+        }
+        unnamed.push(`${first.unnamed ?? '?'}${variant.again ? ` (+${found.length - first.value.length})` : ''}`)
+        raw.push(...found.map((it) => ({ ...it, photo: it.photo + offset })))
       }
       const proposed = normalizeDetected(raw, [], 'en', photos.map((p) => p.location))
       const s = scorePhotos(c.items, proposed)
@@ -199,7 +205,7 @@ async function evalPhotos(model: string, cases: PhotoCase[], variant: PhotoVaria
       total.wrong += s.wrong
       total.missed += s.missed
       total.expected += c.items.length
-      rows.push(`| ${c.id} | ${pct(s.score)} | ${pct(s.precision)} | ${pct(s.found)} | ${((Date.now() - started) / 1000).toFixed(1)} s | ${s.details.join('<br>').replace(/\|/g, '/')} |`)
+      rows.push(`| ${c.id} | ${pct(s.score)} | ${pct(s.precision)} | ${pct(s.found)} | ${((Date.now() - started) / 1000).toFixed(1)} s | missed ${s.missed}, unnamed per photo: ${unnamed.join(', ')}<br>${s.details.join('<br>').replace(/\|/g, '/')} |`)
     } catch (e) {
       total.missed += c.items.length
       total.expected += c.items.length

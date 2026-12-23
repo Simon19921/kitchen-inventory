@@ -518,3 +518,20 @@ Two evenings were played through in the app like a person would (French, narrow 
 - Two foods that read the same in a choice show their dates.
 - "Anything to update?" shows units in French.
 - A flyer scan works with more than 100 lines left to buy.
+
+## First day in the app: ten faults (upkeep 2026-12-23, branch `first-day`)
+
+The app was used like a new person would: joining with an invitation, an empty kitchen, a first photo, a first typed sentence, a member who may only look; in French, on narrow phones and with large text.
+
+**Built**
+- An empty Home and an empty Recipes say so and have one button, "Add food", instead of "nothing expiring" or a button named "Inventory".
+- A long name in Household wraps instead of being squeezed beside the level and "Manage".
+- The invitation code never breaks over two lines.
+- The summaries under the settings are shown in full.
+- In the photo review, the floating "next to check" button hides while the question it goes to is on screen.
+- A member who may only look no longer sees "Opened today"; the page is called "Food", not "Edit item".
+- "Tell the app" has the same name everywhere, and its button says "Continue".
+- A food in the sentence that isn't in the inventory says "Left out" under its crossed-out line.
+- One leftover on Home shows its name, without "1:".
+
+**Verified here:** each has a test that fails without the fix; looked at in French at 360 px, 320 px and 150% text.

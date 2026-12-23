@@ -90,6 +90,10 @@ export function PhotoReview({ items, unread, onRetryUnread, retrying = false, ph
   const unnamed = items.filter((i) => i.include && !i.name.trim()).length
   const badAmounts = included.some((i) => i.badAmount !== undefined)
 
+  // “Next to check” floats over the bottom of the list: not while the row it goes to is in view.
+  const nextKey = items.find(needsAnswer)?.key
+  const nextInView = useInView(nextKey)
+
   /** Scrolls to the first item still waiting for an answer and puts focus on its first choice. */
   function goToNextQuestion() {
     const next = items.find(needsAnswer)
@@ -174,7 +178,8 @@ export function PhotoReview({ items, unread, onRetryUnread, retrying = false, ph
           </ul>
           {open > 0 && (
             // Stays above the bottom bar while scrolling: jumps to the next item the AI asks about.
-            <div className="sticky bottom-[calc(var(--spacing-nav)+env(safe-area-inset-bottom)+8px)] z-[5] flex justify-center">
+            // Hidden, not removed: the list doesn't move when it comes and goes.
+            <div className={`sticky bottom-[calc(var(--spacing-nav)+env(safe-area-inset-bottom)+8px)] z-[5] flex justify-center ${nextInView ? 'invisible' : ''}`}>
               <Button variant="secondary" onClick={goToNextQuestion} className="bg-bg shadow-lg">
                 {t('review.nextQuestion', { count: open })}
               </Button>
@@ -238,6 +243,23 @@ export function PhotoReview({ items, unread, onRetryUnread, retrying = false, ph
       )}
     </div>
   )
+}
+
+/**
+ * Whether the row asking about this item shows above the bottom bar. True until that is known, so
+ * the button doesn't flash over it; false where the browser can't tell.
+ */
+function useInView(key: string | undefined): boolean {
+  const can = typeof IntersectionObserver === 'function'
+  const [seen, setSeen] = useState<{ key: string; visible: boolean }>()
+  useEffect(() => {
+    const row = key === undefined ? null : document.getElementById(`ask-${key}`)?.closest('li')
+    if (!can || !row) return
+    const watch = new IntersectionObserver((entries) => setSeen({ key: key!, visible: entries.at(-1)!.isIntersecting }), { rootMargin: '0px 0px -80px 0px' })
+    watch.observe(row)
+    return () => watch.disconnect()
+  }, [can, key])
+  return can && (seen === undefined || seen.key !== key || seen.visible)
 }
 
 function ReviewRow({ item, photoUrl, sizes, update, onChange }: { item: ReviewItem; photoUrl?: string; sizes?: PackageSize[]; update?: MatchedUpdate; onChange: (p: Partial<ReviewItem>) => void }) {

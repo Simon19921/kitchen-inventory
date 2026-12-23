@@ -66,6 +66,8 @@
   },
   "empty": {
     "inventory": "Votre inventaire est vide. Prenez en photo votre frigo, congélateur ou garde-manger, ou écrivez ce que vous avez.",
+    "home": "Votre inventaire est vide.",
+    "addFood": "Ajouter des aliments",
     "recipes": "Ajoutez d’abord des aliments à votre inventaire, puis revenez ici pour des idées de recettes.",
     "list": "Votre liste d’épicerie est vide.",
     "prices": "Votre liste d’épicerie est vide. Ajoutez ce qu’il vous faut, puis comparez les prix ici."
@@ -286,8 +288,8 @@
     "readOnly": "Vous êtes hors ligne. Vous pouvez consulter, mais les modifications sont en pause jusqu’au retour de la connexion.",
     "scan": "Photo",
     "scanPhoto": "Prendre une photo",
-    "addByText": "Écrire",
-    "typeChange": "Écrivez un changement…",
+    "addByText": "Dites-le à l’app",
+    "typeChange": "Dites-le à l’app",
     "finishLabel": "Utilisé ou jeté : {{name}}",
     "finishCancelLabel": "Annuler : {{name}}",
     "finishedHalf": "Il en reste la moitié : {{name}}",
@@ -372,6 +374,7 @@
   "item": {
     "addTitle": "Ajouter un aliment",
     "editTitle": "Modifier l’aliment",
+    "title": "Aliment",
     "gone": "Cet aliment n’est plus dans l’inventaire.",
     "name": "Nom",
     "namePlaceholder": "ex. Lait 2 %",
@@ -576,7 +579,8 @@
     "example1": "On a mangé le poulet et jeté le yogourt, il était périmé",
     "example2": "On a acheté 2 litres de lait aujourd’hui",
     "example3": "On a mangé un pâté chinois chez des amis, trouve une recette pareille et garde-la",
-    "read": "Lire mon changement",
+    "read": "Continuer",
+    "leftOut": "Ignoré",
     "proposed": "Changements proposés",
     "nothing": "Aucun changement d’inventaire trouvé dans cette phrase.",
     "add": "Ajouter {{name}} {{qty}} → {{place}}",
@@ -1586,7 +1590,7 @@
     "noneBrought": "Pas de restes",
     "reheatTitle": "Restes à réchauffer",
     "reheatNote": "Réchauffez 2 à 3 minutes au micro-ondes en brassant une fois, jusqu’à ce que ce soit fumant (74 °C).",
-    "foldSummary_one": "{{count}} : {{names}}",
+    "foldSummary_one": "{{names}}",
     "foldSummary_other": "{{count}} : {{names}}",
     "foldSummary_many": "{{count}} : {{names}}"
   },

@@ -78,7 +78,7 @@ describe('sign in with an invitation code alone', () => {
     const card = (await screen.findByRole('heading', { name: en.inviteLink.title })).parentElement!
     expect(within(card).getByText(en.inviteLink.installFirst)).toBeInTheDocument()
     expect(within(card).getByRole('heading', { name: 'Install the app' })).toBeInTheDocument()
-    expect(within(card).getByText('ABCD-EFGH')).toBeInTheDocument()
+    expect(within(card).getByText('ABCD-EFGH')).toHaveClass('whitespace-nowrap')
     // No typed-code form: the link already brought the code.
     expect(screen.queryByRole('heading', { name: en.signIn.codeTitle })).not.toBeInTheDocument()
 

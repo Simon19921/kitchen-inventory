@@ -24,6 +24,22 @@ describe('member levels', () => {
     expect(screen.queryByRole('link', { name: 'Scan' })).not.toBeInTheDocument()
   })
 
+  it('"Recipes and list" opens a food under a neutral title, with nothing about opening it', async () => {
+    const items = [
+      { id: 'rice', name: 'Rice', location: 'pantry' as const },
+      { id: 'jam', name: 'Jam', location: 'fridge' as const, openedOn: '2026-12-20' },
+    ]
+    const fake = createFakeServices({ signedIn: true, household: true, items, myRole: 'recipes', otherMembers: [{ ...alex, role: 'owner' }] })
+    const first = renderApp(fake.services, '/inventory/rice')
+    await screen.findByLabelText('Name')
+    expect(screen.getByRole('heading', { level: 1, name: 'Food' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Opened today' })).not.toBeInTheDocument()
+    first.unmount()
+    renderApp(fake.services, '/inventory/jam')
+    expect(await screen.findByLabelText('Opened on')).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Not opened' })).not.toBeInTheDocument()
+  })
+
   it('"Recipes and list" gets recipes without "I made it" and a list without the groceries scan', async () => {
     const fake = createFakeServices({ signedIn: true, household: true, items: food, myRole: 'recipes', otherMembers: [{ ...alex, role: 'owner' }] })
     renderApp(fake.services, '/recipes')

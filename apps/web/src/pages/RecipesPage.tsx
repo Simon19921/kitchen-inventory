@@ -160,7 +160,7 @@ export function RecipesPage() {
   const { recipes } = useServices()
   const { household } = useMyHousehold()
   const householdId = household.id
-  const { items } = useInventory()
+  const { items, canEdit } = useInventory()
   const shopping = useShopping()
 
   // As left last time (owner request 2026-12-19); supper the first time.
@@ -502,7 +502,7 @@ export function RecipesPage() {
         <PageHeader title={t('pages.recipes')} />
         <EmptyState icon={<PotIcon width={32} height={32} />}>{t('empty.recipes')}</EmptyState>
         <Link to="/inventory" className="flex min-h-touch items-center justify-center rounded-pill bg-accent px-4 font-semibold text-on-accent">
-          {t('pages.inventory')}
+          {t(canEdit ? 'empty.addFood' : 'pages.inventory')}
         </Link>
       </div>
     )

@@ -32,7 +32,7 @@ const unfold = async (name: string) => {
 
 describe('home, short and calm', () => {
   it('puts the tiles, then Expiring soon, before the extras, with sync and install last', async () => {
-    renderApp(createFakeServices(signedIn).services, '/')
+    renderApp(createFakeServices({ ...signedIn, items: [{ id: 'rice', name: 'Rice', location: 'pantry' }] }).services, '/')
     const soon = await screen.findByRole('heading', { name: 'Expiring Soon' })
     const after = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
     const status = screen.getByRole('region', { name: 'Update status' })
@@ -103,11 +103,11 @@ describe('finishing a food from its row', () => {
     renderApp(createFakeServices(signedIn).services, '/inventory')
     await screen.findByText(/Your inventory is empty/)
     expect(screen.getByRole('link', { name: 'Scan a photo' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Add by text' })).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: 'Tell the app' })).toHaveLength(1)
     expect(screen.getAllByRole('link', { name: 'Add item' })).toHaveLength(1)
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
     expect(screen.queryByRole('radiogroup', { name: 'Where' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /Type a change|^Scan$/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Scan' })).not.toBeInTheDocument()
   })
 })
 
@@ -225,5 +225,44 @@ describe('the week plan', () => {
     expect(ai).toHaveAttribute('aria-expanded', 'false')
     expect(screen.getByRole('button', { name: 'Add a meal' })).toHaveAttribute('aria-expanded', 'false')
     expect(screen.getByText('Leek pie').compareDocumentPosition(ai) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
+describe('a new household’s first day', () => {
+  it('an empty inventory on Home says so, with one way to add food', async () => {
+    renderApp(createFakeServices(signedIn).services, '/')
+    expect(await screen.findByText('Your inventory is empty.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Add food' })).toHaveAttribute('href', '/inventory')
+    expect(screen.queryByRole('heading', { name: 'Expiring Soon' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'View all' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Nothing is expiring soon.')).not.toBeInTheDocument()
+  })
+
+  it('who can’t change the inventory reads that it is empty, without the button', async () => {
+    renderApp(createFakeServices({ ...signedIn, myRole: 'recipes' }).services, '/')
+    expect(await screen.findByText('Your inventory is empty.')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Add food' })).not.toBeInTheDocument()
+  })
+
+  it('while the inventory loads, Home stays as it was', async () => {
+    const fake = createFakeServices(signedIn)
+    fake.services.inventory.list = () => new Promise(() => {})
+    renderApp(fake.services, '/')
+    expect(await screen.findByRole('heading', { name: 'Expiring Soon' })).toBeInTheDocument()
+    expect(screen.queryByText('Your inventory is empty.')).not.toBeInTheDocument()
+  })
+
+  it('empty Recipes offers to add food, not just “Inventory”', async () => {
+    renderApp(createFakeServices(signedIn).services, '/recipes')
+    expect(await screen.findByRole('link', { name: 'Add food' })).toHaveAttribute('href', '/inventory')
+    expect(screen.queryByRole('link', { name: 'Inventory' })).not.toBeInTheDocument()
+  })
+
+  it('typing a change has one name on the inventory, empty or not', async () => {
+    const first = renderApp(createFakeServices(signedIn).services, '/inventory')
+    expect(await screen.findByRole('link', { name: 'Tell the app' })).toHaveAttribute('href', '/inventory/update')
+    first.unmount()
+    renderApp(createFakeServices({ ...signedIn, items: [{ id: 'milk', name: 'Milk' }] }).services, '/inventory')
+    expect(await screen.findByRole('link', { name: 'Tell the app' })).toHaveAttribute('href', '/inventory/update')
   })
 })

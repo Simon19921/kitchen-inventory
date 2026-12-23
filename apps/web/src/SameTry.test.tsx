@@ -253,7 +253,7 @@ describe('on a bad connection', () => {
     })
     renderApp(fake.services, '/inventory/update')
     fireEvent.change(await screen.findByLabelText('What did you eat, throw out or buy?'), { target: { value: 'I opened a salsa' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Read my change' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Confirm 1 change' }))
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     fireEvent.click(await screen.findByRole('button', { name: 'Confirm 1 change' }))

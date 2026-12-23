@@ -110,7 +110,7 @@ describe('a form left without saving', () => {
     fake.state.aiChanges = [proposedChange({ action: 'add', name: 'Pears', quantity: 4, unit: 'pcs' })]
     renderWithHistory(fake.services, '/inventory/update')
     fireEvent.change(await screen.findByLabelText(/What did you eat/), { target: { value: 'We bought 4 pears' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Read my change' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     await screen.findByRole('button', { name: 'Confirm 1 change' })
     tab('List')
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Confirm 1 change' })).not.toBeInTheDocument())
@@ -186,7 +186,7 @@ describe('Tell the app: we bought milk', () => {
   async function tell(fake: ReturnType<typeof home>) {
     renderApp(fake.services, '/inventory/update')
     fireEvent.change(await screen.findByLabelText(/What did you eat/), { target: { value: 'We bought milk' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Read my change' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
   }
 
   it('without an amount, it can be added as another item, and the list line is ticked', async () => {

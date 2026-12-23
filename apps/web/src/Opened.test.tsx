@@ -131,6 +131,24 @@ describe('“½ left” on a row', () => {
 })
 
 describe('“Opened on” in the item form', () => {
+  it('offline, “Opened today” and “Not opened” stay, dimmed like the other controls', async () => {
+    const fake = createFakeServices({ ...signedIn, items: [cheese] })
+    renderApp(fake.services, '/inventory/cheese')
+    const button = await screen.findByRole('button', { name: 'Opened today' })
+    fireEvent.click(button)
+    const undo = screen.getByRole('button', { name: 'Not opened' })
+    setOnline(false)
+    expect(undo).toBeDisabled()
+    expect(undo).toHaveClass('disabled:opacity-50')
+    expect(screen.getByRole('heading', { level: 1, name: 'Edit item' })).toBeInTheDocument()
+    setOnline(true)
+    fireEvent.click(undo)
+    setOnline(false)
+    const again = screen.getByRole('button', { name: 'Opened today' })
+    expect(again).toBeDisabled()
+    expect(again).toHaveClass('disabled:opacity-50')
+  })
+
   it('“Opened today” shows the day and the new estimate, and saves only that', async () => {
     const fake = createFakeServices({ ...signedIn, items: [cheese] })
     const update = vi.spyOn(fake.services.inventory, 'update')

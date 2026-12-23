@@ -31,7 +31,7 @@ const TILES: Tile[] = [
 export function HomePage() {
   const { t } = useTranslation()
   const name = useMyDisplayName()
-  const { items } = useInventory()
+  const { items, canEdit } = useInventory()
   const soon = inTimeFirst(expiringSoon(items ?? [], EXPIRING_SOON_DAYS)).slice(0, 3)
   return (
     <div className="flex flex-col gap-5">
@@ -67,35 +67,46 @@ export function HomePage() {
       </ul>
 
       <EatLine />
-      <section>
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">{t('home.expiringSoon')}</h2>
-          <Link to={soon.length ? '/inventory?soon=1' : '/inventory'} className="flex min-h-touch items-center gap-1 text-accent">
-            {t('home.viewAll')}
-            <ChevronRightIcon width={18} height={18} />
-          </Link>
-        </div>
-        {soon.length === 0 ? (
-          <p className="text-sm text-muted">{t('home.nothingExpiring')}</p>
-        ) : (
-          <ul className="flex flex-col gap-2" aria-label={t('home.expiringSoon')}>
-            {soon.map((item) => (
-              <li key={item.id}>
-                <Link to={`/inventory/${item.id}`} className="flex items-center gap-3 rounded-card bg-card p-2 pr-4 active:bg-card-raised">
-                  <FoodIcon category={item.category} name={item.name} canonicalName={item.canonicalName} size={32} />
-                  <span className="min-w-0 flex-1">
-                    <span className="line-clamp-2 font-semibold wrap-anywhere">{item.name}</span>
-                    <span className="block text-sm">
-                      <ExpiryLabel expiresOn={item.expiresOn} />
+      {items?.length === 0 ? (
+        <section className="flex flex-col gap-2">
+          <p className="text-center text-muted">{t('empty.home')}</p>
+          {canEdit && (
+            <Link to="/inventory" className="flex min-h-touch items-center justify-center rounded-pill bg-accent px-4 font-semibold text-on-accent">
+              {t('empty.addFood')}
+            </Link>
+          )}
+        </section>
+      ) : (
+        <section>
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold">{t('home.expiringSoon')}</h2>
+            <Link to={soon.length ? '/inventory?soon=1' : '/inventory'} className="flex min-h-touch items-center gap-1 text-accent">
+              {t('home.viewAll')}
+              <ChevronRightIcon width={18} height={18} />
+            </Link>
+          </div>
+          {soon.length === 0 ? (
+            <p className="text-sm text-muted">{t('home.nothingExpiring')}</p>
+          ) : (
+            <ul className="flex flex-col gap-2" aria-label={t('home.expiringSoon')}>
+              {soon.map((item) => (
+                <li key={item.id}>
+                  <Link to={`/inventory/${item.id}`} className="flex items-center gap-3 rounded-card bg-card p-2 pr-4 active:bg-card-raised">
+                    <FoodIcon category={item.category} name={item.name} canonicalName={item.canonicalName} size={32} />
+                    <span className="min-w-0 flex-1">
+                      <span className="line-clamp-2 font-semibold wrap-anywhere">{item.name}</span>
+                      <span className="block text-sm">
+                        <ExpiryLabel expiresOn={item.expiresOn} />
+                      </span>
                     </span>
-                  </span>
-                  <BellIcon className="shrink-0 text-accent" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                    <BellIcon className="shrink-0 text-accent" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       <TodayMeals />
       <ChefPickCard />

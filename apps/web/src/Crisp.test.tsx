@@ -88,7 +88,7 @@ describe('tell the app', () => {
     expect(field).toHaveAccessibleDescription(/Write it the way you would say it/)
     fireEvent.change(field, { target: { value: 'we bought bread' } })
     expect(screen.queryByLabelText('Examples')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Read my change' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     await screen.findByRole('heading', { name: 'Proposed changes' })
     expect(screen.queryByText(/Write it the way you would say it/)).not.toBeInTheDocument()
   })

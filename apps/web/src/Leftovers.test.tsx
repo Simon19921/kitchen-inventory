@@ -135,6 +135,12 @@ describe('leftovers: Home', () => {
     expect(within(card).getAllByRole('button')).toHaveLength(1)
   })
 
+  it('one leftover is just its name, without a count', async () => {
+    renderApp(createFakeServices({ signedIn: true, household: true, items: [{ id: 'chili', name: 'Chili', category: 'leftovers', quantity: 2, unit: 'portion', location: 'fridge', expiresOn: addDays(1) }] }).services, '/')
+    const card = await screen.findByRole('region', { name: 'Leftovers to eat' })
+    expect(within(card).getByRole('button', { expanded: false }).textContent).toBe('Leftovers to eatChili')
+  })
+
   it('folded at first: the row says how many and which; opening is remembered on the phone', async () => {
     open()
     const card = await screen.findByRole('region', { name: 'Leftovers to eat' })

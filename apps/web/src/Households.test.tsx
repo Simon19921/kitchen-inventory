@@ -33,6 +33,15 @@ describe('one person in several households', () => {
     expect(screen.getByRole('button', { name: 'Start this household' })).toBeEnabled()
   })
 
+  it('a member row wraps: a long name keeps its width, the level and Manage go under it', async () => {
+    renderApp(createFakeServices({ signedIn: true, household: true, otherMembers: [{ userId: 'u2', displayName: 'Marie-Alexandrine', role: 'member' }] }).services, '/more/household')
+    const name = await screen.findByText('Marie-Alexandrine')
+    expect(name).toHaveClass('flex-[1_1_10rem]', 'break-words')
+    expect(name).not.toHaveClass('wrap-anywhere')
+    expect(name.parentElement).toHaveClass('flex-wrap')
+    expect(name.nextElementSibling).toHaveClass('ml-auto')
+  })
+
   it('switches households from Home: each has its own inventory, and AI requests go to the open one', async () => {
     const fake = twoHouseholds()
     renderApp(fake.services, '/inventory')

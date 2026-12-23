@@ -418,15 +418,18 @@ function ChangeRow({
         <span className={c.include && !problem ? '' : 'opacity-50'}>
           <FoodIcon category={target?.category ?? c.category} name={target?.name ?? c.name} canonicalName={target?.canonicalName ?? c.canonicalName} size={28} />
         </span>
-        <p id={labelId} className={`min-w-0 flex-1 ${c.include && !problem ? '' : 'text-muted line-through'}`}>
-          {describe}
-          {opened && (
-            <span className="block text-sm text-muted">
-              {opened}
-              {others > 0 && ` · ${t('textUpdate.othersClosed', { count: others })}`}
-            </span>
-          )}
-        </p>
+        <div className="min-w-0 flex-1">
+          <p id={labelId} className={c.include && !problem ? '' : 'text-muted line-through'}>
+            {describe}
+            {opened && (
+              <span className="block text-sm text-muted">
+                {opened}
+                {others > 0 && ` · ${t('textUpdate.othersClosed', { count: others })}`}
+              </span>
+            )}
+          </p>
+          {c.unmatched && !problem && <p className="text-sm text-muted">{t('textUpdate.leftOut')}</p>}
+        </div>
       </div>
       {c.action === 'add' && c.include && pastItsDate(target) && (
         <OldDate className="pl-9" item={target} replaced={c.replaces === target.id} onChange={(on) => onChange({ replaces: on ? target.id : undefined })} />

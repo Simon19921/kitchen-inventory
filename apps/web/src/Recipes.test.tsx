@@ -461,7 +461,7 @@ describe('Recipes tab', () => {
     expect(screen.getByRole('button', { name: /^Filters/ })).toHaveAccessibleName('Filters Supper · +1')
     const reheat = screen.getByRole('region', { name: 'Leftovers to reheat' })
     fireEvent.click(within(reheat).getByRole('button', { expanded: false }))
-    expect(within(reheat).getByText('Leftovers: Chili')).toBeInTheDocument()
+    expect(within(within(reheat).getByRole('listitem')).getByText('Leftovers: Chili')).toBeInTheDocument()
     expect(within(reheat).getByText(/^Reheat 2 to 3 minutes in the microwave/)).toBeInTheDocument()
     expect(JSON.parse(localStorage.getItem('recipeFilters')!)).toMatchObject({ noCook: true })
     // The ready-made prompts carry it too.
@@ -490,9 +490,9 @@ describe('Recipes tab', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Idées rapides/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Repas sans cuisson' }))
     const reheat = await screen.findByRole('region', { name: 'Restes à réchauffer' })
-    expect(within(reheat).getByRole('button', { expanded: false })).toHaveTextContent(/1\s: Restes : Soupe/)
+    expect(within(reheat).getByRole('button', { expanded: false })).toHaveTextContent('Restes à réchaufferRestes : Soupe')
     fireEvent.click(within(reheat).getByRole('button', { expanded: false }))
-    expect(within(reheat).getByText('Restes : Soupe')).toBeInTheDocument()
+    expect(within(within(reheat).getByRole('listitem')).getByText('Restes : Soupe')).toBeInTheDocument()
     expect(within(reheat).getByText(/^Réchauffez 2 à 3 minutes au micro-ondes/)).toBeInTheDocument()
   })
 

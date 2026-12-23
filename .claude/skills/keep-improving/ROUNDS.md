@@ -16,3 +16,4 @@ Newest first. One line per round: what was looked at, what was found. Details ar
 | 2026-12-22 | Deep review | Slow and dropped connections | A photo review could be saved twice, a lost answer deducted twice: fixed |
 | 2026-12-22 | Tests, upkeep | Phone checklist, docs, archive | Checklist shortened, more tests automatic, old docs archived |
 | 2026-12-21 | Deep review, security | The whole app, A to Z | See `docs/PROGRESS.md` |
+- 2026-12-23: used like a person on their first day (invitation, empty kitchen, first photo, first sentence, look-only member): ten faults fixed; ideas to fold or hide more wait for the owner.

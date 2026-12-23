@@ -126,7 +126,7 @@ export function MorePage() {
                     <Icon className="shrink-0 text-muted" />
                     <span className="min-w-0 flex-1">
                       <span className="block font-medium">{t(TITLE[id])}</span>{' '}
-                      {summaries[id] && <span className="block truncate text-sm text-muted">{summaries[id]}</span>}
+                      {summaries[id] && <span className="block text-sm break-words text-muted">{summaries[id]}</span>}
                     </span>
                     <ChevronRightIcon width={20} height={20} className="shrink-0 text-muted" />
                   </Link>

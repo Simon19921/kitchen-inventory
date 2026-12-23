@@ -281,7 +281,7 @@ describe('T4: freezing part of a food', () => {
     ]
     renderApp(fake.services, '/inventory/update')
     fireEvent.change(await screen.findByLabelText('What did you eat, throw out or buy?'), { target: { value: 'I froze 2 of the eggs' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Read my change' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Confirm 2 changes' }))
     await waitFor(() => expect(fake.state.items.map((i) => [i.location, i.quantity])).toEqual([['fridge', 4], ['freezer', 2]]))
   })

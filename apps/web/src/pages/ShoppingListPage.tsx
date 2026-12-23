@@ -7,12 +7,13 @@ import { EmptyState } from '../components/EmptyState'
 import { LoadError } from '../components/LoadError'
 import { CameraIcon, CartIcon, CloseIcon, EditIcon, TagIcon, TrashIcon } from '../components/icons'
 import { Button, Fold, Spinner, TextField } from '../components/ui'
-import { ServiceError, type RegularItem, type ShoppingItem } from '../services/types'
+import { ServiceError, type InventoryItem, type RegularItem, type ShoppingItem } from '../services/types'
 import { useShopping } from '../state/shopping'
 import { useInventory } from '../state/inventory'
 import { normalizeFoodName } from '../lib/shelfLife'
 import { byAisle, pickedAisles } from '../lib/aisles'
 import { byName, formatQuantity } from '../lib/inventory'
+import { FinishedBar } from '../components/InventoryRow'
 import { atHome } from '../lib/atHome'
 import { readCache, writeCache } from '../lib/cache'
 import { useAisleOrder } from '../state/aisles'
@@ -41,7 +42,7 @@ export function ShoppingListPage() {
   const canScan = useCan().editInventory
   const { household } = useMyHousehold()
   const { items, loadError, reload, canEdit, add, setChecked, change, remove } = useShopping()
-  const inventory = useInventory().items
+  const { items: inventory, canEdit: canEditFood, remove: removeFood } = useInventory()
   const [name, setName] = useState('')
   const [quantity, setQuantity] = useState('')
   const [busy, setBusy] = useState(false)
@@ -92,6 +93,21 @@ export function ShoppingListPage() {
   // Said only while the box still holds that name: it never stays under another one.
   const have = typed === name.trim() && typed.length >= 3 && inventory ? atHome(typed, inventory) : null
   const haveAmount = have?.amount && formatQuantity(have.amount, i18n.resolvedLanguage ?? 'en')
+
+  // "None left" is about one food: with several (fridge and freezer), which one isn't known.
+  const only = have?.items.length === 1 && canEditFood ? have.items[0] : null
+  /** The food at home said to be finished, while it was typed here. */
+  const [finished, setFinished] = useState<InventoryItem | null>(null)
+  const [finishing, setFinishing] = useState(false)
+  async function noneLeft(food: InventoryItem) {
+    setFinishing(true)
+    await run(async () => {
+      await removeFood(food.id, 'used')
+      setFinished(food)
+      nameInput.current?.focus()
+    })
+    setFinishing(false)
+  }
 
   const suggestions = suggest(name, household.id, regulars, inventory?.map((i) => i.name) ?? [], items ?? [])
 
@@ -337,9 +353,17 @@ export function ShoppingListPage() {
             {t('shopping.add')}
           </Button>
         </form>
-        <p role="status" className={have ? 'px-1 text-sm text-muted' : 'sr-only'}>
-          {have && t(haveAmount ? 'shopping.haveSome' : 'shopping.haveSomePlace', { amount: haveAmount, place: t(`location.${have.place}`).toLocaleLowerCase(i18n.resolvedLanguage) })}
-        </p>
+        <div className={only ? 'flex flex-wrap items-center gap-x-3' : 'contents'}>
+          <p role="status" className={have ? 'px-1 text-sm text-muted' : 'sr-only'}>
+            {have && t(haveAmount ? 'shopping.haveSome' : 'shopping.haveSomePlace', { amount: haveAmount, place: t(`location.${have.place}`).toLocaleLowerCase(i18n.resolvedLanguage) })}
+          </p>
+          {/* Buying more because it is finished: the inventory is put right on the spot (2026-12-23). */}
+          {only && (
+            <button type="button" disabled={finishing} onClick={() => void noneLeft(only)} aria-label={t('shopping.noneLeftLabel', { name: only.name })} className="min-h-touch px-1 text-sm font-semibold text-accent disabled:opacity-50">
+              {t('shopping.noneLeft')}
+            </button>
+          )}
+        </div>
         {canEdit && suggestions.length > 0 && (
           <ul className="flex flex-wrap gap-2" aria-label={t('shopping.suggestions')}>
             {suggestions.map((s) => (
@@ -442,12 +466,13 @@ export function ShoppingListPage() {
       {!regularsFirst && regularsCard}
 
       {/* Stays above the bottom bar, wherever the line that was taken off or ticked was. */}
-      <div className={`sticky bottom-[calc(var(--spacing-nav)+env(safe-area-inset-bottom)+8px)] z-[5] flex flex-col gap-2 ${removed || tickError || gone ? '' : '-mt-4'}`}>
+      <div className={`sticky bottom-[calc(var(--spacing-nav)+env(safe-area-inset-bottom)+8px)] z-[5] flex flex-col gap-2 ${removed || tickError || gone || finished ? '' : '-mt-4'}`}>
         {tickError && (
           <p role="alert" className="rounded-card border border-warn bg-card-raised px-4 py-3 text-sm text-warn shadow-lg">
             {tickError}
           </p>
         )}
+        {finished && <FinishedBar key={finished.id} item={finished} done={{ as: 'used' }} typing onUndone={() => {}} onClose={() => setFinished(null)} />}
         <div role="status" className="flex flex-col gap-2">
           {gone && <p className="rounded-card border border-border bg-card-raised px-4 py-3 text-sm shadow-lg">{t('shopping.lineGone', { name: gone })}</p>}
           {removed && (

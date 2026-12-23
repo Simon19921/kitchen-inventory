@@ -3,6 +3,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react'
 import i18n from './i18n'
 import { createFakeServices } from './test/fakeServices'
 import { renderApp } from './test/render'
+import { ServiceError } from './services/types'
 
 beforeEach(async () => {
   localStorage.clear()
@@ -129,5 +130,54 @@ describe('adding a food that is at home', () => {
     await screen.findByText('1 item to buy')
     expect(names(fake)).toEqual(['Milk'])
     expect(screen.queryByText(/You have some/)).not.toBeInTheDocument()
+  })
+
+  it('“None left” takes the finished food out of the inventory, keeps what is typed, and can be undone', async () => {
+    const fake = setup()
+    renderApp(fake.services, '/list')
+    await card()
+    const field = screen.getByLabelText('Add an item')
+    fireEvent.change(field, { target: { value: 'Milk' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'None left: Milk 2%' }))
+    expect(await screen.findByText('Milk 2%: used it all.')).toBeInTheDocument()
+    expect(fake.state.items.map((i) => i.name)).toEqual(['Eggs', 'Peanut butter'])
+    expect(fake.state.outcomes.used).toBe(1)
+    // Still typing the milk to buy: nothing is lost, and the bar doesn't offer to list it too.
+    expect(field).toHaveValue('Milk')
+    expect(field).toHaveFocus()
+    expect(screen.queryByText(/You have some/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /shopping list/i })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(await screen.findByText('Milk 2% is back.')).toBeInTheDocument()
+    expect(fake.state.items.map((i) => i.name)).toContain('Milk 2%')
+    expect(fake.state.outcomes.used).toBe(0)
+  })
+
+  it('“None left” is offered for one food only, and only to who can change the inventory', async () => {
+    const two = [{ name: 'Milk', location: 'fridge' as const, quantity: 1, unit: 'L' }, { name: 'Milk', location: 'freezer' as const, quantity: 2, unit: 'L' }]
+    const { unmount } = renderApp(setup({ items: two }).services, '/list')
+    fireEvent.change(await screen.findByLabelText('Add an item'), { target: { value: 'Milk' } })
+    expect(await screen.findByText('You have some: 3 L, fridge')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /None left/ })).not.toBeInTheDocument()
+    unmount()
+
+    renderApp(setup({ myRole: 'recipes' }).services, '/list')
+    fireEvent.change(await screen.findByLabelText('Add an item'), { target: { value: 'Milk' } })
+    expect(await screen.findByText('You have some: 1 L, fridge')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /None left/ })).not.toBeInTheDocument()
+  })
+
+  it('a removal that fails says so and changes nothing', async () => {
+    const fake = setup()
+    renderApp(fake.services, '/list')
+    await card()
+    fireEvent.change(screen.getByLabelText('Add an item'), { target: { value: 'Milk' } })
+    const button = await screen.findByRole('button', { name: 'None left: Milk 2%' })
+    fake.services.inventory.remove = () => Promise.reject(new ServiceError('network'))
+    fireEvent.click(button)
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.queryByText('Milk 2%: used it all.')).not.toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'None left: Milk 2%' })).toBeEnabled()
   })
 })

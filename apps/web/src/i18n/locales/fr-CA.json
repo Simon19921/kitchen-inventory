@@ -1043,7 +1043,9 @@
     "shareCopied": "Copiée : collez-la dans un message.",
     "shareFailed": "Impossible de partager la liste.",
     "haveSome": "Vous en avez : {{amount}}, {{place}}",
-    "haveSomePlace": "Vous en avez : {{place}}"
+    "haveSomePlace": "Vous en avez : {{place}}",
+    "noneLeft": "Il n’y en a plus",
+    "noneLeftLabel": "Il n’y en a plus : {{name}}"
   },
   "aisle": {
     "produce": "Fruits et légumes",

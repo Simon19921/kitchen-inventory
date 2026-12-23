@@ -136,6 +136,7 @@ Prices are **not** stored here. They live in the on-device cache. Quantities are
 | Replace an ingredient from a list of substitutes; the ingredients, steps and time follow | 2026-12-23 |
 | The shopping list knows what is at home: Regulars adds what is running out, and typing a food already there says so | 2026-12-23 |
 | Every change the AI suggests to a food at home says where that food is (fridge, freezer or pantry) | 2026-12-23 |
+| “None left” on the shopping list: the food typed is finished, so it leaves the inventory | 2026-12-23 |
 
 ## 6. AI behavior requirements
 

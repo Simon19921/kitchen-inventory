@@ -602,3 +602,10 @@ So that nothing is bought twice, and less is wasted.
 
 **Owner check:**
 - [ ] In **Tell the app**, write a sentence about a food you have (for example "we ate the chicken"): the change says where it is.
+
+## "None left" on the shopping list (new idea, 2026-12-23)
+
+**Built:** typing a food on the list says what is at home ("You have some: 1 L, fridge"). When that is wrong because it was just finished, **None left** beside it takes the food out of the inventory (counted as used, with **Undo**), and what is typed stays, ready to add. Shown only when one food matches, and to people who can change the inventory. No database change.
+
+**Owner check:**
+- [ ] On **List**, type a food you have (for example "milk"), tap **None left**, then **Undo**.

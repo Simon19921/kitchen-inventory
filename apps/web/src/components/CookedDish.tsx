@@ -34,6 +34,8 @@ export function CookedDish({ dish, exclude }: { dish: string; exclude: string[] 
   const [portions, setPortions] = useState('')
   const [done, setDone] = useState<number | null>(null)
   const [savedNow, setSavedNow] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
 
   const fromSaved = useMemo(
     () => (kept.saved ?? []).filter((s) => dishMatches(s.recipe.title, dish)).slice(0, 3),
@@ -82,6 +84,26 @@ export function CookedDish({ dish, exclude }: { dish: string; exclude: string[] 
     setPortions(o?.recipe.servings ? String(o.recipe.servings) : '')
   }
 
+  function finish(changed: number) {
+    setDone(changed)
+    // As on a recipe card: a saved recipe remembers when it was made (the week plan goes by it).
+    const copy = choice && kept.find(choice.recipe.title)
+    if (copy) void kept.markCooked(copy.id).catch(() => undefined)
+  }
+
+  async function save(r: Recipe) {
+    setSaving(true)
+    setSaveError(null)
+    try {
+      await kept.save(r, false)
+      setSavedNow(true)
+    } catch (e) {
+      setSaveError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3 rounded-card bg-card p-4">
       <h3 id={id} className="font-bold">
@@ -91,12 +113,14 @@ export function CookedDish({ dish, exclude }: { dish: string; exclude: string[] 
         <div role="status" className="flex flex-col gap-2">
           <p>{done > 0 ? t('cooked.saved', { count: done }) : t('cooked.savedNothing')}</p>
           {choice && !choice.saved && !savedNow && kept.canEdit && (
-            <Button
-              variant="secondary"
-              onClick={() => void kept.save(choice.recipe, false).then(() => setSavedNow(true))}
-            >
+            <Button variant="secondary" busy={saving} onClick={() => void save(choice.recipe)}>
               {t('tell.cookedSave')}
             </Button>
+          )}
+          {saveError && (
+            <p role="alert" className="text-sm text-warn">
+              {saveError}
+            </p>
           )}
           {savedNow && <p className="text-sm text-muted">{t('tell.saved', { title: choice?.recipe.title ?? '' })}</p>}
         </div>
@@ -159,7 +183,7 @@ export function CookedDish({ dish, exclude }: { dish: string; exclude: string[] 
                 recipe={recipe}
                 exclude={exclude}
                 allowAdd
-                onDone={(n) => setDone(n)}
+                onDone={finish}
                 onCancel={() => setChosen(null)}
               />
             </>

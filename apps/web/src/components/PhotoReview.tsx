@@ -16,6 +16,7 @@ import { RenameSuggestion, useRenameCheck } from './RenameCheck'
 import { useMyHousehold } from '../state/household'
 import { useStores } from '../state/stores'
 import { setManualPrice } from '../lib/prices'
+import { readCache, writeCache } from '../lib/cache'
 import { isWeightOrVolume, sameSize, type PackageSize } from '../lib/barcode'
 import { usePackageSizes } from '../state/packageSizes'
 import type { TFunction } from 'i18next'
@@ -29,7 +30,10 @@ function paidText(price: NonNullable<ReviewItem['price']>, locale: string, t: TF
 type Props = {
   items: ReviewItem[]
   /** Photos that could not be read in this scan, and why. */
-  unread?: { count: number; reason: ServiceError }
+  unread?: { count: number; reason?: ServiceError }
+  /** Analyzes the unread photos again; `retrying` while it does. */
+  onRetryUnread?: () => void
+  retrying?: boolean
   photoUrls: string[]
   onChange: (items: ReviewItem[]) => void
   onRetake: () => void
@@ -43,7 +47,7 @@ type Props = {
  * proposed as an update (bought groceries add to it). Nothing is saved until Confirm (Spec
  * section 11, deviation 6).
  */
-export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSaved }: Props) {
+export function PhotoReview({ items, unread, onRetryUnread, retrying = false, photoUrls, onChange, onRetake, onSaved }: Props) {
   const { t } = useTranslation()
   const { canEdit, items: inventory } = useInventory()
   const sizes = usePackageSizes(items)
@@ -54,7 +58,10 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
   const householdId = useMyHousehold().household.id
   const { stores } = useStores(householdId)
   // Receipt prices go to Price Check on this phone only, for the store the person picks.
-  const [priceStore, setPriceStore] = useState('')
+  // The store picked last time is proposed again (on this phone only).
+  const storeKey = `receipt-store:${householdId}`
+  const [pickedStore, setPickedStore] = useState(() => readCache<string>(storeKey) ?? '')
+  const priceStore = stores?.some((s) => s.id === pickedStore) ? pickedStore : ''
   const priced = items.filter((i) => i.include && i.price)
 
   // A new name (an answer or an edit) or a new place is a different item: it updates the item with
@@ -68,6 +75,7 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
   const open = items.filter(needsAnswer).length
   // A name erased while editing: nothing to save under until one is typed.
   const unnamed = items.filter((i) => i.include && !i.name.trim()).length
+  const badAmounts = included.some((i) => i.badAmount !== undefined)
 
   /** Scrolls to the first item still waiting for an answer and puts focus on its first choice. */
   function goToNextQuestion() {
@@ -134,9 +142,16 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
       <PageHeader title={t('review.title')} back />
 
       {unread && (
-        <p role="alert" className="rounded-card border border-warn/60 p-3 text-sm">
-          {t('review.unread', { count: unread.count })} {t(`errors.${unread.reason.code}`)}
-        </p>
+        <div className="flex flex-col gap-2 rounded-card border border-warn/60 p-3 text-sm">
+          <p role="alert">
+            {t('review.unread', { count: unread.count })} {unread.reason && t(`errors.${unread.reason.code}`)}
+          </p>
+          {onRetryUnread && (
+            <Button variant="secondary" busy={retrying} disabled={!canEdit || busy} onClick={onRetryUnread}>
+              {t('review.tryUnread', { count: unread.count })}
+            </Button>
+          )}
+        </div>
       )}
 
       {items.length === 0 ? (
@@ -168,7 +183,10 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
           <SelectField
             label={t('review.pricesStore')}
             value={priceStore}
-            onChange={(e) => setPriceStore(e.target.value)}
+            onChange={(e) => {
+              setPickedStore(e.target.value)
+              writeCache(storeKey, e.target.value)
+            }}
             options={[{ value: '', label: t('review.pricesNone') }, ...(stores ?? []).map((st) => ({ value: st.id, label: st.name }))]}
           />
           <p className="text-sm text-muted">{t('review.pricesHint')}</p>
@@ -189,13 +207,13 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
       {items.length > 0 && (
         // Once nothing is left to check, Confirm stays above the bottom bar (as "Next to check" does before).
         <div className={open > 0 ? 'flex flex-col' : 'sticky bottom-[calc(var(--spacing-nav)+env(safe-area-inset-bottom)+8px)] z-[5] flex flex-col rounded-pill bg-bg shadow-lg'}>
-          <Button busy={busy} disabled={!canEdit || open > 0 || unnamed > 0 || included.length === 0} onClick={() => void confirm()}>
+          <Button busy={busy} disabled={!canEdit || retrying || open > 0 || unnamed > 0 || badAmounts || included.length === 0} onClick={() => void confirm()}>
             {t('review.confirm', { count: included.length })}
           </Button>
         </div>
       )}
       {items.length === 0 ? (
-        <Button variant="secondary" onClick={onRetake}>
+        <Button variant="secondary" onClick={onRetake} disabled={retrying}>
           {t('review.retake')}
         </Button>
       ) : (
@@ -206,7 +224,7 @@ export function PhotoReview({ items, unread, photoUrls, onChange, onRetake, onSa
           question={t('review.retakeQuestion')}
           confirmLabel={t('review.retakeConfirm')}
           cancelLabel={t('common.cancel')}
-          disabled={busy}
+          disabled={busy || retrying}
           onConfirm={async () => onRetake()}
         />
       )}
@@ -218,7 +236,7 @@ function ReviewRow({ item, photoUrl, sizes, update, onChange }: { item: ReviewIt
   const { t, i18n } = useTranslation()
   const { items: inventory } = useInventory()
   const [editing, setEditing] = useState(false)
-  const [qtyText, setQtyText] = useState(item.quantity === null ? '' : String(item.quantity))
+  const [qtyText, setQtyText] = useState(item.badAmount ?? (item.quantity === null ? '' : String(item.quantity)))
   // A name typed over the AI's: the rename check suggests a category and amount (owner request 2026-12-19).
   const [aiName] = useState(item.name)
   const rename = useRenameCheck(aiName, true)
@@ -228,6 +246,7 @@ function ReviewRow({ item, photoUrl, sizes, update, onChange }: { item: ReviewIt
     if (s.category) patch.category = s.category
     if (s.quantity !== undefined) {
       patch.quantity = s.quantity
+      patch.badAmount = undefined
       patch.unit = s.unit ?? null
       setQtyText(String(s.quantity))
     }
@@ -291,6 +310,8 @@ function ReviewRow({ item, photoUrl, sizes, update, onChange }: { item: ReviewIt
           )}
         </div>
       </div>
+      {/* Said on the closed row too: it is what holds Confirm. */}
+      {item.badAmount !== undefined && item.include && !editing && <p className="text-sm text-warn">{t('item.quantityInvalid')}</p>}
       {item.freezing && update && (
         <p className="text-sm text-ok">
           {update.moves
@@ -328,7 +349,7 @@ function ReviewRow({ item, photoUrl, sizes, update, onChange }: { item: ReviewIt
                   key={`${s.quantity}${s.unit}`}
                   type="button"
                   onClick={() => {
-                    onChange({ quantity: s.quantity, unit: s.unit })
+                    onChange({ quantity: s.quantity, unit: s.unit, badAmount: undefined })
                     setQtyText(String(s.quantity))
                   }}
                   className="min-h-touch rounded-pill bg-card-raised px-4"
@@ -428,8 +449,9 @@ function ReviewRow({ item, photoUrl, sizes, update, onChange }: { item: ReviewIt
               onChange={(e) => {
                 setQtyText(e.target.value)
                 const q = parseQuantity(e.target.value)
-                if (!Number.isNaN(q)) onChange({ quantity: q })
+                onChange(Number.isNaN(q) ? { badAmount: e.target.value } : { quantity: q, badAmount: undefined })
               }}
+              error={item.badAmount !== undefined ? t('item.quantityInvalid') : null}
             />
             <TextField
               label={t('item.unit')}

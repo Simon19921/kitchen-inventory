@@ -9,7 +9,7 @@ import { LoadError } from '../components/LoadError'
 import { Button, Fold, Spinner, TextField } from '../components/ui'
 import type { ShoppingItem, Store } from '../services/types'
 import { withEstimates } from '../lib/priceEstimates'
-import { buyingPlan, compare, GROCERYPULSE, manualPrice, parsePrice, priceHistory, priceInsight, quoteStale, quotesFor, setManualPrice, type PriceInsight, type PriceQuote, type Quotes, type UnitPrice } from '../lib/prices'
+import { buyingPlan, compare, GROCERYPULSE, manualPrice, parsePrice, priceHistory, priceInsight, quoteStale, quotesFor, setManualPrice, upcomingFlyer, type PriceInsight, type PriceQuote, type Quotes, type UnitPrice } from '../lib/prices'
 import { shareText } from '../lib/share'
 import { shoppingPictureUrl } from '../lib/foodPictures'
 import { CITIES, parseDay, savedCity, saveCity, type City } from '../lib/grocerypulse'
@@ -284,6 +284,7 @@ function PriceCheck({ onRetry }: { onRetry: () => void }) {
                   const value = result.bestValue.get(item.id)
                   const bestValue = value?.stores.includes(store.id) ? value.per : null
                   const open = editing?.item.id === item.id && editing.store.id === store.id
+                  const soon = upcomingFlyer(household.id, store.id, item.name)
                   return (
                     <li key={store.id} className="flex flex-col">
                       <button
@@ -305,6 +306,7 @@ function PriceCheck({ onRetry }: { onRetry: () => void }) {
                               perUnit={perUnit}
                             />
                           )}
+                          {soon && <span className="block text-xs text-muted">{t('prices.flyerFrom', { date: day.format(new Date(`${soon}T12:00:00`)) })}</span>}
                         </span>{' '}
                         <span className="flex flex-col items-end">
                           <span className={quote ? 'font-semibold' : 'text-sm text-muted'}>{quote ? (quote.estimate ? `≈ ${money.format(quote.price)}` : money.format(quote.price)) : t('prices.noPrice')}</span>{' '}

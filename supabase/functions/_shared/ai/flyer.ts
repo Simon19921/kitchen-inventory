@@ -37,6 +37,7 @@ export const flyerJsonSchema = {
           price: { type: 'number', description: 'The sale price in dollars for one package, or per kg for food sold by weight. "2 for $5" is 2.50.' },
           price_per: { type: 'string', enum: ['item', 'kg'], description: 'What the price is for.' },
           size: { type: 'string', description: 'The package size as printed: "4 L", "454 g", "6 x 355 mL", "12".' },
+          from: { type: 'string', description: 'The first day of the flyer or of this deal, yyyy-mm-dd, when the page shows it.' },
           until: { type: 'string', description: 'The last day of the flyer or of this deal, yyyy-mm-dd, when the page shows it.' },
           list_line: { type: 'integer', description: 'The number of the shopping-list line this deal is for, when one matches; leave out otherwise.' },
         },
@@ -56,11 +57,12 @@ export const flyerDealOut = z.object({
   price: z.number(),
   price_per: z.enum(['item', 'kg']).catch('item'),
   size: optText(40),
+  from: optText(20),
   until: optText(20),
   list_line: z.number().int().nullish().transform((v) => v ?? undefined),
 })
 export const flyerOut = z.object({ deals: z.array(flyerDealOut).max(200) })
-export type FlyerDealOut = z.infer<typeof flyerDealOut>
+export type FlyerDealOut = Omit<z.infer<typeof flyerDealOut>, 'from'> & { from?: string }
 
 export type FlyerContext = { language: Language; foodLanguage?: Language; list: string[]; today: string }
 
@@ -74,6 +76,7 @@ Today is ${ctx.today}.
 - The price is for one package, or per kg for food sold by weight: use the "/kg" price when printed, else multiply the "/lb" price by 2.2046. For "2 for $5" or "2/5,00" give the price of one (2.50). Ignore "regular price", "save $X" and loyalty points; when a price needs a loyalty card or coupon, still give the sale price.
 - French prices use a comma ("3,99"): write numbers with a dot.
 - The flyer's dates are usually printed at the top or bottom of the page ("Du 18 au 24 décembre", "Valid Dec 18-24"): give the last day as "until", in the year that makes it today or later, at most ${MAX_FLYER_DAYS} days ahead. Leave it out when the page doesn't say.
+- Give the first day of the flyer or deal as "from" the same way, when the page shows it.
 - Leave out anything that isn't food or drink (kitchenware, pharmacy, cleaning, pet food), and anything you can't read clearly.
 - Shopping-list lines are numbered: when a deal is clearly the same food as a line (another brand or size is fine), give that line's number as list_line. Never force a match.`
 }
@@ -90,13 +93,28 @@ export type FlyerDeal = {
   per: 'item' | 'kg'
   size: string | null
   until: string | null
+  /** The first day, only when the page shows it. */
+  from?: string | null
   /** The shopping-list line it matches (as sent), else null. */
   listItem: string | null
 }
 
 const DAY = 86_400_000
 
-/** Checks the AI's deals: sensible prices, a real last day within three weeks, a real list line. */
+/** A real day between `first` and `last` (days from today), else null. A year off by one, as
+ *  when the page shows none around New Year, is set right. */
+function flyerDay(text: string | undefined, start: number, first: number, last: number): string | null {
+  const m = text?.match(/^(\d{4})(-\d{2}-\d{2})$/)
+  if (!m) return null
+  for (const shift of [0, 1, -1]) {
+    const day = `${Number(m[1]) + shift}${m[2]}`
+    const t = Date.parse(`${day}T12:00:00Z`)
+    if (Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === day && t - start >= first * DAY && t - start <= last * DAY) return day
+  }
+  return null
+}
+
+/** Checks the AI's deals: sensible prices, real first and last days within three weeks, a real list line. */
 export function normalizeFlyer(deals: FlyerDealOut[], list: string[], today: string): FlyerDeal[] {
   const start = Date.parse(`${today}T12:00:00Z`)
   const seen = new Set<string>()
@@ -104,16 +122,14 @@ export function normalizeFlyer(deals: FlyerDealOut[], list: string[], today: str
   for (const d of deals) {
     if (!Number.isFinite(d.price) || d.price < 0.05 || d.price > 1000) continue
     const price = Math.round(d.price * 100) / 100
-    let until: string | null = null
-    if (d.until && /^\d{4}-\d{2}-\d{2}$/.test(d.until)) {
-      const t = Date.parse(`${d.until}T12:00:00Z`)
-      if (Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === d.until && t >= start && t - start <= MAX_FLYER_DAYS * DAY) until = d.until
-    }
+    const until = flyerDay(d.until, start, 0, MAX_FLYER_DAYS)
+    let from = flyerDay(d.from, start, -MAX_FLYER_DAYS, MAX_FLYER_DAYS)
+    if (from && until && from > until) from = null
     const line = d.list_line !== undefined && d.list_line >= 1 && d.list_line <= list.length ? list[d.list_line - 1] : null
     const key = `${d.name.toLowerCase()}|${d.size ?? ''}|${price}|${d.price_per}`
     if (seen.has(key)) continue
     seen.add(key)
-    out.push({ name: d.name, brand: d.brand ?? null, price, per: d.price_per, size: d.size ?? null, until, listItem: line })
+    out.push({ name: d.name, brand: d.brand ?? null, price, per: d.price_per, size: d.size ?? null, until, ...(from ? { from } : {}), listItem: line })
     if (out.length >= MAX_FLYER_DEALS) break
   }
   return out

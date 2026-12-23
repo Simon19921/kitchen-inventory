@@ -43,7 +43,7 @@ describe('notifications (public/push-handler.js)', () => {
 
   it('a tap goes to the open app, or opens it', async () => {
     const notification = { close: vi.fn(), data: { url: '/alert?items=m' } }
-    const open = { url: 'https://app.test/list', focus: vi.fn(async () => undefined), navigate: vi.fn(async () => undefined) }
+    const open = { url: 'https://app.test/list', focus: vi.fn(async () => undefined), navigate: vi.fn(async () => undefined), postMessage: vi.fn() }
     const one = worker([open])
     await one.fire('notificationclick', { notification })
     expect(open.focus).toHaveBeenCalled()
@@ -66,5 +66,34 @@ describe('the Android app', () => {
     }
     expect(used.size).toBeGreaterThan(6)
     expect([...used].filter((n) => !offered.has(n))).toEqual([])
+  })
+})
+
+describe('a tap with the app already open', () => {
+  const notification = { close: vi.fn(), data: { url: '/alert?items=m' } }
+  const window_ = (postMessage: (data: unknown, ports: MessagePort[]) => void) => ({
+    url: 'https://app.test/scan',
+    focus: vi.fn(async () => undefined),
+    navigate: vi.fn(async () => undefined),
+    postMessage: vi.fn(postMessage),
+  })
+
+  it('asks the page to go there itself, without reloading it', async () => {
+    const open = window_((_, [port]) => port.postMessage('ok'))
+    await worker([open]).fire('notificationclick', { notification })
+    expect(open.postMessage).toHaveBeenCalledWith({ type: 'open', url: '/alert?items=m' }, expect.any(Array))
+    expect(open.navigate).not.toHaveBeenCalled()
+  })
+
+  it('an older page that does not answer is navigated as before', async () => {
+    const open = window_(() => undefined)
+    await worker([open]).fire('notificationclick', { notification })
+    expect(open.navigate).toHaveBeenCalledWith('https://app.test/alert?items=m')
+  })
+
+  it('a path a browser would read as another site goes home', async () => {
+    const none = worker()
+    await none.fire('notificationclick', { notification: { close: vi.fn(), data: { url: '/\\evil.test' } } })
+    expect(none.self.clients.openWindow).toHaveBeenCalledWith('https://app.test/')
   })
 })

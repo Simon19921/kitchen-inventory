@@ -341,6 +341,8 @@ export type FlyerDeal = {
   size: string | null
   /** The flyer's last day (yyyy-mm-dd, Québec), when the page shows it. */
   until: string | null
+  /** The flyer's first day, the same way; missing when the page doesn't show it. */
+  from?: string | null
   /** The shopping-list line it is for, as sent; null when it matches none. */
   listItem: string | null
 }

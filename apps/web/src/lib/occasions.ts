@@ -40,6 +40,22 @@ export function thanksgiving(y: number): number {
   return 1 + ((8 - first) % 7) + 7
 }
 
+/** Québec's statutory holidays (yyyy-mm-dd), when there is no work to bring a lunch to. */
+export function isHoliday(day: string): boolean {
+  const [y, m, d] = day.split('-').map(Number)
+  const date = dayOf(y, m, d)
+  const weekdayOf = new Date(date * DAY).getUTCDay()
+  const sunday = dayOf(y, ...easter(y))
+  return (
+    ['1-1', '6-24', '7-1', '12-25'].includes(`${m}-${d}`) ||
+    date === sunday - 2 ||
+    date === sunday + 1 ||
+    // Patriots' Day: the Monday before May 25. Labour Day: the first Monday of September.
+    (weekdayOf === 1 && ((m === 5 && d >= 18 && d <= 24) || (m === 9 && d <= 7))) ||
+    (m === 10 && d === thanksgiving(y))
+  )
+}
+
 /** When each holiday's recipes are offered first: [start, end] in days, for the year given. */
 function windows(y: number): Record<Holiday, [number, number]> {
   const [em, ed] = easter(y)

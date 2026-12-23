@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from './ui'
 import { aiLanguage } from '../lib/aiLanguage'
-import { dayLabel, nextDays, planWork, type PlanChoice } from '../lib/week'
+import { planAroundHolidays } from '../lib/plan'
+import { dayLabel, nextDays, type PlanChoice } from '../lib/week'
 import { useServices } from '../services/ServicesContext'
 import { PLAN_MEALS, ServiceError, type PlanMeal, type Recipe } from '../services/types'
 import { useMyHousehold } from '../state/household'
@@ -52,7 +53,7 @@ export function PlanGenerator({ onMessage, onError }: { onMessage: (text: string
   // The run tells the page that is open when it ends, not the one that started it.
   useEffect(() => planRuns.listen(household.id, { onMessage, onError }))
 
-  const work = planWork(choice, plan.plan ?? [])
+  const work = planAroundHolidays(choice, plan.plan ?? [])
   const recipeCount = work.requests.reduce((n, r) => n + r.days.length, 0)
 
   function change(next: PlanChoice) {
@@ -65,7 +66,7 @@ export function PlanGenerator({ onMessage, onError }: { onMessage: (text: string
   async function make() {
     if (planRuns.get(household.id)) return
     // Worked out again at the tap: the date may have changed since the screen was drawn.
-    const work = planWork(onWeek(stored, nextDays()), plan.plan ?? [])
+    const work = planAroundHolidays(onWeek(stored, nextDays()), plan.plan ?? [])
     const recipeCount = work.requests.reduce((n, r) => n + r.days.length, 0)
     const total = recipeCount + work.leftovers.length
     let done = 0

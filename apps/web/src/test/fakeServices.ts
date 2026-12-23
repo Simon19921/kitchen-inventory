@@ -566,7 +566,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
       const current = state.savedRecipes.find((s) => s.id === id)
       if (!current) throw new ServiceError('saved_gone')
       if (state.savedRecipes.some((s) => s.id !== id && titleKey(s.recipe.title) === titleKey(recipe.title))) throw new ServiceError('saved_exists')
-      const updated: SavedRecipe = { ...current, recipe: { ...recipe, source: current.recipe.source } }
+      const updated: SavedRecipe = { ...current, recipe: { ...recipe, source: current.recipe.source }, plannedUntil: null }
       state.savedRecipes = state.savedRecipes.map((s) => (s.id === id ? updated : s))
       return { ...updated }
     },

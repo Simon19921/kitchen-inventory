@@ -11,7 +11,7 @@ type Unit = 'cup' | 'tbsp' | 'tsp' | 'floz' | 'oz' | 'lb' | 'pint' | 'quart' | '
 const UNIT_WORDS: [Unit, string][] = [
   ['floz', String.raw`fl\.?\s?oz\.?|fluid\s+ounces?|onces?\s+liquides?`],
   ['cup', String.raw`cups?|tasses?`],
-  ['tbsp', String.raw`tablespoons?|tbsps?\.?|tbs\.?|c\.\s?à\s?(?:soupe|s\.)|cuill[eè]res?\s+à\s+soupe`],
+  ['tbsp', String.raw`tablespoons?|tbsps?\.?|tbs\.?|c\.\s?à\s?(?:soupe|table|s\.)|cuill[eè]res?\s+à\s+(?:soupe|table)`],
   ['tsp', String.raw`teaspoons?|tsps?\.?|c\.\s?à\s?(?:th[ée]|caf[ée]|t\.)|cuill[eè]res?\s+à\s+(?:th[ée]|caf[ée])`],
   ['lb', String.raw`pounds?|lbs?\.?|livres?`],
   ['oz', String.raw`ounces?|oz\.?|onces?`],

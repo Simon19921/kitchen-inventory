@@ -239,6 +239,16 @@
   },
   {
    "names": [
+    "eggnog",
+    "lait de poule"
+   ],
+   "fridge": 3,
+   "freezer": 180,
+   "aisle": "dairy",
+   "src": "FK20"
+  },
+  {
+   "names": [
     "sour cream",
     "creme sure"
    ],
@@ -272,6 +282,8 @@
    "names": [
     "hard boiled egg",
     "boiled egg",
+    "cooked egg",
+    "oeuf cuit",
     "oeuf cuit dur",
     "oeuf dur"
    ],
@@ -745,19 +757,70 @@
   },
   {
    "names": [
+    "pâté",
+    "pâté de foie",
     "pate de foie",
+    "pâté de campagne",
+    "pate de campagne",
+    "liver pate",
     "creton",
-    "liver pate"
+    "terrine",
+    "rillettes",
+    "foie gras",
+    "mousse de foie",
+    "head cheese",
+    "fromage de tete",
+    "tete fromagee"
+   ],
+   "fridge": 5,
+   "freezer": 60,
+   "aisle": "meat",
+   "src": "app"
+  },
+  {
+   "names": [
+    "végé-pâté",
+    "végépâté",
+    "vegepate",
+    "vegetable pate"
+   ],
+   "fridge": 5,
+   "freezer": 60,
+   "aisle": "meat",
+   "src": "app"
+  },
+  {
+   "names": [
+    "tartare",
+    "beef tartare",
+    "steak tartare",
+    "tartare de boeuf",
+    "tartare de saumon",
+    "carpaccio"
    ],
    "fridge": 1,
-   "freezer": 30,
    "aisle": "meat",
-   "src": "FK188"
+   "src": "app"
+  },
+  {
+   "names": [
+    "sushi",
+    "sashimi",
+    "ceviche",
+    "poke bowl"
+   ],
+   "fridge": 1,
+   "aisle": "meat",
+   "src": "app"
   },
   {
    "names": [
     "liver",
-    "foie"
+    "foie",
+    "foie de veau",
+    "foie de porc",
+    "foie de boeuf",
+    "foie de poulet"
    ],
    "fridge": 1,
    "freezer": 90,
@@ -865,6 +928,9 @@
    "names": [
     "chicken nugget",
     "chicken strip",
+    "fish stick",
+    "fish finger",
+    "batonnet de poisson",
     "pepite de poulet",
     "croquette de poulet",
     "lanieres de poulet"
@@ -1121,6 +1187,99 @@
   },
   {
    "names": [
+    "meat pie",
+    "tourtiere",
+    "cipaille",
+    "cipate",
+    "chicken pot pie",
+    "pot pie",
+    "pâté à la viande",
+    "pate a la viande",
+    "pâté au poulet",
+    "pate au poulet",
+    "pâté au saumon",
+    "pate au saumon",
+    "pâté mexicain",
+    "vol au vent"
+   ],
+   "fridge": 7,
+   "freezer": 60,
+   "aisle": "other",
+   "src": "app"
+  },
+  {
+   "names": [
+    "shepherd pie",
+    "pâté chinois"
+   ],
+   "fridge": 7,
+   "freezer": 60,
+   "aisle": "other",
+   "src": "app"
+  },
+  {
+   "names": [
+    "meatloaf",
+    "meat loaf",
+    "pain de viande"
+   ],
+   "fridge": 7,
+   "freezer": 60,
+   "aisle": "other",
+   "src": "app"
+  },
+  {
+   "names": [
+    "meat sauce",
+    "bolognese",
+    "sauce a la viande",
+    "sauce bolognaise"
+   ],
+   "fridge": 7,
+   "freezer": 60,
+   "aisle": "other",
+   "src": "app"
+  },
+  {
+   "names": [
+    "mashed potato",
+    "puree de pommes de terre",
+    "pommes de terre en puree",
+    "patates pilees"
+   ],
+   "fridge": 5,
+   "freezer": 60,
+   "aisle": "other",
+   "src": "app"
+  },
+  {
+   "names": [
+    "spring roll",
+    "egg roll",
+    "rouleau de printemps",
+    "rouleau imperial"
+   ],
+   "fridge": 5,
+   "freezer": 60,
+   "aisle": "other",
+   "src": "app"
+  },
+  {
+   "names": [
+    "rice pudding",
+    "pudding au riz",
+    "pouding au riz",
+    "riz au lait",
+    "creme brulee",
+    "creme caramel",
+    "flan"
+   ],
+   "fridge": 5,
+   "aisle": "other",
+   "src": "app"
+  },
+  {
+   "names": [
     "cooked meat",
     "viande cuite"
    ],
@@ -1197,7 +1356,9 @@
   {
    "names": [
     "pasta salad",
-    "salade de pates"
+    "macaroni salad",
+    "salade de pates",
+    "salade de macaroni"
    ],
    "fridge": 3,
    "aisle": "other",
@@ -1294,6 +1455,7 @@
     "poutine sauce",
     "gravy",
     "sauce poutine",
+    "sauce a poutine",
     "sauce brune"
    ],
    "fridge": 1,
@@ -1374,7 +1536,11 @@
    "names": [
     "cake",
     "muffin",
-    "gateau"
+    "gateau",
+    "banana bread",
+    "pain aux bananes",
+    "gingerbread",
+    "pain d epices"
    ],
    "fridge": 7,
    "freezer": 180,
@@ -1771,6 +1937,7 @@
   {
    "names": [
     "applesauce",
+    "apple sauce",
     "compote de pommes",
     "compote"
    ],
@@ -2367,6 +2534,18 @@
   },
   {
    "names": [
+    "cream of tartar",
+    "creme de tartre"
+   ],
+   "pantry": 180,
+   "opened": {
+    "pantry": 90
+   },
+   "aisle": "pantry",
+   "src": "FK212"
+  },
+  {
+   "names": [
     "cake mix",
     "brownie mix",
     "melange a gateau"
@@ -2421,6 +2600,18 @@
   },
   {
    "names": [
+    "cornmeal",
+    "polenta",
+    "farine de mais",
+    "semoule de mais"
+   ],
+   "fridge": 365,
+   "pantry": 180,
+   "aisle": "pantry",
+   "src": "FK218"
+  },
+  {
+   "names": [
     "oil",
     "olive oil",
     "vegetable oil",
@@ -2437,6 +2628,19 @@
    },
    "aisle": "pantry",
    "src": "FK227"
+  },
+  {
+   "names": [
+    "garlic oil",
+    "garlic in oil",
+    "huile a l ail",
+    "ail dans l huile"
+   ],
+   "fridge": 7,
+   "freezer": 60,
+   "pantry": 30,
+   "aisle": "pantry",
+   "src": "app"
   },
   {
    "names": [
@@ -2738,12 +2942,41 @@
     "diced tomato",
     "tomates en des",
     "conserve",
-    "canned goods"
+    "canned goods",
+    "creamed corn",
+    "cream corn",
+    "mais en creme",
+    "cream of mushroom",
+    "creme de champignons"
    ],
    "fridge": 3,
    "pantry": 730,
    "aisle": "pantry",
    "src": "FK372"
+  },
+  {
+   "names": [
+    "sun dried tomato",
+    "dried tomato",
+    "tomate sechee"
+   ],
+   "fridge": 90,
+   "pantry": 365,
+   "opened": {
+    "pantry": 90
+   },
+   "aisle": "pantry",
+   "src": "FK397"
+  },
+  {
+   "names": [
+    "cranberry sauce",
+    "sauce aux canneberges"
+   ],
+   "fridge": 7,
+   "pantry": 730,
+   "aisle": "pantry",
+   "src": "FK565"
   },
   {
    "names": [
@@ -2839,7 +3072,11 @@
   {
    "names": [
     "almond",
-    "amande"
+    "amande",
+    "almond paste",
+    "marzipan",
+    "pate d amande",
+    "massepain"
    ],
    "fridge": 240,
    "freezer": 300,
@@ -3078,7 +3315,9 @@
     "gelee",
     "tartinade de fruits",
     "marmelade",
-    "pepper jelly"
+    "pepper jelly",
+    "apple butter",
+    "beurre de pomme"
    ],
    "fridge": 180,
    "pantry": 180,
@@ -3143,7 +3382,14 @@
    "names": [
     "pickle",
     "cornichon",
-    "marinade a l aneth"
+    "marinade a l aneth",
+    "pickled onion",
+    "pickled beet",
+    "oignon marine",
+    "betterave marinee",
+    "pickled egg",
+    "oeuf dans le vinaigre",
+    "oeuf marine"
    ],
    "fridge": 30,
    "pantry": 365,
@@ -3275,7 +3521,10 @@
     "hoisin sauce",
     "oyster sauce",
     "sauce hoisin",
-    "sauce aux huitres"
+    "sauce aux huitres",
+    "fish sauce",
+    "sauce de poisson",
+    "sauce poisson"
    ],
    "fridge": 90,
    "pantry": 540,
@@ -3285,7 +3534,8 @@
   {
    "names": [
     "curry paste",
-    "pate de cari"
+    "pate de cari",
+    "pate de curry"
    ],
    "fridge": 5,
    "pantry": 730,

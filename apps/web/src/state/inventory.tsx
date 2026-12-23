@@ -38,6 +38,9 @@ type InventoryContextValue = {
 
 type Cached = { items: InventoryItem[]; syncedAt: string }
 
+/** Hidden longer than this, the list is loaded again when the app comes back. */
+const AWAY_MS = 20_000
+
 const InventoryContext = createContext<InventoryContextValue | null>(null)
 
 function apply(items: InventoryItem[], change: InventoryChange): InventoryItem[] {
@@ -136,6 +139,21 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
     // refresh() talks to the server, then sets state with the result.
     if (online) void refresh()
   }, [online, refresh])
+
+  // Back after a while on another app: changes may have been missed while the phone slept.
+  useEffect(() => {
+    let hiddenAt: number | null = null
+    const seen = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt ??= Date.now()
+        return
+      }
+      if (hiddenAt !== null && Date.now() - hiddenAt > AWAY_MS && navigator.onLine) void refresh()
+      hiddenAt = null
+    }
+    document.addEventListener('visibilitychange', seen)
+    return () => document.removeEventListener('visibilitychange', seen)
+  }, [refresh])
 
   const shownSync: SyncState = online ? sync : 'offline'
   const allowed = useCan().editInventory

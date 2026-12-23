@@ -60,6 +60,7 @@ describe('second AI after Gemini', () => {
     askRecipe: async () => (calls.push('ask'), { value: 'ok', model: 'workers' }),
     editRecipe: async () => (calls.push('edit'), { value: { recipe: null, changes: [], reason: 'no' }, model: 'workers' }),
     readFlyer: async () => (calls.push('flyer'), { value: [], model: 'workers' }),
+    readList: async () => (calls.push('list'), { value: [], model: 'workers' }),
   })
   const first = (error: AIError | null): AIProvider =>
     ({
@@ -73,6 +74,7 @@ describe('second AI after Gemini', () => {
       editRecipe: async () => { if (error) throw error; return { value: { recipe: null, changes: [], reason: 'no' }, model: 'gemini' } },
       streamRecipes: async () => { if (error) throw error; return { model: 'gemini', complete: true } },
       readFlyer: async () => { if (error) throw error; return { value: [], model: 'gemini' } },
+      readList: async () => { if (error) throw error; return { value: [], model: 'gemini' } },
       searchRecipe: async () => { throw error ?? new Error('x') },
       readRecipePage: async () => { throw error ?? new Error('x') },
       readCopiedRecipe: async () => { throw error ?? new Error('x') },
@@ -87,6 +89,7 @@ describe('second AI after Gemini', () => {
     expect((await busy.detectItems([], ctx)).model).toBe('workers')
     expect(calls).toEqual(['photo:90000'])
     expect((await new FallbackProvider(first(new AIError('ai_unavailable')), second(calls)).translateNames(['x'], 'fr-CA')).model).toBe('workers')
+    expect((await new FallbackProvider(first(new AIError('ai_busy')), second(calls)).readList(['x'])).model).toBe('workers')
   })
 
   it('never after a bad answer, without enough time, or for Google Search and shared links', async () => {

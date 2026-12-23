@@ -7,7 +7,7 @@ import { FallbackProvider } from './ai/fallback.ts'
 import { GeminiProvider } from './ai/gemini.ts'
 import type { AIProvider } from './ai/provider.ts'
 import { WorkersAIProvider } from './ai/workers.ts'
-import { handleAnalyzePhoto, handleReadFlyer, type Deps, type UserDb } from './handlers.ts'
+import { handleAnalyzePhoto, handleReadFlyer, handleReadList, type Deps, type UserDb } from './handlers.ts'
 import type { RecipeDb } from './recipes/handler.ts'
 import { handleReadRecipeLink } from './recipes/link.ts'
 
@@ -77,6 +77,7 @@ describe('photos are never stored or logged', () => {
   const functions = {
     'analyze-photo': (deps: Deps) => handleAnalyzePhoto(request({ photos: [{ data: PHOTO, location: 'fridge' }], language: 'en' }), deps),
     'read-flyer': (deps: Deps) => handleReadFlyer(request({ pages: [PHOTO], list: ['Milk'], language: 'en' }), deps),
+    'read-list': (deps: Deps) => handleReadList(request({ photos: [PHOTO] }), deps),
   }
 
   it.each(Object.entries(functions))('%s', async (_name, run) => {

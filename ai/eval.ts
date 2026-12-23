@@ -2,7 +2,7 @@
 // Gemini model, using the same prompts and clean-up as the Edge Functions, and writes a
 // Markdown report. Run by the "AI eval" GitHub workflow with the GEMINI_API_KEY secret.
 //
-//   GEMINI_API_KEY=… node ai/eval.ts [--only text,photos,recipes,check,ask,edit] [--text-models a,b] [--vision-models a,b]
+//   GEMINI_API_KEY=… node ai/eval.ts [--only text,photos,recipes,check,ask,edit,flyer,list] [--text-models a,b] [--vision-models a,b]
 //                                    [--recipe-models a,b] [--search-models a,b] [--no-search]
 //
 // Photos are read from ai/golden/ and sent to the API only; nothing is stored or logged.
@@ -20,6 +20,8 @@ import { scoreEdit, type EditCase } from './edit.ts'
 import type { RecipeInventoryItem } from '../supabase/functions/_shared/ai/recipes/prompts.ts'
 import { quebecToday } from '../supabase/functions/_shared/recipes/handler.ts'
 import { scoreFlyer, scoreOver, type FlyerCase } from './flyer.ts'
+import { scoreList, type ListCase } from './list.ts'
+import { normalizeList } from '../supabase/functions/_shared/ai/list.ts'
 import { normalizeFlyer } from '../supabase/functions/_shared/ai/flyer.ts'
 import { droppedRecipes, recording, runRecipeCase, scoreRecipes, type CaseItem, type RecipeCase } from './recipes.ts'
 import type { RecipeSite } from '../supabase/functions/_shared/ai/recipes/sites.ts'
@@ -30,6 +32,7 @@ const ASK_TARGET = 0.8
 const EDIT_TARGET = 0.8
 const RECIPE_TARGET = 0.9
 const FLYER_TARGET = 0.9
+const LIST_TARGET = 0.9
 const PHOTO_TARGET = 0.8
 const dir = new URL('.', import.meta.url)
 
@@ -503,6 +506,43 @@ if (only.has('flyer')) {
     rows.forEach((r) => say(r))
     say()
     summary.push(`| flyers | ${model} | ${pct(score)} |`)
+  }
+}
+if (only.has('list')) {
+  // Scan a written list (2026-12-23): made-up lists (ai/make_lists.mjs), read like the read-list function.
+  const { cases } = JSON.parse(readFileSync(new URL('list-cases.json', dir), 'utf8')) as { cases: ListCase[] }
+  say(`## Written lists (${cases.length} cases, target ${pct(LIST_TARGET)})`)
+  say()
+  const cheap = DEFAULT_VISION_MODELS.filter((m) => m.includes('flash-lite'))
+  for (const model of pick(args['vision-models'], cheap.slice(0, 1))) {
+    const provider = new GeminiProvider({ apiKey: apiKey!, visionModels: [model], textModels: [model] })
+    let passed = 0
+    let total = 0
+    const rows: string[] = []
+    for (const c of cases) {
+      const photos = c.photos.map((f) => readFileSync(new URL(`lists/${f}`, dir)).toString('base64'))
+      const started = Date.now()
+      try {
+        const lines = normalizeList((await retryBusy(() => provider.readList(photos))).value)
+        const r = scoreList(c, lines)
+        passed += r.passed
+        total += r.total
+        const shown = lines.map((l) => `${l.name}${l.quantity ? ` (${l.quantity})` : ''}${l.crossedOut ? ' ✗' : ''}${l.unsure ? ' ?' : ''}`).join('; ')
+        rows.push(`| ${c.id} | ${r.passed}/${r.total} | ${((Date.now() - started) / 1000).toFixed(1)} s | ${shown.replace(/\|/g, '/')} | ${r.problems.join('; ').replace(/\|/g, '/')} |`)
+      } catch (e) {
+        total += c.expect.length + (c.some ? 0 : 1)
+        rows.push(`| ${c.id} | error | | | ${errorText(e)} |`)
+      }
+      await sleep(pauseMs(model))
+    }
+    const score = total ? passed / total : 0
+    say(`### ${model} — ${passed}/${total} checks (${pct(score)}) ${score >= LIST_TARGET ? '✅' : '❌'}`)
+    say()
+    say('| Case | Checks | Time | Lines (✗ crossed out, ? unsure) | Problems |')
+    say('|---|---|---|---|---|')
+    rows.forEach((r) => say(r))
+    say()
+    summary.push(`| written lists | ${model} | ${pct(score)} |`)
   }
 }
 say('## Summary')

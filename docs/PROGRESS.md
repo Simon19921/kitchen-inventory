@@ -791,3 +791,11 @@ Price Check gave "Petit lait" (whey) the price of milk and "Jaune d'œuf" the pr
 counted as words that only describe a food. Same fault, same fix: "Petits pains" (bread) and "Petit beurre" (butter).
 These names now have no online price; a typed price still works. "Petits œufs", "Oignons jaunes" and "Petits pains à
 hamburger" keep theirs. Tested with both apostrophes, "oe" and "œ", one or several.
+
+## Very long lists: no food skipped (handoff item, 2026-12-23)
+
+- **Fault:** with more than 1,000 foods, the inventory is read in several parts. If someone removed a food between two parts, the
+  next one moved up and was missing from the screen until the list was read again. It stayed saved. The hidden recipes had the same fault.
+- **Now:** each part starts right after the last row already read. Same order, same number of requests, no database change.
+- **Tested** on a local database with 1,200 foods and 1,200 hidden recipes, removing one while the list is read: the test fails
+  without the fix. Nothing to check on the phone.

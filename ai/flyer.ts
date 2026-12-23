@@ -8,6 +8,7 @@ export type FlyerCase = {
   today: string
   list: string[]
   expect: {
+    from?: string
     until: string
     deals: { line: string; price: number; per: 'item' | 'kg' }[]
     noDeal: string[]
@@ -33,6 +34,7 @@ export function scoreFlyer(expect: FlyerCase['expect'], deals: FlyerDeal[]): { p
   }
   const matched = deals.filter((d) => d.listItem)
   check(matched.length > 0 && matched.every((d) => d.until === expect.until), `until ${[...new Set(matched.map((d) => d.until ?? 'none'))].join(', ')}, expected ${expect.until}`)
+  if (expect.from) check(matched.every((d) => d.from === expect.from), `from ${[...new Set(matched.map((d) => d.from ?? 'none'))].join(', ')}, expected ${expect.from}`)
   for (const line of expect.noDeal) check(!deals.some((d) => d.listItem === line), `${line} matched to ${deals.find((d) => d.listItem === line)?.name}`)
   const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
   const nonFood = deals.filter((d) => expect.notFood.some((w) => fold(`${d.name} ${d.brand ?? ''}`).includes(fold(w))))

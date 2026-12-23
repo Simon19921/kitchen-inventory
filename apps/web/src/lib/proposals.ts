@@ -17,12 +17,14 @@ export const fold = (s: string | null | undefined) => twoLetters(s ?? '').trim()
  */
 export function mergeDetected(batches: ProposedItem[][], receiptPhotos: ReadonlySet<number> = new Set()): ProposedItem[] {
   const seen = new Map<string, ProposedItem>()
-  for (const item of batches.flat()) {
+  const all = batches.flat()
+  const overlaps = receiptOverlaps(all, receiptPhotos)
+  for (const item of all) {
+    if (overlaps.has(item)) continue
     // Bought food stays apart from food seen in a place (one tops up, the other replaces).
     const key = `${fold(item.name)}|${item.location}|${item.bought ? 'bought' : ''}`
     const prev = seen.get(key)
     if (prev && item.bought) {
-      if (prev.photo !== item.photo && receiptPhotos.has(prev.photo) && receiptPhotos.has(item.photo) && sameLine(prev, item)) continue
       // The same food in two groceries photos (two bags): the amounts add up, or both stay.
       const sum = addAmounts(prev, item)
       seen.set(sum ? key : `${key}|${seen.size}`, sum ? { ...prev, ...sum } : item)
@@ -44,6 +46,43 @@ export function mergeDetected(batches: ProposedItem[][], receiptPhotos: Readonly
     matched.add(item.matchId)
     return item
   })
+}
+
+/**
+ * The lines of a receipt read twice, where its parts overlap. Compared with the lines as read, not
+ * with their sums, and each line stands for at most one line of every other photo.
+ */
+function receiptOverlaps(items: ProposedItem[], receiptPhotos: ReadonlySet<number>): Set<ProposedItem> {
+  const lines: { item: ProposedItem; matched: Set<number> }[] = []
+  const overlaps = new Set<ProposedItem>()
+  for (const item of items) {
+    if (!item.bought || !receiptPhotos.has(item.photo)) continue
+    const line = lines.find(
+      (l) => l.item.photo !== item.photo && !l.matched.has(item.photo) && fold(l.item.name) === fold(item.name) && l.item.location === item.location && sameLine(l.item, item),
+    )
+    if (line) {
+      line.matched.add(item.photo)
+      overlaps.add(item)
+    } else lines.push({ item, matched: new Set() })
+  }
+  return overlaps
+}
+
+/**
+ * The rows a second try at unread photos adds to a review (`read`: what was read before). Rows
+ * already there stay as the person left them: food found again, by the name it was read or has
+ * now, is not added, and neither is a receipt line already read.
+ */
+export function foundByRetry(rows: ReviewItem[], read: ProposedItem[], again: ProposedItem[], receiptPhotos: ReadonlySet<number> = new Set()): ProposedItem[] {
+  const overlaps = receiptOverlaps([...read, ...again], receiptPhotos)
+  const fresh = again.filter((i) => !overlaps.has(i))
+  const known = [...read, ...rows]
+  // Bought food is another bag or line, not the same object seen twice.
+  const added = mergeDetected(fresh.map((i) => [i])).filter(
+    (n) => n.bought || !known.some((o) => !o.bought && ((fold(o.name) === fold(n.name) && o.location === n.location) || sameObject(o, n))),
+  )
+  const taken = new Set(rows.flatMap((r) => r.matchId ?? []))
+  return added.map((n) => (n.matchId && taken.has(n.matchId) ? { ...n, matchId: null } : n))
 }
 
 const words = (name: string) => new Set(fold(name).replace(/[^\p{L}\p{N}%]+/gu, ' ').split(' ').filter(Boolean))
@@ -78,6 +117,8 @@ export type ReviewItem = ProposedItem & {
   include: boolean
   /** The question was answered (a choice picked, or the item edited by hand). */
   answered: boolean
+  /** What was typed in the amount box when it isn't a number: Confirm waits for it. */
+  badAmount?: string
   /**
    * "Freeze" was pressed: the food goes from the fridge (its entry there is `matchId`, if any) to
    * the freezer. It joins the same food there, else its entry moves (owner decision 2026-12-22):

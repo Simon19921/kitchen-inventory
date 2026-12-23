@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ChangeEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Disclosure } from '../components/Disclosure'
@@ -9,6 +9,7 @@ import { Button, Spinner } from '../components/ui'
 import { useServices } from '../services/ServicesContext'
 import { MAX_FLYER_PAGES, ServiceError, type FlyerDeal, type Language, type Store } from '../services/types'
 import { FLYER_MAX_SIDE, prepareImage } from '../lib/photos'
+import { fromMemory, keepInMemory } from '../lib/memory'
 import { cheapestDeals, setManualPrice } from '../lib/prices'
 import { useOnline } from '../lib/online'
 import { useCan, useMyHousehold } from '../state/household'
@@ -16,6 +17,12 @@ import { useShopping } from '../state/shopping'
 import { useStores } from '../state/stores'
 
 type Step = { kind: 'pick' } | { kind: 'reading' } | { kind: 'review'; deals: FlyerDeal[]; ticked: Set<number> }
+
+/** A read in flight: `send` reaches the screen, or what is kept in memory once it is left. */
+type Run = { send: (step: Step, error?: string) => void }
+/** A read or a review left before saving, shown again on return: its pages are already counted. */
+type Unsaved = { step: Step; storeId: string; run?: Run }
+const KEEP_MS = 2 * 3_600_000
 
 /**
  * Scan a flyer (A1, owner approval 2026-12-20): a photo or screenshot of a flyer page from one
@@ -37,9 +44,12 @@ function FlyerScan({ onRetry }: { onRetry: () => void }) {
   const online = useOnline()
   const { items } = useShopping()
   const { stores, failed } = useStores(household.id)
-  const [storeId, setStoreId] = useState<string | null>(null)
-  const [step, setStep] = useState<Step>({ kind: 'pick' })
+  const memoryKey = `flyer:${household.id}`
+  const [kept] = useState(() => fromMemory<Unsaved>(memoryKey, KEEP_MS))
+  const [storeId, setStoreId] = useState<string | null>(kept?.storeId ?? null)
+  const [step, setStep] = useState<Step>(kept?.step ?? { kind: 'pick' })
   const [error, setError] = useState<string | null>(null)
+  const runRef = useRef<Run | undefined>(kept?.run)
   const camera = useRef<HTMLInputElement>(null)
   const gallery = useRef<HTMLInputElement>(null)
 
@@ -51,20 +61,48 @@ function FlyerScan({ onRetry }: { onRetry: () => void }) {
   const store: Store | null = stores?.find((s) => s.id === storeId) ?? (stores?.length === 1 ? stores[0] : null)
   const canRead = online && editInventory && !!store
 
+  /** What a run sends while the screen is open. */
+  const show = useCallback((next: Step, message?: string) => {
+    if (next.kind !== 'reading') runRef.current = undefined
+    setStep(next)
+    setError(message ?? null)
+  }, [])
+
+  const shownStore = store?.id
+  useEffect(() => {
+    keepInMemory(memoryKey, step.kind !== 'pick' && shownStore ? ({ step, storeId: shownStore, run: runRef.current } satisfies Unsaved) : null)
+  }, [step, shownStore, memoryKey])
+  useEffect(() => {
+    const run = runRef.current
+    if (run) run.send = show
+    return () => {
+      const run = runRef.current
+      if (!run) return
+      run.send = (next) => {
+        const entry = fromMemory<Unsaved>(memoryKey, KEEP_MS)
+        // Signed out or replaced meanwhile: nothing to keep.
+        if (entry?.run !== run) return
+        keepInMemory(memoryKey, next.kind === 'review' ? { step: next, storeId: entry.storeId } : null)
+      }
+    }
+  }, [memoryKey, show])
+
   async function read(e: ChangeEvent<HTMLInputElement>) {
     const files = [...(e.target.files ?? [])].slice(0, MAX_FLYER_PAGES)
     e.target.value = ''
     if (!files.length || !store) return
     setError(null)
+    const run: Run = { send: show }
+    runRef.current = run
+    setStoreId(store.id)
     setStep({ kind: 'reading' })
     try {
       // The pages stay in memory only: resized, sent once, then dropped.
       const pages = await Promise.all(files.map((f) => prepareImage(f, FLYER_MAX_SIDE)))
       const { deals } = await ai.readFlyer(household.id, pages, toBuy, language)
-      setStep({ kind: 'review', deals, ticked: new Set(cheapestDeals(deals)) })
+      run.send({ kind: 'review', deals, ticked: new Set(cheapestDeals(deals)) })
     } catch (err) {
-      setError(t(`errors.${err instanceof ServiceError ? err.code : 'unknown'}`))
-      setStep({ kind: 'pick' })
+      run.send({ kind: 'pick' }, t(`errors.${err instanceof ServiceError ? err.code : 'unknown'}`))
     }
   }
 
@@ -73,14 +111,16 @@ function FlyerScan({ onRetry }: { onRetry: () => void }) {
     for (const i of step.ticked) {
       const d = step.deals[i]
       if (!d.listItem) continue
-      setManualPrice(household.id, store.id, d.listItem, { price: d.price, size: d.per === 'kg' ? '1 kg' : d.size, onSale: true, from: 'flyer', until: d.until })
+      setManualPrice(household.id, store.id, d.listItem, { price: d.price, size: d.per === 'kg' ? '1 kg' : d.size, onSale: true, from: 'flyer', until: d.until, startsOn: d.from })
     }
+    keepInMemory(memoryKey, null)
     navigate('/prices', { replace: true })
   }
 
   const dealText = (d: FlyerDeal) =>
     [d.brand ? `${d.name} (${d.brand})` : d.name, d.size, t(d.per === 'kg' ? 'prices.perKg' : 'flyer.price', { price: money.format(d.price) })].filter(Boolean).join(' · ')
-  const untilText = (d: FlyerDeal) => (d.until ? t('flyer.until', { date: day.format(new Date(`${d.until}T12:00:00`)) }) : t('flyer.noUntil'))
+  const date = (d: string) => day.format(new Date(`${d}T12:00:00`))
+  const datesText = (d: FlyerDeal) => [d.from && t('flyer.from', { date: date(d.from) }), d.until ? t('flyer.until', { date: date(d.until) }) : t('flyer.noUntil')].filter(Boolean).join(' · ')
 
   if (step.kind === 'review' && store) {
     const matched = step.deals.map((d, i) => [d, i] as const).filter(([d]) => d.listItem)
@@ -118,7 +158,7 @@ function FlyerScan({ onRetry }: { onRetry: () => void }) {
                     <span className="min-w-0 flex-1">
                       <span className="block font-medium">{d.listItem}</span>
                       <span className="block text-sm">{dealText(d)}</span>
-                      <span className="block text-xs text-muted">{untilText(d)}</span>
+                      <span className="block text-xs text-muted">{datesText(d)}</span>
                     </span>
                   </label>
                 </li>

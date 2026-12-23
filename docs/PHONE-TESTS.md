@@ -182,6 +182,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
   In the inventory, search "oeuf". You should see: your "Œufs".
 - [ ] **I11. New food on an old date (2026-12-23).** Pick a food in your inventory that is past its date (or set an old date on one), then in **Tell the app** type that you bought some of it. You should see: "What you have is past its date"; **The old one is gone** replaces it, with a new date, and without it the amounts add up as before. Search also finds "poitrine poulet" and "oeufs" now.
 - [ ] **I12. Opened cream or plant milk (2026-12-23)** (1 minute). On a carton of cream, soy or oat milk, or a hummus, tap **Opened today**. You should see: an estimated date about a week away (2 weeks for sour cream), unless you picked the date yourself.
+- [ ] **I13. Names of dishes from here (2026-12-23)** (1 minute). Add **pâté**, then **tourtière**, by hand. You should see: pâté in Meat with a date 5 days away (before, it was taken for pasta), and tourtière in Leftovers with a week.
 
 ## 3. Photo scans
 
@@ -236,6 +237,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 - [ ] **P7. Freeze a food you already have (2026-12-22)** (3 minutes)
   1. Scan a fridge photo with a food that is already in the inventory's fridge, such as meat or bread. On the review, tap **Freeze**, then confirm.
   2. Inventory → **Add item**: a food you have in the freezer, same name, place **Freezer**, with an amount.
+- [ ] **P8. Leave a scan and come back (2026-12-23)** (2 minutes). Scan 3 photos and, while they are being read, open another tab, then go back to Scan. You should see: what was already read, and a button to read the photos that weren't sent.
 
   **You should see:** a green line saying what will happen before you save; the food listed once, in the freezer; in step 2, the two amounts added up.
 

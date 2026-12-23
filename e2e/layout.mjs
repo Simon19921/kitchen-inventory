@@ -112,7 +112,12 @@ async function fill(email) {
     location: ['fridge', 'pantry', 'freezer'][i % 3], household_id,
     expires_on: i % 7 ? day(i) : null, expiry_estimated: false, opened_on: null,
   }))
-  await insert('inventory_items', [...named, ...filler])
+  // A second food past its date that stays: "Clear them" is offered from two on.
+  const past = {
+    id: crypto.randomUUID(), name: 'Crème sure à l’ancienne 14 %', category: 'dairy', quantity: 500, unit: 'ml', location: 'fridge', household_id,
+    expires_on: day(-3), expiry_estimated: false, opened_on: null,
+  }
+  await insert('inventory_items', [...named, past, ...filler])
 
   const wanted = [
     [COTTAGE, '12 paquets'],
@@ -452,6 +457,10 @@ async function fullHousehold(size, state) {
   await screen('inventory: expiring soon', async () => {
     await go('/inventory')
     await page.getByRole('button', { name: new RegExp(`^${t('inventory.soon')}`) }).click()
+  })
+  await screen('inventory: clearing past food', async () => {
+    await page.getByRole('button', { name: new RegExp(t('clearPast.start')) }).click()
+    await button(t('clearPast.tickAll')).click()
   })
   await screen('new item', () => go('/inventory/new'))
   await screen('new item: long name typed', () => page.getByLabel(t('item.name'), { exact: true }).fill(COTTAGE))

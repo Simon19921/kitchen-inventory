@@ -217,7 +217,7 @@ export function ShoppingListPage() {
       />
     </li>
   ) : (
-    <li key={item.id} className={`flex items-center ${leaving.has(item.id) ? 'opacity-50' : ''}`}>
+    <li key={item.id} className={`@container flex items-center ${leaving.has(item.id) ? 'opacity-50' : ''}`}>
       <label className="mr-1 flex min-h-touch min-w-0 flex-1 items-center gap-3 py-2">
         <input
           type="checkbox"
@@ -226,6 +226,7 @@ export function ShoppingListPage() {
           onChange={(e) => void run(() => setChecked(item.id, e.target.checked), setTickError)}
           className="size-6 shrink-0 accent-[var(--color-accent)]"
         />
+        {/* With very large text, its room goes to the name. */}
         <img
           src={shoppingPictureUrl(item.name)}
           alt=""
@@ -234,7 +235,7 @@ export function ShoppingListPage() {
           loading="lazy"
           decoding="async"
           draggable={false}
-          className={`shrink-0 ${item.checked ? 'opacity-50' : ''}`}
+          className={`shrink-0 @max-[16em]:hidden ${item.checked ? 'opacity-50' : ''}`}
         />
         <span className="min-w-0 flex-1 wrap-anywhere">
           <span className={`block ${item.checked ? 'text-muted line-through' : ''}`}>

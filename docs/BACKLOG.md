@@ -77,8 +77,6 @@ A request the AI fails is given back to the household. Before opening to everyon
 
 ## Households and food names, small points (2026-12-23)
 
-- "Sign out" on the first screen (no household yet) asks a guest nothing, although a guest can't come back.
-- Export data: a list of more than 1,000 rows is probably cut at 1,000 by the database's own limit. To check, then read in pages.
 - "Jujubes aux fraises" and "Boisson aux fraises" are dated like fresh strawberries (too early, never too late).
 
 ## New ideas, round of 2026-12-23 (wait for the owner)

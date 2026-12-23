@@ -3,6 +3,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react'
 import i18n from './i18n'
 import { buildExport, exportFileName } from './lib/exportData'
 import { setManualPrice } from './lib/prices'
+import { readAll } from './services/supabase'
 import { createFakeServices, fakeRecipe } from './test/fakeServices'
 import { renderApp } from './test/render'
 
@@ -60,6 +61,40 @@ describe('Export data', () => {
     const text = JSON.stringify(data)
     expect(text).not.toMatch(/@|u1|u2|householdId/)
     expect(exportFileName(new Date('2026-12-18T12:00:00Z'))).toBe('kitchen-inventory-2026-12-18.json')
+  })
+
+  it('has every month of used and thrown food, and marks planned leftovers', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.outcomeMonths = [
+      { month: '2026-09-01', used: 2, thrown: 3 },
+      { month: '2026-12-01', used: 4, thrown: 1 },
+    ]
+    fake.state.savedRecipes = [{ id: 'sr', recipe: fakeRecipe({ title: 'Leek pie' }), starred: true, createdAt: '2026-12-18T00:00:00Z' }]
+    fake.state.mealPlan = [
+      { id: 'p', day: '2026-12-19', savedId: 'sr', meal: 'supper', leftovers: false },
+      { id: 'q', day: '2026-12-20', savedId: 'sr', meal: 'lunch', leftovers: true },
+    ]
+    const data = await buildExport(fake.services, fake.state.mine!)
+    expect(data.foodByMonth).toEqual(fake.state.outcomeMonths)
+    expect(data.weekPlan).toStrictEqual([
+      { day: '2026-12-19', meal: 'supper', recipe: 'Leek pie' },
+      { day: '2026-12-20', meal: 'lunch', recipe: 'Leek pie', leftovers: true },
+    ])
+  })
+
+  it('reads a long list page by page, with one request when it is short', async () => {
+    const asked: [number, number][] = []
+    const table = (rows: number) => async (from: number, to: number) => {
+      asked.push([from, to])
+      return { data: Array.from({ length: rows }, (_, i) => i).slice(from, to + 1), error: null }
+    }
+    expect((await readAll(table(999))).data).toHaveLength(999)
+    expect(asked).toEqual([[0, 999]])
+    asked.length = 0
+    expect((await readAll(table(2001))).data).toEqual(Array.from({ length: 2001 }, (_, i) => i))
+    expect(asked).toEqual([[0, 999], [1000, 1999], [2000, 2999]])
+    const error = { message: 'no' }
+    expect(await readAll(async (from) => (from ? { data: null, error } : { data: Array(1000).fill(0), error: null }))).toEqual({ data: null, error })
   })
 
   it('the button saves the file and says where', async () => {

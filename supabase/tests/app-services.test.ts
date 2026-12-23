@@ -343,6 +343,32 @@ describe('the app’s database code, against the real database', () => {
     expect((await app.households.getMine(otherHousehold))?.household.id).toBe(h)
   })
 
+  it('a member reads every month of used and thrown food, oldest first; an outsider none', async () => {
+    const months = [
+      { household_id: h, month: '2025-03-01', used: 5, thrown: 2 },
+      { household_id: h, month: '2024-11-01', used: 1, thrown: 0 },
+    ]
+    expect((await adminClient().from('food_outcomes').upsert(months)).error).toBeNull()
+    const all = await app.inventory.monthlyOutcomes(h)
+    expect(all.slice(0, 2)).toEqual([{ month: '2024-11-01', used: 1, thrown: 0 }, { month: '2025-03-01', used: 5, thrown: 2 }])
+    expect(all.map((m) => m.month)).toEqual(all.map((m) => m.month).sort())
+    expect((await other.client.from('food_outcomes').select('month').eq('household_id', h)).data).toEqual([])
+  })
+
+  it('lists past the database’s 1,000 rows come whole', async () => {
+    const before = (await app.inventory.list(h)).length
+    const hiddenBefore = (await app.recipes.hidden(h)).length
+    const rows = Array.from({ length: 1001 }, (_, i) => ({ household_id: h, name: `Many ${i}`, location: 'pantry' }))
+    // Exactly one full page: the next one is empty, not an error.
+    const hidden = Array.from({ length: 1000 - hiddenBefore }, (_, i) => ({ household_id: h, title: `Hidden ${i}`, title_key: `hidden ${i}` }))
+    expect((await adminClient().from('inventory_items').insert(rows)).error).toBeNull()
+    expect((await adminClient().from('hidden_recipes').insert(hidden)).error).toBeNull()
+    expect(new Set((await app.inventory.list(h)).map((i) => i.id)).size).toBe(before + 1001)
+    expect(await app.recipes.hidden(h)).toHaveLength(1000)
+    await adminClient().from('inventory_items').delete().eq('household_id', h).like('name', 'Many %')
+    await adminClient().from('hidden_recipes').delete().eq('household_id', h).like('title', 'Hidden %')
+  })
+
   it('deleting the household needs its exact name', async () => {
     expect(await code(app.households.deleteAll(h, 'wrong'))).toBe('wrong_name')
     await app.households.deleteAll(h, 'Maison')

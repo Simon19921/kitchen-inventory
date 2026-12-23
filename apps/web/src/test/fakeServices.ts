@@ -228,6 +228,8 @@ export function createFakeServices(opts: FakeOptions = {}) {
     productDelayMs: 0,
     /** This month's counts (used up, thrown out), and last month's when set. */
     outcomes: { used: 0, thrown: 0 } as FoodOutcomes,
+    /** Every month the household has counts for, oldest first. */
+    outcomeMonths: [] as { month: string; used: number; thrown: number }[],
     stores: [
       { id: 'st-metro', banner: 'metro', name: 'Metro', website: 'https://www.metro.ca' },
       { id: 'st-superc', banner: 'superc', name: 'Super C', website: 'https://www.superc.ca' },
@@ -987,6 +989,10 @@ export function createFakeServices(opts: FakeOptions = {}) {
       outcomes: async () => {
         online()
         return { ...state.outcomes }
+      },
+      monthlyOutcomes: async () => {
+        online()
+        return [...state.outcomeMonths]
       },
       removed: async () => {
         online()

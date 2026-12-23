@@ -118,7 +118,8 @@ function replaced(old: ManualPrice | undefined, price: ManualPrice | null, today
       return prior ? { ...price, prior } : price
     }
     // This week's flyer read after next week's: next week's stays on top.
-    if (old && notStarted(old, today) && price.until && price.until < old.startsOn!) return { ...old, prior: replaced(old.prior, price, today) }
+    // The same when this week's is saved again, though the two overlap.
+    if (old && notStarted(old, today) && price.until && (price.until < old.startsOn! || price.until === inEffect(old, today)?.until)) return { ...old, prior: replaced(old.prior, price, today) }
     const regular = regularOf(old)
     return regular ? { ...price, prior: regular } : price
   }
@@ -152,7 +153,7 @@ export function setManualPrice(
   householdId: string,
   storeId: string,
   itemName: string,
-  price: (Omit<ManualPrice, 'at' | 'from'> & { from?: PriceFrom }) | null,
+  price: (Omit<ManualPrice, 'at' | 'from'> & { from?: PriceFrom; at?: string }) | null,
   now = new Date(),
 ) {
   const book = readBook(householdId, now.getTime())
@@ -160,7 +161,7 @@ export function setManualPrice(
   if (!key) return
   let saved: ManualPrice | null = null
   if (price) {
-    saved = { price: price.price, size: price.size, onSale: price.onSale, at: now.toISOString(), from: price.from ?? 'typed' }
+    saved = { price: price.price, size: price.size, onSale: price.onSale, at: price.at ?? now.toISOString(), from: price.from ?? 'typed' }
     if (price.until) saved.until = price.until
     if (price.startsOn) saved.startsOn = price.startsOn
   }

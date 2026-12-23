@@ -19,3 +19,18 @@ describe('a flyer’s first day', () => {
     expect(read({ from: '2027-01-05', until: '2026-12-30' })).not.toHaveProperty('from')
   })
 })
+
+describe('a flyer’s last day', () => {
+  it('drops a deal that is already over, around New Year too', () => {
+    for (const until of ['2026-12-22', '2026-12-01', '2026-10-24', '2027-12-18']) expect(read({ until }), until).toBeUndefined()
+    expect(read({ until: '2026-12-31' }, '2027-01-03')).toBeUndefined()
+    expect(read({ until: '2027-12-31' }, '2027-01-03')).toBeUndefined()
+  })
+
+  it('keeps one valid today or later under some year, and one whose date can’t be read', () => {
+    expect(read({ until: '2026-12-23' })).toMatchObject({ until: '2026-12-23' })
+    // The page printed no year and the AI took the wrong one.
+    expect(read({ until: '2026-01-06' })).toMatchObject({ until: '2027-01-06' })
+    for (const until of [undefined, 'soon', '2026-02-30', '2027-03-01', '2026-06-01']) expect(read({ until }), until).toMatchObject({ until: null })
+  })
+})

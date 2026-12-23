@@ -12,6 +12,8 @@ export const MAX_FLYER_LIST = 100
 export const MAX_FLYER_DEALS = 60
 /** A flyer's last day can be at most this far ahead (a weekly flyer, or a two-week one). */
 export const MAX_FLYER_DAYS = 21
+/** A deal whose last day passed this recently is over; a date further back is taken as misread. */
+const PAST_FLYER_DAYS = 60
 
 /** Base64 JPEG pages: up to 2048 px on the long side (small flyer text needs more than food photos). */
 const pageIn = z.string().min(100).max(3_000_000).regex(/^[A-Za-z0-9+/=]+$/)
@@ -123,6 +125,7 @@ export function normalizeFlyer(deals: FlyerDealOut[], list: string[], today: str
     if (!Number.isFinite(d.price) || d.price < 0.05 || d.price > 1000) continue
     const price = Math.round(d.price * 100) / 100
     const until = flyerDay(d.until, start, 0, MAX_FLYER_DAYS)
+    if (!until && flyerDay(d.until, start, -PAST_FLYER_DAYS, -1)) continue
     let from = flyerDay(d.from, start, -MAX_FLYER_DAYS, MAX_FLYER_DAYS)
     if (from && until && from > until) from = null
     const line = d.list_line !== undefined && d.list_line >= 1 && d.list_line <= list.length ? list[d.list_line - 1] : null

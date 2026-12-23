@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Disclosure } from './Disclosure'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type Member, type Role } from '../services/types'
-import { useHousehold, useMyHousehold, useMyRole } from '../state/household'
+import { useCan, useHousehold, useMyHousehold, useMyRole } from '../state/household'
 import { useOnline } from '../lib/online'
 import { Button, ConfirmAction, TextField } from './ui'
 
@@ -24,6 +24,12 @@ export function MemberPanel({ member, onClose }: { member: Member; onClose: () =
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
+  // The member became the owner, or my level no longer allows this: nothing left to manage here.
+  const { manage } = useCan()
+  const over = !manage || member.role === 'owner'
+  useEffect(() => {
+    if (over) onClose()
+  }, [over, onClose])
 
   /** True when it worked. */
   async function run(what: string, action: () => Promise<void>, done: string | null) {
@@ -37,6 +43,8 @@ export function MemberPanel({ member, onClose }: { member: Member; onClose: () =
       return true
     } catch (e) {
       setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
+      // It may be saved with only its answer lost: show what the server has now.
+      await reload().catch(() => {})
       return false
     } finally {
       setBusy(null)

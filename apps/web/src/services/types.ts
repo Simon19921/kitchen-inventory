@@ -270,6 +270,8 @@ export interface InventoryService {
   removeSeen(food: SeenFood, as: RemovedAs): Promise<boolean>
   /** How many items the household used up and threw out this month. */
   outcomes(householdId: string): Promise<FoodOutcomes>
+  /** The same counts for every month the household has, oldest first. */
+  monthlyOutcomes(householdId: string): Promise<{ month: string; used: number; thrown: number }[]>
   /** The food used up or thrown out in the last days (removed rows are kept 7 days). */
   removed(householdId: string): Promise<RemovedFood[]>
   /** Removes every current item in one place of the household (a big cleanup). Returns the ids removed, for undo. */

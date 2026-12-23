@@ -248,6 +248,21 @@ describe('proposal logic', () => {
     expect(mergeDetected([[milk(0)], [milk(1)]]).map((i) => i.quantity)).toEqual([8])
   })
 
+  it('lines added together at different prices keep none; the same price stays', () => {
+    const milk = (quantity: number, amount?: number, per: 'item' | 'kg' = 'item') =>
+      proposedItem({ name: 'Milk 2%', quantity, unit: 'L', bought: true, ...(amount ? { price: { amount, per } } : {}) })
+    const price = (...lines: ReturnType<typeof milk>[]) => mergeDetected([lines]).map((i) => [i.quantity, i.price?.amount ?? null])
+    expect(price(milk(1, 2.49), milk(4, 7.29))).toEqual([[5, null]])
+    expect(price(milk(1, 2.49), milk(1, 2.49, 'kg'))).toEqual([[2, null]])
+    // Once dropped, a later line doesn't bring one back.
+    expect(price(milk(1, 2.49), milk(1, 2.99), milk(2, 5.49))).toEqual([[4, null]])
+    expect(price(milk(1, 2.49), milk(4))).toEqual([[5, null]])
+    expect(price(milk(4), milk(1, 2.49))).toEqual([[5, null]])
+    expect(price(milk(4, 7.29), milk(4, 7.29))).toEqual([[8, 7.29]])
+    expect(price(milk(4, 7.29), milk(4))).toEqual([[8, 7.29]])
+    expect(price(milk(4), milk(4, 7.29), milk(4, 7.29))).toEqual([[12, 7.29]])
+  })
+
   it('photo items: one inventory item is updated once at most', () => {
     const merged = mergeDetected([
       [proposedItem({ name: 'Milk 2%', canonicalName: 'milk', matchId: 'milk' })],

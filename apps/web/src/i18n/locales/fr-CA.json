@@ -200,7 +200,11 @@
     "addEmailSent": "Nous avons envoyé un code à 6 chiffres à {{email}}. Entrez-le ci-dessous. Le courriel peut venir d’une adresse « brevosend.com » ; vérifiez vos courriels indésirables si vous ne le voyez pas.",
     "addEmailConfirm": "Ajouter ce courriel",
     "guestSignOutWarning": "Vous n’avez pas ajouté de courriel. Si vous vous déconnectez, vous ne pourrez pas revenir à ce compte : il vous faudrait une nouvelle invitation. Ajouter votre courriel d’abord ?",
-    "signOutAnyway": "Me déconnecter quand même"
+    "guestSetupSignOutWarning": "Sans courriel, vous ne pourrez pas revenir à ce compte : il vous faudrait une nouvelle invitation.",
+    "signOutAnyway": "Me déconnecter quand même",
+    "ownedName": "« {{name}} »",
+    "guestOwnerSignOutWarning_one": "Vous n’avez pas ajouté de courriel : si vous vous déconnectez, vous ne pourrez pas revenir à ce compte. Vous êtes propriétaire de {{names}} : ajoutez d’abord votre courriel ou nommez une autre personne propriétaire. Si vous êtes la seule personne du foyer, ses aliments seront perdus.",
+    "guestOwnerSignOutWarning_other": "Vous n’avez pas ajouté de courriel : si vous vous déconnectez, vous ne pourrez pas revenir à ce compte. Vous êtes propriétaire de {{names}} : ajoutez d’abord votre courriel ou nommez une autre personne propriétaire de chacun. Là où vous êtes la seule personne, les aliments seront perdus."
   },
   "errors": {
     "network": "Aucune connexion. Vérifiez votre accès Internet et réessayez.",

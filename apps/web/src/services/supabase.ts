@@ -97,6 +97,23 @@ const KNOWN_DB_ERRORS = [
   'already_in_household', 'already_member', 'too_many_households', 'choose_household', 'invalid_invite', 'not_in_household', 'not_owner', 'not_allowed', 'too_many_invites', 'too_many_sites', 'list_full', 'saved_full', 'too_many_stores', 'wrong_name', 'regulars_full', 'plan_full', 'plan_day', 'invalid_endpoint', 'feedback_limit', 'too_many_rows',
 ] as const
 
+/** The most rows the database gives one request (its `max_rows`). */
+const PAGE_ROWS = 1000
+
+/** Every row of a list that can be longer than that, page by page (exported for tests). The query
+ *  must be in a fixed order. A shorter list takes one request. */
+export async function readAll<T, E>(
+  page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: E | null }>,
+): Promise<{ data: T[]; error: null } | { data: null; error: E }> {
+  const rows: T[] = []
+  for (;;) {
+    const { data, error } = await page(rows.length, rows.length + PAGE_ROWS - 1)
+    if (error) return { data: null, error }
+    rows.push(...(data ?? []))
+    if ((data?.length ?? 0) < PAGE_ROWS) return { data: rows, error: null }
+  }
+}
+
 /** The first day of this month in Québec time, as the database counts months (food_outcomes). */
 /** A recipe's text for the AI, cut to what the functions take. */
 const recipeText = (recipe: Recipe, quantityMax: number) => ({
@@ -499,11 +516,16 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
 
   const inventory: InventoryService = {
     async list(householdId) {
-      const { data, error } = await sb
-        .from('inventory_items')
-        .select(ITEM_COLUMNS)
-        .eq('household_id', householdId)
-        .is('deleted_at', null)
+      const { data, error } = await readAll((from, to) =>
+        sb
+          .from('inventory_items')
+          .select(ITEM_COLUMNS)
+          .eq('household_id', householdId)
+          .is('deleted_at', null)
+          .order('added_at')
+          .order('id')
+          .range(from, to),
+      )
       if (error) throw toServiceError(error)
       return (data as ItemRow[]).map(toItem)
     },
@@ -577,6 +599,11 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
         thrown: row(now)?.thrown ?? 0,
         ...(was && was.used + was.thrown > 0 ? { lastMonth: { used: was.used, thrown: was.thrown } } : {}),
       }
+    },
+    async monthlyOutcomes(householdId) {
+      const { data, error } = await sb.from('food_outcomes').select('month, used, thrown').eq('household_id', householdId).order('month')
+      if (error) throw toServiceError(error)
+      return data
     },
     async removed(householdId) {
       const { data, error } = await sb
@@ -921,8 +948,8 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       }
     },
     async hidden(householdId) {
-      const { data, error } = await sb.from('hidden_recipes').select('id, title, created_at')
-        .eq('household_id', householdId).order('created_at', { ascending: false })
+      const { data, error } = await readAll((from, to) => sb.from('hidden_recipes').select('id, title, created_at')
+        .eq('household_id', householdId).order('created_at', { ascending: false }).order('id').range(from, to))
       if (error) throw toServiceError(error)
       return (data ?? []).map((r): HiddenRecipe => ({ id: r.id, title: r.title, createdAt: r.created_at }))
     },

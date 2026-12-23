@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import { saveCity, savedCity } from './lib/grocerypulse'
-import { manualPrice, setManualPrice } from './lib/prices'
+import { manualPrice, setManualPrice, upcomingFlyer } from './lib/prices'
 import type { ShoppingItem } from './services/types'
 import { createFakeServices } from './test/fakeServices'
 import { renderApp } from './test/render'
@@ -269,6 +269,24 @@ describe('Price Check', () => {
     expect(within(screen.getByRole('region', { name: 'Summary' })).getByText(/^≈ Estimated from/)).toBeInTheDocument()
   })
 
+  it('marks an estimated price with ≈ in the plan too', async () => {
+    const maxi: Record<number, number> = { 1: 5.49, 2: 4.79, 3: 3.79, 7: 11.5 }
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const id = Number(new URL(url).searchParams.get('items'))
+      const rows = maxi[id] ? [{ key: 'maxi', totalCad: maxi[id], pricedItemIds: [id], onSaleItemIds: [], itemObservationDates: [{ itemId: id, observedAt: '2026-12-20' }], storeLinks: [] }] : []
+      return { ok: true, json: async () => ({ stores: rows }) } as Response
+    }))
+    saveCity('montreal')
+    price('st-superc', 'Milk', 5.2)
+    price('st-superc', 'Butter', 4.5)
+    price('st-superc', 'Eggs', 3.6)
+    price('st-iga', 'Saffron', 8)
+    renderApp(withList(line('c', 'Chicken breasts'), line('s', 'Saffron')).services, '/prices')
+    const plan = await screen.findByRole('region', { name: 'Where to buy each item' })
+    expect(within(plan).getByText('≈ $10.89')).toBeInTheDocument()
+    expect(within(plan).getByText('$8.00')).toBeInTheDocument()
+  })
+
   it('makes no estimate when the store’s prices don’t follow the chain’s', async () => {
     const maxi: Record<number, number> = { 1: 5.49, 2: 4.79, 3: 3.79, 7: 11.5 }
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
@@ -330,6 +348,55 @@ describe('Price Check', () => {
     renderApp(fake.services, '/prices')
     expect(await within(await openItem('Eggs')).findByRole('button', { name: /^Change the price at Metro/ })).toHaveTextContent(/From a receipt, /)
     expect(within(await openItem('Butter')).getByRole('button', { name: /^Change the price at Maxi/ })).toHaveTextContent(/Flyer price until /)
+  })
+
+  it('saving a flyer price unchanged keeps it a flyer price, and the usual price comes back after it', async () => {
+    const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10)
+    const fake = withList(line('b', 'Butter'))
+    price('st-maxi', 'Butter', 6.99, { size: '454 g' })
+    setManualPrice('h1', 'st-maxi', 'Butter', { price: 4.44, size: null, onSale: true, from: 'flyer', until: day(3), startsOn: day(-2) })
+    const before = manualPrice('h1', 'st-maxi', 'Butter')!
+    renderApp(fake.services, '/prices')
+    const butter = await openItem('Butter')
+    fireEvent.click(within(butter).getByRole('button', { name: /^Change the price at Maxi/ }))
+    fireEvent.change(within(butter).getByLabelText('Size (optional)'), { target: { value: '454 g' } })
+    fireEvent.click(within(butter).getByRole('button', { name: 'Save' }))
+    expect(manualPrice('h1', 'st-maxi', 'Butter')).toEqual({ ...before, size: '454 g' })
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 6 * 86_400_000 })
+    expect(manualPrice('h1', 'st-maxi', 'Butter')).toMatchObject({ price: 6.99, size: '454 g', onSale: false })
+    vi.useRealTimers()
+  })
+
+  it('saving a flyer price unchanged keeps the next flyer waiting, even when they overlap', async () => {
+    const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10)
+    const fake = withList(line('b', 'Butter'))
+    setManualPrice('h1', 'st-maxi', 'Butter', { price: 4.44, size: null, onSale: true, from: 'flyer', until: day(4) })
+    setManualPrice('h1', 'st-maxi', 'Butter', { price: 3.99, size: null, onSale: true, from: 'flyer', until: day(9), startsOn: day(3) })
+    renderApp(fake.services, '/prices')
+    const butter = await openItem('Butter')
+    fireEvent.click(within(butter).getByRole('button', { name: /^Change the price at Maxi/ }))
+    fireEvent.click(within(butter).getByRole('button', { name: 'Save' }))
+    expect(upcomingFlyer('h1', 'st-maxi', 'Butter')).toBe(day(3))
+    expect(manualPrice('h1', 'st-maxi', 'Butter')).toMatchObject({ price: 4.44, from: 'flyer', until: day(4) })
+  })
+
+  it('saving a receipt price unchanged keeps it from the receipt, on the day it was paid; a new price is typed', async () => {
+    const fake = withList(line('e', 'Eggs'))
+    setManualPrice('h1', 'st-metro', 'Eggs', { price: 4.99, size: null, onSale: false, from: 'receipt' }, new Date(Date.now() - 5 * 86_400_000))
+    const before = manualPrice('h1', 'st-metro', 'Eggs')!
+    renderApp(fake.services, '/prices')
+    const eggs = await openItem('Eggs')
+    const save = (value?: string) => {
+      fireEvent.click(within(eggs).getByRole('button', { name: /^Change the price at Metro/ }))
+      if (value) fireEvent.change(within(eggs).getByLabelText('Price ($)'), { target: { value } })
+      fireEvent.click(within(eggs).getByRole('button', { name: 'Save' }))
+    }
+    save()
+    expect(manualPrice('h1', 'st-metro', 'Eggs')).toEqual(before)
+    expect(within(eggs).getByRole('button', { name: /^Change the price at Metro/ })).toHaveTextContent(/From a receipt, /)
+    save('5.29')
+    expect(manualPrice('h1', 'st-metro', 'Eggs')).toMatchObject({ price: 5.29, from: 'typed' })
+    await waitFor(() => expect(within(eggs).getByRole('button', { name: /^Change the price at Metro/ })).toHaveTextContent(/Last paid \$4\.99 on /))
   })
 
   it('an empty list points back to it', async () => {

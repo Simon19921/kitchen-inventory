@@ -441,10 +441,12 @@ Things are moved, grouped, shortened or folded; nothing is taken away.
 ## Substitutes (owner request 2026-12-23)
 
 - **On a recipe,** an ingredient that can be replaced ends with two small arrows. A tap opens its substitutes under the line: the amount, a short note, and "You have it" first. Something else can be typed.
-- **After the choice,** Chef Popote changes the ingredients, the steps and the time. A box lists the changes; several can follow each other. "Back to the original recipe" undoes them, and "Keep this version" saves them on a saved recipe.
-- **Safety:** meat and fish always go through the AI, with Health Canada's temperature. Beans are "canned or already cooked".
+- **After the choice,** Chef Popote changes the ingredients, the steps and the time. A box lists the changes; several can follow each other. "Back to the original" undoes them, and "Keep this version" saves them on a saved recipe, with "Undo".
+- **Safety:** meat, fish, eggs and beans always go through the AI, with Health Canada's temperature. Beans are "canned or already cooked"; dry ones are never offered.
 - **Without a connection,** or once the day's requests are used, other foods are still replaced in the ingredients, and the card says the steps still name the old one.
 
-**Verified here:** 1,058 app tests, 305 server-function tests, 151 AI-case tests, the accessibility (English and French) and narrow-phone browser checks (also with wide letters), types and lint. On the real AI: butter to oil, cream to evaporated milk, chicken to pork at 71 °C; 19 of all 21 kinds of recipe change passed in one run (target 80%).
+**Two independent reviews before going live** found, among others: dry beans with a French name offered as canned, "Keep this version" able to write over another recipe of the same name or an edit from the other phone, and foods matched by one word ("pasta water" for pasta). All fixed, each with a test.
+
+**Verified here:** 1,066 app tests, 305 server-function tests, 151 AI-case tests, the accessibility (English and French) and narrow-phone browser checks (also with wide letters), types and lint. On the real AI: butter to oil, cream to evaporated milk, chicken to pork at 71 °C; 19 of all 21 kinds of recipe change passed in one run (target 80%).
 
 **Owner check:** `docs/PHONE-TESTS.md`, R21.

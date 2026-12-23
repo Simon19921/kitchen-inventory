@@ -105,7 +105,7 @@ export function SubstitutePanel({ recipe, index, shownName, options, disabled, o
                 type="button"
                 disabled={off}
                 onClick={() => choose(option.name, option)}
-                className="flex min-h-touch w-full flex-wrap items-center gap-x-2 rounded-card bg-card-raised px-3 py-1.5 text-left disabled:opacity-50"
+                className={`flex min-h-touch w-full flex-wrap items-center gap-x-2 rounded-card bg-card-raised px-3 py-1.5 text-left ${busy === option.name ? '' : 'disabled:opacity-50'}`}
               >
                 <span className="min-w-0 flex-1 basis-24">
                   <span className="block">

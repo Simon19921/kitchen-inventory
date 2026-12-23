@@ -96,9 +96,10 @@ site, or your own judgement.
 
 - [ ] **R21. Replace an ingredient** (3 minutes)
   1. On a recipe you know, tap an ingredient that ends with two small arrows, and choose a substitute.
-  2. Read the ingredients and the steps, then tap **Back to the original recipe**.
+  2. Read the ingredients and the steps, then tap **Back to the original**.
+  3. On one of your saved recipes, replace something, tap **Keep this version**, then **Undo**.
 
-  **You should see:** substitutes that make sense, the ones you have first; the new food in the steps too.
+  **You should see:** substitutes that make sense, the ones you have first; the new food in the steps too; after **Undo**, your recipe as it was.
   **Tell me:** any substitute that makes no sense, or one you'd expect and don't see.
 
 ### 3. Around a grocery trip

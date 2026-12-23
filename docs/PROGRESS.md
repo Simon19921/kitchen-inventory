@@ -728,7 +728,7 @@ A hunt started by the owner's bread report: where else does only one of the pack
 
 **Tests:** the app broken on purpose in 89 places; the 21 breaks nobody noticed now have a test each. Tests that looked too early on a busy computer now wait.
 
-## An estimated amount stays marked as estimated (2026-12-23)
+## An estimated amount stays marked as estimated (handoff item, merged 2026-12-23: CI 51456509785, live)
 
 - **Why it matters:** the photo review offers the sizes a branded package is sold in only when the AI estimated its amount.
 - **Tests added:** two groceries photos of the same food added up stay "estimated" when either amount was; an amount taken from

@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { FinishedBar } from './InventoryRow'
-import { setFinished, useFinished } from '../state/finished'
+import { getFinished, setFinished, useFinished, type Finished } from '../state/finished'
 
 /** Undo for a food removed from its page, on the screen that opens next (the inventory shows its own). */
 export function JustFinished() {
@@ -15,10 +15,26 @@ export function JustFinished() {
     // One screen further: it has been seen.
     else if (shownOn.current !== pathname) setFinished(null)
   }, [away, pathname])
-  if (!away || pathname === '/inventory') return null
+  // Undone here: forgotten at once, so no other screen offers it again. Only this one says it is back.
+  const [back, setBack] = useState<{ done: Finished; on: string } | null>(null)
+  if (back && back.on !== pathname) setBack(null)
+  const shown = away ? finished : back?.done
+  if (!shown || pathname === '/inventory') return null
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--spacing-nav)+env(safe-area-inset-bottom)+12px)] z-10 flex justify-center px-page">
-      <FinishedBar key={finished.item.id} item={finished.item} done={{ as: finished.as }} onUndone={() => {}} onClose={() => setFinished(null)} />
+      <FinishedBar
+        key={shown.item.id}
+        item={shown.item}
+        done={{ as: shown.as }}
+        onUndone={() => {
+          setBack({ done: shown, on: pathname })
+          if (getFinished() === shown) setFinished(null)
+        }}
+        onClose={() => {
+          setBack(null)
+          setFinished(null)
+        }}
+      />
     </div>
   )
 }

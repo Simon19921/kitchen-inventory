@@ -6,13 +6,17 @@ import { FoodIcon } from './FoodIcon'
 import { CloseIcon, TrashIcon } from './icons'
 import { Button } from './ui'
 import { formatQuantity, isCountUnit, todayIso } from '../lib/inventory'
+import { hasPatch, sameAmount } from '../lib/noAnswer'
 import { expiryForChange, normalizeFoodName } from '../lib/shelfLife'
 import { ServiceError, type InventoryItem, type ItemPatch, type RemovedAs } from '../services/types'
 import { useInventory } from '../state/inventory'
 import { useShopping } from '../state/shopping'
 
-/** What was done from a row, for the bar that follows: finished, or halved (with what Undo saves). */
-export type RowDone = { as: RemovedAs | 'mistake' } | { as: 'half'; undo: ItemPatch }
+/** What was done from a row, for the bar that follows: finished, or halved (with what Undo saves,
+ *  and what the halving saved). */
+export type RowDone = { as: RemovedAs | 'mistake' } | { as: 'half'; undo: ItemPatch; saved: Pick<InventoryItem, 'quantity' | 'openedOn'> }
+
+class ChangedSince extends Error {}
 
 /** Half an amount, to two decimals. */
 const halfOf = (quantity: number) => Math.round(quantity * 50) / 100
@@ -63,7 +67,7 @@ export function InventoryRow({
     let undo: ItemPatch = {}
     try {
       // Half of what there is now: another phone may have changed the food since this row was drawn.
-      await update(item.id, (now) => {
+      const saved = await update(item.id, (now) => {
         const left = now.quantity ? halfOf(now.quantity) : half
         // Less than one whole of something counted: the package is certainly open.
         const opening = isCountUnit(now.unit) && left < 1 && !now.openedOn
@@ -78,7 +82,7 @@ export function InventoryRow({
         return { quantity: left, openedOn: todayIso(), ...(longer ? { expiresOn: now.expiresOn, expiryEstimated: now.expiryEstimated } : {}) }
       }, 'half')
       close()
-      onFinished({ as: 'half', undo })
+      onFinished({ as: 'half', undo, saved })
     } catch (e) {
       setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
     }
@@ -183,6 +187,8 @@ export function FinishedBar({ item, done, onUndone, onClose }: { item: Inventory
   const { restore, update } = useInventory()
   const [busy, setBusy] = useState(false)
   const [undone, setUndone] = useState(false)
+  // Halved, then changed elsewhere: Undo would write over that.
+  const [changed, setChanged] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const undoButton = useRef<HTMLButtonElement>(null)
   // A finished food's row (and the focus in it) is gone: the focus comes here. A halved one stays.
@@ -201,12 +207,19 @@ export function FinishedBar({ item, done, onUndone, onClose }: { item: Inventory
     setBusy(true)
     setError(null)
     try {
-      if (done.as === 'half') await update(item.id, done.undo)
-      else await restore([item.id])
+      if (done.as === 'half') {
+        await update(item.id, (now) => {
+          const asSaved = sameAmount(now.quantity, done.saved.quantity) && now.openedOn === done.saved.openedOn
+          // Already as before: an earlier Undo was saved although no answer came.
+          if (!asSaved && !hasPatch(now, done.undo)) throw new ChangedSince()
+          return done.undo
+        })
+      } else await restore([item.id])
       setUndone(true)
       onUndone()
     } catch (e) {
-      setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
+      if (e instanceof ChangedSince) setChanged(true)
+      else setError(t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`))
     } finally {
       setBusy(false)
     }
@@ -215,9 +228,9 @@ export function FinishedBar({ item, done, onUndone, onClose }: { item: Inventory
   return (
     <div className="pointer-events-auto flex w-full max-w-[448px] flex-wrap items-center gap-x-1 rounded-card border border-border bg-card-raised py-1 pr-1 pl-4 shadow-lg">
       <p role="status" className="min-w-0 flex-1 text-sm">
-        {error ?? t(said[undone ? 1 : 0], { name: item.name })}
+        {error ?? t(changed ? 'inventory.finishedHalfChanged' : said[undone ? 1 : 0], { name: item.name })}
       </p>
-      {!undone && (
+      {!undone && !changed && (
         <Button ref={undoButton} variant="ghost" className="shrink-0 px-3 font-semibold" busy={busy} onClick={() => void undo()}>
           {t('clear.undo')}
         </Button>

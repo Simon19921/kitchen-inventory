@@ -292,6 +292,7 @@
     "finishCancelLabel": "Cancel: {{name}}",
     "finishedHalf": "Half left: {{name}}",
     "finishedHalfUndone": "{{name}}: undone.",
+    "finishedHalfChanged": "{{name}} was changed since, so nothing was undone.",
     "finishedUsed": "{{name}}: used it all.",
     "finishedThrown": "{{name}}: thrown out.",
     "buyAgain": "Add to the shopping list",

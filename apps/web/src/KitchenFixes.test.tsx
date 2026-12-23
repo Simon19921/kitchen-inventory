@@ -49,7 +49,7 @@ describe('amounts', () => {
   })
 
   it('reads typed fractions as decimals', () => {
-    expect(['½', '1 ½', '1½', '1 1/2', '3/4', '1/3', '1,5', '0.5', '0'].map(parseQuantity)).toEqual([0.5, 1.5, 1.5, 1.5, 0.75, 0.333, 1.5, 0.5, 0])
+    expect(['½', '1 ½', '1½', '1 1/2', '3/4', '1/3', '1,5', '0.5', '0'].map((q) => parseQuantity(q))).toEqual([0.5, 1.5, 1.5, 1.5, 0.75, 0.333, 1.5, 0.5, 0])
     for (const bad of ['1 000', '1/0', '1 2', '½½', '/2', 'abc']) expect(parseQuantity(bad)).toBeNaN()
     expect(parseQuantity('')).toBeNull()
   })

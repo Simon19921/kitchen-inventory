@@ -38,15 +38,23 @@ export function sortFood(items: InventoryItem[], locale = 'en', today: Date = ne
   return [...soon, ...items.filter((i) => !first.has(i)).sort((a, b) => byName(a, b, locale))]
 }
 
-/** Match on the name without minding capitals, accents, plurals or word order: "oeufs" finds "Œuf",
- *  and "poitrine poulet" finds "Poitrines de poulet". */
+/** The English plurals that don't start with the whole word, or only add "es". */
+function englishPlural(word: string): string[] {
+  if (/[^aeiou]y$/.test(word)) return [`${word.slice(0, -1)}ies`]
+  return /(o|ch|sh)$/.test(word) ? [`${word}es`] : []
+}
+
+/** Match on the name without minding capitals, accents, apostrophes, plurals or word order: "oeufs"
+ *  finds "Œuf", "tomatoes" finds "Tomato", and "poitrine poulet" finds "Poitrines de poulet". */
 export function matchesSearch(item: InventoryItem, query: string): boolean {
-  const norm = (s: string) => twoLetters(s).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+  const norm = (s: string) => twoLetters(s).normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/’/g, "'").toLowerCase()
   const words = norm(query).split(/\s+/).filter(Boolean)
   // Every word in the same name: the one shown, or the AI's simple one.
   return [item.name, item.canonicalName ?? ''].some((name) => {
     const n = norm(name)
-    return words.every((w) => n.includes(w) || (w.length > 3 && /[sx]$/.test(w) && hasWord(n, w.slice(0, -1))))
+    // From their start only: "pie" is inside "poppies", which is no reason to find poppy seeds.
+    const plurals = (n.match(/\p{L}{3,}/gu) ?? []).flatMap(englishPlural)
+    return words.every((w) => n.includes(w) || plurals.some((p) => p.startsWith(w)) || (w.length > 3 && /[sx]$/.test(w) && hasWord(n, w.slice(0, -1))))
   })
 }
 
@@ -80,9 +88,12 @@ export function unitSuggestions(units: Units): string[] {
 }
 
 /** "1.5" → 1.5, "1,5" → 1.5 (French keyboards), ".5" → 0.5, "½", "1 ½" and "1 1/2" → 1.5, "" → null.
- *  NaN for anything else, and for more than the database can hold. */
-export function parseQuantity(text: string): number | null {
-  const t = text.trim().replace(',', '.')
+ *  In English only, "1,000" and "12,500.5" are thousands. NaN for anything else, and for more than
+ *  the database can hold. `language`: the app's, unless given. */
+export function parseQuantity(text: string, language: string = document.documentElement.lang): number | null {
+  const typed = text.trim()
+  const thousands = language.startsWith('en') && /^[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(typed)
+  const t = thousands ? typed.replaceAll(',', '') : typed.replace(',', '.')
   if (!t) return null
   const n = /^(\d+(\.\d*)?|\.\d+)$/.test(t) ? Number(t) : fraction(t)
   return n < 99_999_999 ? n : Number.NaN

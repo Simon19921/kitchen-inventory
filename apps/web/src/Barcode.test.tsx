@@ -80,6 +80,38 @@ describe('barcode', () => {
     expect(screen.getByLabelText('Name')).toHaveValue('Nutella')
   })
 
+  async function scanSlowly() {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.products['3017620422003'] = { name: 'Nutella', quantity: 400, unit: 'g', category: 'condiments' }
+    fake.state.productDelayMs = 80
+    reads = [['3017620422003']]
+    renderApp(fake.services, '/inventory/new')
+    fireEvent.click(await screen.findByRole('button', { name: 'Scan a barcode' }))
+    await screen.findByRole('button', { name: /Looking up the product/ })
+    return fake
+  }
+  const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+  const looked = () => screen.findByRole('button', { name: 'Scan a barcode' })
+  const form = () => ['Name', 'Category', 'Quantity', 'Unit'].map((l) => (screen.getByLabelText(l) as HTMLInputElement).value)
+
+  it('what was typed during a slow lookup stays', async () => {
+    await scanSlowly()
+    type('Name', 'Carrots')
+    type('Quantity', '6')
+    type('Unit', 'bag')
+    await looked()
+    expect(form()).toEqual(['Carrots', 'produce', '6', 'bag'])
+    expect(screen.queryByText(/Filled in from Open Food Facts/)).not.toBeInTheDocument()
+  })
+
+  it('a name typed during a slow lookup stays, and the empty amount is filled', async () => {
+    await scanSlowly()
+    type('Name', 'Carrots')
+    await looked()
+    expect(form()).toEqual(['Carrots', 'produce', '400', 'g'])
+    expect(screen.getByText(/Filled in from Open Food Facts/)).toBeInTheDocument()
+  })
+
   it('leaving while the camera permission is asked turns the camera off when it starts', async () => {
     let allow: (s: unknown) => void = () => {}
     Object.defineProperty(navigator, 'mediaDevices', {

@@ -55,6 +55,42 @@ export const findFood = (name: string | null | undefined): Food | null => (name 
 /** For comparing: food that keeps, or that has no time in the fridge, is the longest. */
 const fridgeDays = (f: Food) => (typeof f.fridge === 'number' ? f.fridge : Infinity)
 
+/** Dishes that decide for the whole name: "ham and cheese sandwich" doesn't keep like cheese. */
+const DISH = /^(?:sandwiche?|panini|burger|hamburger|cheeseburger|omelette|omelet|frittata)$/
+/** The same, but only with what is in them: alone, "nachos" are chips and "wraps" are tortillas. */
+const DISH_WITH = /^(?:taco|burrito|quesadilla|enchilada|fajita|nacho|poutine|souffle|wrap)$/
+const LINK = /^(?:a|au|aux|de|du|des|d|l|la|le|et|sur|pour|with|and|for|on|avec)$/
+/** "Sandwich pickles", "pain burger", "burger seasoning": the dish only says which kind. */
+const NAMED_AFTER = new Set(['bread', 'cookie', 'crackers', 'chips', 'pickle', 'spice'])
+
+/**
+ * The time of a dish named with what is in it: the table's sandwich entry (cooked dishes), or the
+ * meat or fish in it when that keeps less. Undefined when the name isn't a dish.
+ */
+function dishIn(words: string[]): { food: Food; dish: Food } | undefined {
+  const at = words.findIndex((w) => DISH.test(w) || DISH_WITH.test(w))
+  if (at < 0) return undefined
+  const word = words[at]
+  const rest = [...words.slice(0, at), ...words.slice(at + 1)]
+  const inside = rest.flatMap((_, i) => rest.slice(i).flatMap((__, n) => foods().get(rest.slice(i, i + n + 1).join(' ')) ?? []))
+  const filled = LINK.test(words[at + 1] ?? '')
+  const fresh = inside.filter((f) => f.aisle === 'meat' || f.aisle === 'dairy' || f.names[0] === 'hummus' || f.names[0] === 'tofu')
+  const meats = fresh.filter((f) => f.aisle === 'meat')
+  if (DISH.test(word)) {
+    if (!filled && !meats.length && inside.some((f) => NAMED_AFTER.has(f.names[0]))) return undefined
+  } else {
+    // "Riz soufflé au fromage" is no soufflé.
+    if (!inside.length || (word === 'souffle' && at > 0)) return undefined
+    // "Wraps aux épinards" are tortillas; "taco shells", "burrito sauce" and "nacho cheese" are products.
+    if (!fresh.length && (word === 'wrap' || (!filled && at < words.length - 1))) return undefined
+    if (!filled && !meats.length && at === 0 && /^(?:taco|nacho)$/.test(word)) return undefined
+  }
+  const dish = foods().get('sandwich')!
+  // Without a time of its own in the fridge (canned tuna), it takes its category's.
+  const least = meats.reduce((a, f) => ((f.fridge ?? 0) < (a.fridge ?? 0) ? f : a), dish)
+  return { food: least, dish }
+}
+
 const lookUp: (name: string) => Food | null = remember((name: string): Food | null => {
   const key = normalizeFoodName(name)
   if (!key) return null
@@ -69,6 +105,15 @@ const lookUp: (name: string) => Food | null = remember((name: string): Food | nu
       const len = end - start
       if (food && (!best || len > best.len || (len === best.len && end >= best.end))) best = { food, len, start, end }
     }
+  }
+  // A longer name the table knows ("veggie burger", "hamburger bun") says it better.
+  if (!(best && best.len > 1 && words.slice(best.start, best.end).some((w) => DISH.test(w) || DISH_WITH.test(w)))) {
+    // "Pain à sandwich", "assaisonnement à tacos": made for the dish.
+    const kind = words.findIndex((w, i) => (DISH.test(w) || DISH_WITH.test(w)) && /^(?:a|pour|for)$/.test(words[i - 1] ?? ''))
+    if (kind > 1) return lookUp(words.slice(0, kind - 1).join(' '))
+    const dish = dishIn(words)
+    // "Sandwich à la crème glacée" is ice cream.
+    if (dish) return best?.food.names[0] === 'ice cream' ? best.food : dish.food
   }
   if (!best) return null
   // French names the food first: "farine de maïs" is flour, "confiture de fraises" is jam. Not when
@@ -119,7 +164,8 @@ function leftoverDays(food: FoodLike, location: ItemLocation): number {
   const entry = findFood(LEFTOVERS)?.[location]
   const cap = typeof entry === 'number' ? entry : (table.categories as Record<Category, Record<ItemLocation, number>>).leftovers[location]
   if (/\b(leftover|left over|reste|restant)\b/.test(normalizeFoodName(food.name))) return cap
-  const named = findFood(food.name)
+  // "Tuna sandwich" is a cooked dish too, not the tuna.
+  const named = dishIn(normalizeFoodName(food.name).split(' '))?.dish ?? findFood(food.name)
   const exact = named !== null && foods().get(normalizeFoodName(food.name)) === named
   const simple = food.canonicalName === LEFTOVERS ? null : findFood(food.canonicalName)
   const own = named && named.src !== 'HC:soup' && (exact || PREPARED.has(named.src)) ? named : simple && PREPARED.has(simple.src) ? simple : null
@@ -132,8 +178,10 @@ export function shelfLifeDays(food: FoodLike, location: ItemLocation): Days {
   if (food.category === 'leftovers') return leftoverDays(food, location)
   const found = findFood(food.canonicalName) ?? findFood(food.name)
   const days = found?.[location]
-  if (days !== undefined) return days
-  return (table.categories as Record<Category, Record<ItemLocation, number>>)[food.category][location]
+  const usual = (table.categories as Record<Category, Record<ItemLocation, number>>)[food.category][location]
+  // "Burgers" filed under meat may be raw.
+  if (found?.names[0] === 'sandwich' && typeof days === 'number') return Math.min(days, usual)
+  return days ?? usual
 }
 
 /** Days the food keeps once opened in that place, when the table has a time for it.

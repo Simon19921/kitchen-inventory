@@ -537,3 +537,24 @@ The app was used like a new person would: joining with an invitation, an empty k
 - One leftover on Home shows its name, without "1:".
 
 **Verified here:** each has a test that fails without the fix; looked at in French at 360 px, 320 px and 150% text.
+
+## Food dates, households and the inventory screen (2026-12-23)
+
+**Food safety: dates that were too long**
+- A sandwich, burger, omelette or quesadilla named with its cheese got the cheese's six months. It now gets 3 days, or less with meat or fish that keeps less.
+- "Fresh pasta" typed by hand got a year in the pantry, hummus three months. They go in the fridge, with cheesecake, guacamole, fresh salsa and doughs.
+- Pasta put in the fridge is cooked pasta: 3 days, not six months.
+- Burger patties keep like ground meat: a day.
+- Food already in the inventory keeps its date until it is changed.
+
+**Households: an answer lost on the way**
+- Making or joining a household, making a code, leaving and deleting first look at what was saved when no answer came. Nothing is made twice, and a used code no longer leaves someone stuck.
+- Units and the alert time stay when the profile can't be read for a moment.
+
+**Inventory screen**
+- Undo on Home no longer comes back in the inventory, and Undo of "½ left" doesn't write over a change made on another phone: it says so.
+- The search finds "tomatoes", "cherries" and names with an apostrophe, straight or curly.
+- "1,000" is a thousand in English, on every screen with an amount.
+- What is typed while a barcode is being looked up stays.
+
+**Verified here:** each has a test that fails without the fix. The dates of about 140 names were compared before and after.

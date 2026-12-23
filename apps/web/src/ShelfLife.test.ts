@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import table from './lib/shelfLife.data.json'
 import { aisleOf } from './lib/aisles'
+import { guessCategory, KEPT_COLD, usualPlace } from './lib/guessCategory'
 import { AISLES, estimateExpiry, expiryForChange, expiryForNew, findFood, normalizeFoodName, openedDays, openedUntil, roughDuration, shelfLifeDays } from './lib/shelfLife'
 import { CATEGORIES, LOCATIONS, type Category } from './services/types'
 import { fakeItem } from './test/fakeServices'
@@ -248,5 +249,65 @@ describe('what comes with a food never gives it more time (second review 2026-12
     ['Crackers with cheese', 'crackers'], ['Rice cakes', 'crackers'], ['Dried apple slices', 'dried fruit'], ['Mixed dried fruit', 'dried fruit'],
   ])('%s: %s', (name, food) => {
     expect(findFood(name)?.names[0]).toBe(food)
+  })
+})
+
+describe('dishes and food kept cold (food safety, 2026-12-23)', () => {
+  /** As the form fills it in for a typed name: category, place and days. */
+  const typed = (name: string) => {
+    const category = guessCategory(name) ?? 'other'
+    const place = usualPlace(category, name)
+    return [category, place, shelfLifeDays({ name, category }, place)]
+  }
+
+  it.each([
+    'Sandwich', 'Sandwichs', 'Sandwiches', 'Sandwich au fromage', 'Sandwich jambon fromage', 'Ham and cheese sandwich', 'Sandwich jambon moutarde', 'Sandwich aux œufs',
+    'Egg sandwich', 'Peanut butter and jelly sandwich', 'Bagel sandwich', 'Club sandwich', 'Panini', 'Sous-marin jambon fromage', 'Burger au fromage', 'Cheeseburger',
+    'Omelette au fromage', 'Cheese omelette', 'Frittata aux épinards', 'Grilled cheese', 'Croque-monsieur au jambon', 'Soufflé au fromage', 'Nachos au fromage',
+    'Cheese quesadilla', 'Tacos au fromage', 'Burrito aux haricots', 'Poutine au fromage', 'Wrap jambon fromage', 'Wrap au hummus',
+  ])('"%s" keeps three days like a cooked dish, not like the cheese or the mustard in it', (name) => {
+    expect(typed(name)).toEqual(['leftovers', 'fridge', 3])
+  })
+
+  it.each([
+    ['Tuna sandwich', 2], ['Sandwich au poulet', 2], ['Sandwich dinde bacon laitue', 2], ['Shrimp sandwich', 1], ['Wrap au poulet', 2], ['Burger au poulet', 2], ['Tacos au bœuf haché', 1],
+    ['Burger patties', 1], ['Boulettes à burger', 1], ['Burgers de bœuf', 1],
+  ])('"%s" keeps no longer than the meat or fish in it', (name, days) => {
+    expect(typed(name).slice(1)).toEqual(['fridge', days])
+  })
+
+  it.each([
+    ['Pain à sandwich', 'bread'], ['Pain sandwich', 'bread'], ['Sandwich bread', 'bread'], ['Burger buns', 'bread'], ['Pain burger', 'bread'], ['Biscuits sandwich', 'cookie'],
+    ['Cheese sandwich crackers', 'crackers'], ['Sandwich pickles', 'pickle'], ['Ice cream sandwich', 'ice cream'], ['Sandwich à la crème glacée', 'ice cream'], ['Fromage à burger', 'cheese'],
+    ['Sauce à hamburger', 'mayonnaise'], ['Viande à sandwich', 'deli meat'], ['Veggie burger au fromage', 'veggie burger'], ['Assaisonnement à tacos', 'spice'], ['Burger seasoning', 'spice'],
+    ['Nacho cheese', 'cheese'], ['Fromage à poutine', 'cheese'], ['Sauce poutine', 'poutine sauce'], ['Wraps aux épinards', 'tortilla'], ['Whole wheat wraps', 'tortilla'], ['Maïs soufflé au fromage', 'popcorn'],
+  ])('"%s" is the product, not the dish', (name, food) => {
+    expect(findFood(name)?.names[0]).toBe(food)
+  })
+
+  it('a dish keeps the shorter time of its category (burgers under meat may be raw)', () => {
+    expect(shelfLifeDays({ name: 'Burgers', category: 'meat' }, 'fridge')).toBe(2)
+    expect(shelfLifeDays({ name: 'Sandwich', category: 'dairy' }, 'fridge')).toBe(3)
+    // A cooked dish with tuna is not the tuna, in the leftovers.
+    expect(shelfLifeDays({ name: 'Sandwich au thon', category: 'leftovers' }, 'fridge')).toBe(3)
+  })
+
+  it('food sold and kept cold goes in the fridge, typed or just bought', () => {
+    for (const name of ['Hummus', 'Fresh pasta', 'Pâtes fraîches', 'Raviolis', 'Ravioli frais au fromage', 'Cheesecake', 'Gâteau au fromage', 'Guacamole', 'Salsa fraîche', 'Kimchi', 'Pâte feuilletée', 'Crêpes']) {
+      const category = guessCategory(name)!
+      expect([name, usualPlace(category, name), usualPlace(category, name, true)]).toEqual([name, 'fridge', 'fridge'])
+    }
+    expect(['Pasta', 'Crackers', 'Miso', 'Pesto', 'Bouillon de poulet', 'Raviolis en conserve'].map((n) => usualPlace(guessCategory(n)!, n, true))).toEqual(Array(6).fill('pantry'))
+    for (const name of KEPT_COLD) expect(findFood(name)?.names[0], name).toBe(name)
+  })
+
+  it('a wrong place never gives it months', () => {
+    for (const name of ['Hummus', 'Fresh pasta', 'Cheesecake', 'Guacamole', 'Fresh salsa', 'Cookie dough', 'Sandwich']) expect([name, shelfLifeDays({ name, category: guessCategory(name)! }, 'pantry')]).toEqual([name, 1])
+  })
+
+  it('pasta in the fridge is cooked; the box in the pantry keeps', () => {
+    for (const name of ['Spaghetti', 'Macaroni au fromage', 'Kraft Dinner', 'Egg noodles']) {
+      expect([name, shelfLifeDays({ name, category: 'grains' }, 'fridge'), shelfLifeDays({ name, category: 'grains' }, 'pantry')]).toEqual([name, 3, 730])
+    }
   })
 })

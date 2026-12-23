@@ -62,6 +62,7 @@ const BY_FOOD: Record<string, Category> = {
   kimchi: 'condiments',
   // Ready food
   leftover: 'leftovers',
+  sandwich: 'leftovers',
   soup: 'leftovers',
   'cooked pasta': 'leftovers',
   'cooked rice': 'leftovers',
@@ -95,6 +96,8 @@ const BY_FOOD: Record<string, Category> = {
   pasta: 'grains',
   'egg noodles': 'grains',
   'fresh pasta': 'grains',
+  ravioli: 'grains',
+  'mac and cheese': 'grains',
   rice: 'grains',
   'brown rice': 'grains',
   quinoa: 'grains',
@@ -177,8 +180,16 @@ export const CATEGORY_FOODS = Object.keys(BY_FOOD)
 
 const PANTRY = new Set<Category>(['grains', 'canned', 'snacks', 'bakery'])
 
-/** Where a kind of food is usually kept. `closed`: a package just bought, whose sauces wait in the pantry. */
-export function usualPlace(category: Category, closed = false): ItemLocation {
+/** Foods (by their first name in the table) kept cold, unlike the rest of their category. */
+export const KEPT_COLD = new Set([
+  'hummus', 'guacamole', 'fresh salsa', 'kimchi', 'fresh pasta', 'ravioli', 'cheesecake', 'pie crust', 'puff pastry', 'cookie dough', 'waffle',
+])
+
+/** Where a food is usually kept, from its kind and its name. `closed`: a package just bought, whose
+ *  sauces wait in the pantry. */
+export function usualPlace(category: Category, name: string, closed = false): ItemLocation {
   if (category === 'frozen') return 'freezer'
+  // A can of ravioli, or a mix, says so in its category.
+  if (category !== 'canned' && KEPT_COLD.has(findFood(name)?.names[0] ?? '')) return 'fridge'
   return PANTRY.has(category) || (closed && category === 'condiments') ? 'pantry' : 'fridge'
 }

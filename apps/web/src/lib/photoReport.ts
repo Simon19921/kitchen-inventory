@@ -38,7 +38,7 @@ export function listedIn(n: number, read: ProposedItem[], rows: ReviewItem[]): s
 export function addByHand(rows: ReviewItem[], name: string, n: number, source: PhotoSource, inventory: InventoryItem[], key: string): { items: ReviewItem[]; added: boolean } {
   const category = guessCategory(name) ?? 'other'
   const bought = source === 'groceries' || source === 'receipt'
-  const location: ItemLocation = bought ? usualPlace(category, true) : source
+  const location: ItemLocation = bought ? usualPlace(category, name, true) : source
   const there = rows.find((r) => fold(r.name) === fold(name) && r.location === location)
   if (there) return { items: rows.map((r) => (r === there ? { ...r, include: true, answered: true } : r)), added: false }
   const blank: ReviewItem = {

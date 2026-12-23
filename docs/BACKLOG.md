@@ -74,3 +74,9 @@ A request the AI fails is given back to the household. Before opening to everyon
 ## With the next Android version
 
 - The icon shortcut "Type a change" becomes "Tell the app", like the rest of the app (web list and Android texts together).
+
+## Households and food names, small points (2026-12-23)
+
+- "Sign out" on the first screen (no household yet) asks a guest nothing, although a guest can't come back.
+- Export data: a list of more than 1,000 rows is probably cut at 1,000 by the database's own limit. To check, then read in pages.
+- "Jujubes aux fraises" and "Boisson aux fraises" are dated like fresh strawberries (too early, never too late).

@@ -91,7 +91,7 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
     const guess = guessCategory(value)
     setCategory(guess ?? 'other')
     setCategoryGuessed(guess !== null)
-    if (!placePicked) setLocation(usualPlace(guess ?? 'other'))
+    if (!placePicked) setLocation(usualPlace(guess ?? 'other', value))
   }
   const [quantity, setQuantity] = useState(before ? before.quantity : item?.quantity === null || item?.quantity === undefined ? '' : String(item.quantity).replace('.', i18n.resolvedLanguage === 'fr-CA' ? ',' : '.'))
   const [unit, setUnit] = useState(before?.unit ?? unitText(item?.unit ?? null, locale))
@@ -146,7 +146,7 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
     (p: FoundProduct) => {
       setName(p.name)
       setCategory(p.category)
-      if (!placePicked) setLocation(usualPlace(p.category, true))
+      if (!placePicked) setLocation(usualPlace(p.category, p.name, true))
       setCategoryPicked(true)
       setCategoryGuessed(false)
       setQuantity(p.quantity === null ? '' : String(p.quantity).replace('.', i18n.resolvedLanguage === 'fr-CA' ? ',' : '.'))

@@ -546,7 +546,20 @@
     "porc hache",
     "veau hache",
     "agneau hache",
-    "viande hachee"
+    "viande hachee",
+    "burger patty",
+    "burger patties",
+    "hamburger patty",
+    "hamburger patties",
+    "beef patty",
+    "beef patties",
+    "beef burger",
+    "boulette burger",
+    "boulette a burger",
+    "boulette de burger",
+    "galette de boeuf",
+    "galette a burger",
+    "burger de boeuf"
    ],
    "fridge": 1,
    "freezer": 60,
@@ -706,6 +719,9 @@
   {
    "names": [
     "deli meat",
+    "sandwich meat",
+    "viande a sandwich",
+    "viande sandwich",
     "cold cut",
     "sliced turkey",
     "sliced ham",
@@ -1162,6 +1178,7 @@
     "houmous"
    ],
    "fridge": 7,
+   "pantry": 1,
    "opened": {
     "fridge": 7
    },
@@ -1297,6 +1314,29 @@
   },
   {
    "names": [
+    "sandwich",
+    "sandwiches",
+    "panini",
+    "sous marin",
+    "blt",
+    "grilled cheese",
+    "croque monsieur",
+    "croque madame",
+    "burger",
+    "hamburger",
+    "cheeseburger",
+    "omelette",
+    "omelet",
+    "frittata"
+   ],
+   "fridge": 3,
+   "freezer": 60,
+   "pantry": 1,
+   "aisle": "other",
+   "src": "HC:leftover_meat"
+  },
+  {
+   "names": [
     "soup",
     "broth",
     "homemade soup",
@@ -1347,6 +1387,7 @@
    ],
    "fridge": 3,
    "freezer": 90,
+   "pantry": 1,
    "aisle": "other",
    "src": "FK180"
   },
@@ -1407,6 +1448,7 @@
     "pico de gallo"
    ],
    "fridge": 4,
+   "pantry": 1,
    "aisle": "other",
    "src": "FK572"
   },
@@ -1489,7 +1531,11 @@
     "hamburger bun",
     "hot dog bun",
     "pain a hamburger",
-    "pain a hot dog"
+    "pain a hot dog",
+    "sandwich bread",
+    "pain sandwich",
+    "pain burger",
+    "pain hamburger"
    ],
    "fridge": 14,
    "freezer": 90,
@@ -1562,13 +1608,16 @@
    ],
    "fridge": 5,
    "freezer": 90,
+   "pantry": 1,
    "aisle": "bakery",
    "src": "FK198"
   },
   {
    "names": [
     "cookie",
-    "biscuit"
+    "biscuit",
+    "biscuit sandwich",
+    "cookie sandwich"
    ],
    "freezer": 240,
    "pantry": 60,
@@ -1649,6 +1698,7 @@
     "pate a biscuits"
    ],
    "freezer": 60,
+   "pantry": 1,
    "aisle": "bakery",
    "src": "FK247"
   },
@@ -2706,6 +2756,8 @@
    "names": [
     "spice",
     "epice",
+    "seasoning",
+    "assaisonnement",
     "cinnamon",
     "cannelle",
     "cumin",
@@ -2804,6 +2856,24 @@
     "rice noodles",
     "nouilles de riz"
    ],
+   "fridge": 3,
+   "pantry": 730,
+   "opened": {
+    "pantry": 365
+   },
+   "aisle": "pantry",
+   "src": "FK335"
+  },
+  {
+   "names": [
+    "mac and cheese",
+    "mac n cheese",
+    "macaroni and cheese",
+    "macaroni au fromage",
+    "kraft dinner",
+    "hamburger helper"
+   ],
+   "fridge": 3,
    "pantry": 730,
    "opened": {
     "pantry": 365
@@ -2816,6 +2886,7 @@
     "egg noodles",
     "nouilles aux oeufs"
    ],
+   "fridge": 3,
    "pantry": 730,
    "opened": {
     "pantry": 30
@@ -2825,10 +2896,24 @@
   },
   {
    "names": [
+    "ravioli",
+    "tortellini"
+   ],
+   "fridge": 1,
+   "freezer": 60,
+   "aisle": "pantry",
+   "src": "FK332"
+  },
+  {
+   "names": [
     "fresh pasta",
     "pates fraiches",
-    "ravioli",
-    "tortellini",
+    "fresh ravioli",
+    "fresh tortellini",
+    "ravioli frais",
+    "tortellini frais",
+    "fresh noodles",
+    "nouilles fraiches",
     "korean rice cake",
     "fresh rice cake",
     "tteok",
@@ -2836,6 +2921,7 @@
    ],
    "fridge": 1,
    "freezer": 60,
+   "pantry": 1,
    "aisle": "pantry",
    "src": "FK332"
   },
@@ -3404,7 +3490,15 @@
   {
    "names": [
     "mayonnaise",
-    "mayo"
+    "mayo",
+    "burger sauce",
+    "hamburger sauce",
+    "sauce burger",
+    "sauce hamburger",
+    "sandwich spread",
+    "sauce a sandwich",
+    "sauce a burger",
+    "sauce a hamburger"
    ],
    "fridge": 60,
    "pantry": 90,

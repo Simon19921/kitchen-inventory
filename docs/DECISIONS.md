@@ -1050,3 +1050,7 @@ On the four cases where the second look ran, it found much more with right still
   regular accepts. Kept by name (`exact_foods`), shared by the household, every member can change it. Shopping list only: recipes and the thaw
   alert still see a loaf of bread. 200 at most per household, in the database.
 - **Ground meat under any name (2026-12-23):** steak haché, minced beef, kefta and ground game get Health Canada's ground meat time.
+
+## New subject, new session (owner request 2026-12-23)
+- **Why:** a session that goes from subject to subject carries everything it read before, which uses more of the owner's plan for nothing.
+- **What:** the rules are in `CLAUDE.md`. Small fixes and follow-ups stay where they are: a new session starts cold and has to read the project again. Only the owner's requests open a session, so sessions can't multiply by themselves.

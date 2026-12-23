@@ -609,3 +609,14 @@ So that nothing is bought twice, and less is wasted.
 
 **Owner check:**
 - [ ] On **List**, type a food you have (for example "milk"), tap **None left**, then **Undo**.
+
+## What to take out of the freezer, as an evening alert (owner request, 2026-12-23)
+
+**Built:** in **More → Expiry alerts**, the evening card has a second box, **Tell me what to take out of the freezer for tomorrow**, off at the start and set by each person. The evening before a meal of the week plan that needs food from the freezer, a notification names the food and the meal. Nothing to take out, no notification. Database change: the setting, and who gets the alert.
+
+**Verified here:** 20 cases give the same foods as Home; an independent review of the server part, whose five points are fixed (the alert no longer arrives the next morning, nor twice).
+
+**Limits:** in the Android app, only the household that is open, and the two evening notifications arrive as one.
+
+**Owner check:**
+- [ ] R22 in `docs/PHONE-TESTS.md`.

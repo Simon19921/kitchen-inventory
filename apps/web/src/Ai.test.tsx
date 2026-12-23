@@ -366,6 +366,28 @@ describe('groceries: amounts and matches', () => {
     ])
   })
 
+  it('an amount added up with an estimated one stays estimated, whichever came first', () => {
+    const flour = (photo: number, amountRead: boolean) =>
+      proposedItem({ name: 'Flour', quantity: 2.5, unit: 'kg', brand: 'Five Roses', bought: true, photo, amountRead })
+    const marks = (...reads: boolean[]) => mergeDetected(reads.map((r, i) => [flour(i, r)])).map((i) => [i.quantity, i.amountRead])
+    expect(marks(true, false)).toEqual([[5, false]])
+    expect(marks(false, true)).toEqual([[5, false]])
+    expect(marks(false, true, true)).toEqual([[7.5, false]])
+    expect(marks(true, true)).toEqual([[5, true]]) // read on both packages
+  })
+
+  it('an amount taken from another photo of the same food comes with its "estimated" mark', () => {
+    const seen = (photo: number, p: Parameters<typeof proposedItem>[0]) =>
+      proposedItem({ name: 'Flour', canonicalName: 'flour', brand: 'Five Roses', location: 'pantry', photo, ...p })
+    for (const amountRead of [false, true]) {
+      const amount = seen(0, { quantity: 5, unit: 'kg', amountRead })
+      const none = seen(1, { name: 'Five Roses flour', quantity: null, unit: null, amountRead: amountRead ? false : undefined })
+      for (const batches of [[[amount], [none]], [[none], [amount]]]) {
+        expect(mergeDetected(batches)).toEqual([expect.objectContaining({ name: 'Five Roses flour', quantity: 5, unit: 'kg', amountRead })])
+      }
+    }
+  })
+
   it('two readings of one bought food: never one sure row when one is to check, whichever came first', () => {
     const sure = proposedItem({ name: 'Sausages', quantity: 1, unit: 'pack', bought: true, confidence: 0.95 })
     const unsure = { ...sure, photo: 1, confidence: 0.4, question: 'Sausages?', choices: ['Sausages', 'Hot dogs'] }

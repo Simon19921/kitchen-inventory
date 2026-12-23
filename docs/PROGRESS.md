@@ -728,6 +728,14 @@ A hunt started by the owner's bread report: where else does only one of the pack
 
 **Tests:** the app broken on purpose in 89 places; the 21 breaks nobody noticed now have a test each. Tests that looked too early on a busy computer now wait.
 
+## An estimated amount stays marked as estimated (handoff item, merged 2026-12-23: CI 51456509785, live)
+
+- **Why it matters:** the photo review offers the sizes a branded package is sold in only when the AI estimated its amount.
+- **Tests added:** two groceries photos of the same food added up stay "estimated" when either amount was; an amount taken from
+  another photo of the same food comes with its own mark. Each test was seen to fail with its behavior broken.
+- **Small fault found and fixed:** when one photo showed the food without an amount and the other had an estimated one, the
+  amount was kept but not its mark, so no sizes were offered. How photos are read did not change.
+
 ## Searching berries, and names in the other language (handoff item, merged 2026-12-23: CI 51454996607, live)
 
 - **Search:** "berries" finds strawberries, blueberries and the others, at every letter typed. "Pies" still doesn't find poppy seeds.
@@ -777,12 +785,29 @@ A hunt started by the owner's bread report: where else does only one of the pack
   recipe; its meatballs started by thawing too. Four requests in all; the other recipe cases were not run.
 - The app itself is unchanged.
 
+## Timers with large text (handoff item, 2026-12-23, merged 2026-12-23: CI 51461760557, live)
+
+- **Fault:** in cooking mode with large text (150%), two timers and the note under them took 40% of a phone's screen. On the other
+  screens, the room kept for the timer bar was measured only when a timer was added or removed, not when the text size changed or the phone was turned.
+- **Now:** the note ("Timers keep going if you leave cooking mode…") is in the recipe, under the step whose timer was started last, and
+  scrolls with it. Two timers take under a third of the screen. The bar is measured again each time its height changes.
+- The browser test of narrow phones checks both, and fails without the fix; so do two unit tests.
+- **Owner check:** [ ] In cooking mode, start a timer: the note is under that step, and the bar at the bottom shows only the timers.
+
 ## Online prices: no more price of another food (handoff item, 2026-12-23) — live (merged 2026-12-23)
 
 Price Check gave "Petit lait" (whey) the price of milk and "Jaune d'œuf" the price of a dozen eggs: "petit" and "jaune"
 counted as words that only describe a food. Same fault, same fix: "Petits pains" (bread) and "Petit beurre" (butter).
 These names now have no online price; a typed price still works. "Petits œufs", "Oignons jaunes" and "Petits pains à
 hamburger" keep theirs. Tested with both apostrophes, "oe" and "œ", one or several.
+
+## Very long lists: no food skipped (handoff item, merged 2026-12-23: CI 51458330814, live)
+
+- **Fault:** with more than 1,000 foods, the inventory is read in several parts. If someone removed a food between two parts, the
+  next one moved up and was missing from the screen until the list was read again. It stayed saved. The hidden recipes had the same fault.
+- **Now:** each part starts right after the last row already read. Same order, same number of requests, no database change.
+- **Tested** on a local database with 1,200 foods and 1,200 hidden recipes, removing one while the list is read: the test fails
+  without the fix. Nothing to check on the phone.
 
 ## A regular's form, when the other phone moves it meanwhile (handoff item, 2026-12-23)
 

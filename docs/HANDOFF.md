@@ -66,18 +66,11 @@ The full list, with steps, is [`PHONE-TESTS.md`](PHONE-TESTS.md). The ones with 
 Noted during reviews. Check each one in the code before fixing it: some may have changed since. More of them, with
 details, are in [`BACKLOG.md`](BACKLOG.md); ideas there are built only when the owner asks.
 
-**Recipes and cooking**
-- **[TAKEN 2026-12-23, branch `claude/timer-note`]** The timer note in cooking mode is tall at 150% text; the timer bar's height is measured only when the number of timers changes.
-
 **Food names and dates**
 - **[TAKEN 2026-12-23, branch `claude/turkey-burgers`]** Turkey and lamb burgers keep 2 to 3 days: compare with ground meat's 1 day.
 
-**Two phones, and rare cases**
-- **[TAKEN 2026-12-23, branch `claude/long-lists`]** A household with more than 1,000 rows: a food can be skipped if the list changes while its pages are read.
-- **[TAKEN 2026-12-23, branch `claude/estimated-test`]** No test for a merged amount losing its "estimated" mark.
-
 **Upkeep**
-- Used only by tests: `leftAfter`, `photoOperations`, `textOperations`.
+- **[TAKEN 2026-12-23, branch `claude/unused-code`]** Used only by tests: `leftAfter`, `photoOperations`, `textOperations`.
 - Before turning Google Search back on: the web search limits must not come from the caller (`docs/DECISIONS.md`, `use_web_search`).
 - Before the Play Store: Android target 36.
 

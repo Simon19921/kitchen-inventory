@@ -101,19 +101,24 @@ const KNOWN_DB_ERRORS = [
 /** The most rows the database gives one request (its `max_rows`). */
 const PAGE_ROWS = 1000
 
-/** Every row of a list that can be longer than that, page by page (exported for tests). The query
- *  must be in a fixed order. A shorter list takes one request. */
-export async function readAll<T, E>(
-  page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: E | null }>,
+/** Every row of a list that can be longer than that, page by page. A shorter list takes one request.
+ *  Each page starts after the last row read, not at a position: a row removed meanwhile would move
+ *  the others up, and one of them would be skipped. */
+async function readAll<T, E>(
+  page: (last: T | undefined) => PromiseLike<{ data: T[] | null; error: E | null }>,
 ): Promise<{ data: T[]; error: null } | { data: null; error: E }> {
   const rows: T[] = []
   for (;;) {
-    const { data, error } = await page(rows.length, rows.length + PAGE_ROWS - 1)
+    const { data, error } = await page(rows.at(-1))
     if (error) return { data: null, error }
     rows.push(...(data ?? []))
     if ((data?.length ?? 0) < PAGE_ROWS) return { data: rows, error: null }
   }
 }
+
+/** The filter for the rows after this one, in a list ordered by a date that never changes, then by id. */
+const rowsAfter = (column: string, way: 'gt' | 'lt', date: string, id: string) =>
+  `${column}.${way}."${date}",and(${column}.eq."${date}",id.gt.${id})`
 
 /** The first day of this month in Québec time, as the database counts months (food_outcomes). */
 /** A recipe's text for the AI, cut to what the functions take. */
@@ -518,18 +523,13 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
 
   const inventory: InventoryService = {
     async list(householdId) {
-      const { data, error } = await readAll((from, to) =>
-        sb
-          .from('inventory_items')
-          .select(ITEM_COLUMNS)
-          .eq('household_id', householdId)
-          .is('deleted_at', null)
-          .order('added_at')
-          .order('id')
-          .range(from, to),
-      )
+      const { data, error } = await readAll<ItemRow, PostgrestError>((last) => {
+        const rows = sb.from('inventory_items').select(ITEM_COLUMNS).eq('household_id', householdId).is('deleted_at', null)
+        return (last ? rows.or(rowsAfter('added_at', 'gt', last.added_at, last.id)) : rows)
+          .order('added_at').order('id').limit(PAGE_ROWS)
+      })
       if (error) throw toServiceError(error)
-      return (data as ItemRow[]).map(toItem)
+      return data.map(toItem)
     },
     async add(householdId, item: NewItem, id) {
       const insert = (own: { id?: string }) =>
@@ -950,10 +950,13 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       }
     },
     async hidden(householdId) {
-      const { data, error } = await readAll((from, to) => sb.from('hidden_recipes').select('id, title, created_at')
-        .eq('household_id', householdId).order('created_at', { ascending: false }).order('id').range(from, to))
+      const { data, error } = await readAll<{ id: string; title: string; created_at: string }, PostgrestError>((last) => {
+        const rows = sb.from('hidden_recipes').select('id, title, created_at').eq('household_id', householdId)
+        return (last ? rows.or(rowsAfter('created_at', 'lt', last.created_at, last.id)) : rows)
+          .order('created_at', { ascending: false }).order('id').limit(PAGE_ROWS)
+      })
       if (error) throw toServiceError(error)
-      return (data ?? []).map((r): HiddenRecipe => ({ id: r.id, title: r.title, createdAt: r.created_at }))
+      return data.map((r): HiddenRecipe => ({ id: r.id, title: r.title, createdAt: r.created_at }))
     },
     async hide(householdId, rawTitle) {
       const title = cleanTitle(rawTitle)

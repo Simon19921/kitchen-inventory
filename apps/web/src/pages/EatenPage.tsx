@@ -7,7 +7,7 @@ import { FoodIcon } from '../components/FoodIcon'
 import { ChatIcon, ChevronRightIcon, ListIcon, SearchIcon } from '../components/icons'
 import { Button, Segmented, Spinner, TextField } from '../components/ui'
 import { badLeft, eatenOperations, eatenOrder, markEatSeen, type EatenChoice } from '../lib/eaten'
-import { formatQuantity } from '../lib/inventory'
+import { formatQuantity, unitLabel } from '../lib/inventory'
 import { ServiceError } from '../services/types'
 import { ApplyError, useApplyOperations } from '../state/applyOperations'
 import { useInventory } from '../state/inventory'
@@ -184,7 +184,7 @@ function PickEaten({ onSaved, onBack }: { onSaved: (count: number) => void; onBa
                       <>
                         <TextField
                           id={fieldId}
-                          label={item.unit ? t('cooked.leftIn', { unit: item.unit }) : t('cooked.left')}
+                          label={item.unit ? t('cooked.leftIn', { unit: unitLabel(item.unit, item.quantity, locale) }) : t('cooked.left')}
                           value={p.leftText}
                           inputMode="decimal"
                           aria-invalid={badLeft(p.leftText) || undefined}

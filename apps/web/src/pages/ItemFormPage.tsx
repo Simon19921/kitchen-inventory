@@ -44,7 +44,7 @@ type Typed = {
 export function ItemFormPage() {
   const { t } = useTranslation()
   const { id } = useParams()
-  const { items } = useInventory()
+  const { items, allowed } = useInventory()
   const here = useMounted()
   const editing = id !== undefined && id !== 'new'
   const item = editing ? items?.find((i) => i.id === id) : undefined
@@ -52,7 +52,7 @@ export function ItemFormPage() {
   if (editing && !item) {
     return (
       <div className="flex flex-col gap-4">
-        <PageHeader title={t('item.editTitle')} back />
+        <PageHeader title={t(allowed ? 'item.editTitle' : 'item.title')} back />
         <p className="text-muted">{items === null ? t('common.loading') : t('item.gone')}</p>
       </div>
     )
@@ -301,7 +301,7 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
 
   return (
     <form onSubmit={(e) => void save(e)} className="flex flex-col gap-5" noValidate>
-      <PageHeader title={item ? t('item.editTitle') : t('item.addTitle')} back />
+      <PageHeader title={item ? t(allowed ? 'item.editTitle' : 'item.title') : t('item.addTitle')} back />
 
       {!canEdit && (
         <p role="status" className="rounded-card border border-warn px-4 py-3 text-sm">
@@ -415,11 +415,12 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
         </div>
 
         {openedOn === null ? (
-          location !== 'freezer' && (
+          // Not offered to who may only look; offline it stays, dimmed.
+          allowed && location !== 'freezer' && (
             <button
               ref={openButton}
               type="button"
-              className="-mt-3 min-h-touch self-start text-sm font-semibold text-accent"
+              className="-mt-3 min-h-touch self-start text-sm font-semibold text-accent disabled:opacity-50"
               onClick={() => {
                 setOpenedOn(todayIso())
                 requestAnimationFrame(() => openedInput.current?.focus())
@@ -443,17 +444,19 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
                   className="w-full"
                 />
               </div>
-              <button
-                type="button"
-                className="min-h-touch shrink-0 px-1 text-sm font-semibold text-accent"
-                onClick={() => {
-                  setOpenedOn(null)
-                  // In the freezer the button doesn't come back: the expiry date is next.
-                  requestAnimationFrame(() => (openButton.current ?? expiryInput.current)?.focus())
-                }}
-              >
-                {t('item.notOpened')}
-              </button>
+              {allowed && (
+                <button
+                  type="button"
+                  className="min-h-touch shrink-0 px-1 text-sm font-semibold text-accent disabled:opacity-50"
+                  onClick={() => {
+                    setOpenedOn(null)
+                    // In the freezer the button doesn't come back: the expiry date is next.
+                    requestAnimationFrame(() => (openButton.current ?? expiryInput.current)?.focus())
+                  }}
+                >
+                  {t('item.notOpened')}
+                </button>
+              )}
             </div>
             {/* The button sits beside the hint when both fit on one line, else under it. */}
             <div className="flex flex-wrap items-center gap-x-3">

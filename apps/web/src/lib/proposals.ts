@@ -24,13 +24,14 @@ export function mergeDetected(batches: ProposedItem[][], receiptPhotos: Readonly
   const overlaps = receiptOverlaps(all, receiptPhotos)
   for (const item of all) {
     if (overlaps.has(item)) continue
-    // Bought food stays apart from food seen in a place (one tops up, the other replaces).
-    const key = `${fold(item.name)}|${item.location}|${item.bought ? 'bought' : ''}`
+    // Bought food stays apart from food seen in a place (one tops up, the other replaces), and a sure
+    // reading from one to check: skipping or correcting that one would take both.
+    const key = `${fold(item.name)}|${item.location}|${item.bought ? (isDoubtful(item) ? 'check' : 'bought') : ''}`
     const prev = seen.get(key)
     if (prev && item.bought) {
       // The same food in two groceries photos (two bags): the amounts add up, or both stay.
       const sum = addAmounts(prev, item)
-      seen.set(sum ? key : `${key}|${seen.size}`, sum ? { ...prev, ...sum } : item)
+      seen.set(sum ? key : `${key}|${seen.size}`, sum ? { ...lessSure(prev, item), ...sum } : item)
       continue
     }
     // The same object seen again in another photo of that place, named a bit differently
@@ -42,13 +43,14 @@ export function mergeDetected(batches: ProposedItem[][], receiptPhotos: Readonly
     }
     seen.set(twin, keepBetter(seen.get(twin)!, item))
   }
-  const matched = new Set<string>()
-  return [...seen.values()].map((item) => {
-    if (!item.matchId) return item
-    if (matched.has(item.matchId)) return { ...item, matchId: null }
-    matched.add(item.matchId)
-    return item
-  })
+  const rows = [...seen.values()]
+  // The first one has the inventory item, or the first sure one: a row to check may be skipped.
+  const owner = new Map<string, ProposedItem>()
+  for (const item of rows) {
+    const has = item.matchId ? owner.get(item.matchId) : undefined
+    if (item.matchId && (!has || (isDoubtful(has) && !isDoubtful(item)))) owner.set(item.matchId, item)
+  }
+  return rows.map((item) => (item.matchId && owner.get(item.matchId) !== item ? { ...item, matchId: null } : item))
 }
 
 /**
@@ -80,13 +82,22 @@ export function foundByRetry(rows: ReviewItem[], read: ProposedItem[], again: Pr
   const overlaps = receiptOverlaps([...read, ...again], receiptPhotos)
   const fresh = again.filter((i) => !overlaps.has(i))
   const known = [...read, ...rows]
-  // Bought food is another bag or line, not the same object seen twice.
-  const added = mergeDetected(fresh.map((i) => [i])).filter(
+  // Bought food is another bag or line, not the same object seen twice; except in a photo already
+  // read (Look again), where the same name in the same place is the same food named again.
+  const readPhotos = new Set(read.map((i) => i.photo))
+  const namedAgain = (n: ProposedItem) =>
+    n.bought && readPhotos.has(n.photo) && known.some((o) => o.bought && o.photo === n.photo && o.location === n.location && sameName(o, n))
+  const added = mergeDetected(fresh.filter((i) => !namedAgain(i)).map((i) => [i])).filter(
     (n) => n.bought || !known.some((o) => !o.bought && ((fold(o.name) === fold(n.name) && o.location === n.location) || sameObject(o, n))),
   )
   const taken = new Set(rows.flatMap((r) => r.matchId ?? []))
   return added.map((n) => (n.matchId && taken.has(n.matchId) ? { ...n, matchId: null } : n))
 }
+
+/** The same name but for accents, capitals and plurals, and no two different foods ("pâte" is dough, "pâtes" is pasta). */
+const sameName = (a: ProposedItem, b: ProposedItem) =>
+  fold(a.name) === fold(b.name) ||
+  (normalizeFoodName(a.name) === normalizeFoodName(b.name) && (!a.canonicalName || !b.canonicalName || normalizeFoodName(a.canonicalName) === normalizeFoodName(b.canonicalName)))
 
 const words = (name: string) => new Set(fold(name).replace(/[^\p{L}\p{N}%]+/gu, ' ').split(' ').filter(Boolean))
 const within = (a: Set<string>, b: Set<string>) => [...a].every((w) => b.has(w))
@@ -112,6 +123,13 @@ function keepBetter(a: ProposedItem, b: ProposedItem): ProposedItem {
   return kept.quantity === null && other.quantity !== null ? { ...kept, quantity: other.quantity, unit: other.unit } : kept
 }
 
+/** Two readings added up: the total is only as sure as the less sure one, with its question and picture. */
+function lessSure(a: ProposedItem, b: ProposedItem): ProposedItem {
+  const doubt = Boolean(a.question) !== Boolean(b.question) ? (b.question ? b : a) : b.confidence < a.confidence ? b : a
+  const amountRead = a.amountRead === false || b.amountRead === false ? false : a.amountRead
+  return { ...a, question: doubt.question, choices: doubt.choices, photo: doubt.photo, box: doubt.box, confidence: Math.min(a.confidence, b.confidence), amountRead }
+}
+
 const sameLine = (a: ProposedItem, b: ProposedItem) => a.quantity === b.quantity && a.unit === b.unit && a.price?.amount === b.price?.amount
 
 /** A detected item as the user edits it on the review screen. */
@@ -122,6 +140,10 @@ export type ReviewItem = ProposedItem & {
   readAs?: string
   /** Added from the photo report: a second look by the AI, or typed by the person. */
   added?: 'look' | 'hand'
+  /** Where it was before a new name matched food kept elsewhere: where it goes if the name changes again. */
+  placeBefore?: ProposedItem['location']
+  /** The person picked the place: a new name doesn't move it. */
+  placePicked?: boolean
   /** The question was answered (a choice picked, or the item edited by hand). */
   answered: boolean
   /** What was typed in the amount box when it isn't a number: Confirm waits for it. */
@@ -149,6 +171,8 @@ export const CHECK_BELOW = 0.8
 /** Listed without a question, but not sure enough: checked by hand. */
 export const toCheck = (i: ProposedItem) => i.question === null && i.confidence < CHECK_BELOW
 
+const isDoubtful = (i: ProposedItem) => i.question !== null || toCheck(i)
+
 export const needsAnswer = (i: ReviewItem) => i.include && (i.question !== null || toCheck(i)) && !i.answered
 
 /** A typed change as the user reviews it. */
@@ -157,7 +181,7 @@ export type ReviewChange = ProposedChange & {
   include: boolean
   /** As for a scanned item: the old food is gone, this one replaces it. */
   replaces?: string
-  /** The opened one of several packages, still to add after a half-saved change: not bought. */
+  /** Not bought: the opened one of several packages still to add, leftovers, a part put elsewhere. */
   taken?: boolean
   /** Its simple name and its dates, exactly as in the try that failed. */
   own?: Pick<NewItem, 'canonicalName' | 'openedOn' | 'expiresOn' | 'expiryEstimated'>
@@ -222,7 +246,14 @@ export function changeReviewed(item: ReviewItem, patch: Partial<ReviewItem>, inv
   // Not frozen after all: its entry in the fridge again.
   if (item.freezing && !renamed && next.location === 'fridge') return next
   // Renamed bought food may top up the same food in another place; a place the user picks stays.
-  if (next.bought && !moved) return { ...next, ...rematchBought(next, next.name, inventory, taken) }
+  // Names are typed letter by letter ("Poulet", then "Poulet rôti"): a match on the way moves nothing for good.
+  if (next.bought && !moved && !item.placePicked) {
+    const place = item.placeBefore ?? item.location
+    const match = rematchBought({ location: place }, next.name, inventory, taken)
+    return { ...next, ...match, placeBefore: match.location === place ? undefined : place }
+  }
+  delete next.placeBefore
+  if (moved) next.placePicked = true
   return { ...next, matchId: rematch(next, next.name, inventory, taken) }
 }
 
@@ -414,7 +445,25 @@ export function convertQuantity(quantity: number, from: string | null, to: strin
 }
 
 /** Why a reviewed typed change cannot be saved as it is. */
-export type ChangeProblem = 'noAmount' | 'units' | 'noPlace' | 'gone'
+export type ChangeProblem = 'noAmount' | 'units' | 'noPlace' | 'gone' | 'opened'
+
+/**
+ * Food the sentence adds without buying it, so the shopping list keeps its line: leftovers, and the
+ * part of a food put somewhere else ("I froze 2 of the 4 chicken breasts" is less here, and some there).
+ */
+export function notBought(c: ProposedChange, changes: ProposedChange[], inventory: InventoryItem[]): boolean {
+  if (c.action !== 'add') return false
+  if (c.category === 'leftovers') return true
+  return !c.itemId && changes.some((o) => {
+    const from = o.action === 'update' && o.itemId ? inventory.find((i) => i.id === o.itemId) : undefined
+    if (!from || !c.location || from.location === c.location || o.quantity === null) return false
+    if (fold(from.name) !== fold(c.name) && fold(o.canonicalName) !== fold(c.canonicalName)) return false
+    // What left is what was put there: "3 left in the freezer, and I bought 6 fresh" is not a part moved.
+    if (from.quantity === null || c.quantity === null) return true
+    const there = convertQuantity(c.quantity, c.unit, from.unit)
+    return there !== null && Math.abs(from.quantity - (convertQuantity(o.quantity, o.unit, from.unit) ?? o.quantity) - there) < 0.01
+  })
+}
 
 /** The day a package was opened, from how many days ago. */
 export function openedDate(daysAgo: number, today: Date = new Date()): string {
@@ -481,6 +530,12 @@ export function planText(changes: ReviewChange[], inventory: InventoryItem[], to
       else ops.push({ kind: 'update', source: c.key, id: c.itemId!, patch: { location: c.location } })
     } else {
       const item = inventory.find((i) => i.id === c.itemId)
+      // Opened already: said again, it doesn't get a later date. A correction is made on its page.
+      const known = Boolean(item?.openedOn && opened.openedOn && opened.openedOn > item.openedOn)
+      if (known && c.quantity === null) {
+        problems.set(c.key, 'opened')
+        continue
+      }
       if (c.openedDaysAgo != null && c.quantity === null && item && opensOne({ ...item, ...existing! })) {
         // One of several cans: the others stay closed, with their date.
         const left = { quantity: existing!.quantity! - 1, unit: existing!.unit }
@@ -497,7 +552,7 @@ export function planText(changes: ReviewChange[], inventory: InventoryItem[], to
       }
       const next = { quantity: c.quantity, unit: c.unit ?? existing!.unit }
       state.set(c.itemId!, next)
-      ops.push({ kind: 'update', source: c.key, id: c.itemId!, patch: { ...(c.unit ? next : { quantity: c.quantity }), ...opened } })
+      ops.push({ kind: 'update', source: c.key, id: c.itemId!, patch: { ...(c.unit ? next : { quantity: c.quantity }), ...(known ? {} : opened) } })
     }
   }
   return { ops, problems }

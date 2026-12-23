@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CookedReview } from './CookedReview'
+import { CookedReview, type Taken } from './CookedReview'
 import { RecipeIcon } from './FoodIcon'
 import { Button, Spinner, TextField } from './ui'
 import { aiLanguage } from '../lib/aiLanguage'
+import { sameAmount } from '../lib/noAnswer'
 import { dishMatches, titleKey, withInventory } from '../lib/recipes'
 import { MAX_SERVINGS, MIN_SERVINGS, forHousehold, scaleRecipe } from '../lib/scale'
 import { useServices } from '../services/ServicesContext'
@@ -18,9 +19,27 @@ type Option = { key: string; recipe: Recipe; saved: boolean }
  * A dish the household cooked, from Tell the app (owner request 2026-12-21): the recipes that
  * could be it (saved ones first, then the AI's, found at once when none is saved), the person
  * picks the closest and says how many portions were made, then fixes what is left of each
- * ingredient (CookedReview). Items the sentence's own changes already cover are left out.
+ * ingredient (CookedReview). Items the sentence's own changes already cover are left out. `done` is
+ * kept by the page, so coming back to it never takes the dish off a second time.
  */
-export function CookedDish({ dish, exclude }: { dish: string; exclude: string[] }) {
+export function CookedDish({
+  dish,
+  exclude,
+  taken,
+  done,
+  onDone,
+  onSaving,
+  onTaken,
+}: {
+  dish: string
+  exclude: string[]
+  /** What a save of this dish that failed has taken off: not taken off again, by this dish only. */
+  taken: Taken[]
+  done: number | null
+  onDone: (changed: number) => void
+  onSaving: (on: boolean) => void
+  onTaken: (taken: Taken[]) => void
+}) {
   const { t, i18n } = useTranslation()
   const { household } = useMyHousehold()
   const { recipes } = useServices()
@@ -32,7 +51,6 @@ export function CookedDish({ dish, exclude }: { dish: string; exclude: string[] 
   const [error, setError] = useState<ServiceError | null>(null)
   const [chosen, setChosen] = useState<string | null>(null)
   const [portions, setPortions] = useState('')
-  const [done, setDone] = useState<number | null>(null)
   const [savedNow, setSavedNow] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -65,13 +83,14 @@ export function CookedDish({ dish, exclude }: { dish: string; exclude: string[] 
   // No saved recipe for it: look for some at once (once, once the saved list is known).
   const asked = useRef(false)
   useEffect(() => {
-    if (asked.current || !kept.saved || fromSaved.length > 0) return
+    if (done !== null || asked.current || !kept.saved || fromSaved.length > 0) return
     asked.current = true
     void find()
     // Only when the saved list arrives.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kept.saved, fromSaved.length])
 
+  const gone = taken.filter((x) => x.sent === undefined || sameAmount(x.sent, items?.find((i) => i.id === x.id)?.quantity)).map((x) => x.id)
   const choice = options.find((o) => o.key === chosen) ?? null
   const count = Number(portions)
   const goodCount = Number.isInteger(count) && count >= MIN_SERVINGS && count <= MAX_SERVINGS
@@ -85,7 +104,7 @@ export function CookedDish({ dish, exclude }: { dish: string; exclude: string[] 
   }
 
   function finish(changed: number) {
-    setDone(changed)
+    onDone(changed)
     // As on a recipe card: a saved recipe remembers when it was made (the week plan goes by it).
     const copy = choice && kept.find(choice.recipe.title)
     if (copy) void kept.markCooked(copy.id).catch(() => undefined)
@@ -181,15 +200,17 @@ export function CookedDish({ dish, exclude }: { dish: string; exclude: string[] 
                 // A new recipe or portion count plans again.
                 key={`${choice.key}:${recipe.servings ?? ''}`}
                 recipe={recipe}
-                exclude={exclude}
+                exclude={[...exclude, ...gone]}
                 allowAdd
                 onDone={finish}
+                onSaving={onSaving}
+                onTaken={onTaken}
                 onCancel={() => setChosen(null)}
               />
             </>
           )}
           {!choice && (
-            <Button variant="ghost" onClick={() => setDone(0)}>
+            <Button variant="ghost" onClick={() => onDone(0)}>
               {t('tell.cookedSkip')}
             </Button>
           )}

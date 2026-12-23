@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import { cookedOperations, leftAfter, parseRecipeAmount, planCooked } from './lib/cooked'
@@ -121,6 +121,31 @@ describe('cooked: I made it', () => {
     return fake
   }
 
+  it('after the update, the questions that follow are brought into view and get the focus', async () => {
+    open()
+    const card = await screen.findByRole('article', { name: 'Chicken fried rice' })
+    fireEvent.click(within(card).getByRole('button', { name: 'I made it' }))
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    fireEvent.click(within(card).getByRole('button', { name: 'Update the inventory' }))
+    const panel = await within(card).findByRole('group', { name: /^Inventory updated/ })
+    expect(panel).toHaveFocus()
+    expect(scroll.mock.contexts).toContain(panel)
+    delete (Element.prototype as Partial<Element>).scrollIntoView
+  })
+
+  it('the note on what couldn’t be calculated is explained only while a row needs it, in French too', async () => {
+    await act(() => i18n.changeLanguage('fr-CA'))
+    open()
+    const card = await screen.findByRole('article', { name: 'Chicken fried rice' })
+    fireEvent.click(within(card).getByRole('button', { name: 'J’ai cuisiné' }))
+    expect(within(card).getAllByText(/^Pas calculé\s: à vérifier$/)).toHaveLength(2)
+    expect(within(card).getByLabelText('Reste')).toBeInTheDocument()
+    expect(within(card).getByText(/Pas calculé.+veut dire/)).toBeInTheDocument()
+    for (const name of [/^Rice/, /^Garlic/]) fireEvent.click(within(card).getByRole('checkbox', { name }))
+    expect(within(card).queryByText(/Pas calculé/)).not.toBeInTheDocument()
+  })
+
   it('proposes what is left, saves only after confirming, then offers not to suggest it again', async () => {
     const fake = open()
     const card = await screen.findByRole('article', { name: 'Chicken fried rice' })
@@ -132,7 +157,9 @@ describe('cooked: I made it', () => {
     expect(within(panel).getByLabelText('Left')).toHaveValue('4')
     expect(within(panel).getAllByRole('textbox').map((i) => (i as HTMLInputElement).value)).toEqual(['0.5', '2', '4', '1'])
     // Cups of rice and cloves of garlic can't be taken off a kilo or a head: the user is told.
-    expect(within(panel).getAllByText('Can’t tell from the recipe: enter what is left, or leave it as is.')).toHaveLength(2)
+    expect(within(panel).getAllByText('Not calculated: check it')).toHaveLength(2)
+    // What it means is said once, above the list.
+    expect(within(panel).getByText(/^“Not calculated” means/)).toBeInTheDocument()
     expect(fake.state.items.map((i) => i.quantity)).toEqual([1, 2, 6, 1])
 
     fireEvent.click(within(panel).getByRole('button', { name: 'All used: Garlic' }))

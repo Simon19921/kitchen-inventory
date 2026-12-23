@@ -115,7 +115,7 @@ describe('metric: on the recipe card', () => {
     fireEvent.click(within(card).getByRole('button', { name: 'More servings' }))
     expect(within(card).getByText('Milk (315 mL)')).toBeInTheDocument()
 
-    fireEvent.click(within(card).getByRole('button', { name: 'As written' }))
+    fireEvent.click(within(card).getByRole('button', { name: 'Original units' }))
     expect(within(card).getByText('Milk (1 ¼ cup)')).toBeInTheDocument()
     expect(within(card).getByText('Cook ¼ cup of batter at a time.')).toBeInTheDocument()
 
@@ -135,11 +135,11 @@ describe('metric: on the recipe card', () => {
     ]
     renderApp(fake.services, '/recipes/saved')
     fireEvent.click(await screen.findByRole('button', { name: /^Soup/ }))
-    expect(within(screen.getByRole('article', { name: 'Soup' })).queryByRole('button', { name: 'As written' })).not.toBeInTheDocument()
+    expect(within(screen.getByRole('article', { name: 'Soup' })).queryByRole('button', { name: 'Original units' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /^Pancakes/ }))
     await act(() => i18n.changeLanguage('fr-CA'))
     const card = screen.getByRole('article', { name: 'Pancakes' })
-    expect(within(card).getByRole('button', { name: 'D’origine' })).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Unités d’origine' })).toBeInTheDocument()
     expect(within(card).getByText('Flour (375 ml)')).toBeInTheDocument()
   })
 

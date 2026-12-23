@@ -110,6 +110,16 @@ export function RecipeCard({
   const [error, setError] = useState<string | null>(null)
   /** I made it: reviewing what is left, then done (with how many items changed). */
   const [cooked, setCooked] = useState<'no' | 'review' | number>('no')
+  // After "Update the inventory" the questions are far above where the button was: go to them.
+  const done = useRef<HTMLDivElement>(null)
+  const doneId = useId()
+  const finished = typeof cooked === 'number'
+  useEffect(() => {
+    if (!finished) return
+    done.current?.focus({ preventScroll: true })
+    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+    done.current?.scrollIntoView?.({ block: 'start', behavior: calm ? 'auto' : 'smooth' })
+  }, [finished])
   const inUse = cooking || cooked !== 'no' || moreOpen || adapted !== null
   useEffect(() => {
     if (inUse) onUse?.()
@@ -482,8 +492,8 @@ export function RecipeCard({
       )}
 
       {typeof cooked === 'number' && (
-        <div className="flex flex-col gap-2 rounded-card bg-card-raised p-3">
-          <p role="status" className="font-medium">
+        <div ref={done} tabIndex={-1} role="group" aria-labelledby={doneId} className="flex scroll-mt-4 flex-col gap-2 rounded-card bg-card-raised p-3">
+          <p id={doneId} role="status" className="font-medium">
             {cooked > 0 ? t('cooked.saved', { count: cooked }) : t('cooked.savedNothing')}
           </p>
           <LeftoversPrompt title={recipe.title} servings={recipe.servings} />

@@ -282,14 +282,18 @@ async function measure(width) {
   // Covered with everything scrolled to its end.
   const here = window.scrollY
   const scrollers = [document.scrollingElement, ...[...(dialog ?? document.body).querySelectorAll('*')].filter((e) => ['auto', 'scroll'].includes(style(e).overflowY))]
-  let moved = false
-  for (const e of scrollers) {
-    const before = e.scrollTop
-    e.scrollTop = e.scrollHeight
-    moved ||= e.scrollTop !== before
+  const toTheEnd = () => {
+    let moved = false
+    for (const e of scrollers) {
+      const before = e.scrollTop
+      e.scrollTop = e.scrollHeight
+      moved ||= e.scrollTop !== before
+    }
+    return moved
   }
-  // Let the app react: some buttons only float up once their place has scrolled away.
-  if (moved) await new Promise((r) => setTimeout(r, 250))
+  // Let the app react: some buttons only float up once their place has scrolled away. Again when
+  // the page grew meanwhile (a card that arrived late): it is no longer at its end.
+  for (let i = 0; i < 5 && toTheEnd(); i++) await new Promise((r) => setTimeout(r, 250))
   for (const e of (dialog ?? document.body).querySelectorAll('a[href],button,input,select,textarea,summary')) {
     if (!visible(e) || (!dialog && e.closest('nav'))) continue
     const r = shown(e)
@@ -529,7 +533,11 @@ async function fullHousehold(size, state) {
     await go('/recipes')
     await page.getByRole('button', { name: new RegExp(`^${t('recipes.filtersTitle')}`) }).click()
     await button(t('recipes.moreFilters')).click()
+    for (const label of ['cuisineLabel', 'mainLabel', 'dishLabel', 'methodLabel']) await page.getByText(t(`recipes.${label}`), { exact: true }).click()
+  })
+  await screen('recipes: quick ideas', async () => {
     await page.getByRole('button', { name: t('recipes.ideasTitle') }).click()
+    await page.getByText(t('recipes.otherOccasions'), { exact: true }).click()
   })
   await screen('recipes: choosing ingredients', async () => {
     await go('/recipes')

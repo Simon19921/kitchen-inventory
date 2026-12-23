@@ -3,7 +3,7 @@
 import type { Language } from '../schemas.ts'
 import type { Cuisine, Difficulty, Dish, Main, MealType, Method, Occasion, PromptKey } from './schemas.ts'
 
-export const RECIPE_PROMPT_VERSION = 'r11'
+export const RECIPE_PROMPT_VERSION = 'r12'
 
 /** Health Canada's chart, read 2026-12-23 (canada.ca, "Safe cooking temperatures"). Left to itself the
  *  AI gave the American 63 °C for pork, or none. Shared by the suggestions, questions and changes. */
@@ -171,7 +171,7 @@ export const READY_PROMPTS: Record<PromptKey, Record<Language, string>> = {
   quick: { en: 'Quick meal under 30 min.', 'fr-CA': 'Repas rapide en moins de 30 min.' },
   freezer: { en: 'Something from the freezer.', 'fr-CA': 'Quelque chose du congélateur.' },
   leftovers: { en: 'A meal with the leftovers.', 'fr-CA': 'Un repas avec les restes.' },
-  nocook: { en: 'Lunch with no cooking.', 'fr-CA': 'Dîner sans cuisson.' },
+  nocook: { en: 'A meal with no cooking.', 'fr-CA': 'Un repas sans cuisson.' },
 }
 
 /** What each ready-made prompt asks, spelled out for the model. */

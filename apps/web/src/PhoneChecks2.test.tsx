@@ -88,6 +88,8 @@ describe('R2: a holiday and the chat in French', () => {
     const valentine = () => screen.getByRole('button', { name: /^Valentine/ })
     fireEvent.click(valentine())
     await waitFor(() => expect(fake.state.recipeCalls.at(-1)).toMatchObject({ mode: 'occasion', occasion: 'valentine', mealType: 'supper' }))
+    // The choice closed the panel; its button names the choice once the answer is in.
+    fireEvent.click(screen.getByRole('button', { name: /^Quick ideas/ }))
     await waitFor(() => expect(valentine()).toHaveAttribute('aria-pressed', 'true'))
 
     fireEvent.click(screen.getByRole('button', { name: /^Filters/ }))

@@ -28,6 +28,8 @@ type InventoryContextValue = {
   /** The person's level lets them change the inventory (online or not). */
   allowed: boolean
   refresh: () => Promise<void>
+  /** The list as the server has it, once loaded (not the phone's copy from last time). */
+  latest: () => Promise<InventoryItem[]>
   add: (item: NewItem) => Promise<InventoryItem>
   /** A function gets the food as the server has it now, and returns the change. */
   /** `tap`: the name of a one-tap button whose change counts from the amount there is (lib/noAnswer.ts). */
@@ -115,6 +117,8 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
           }),
     [refresh],
   )
+
+  const latest = useCallback(() => whenLoaded().then(() => itemsRef.current ?? []), [whenLoaded])
 
   // Save what we show, for the next offline start.
   useEffect(() => {
@@ -249,8 +253,8 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
   )
 
   const value = useMemo(
-    () => ({ items, sync: shownSync, lastSyncedAt, canEdit, allowed, refresh, add, update, remove, clearLocation, restore }),
-    [items, shownSync, lastSyncedAt, canEdit, allowed, refresh, add, update, remove, clearLocation, restore],
+    () => ({ items, sync: shownSync, lastSyncedAt, canEdit, allowed, refresh, latest, add, update, remove, clearLocation, restore }),
+    [items, shownSync, lastSyncedAt, canEdit, allowed, refresh, latest, add, update, remove, clearLocation, restore],
   )
   return <InventoryContext.Provider value={value}>{children}</InventoryContext.Provider>
 }

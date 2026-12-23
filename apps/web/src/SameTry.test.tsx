@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import i18n from './i18n'
 import { noteTried, planPhotos, planText, type Operation, type ReviewChange, type ReviewItem } from './lib/proposals'
 import { sameTry } from './lib/sameTry'
 import { hasPatch } from './lib/noAnswer'
@@ -162,7 +163,7 @@ describe('on a bad connection', () => {
     renderApp(fake.services, '/inventory')
     await screen.findByRole('button', { name: 'Used or thrown out: Chili' })
     fake.state.lostAnswers = 1
-    fake.state.lostReads = 1
+    fake.state.noReads = true
     await halve()
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     act(() => fake.remoteChange({ type: 'upsert', item: fake.state.items[0] }))
@@ -176,7 +177,7 @@ describe('on a bad connection', () => {
     renderApp(fake.services, '/inventory')
     await screen.findByRole('button', { name: 'Used or thrown out: Chili' })
     fake.state.lostAnswers = 1
-    fake.state.lostReads = 1
+    fake.state.noReads = true
     await halve()
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     const typed = todayIso()
@@ -192,7 +193,7 @@ describe('on a bad connection', () => {
     fireEvent.click(await screen.findByRole('button', { name: /^Leftovers to eat/ }))
     const eat = await screen.findByRole('button', { name: 'Ate a portion: Chili' })
     fake.state.lostAnswers = 1
-    fake.state.lostReads = 1
+    fake.state.noReads = true
     fireEvent.click(eat)
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     act(() => fake.remoteChange({ type: 'upsert', item: fake.state.items[0] }))
@@ -202,7 +203,7 @@ describe('on a bad connection', () => {
     expect(fake.state.outcomes).toEqual({ used: 0, thrown: 0 })
   })
 
-  it.each([0, 1])('more peas for the freezer, the list unreadable %i times after: 1.5 kg, never 2', async (lostReads) => {
+  it.each([false, true])('more peas for the freezer (the list can’t be read after: %s): 1.5 kg, never 2', async (noReads) => {
     const fake = start([{ id: 'p', name: 'Peas', canonicalName: 'peas', category: 'frozen', location: 'freezer', quantity: 1, unit: 'kg' }])
     renderApp(fake.services, '/inventory/new?location=freezer')
     fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Peas' } })
@@ -210,14 +211,31 @@ describe('on a bad connection', () => {
     fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '500' } })
     fireEvent.change(screen.getByLabelText('Unit'), { target: { value: 'g' } })
     fake.state.lostAnswers = 1
-    fake.state.lostReads = lostReads
+    fake.state.noReads = noReads
     fireEvent.click(screen.getByRole('button', { name: 'Add to inventory' }))
-    if (lostReads > 0) {
+    if (noReads) {
       expect(await screen.findByRole('alert')).toBeInTheDocument()
       // The live feed brings the saved amount, then the person tries again.
       act(() => fake.remoteChange({ type: 'upsert', item: fake.state.items[0] }))
       fireEvent.click(screen.getByRole('button', { name: 'Add to inventory' }))
     }
+    expect(await screen.findByRole('heading', { name: 'Inventory' })).toBeInTheDocument()
+    expect(amounts(fake)).toEqual([1.5])
+  })
+
+  it('more peas for the freezer, saved before the inventory has loaded: added to the peas there', async () => {
+    const fake = start([{ id: 'p', name: 'Peas', canonicalName: 'peas', category: 'frozen', location: 'freezer', quantity: 1, unit: 'kg' }])
+    const list = fake.services.inventory.list
+    let arrive = () => {}
+    const slow = new Promise<void>((r) => (arrive = r))
+    fake.services.inventory.list = (id) => slow.then(() => list(id))
+    renderApp(fake.services, '/inventory/new?in=freezer')
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Peas' } })
+    fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '500' } })
+    fireEvent.change(screen.getByLabelText('Unit'), { target: { value: 'g' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add to inventory' }))
+    expect(fake.state.items).toHaveLength(1)
+    await act(async () => arrive())
     expect(await screen.findByRole('heading', { name: 'Inventory' })).toBeInTheDocument()
     expect(amounts(fake)).toEqual([1.5])
   })
@@ -228,7 +246,7 @@ describe('on a bad connection', () => {
     const add = fake.services.inventory.add
     fake.services.inventory.add = vi.fn(async (...args: Parameters<typeof add>) => {
       const first = vi.mocked(fake.services.inventory.add).mock.calls.length === 1
-      if (first) fake.state.lostReads = 1
+      fake.state.noReads = first
       if (!first || saved) await add(...args)
       if (first) throw new ServiceError('network')
       return fake.state.items.at(-1)!
@@ -244,19 +262,22 @@ describe('on a bad connection', () => {
     expect(fake.state.items.map((i) => i.expiresOn)).toEqual([todayIso(), todayIso()])
   })
 
-  it.each([0, 1])('a grocery line, the list unreadable %i times after: there once', async (lostReads) => {
+  it.each([false, true])('a grocery line (the list can’t be read after: %s): there once', async (noReads) => {
     const fake = start()
     renderApp(fake.services, '/list')
+    // Else a list that didn't load has a message of its own.
+    await screen.findByText(i18n.t('empty.list'))
     const input = await screen.findByLabelText('Add an item')
     const send = () => {
       fireEvent.change(input, { target: { value: 'Milk' } })
       fireEvent.submit(input.closest('form')!)
     }
     fake.state.lostAnswers = 1
-    fake.state.lostReads = lostReads
+    fake.state.noReads = noReads
     send()
-    if (lostReads > 0) {
+    if (noReads) {
       expect(await screen.findByRole('alert')).toBeInTheDocument()
+      fake.state.noReads = false
       send()
     }
     await waitFor(() => {

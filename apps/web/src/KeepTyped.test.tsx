@@ -44,7 +44,7 @@ describe('a form left without saving', () => {
     fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '500' } })
     fireEvent.change(screen.getByLabelText('Unit'), { target: { value: 'g' } })
     fake.state.lostAnswers = 1
-    fake.state.lostReads = 1
+    fake.state.noReads = true
     fireEvent.click(screen.getByRole('button', { name: 'Add to inventory' }))
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     act(() => fake.remoteChange({ type: 'upsert', item: fake.state.items[0] }))

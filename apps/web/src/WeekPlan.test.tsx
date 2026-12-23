@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import { isHoliday } from './lib/occasions'
 import { dayLabel, isWorkday, nextDays, quebecDay } from './lib/week'
@@ -101,6 +101,56 @@ describe('week plan: the page', () => {
     expect(within(todaySection).getByText('Nothing planned')).toBeInTheDocument()
   })
 
+  it('says an empty week in one line, over two months too, in both languages', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-22T17:00:00Z') })
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    renderApp(fake.services, '/recipes/week')
+    expect(await screen.findByText('Nothing planned from Dec 22 to 28')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: dayLabel('2026-12-22', 'en') })).not.toBeInTheDocument()
+    await act(() => i18n.changeLanguage('fr-CA'))
+    expect(screen.getByText('Rien de prévu du 22 au 28 déc.')).toBeInTheDocument()
+    cleanup()
+
+    vi.setSystemTime(new Date('2026-12-29T17:00:00Z'))
+    renderApp(fake.services, '/recipes/week')
+    expect(await screen.findByText('Rien de prévu du 29 déc. au 4 janv.')).toBeInTheDocument()
+    await act(() => i18n.changeLanguage('en'))
+    expect(screen.getByText('Nothing planned from Dec 29 to Jan 4')).toBeInTheDocument()
+    vi.useRealTimers()
+  })
+
+  it('after Plan, the message and the add-missing button sit above the Plan button', async () => {
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    fake.state.savedRecipes = [saved('Leek pie', [have, leek])]
+    renderApp(fake.services, '/recipes/week')
+    await unfold('Add a meal')
+    const plan = await screen.findByRole('button', { name: 'Plan' })
+    fireEvent.click(plan)
+    const message = await screen.findByText(`Planned: ${TODAY}.`)
+    const form = plan.closest('form')!
+    const add = within(form).getByRole('button', { name: 'Add 1 missing item' })
+    expect(message.compareDocumentPosition(plan) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(add.compareDocumentPosition(plan) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(scroll).toHaveBeenCalled()
+    fireEvent.click(add)
+    expect(await within(form).findByText('Added to the shopping list.')).toBeInTheDocument()
+    expect(fake.state.shoppingItems.map((i) => i.name)).toEqual(['Leek'])
+    delete (Element.prototype as Partial<Element>).scrollIntoView
+  })
+
+  it('a French date ends the message with one period', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-22T17:00:00Z') })
+    await act(() => i18n.changeLanguage('fr-CA'))
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    renderApp(fake.services, '/recipes/week')
+    await unfold('Ajouter un repas')
+    fireEvent.click(await screen.findByRole('button', { name: 'Planifier le repas au resto' }))
+    expect(await screen.findByText('Prévue : mardi 22 déc.', { normalizer: (s) => s.replace(/\s+/g, ' ') })).toBeInTheDocument()
+    vi.useRealTimers()
+  })
+
   it('plans a saved recipe from the form, favorites first in the list', async () => {
     const fake = createFakeServices({ signedIn: true, household: true, items: food })
     fake.state.savedRecipes = [saved('Plain chicken', [have]), saved('Leek pie', [have, leek], true)]
@@ -155,7 +205,7 @@ describe('week plan: the page', () => {
     fireEvent.change(screen.getByRole('combobox', { name: 'Day' }), { target: { value: nextDays(2)[1] } })
     fireEvent.change(screen.getByRole('combobox', { name: 'Which meal' }), { target: { value: 'supper' } })
     fireEvent.click(screen.getByRole('button', { name: 'Plan' }))
-    expect(await screen.findByRole('button', { name: 'Add 1 missing item' })).toBeInTheDocument()
+    expect(await screen.findAllByRole('button', { name: 'Add 1 missing item' })).not.toHaveLength(0)
     expect(fake.state.mealPlan.map((p) => [p.meal, p.savedId])).toEqual([['lunch', null], ['supper', 's-Leek pie']])
 
     fireEvent.click(within(tomorrow).getByRole('button', { name: `Take Sushi place off the plan (${TOMORROW})` }))

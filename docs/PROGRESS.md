@@ -727,3 +727,11 @@ A hunt started by the owner's bread report: where else does only one of the pack
 - **Independent review:** a first version gave "Naan, poulet au beurre" bread's two weeks and "Burger bacon ranch dressing" the dressing's
   time. Corrected before going live, each with a test; old and new dates then compared on 24,640 made-up names.
 - **Known limit:** a dressing from a brand the app doesn't know still counts as bacon (too early, never too late).
+
+## "I made it": garlic cloves are not whole garlics (handoff item, 2026-12-23)
+
+- **Fault:** "2 garlic cloves" (or "2" of "Garlic cloves") against 1 garlic at home was read as 2 whole garlics: "I made it" proposed
+  0 left, which removes it. The same for slices of bread and stalks of celery.
+- **Now:** a clove, slice or stalk is only taken off food counted that way ("6 cloves"). Otherwise the amount stays as it was and the
+  person says what is left, as for "3 cloves". One new test, which fails without the fix.
+- **Owner check:** [ ] With 1 garlic at home, open a recipe that uses garlic cloves → I made it: the garlic is not at 0.

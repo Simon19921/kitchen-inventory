@@ -117,7 +117,7 @@ describe('an ingredient that is just "meat" (owner question 2026-12-23)', () => 
     renderApp(fake.services, '/recipes/saved')
     fireEvent.click(await screen.findByRole('button', { name: /^Toasts/ }))
     fireEvent.click(await screen.findByRole('button', { name: 'I made it' }))
-    expect(await screen.findByRole('option', { name: 'Cheddar' })).toBeInTheDocument()
+    expect(await screen.findByRole('option', { name: 'Cheddar · Fridge' })).toBeInTheDocument()
   })
 
   it('vegetables wait on one line, and several can be picked', async () => {

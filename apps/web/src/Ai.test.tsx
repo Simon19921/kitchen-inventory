@@ -414,7 +414,7 @@ describe('scan: photo, analysis, review', () => {
 
     expect(await screen.findByRole('heading', { name: 'Detected items' })).toBeInTheDocument()
     expect(fake.state.aiPhotoCalls).toEqual([[{ jpegBase64: 'AAAA', location: 'fridge' }], [{ jpegBase64: 'AAAA', location: 'freezer' }]])
-    expect(screen.getByText('Already in inventory: Milk 2% (0.5 L). Saving updates it.')).toBeInTheDocument()
+    expect(screen.getByText('Already in inventory: Milk 2% (Fridge · 0.5 L). Saving updates it.')).toBeInTheDocument()
 
     const confirm = screen.getByRole('button', { name: 'Confirm 3 items' })
     expect(confirm).toBeDisabled()
@@ -636,9 +636,9 @@ describe('scan: photo, analysis, review', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
     await screen.findByRole('heading', { name: 'Detected items' })
     for (const b of screen.getAllByRole('button', { name: /^Freeze instead: / })) fireEvent.click(b)
-    expect(screen.getByText('Adds to Bread (2 loaves): 5 loaves after saving.')).toBeInTheDocument()
+    expect(screen.getByText('Adds to Bread (Freezer · 2 loaves): 5 loaves after saving.')).toBeInTheDocument()
     expect(screen.getByText('Soup (2 L) moves from the fridge to the freezer.')).toBeInTheDocument()
-    expect(screen.getByText('Adds to Peas (1 kg): 1.5 kg after saving.')).toBeInTheDocument()
+    expect(screen.getByText('Adds to Peas (Freezer · 1 kg): 1.5 kg after saving.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 4 items' }))
     await screen.findByRole('group', { name: 'Items' })
     expect(fake.state.items.map((i) => [i.id === 's1', i.name, i.location, i.quantity]).sort()).toEqual([
@@ -897,8 +897,8 @@ describe('groceries (M6)', () => {
     await screen.findByRole('heading', { name: 'Detected items' })
     expect(fake.state.aiPhotoCalls).toEqual([[{ jpegBase64: 'AAAA', location: 'groceries' }]])
     expect(screen.getByText(/Check what you bought/)).toBeInTheDocument()
-    expect(screen.getByText('Adds to Milk 2% (1 L): 3 L after saving.')).toBeInTheDocument()
-    expect(screen.getByText('Saved as its own item: Eggs (12 pcs) uses another unit.')).toBeInTheDocument()
+    expect(screen.getByText('Adds to Milk 2% (Fridge · 1 L): 3 L after saving.')).toBeInTheDocument()
+    expect(screen.getByText('Saved as its own item: Eggs (Fridge · 12 pcs) uses another unit.')).toBeInTheDocument()
     // Fridge or freezer for bought food that freezes, kept in the cold; never for the pantry or apples.
     expect(screen.getAllByRole('radiogroup').map((g) => g.getAttribute('aria-label'))).toEqual(['Where to keep Milk 2%', 'Where to keep Chicken breasts'])
     expect(screen.queryByRole('button', { name: /^Freeze instead: / })).not.toBeInTheDocument()
@@ -945,7 +945,7 @@ describe('groceries (M6)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
     await screen.findByRole('heading', { name: 'Detected items' })
     fireEvent.click(screen.getByRole('radio', { name: 'Freezer' }))
-    expect(screen.getByText('Adds to Milk 2% (4 L): 6 L after saving.')).toBeInTheDocument()
+    expect(screen.getByText('Adds to Milk 2% (Freezer · 4 L): 6 L after saving.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
     await screen.findByRole('group', { name: 'Items' })
     expect(fake.state.items.map((i) => [i.location, i.quantity])).toEqual([
@@ -962,7 +962,7 @@ describe('groceries (M6)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
     await screen.findByRole('heading', { name: 'Detected items' })
     fireEvent.click(within(screen.getByRole('group', { name: 'What is in the bag?' })).getByRole('button', { name: 'Rice' }))
-    expect(screen.getByText('Adds to Rice (1 kg): 3 kg after saving.')).toBeInTheDocument()
+    expect(screen.getByText('Adds to Rice (Pantry · 1 kg): 3 kg after saving.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
     await screen.findByRole('group', { name: 'Items' })
     expect(fake.state.items.map((i) => [i.name, i.location, i.quantity])).toEqual([['Rice', 'pantry', 3]])

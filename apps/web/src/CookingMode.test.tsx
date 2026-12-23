@@ -55,7 +55,7 @@ describe('servings', () => {
 
     fireEvent.click(within(card).getByRole('button', { name: 'I made it' }))
     const panel = within(card).getByRole('region', { name: 'What’s left after cooking?' })
-    expect(within(panel).getByText('Had 1 kg · the recipe uses 1000 g')).toBeInTheDocument()
+    expect(within(panel).getByText('Fridge · Had 1 kg · the recipe uses 1000 g')).toBeInTheDocument()
     fireEvent.click(within(panel).getByRole('button', { name: 'Cancel' }))
 
     fireEvent.click(within(servings).getByRole('button', { name: 'Back to 2' }))
@@ -236,7 +236,7 @@ describe('cooking mode', () => {
     expect(page).not.toHaveAttribute('inert')
     await waitFor(() => expect(release).toHaveBeenCalled())
     const panel = within(card).getByRole('region', { name: 'What’s left after cooking?' })
-    expect(within(panel).getByText('Had 1 kg · the recipe uses 750 g')).toBeInTheDocument()
+    expect(within(panel).getByText('Fridge · Had 1 kg · the recipe uses 750 g')).toBeInTheDocument()
 
     // Ticks are still there when cooking mode opens again.
     fireEvent.click(within(panel).getByRole('button', { name: 'Cancel' }))

@@ -62,6 +62,28 @@ describe('tell the app from Home', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Inventory' })).toBeInTheDocument()
   })
 
+  it('each change says where the food is: the same food can be in two places (owner request 2026-12-23)', async () => {
+    const items = [
+      { id: 'f', name: 'Chicken', quantity: 2, unit: 'lb', location: 'fridge' as const },
+      { id: 'z', name: 'Chicken', quantity: 4, unit: 'lb', location: 'freezer' as const },
+      { id: 'r', name: 'Rice', quantity: 1, unit: 'kg', location: 'pantry' as const },
+    ]
+    const fake = createFakeServices({ signedIn: true, household: true, items })
+    fake.state.aiChanges = [
+      proposedChange({ action: 'update', itemId: 'z', name: 'chicken', quantity: 1, unit: 'lb' }),
+      proposedChange({ action: 'move', itemId: 'f', name: 'chicken', location: 'freezer' }),
+      proposedChange({ action: 'add', itemId: 'r', name: 'rice', quantity: 2, unit: 'kg' }),
+      proposedChange({ action: 'add', itemId: null, name: 'Milk', quantity: 2, unit: 'L', location: 'fridge' }),
+    ]
+    renderApp(fake.services)
+    await send('1 lb left of the frozen chicken, the other goes to the freezer, bought rice and milk')
+    expect(await screen.findByRole('checkbox', { name: 'Chicken: 1 lb left' })).toHaveAccessibleDescription('Freezer')
+    expect(screen.getByRole('checkbox', { name: 'Move Chicken → Freezer' })).toHaveAccessibleDescription('Now: Fridge')
+    expect(screen.getByRole('checkbox', { name: 'Add 2 kg to Rice' })).toHaveAccessibleDescription('Pantry')
+    // New food: its place is in the sentence already.
+    expect(screen.getByRole('checkbox', { name: 'Add Milk 2 L → Fridge' })).toHaveAccessibleDescription('')
+  })
+
   it('the reason can be changed, or cleared so it is not counted', async () => {
     const fake = createFakeServices({ signedIn: true, household: true, items: [{ id: 'm', name: 'Milk' }, { id: 'b', name: 'Bread' }] })
     fake.state.aiChanges = [
@@ -299,7 +321,7 @@ describe('tell the app: a dish cooked at home', () => {
     expect(within(row('Chicken broth')).getByRole('textbox', { name: 'Left (L)' })).toHaveValue('0')
     // Food the recipe didn't list can be added: the garlic went in too.
     fireEvent.change(within(dish).getByRole('combobox', { name: 'Also used something else?' }), { target: { value: 'gar' } })
-    expect(within(row('Garlic')).getByText('Had 1 head')).toBeInTheDocument()
+    expect(within(row('Garlic')).getByText('Fridge · Had 1 head')).toBeInTheDocument()
     fireEvent.click(within(dish).getByRole('button', { name: 'All used: Garlic' }))
 
     fireEvent.click(within(dish).getByRole('button', { name: 'Update the inventory' }))

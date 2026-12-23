@@ -54,7 +54,7 @@ describe('a grocery receipt', () => {
     expect(fake.state.aiPhotoCalls).toEqual([[{ jpegBase64: 'AAAA', location: 'receipt' }]])
     expect(screen.getByText(/4 L · Fridge · \$6\.49/)).toBeInTheDocument()
     expect(screen.getByText(/\$1\.74\/kg/)).toBeInTheDocument()
-    expect(screen.getByText('Adds to Milk 2% (1 L): 5 L after saving.')).toBeInTheDocument()
+    expect(screen.getByText('Adds to Milk 2% (Fridge · 1 L): 5 L after saving.')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'The prices of 2 items on this receipt' })).toBeInTheDocument()
     const store = await screen.findByRole('combobox', { name: 'Keep them in Price Check for' })
     expect(store).toHaveValue('')

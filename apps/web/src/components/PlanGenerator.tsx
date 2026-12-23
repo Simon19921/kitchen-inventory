@@ -5,7 +5,7 @@ import { aiLanguage } from '../lib/aiLanguage'
 import { planAroundHolidays } from '../lib/plan'
 import { dayLabel, nextDays, type PlanChoice } from '../lib/week'
 import { useServices } from '../services/ServicesContext'
-import { PLAN_MEALS, ServiceError, type PlanMeal, type Recipe } from '../services/types'
+import { PLAN_MEALS, ServiceError, type PlanMeal } from '../services/types'
 import { useMyHousehold } from '../state/household'
 import { planRuns, usePlan, usePlanRun } from '../state/plan'
 import { useSavedRecipes } from '../state/saved'
@@ -45,7 +45,7 @@ export function PlanGenerator({ onMessage, onError }: { onMessage: (text: string
   const { recipes } = useServices()
   const { household } = useMyHousehold()
   const plan = usePlan()
-  const { saved } = useSavedRecipes()
+  const { saved, reload: reloadSaved } = useSavedRecipes()
   const week = nextDays()
   const [stored, setStored] = useState<Stored>(loadChoice)
   const choice = onWeek(stored, week)
@@ -65,20 +65,23 @@ export function PlanGenerator({ onMessage, onError }: { onMessage: (text: string
 
   async function make() {
     if (planRuns.get(household.id)) return
+    // Running from here, so a second tap during the reading does nothing.
+    planRuns.set(household.id, { done: 0, total: recipeCount + work.leftovers.length })
+    // Read from the server first: the other phone may have planned a meal since this one last read.
+    const [freshPlan, freshSaved] = await Promise.all([plan.reload(), reloadSaved()])
+    const current = freshPlan ?? plan.plan ?? []
     // Worked out again at the tap: the date may have changed since the screen was drawn.
-    const work = planAroundHolidays(onWeek(stored, nextDays()), plan.plan ?? [])
-    const recipeCount = work.requests.reduce((n, r) => n + r.days.length, 0)
-    const total = recipeCount + work.leftovers.length
+    const now = planAroundHolidays(onWeek(stored, nextDays()), current)
+    const total = now.requests.reduce((n, r) => n + r.days.length, 0) + now.leftovers.length
     let done = 0
     let empty = 0
     const setProgress = (done: number) => planRuns.set(household.id, { done, total })
     setProgress(done)
-    const suppers = new Map<string, Recipe>()
     // What the week has already, and what each request brings, so the week doesn't repeat a recipe.
-    const titleOf = new Map((saved ?? []).map((s) => [s.id, s.recipe.title]))
-    const planned = new Set((plan.plan ?? []).map((p) => p.savedId && titleOf.get(p.savedId)).filter((x): x is string => !!x))
+    const titleOf = new Map((freshSaved ?? saved ?? []).map((s) => [s.id, s.recipe.title]))
+    const planned = new Set(current.map((p) => p.savedId && titleOf.get(p.savedId)).filter((x): x is string => !!x))
     try {
-      for (const r of work.requests) {
+      for (const r of now.requests) {
         const answer = await recipes.suggest(
           household.id,
           { mode: 'plan', mealType: r.meal, count: r.days.length, leftovers: r.meal === 'supper' && choice.leftovers, noCook: r.noCook, shownTitles: planned.size ? [...planned] : undefined },
@@ -90,15 +93,14 @@ export function PlanGenerator({ onMessage, onError }: { onMessage: (text: string
           if (!recipe) continue
           planned.add(recipe.title)
           await plan.add(recipe, day, { meal: r.meal, generated: true })
-          if (r.meal === 'supper') suppers.set(day, recipe)
           setProgress(++done)
+          // Its leftovers lunch right away: a run that stops later keeps it.
+          for (const l of r.meal === 'supper' ? now.leftovers : []) {
+            if (l.supper !== day) continue
+            await plan.add(recipe, l.lunch, { meal: 'lunch', leftovers: true, generated: true })
+            setProgress(++done)
+          }
         }
-      }
-      for (const l of work.leftovers) {
-        const recipe = suppers.get(l.supper)
-        if (!recipe) continue
-        await plan.add(recipe, l.lunch, { meal: 'lunch', leftovers: true, generated: true })
-        setProgress(++done)
       }
       planRuns.reporter(household.id)?.onMessage([t('plan.gen.done', { count: done }), empty > 0 ? t('plan.gen.fewer', { count: empty }) : ''].filter(Boolean).join(' '))
     } catch (e) {

@@ -23,7 +23,8 @@ type SavedContextValue = {
    *  `was`, 'saved_changed' and nothing written when the saved one is no longer that. */
   update: (id: string, recipe: Recipe, was?: Recipe) => Promise<SavedRecipe>
   unsave: (id: string) => Promise<void>
-  reload: () => Promise<void>
+  /** The list as the server has it now, or null when it can't be read. */
+  reload: () => Promise<SavedRecipe[] | null>
   /** Title of a recipe that turned out to be removed on another phone (shown once, then cleared). */
   gone: string | null
   clearGone: () => void
@@ -50,8 +51,10 @@ export function SavedRecipesProvider({ householdId, children }: { householdId: s
     try {
       const list = await recipes.saved(householdId)
       if (ticket === latest.current) setSaved(list)
+      return list
     } catch {
       // Offline or a passing error: keep what is shown.
+      return null
     }
   }, [recipes, householdId])
 
@@ -121,7 +124,9 @@ export function SavedRecipesProvider({ householdId, children }: { householdId: s
         if (was) {
           const now = (await recipes.saved(householdId)).find((x) => x.id === id)
           if (!now) throw new ServiceError('saved_gone')
-          if (recipeKey(now.recipe) !== recipeKey(was)) {
+          // Already what is being saved (an earlier try whose answer was lost): write it again,
+          // which also covers what the key leaves out (meal, difficulty, tags, tip).
+          if (recipeKey(now.recipe) !== recipeKey(was) && recipeKey(now.recipe) !== recipeKey(recipe)) {
             setSaved((prev) => prev && prev.map((x) => (x.id === id ? now : x)))
             throw new ServiceError('saved_changed')
           }

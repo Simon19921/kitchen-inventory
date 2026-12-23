@@ -56,6 +56,24 @@ describe('a form left without saving', () => {
     expect(fake.state.items.map((i) => i.quantity)).toEqual([1.5])
   })
 
+  it('edit a recipe: what was typed is still compared with the version it was typed over', async () => {
+    const fake = home()
+    fake.state.savedRecipes = [{ id: 'sv', recipe: fakeRecipe({ title: 'Old soup' }), starred: false, createdAt: '2026-12-01T00:00:00Z' }]
+    renderWithHistory(fake.services, '/recipes/saved/sv/edit')
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'My soup' } })
+    tab('Home')
+    await screen.findByRole('heading', { name: /^Welcome/ })
+    fake.state.savedRecipes = [{ ...fake.state.savedRecipes[0], recipe: { ...fake.state.savedRecipes[0].recipe, note: 'Their note.' } }]
+    act(() => void window.dispatchEvent(new Event('offline')))
+    act(() => void window.dispatchEvent(new Event('online')))
+    await act(() => new Promise((r) => setTimeout(r, 30)))
+    await back()
+    expect(await screen.findByLabelText('Name')).toHaveValue('My soup')
+    fireEvent.click(screen.getByRole('button', { name: 'Save the changes' }))
+    expect(await screen.findByText(/changed on another phone while you were editing/)).toBeInTheDocument()
+    expect(fake.state.savedRecipes[0].recipe.title).toBe('Old soup')
+  })
+
   it('add item: Back brings back what was typed; opened anew, it is empty', async () => {
     const fake = home()
     fake.state.items = [fakeItem({ id: 'e', name: 'Eggs' })]

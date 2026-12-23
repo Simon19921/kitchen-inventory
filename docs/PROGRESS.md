@@ -505,7 +505,7 @@ Two evenings were played through in the app like a person would (French, narrow 
 - 1,229 app, 307 function, 152 AI and 224 database tests (12 skipped), lint and types pass; "Everything fits" on narrow phones with large text; the fixed moments replayed in a real browser.
 - Two more reviews and a replay in a real browser found 14 faults, all fixed with tests. The worst: "chicken with dried apricots" and "sausage crumbles" got the long time of the dried fruit or the crumble; an opened can could be lost if the connection dropped between two saves (now one database step).
 
-## Photos and "Tell the app": ten faults (upkeep 2026-12-23, branch `scan-and-tell`)
+## Photos and "Tell the app": ten faults (2026-12-23, live 2026-12-23: CI 51313744902)
 
 **Fixed**, each with a test that fails without the fix:
 - Food already marked as opened gets no later date when someone says again that it was opened. The review says so.
@@ -521,7 +521,7 @@ Two evenings were played through in the app like a person would (French, narrow 
 
 A second review before going live found 8 more points, and a check of those fixes found 3 more (two dishes sharing a food after a half-saved one; a dish saved without an answer, then left; a doubtful photo read first). All fixed the same way. 1,245 app tests, lint and types pass.
 
-## First day in the app: ten faults (upkeep 2026-12-23, branch `first-day`)
+## First day in the app: ten faults (2026-12-23, live 2026-12-23: CI 51313744902)
 
 The app was used like a new person would: joining with an invitation, an empty kitchen, a first photo, a first typed sentence, a member who may only look; in French, on narrow phones and with large text.
 

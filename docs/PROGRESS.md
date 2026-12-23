@@ -718,6 +718,24 @@ A hunt started by the owner's bread report: where else does only one of the pack
 
 **Tests:** the app broken on purpose in 89 places; the 21 breaks nobody noticed now have a test each. Tests that looked too early on a busy computer now wait.
 
+## Foods dated like a word in their name (from the handoff list, merged 2026-12-23: CI 51442194288, live)
+
+- **Fault:** onion rings kept 60 days like onions, frozen yogurt 14 days like yogurt, brioche burger buns "au beurre" like butter,
+  and bacon ranch dressing only 7 days, like bacon.
+- **Now:** onion rings and frozen yogurt go in the freezer (3 days in the fridge), brioche is bread, the dressing keeps 21 days in the
+  fridge. Category, aisle and picture follow. Dates already set don't change by themselves.
+- **Independent review:** a first version gave "Naan, poulet au beurre" bread's two weeks and "Burger bacon ranch dressing" the dressing's
+  time. Corrected before going live, each with a test; old and new dates then compared on 24,640 made-up names.
+- **Known limit:** a dressing from a brand the app doesn't know still counts as bacon (too early, never too late).
+
+## "I made it": garlic cloves are not whole garlics (handoff item, 2026-12-23)
+
+- **Fault:** "2 garlic cloves" (or "2" of "Garlic cloves") against 1 garlic at home was read as 2 whole garlics: "I made it" proposed
+  0 left, which removes it. The same for slices of bread and stalks of celery.
+- **Now:** a clove, slice or stalk is only taken off food counted that way ("6 cloves"). Otherwise the amount stays as it was and the
+  person says what is left, as for "3 cloves". One new test, which fails without the fix.
+- **Owner check:** [ ] With 1 garlic at home, open a recipe that uses garlic cloves → I made it: the garlic is not at 0.
+
 ## An AI test for thawing (2026-12-23)
 
 - **Why:** the AI is told to start a recipe by thawing its frozen food, but only the wording of that rule was tested, not what the AI answers.

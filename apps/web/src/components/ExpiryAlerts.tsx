@@ -11,7 +11,7 @@ import { AlertSetupError, usePushAlerts, type AlertsStatus } from '../state/push
 import type { TFunction } from 'i18next'
 import { useInventory } from '../state/inventory'
 import { EAT_TIMES, formatTime } from '../lib/eaten'
-import { BellIcon } from './icons'
+import { BellIcon, CloseIcon } from './icons'
 import { Button, Card, SelectField, Spinner } from './ui'
 
 const PROMPT_DISMISSED = 'alertPromptDismissed'
@@ -313,21 +313,24 @@ export function AlertPrompt() {
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-card border border-accent/40 bg-card p-4" aria-labelledby="alert-prompt-title">
-      <h2 id="alert-prompt-title" className="flex items-center gap-2 font-bold">
-        <BellIcon className="shrink-0 text-accent" />
+    <section className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-card border border-accent/40 bg-card py-2 pr-1 pl-4" aria-labelledby="alert-prompt-title">
+      <BellIcon className="shrink-0 text-accent" />
+      <h2 id="alert-prompt-title" className="min-w-0 flex-[1_1_9rem] text-sm font-semibold">
         {t('alerts.promptTitle')}
       </h2>
-      <p className="text-muted">{t('alerts.promptBody')}</p>
-      <div className="flex flex-wrap gap-2">
+      <div className="ml-auto flex items-center">
         <Button variant="secondary" busy={busy} disabled={!online} onClick={() => void turnOn()}>
-          {t('alerts.turnOn')}
+          {t('alerts.promptTurnOn')}
         </Button>
-        <Button variant="ghost" disabled={busy} onClick={notNow}>
-          {t('alerts.notNow')}
-        </Button>
+        <button type="button" aria-label={t('alerts.notNow')} disabled={busy} onClick={notNow} className="flex size-touch shrink-0 items-center justify-center rounded-pill text-muted disabled:opacity-50">
+          <CloseIcon width={20} height={20} />
+        </button>
       </div>
-      <Note message={message} />
+      {message && (
+        <div className="w-full">
+          <Note message={message} />
+        </div>
+      )}
     </section>
   )
 }

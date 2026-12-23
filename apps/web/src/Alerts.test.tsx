@@ -239,19 +239,29 @@ describe('Inventory: the alerts question', () => {
   it('asks once there is food with a date; “Not now” is remembered on this phone', async () => {
     const { services, device } = setup()
     const { unmount } = renderApp(services, '/inventory', device)
-    expect(await screen.findByRole('heading', { name: 'Get a heads-up before food goes bad?' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Get an alert before food expires?' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
-    expect(screen.queryByRole('heading', { name: 'Get a heads-up before food goes bad?' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Get an alert before food expires?' })).not.toBeInTheDocument()
     unmount()
     renderApp(services, '/inventory', device)
     await screen.findByText('Milk')
-    expect(screen.queryByRole('heading', { name: 'Get a heads-up before food goes bad?' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Get an alert before food expires?' })).not.toBeInTheDocument()
+  })
+
+  it('asks in French', async () => {
+    const { services, device } = setup()
+    await act(() => i18n.changeLanguage('fr-CA'))
+    renderApp(services, '/inventory', device)
+    expect(await screen.findByRole('heading', { name: 'Être averti avant qu’un aliment expire\u00a0?' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Activer' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Pas maintenant' })).toBeInTheDocument()
+    await act(() => i18n.changeLanguage('en'))
   })
 
   it('turns alerts on from the card', async () => {
     const { services, state, device } = setup()
     renderApp(services, '/inventory', device)
-    fireEvent.click(await screen.findByRole('button', { name: 'Turn on alerts' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Turn on' }))
     expect(await screen.findByText(/Alerts are on/)).toBeInTheDocument()
     expect(state.pushAddresses).toEqual([PHONE])
   })
@@ -263,7 +273,7 @@ describe('Inventory: the alerts question', () => {
       const { unmount } = renderApp(services, '/inventory', device)
       await screen.findByText(items ? 'Rice' : 'Milk')
       await act(async () => undefined)
-      expect(screen.queryByRole('heading', { name: 'Get a heads-up before food goes bad?' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'Get an alert before food expires?' })).not.toBeInTheDocument()
       unmount()
     }
   })

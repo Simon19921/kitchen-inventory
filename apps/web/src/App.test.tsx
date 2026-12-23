@@ -64,6 +64,8 @@ describe('home: who is signed in', () => {
     // The person button at the top of Home (2026-12-20), named for screen readers.
     const card = await screen.findByRole('link', { name: 'Signed in as sasha, Chez nous · 1 member' })
     expect(screen.getByRole('heading', { name: 'Welcome, sasha!' })).toBeInTheDocument()
+    // No slogan under it (it stays on the sign-in page).
+    expect(screen.queryByText('Keep track. Waste less. Cook better.')).not.toBeInTheDocument()
     fireEvent.click(card)
     expect(await screen.findByRole('heading', { level: 1, name: 'Household' })).toBeInTheDocument()
   })

@@ -7,7 +7,7 @@
 import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
-import { addMember, appInviteCode } from './invite.mjs'
+import { addFoods, addMember, appInviteCode } from './invite.mjs'
 const require = createRequire(import.meta.url)
 const { chromium, devices } = require('playwright')
 const AXE = require.resolve('axe-core/axe.min.js')
@@ -335,6 +335,9 @@ async function run(lang) {
   await page.getByRole('button', { name: t('review.confirm_other', { count: 2 }) }).click()
   await page.waitForURL('**/inventory')
   await page.getByRole('group', { name: t('inventory.listLabel'), exact: true }).getByText('Chili').waitFor()
+  // The search and filters show from 8 foods on: a few more, in the pantry and undated.
+  await addFoods(email, Array.from({ length: 8 }, (_, i) => ({ name: `Extra ${i + 1}`, category: 'other', location: 'pantry' })))
+  await page.getByRole('radiogroup', { name: t('inventory.filterLabel') }).waitFor()
   await page.getByRole('heading', { name: t('alerts.promptTitle') }).waitFor()
   await audit(page, lang, 'inventory with items (and the alerts question)')
   // The place filters fit on one row, no word cut off (docs/PHONE-TESTS.md I1).
@@ -560,7 +563,7 @@ async function run(lang) {
     const rows = await response.json()
     if (!Array.isArray(rows)) return route.fulfill({ response })
     const inDays = (n) => new Date(Date.now() + n * 86_400_000).toLocaleDateString('en-CA')
-    return route.fulfill({ response, json: rows.map((r, i) => (i < 3 ? { ...r, expires_on: inDays(i - 1) } : r)) })
+    return route.fulfill({ response, json: [...rows.filter((r) => !r.name.startsWith('Extra ')).map((r, i) => (i < 3 ? { ...r, expires_on: inDays(i - 1) } : r)), ...rows.filter((r) => r.name.startsWith('Extra '))] })
   })
   await page.goto(APP + '/inventory')
   await page.getByRole('button', { name: `${t('inventory.soon')} 3` }).waitFor()

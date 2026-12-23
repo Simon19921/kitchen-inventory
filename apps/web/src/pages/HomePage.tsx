@@ -46,7 +46,6 @@ export function HomePage() {
 
       <div className="text-center">
         <h1 className="text-xl font-bold wrap-anywhere">{t('home.welcome', { name })}</h1>
-        <p className="text-sm text-muted">{t('app.tagline')}</p>
       </div>
 
       <TellBar />

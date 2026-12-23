@@ -45,6 +45,18 @@ export async function startHousehold(page) {
   await page.getByRole('button', { name: 'Create household' }).click()
 }
 
+/** Puts foods straight into the household of the account with this email. */
+export async function addFoods(ownerEmail, rows) {
+  const key = secretKey()
+  const h = { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' }
+  const users = await fetch(`${SUPABASE}/auth/v1/admin/users?per_page=1000`, { headers: h }).then((r) => r.json())
+  const owner = users.users.find((u) => u.email === ownerEmail)
+  if (!owner) throw new Error('no user ' + ownerEmail)
+  const [{ household_id }] = await fetch(`${SUPABASE}/rest/v1/household_members?select=household_id&user_id=eq.${owner.id}`, { headers: h }).then((r) => r.json())
+  const r = await fetch(`${SUPABASE}/rest/v1/inventory_items`, { method: 'POST', headers: { ...h, prefer: 'return=minimal' }, body: JSON.stringify(rows.map((row) => ({ ...row, household_id }))) })
+  if (!r.ok) throw new Error(`inventory_items: ${r.status} ${await r.text()}`)
+}
+
 /** Adds a second person (a new test account) to the household of the account with this email. */
 export async function addMember(ownerEmail, name) {
   const key = secretKey()

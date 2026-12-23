@@ -55,11 +55,11 @@ describe('review of 2026-12-22', () => {
     fake.services.recipes.suggest = () => new Promise((resolve) => (answer = resolve))
     renderApp(fake.services, '/inventory/update')
     fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'We ate butter chicken, save a recipe like it' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Read my change' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     await screen.findByRole('heading', { name: 'A recipe like “butter chicken”' })
     fake.state.aiRecipeWish = null
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'I ate an apple' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Read my change' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'A recipe like “butter chicken”' })).not.toBeInTheDocument())
     await act(async () => answer({ recipes: [fakeRecipe({ title: 'Butter chicken' })], cached: false, usage: null, searchSuggestionsHtml: null, fallback: null }))
     expect(fake.state.savedRecipes).toEqual([])

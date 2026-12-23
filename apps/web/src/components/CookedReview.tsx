@@ -20,6 +20,9 @@ const amountText = (n: number | null, locale: string) =>
         useGrouping: false,
       }).format(n)
 
+/** Food a dish has taken off already, for sure or maybe (`sent`: the amount it would then have). */
+export type Taken = { id: string; sent?: number }
+
 /**
  * "I made it": what is left of each ingredient the recipe took from the inventory, worked out
  * from the recipe's amounts and editable. 0 removes the item. Nothing is saved until Confirm
@@ -30,12 +33,18 @@ export function CookedReview({
   recipe,
   onDone,
   onCancel,
+  onSaving,
+  onTaken,
   exclude = [],
   allowAdd = false,
 }: {
   recipe: Recipe
   onDone: (saved: number) => void
   onCancel: () => void
+  /** Saving starts, or is over (well or not). */
+  onSaving?: (on: boolean) => void
+  /** What a failed save took off all the same; `sent`: no answer came, saved if that amount is there now. */
+  onTaken?: (taken: Taken[]) => void
   exclude?: string[]
   allowAdd?: boolean
 }) {
@@ -72,6 +81,7 @@ export function CookedReview({
 
   async function confirm() {
     setBusy(true)
+    onSaving?.(true)
     setError(null)
     const ops = cookedOperations(rows, inventory ?? [])
     try {
@@ -84,6 +94,7 @@ export function CookedReview({
       const unsure = e instanceof ApplyError && e.reason.unsure ? e.failed : null
       const sent = new Map(ops.flatMap((op) => (op === unsure && op.kind === 'update' && op.patch.quantity != null ? [[op.id, op.patch.quantity] as const] : [])))
       const saved = e instanceof ApplyError ? e.saved : []
+      onTaken?.([...saved.map((id) => ({ id })), ...[...sent].map(([id, amount]) => ({ id, sent: amount }))])
       // From the rows as they were sent: the boxes may have changed since.
       const tries = new Map(rows.flatMap((r) => (sent.has(r.item.id) ? [[r.item.id, { left: typedLeft(r)!, sent: sent.get(r.item.id)! }] as const] : [])))
       setRows((prev) =>
@@ -94,6 +105,8 @@ export function CookedReview({
       const code = e instanceof ApplyError ? e.reason.code : e instanceof ServiceError ? e.code : 'unknown'
       setError(t(`errors.${code}`))
       setBusy(false)
+    } finally {
+      onSaving?.(false)
     }
   }
 

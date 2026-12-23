@@ -22,6 +22,13 @@ describe('Settings menu (More)', () => {
     expect(within(you).getAllByRole('link').map((l) => l.querySelector('.font-medium')?.textContent)).toEqual(['Help and feedback', 'Privacy and your data', 'Account'])
   })
 
+  it('a long summary wraps instead of being cut', async () => {
+    renderApp(createFakeServices({ signedIn: true, household: true }).services, '/more')
+    const summary = await screen.findByText('Chez nous · 1 member')
+    expect(summary).not.toHaveClass('truncate')
+    expect(summary).toHaveClass('break-words')
+  })
+
   it('opens a section on its own page; the back arrow returns to the menu', async () => {
     renderApp(createFakeServices({ signedIn: true, household: true }).services, '/more')
     fireEvent.click(await screen.findByRole('link', { name: /Language, color and units/ }))

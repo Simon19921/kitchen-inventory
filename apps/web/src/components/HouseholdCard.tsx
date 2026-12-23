@@ -126,12 +126,12 @@ export function HouseholdCard() {
       <ul className="flex flex-col gap-2" aria-label={t('household.members')}>
         {members.map((m) => (
           <li key={m.userId} className="flex flex-col gap-2">
-            <div className="flex min-h-touch items-center justify-between gap-2">
-              <span className="min-w-0 wrap-anywhere">
+            <div className="flex min-h-touch flex-wrap items-center gap-x-2">
+              <span className="min-w-0 flex-[1_1_10rem] break-words">
                 {m.displayName}
                 {m.userId === session.userId && <span className="text-muted"> ({t('household.you')})</span>}
               </span>
-              <span className="flex shrink-0 items-center gap-2">
+              <span className="ml-auto flex shrink-0 items-center gap-2">
                 <span className="text-sm text-muted">{t(`roles.${m.role}`)}</span>
                 {manage && m.role !== 'owner' && m.userId !== session.userId && managing !== m.userId && (
                   <Button variant="ghost" aria-label={t('roles.manage', { name: m.displayName })} onClick={() => setManaging(m.userId)}>

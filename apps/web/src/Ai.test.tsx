@@ -315,7 +315,7 @@ describe('new food on an item past its date (2026-12-22)', () => {
     fake.state.aiChanges = [proposedChange({ action: 'add', name: 'milk', itemId: 'milk', quantity: 2, unit: 'L' })]
     renderApp(fake.services, '/inventory/update')
     fireEvent.change(await screen.findByLabelText('What did you eat, throw out or buy?'), { target: { value: 'We bought 2 L of milk' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Read my change' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     expect(await screen.findByText('What you have is past its date (Jan 5).')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'The old one is gone' }))
     expect(screen.getByText('Replaces the old Milk 2%, with a new date.')).toBeInTheDocument()
@@ -348,6 +348,35 @@ describe('groceries: amounts and matches', () => {
     ])
   })
 
+  it('two readings of one bought food: never one sure row when one is to check, whichever came first', () => {
+    const sure = proposedItem({ name: 'Sausages', quantity: 1, unit: 'pack', bought: true, confidence: 0.95 })
+    const unsure = { ...sure, photo: 1, confidence: 0.4, question: 'Sausages?', choices: ['Sausages', 'Hot dogs'] }
+    // Two rows: skipping the unsure one keeps the sure one.
+    for (const batches of [[[sure], [unsure]], [[unsure], [sure]]]) {
+      expect(mergeDetected(batches).map((i) => [i.quantity, i.question]).sort()).toEqual([[1, null], [1, 'Sausages?']])
+    }
+    // The sure ones meet, whatever comes first, and have the inventory item.
+    const old = { matchId: 'old' }
+    expect(mergeDetected([[{ ...unsure, ...old }], [{ ...sure, ...old, photo: 2 }], [{ ...sure, ...old, photo: 3 }]]).map((i) => [i.quantity, i.matchId])).toEqual([[1, null], [2, 'old']])
+    expect(mergeDetected([[sure], [{ ...sure, photo: 1, confidence: 0.6 }]]).map((i) => i.confidence)).toEqual([0.95, 0.6])
+    // Both to check: one row, as sure as the less sure one.
+    expect(mergeDetected([[unsure], [{ ...unsure, photo: 2, confidence: 0.3 }]])).toEqual([expect.objectContaining({ quantity: 2, confidence: 0.3, question: 'Sausages?' })])
+    expect(mergeDetected([[sure], [{ ...sure, photo: 1, confidence: 0.85 }]])).toEqual([expect.objectContaining({ quantity: 2, confidence: 0.85 })])
+  })
+
+  it('a name typed letter by letter past the name of a food kept elsewhere leaves the row where it was', () => {
+    const inventory = [fakeItem({ id: 'ch', name: 'Poulet', location: 'freezer' }), fakeItem({ id: 'rice', name: 'Riz', location: 'pantry' })]
+    const typed = (row: ReviewItem, name: string) => [...name].reduce((r, _, n) => changeReviewed(r, { name: name.slice(0, n + 1) }, inventory, new Set()), row)
+    const row: ReviewItem = { ...proposedItem({ name: 'Viande', location: 'fridge', bought: true }), key: 'a', include: true, answered: true }
+    expect(typed(row, 'Poulet')).toMatchObject({ matchId: 'ch', location: 'freezer' })
+    expect(typed(row, 'Poulet rôti')).toMatchObject({ matchId: null, location: 'fridge' })
+    expect(typed(typed(row, 'Poulet'), 'Riz au lait')).toMatchObject({ matchId: null, location: 'fridge' })
+    // A place picked by hand is the one it goes back to.
+    const picked = changeReviewed(typed(row, 'Poulet'), { location: 'pantry' }, inventory, new Set())
+    expect(typed(picked, 'Poulet rôti')).toMatchObject({ matchId: null, location: 'pantry' })
+    expect(typed(picked, 'Poulet')).toMatchObject({ matchId: null, location: 'pantry' })
+  })
+
   it('renamed bought food tops up the same food in another place when that place has none', () => {
     const inventory = [fakeItem({ id: 'rice', name: 'Rice', location: 'pantry' }), fakeItem({ id: 'ch1', name: 'Chicken', location: 'fridge' }), fakeItem({ id: 'ch2', name: 'Chicken', location: 'freezer' })]
     expect(rematchBought({ location: 'fridge' }, 'Rice', inventory)).toEqual({ matchId: 'rice', location: 'pantry' })
@@ -357,10 +386,10 @@ describe('groceries: amounts and matches', () => {
 })
 
 describe('scan: photo, analysis, review', () => {
-  it('the empty inventory points to Scan and Add by text', async () => {
+  it('the empty inventory points to Scan and Tell the app', async () => {
     renderApp(createFakeServices({ signedIn: true, household: true }).services, '/inventory')
     expect(await screen.findByRole('link', { name: 'Scan a photo' })).toHaveAttribute('href', '/scan')
-    expect(screen.getByRole('link', { name: 'Add by text' })).toHaveAttribute('href', '/inventory/update')
+    expect(screen.getByRole('link', { name: 'Tell the app' })).toHaveAttribute('href', '/inventory/update')
   })
 
   it('sends photos tagged with their place, asks about unsure items, and saves only after confirming', async () => {
@@ -447,6 +476,47 @@ describe('scan: photo, analysis, review', () => {
     expect(screen.queryByRole('group', { name: 'Check Butter' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 2 items' }))
     await waitFor(() => expect(fake.state.items.map((i) => i.name).sort()).toEqual(['Butter', 'Milk']))
+  })
+
+  it('“Next to check” is shown only while the row it goes to is out of view', async () => {
+    const watched: { target: Element; see: (visible: boolean) => void }[] = []
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        private cb: IntersectionObserverCallback
+        constructor(cb: IntersectionObserverCallback) {
+          this.cb = cb
+        }
+        observe(target: Element) {
+          watched.push({ target, see: (isIntersecting) => this.cb([{ target, isIntersecting } as IntersectionObserverEntry], this as unknown as IntersectionObserver) })
+        }
+        disconnect() {}
+      },
+    )
+    try {
+      const fake = createFakeServices({ signedIn: true, household: true })
+      const ask = (name: string) => proposedItem({ name, canonicalName: 'leftovers', confidence: 0.4, question: `What is in the ${name}?`, choices: ['Soup'] })
+      fake.state.aiItems = [[ask('box'), ask('jar')]]
+      renderApp(fake.services, '/scan')
+      fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
+      fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
+      const bar = (await screen.findByRole('button', { name: 'Next to check (2 left)' })).parentElement!
+      const row = (name: string) => screen.getByRole('checkbox', { name }).closest('li')
+      expect(watched.at(-1)!.target).toBe(row('box'))
+      // Not before it is known where the row is: no flash over a question in view.
+      expect(bar).toHaveClass('invisible')
+      act(() => watched.at(-1)!.see(false))
+      expect(bar).not.toHaveClass('invisible')
+      act(() => watched.at(-1)!.see(true))
+      expect(bar).toHaveClass('invisible')
+      // Answered: the next open row is the one watched.
+      fireEvent.click(within(screen.getByRole('group', { name: 'What is in the box?' })).getByRole('button', { name: 'Soup' }))
+      expect(watched.at(-1)!.target).toBe(row('jar'))
+      act(() => watched.at(-1)!.see(false))
+      expect(bar).not.toHaveClass('invisible')
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('the same jar in two photos counts as sure as its surer sighting', () => {
@@ -891,9 +961,9 @@ describe('typed updates', () => {
     })
     fake.state.aiChanges = [proposedChange({ action: 'remove', name: 'chicken', candidateIds: ['c1', 'c2'], question: 'Which chicken do you mean?' })]
     renderApp(fake.services, '/inventory')
-    fireEvent.click(await screen.findByRole('link', { name: /Type a change/ }))
+    fireEvent.click(await screen.findByRole('link', { name: 'Tell the app' }))
     fireEvent.change(await screen.findByLabelText('What did you eat, throw out or buy?'), { target: { value: 'We finished the chicken' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Read my change' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
 
     expect(await screen.findByText('Which chicken do you mean?')).toBeInTheDocument()
     expect(fake.state.aiTextCalls).toEqual(['We finished the chicken'])
@@ -915,9 +985,13 @@ describe('typed updates', () => {
     ]
     renderApp(fake.services, '/inventory/update')
     fireEvent.change(await screen.findByLabelText('What did you eat, throw out or buy?'), { target: { value: 'no more caviar, add 2 L milk' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Read my change' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     expect(await screen.findByText('“caviar” is not in the inventory. Check the name.')).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: 'Remove caviar (finished)' })).toBeDisabled()
+    // Struck through: the row says what happens to it.
+    const row = screen.getByRole('checkbox', { name: 'Remove caviar (finished)' }).closest('li')!
+    expect(within(row).getByText('Left out')).toBeInTheDocument()
+    expect(screen.getAllByText('Left out')).toHaveLength(1)
     expect(screen.getByText('Add Milk 2 L → Fridge')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 change' }))
     await screen.findByRole('group', { name: 'Items' })
@@ -932,7 +1006,7 @@ describe('typed updates', () => {
     ]
     renderApp(fake.services, '/inventory/update')
     fireEvent.change(await screen.findByLabelText('What did you eat, throw out or buy?'), { target: { value: 'two cans of chips and 2 L milk' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Read my change' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     expect(await screen.findByText(/These units don’t add up/)).toBeInTheDocument()
     const blocked = screen.getByRole('checkbox', { name: 'Add 2 cans to Chips' })
     expect(blocked).toBeDisabled()
@@ -953,7 +1027,7 @@ describe('typed updates', () => {
     ]
     renderApp(fake.services, '/inventory/update')
     fireEvent.change(await screen.findByLabelText('What did you eat, throw out or buy?'), { target: { value: 'bought 2 L milk and bread' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Read my change' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     await screen.findByRole('button', { name: 'Confirm 2 changes' })
     fake.state.writesBeforeFailure = 1
     fireEvent.click(screen.getByRole('button', { name: 'Confirm 2 changes' }))
@@ -968,7 +1042,7 @@ describe('typed updates', () => {
   it('is unavailable offline', async () => {
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false })
     renderApp(createFakeServices({ signedIn: true, household: true }).services, '/inventory/update')
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Read my change' })).toBeDisabled())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled())
   })
 })
 

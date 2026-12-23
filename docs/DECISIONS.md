@@ -1027,3 +1027,5 @@ On the four cases where the second look ran, it found much more with right still
 - **What comes with a food never gives it more time (2026-12-23):** "chicken with dried apricots" and "brie and dried figs" keep like chicken and brie.
 - **French units (2026-12-23):** shown and typed in French, stored as the app's own unit when the word can only mean one. "Boîte" (box or can) and "pot" (jar or tub) stay as typed.
 - **Foods made from another food (2026-12-23)** follow their own entry in the shelf-life table (a fruit crisp keeps like a pie, a cod cake like cooked lean fish), not the plain food's.
+- **Opened, said twice (2026-12-23):** in "Tell the app", a food already marked as opened keeps its earlier day and date. Only an earlier day is accepted there; any correction can be made on the food's page.
+- **What ticks the shopping list from a sentence (2026-12-23):** food that was bought. Leftovers, and the part of a food put in another place ("I froze 2 of the 4"), don't.

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import { manualPrice } from './lib/prices'
 import { ServiceError, type FlyerDeal, type Member } from './services/types'
@@ -113,6 +113,15 @@ describe('Scan a flyer', () => {
     await scan()
     expect(await screen.findByRole('alert')).toHaveTextContent('used today')
     expect(screen.getByRole('radio', { name: 'Maxi' })).toBeChecked()
+  })
+
+  it('a very long list is cut to what one reading takes, instead of failing', async () => {
+    const fake = flyerFake()
+    fake.state.shoppingItems = Array.from({ length: 130 }, (_, i) => line(`l${i}`, `Food ${i}`))
+    renderApp(fake.services, '/prices/flyer')
+    await scan()
+    await waitFor(() => expect(fake.state.aiFlyerCalls).toHaveLength(1))
+    expect(fake.state.aiFlyerCalls[0].list).toHaveLength(100)
   })
 
   it('needs a connection and a level that can change the inventory', async () => {

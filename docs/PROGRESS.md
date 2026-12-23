@@ -504,3 +504,36 @@ Two evenings were played through in the app like a person would (French, narrow 
 **Verified here**
 - 1,229 app, 307 function, 152 AI and 224 database tests (12 skipped), lint and types pass; "Everything fits" on narrow phones with large text; the fixed moments replayed in a real browser.
 - Two more reviews and a replay in a real browser found 14 faults, all fixed with tests. The worst: "chicken with dried apricots" and "sausage crumbles" got the long time of the dried fruit or the crumble; an opened can could be lost if the connection dropped between two saves (now one database step).
+
+## Photos and "Tell the app": ten faults (upkeep 2026-12-23, branch `scan-and-tell`)
+
+**Fixed**, each with a test that fails without the fix:
+- Food already marked as opened gets no later date when someone says again that it was opened. The review says so.
+- Renaming bought food in the photo review no longer sends it to the freezer or pantry halfway through typing ("Poulet", then "Poulet rôti").
+- A bought food read surely in one photo and doubtfully in another stays two rows, so the doubtful one is checked and skipping it doesn't lose the other.
+- Look again on a groceries photo or receipt doesn't add a food twice when it is spelled a bit differently.
+- After a save that failed halfway, the cooked dish leaves alone what was already saved.
+- Going back to "Tell the app" shows a dish already taken off as done, instead of offering it again; also when the page was left while it was saving.
+- Freezing part of a food, or noting leftovers, no longer ticks its line on the shopping list.
+- Two foods that read the same in a choice show their dates.
+- "Anything to update?" shows units in French.
+- A flyer scan works with more than 100 lines left to buy.
+
+A second review before going live found 8 more points, and a check of those fixes found 3 more (two dishes sharing a food after a half-saved one; a dish saved without an answer, then left; a doubtful photo read first). All fixed the same way. 1,245 app tests, lint and types pass.
+
+## First day in the app: ten faults (upkeep 2026-12-23, branch `first-day`)
+
+The app was used like a new person would: joining with an invitation, an empty kitchen, a first photo, a first typed sentence, a member who may only look; in French, on narrow phones and with large text.
+
+**Built**
+- An empty Home and an empty Recipes say so and have one button, "Add food", instead of "nothing expiring" or a button named "Inventory".
+- A long name in Household wraps instead of being squeezed beside the level and "Manage".
+- The invitation code never breaks over two lines.
+- The summaries under the settings are shown in full.
+- In the photo review, the floating "next to check" button hides while the question it goes to is on screen.
+- A member who may only look no longer sees "Opened today"; the page is called "Food", not "Edit item".
+- "Tell the app" has the same name everywhere, and its button says "Continue".
+- A food in the sentence that isn't in the inventory says "Left out" under its crossed-out line.
+- One leftover on Home shows its name, without "1:".
+
+**Verified here:** each has a test that fails without the fix; looked at in French at 360 px, 320 px and 150% text.

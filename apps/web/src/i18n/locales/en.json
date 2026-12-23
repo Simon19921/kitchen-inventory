@@ -65,6 +65,8 @@
   },
   "empty": {
     "inventory": "Your inventory is empty. Scan a photo of your fridge, freezer or pantry, or type what you have.",
+    "home": "Your inventory is empty.",
+    "addFood": "Add food",
     "recipes": "Add some food to your inventory first, then come back here for recipe ideas.",
     "list": "Your shopping list is empty.",
     "prices": "Your shopping list is empty. Add what you need, then compare prices here."
@@ -284,8 +286,8 @@
     "readOnly": "You are offline. You can look, but changes are paused until you reconnect.",
     "scan": "Scan",
     "scanPhoto": "Scan a photo",
-    "addByText": "Add by text",
-    "typeChange": "Type a change…",
+    "addByText": "Tell the app",
+    "typeChange": "Tell the app",
     "finishLabel": "Used or thrown out: {{name}}",
     "finishCancelLabel": "Cancel: {{name}}",
     "finishedHalf": "Half left: {{name}}",
@@ -368,6 +370,7 @@
   "item": {
     "addTitle": "Add item",
     "editTitle": "Edit item",
+    "title": "Food",
     "gone": "This item is no longer in the inventory.",
     "name": "Name",
     "namePlaceholder": "e.g. Milk 2%",
@@ -562,7 +565,8 @@
     "example1": "We ate the chicken and threw out the yogurt, it was expired",
     "example2": "We bought 2 liters of milk today",
     "example3": "We ate butter chicken at a restaurant, find a similar recipe and save it",
-    "read": "Read my change",
+    "read": "Continue",
+    "leftOut": "Left out",
     "proposed": "Proposed changes",
     "nothing": "No inventory change found in that sentence.",
     "add": "Add {{name}} {{qty}} → {{place}}",
@@ -575,11 +579,14 @@
     "confirm_one": "Confirm {{count}} change",
     "confirm_other": "Confirm {{count}} changes",
     "addApart": "Add it as another item",
+    "notOpened": "Not opened",
+    "until": "Expires {{date}}",
     "problem": {
       "noAmount": "No amount was given, so nothing would change. It is left out.",
       "units": "These units don’t add up (bags and grams, for example). It is left out: change the amount on the inventory page.",
       "noPlace": "No place was given, so it can’t be moved. It is left out.",
-      "gone": "This item is no longer in the inventory. It is left out."
+      "gone": "This item is no longer in the inventory. It is left out.",
+      "opened": "This is already marked as opened, so its date stays. To correct it, open the food’s page."
     },
     "hint": "Write it the way you would say it, in English or French. You can also ask for a recipe like a dish you ate out.",
     "removed": {
@@ -1552,7 +1559,7 @@
     "noneBrought": "No leftovers",
     "reheatTitle": "Leftovers to reheat",
     "reheatNote": "Reheat 2 to 3 minutes in the microwave, stirring once, until steaming hot (74 °C).",
-    "foldSummary_one": "{{count}}: {{names}}",
+    "foldSummary_one": "{{names}}",
     "foldSummary_other": "{{count}}: {{names}}"
   },
   "eaten": {

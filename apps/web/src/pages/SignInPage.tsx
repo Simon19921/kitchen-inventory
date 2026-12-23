@@ -124,7 +124,7 @@ export function SignInPage() {
           )}
           <p className="text-sm text-muted">
             {t('inviteLink.keepCode')}{' '}
-            <span className="font-mono font-bold tracking-wider text-accent">{formatInviteCode(invite)}</span>
+            <span className="font-mono font-bold tracking-wider whitespace-nowrap text-accent">{formatInviteCode(invite)}</span>
           </p>
           {!installed && <InstallGuide />}
           <Button variant={installed ? 'primary' : 'secondary'} busy={joining} onClick={() => void continueWithCode(invite)}>

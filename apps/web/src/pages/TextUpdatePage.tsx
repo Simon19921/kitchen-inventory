@@ -7,12 +7,13 @@ import { AIErrorMessage } from '../components/AIErrorMessage'
 import { FoodIcon } from '../components/FoodIcon'
 import { OldDate, pastItsDate } from '../components/OldDate'
 import { CookedDish } from '../components/CookedDish'
+import type { Taken } from '../components/CookedReview'
 import { RecipeCard } from '../components/RecipeCard'
 import { ChevronRightIcon } from '../components/icons'
 import { Button, Spinner } from '../components/ui'
 import { aiLanguage } from '../lib/aiLanguage'
 import { formatQuantity } from '../lib/inventory'
-import { needsChoice, noteTried, openedDate, opensOne, planText, type ChangeProblem, type ReviewChange } from '../lib/proposals'
+import { needsChoice, notBought, noteTried, openedDate, opensOne, planText, type ChangeProblem, type ReviewChange } from '../lib/proposals'
 import { titleKey } from '../lib/recipes'
 import { useMounted } from '../lib/useMounted'
 import { useServices } from '../services/ServicesContext'
@@ -33,6 +34,10 @@ type Typed = {
   wish: RecipeWish | null
   cooked: string[]
   handled: string[]
+  /** Cooked dishes already taken off (or skipped), with how many foods changed: not offered again. */
+  dishes: Record<string, number>
+  /** What a save of a dish that failed has taken off all the same. */
+  dishTaken: Record<string, Taken[]>
   found: { recipes: Recipe[]; usage: AIUsage | null } | null
   savedTitle: string | null
 }
@@ -69,13 +74,17 @@ export function TextUpdatePage() {
   const [cooked, setCooked] = useState<string[]>(before?.cooked ?? [])
   // Item ids the changes take care of, fixed at Confirm so the recipe step doesn't take them off again.
   const [handled, setHandled] = useState<string[]>(before?.handled ?? [])
+  const [dishes, setDishes] = useState<Record<string, number>>(before?.dishes ?? {})
+  const [dishTaken, setDishTaken] = useState<Record<string, Taken[]>>(before?.dishTaken ?? {})
   const [found, setFound] = useState<{ recipes: Recipe[]; usage: AIUsage | null } | null>(before?.found ?? null)
   const [finding, setFinding] = useState(false)
   const [findError, setFindError] = useState<ServiceError | null>(null)
   const [savedTitle, setSavedTitle] = useState<string | null>(before?.savedTitle ?? null)
   const [message, setMessage] = useState<string | null>(null)
   const [listed, setListed] = useState<string[]>([])
-  useKeepTyped('tell', { text, changes, updated, wish, cooked, handled, found, savedTitle } satisfies Typed, saving)
+  // Dishes being taken off right now: left meanwhile, the page is not kept, so they are not offered twice.
+  const [dishesSaving, setDishesSaving] = useState(0)
+  useKeepTyped('tell', { text, changes, updated, wish, cooked, handled, dishes, dishTaken, found, savedTitle } satisfies Typed, saving || dishesSaving > 0)
   const language = aiLanguage(i18n.resolvedLanguage)
   /** A new sentence was read meanwhile: the answer for the old one is not shown (nor saved). */
   const turn = useRef(0)
@@ -114,6 +123,8 @@ export function TextUpdatePage() {
     setWish(null)
     setCooked([])
     setHandled([])
+    setDishes({})
+    setDishTaken({})
     setFound(null)
     setFindError(null)
     setSavedTitle(null)
@@ -148,22 +159,24 @@ export function TextUpdatePage() {
   // Shopping list lines ticked off, over every try of Confirm.
   const ticked = useRef<string[]>([])
   /** Food added is bought: its lines on the shopping list are ticked off, as after a groceries photo. */
-  async function tickAdded(saved: string[]) {
-    const added = (changes ?? []).filter((c) => c.action === 'add' && !c.taken && saved.includes(c.key))
+  async function tickAdded(all: ReviewChange[], saved: string[]) {
+    const added = all.filter((c) => c.action === 'add' && !c.taken && saved.includes(c.key))
     ticked.current.push(...(await tickBought(added)))
   }
 
   async function confirm() {
     if (!changes) return
+    // Before anything is saved: what is not bought, and what each change is about.
+    const now = changes.map((c) => (notBought(c, changes, inventory ?? []) ? { ...c, taken: true } : c))
     setSaving(true)
     setError(null)
     try {
-      const { ops } = planText(changes, inventory ?? [])
+      const { ops, problems } = planText(now, inventory ?? [])
       await apply(ops)
-      await tickAdded(ops.map((o) => o.source))
+      await tickAdded(now, ops.map((o) => o.source))
       // With a recipe or a cooked dish on the page, stay: the person may still want it.
       if (wish || cooked.length > 0) {
-        setHandled(itemsInChanges(changes))
+        setHandled((h) => [...h, ...itemsInChanges(now, problems)])
         setChanges(null)
         setUpdated(true)
         setListed(ticked.current)
@@ -172,14 +185,16 @@ export function TextUpdatePage() {
     } catch (err) {
       // What was saved leaves the list, so trying again does not save it twice.
       if (err instanceof ApplyError) {
-        await tickAdded(err.saved)
+        await tickAdded(now, err.saved)
+        // Half saved too: that can is out of the count already.
+        setHandled((h) => [...h, ...itemsInChanges(now.filter((c) => err.saved.includes(c.key) || err.half.includes(c.key)))])
         // One of several cans opened, and only the count was saved: the opened one is still to add.
         const half = (c: ReviewChange): ReviewChange => {
           if (!err.half.includes(c.key) || err.failed.kind !== 'add') return c
           const { name, category, quantity, unit, location, ...own } = err.failed.item
           return { ...c, action: 'add', taken: true, tried: undefined, itemId: null, candidateIds: [], name, category, quantity, unit, location, own }
         }
-        setChanges(noteTried(changes.filter((c) => !err.saved.includes(c.key)), err).map(half))
+        setChanges(noteTried(now.filter((c) => !err.saved.includes(c.key)), err).map(half))
         setError(err.reason)
       } else setError(err instanceof ServiceError ? err : new ServiceError('unknown'))
       setSaving(false)
@@ -215,7 +230,7 @@ export function TextUpdatePage() {
   // A sentence that only asks for a recipe or names a cooked dish has no other change to show.
   const showChanges = changes && (changes.length > 0 || (!wish && cooked.length === 0))
   // What the changes on the page take care of: the cooked dish leaves those items alone.
-  const covered = [...new Set([...handled, ...itemsInChanges(changes ?? [])])]
+  const covered = [...new Set([...handled, ...itemsInChanges(changes ?? [], problems)])]
   // Once there is a result, the how-to is in the way.
   const answered = changes !== null || updated
 
@@ -303,7 +318,16 @@ export function TextUpdatePage() {
             {t('tell.cookedHeading', { count: cooked.length })}
           </h2>
           {cooked.map((dish) => (
-            <CookedDish key={dish} dish={dish} exclude={covered} />
+            <CookedDish
+              key={dish}
+              dish={dish}
+              exclude={covered}
+              taken={dishTaken[dish] ?? []}
+              done={dishes[dish] ?? null}
+              onDone={(changed) => setDishes((d) => ({ ...d, [dish]: changed }))}
+              onSaving={(on) => setDishesSaving((n) => n + (on ? 1 : -1))}
+              onTaken={(taken) => setDishTaken((d) => ({ ...d, [dish]: [...(d[dish] ?? []), ...taken] }))}
+            />
           ))}
         </section>
       )}
@@ -394,6 +418,10 @@ function ChangeRow({
   }[c.action]
   const labelId = `chg-${c.key}`
   const choosing = !c.itemId && c.candidateIds.length > 1 && c.action !== 'add'
+  const candidates = c.candidateIds.flatMap((id) => inventory.find((i) => i.id === id) ?? [])
+  const label = (it: InventoryItem) => [it.name, t(`location.${it.location}`), formatQuantity(it, locale)].filter(Boolean).join(' · ')
+  /** Two that read the same ("Tomato sauce · Fridge · 1 can") are told apart by their dates. */
+  const dates = (it: InventoryItem) => (candidates.some((o) => o.id !== it.id && label(o) === label(it)) ? datesText(it, locale, t) : '')
 
   return (
     <li className={`flex flex-col gap-3 rounded-card bg-card p-3 ${needsChoice(c) ? 'border border-warn' : ''}`}>
@@ -409,15 +437,18 @@ function ChangeRow({
         <span className={c.include && !problem ? '' : 'opacity-50'}>
           <FoodIcon category={target?.category ?? c.category} name={target?.name ?? c.name} canonicalName={target?.canonicalName ?? c.canonicalName} size={28} />
         </span>
-        <p id={labelId} className={`min-w-0 flex-1 ${c.include && !problem ? '' : 'text-muted line-through'}`}>
-          {describe}
-          {opened && (
-            <span className="block text-sm text-muted">
-              {opened}
-              {others > 0 && ` · ${t('textUpdate.othersClosed', { count: others })}`}
-            </span>
-          )}
-        </p>
+        <div className="min-w-0 flex-1">
+          <p id={labelId} className={c.include && !problem ? '' : 'text-muted line-through'}>
+            {describe}
+            {opened && (
+              <span className="block text-sm text-muted">
+                {opened}
+                {others > 0 && ` · ${t('textUpdate.othersClosed', { count: others })}`}
+              </span>
+            )}
+          </p>
+          {c.unmatched && !problem && <p className="text-sm text-muted">{t('textUpdate.leftOut')}</p>}
+        </div>
       </div>
       {c.action === 'add' && c.include && pastItsDate(target) && (
         <OldDate className="pl-9" item={target} replaced={c.replaces === target.id} onChange={(on) => onChange({ replaces: on ? target.id : undefined })} />
@@ -433,23 +464,19 @@ function ChangeRow({
       {c.question && (choosing || c.unmatched || !c.itemId) && <p className="text-sm text-warn">{c.question}</p>}
       {choosing && (
         <div role="radiogroup" aria-label={c.question ?? name} className="flex flex-col gap-2">
-          {c.candidateIds.map((id) => {
-            const it = inventory.find((i) => i.id === id)
-            if (!it) return null
-            return (
-              <button
-                key={id}
-                type="button"
-                role="radio"
-                aria-checked={c.itemId === id}
-                onClick={() => onChange({ itemId: id, include: true })}
-                className="min-h-touch rounded-pill bg-card-raised px-4 text-left"
-              >
-                {it.name} · {t(`location.${it.location}`)}
-                {formatQuantity(it, locale) ? ` · ${formatQuantity(it, locale)}` : ''}
-              </button>
-            )
-          })}
+          {candidates.map((it) => (
+            <button
+              key={it.id}
+              type="button"
+              role="radio"
+              aria-checked={c.itemId === it.id}
+              onClick={() => onChange({ itemId: it.id, include: true })}
+              className="min-h-touch rounded-pill bg-card-raised px-4 py-1 text-left"
+            >
+              {label(it)}
+              {dates(it) && <span className="block text-sm text-muted">{dates(it)}</span>}
+            </button>
+          ))}
         </div>
       )}
     </li>
@@ -459,8 +486,15 @@ function ChangeRow({
 /** "Opened today", or "Opened on December 21". */
 function openedText(daysAgo: number, locale: string, t: TFunction): string {
   if (daysAgo === 0) return t('item.openedToday')
-  const day = new Date(`${openedDate(daysAgo)}T12:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long' })
-  return `${t('item.openedOn')} ${day}`
+  return `${t('item.openedOn')} ${dayText(openedDate(daysAgo), locale)}`
+}
+
+const dayText = (iso: string, locale: string) => new Date(`${iso}T12:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long' })
+
+/** "Opened on December 20 · Expires December 27", or "Not opened · Expires December 27". */
+function datesText(it: InventoryItem, locale: string, t: TFunction): string {
+  const opened = it.openedOn ? `${t('item.openedOn')} ${dayText(it.openedOn, locale)}` : t('textUpdate.notOpened')
+  return it.expiresOn ? `${opened} · ${t('textUpdate.until', { date: dayText(it.expiresOn, locale) })}` : opened
 }
 
 const WHY: RemovedAs[] = ['used', 'thrown']
@@ -485,7 +519,7 @@ function WhyGone({ value, name, onChange }: { value: RemovedAs | null; name: str
   )
 }
 
-/** The inventory items changes point to (included, or still to be answered). */
-function itemsInChanges(changes: ReviewChange[]): string[] {
-  return changes.filter((c) => c.include && c.itemId).map((c) => c.itemId!)
+/** The inventory items changes point to (included, or still to be answered); not those that can't be saved. */
+function itemsInChanges(changes: ReviewChange[], problems?: ReadonlyMap<string, unknown>): string[] {
+  return changes.filter((c) => c.include && c.itemId && !problems?.has(c.key)).map((c) => c.itemId!)
 }

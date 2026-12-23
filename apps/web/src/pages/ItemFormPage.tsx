@@ -36,6 +36,7 @@ type Typed = {
   openedOn: string | null
   tried: Tried[]
   openId: string
+  openSent: ItemPatch
   unitWas: string | null
 }
 
@@ -119,7 +120,9 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
   const [tried, setTried] = useState<Tried[]>(before?.tried ?? [])
   // The opened package's own number, when it is one of several: saving again never takes a second one.
   const [openId] = useState(() => before?.openId ?? crypto.randomUUID())
-  useKeepTyped(typedName, { opened, name, location, category, categoryPicked, categoryGuessed, placePicked, quantity, unit, expiresOn, dateTouched, openedOn, tried, openId, unitWas } satisfies Typed, busy)
+  // What a try without an answer may have saved on the closed ones: sent again as the form has it now.
+  const [openSent, setOpenSent] = useState<ItemPatch>(before?.openSent ?? {})
+  useKeepTyped(typedName, { opened, name, location, category, categoryPicked, categoryGuessed, placePicked, quantity, unit, expiresOn, dateTouched, openedOn, tried, openId, openSent, unitWas } satisfies Typed, busy)
   const [nameError, setNameError] = useState<string | null>(null)
   const [quantityError, setQuantityError] = useState<string | null>(null)
   const [fromBarcode, setFromBarcode] = useState(false)
@@ -205,6 +208,9 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
         // or unit is for all of them; a new place or a typed date for the opened one.
         const rest = changedFields(opened, { ...values, location: opened.location, openedOn: undefined, expiresOn: undefined })
         if (rest.name !== undefined) rest.canonicalName = null
+        for (const k of Object.keys(openSent) as (keyof ItemPatch)[]) {
+          if (!(k in rest)) Object.assign(rest, { [k]: k === 'canonicalName' ? opened.canonicalName : values[k as keyof NewItem] })
+        }
         const list = await latest()
         const now = list.find((i) => i.id === opened.id)
         if (now && !opensOne({ ...now, ...rest }) && !list.some((i) => i.id === openId)) {
@@ -214,7 +220,10 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
           await openOne(opened.id, openId, rest, (closed) => ({
             ...openedOne({ ...closed, location: location === opened.location ? closed.location : location }, openedOn!),
             ...(dateTouched ? { expiresOn: expiresOn || null, expiryEstimated: false } : {}),
-          }))
+          })).catch((e: unknown) => {
+            if (e instanceof ServiceError && e.code === 'network') setOpenSent(rest)
+            throw e
+          })
         }
       } else if (opened) {
         const patch = changedFields(opened, values)

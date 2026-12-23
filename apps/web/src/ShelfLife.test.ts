@@ -238,12 +238,14 @@ describe('what comes with a food never gives it more time (second review 2026-12
     ['Chicken with dried apricots', 'Chicken'], ['Chicken with apples', 'Chicken'], ['Ground beef with dried apples', 'Ground beef'], ['Chicken salad with dried apples', 'Chicken salad'],
     ['Poulet et abricots secs', 'Poulet'], ['Poulet aux abricots secs', 'Poulet'], ['Brie et figues séchées', 'Brie'], ['Brie & dried figs', 'Brie'],
     ['Goat cheese and dried cranberries', 'Goat cheese'], ['Chicken breast with rice cakes', 'Chicken breast'], ['Korean rice cakes', 'Fresh pasta'],
+    ['Turkey, dried cranberries', 'Turkey'], ['Dried apricot chicken', 'Chicken'], ['Chicken salad (dried apples)', 'Chicken salad'], ['Dried cherry pork', 'Pork'],
+    ['Tuna, dried cranberries', 'Tuna'], ['Canned tuna with olive oil', 'Canned tuna'], ['Rice cakes with shrimp', 'Shrimp'], ['Chicken and rice cakes', 'Chicken'], ['Kale salad dried cranberries', 'Kale salad'],
   ])('%s keeps like %s', (name, like) => {
     expect(days(name)).toBe(days(like))
   })
   it.each([
     ['Dried strawberries', 'dried fruit'], ['Dried cherries', 'dried fruit'], ['Apple crumble', 'pie'], ['Crumble aux pommes', 'pie'],
-    ['Crackers with cheese', 'crackers'],
+    ['Crackers with cheese', 'crackers'], ['Rice cakes', 'crackers'], ['Dried apple slices', 'dried fruit'], ['Mixed dried fruit', 'dried fruit'],
   ])('%s: %s', (name, food) => {
     expect(findFood(name)?.names[0]).toBe(food)
   })

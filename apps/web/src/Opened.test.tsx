@@ -275,6 +275,46 @@ describe('one package opened out of several (evening walkthrough 2026-12-23)', (
     expect(fake.state.items.find((i) => i.id !== 'beans')).toMatchObject({ quantity: 1, location: 'fridge', openedOn: '2026-12-22' })
   })
 
+  it('an amount corrected after a lost answer is saved, or the form says it isn’t; so is the first amount put back', async () => {
+    const fake = createFakeServices({ ...signedIn, items: [beans] })
+    renderApp(fake.services, '/inventory/beans')
+    await openToday()
+    const amount = (value: string) => fireEvent.change(screen.getByLabelText('Quantity'), { target: { value } })
+    const closed = () => fake.state.items.find((i) => i.id === 'beans')!.quantity
+    // Saved, no answer, the list can't be read.
+    amount('6')
+    fake.state.lostAnswers = 1
+    fake.state.noReads = true
+    save()
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(closed()).toBe(5)
+    // This one never arrives, but the list can be read: not taken for saved.
+    fake.state.noReads = false
+    amount('8')
+    fake.state.writesBeforeFailure = 0
+    save()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled())
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    expect(closed()).toBe(5)
+    amount('4')
+    save()
+    await waitFor(() => expect(closed()).toBe(3))
+    expect(fake.state.items).toHaveLength(2)
+  })
+
+  it('a lost answer with the list readable again: saved, no error', async () => {
+    const fake = createFakeServices({ ...signedIn, items: [beans] })
+    // Dates and times come back as the database writes them.
+    const list = fake.services.inventory.list
+    vi.spyOn(fake.services.inventory, 'list').mockImplementation(async (h) => (await list(h)).map((i) => ({ ...i, addedAt: i.addedAt.replace('.000Z', '+00:00') })))
+    renderApp(fake.services, '/inventory/beans')
+    await openToday()
+    fake.state.lostAnswers = 1
+    save()
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument())
+    expect(fake.state.items.map((i) => i.quantity).sort()).toEqual([1, 3])
+  })
+
   it.each([1, 3])('what the other phone changed meanwhile stays: its name and place (%i left)', async (quantity) => {
     const fake = createFakeServices({ ...signedIn, items: [beans] })
     renderApp(fake.services, '/inventory/beans')

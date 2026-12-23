@@ -31,7 +31,8 @@ begin
   if not again or p_rest ? 'quantity' then
     rest.quantity := rest.quantity - 1;
   end if;
-  if rest.quantity is null or rest.quantity < 1 then
+  -- A second try that takes nothing is fine with whatever is left by now.
+  if (not again or p_rest ? 'quantity') and (rest.quantity is null or rest.quantity < 1) then
     raise exception 'not_several';
   end if;
 

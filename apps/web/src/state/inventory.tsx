@@ -230,10 +230,12 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
       const one = opened({ ...now, ...closed })
       const pair = await inventory.openOne(id, newId, closed, { ...one, ...expiryForNew(one) }).catch(async (e: unknown) => {
         const list = await lookAgain(e, () => inventory.list(householdId))
-        const [rest, there] = [list.find((i) => i.id === id), list.find((i) => i.id === newId)]
-        // A second try that changes what is saved already can't tell by the item being there.
-        if (!rest || !there || !hasPatch(there, { ...one, ...expiryForNew(one), quantity: there.quantity })) throw e
-        return [rest, there]
+        const [left, there] = [list.find((i) => i.id === id), list.find((i) => i.id === newId)]
+        // Being there isn't enough: a second try may carry a correction that wasn't saved.
+        const details = { ...one, ...expiryForNew(one), addedAt: undefined, quantity: undefined }
+        const wanted = { ...closed, quantity: closed.quantity == null ? undefined : closed.quantity - 1 }
+        if (!left || !there || !hasPatch(there, details) || !hasPatch(left, wanted)) throw e
+        return [left, there]
       })
       setItems((prev) => pair.reduce<InventoryItem[]>((all, item) => apply(all, { type: 'upsert', item }), prev ?? []))
     },

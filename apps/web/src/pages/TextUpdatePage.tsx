@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { AIErrorMessage } from '../components/AIErrorMessage'
@@ -11,8 +12,9 @@ import { ChevronRightIcon } from '../components/icons'
 import { Button, Spinner } from '../components/ui'
 import { aiLanguage } from '../lib/aiLanguage'
 import { formatQuantity } from '../lib/inventory'
-import { needsChoice, planText, type ChangeProblem, type ReviewChange } from '../lib/proposals'
+import { needsChoice, openedDate, opensOne, planText, type ChangeProblem, type ReviewChange } from '../lib/proposals'
 import { titleKey } from '../lib/recipes'
+import { useMounted } from '../lib/useMounted'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type AIUsage, type InventoryItem, type Recipe, type RecipeWish, type RemovedAs } from '../services/types'
 import { useInventory } from '../state/inventory'
@@ -77,6 +79,7 @@ export function TextUpdatePage() {
   const language = aiLanguage(i18n.resolvedLanguage)
   /** A new sentence was read meanwhile: the answer for the old one is not shown (nor saved). */
   const turn = useRef(0)
+  const mounted = useMounted()
 
   async function findRecipe(w: RecipeWish) {
     const mine = turn.current
@@ -165,12 +168,17 @@ export function TextUpdatePage() {
         setUpdated(true)
         setListed(ticked.current)
         setSaving(false)
-      } else navigate('/inventory', { replace: true, state: ticked.current.length ? { ticked: ticked.current } : null })
+      } else if (mounted.current) navigate('/inventory', { replace: true, state: ticked.current.length ? { ticked: ticked.current } : null })
     } catch (err) {
       // What was saved leaves the list, so trying again does not save it twice.
       if (err instanceof ApplyError) {
         await tickAdded(err.saved)
-        setChanges(changes.filter((c) => !err.saved.includes(c.key)))
+        // One of several cans opened, and only the count was saved: the opened one is still to add.
+        const half = (c: ReviewChange): ReviewChange => {
+          const item = err.half.includes(c.key) ? inventory?.find((i) => i.id === c.itemId) : undefined
+          return item ? { ...c, action: 'add', itemId: null, candidateIds: [], name: item.name, canonicalName: item.canonicalName ?? c.canonicalName, category: item.category, quantity: 1, unit: item.unit, location: item.location } : c
+        }
+        setChanges(changes.filter((c) => !err.saved.includes(c.key)).map(half))
         setError(err.reason)
       } else setError(err instanceof ServiceError ? err : new ServiceError('unknown'))
       setSaving(false)
@@ -372,11 +380,14 @@ function ChangeRow({
   const name = target?.name ?? c.name
   const qty = formatQuantity(c, locale)
   const place = c.location ? t(`location.${c.location}`) : ''
+  // "I opened the salsa": when, and how many stay closed.
+  const opened = c.openedDaysAgo == null || c.action === 'remove' ? null : openedText(c.openedDaysAgo, locale, t)
+  const others = opened && c.action === 'update' && c.quantity === null && target && opensOne(target) ? target.quantity! - 1 : 0
   const describe = {
     add: target ? t('textUpdate.addMore', { name, qty: qty || '+' }) : t('textUpdate.add', { name, qty, place: place || t('location.fridge') }),
     remove: t(c.removedAs ? `textUpdate.removed.${c.removedAs}` : 'textUpdate.remove', { name }),
     move: t('textUpdate.move', { name, place }),
-    update: t('textUpdate.update', { name, qty: qty || '—' }),
+    update: opened && c.quantity === null ? name : t('textUpdate.update', { name, qty: qty || '—' }),
   }[c.action]
   const labelId = `chg-${c.key}`
   const choosing = !c.itemId && c.candidateIds.length > 1 && c.action !== 'add'
@@ -397,6 +408,12 @@ function ChangeRow({
         </span>
         <p id={labelId} className={`min-w-0 flex-1 ${c.include && !problem ? '' : 'text-muted line-through'}`}>
           {describe}
+          {opened && (
+            <span className="block text-sm text-muted">
+              {opened}
+              {others > 0 && ` · ${t('textUpdate.othersClosed', { count: others })}`}
+            </span>
+          )}
         </p>
       </div>
       {c.action === 'add' && c.include && pastItsDate(target) && (
@@ -434,6 +451,13 @@ function ChangeRow({
       )}
     </li>
   )
+}
+
+/** "Opened today", or "Opened on December 21". */
+function openedText(daysAgo: number, locale: string, t: TFunction): string {
+  if (daysAgo === 0) return t('item.openedToday')
+  const day = new Date(`${openedDate(daysAgo)}T12:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long' })
+  return `${t('item.openedOn')} ${day}`
 }
 
 const WHY: RemovedAs[] = ['used', 'thrown']

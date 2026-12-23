@@ -121,6 +121,9 @@ export class FakeProvider implements AIProvider {
     if ((m = t.match(/^(?:we )?(?:bought|on a acheté)\s+(?:some |the |du |de la |des |le |la |les )?(.+?)(?:\s+today|\s+aujourd'hui)?$/))) {
       return change({ action: 'add', name: m[1], location: 'fridge' })
     }
+    if ((m = t.match(/^(?:i |we )?(?:opened|on a ouvert|j'ai ouvert)\s+(?:the |le |la |les |l')?(.+?)(?:\s+(today|yesterday|aujourd'hui|hier))?$/))) {
+      return change({ action: 'update', name: m[1], opened_days_ago: /yesterday|hier/.test(m[2] ?? '') ? 1 : 0 })
+    }
     if ((m = t.match(/^(?:add|ajoute[rz]?)\s+(\S+)\s+(?:(liters?|litres?|kg|g)\s+(?:of |de |d')?)?(.+)$/))) {
       const qty = NUMBERS[m[1]] ?? Number(m[1].replace(',', '.'))
       const unit = m[2] ? (m[2].startsWith('l') ? 'L' : m[2]) : undefined

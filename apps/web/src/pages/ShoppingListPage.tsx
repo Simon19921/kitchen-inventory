@@ -12,6 +12,7 @@ import { useShopping } from '../state/shopping'
 import { useInventory } from '../state/inventory'
 import { normalizeFoodName } from '../lib/shelfLife'
 import { byAisle, pickedAisles } from '../lib/aisles'
+import { byName } from '../lib/inventory'
 import { readCache, writeCache } from '../lib/cache'
 import { useAisleOrder } from '../state/aisles'
 import { Regulars } from '../components/Regulars'
@@ -67,11 +68,13 @@ export function ShoppingListPage() {
   const { order } = useAisleOrder()
   /** null until the person opens or closes it: then open only when nothing is left to buy. */
   const [cartOpen, setCartOpen] = useState<boolean | null>(null)
+  /** Being removed: the server has not answered yet. */
+  const [leaving, setLeaving] = useState<ReadonlySet<string>>(new Set())
   const nameInput = useRef<HTMLInputElement>(null)
   const toBuy = items?.filter((i) => !i.checked).length ?? 0
   // The open line stays where it was, ticked or renamed on the other phone: moving it would lose what is typed.
   const openId = editing?.line.id
-  const checked = items?.filter((i) => i.checked && i.id !== openId) ?? []
+  const checked = (items ?? []).filter((i) => i.checked && i.id !== openId).sort((a, b) => byName(a, b))
   // In the store, the list stays readable without touching the screen.
   useWakeLock(toBuy > 0)
   const groups = useMemo(
@@ -118,21 +121,24 @@ export function ShoppingListPage() {
   const alreadyText = (i: ShoppingItem) => t('shopping.already', { name: i.quantity ? `${i.name} (${i.quantity})` : i.name })
 
   async function addLine(line: { name: string; quantity: string | null }) {
+    // The next one may be typed already when the answer comes: that stays.
+    const clearTyped = () => {
+      setName((now) => (now === name ? '' : now))
+      setQuantity((now) => (now === quantity ? '' : now))
+    }
     // Typed again with nothing new to say: once is enough.
     const same = onList(line)
     if (same) {
       setError(null)
       setGone(null)
       setAlready(same)
-      setName('')
-      setQuantity('')
+      clearTyped()
       return
     }
     setBusy(true)
     await run(async () => {
       await add([line])
-      setName('')
-      setQuantity('')
+      clearTyped()
     })
     setBusy(false)
   }
@@ -142,8 +148,14 @@ export function ShoppingListPage() {
     if (name.trim()) await addLine({ name: name.trim(), quantity: quantity.trim() || null })
   }
 
-  function removeLines(lines: ShoppingItem[]) {
-    const removing = (on: boolean) => setEditing((e) => (e && lines.some((l) => l.id === e.line.id) ? { ...e, removing: on } : e))
+  function removeLines(all: ShoppingItem[]) {
+    // Tapped twice on a slow connection: removed once, with one Undo.
+    const lines = all.filter((l) => !leaving.has(l.id))
+    if (lines.length === 0) return
+    const removing = (on: boolean) => {
+      setLeaving((ids) => new Set([...ids].filter((id) => !lines.some((l) => l.id === id)).concat(on ? lines.map((l) => l.id) : [])))
+      setEditing((e) => (e && lines.some((l) => l.id === e.line.id) ? { ...e, removing: on } : e))
+    }
     removing(true)
     void run(async () => {
       try {
@@ -152,6 +164,7 @@ export function ShoppingListPage() {
         removing(false)
         throw e
       }
+      setLeaving((ids) => new Set([...ids].filter((id) => !lines.some((l) => l.id === id))))
       setEditing((e) => (e?.removing ? null : e))
       setRemovals((all) => [...all, { lines, known: new Set((items ?? []).map((i) => i.id)) }])
     }, setTickError)
@@ -204,7 +217,7 @@ export function ShoppingListPage() {
       />
     </li>
   ) : (
-    <li key={item.id} className="flex items-center">
+    <li key={item.id} className={`flex items-center ${leaving.has(item.id) ? 'opacity-50' : ''}`}>
       <label className="mr-1 flex min-h-touch min-w-0 flex-1 items-center gap-3 py-2">
         <input
           type="checkbox"
@@ -247,7 +260,7 @@ export function ShoppingListPage() {
           <EditIcon width={18} height={18} />
         </button>
       )}
-      <button type="button" disabled={!canEdit} onClick={() => removeLines([item])} aria-label={t('shopping.remove', { name: item.name })} className={`-mr-2 ${rowButton}`}>
+      <button type="button" disabled={!canEdit || leaving.has(item.id)} onClick={() => removeLines([item])} aria-label={t('shopping.remove', { name: item.name })} className={`-mr-2 ${rowButton}`}>
         <TrashIcon width={20} height={20} />
       </button>
     </li>

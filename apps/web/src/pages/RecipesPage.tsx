@@ -112,6 +112,8 @@ const moreCount = (k: RecipeKinds) => KIND_ROWS.reduce((n, row) => n + k[row.key
 /** The three folds in a row under the question box: one open at a time. */
 type Panel = 'filters' | 'ideas' | 'choose'
 const TOGGLE = 'flex min-h-[3.25rem] flex-auto flex-col items-center justify-center rounded-card px-2 text-sm font-semibold text-accent'
+/** What is chosen behind a fold, under its name: it never makes the button wider. */
+const CHOSEN = 'block w-0 min-w-full truncate text-center text-xs font-normal text-text'
 const PILL = 'min-h-touch rounded-pill border px-4 font-medium'
 /** How far to pull down (px) at the top of the page for new ideas. */
 const PULL = 80
@@ -185,6 +187,8 @@ export function RecipesPage() {
   // What was here when the screen was left.
   const [restored] = useState(() => readKept(keptKey(householdId, language), saved.meal, saved.noCook, use.join(',')))
   const [shown, setShown] = useState<Shown | null>(restored?.shown ?? null)
+  // Ticked under Choose ingredients: kept here, to name them on its button.
+  const [chosen, setChosen] = useState<string[]>(() => (use.length > 0 ? use : restored?.shown.request.itemIds ?? []))
   const [loading, setLoading] = useState(false)
   // Still loading, with the first recipes of the new answer on screen.
   const [arriving, setArriving] = useState(false)
@@ -374,6 +378,8 @@ export function RecipesPage() {
   /** The ready-made prompt or occasion shown now, if any ("Just suggestions" otherwise). */
   const idea = shown?.request.mode === 'prompt' ? `prompt:${shown.request.promptKey}` : shown?.request.mode === 'occasion' ? `occasion:${shown.request.occasion}` : null
   const plain = !shown || shown.request.mode === 'suggest'
+  const ideaName = idea && t(`recipes.${idea.replace(':', '.')}`)
+  const chosenNames = chosen.flatMap((id) => items?.find((i) => i.id === id)?.name ?? [])
 
   // Pull down at the top of the page for new ideas.
   const pullStart = useRef<number | null>(null)
@@ -488,11 +494,18 @@ export function RecipesPage() {
             {active > 0 && ` · +${active}`}
           </span>
         </button>
-        <button type="button" aria-expanded={panel === 'ideas'} aria-controls="recipe-ideas" aria-label={t('recipes.ideasTitle')} onClick={() => toggle('ideas')} className={`${TOGGLE} ${panel === 'ideas' ? 'bg-card-raised' : 'bg-card'}`}>
-          {t('recipes.ideasShort')}
+        <button type="button" aria-expanded={panel === 'ideas'} aria-controls="recipe-ideas" aria-label={ideaName ? undefined : t('recipes.ideasTitle')} onClick={() => toggle('ideas')} className={`${TOGGLE} ${panel === 'ideas' ? 'bg-card-raised' : 'bg-card'}`}>
+          {t('recipes.ideasShort')} {ideaName && <span className={CHOSEN}>{ideaName}</span>}
         </button>
-        <button type="button" aria-expanded={panel === 'choose'} aria-controls="recipe-choose" aria-label={t('choose.title')} onClick={() => toggle('choose')} className={`${TOGGLE} ${panel === 'choose' ? 'bg-card-raised' : 'bg-card'}`}>
-          {t('choose.short')}
+        <button type="button" aria-expanded={panel === 'choose'} aria-controls="recipe-choose" aria-label={chosenNames.length ? undefined : t('choose.title')} onClick={() => toggle('choose')} className={`${TOGGLE} ${panel === 'choose' ? 'bg-card-raised' : 'bg-card'}`}>
+          {t('choose.short')}{' '}
+          {chosenNames.length > 0 && (
+            // How many more stays readable however long the first name is.
+            <span className="flex w-0 min-w-full justify-center gap-1 text-xs font-normal text-text">
+              <span className="truncate">{chosenNames[0]}</span>
+              {chosenNames.length > 1 && <span className="shrink-0">+{chosenNames.length - 1}</span>}
+            </span>
+          )}
         </button>
       </div>
 
@@ -682,7 +695,8 @@ export function RecipesPage() {
             {items !== null && (
               <ChooseIngredients
                 items={items}
-                initial={use}
+                chosen={chosen}
+                onChosen={setChosen}
                 sites={sites}
                 meal={meal}
                 disabled={waiting}

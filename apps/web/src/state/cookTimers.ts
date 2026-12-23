@@ -2,12 +2,15 @@ import { useSyncExternalStore } from 'react'
 import { clearCache, readCache, writeCache } from '../lib/cache'
 import type { StepTimer } from '../lib/cookTimers'
 import { onClearMemory } from '../lib/memory'
+import type { Recipe } from '../services/types'
 
 // The step timers, kept outside cooking mode so they go on after leaving it (owner decision
 // 2026-12-22). They count down from their end time, so they are right after the phone sleeps or
 // the page reloads. On this phone only.
 
-export type CookTimer = { id: number; recipe: string; step: number; label: string; left: number; endsAt: number | null }
+/** What cooking mode needs to open again from a timer. */
+export type Dish = { recipe: Recipe; version: string }
+export type CookTimer = { id: number; recipe: string; dish?: Dish; step: number; label: string; left: number; endsAt: number | null }
 type State = { timers: CookTimer[]; rang: CookTimer | null }
 
 const KEY = 'cookTimers'
@@ -94,9 +97,9 @@ function tick() {
   } else if (shown) set({ ...state, timers })
 }
 
-export function startTimer(recipe: string, step: number, timer: StepTimer) {
+export function startTimer(recipe: string, step: number, timer: StepTimer, dish?: Dish) {
   const id = Math.max(0, ...state.timers.map((x) => x.id)) + 1
-  save({ ...state, timers: [...state.timers, { id, recipe, step, label: timer.label, left: timer.seconds, endsAt: Date.now() + timer.seconds * 1000 }] })
+  save({ ...state, timers: [...state.timers, { id, recipe, dish, step, label: timer.label, left: timer.seconds, endsAt: Date.now() + timer.seconds * 1000 }] })
 }
 
 /** Pauses a running timer, or lets a paused one go on. */

@@ -69,6 +69,14 @@
       "expect": [{ "action": "add", "name": ["stew"], "quantity": 3, "unit": "portion", "location": "fridge" }],
       "cooked": [["stew"]] },
     { "id": "en-heated-pizza", "language": "en", "text": "We heated up the frozen pizza for lunch",
-      "expect": [{ "action": "remove", "item": "pizza", "as": "used" }] }
+      "expect": [{ "action": "remove", "item": "pizza", "as": "used" }] },
+    { "id": "en-opened", "language": "en", "text": "I opened the chicken broth",
+      "expect": [{ "action": "update", "item": "broth", "opened": 0 }] },
+    { "id": "fr-opened-yesterday", "language": "fr-CA", "text": "J’ai ouvert le lait hier",
+      "expect": [{ "action": "update", "item": "milk", "opened": 1 }] },
+    { "id": "fr-opened-half", "language": "fr-CA", "text": "On a ouvert le bouillon de poulet, il en reste 450 ml",
+      "expect": [{ "action": "update", "item": "broth", "quantity": 450, "opened": 0 }] },
+    { "id": "en-opened-finished", "language": "en", "text": "We opened the chicken broth and used all of it",
+      "expect": [{ "action": "remove", "item": "broth", "as": "used" }] }
   ]
 }

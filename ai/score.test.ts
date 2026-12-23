@@ -4,7 +4,7 @@ import { ASK_MAX_CHARS, cookedMismatch, recipeMismatch, scoreAnswer, scorePhotos
 
 const change = (p: Partial<ProposedChange>): ProposedChange => ({
   action: 'add', itemId: null, candidateIds: [], name: 'x', canonicalName: 'x', category: 'other',
-  quantity: null, unit: null, location: null, confidence: 0.9, question: null, unmatched: false, removedAs: null, ...p,
+  quantity: null, unit: null, location: null, confidence: 0.9, question: null, unmatched: false, removedAs: null, openedDaysAgo: null, ...p,
 })
 const item = (p: Partial<ProposedItem>): ProposedItem => ({
   name: 'x', canonicalName: 'x', category: 'other', quantity: null, unit: null, location: 'fridge', confidence: 0.9,

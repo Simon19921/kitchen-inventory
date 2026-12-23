@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import type { Recipe } from '../services/types'
 import { clock, ingredientsIn, timersIn } from '../lib/cookTimers'
-import { titleKey } from '../lib/recipes'
+import { isSearchResult, titleKey } from '../lib/recipes'
 import { lowTemperatures } from '../lib/safeTemp'
 import { AskRecipe } from './AskRecipe'
 import { holdUpdates } from '../lib/appUpdate'
@@ -70,10 +70,12 @@ function speak(text: string, lang: string) {
   window.speechSynthesis.speak(u)
 }
 
-export function CookingMode({ recipe, version = '', onClose, onCooked }: {
+export function CookingMode({ recipe, version = '', atStep, onClose, onCooked }: {
   recipe: Recipe
   /** Made for another food ("Which meat?"): other steps, so its own ticks. */
   version?: string
+  /** Opened from a timer: this step is brought into view. */
+  atStep?: number
   onClose: () => void
   onCooked?: () => void
 }) {
@@ -111,6 +113,9 @@ export function CookingMode({ recipe, version = '', onClose, onCooked }: {
   // ---- Timers ----
   // Kept outside this screen: they go on after leaving it (owner decision 2026-12-22).
   const { timers, rang } = useCookTimers()
+  // The recipe goes with the timer, to open again from it. Never one found with Google Search: it
+  // may not be kept.
+  const dish = isSearchResult(recipe) ? undefined : { recipe, version }
 
   // ---- Back to the current step ----
   const scroller = useRef<HTMLDivElement>(null)
@@ -141,6 +146,9 @@ export function CookingMode({ recipe, version = '', onClose, onCooked }: {
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
     document.getElementById(`cook-step-${i}`)?.scrollIntoView?.({ behavior: reduce ? 'auto' : 'smooth', block: 'center' })
   }
+  useEffect(() => {
+    if (atStep !== undefined) document.getElementById(`cook-step-${atStep}`)?.scrollIntoView?.({ block: 'center' })
+  }, [atStep])
   function backToStep() {
     showStep(now)
     // The bubble goes away: the keyboard and the screen reader go on from the step.
@@ -277,7 +285,7 @@ export function CookingMode({ recipe, version = '', onClose, onCooked }: {
                         <button
                           key={timer.seconds}
                           type="button"
-                          onClick={() => startTimer(recipe.title, i, timer)}
+                          onClick={() => startTimer(recipe.title, i, timer, dish)}
                           className="min-h-touch rounded-pill border border-accent px-4 font-medium text-accent"
                         >
                           {t('cooking.timerStart', { label: timer.label })}

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Button, SelectField, TextField } from './ui'
 import { FoodIcon } from './FoodIcon'
 import { clearCookTicks } from './CookingMode'
-import { cookedOperations, planCooked, type CookedChoice } from '../lib/cooked'
+import { cookedOperations, typedLeft, planCooked, type CookedChoice } from '../lib/cooked'
 import { formatQuantity, parseQuantity } from '../lib/inventory'
 import { withInventory } from '../lib/recipes'
 import { ServiceError, type Recipe } from '../services/types'
@@ -77,8 +77,15 @@ export function CookedReview({
       clearCookTicks(recipe.title)
       onDone(ops.length)
     } catch (e) {
-      // What was saved leaves the list, so trying again does not take it off twice.
-      if (e instanceof ApplyError) setRows((prev) => prev.filter((r) => !e.saved.includes(r.item.id)))
+      // What was saved leaves the list, so trying again does not take it off twice. What was sent is
+      // remembered: it may have been saved without the phone getting the answer.
+      const sent = new Map(ops.flatMap((op) => (op.kind === 'update' && op.patch.quantity != null ? [[op.id, op.patch.quantity] as const] : [])))
+      const saved = e instanceof ApplyError ? e.saved : []
+      setRows((prev) =>
+        prev
+          .filter((r) => !saved.includes(r.item.id))
+          .map((r) => (sent.has(r.item.id) ? { ...r, tried: { left: typedLeft(r)!, sent: sent.get(r.item.id)! } } : r)),
+      )
       const code = e instanceof ApplyError ? e.reason.code : e instanceof ServiceError ? e.code : 'unknown'
       setError(t(`errors.${code}`))
       setBusy(false)

@@ -2,7 +2,7 @@ import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { COOKED_BY_KIND, firstAnyFood, foodsOfKind, SEVERAL } from '../lib/anyFood'
 import { aiLanguage } from '../lib/aiLanguage'
-import { sortBySoonestExpiry } from '../lib/inventory'
+import { sortFood } from '../lib/inventory'
 import { pastDate } from '../lib/recipes'
 import { useServices } from '../services/ServicesContext'
 import { EDIT_REQUEST_MAX, ServiceError, type Recipe } from '../services/types'
@@ -46,7 +46,7 @@ export function WhichFood({ recipe, adapted, disabled, onBusy, onAdapt, onBack }
   const ask = firstAnyFood(recipe, items ?? [])
   if (!ask && !adapted) return null
 
-  const own = ask ? sortBySoonestExpiry(foodsOfKind(ask.kind, items ?? []).filter((i) => !pastDate(i))) : []
+  const own = ask ? sortFood(foodsOfKind(ask.kind, items ?? []).filter((i) => !pastDate(i)), i18n.resolvedLanguage) : []
   const choices = [...new Set(own.map((i) => i.name))].slice(0, MAX_CHOICES)
 
   const several = ask !== null && SEVERAL.includes(ask.kind)

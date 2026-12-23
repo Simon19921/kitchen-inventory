@@ -2,6 +2,7 @@
 // inventory item in the Leftovers category, counted in portions. Its keeping time is the
 // leftovers one (a week in the fridge, owner decision 2026-12-20; 2 months in the freezer), whatever the dish is called:
 // "Leftovers: Beef chili" must not get raw beef's time.
+import { sortFood } from './inventory'
 import type { InventoryItem, ItemLocation, NewItem } from '../services/types'
 
 /** The matching key that gives every leftover the leftovers keeping time. */
@@ -24,9 +25,7 @@ export function inPortions(item: Pick<InventoryItem, 'quantity' | 'unit'>): bool
   return item.quantity !== null && (!item.unit?.trim() || /^(portion|serving)s?$/i.test(item.unit.trim()))
 }
 
-/** The leftovers to eat: in the fridge (frozen ones keep), the ones that go bad first first. */
+/** The leftovers to eat: in the fridge (frozen ones keep), what expires soon first, then by name. */
 export function leftoversToEat(items: InventoryItem[]): InventoryItem[] {
-  return items
-    .filter((i) => i.category === 'leftovers' && i.location === 'fridge' && i.status !== 'used_up')
-    .sort((a, b) => (a.expiresOn ?? '9999').localeCompare(b.expiresOn ?? '9999') || a.name.localeCompare(b.name))
+  return sortFood(items.filter((i) => i.category === 'leftovers' && i.location === 'fridge' && i.status !== 'used_up'))
 }

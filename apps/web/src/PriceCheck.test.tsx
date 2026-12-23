@@ -151,7 +151,7 @@ describe('Price Check', () => {
     expect(within(form).getByLabelText('Milk 2%')).toHaveAttribute('aria-invalid', 'true')
 
     fireEvent.change(within(form).getByLabelText('Milk 2%'), { target: { value: '6,49' } })
-    fireEvent.click(within(form).getAllByRole('checkbox', { name: 'On sale' })[0])
+    fireEvent.click(within(form).getAllByRole('checkbox', { name: 'On sale' })[2])
     fireEvent.change(within(form).getByLabelText('Eggs'), { target: { value: '' } })
     fireEvent.click(within(form).getByRole('button', { name: 'Save the prices' }))
 

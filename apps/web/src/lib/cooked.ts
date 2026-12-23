@@ -191,11 +191,16 @@ export function planCooked(recipe: Recipe, inventory: InventoryItem[]): CookedRo
  */
 export type CookedChoice = {
   item: InventoryItem
+  /** The last try to save this row, which failed: the amount typed, and the amount sent. */
+  tried?: { left: number; sent: number }
   include: boolean
   leftText: string
   shownText: string
   shown: number | null
 }
+
+/** The amount left as reviewed, or null when none is given. */
+export const typedLeft = (c: CookedChoice) => (c.leftText === c.shownText ? c.shown : parseQuantity(c.leftText))
 
 /**
  * Saves for the reviewed rows: 0 left removes the item, another amount updates it, empty keeps it.
@@ -208,10 +213,12 @@ export function cookedOperations(choices: CookedChoice[], inventory: InventoryIt
     if (!c.include) continue
     const current = inventory.find((i) => i.id === c.item.id)
     if (!current) continue
-    let left = c.leftText === c.shownText ? c.shown : parseQuantity(c.leftText)
+    let left = typedLeft(c)
     if (left === null || Number.isNaN(left)) continue
-    if (c.item.quantity !== null && current.quantity !== null && current.quantity !== c.item.quantity) {
-      left = Math.max(0, Math.round((current.quantity - (c.item.quantity - left)) * 1000) / 1000)
+    // The amount there is what the last try sent: it was saved, only its answer got lost.
+    const from = c.tried && current.quantity === c.tried.sent ? c.tried.left : c.item.quantity
+    if (from !== null && current.quantity !== null && current.quantity !== from) {
+      left = Math.max(0, Math.round((current.quantity - (from - left)) * 1000) / 1000)
     }
     if (left === current.quantity) continue
     if (left <= 0) ops.push({ kind: 'remove', source: c.item.id, id: c.item.id, as: 'used' })

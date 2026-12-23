@@ -6,6 +6,7 @@ import { PageHeader } from '../components/PageHeader'
 import { Button, Segmented, TextField } from '../components/ui'
 import { CloseIcon, PlusIcon } from '../components/icons'
 import { MAX_SERVINGS, MIN_SERVINGS } from '../lib/scale'
+import { useMounted } from '../lib/useMounted'
 import { MEAL_TYPES, ServiceError, type MealType, type Recipe, type RecipeIngredient, type SavedRecipe } from '../services/types'
 import { useSavedRecipes } from '../state/saved'
 import { useKeepTyped, useTypedBefore } from '../state/typed'
@@ -87,7 +88,10 @@ function EditForm({ current }: { current: SavedRecipe | null }) {
   const titleRef = useRef<HTMLInputElement>(null)
   const focusNext = useRef<string | null>(null)
 
+  const mounted = useMounted()
   const leave = () => {
+    // Gone elsewhere while it was saving: they stay there.
+    if (!mounted.current) return
     // Back to where the person came from; to the saved recipes when opened directly.
     if (routerLocation.key !== 'default') navigate(-1)
     else navigate('/recipes/saved', { replace: true })

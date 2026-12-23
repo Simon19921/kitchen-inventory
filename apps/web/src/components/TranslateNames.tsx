@@ -14,7 +14,7 @@ type Step =
   | { at: 'asking' }
   | { at: 'review'; proposals: Proposal[] }
   | { at: 'saving'; proposals: Proposal[] }
-  | { at: 'done'; renamed: number; failed: number }
+  | { at: 'done'; renamed: number; failed: Proposal[] }
   | { at: 'none' }
   | { at: 'error'; message: string }
 
@@ -58,7 +58,7 @@ export function TranslateNames({ householdId, language, onClose }: { householdId
     try {
       const r = await services.ai.translateNames(householdId, names)
       const proposals = r.names.map((n) => ({ from: names[n.i], to: n.name, chosen: true }))
-      setStep(proposals.length === 0 ? { at: 'done', renamed: 0, failed: 0 } : { at: 'review', proposals })
+      setStep(proposals.length === 0 ? { at: 'done', renamed: 0, failed: [] } : { at: 'review', proposals })
     } catch (e) {
       setStep({ at: 'error', message: t(`errors.${e instanceof ServiceError ? e.code : 'unknown'}`) })
     }
@@ -67,7 +67,7 @@ export function TranslateNames({ householdId, language, onClose }: { householdId
   async function rename(proposals: Proposal[]) {
     setStep({ at: 'saving', proposals })
     let renamed = 0
-    let failed = 0
+    const failed: Proposal[] = []
     for (const p of proposals.filter((x) => x.chosen)) {
       try {
         for (const place of places.get(p.from) ?? []) {
@@ -83,7 +83,7 @@ export function TranslateNames({ householdId, language, onClose }: { householdId
         }
         renamed++
       } catch {
-        failed++
+        failed.push(p)
       }
     }
     setStep({ at: 'done', renamed, failed })
@@ -148,15 +148,16 @@ export function TranslateNames({ householdId, language, onClose }: { householdId
         </p>
       ) : (
         <p role="status" className="text-sm">
-          {step.renamed === 0 && step.failed === 0
+          {step.renamed === 0 && step.failed.length === 0
             ? t('translate.allThere', { language: into })
-            : [step.renamed > 0 && t('translate.renamed', { count: step.renamed }), step.failed > 0 && t('translate.failed', { count: step.failed })]
+            : [step.renamed > 0 && t('translate.renamed', { count: step.renamed }), step.failed.length > 0 && t('translate.failed', { count: step.failed.length })]
                 .filter(Boolean)
                 .join(' ')}
         </p>
       )}
       <div className="flex flex-wrap gap-2">
         {step.at === 'error' && <Button onClick={() => void ask()}>{t('common.retry')}</Button>}
+        {step.at === 'done' && step.failed.length > 0 && <Button onClick={() => void rename(step.failed)}>{t('common.retry')}</Button>}
         <Button variant="ghost" onClick={onClose}>
           {t('translate.close')}
         </Button>

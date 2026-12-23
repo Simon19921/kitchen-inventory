@@ -91,8 +91,9 @@ export function Regulars({ onChange, order, orderLink = false }: { onChange?: (r
       const added = await service.addRegular(household.id, { name: n, quantity: quantity.trim() || null })
       changes.current++
       setRegulars((prev) => [...(prev ?? []), added])
-      setName('')
-      setQuantity('')
+      // The next one may be typed already when the answer comes: that stays.
+      setName((now) => (now === name ? '' : now))
+      setQuantity((now) => (now === quantity ? '' : now))
     })
   }
 

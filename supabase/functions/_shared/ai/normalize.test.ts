@@ -182,6 +182,26 @@ describe('typed changes', () => {
     expect([eaten.removedAs, thrown.removedAs, moved.removedAs]).toEqual(['used', 'thrown', null])
   })
 
+  it('opened food: the day is kept for an update or an add only, and an amount that did not change is not sent (2026-12-23)', () => {
+    const milk = inventory.find((i) => i.id === 'milk')!
+    const [same, left, gone, wrong] = normalizeChanges(
+      [
+        chg({ action: 'update', name: 'milk', item_id: 'milk', opened_days_ago: 0, quantity: milk.quantity ?? undefined, unit: milk.unit ?? undefined }),
+        chg({ action: 'update', name: 'milk', item_id: 'milk', opened_days_ago: 1, quantity: 0.25, unit: 'L' }),
+        chg({ action: 'remove', name: 'milk', item_id: 'milk', opened_days_ago: 0 }),
+        chg({ action: 'update', name: 'milk', item_id: 'milk', quantity: milk.quantity ?? undefined }),
+      ],
+      inventory,
+      'en',
+    )
+    expect(same).toMatchObject({ openedDaysAgo: 0, quantity: null })
+    expect(left).toMatchObject({ openedDaysAgo: 1, quantity: 0.25, unit: 'L' })
+    expect(gone.openedDaysAgo).toBeNull()
+    expect(wrong).toMatchObject({ openedDaysAgo: null, quantity: milk.quantity })
+    const raw = { action: 'update', name: 'milk', canonical_name: 'milk', category: 'dairy', confidence: 0.9 }
+    expect(textOut.parse({ changes: [{ ...raw, opened_days_ago: -2 }] }).changes[0].opened_days_ago).toBeUndefined()
+  })
+
   it('a recipe wish the model gets wrong is dropped, the changes still come back', () => {
     const base = { changes: [{ action: 'remove', name: 'milk', canonical_name: 'milk', category: 'dairy', confidence: 0.9 }] }
     expect(textOut.parse({ ...base, recipe: { dish: '  ' } }).recipe).toBeNull()

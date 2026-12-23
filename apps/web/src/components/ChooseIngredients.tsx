@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, SelectField } from './ui'
 import { ExpiryLabel } from './ExpiryLabel'
 import { FoodIcon } from './FoodIcon'
 import { browserSearchLink } from '../lib/recipes'
-import { matchesSearch, sortBySoonestExpiry } from '../lib/inventory'
+import { matchesSearch, sortFood } from '../lib/inventory'
 import { SearchIcon } from './icons'
 import { aiLanguage } from '../lib/aiLanguage'
 import type { InventoryItem, MealType, RecipeSite } from '../services/types'
@@ -23,7 +23,8 @@ export function ChooseIngredients({
   meal,
   onSuggest,
   onBrowserSearch,
-  initial = [],
+  chosen,
+  onChosen,
   disabled = false,
 }: {
   items: InventoryItem[]
@@ -32,14 +33,16 @@ export function ChooseIngredients({
   onSuggest: (itemIds: string[], site: string | null) => void
   /** The search opened in the browser: the page then offers to bring the recipe back (M10). */
   onBrowserSearch?: () => void
-  /** Ticked at the start (food from an expiry alert). */
-  initial?: string[]
+  /** The items ticked; the page keeps them, to name them on its button. */
+  chosen: string[]
+  onChosen: (ids: string[]) => void
   disabled?: boolean
 }) {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? 'en'
-  const sorted = useMemo(() => sortBySoonestExpiry(items, locale), [items, locale])
-  const [picked, setPicked] = useState<string[]>(() => initial.filter((id) => items.some((i) => i.id === id)).slice(0, MAX_PICKED))
+  const sorted = useMemo(() => sortFood(items, locale), [items, locale])
+  const picked = chosen.filter((id) => items.some((i) => i.id === id)).slice(0, MAX_PICKED)
+  const list = useRef<HTMLFieldSetElement>(null)
   const [showAll, setShowAll] = useState(false)
   const [site, setSite] = useState('')
   const [nudge, setNudge] = useState(false)
@@ -51,7 +54,7 @@ export function ChooseIngredients({
 
   function toggle(id: string) {
     setNudge(false)
-    setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length >= MAX_PICKED ? p : [...p, id]))
+    onChosen(picked.includes(id) ? picked.filter((x) => x !== id) : picked.length >= MAX_PICKED ? picked : [...picked, id])
   }
 
   return (
@@ -70,7 +73,7 @@ export function ChooseIngredients({
           />
         </div>
       )}
-      <fieldset className="flex flex-col gap-1">
+      <fieldset ref={list} tabIndex={-1} className="flex flex-col gap-1 outline-none">
         <legend className="mb-1 font-medium">{t('choose.itemsLabel')}</legend>
         {searching && shown.length === 0 && <p className="px-2 text-sm text-muted">{t('choose.noMatch')}</p>}
         {shown.map((item) => {
@@ -100,9 +103,24 @@ export function ChooseIngredients({
           {t('choose.showAll', { count: sorted.length })}
         </Button>
       )}
-      <p role="status" className="text-sm text-muted">
-        {picked.length > 0 ? t('choose.picked', { count: picked.length }) : ''}
-      </p>
+      <div className="flex items-center justify-between gap-3">
+        <p role="status" className="text-sm text-muted">
+          {picked.length > 0 ? t('choose.picked', { count: picked.length }) : ''}
+        </p>
+        {picked.length > 0 && (
+          <Button
+            variant="ghost"
+            aria-label={t('choose.clearLabel')}
+            onClick={() => {
+              onChosen([])
+              // The button goes away: the keyboard and the screen reader go on from the list.
+              list.current?.focus()
+            }}
+          >
+            {t('choose.clear')}
+          </Button>
+        )}
+      </div>
 
       <SelectField
         label={t('choose.siteLabel')}

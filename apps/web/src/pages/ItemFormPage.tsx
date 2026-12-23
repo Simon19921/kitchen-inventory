@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useRef, useState, type FormEvent, type RefObject } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
@@ -18,6 +18,7 @@ import { RenameSuggestion, useRenameCheck } from '../components/RenameCheck'
 import { guessCategory, usualPlace } from '../lib/guessCategory'
 import { LEFTOVERS_KEY, PORTION } from '../lib/leftovers'
 import { addAmounts, fold } from '../lib/proposals'
+import { useMounted } from '../lib/useMounted'
 
 /** What the form holds, kept when it is left without saving. */
 type Typed = {
@@ -40,6 +41,7 @@ export function ItemFormPage() {
   const { t } = useTranslation()
   const { id } = useParams()
   const { items } = useInventory()
+  const here = useMounted()
   const editing = id !== undefined && id !== 'new'
   const item = editing ? items?.find((i) => i.id === id) : undefined
 
@@ -52,10 +54,11 @@ export function ItemFormPage() {
     )
   }
   // Keyed so the form resets if another item is opened.
-  return <ItemForm key={item?.id ?? 'new'} item={item} />
+  return <ItemForm key={item?.id ?? 'new'} item={item} here={here} />
 }
 
-function ItemForm({ item }: { item?: InventoryItem }) {
+/** `here`: this page is still shown (the form itself goes as soon as its food is removed). */
+function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolean> }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const routerLocation = useLocation()
@@ -137,6 +140,8 @@ function ItemForm({ item }: { item?: InventoryItem }) {
   )
 
   const done = () => {
+    // Gone elsewhere while it was saving: they stay there.
+    if (!here.current) return
     // Back to where the person came from; straight to the list when opened directly.
     if (routerLocation.key !== 'default') navigate(-1)
     else navigate('/inventory', { replace: true })

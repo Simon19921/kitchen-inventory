@@ -25,11 +25,13 @@ type Step = { name: 'idle' } | { name: 'asking' } | { name: 'done'; ids: string[
  */
 export function ClearPlace({ location, count }: { location: ItemLocation; count: number }) {
   const { t } = useTranslation()
-  const { clearLocation, restore } = useInventory()
+  const { items, clearLocation, restore } = useInventory()
   const [step, setStep] = useState<Step>({ name: 'idle' })
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  /** What the last try was to remove. */
+  const [sent, setSent] = useState<string[] | null>(null)
   const input = useRef<HTMLInputElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const id = useId()
@@ -63,6 +65,13 @@ export function ClearPlace({ location, count }: { location: ItemLocation; count:
       {error}
     </p>
   )
+
+  // It failed here, yet the place is empty: it was cleared and only the answer got lost.
+  if (step.name === 'asking' && error && sent && count === 0) {
+    setError(null)
+    setTyped('')
+    setStep({ name: 'done', ids: sent })
+  }
 
   if (step.name === 'done') {
     const n = step.ids.length
@@ -154,6 +163,7 @@ export function ClearPlace({ location, count }: { location: ItemLocation; count:
           busy={busy}
           onClick={() =>
             run(async () => {
+              setSent((items ?? []).filter((i) => i.location === location).map((i) => i.id))
               const ids = await clearLocation(location)
               setTyped('')
               setStep({ name: 'done', ids })

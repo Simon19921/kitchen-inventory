@@ -103,6 +103,8 @@ export function PlanGenerator({ onMessage, onError }: { onMessage: (text: string
       planRuns.reporter(household.id)?.onMessage([t('plan.gen.done', { count: done }), empty > 0 ? t('plan.gen.fewer', { count: empty }) : ''].filter(Boolean).join(' '))
     } catch (e) {
       // What was planned before the error stays; the message says what went wrong.
+      // A meal may be on the plan without this phone knowing: read again, or the next try adds a second one.
+      await plan.reload().catch(() => undefined)
       planRuns.reporter(household.id)?.onError(e instanceof ServiceError ? e : new ServiceError('unknown'))
     } finally {
       planRuns.set(household.id, null)

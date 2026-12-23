@@ -492,7 +492,7 @@ describe('D1: pictures on each screen', () => {
     cleanup()
     renderApp(setup().services, '/recipes')
     fireEvent.click(await screen.findByRole('button', { name: 'Choose ingredients' }))
-    const group = screen.getByRole('group', { name: 'Food, closest to expiry first' })
+    const group = screen.getByRole('group', { name: 'Food, expiring soon first' })
     expect(pictures(group).some((src) => src.includes('potato'))).toBe(true)
   })
 

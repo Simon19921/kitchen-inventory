@@ -1,6 +1,7 @@
 // Where a line of the shopping list is found in a Québec grocery store: from the name, in English
 // or French. Words the shelf-life table doesn't know (household goods, dishes, brands) come first,
 // then the table's own aisle; the rest is "other".
+import { byName } from './inventory'
 import { AISLES, findFood, normalizeFoodName, type Aisle } from './shelfLife'
 
 export { AISLES, type Aisle }
@@ -64,5 +65,5 @@ export function pickedAisles(usuals: readonly { name: string; aisle?: string | n
 
 export function byAisle<T extends { name: string }>(lines: readonly T[], order: readonly Aisle[], picked: Map<string, Aisle>): { aisle: Aisle; list: T[] }[] {
   const at = new Map(lines.map((l) => [l, picked.get(normalizeFoodName(l.name)) ?? aisleOf(l.name)]))
-  return order.map((aisle) => ({ aisle, list: lines.filter((l) => at.get(l) === aisle) })).filter((g) => g.list.length > 0)
+  return order.map((aisle) => ({ aisle, list: lines.filter((l) => at.get(l) === aisle).sort((a, b) => byName(a, b)) })).filter((g) => g.list.length > 0)
 }

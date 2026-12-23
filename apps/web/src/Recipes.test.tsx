@@ -205,6 +205,26 @@ describe('Recipes tab', () => {
     expect(screen.getByRole('group', { name: 'Cuisine' })).toBeInTheDocument()
   })
 
+  it('the buttons name the chosen idea and ingredients; Clear empties the choice (owner request 2026-12-22)', async () => {
+    openRecipes()
+    await waitFor(() => expect(cards()).toHaveLength(4))
+    const ideas = screen.getByRole('button', { name: /^Quick ideas/ })
+    const choose = screen.getByRole('button', { name: 'Choose ingredients' })
+    expect(ideas).toHaveTextContent(/^Quick ideas$/)
+    fireEvent.click(ideas)
+    fireEvent.click(screen.getByRole('button', { name: 'Something from the freezer' }))
+    expect(await screen.findByRole('button', { name: 'Quick ideas Something from the freezer' })).toBe(ideas)
+    fireEvent.click(choose)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Rice/ }))
+    expect(choose).toHaveTextContent(/^Ingredients Rice$/)
+    fireEvent.click(screen.getAllByRole('checkbox', { checked: false })[0])
+    expect(choose).toHaveTextContent(/^Ingredients Rice\+1$/)
+    fireEvent.click(screen.getByRole('button', { name: 'Clear the chosen items' }))
+    expect(choose).toHaveAccessibleName('Choose ingredients')
+    expect(screen.queryAllByRole('checkbox', { checked: true })).toHaveLength(0)
+    expect(screen.queryByRole('button', { name: 'Clear the chosen items' })).not.toBeInTheDocument()
+  })
+
   it('a card has one filled button, two under it, and the rest under More', async () => {
     openRecipes()
     await waitFor(() => expect(cards()).toHaveLength(4))
@@ -601,7 +621,7 @@ describe('Recipes tab', () => {
     const fake = openRecipes()
     await waitFor(() => expect(cards()).toHaveLength(4))
     fireEvent.click(screen.getByRole('button', { name: 'Choose ingredients' }))
-    const items = screen.getByRole('group', { name: 'Food, closest to expiry first' })
+    const items = screen.getByRole('group', { name: 'Food, expiring soon first' })
     // Closest to expiry first.
     expect(within(items).getAllByRole('checkbox').map((c) => c.closest('label')?.textContent)).toEqual([
       expect.stringContaining('Chicken'),
@@ -633,7 +653,7 @@ describe('Recipes tab', () => {
     openRecipes({ items: many })
     await waitFor(() => expect(cards()).toHaveLength(4))
     fireEvent.click(screen.getByRole('button', { name: 'Choose ingredients' }))
-    const items = screen.getByRole('group', { name: 'Food, closest to expiry first' })
+    const items = screen.getByRole('group', { name: 'Food, expiring soon first' })
     expect(within(items).getAllByRole('checkbox')).toHaveLength(8)
     const search = screen.getByRole('searchbox', { name: 'Find a food' })
     fireEvent.change(search, { target: { value: 'pate' } })

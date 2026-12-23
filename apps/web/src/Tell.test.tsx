@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import { dishMatches } from './lib/recipes'
+import { todayIso } from './lib/inventory'
 import type { InventoryItem } from './services/types'
 import { createFakeServices, fakeRecipe, proposedChange } from './test/fakeServices'
 import { renderApp } from './test/render'
@@ -100,6 +101,39 @@ describe('tell the app from Home', () => {
     expect(await screen.findByText('Inventory updated.')).toBeInTheDocument()
     expect(fake.state.items.map((i) => i.quantity)).toEqual([3])
     expect(screen.getByRole('heading', { name: 'Pâté chinois' })).toBeInTheDocument()
+  })
+
+  it('opened food: the day is saved with a sooner date; one of three cans is opened, two stay closed (2026-12-23)', async () => {
+    const day = (n: number) => { const d = new Date(); return todayIso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)) }
+    const fake = createFakeServices({
+      signedIn: true,
+      household: true,
+      items: [
+        { id: 'cream', name: 'Sour cream', category: 'dairy', location: 'fridge', quantity: 1, unit: 'tub', expiresOn: day(30), expiryEstimated: true },
+        { id: 'milk', name: 'Milk', category: 'dairy', location: 'fridge', quantity: 2, unit: 'L', expiresOn: day(2), expiryEstimated: false },
+        { id: 'broth', name: 'Chicken broth', category: 'canned', location: 'pantry', quantity: 3, unit: 'cans', expiresOn: day(500), expiryEstimated: true },
+      ],
+    })
+    fake.state.aiChanges = [
+      proposedChange({ action: 'update', itemId: 'cream', name: 'sour cream', openedDaysAgo: 0 }),
+      proposedChange({ action: 'update', itemId: 'milk', name: 'milk', quantity: 1, unit: 'L', openedDaysAgo: 1 }),
+      proposedChange({ action: 'update', itemId: 'broth', name: 'broth', openedDaysAgo: 0 }),
+    ]
+    renderApp(fake.services)
+    await send('I opened the sour cream and a can of broth, and the milk yesterday, 1 L left')
+    expect((await screen.findByText('Opened today · 2 others stay closed')).parentElement).toHaveTextContent('Chicken broth')
+    expect(screen.getByText('Opened today').parentElement).toHaveTextContent('Sour cream')
+    expect(screen.getByText(/^Opened on \w+ \d+$/).parentElement).toHaveTextContent('Milk: 1 L left')
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 3 changes' }))
+    await waitFor(() => expect(fake.state.items).toHaveLength(4))
+    const item = (id: string) => fake.state.items.find((i) => i.id === id)!
+    expect(item('cream')).toMatchObject({ quantity: 1, openedOn: day(0), expiryEstimated: true })
+    expect(item('cream').expiresOn).toBe(day(14))
+    // The owner's own date stays.
+    expect(item('milk')).toMatchObject({ quantity: 1, openedOn: day(-1), expiresOn: day(2), expiryEstimated: false })
+    expect(item('broth')).toMatchObject({ quantity: 2, expiresOn: day(500) })
+    expect(item('broth').openedOn ?? null).toBeNull()
+    expect(fake.state.items.find((i) => i.name === 'Chicken broth' && i.id !== 'broth')).toMatchObject({ quantity: 1, unit: 'cans', openedOn: day(0) })
   })
 
   it('is not on Home for a member who can only see recipes', async () => {

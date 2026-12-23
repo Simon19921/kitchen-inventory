@@ -303,6 +303,8 @@ export type ProposedChange = {
   unmatched: boolean
   /** remove: eaten or used up, or thrown out (counted for the month); null when not said. */
   removedAs: RemovedAs | null
+  /** update or add: a package was opened this many days ago (0: today); null when not said. */
+  openedDaysAgo?: number | null
 }
 
 /** A recipe asked for in a typed sentence ("we ate butter chicken at a restaurant, find a recipe

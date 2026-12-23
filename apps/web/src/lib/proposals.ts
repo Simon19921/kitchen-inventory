@@ -1,4 +1,4 @@
-import { countUnitKeys } from './inventory'
+import { countUnitKeys, todayIso } from './inventory'
 import { twoLetters } from './letters'
 import { expiryForNew, normalizeFoodName } from './shelfLife'
 import type { InventoryItem, ItemPatch, NewItem, ProposedChange, ProposedItem, RemovedAs } from '../services/types'
@@ -367,12 +367,25 @@ export function convertQuantity(quantity: number, from: string | null, to: strin
 /** Why a reviewed typed change cannot be saved as it is. */
 export type ChangeProblem = 'noAmount' | 'units' | 'noPlace' | 'gone'
 
+/** The day a package was opened, from how many days ago. */
+export function openedDate(daysAgo: number, today: Date = new Date()): string {
+  return todayIso(new Date(today.getFullYear(), today.getMonth(), today.getDate() - daysAgo))
+}
+
+/** Several closed packages (3 cans): opening means one of them. Pieces (6 eggs) are one food. */
+export function opensOne(item: { quantity: number | null; unit: string | null }): boolean {
+  const { quantity, unit } = item
+  if (quantity === null || quantity < 2 || !Number.isInteger(quantity) || !unit) return false
+  const keys = countUnitKeys(unit)
+  return keys.length > 0 && !keys.some((k) => ['pc', 'dozen', 'portion'].includes(k))
+}
+
 /**
  * What saving the reviewed typed changes does, change by change in order, and the changes that
  * cannot be saved (shown with a reason before Confirm, never dropped without a word). Adding to an
  * existing item sums compatible quantities, and two changes to one item build on each other.
  */
-export function planText(changes: ReviewChange[], inventory: InventoryItem[]): { ops: Operation[]; problems: Map<string, ChangeProblem> } {
+export function planText(changes: ReviewChange[], inventory: InventoryItem[], today: Date = new Date()): { ops: Operation[]; problems: Map<string, ChangeProblem> } {
   // The items as the earlier changes of this sentence leave them.
   const state = new Map(inventory.map((i) => [i.id, { quantity: i.quantity, unit: i.unit }]))
   const ops: Operation[] = []
@@ -382,6 +395,7 @@ export function planText(changes: ReviewChange[], inventory: InventoryItem[]): {
     // A change still waiting for its item is held by needsChoice, not here.
     if (!c.itemId && c.action !== 'add') continue
     const existing = c.itemId ? state.get(c.itemId) : undefined
+    const opened = c.openedDaysAgo == null ? {} : { openedOn: openedDate(c.openedDaysAgo, today) }
     if (c.itemId && !existing && c.action !== 'add') {
       problems.set(c.key, 'gone')
       continue
@@ -408,7 +422,7 @@ export function planText(changes: ReviewChange[], inventory: InventoryItem[]): {
       ops.push({
         kind: 'add',
         source: c.key,
-        item: { name: c.name, canonicalName: c.canonicalName, category: c.category, quantity: c.quantity, unit: c.unit, location: c.location ?? 'fridge' },
+        item: { name: c.name, canonicalName: c.canonicalName, category: c.category, quantity: c.quantity, unit: c.unit, location: c.location ?? 'fridge', ...opened },
       })
     } else if (c.action === 'remove') {
       state.delete(c.itemId!)
@@ -417,14 +431,25 @@ export function planText(changes: ReviewChange[], inventory: InventoryItem[]): {
       if (!c.location) problems.set(c.key, 'noPlace')
       else ops.push({ kind: 'update', source: c.key, id: c.itemId!, patch: { location: c.location } })
     } else {
+      const item = inventory.find((i) => i.id === c.itemId)
+      if (c.openedDaysAgo != null && c.quantity === null && item && opensOne(existing!)) {
+        // One of several cans: the others stay closed, with their date.
+        const left = { quantity: existing!.quantity! - 1, unit: existing!.unit }
+        state.set(c.itemId!, left)
+        const { name, canonicalName, category, location } = item
+        ops.push({ kind: 'update', source: c.key, id: item.id, patch: { quantity: left.quantity } })
+        ops.push({ kind: 'add', source: c.key, item: { name, canonicalName, category, quantity: 1, unit: existing!.unit, location, ...opened } })
+        continue
+      }
       // An amount that was not read never erases the stored one.
       if (c.quantity === null) {
-        problems.set(c.key, 'noAmount')
+        if (c.openedDaysAgo == null) problems.set(c.key, 'noAmount')
+        else ops.push({ kind: 'update', source: c.key, id: c.itemId!, patch: opened })
         continue
       }
       const next = { quantity: c.quantity, unit: c.unit ?? existing!.unit }
       state.set(c.itemId!, next)
-      ops.push({ kind: 'update', source: c.key, id: c.itemId!, patch: c.unit ? next : { quantity: c.quantity } })
+      ops.push({ kind: 'update', source: c.key, id: c.itemId!, patch: { ...(c.unit ? next : { quantity: c.quantity }), ...opened } })
     }
   }
   return { ops, problems }

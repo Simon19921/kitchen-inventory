@@ -150,7 +150,8 @@ export function ShoppingProvider({ householdId, children }: { householdId: strin
         // Removed on another phone meanwhile: it goes from this list too.
         setItems((prev) => apply(prev ?? [], updated ? { type: 'upsert', item: updated } : { type: 'remove', id }))
       } catch (e) {
-        if (before) setItems((prev) => apply(prev ?? [], { type: 'upsert', item: before }))
+        // Only the tick, and only if the line is still there: another phone may have changed the rest.
+        if (before) setItems((prev) => (prev ?? []).map((i) => (i.id === id ? { ...i, checked: before.checked } : i)))
         throw e
       }
     },

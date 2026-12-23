@@ -222,6 +222,7 @@
     "saved_full": "You have 200 saved recipes, the most there can be. Remove some first.",
     "bad_link": "That isn’t a link to a recipe page. It must start with https://.",
     "saved_gone": "This recipe was removed from the saved recipes, maybe on another phone. The list is up to date now.",
+    "saved_changed": "This recipe was changed on another phone. Nothing was saved: look at the new version first.",
     "too_many_stores": "Your household already has 10 stores. Remove one first.",
     "store_exists": "This chain is already on the list.",
     "wrong_name": "That isn’t the household’s name. Type it exactly as shown.",
@@ -846,7 +847,8 @@
     "note": "Your note:",
     "frozenLine": "{{line}}, in the freezer",
     "thawTitle": "From the freezer: {{list}}",
-    "thawHint": "Thaw in the fridge the day before, or the same day in cold water or the microwave."
+    "thawHint": "Thaw in the fridge the day before, or the same day in cold water or the microwave.",
+    "ingredients": "Ingredients"
   },
   "cooked": {
     "button": "I made it",
@@ -1461,7 +1463,11 @@
     "use": "Use it",
     "busy": "Adjusting the recipe for {{food}}…",
     "done": "Adjusted for this time: {{food}}",
-    "back": "Back to the original recipe",
+    "forServings_one": "Amounts for {{count}} serving:",
+    "forServings_other": "Amounts for {{count}} servings:",
+    "offline": "You’re offline. This change needs Chef Popote, who adjusts the steps and the cooking: try again once connected.",
+    "later": "Chef Popote isn’t available right now. Try again in a few minutes.",
+    "back": "Back to the original",
     "request": "Use “{{food}}” as the “{{any}}” and name it in the ingredients. Adjust the amount, the steps and the cooking time to it. Keep the servings and leave the other ingredients as they are, even general ones.",
     "requestCooked": "Use “{{food}}” as the “{{any}}” and name it in the ingredients. Adjust the amount, cut, steps, cooking time and safe inside temperature to it. Keep the servings and leave the other ingredients as they are, even general ones."
   },
@@ -1643,5 +1649,20 @@
     "ideas": "See Chef Popote’s ideas",
     "none": "No pick for now. Chef Popote chooses among today’s recipe ideas, once you have some.",
     "today": "Today’s recipe"
+  },
+  "substitute": {
+    "open": "{{line}}, replace",
+    "title": "Replace: {{name}}",
+    "have": "You have it",
+    "hint": "Chef Popote adjusts the recipe. Counts as one of today’s recipe requests.",
+    "other": "Something else",
+    "request": "Replace “{{from}}” with “{{to}}”{{about}}, named in the ingredients. Adjust the steps and cooking time, plus the safe inside temperature for meat, poultry or fish. Keep the servings and the other ingredients as they are.",
+    "requestAbout": " (use about {{amount}})",
+    "replaced": "{{from}} replaced by {{to}}",
+    "stepsOld": "The steps still name the old ingredient.",
+    "keep": "Keep this version",
+    "busy": "Adjusting the recipe…",
+    "kept": "Saved.",
+    "undo": "Undo"
   }
 }

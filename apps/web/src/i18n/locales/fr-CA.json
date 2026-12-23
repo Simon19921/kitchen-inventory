@@ -224,6 +224,7 @@
     "saved_full": "Vous avez 200 recettes enregistrées, le maximum. Retirez-en d’abord.",
     "bad_link": "Ce n’est pas un lien vers une page de recette. Il doit commencer par https://.",
     "saved_gone": "Cette recette a été retirée des recettes enregistrées, peut-être sur un autre téléphone. La liste est maintenant à jour.",
+    "saved_changed": "Cette recette a été modifiée sur un autre téléphone. Rien n’a été enregistré : regardez d’abord la nouvelle version.",
     "too_many_stores": "Votre foyer a déjà 10 magasins. Retirez-en un d’abord.",
     "store_exists": "Cette chaîne est déjà dans la liste.",
     "wrong_name": "Ce n’est pas le nom du foyer. Tapez-le exactement comme indiqué.",
@@ -863,7 +864,8 @@
     "note": "Votre note :",
     "frozenLine": "{{line}}, au congélateur",
     "thawTitle": "Du congélateur : {{list}}",
-    "thawHint": "Décongelez au frigo la veille, ou le jour même dans l’eau froide ou au micro-ondes."
+    "thawHint": "Décongelez au frigo la veille, ou le jour même dans l’eau froide ou au micro-ondes.",
+    "ingredients": "Ingrédients"
   },
   "cooked": {
     "button": "J’ai cuisiné",
@@ -1486,7 +1488,11 @@
     "use": "Utiliser",
     "busy": "Ajustement de la recette : {{food}}…",
     "done": "Ajustée pour cette fois : {{food}}",
-    "back": "Revenir à la recette d’origine",
+    "forServings_one": "Quantités pour {{count}} portion :",
+    "forServings_other": "Quantités pour {{count}} portions :",
+    "offline": "Vous êtes hors ligne. Ce changement demande Chef Popote, qui ajuste les étapes et la cuisson : réessayez une fois connecté.",
+    "later": "Chef Popote n’est pas disponible pour le moment. Réessayez dans quelques minutes.",
+    "back": "Revenir à l’original",
     "request": "Utilise « {{food}} » comme « {{any}} », nommé dans les ingrédients. Ajuste la quantité, les étapes et le temps de cuisson. Garde les portions et laisse les autres ingrédients tels quels, même généraux.",
     "requestCooked": "Utilise « {{food}} » comme « {{any}} », nommé dans les ingrédients. Ajuste quantité, coupe, étapes, temps de cuisson et température interne sûre. Garde les portions et laisse les autres ingrédients tels quels, même généraux."
   },
@@ -1678,5 +1684,20 @@
     "ideas": "Voir les idées de Chef Popote",
     "none": "Aucun choix pour l’instant. Chef Popote choisit parmi les idées de recettes du jour, dès qu’il y en a.",
     "today": "La recette du jour"
+  },
+  "substitute": {
+    "open": "{{line}}, remplacer",
+    "title": "Remplacer : {{name}}",
+    "have": "Vous en avez",
+    "hint": "Chef Popote ajuste la recette. Compte pour une demande de recettes du jour.",
+    "other": "Autre chose",
+    "request": "Remplace « {{from}} » par « {{to}} »{{about}}, nommé dans les ingrédients. Ajuste les étapes et le temps de cuisson, et la température interne sûre pour viande, volaille ou poisson. Garde les portions et les autres ingrédients tels quels.",
+    "requestAbout": " (environ {{amount}})",
+    "replaced": "Remplacé : {{from}} → {{to}}",
+    "stepsOld": "Les étapes nomment encore l’ancien ingrédient.",
+    "keep": "Garder cette version",
+    "busy": "Ajustement de la recette…",
+    "kept": "Recette enregistrée.",
+    "undo": "Annuler"
   }
 }

@@ -1,18 +1,25 @@
 import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { COOKED_BY_KIND, firstAnyFood, foodsOfKind, SEVERAL } from '../lib/anyFood'
-import { aiLanguage } from '../lib/aiLanguage'
 import { sortFood } from '../lib/inventory'
 import { pastDate } from '../lib/recipes'
-import { useServices } from '../services/ServicesContext'
-import { EDIT_REQUEST_MAX, ServiceError, type Recipe } from '../services/types'
-import { useMyHousehold } from '../state/household'
+import { useAdapt } from '../lib/useAdapt'
+import { EDIT_REQUEST_MAX, type Recipe } from '../services/types'
 import { useInventory } from '../state/inventory'
 import { ChevronRightIcon } from './icons'
 import { Button } from './ui'
 
 /** A recipe made for the food chosen, this time: the recipe as it was stays the saved one. */
-export type Adapted = { food: string; recipe: Recipe; changes: string[] }
+export type Adapted = {
+  food: string
+  recipe: Recipe
+  changes: string[]
+  /** Swapped on the phone, the AI out of reach: the steps still name the old food. */
+  phoneOnly?: boolean
+  /** Each line's amount as first written, and for how many servings: "Keep this version" starts
+   *  from it, never from an amount already rounded for other servings. */
+  written?: { quantity: string | null; servings: number }[]
+}
 
 const MAX_CHOICES = 6
 
@@ -21,25 +28,30 @@ const MAX_CHOICES = 6
  * first, or one typed. The AI then writes the recipe for it: the amount, the cut, the steps, the
  * time and the safe temperature. One of the day's recipe requests; nothing is saved. Meat and fish
  * are always asked; "vegetables" or "cheese" is one line that opens, and several can be picked.
+ * Its box also lists what was changed by a substitute (Substitutes).
  */
-export function WhichFood({ recipe, adapted, disabled, onBusy, onAdapt, onBack }: {
+export function WhichFood({ recipe, adapted, disabled, locked = false, onBusy, onAdapt, onBack, onKeep, keeping = false, servings }: {
   /** The recipe as it is now (already made for another choice, when it has two), at the servings
    *  shown: the amounts in the answer are the ones on the card. */
   recipe: Recipe
   adapted: Adapted | null
   disabled: boolean
+  /** Another change is on its way: not the moment to go back or keep. */
+  locked?: boolean
   /** An answer is on its way: the recipe is about to change. */
   onBusy: (busy: boolean) => void
   onAdapt: (a: Adapted) => void
   onBack: () => void
+  /** A saved recipe: keep the changed one. Left out: no such button. */
+  onKeep?: () => void
+  keeping?: boolean
+  /** Shown on the card: the box says so when its amounts are for another number. */
+  servings: number
 }) {
   const { t, i18n } = useTranslation()
-  const { recipes } = useServices()
-  const { household } = useMyHousehold()
   const { items } = useInventory()
   const [typed, setTyped] = useState('')
-  const [busy, setBusy] = useState<string | null>(null)
-  const [problem, setProblem] = useState<string | null>(null)
+  const { busy, problem, change } = useAdapt({ recipe, onBusy, onAdapt })
   const [picked, setPicked] = useState<string[]>([])
   const [open, setOpen] = useState(false)
   const id = useId()
@@ -56,25 +68,11 @@ export function WhichFood({ recipe, adapted, disabled, onBusy, onAdapt, onBack }
 
   async function choose(food: string) {
     if (!ask || busy) return
-    setBusy(food)
-    onBusy(true)
-    setProblem(null)
-    try {
-      const request = t(cooking ? 'whichFood.requestCooked' : 'whichFood.request', { food: food.slice(0, 100), any: ask.name.slice(0, 40) }).slice(0, EDIT_REQUEST_MAX)
-      const a = await recipes.changeWithAi(household.id, recipe, request, aiLanguage(i18n.resolvedLanguage))
-      if (a.recipe) {
-        // What the edit doesn't carry stays the recipe's own: its source, its note, where it was copied from.
-        onAdapt({ food, recipe: { ...recipe, ...a.recipe, source: recipe.source }, changes: a.changes })
-        setTyped('')
-        setPicked([])
-        setOpen(false)
-      } else setProblem(a.reason ?? t('changeRecipe.notDone'))
-    } catch (err) {
-      const code = err instanceof ServiceError ? err.code : 'unknown'
-      setProblem(code === 'household_limit' ? t('recipes.limit') : t(`errors.${code}`))
-    } finally {
-      setBusy(null)
-      onBusy(false)
+    const request = t(cooking ? 'whichFood.requestCooked' : 'whichFood.request', { food: food.slice(0, 100), any: ask.name.slice(0, 40) }).slice(0, EDIT_REQUEST_MAX)
+    if (await change(food, request)) {
+      setTyped('')
+      setPicked([])
+      setOpen(false)
     }
   }
 
@@ -83,6 +81,7 @@ export function WhichFood({ recipe, adapted, disabled, onBusy, onAdapt, onBack }
       {adapted && (
         <div role="status" className="flex flex-col gap-1 rounded-card bg-card-raised p-3 text-sm">
           <p className="font-semibold">{t('whichFood.done', { food: adapted.food })}</p>
+          {adapted.recipe.servings !== servings && <p className="text-muted">{t('whichFood.forServings', { count: adapted.recipe.servings })}</p>}
           <ul className="list-disc pl-5">
             {adapted.changes.map((c, i) => (
               <li key={i} className="wrap-anywhere">
@@ -90,9 +89,16 @@ export function WhichFood({ recipe, adapted, disabled, onBusy, onAdapt, onBack }
               </li>
             ))}
           </ul>
-          <Button variant="ghost" onClick={onBack} disabled={busy !== null} className="self-start px-0! text-sm">
-            {t('whichFood.back')}
-          </Button>
+          <div className="flex flex-wrap items-center gap-x-4">
+            <Button variant="ghost" onClick={onBack} disabled={busy !== null || locked} className="px-0! text-sm">
+              {t('whichFood.back')}
+            </Button>
+            {onKeep && (
+              <Button variant="ghost" busy={keeping} onClick={onKeep} disabled={busy !== null || locked} className="px-0! text-sm">
+                {t('substitute.keep')}
+              </Button>
+            )}
+          </div>
         </div>
       )}
       {ask && !cooking && !open && (

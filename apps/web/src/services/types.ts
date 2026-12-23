@@ -145,6 +145,7 @@ export type ServiceErrorCode =
   | 'saved_full'
   | 'bad_link'
   | 'saved_gone'
+  | 'saved_changed'
   /** Editing a saved recipe: another saved recipe already has that title. */
   | 'saved_exists'
   | 'item_gone'

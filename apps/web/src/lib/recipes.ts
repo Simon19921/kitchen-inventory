@@ -77,6 +77,10 @@ export function filterRecipes(recipes: Recipe[], f: ShownFilters, hidden: Set<st
   )
 }
 
+/** What a recipe says, to know whether two copies are the same or one was edited meanwhile. */
+export const recipeKey = (r: Recipe) =>
+  JSON.stringify([titleKey(r.title), r.servings, r.minutes, r.note ?? null, r.ingredients.map((g) => [g.name, g.quantity]), r.steps])
+
 /** A site address typed by the user, made bare ("https://www.Ricardo.com/fr/" → "ricardo.com"). */
 export function cleanDomain(input: string): string | null {
   let t = input.trim().toLowerCase()

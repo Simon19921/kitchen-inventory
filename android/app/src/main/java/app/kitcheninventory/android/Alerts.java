@@ -60,6 +60,12 @@ final class Alerts {
             if (at <= now && at > now - LATE_MS) next.put(a);
         }
         prefs(c).edit().putString(PLAN, next.toString()).apply();
+        // Those already on screen name the food too.
+        NotificationManager shown = c.getSystemService(NotificationManager.class);
+        if (next.length() == 0 && shown != null) {
+            shown.cancel(MORNING);
+            shown.cancel(EVENING);
+        }
         scheduleNext(c);
     }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { normalizeChanges, normalizeCheck, normalizeDetected } from './normalize.ts'
 import type { InventoryContextItem } from './provider.ts'
-import { changeOut, detectedItemOut, textOut } from './schemas.ts'
+import { changeOut, detectedItemOut, detectOut, textOut } from './schemas.ts'
 
 const inv = (p: Partial<InventoryContextItem> & { id: string; name: string }): InventoryContextItem => ({
   canonicalName: null, category: 'other', quantity: null, unit: null, location: 'fridge', ...p,
@@ -323,5 +323,14 @@ describe('the same line twice', () => {
   it('keeps one for the same thing in two photos, or twice in a photo of a place', () => {
     expect(normalizeDetected([det(jug), det({ ...jug, photo: 1 })], [], 'en', ['groceries', 'groceries'])).toHaveLength(1)
     expect(normalizeDetected([det(jug), det(jug)], [], 'en', ['fridge'])).toHaveLength(1)
+  })
+})
+
+describe('long answers', () => {
+  it('a big grocery trip typed in one message, or four crowded photos, are not refused whole', () => {
+    const change = { action: 'add', name: 'Pommes', canonical_name: 'apple', category: 'produce', confidence: 0.9 }
+    expect(textOut.parse({ changes: Array(120).fill(change) }).changes).toHaveLength(120)
+    const item = { name: 'Lait', canonical_name: 'milk', category: 'dairy', location: 'fridge', confidence: 0.9, could_freeze: false, photo: 0 }
+    expect(detectOut.parse({ items: Array(200).fill(item) }).items).toHaveLength(200)
   })
 })

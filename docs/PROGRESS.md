@@ -444,6 +444,18 @@ Things are moved, grouped, shortened or folded; nothing is taken away.
 
 **Verified here:** 1,040 app tests, 305 server-function tests, the scan, accessibility (English and French) and narrow-phone browser checks (also with wide letters), types and lint; the no-cooking ideas tried on the real AI in both languages.
 
+## Security and privacy round (2026-12-23), not live yet
+
+Two read-only reviews of everything added since 2026-12-21, one of the server and one of the phone and Android app. No way from one household into another, and no leak of photos or typed text. Five smaller points, all fixed:
+
+- **Room in the shared database:** the disliked foods, hidden recipes, kept suggestions and inventory had a limit only in the app, or none. The database now has one too, far above real use (100, 2,000, 300 and 5,000).
+- **A long typed message** naming more than 50 foods was refused every time, after several AI tries. It now goes up to 150, and a photo scan up to 250.
+- **"Recipes and list" level:** the button to read a recipe from a photo was offered, then failed with a general error. It is hidden for that level.
+- **Signing out** closes the food alerts still showing on that phone (they name the food). On Android this comes with the next APK.
+- **The manual AI eval** gives the Gemini key only to the step that uses it, not to the packages' install scripts.
+
+**Verified here:** 1,142 app tests, 307 function tests, 217 database tests; the new ones fail on the earlier code. **Not checked on a phone:** closing alerts on Android.
+
 ## Thirteen fixes from three bug hunts (upkeep 2026-12-23, live 2026-12-23: CI 51291316632)
 
 Three helpers each searched one area: the week plan and saved recipes, the list and prices, dates and alerts.

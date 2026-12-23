@@ -56,3 +56,6 @@ Google lists May 7, 2027 as the earliest shutdown of `gemini-3.1-flash-lite`, th
 
 - **Checked 2026-12-20** (photos, from the cloud session): 3.5 Flash-Lite **81% right but 39% found**, against 85% / 75% for 3.1 Flash-Lite the same day. Google answered busy or timed out 4 times, and one pantry photo failed twice (503). Typed changes are 100% on both (public AI eval, run 50635683215). Not ready to come first for photos; check again in the spring, with the newer models the key lists then.
 
+## Failed AI requests, before a public release
+
+A request the AI fails is given back to the household, so someone could repeat a request that always fails and use up the free AI share of every household. With invited people only, this is unlikely. Before opening to everyone: count failures per person per day, separately (security round 2026-12-23).

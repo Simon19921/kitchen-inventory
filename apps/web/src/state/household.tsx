@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type MyHousehold, type Profile, type Role } from '../services/types'
 import { clearAndroidPlan } from '../lib/androidAlerts'
+import { closeShownAlerts } from '../lib/push'
 import { cacheKeys, clearAllCaches, clearCache, readCache, writeCache } from '../lib/cache'
 import { useSignedInSession } from './session'
 
@@ -85,6 +86,7 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
         // In no household (any more): nothing of it stays on this phone.
         clearAllCaches()
         clearAndroidPlan()
+        void closeShownAlerts()
         setState({ status: 'none' })
       }
     } catch (e) {

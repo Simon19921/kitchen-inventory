@@ -46,21 +46,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      # The key itself is only given to the step that asks Gemini, never to npm's install scripts.
+      HAS_KEY: ${{ secrets.GEMINI_API_KEY != '' }}
     steps:
-      - if: env.GEMINI_API_KEY == ''
+      - if: env.HAS_KEY != 'true'
         run: echo "No GEMINI_API_KEY secret in this repo yet, so the eval was skipped." >> "$GITHUB_STEP_SUMMARY"
-      - if: env.GEMINI_API_KEY != ''
+      - if: env.HAS_KEY == 'true'
         uses: actions/checkout@v7
-      - if: env.GEMINI_API_KEY != ''
+      - if: env.HAS_KEY == 'true'
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
-      - if: env.GEMINI_API_KEY != ''
+      - if: env.HAS_KEY == 'true'
         run: npm ci
-      - if: env.GEMINI_API_KEY != ''
+      - if: env.HAS_KEY == 'true'
         env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           ONLY_INPUT: ${{ inputs.only }}
           TEXT_MODELS: ${{ inputs.text_models }}
           RECIPE_MODELS: ${{ inputs.recipe_models }}
@@ -74,7 +76,7 @@ jobs:
           # shellcheck disable=SC2086 # the flag is one word or empty
           node ai/eval.ts --only "$ONLY" --text-models "$TEXT_MODELS" --recipe-models "$RECIPE_MODELS" --search-models "$SEARCH_MODELS" --cases "$RECIPE_CASES" $NO_SEARCH --out ai-eval-report.md
           cat ai-eval-report.md >> "$GITHUB_STEP_SUMMARY"
-      - if: always() && env.GEMINI_API_KEY != ''
+      - if: always() && env.HAS_KEY == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: ai-eval-report

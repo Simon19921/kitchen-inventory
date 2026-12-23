@@ -1,12 +1,13 @@
 // Leftovers are a dish, not the food they are named after (evening walkthrough 2026-12-23).
 import { describe, expect, it } from 'vitest'
-import { leftAfter, parseRecipeAmount, planCooked } from './lib/cooked'
+import { planCooked } from './lib/cooked'
 import { keptPortions } from './lib/leftovers'
 import { sameFood, withInventory } from './lib/recipes'
 import { todayIso } from './lib/inventory'
 import { findFood } from './lib/shelfLife'
 import { substitutesFor } from './lib/substitutes'
 import { fakeItem, fakeRecipe } from './test/fakeServices'
+import { leftOf } from './test/leftOf'
 
 const dish = (name: string) => fakeItem({ id: 'dish', name, canonicalName: 'leftovers', category: 'leftovers', quantity: 2, unit: 'portion' })
 const needs = (name: string, itemId: string | null = null) => fakeRecipe({ ingredients: [{ name, quantity: '500 g', status: itemId ? 'have' : 'missing', itemId }] })
@@ -45,9 +46,9 @@ describe('leftovers and ingredients', () => {
 describe('a French unit in a recipe', () => {
   it('takes cans off an item kept in "can"', () => {
     const beans = { name: 'Haricots rouges', canonicalName: 'kidney beans', quantity: 4, unit: 'can' }
-    expect(leftAfter(beans, parseRecipeAmount('1 conserve')!)).toBe(3)
-    expect(leftAfter(beans, parseRecipeAmount('1 boîte')!)).toBe(3)
-    expect(leftAfter(beans, parseRecipeAmount('1 pot')!)).toBeNull()
+    expect(leftOf(beans, '1 conserve')).toBe(3)
+    expect(leftOf(beans, '1 boîte')).toBe(3)
+    expect(leftOf(beans, '1 pot')).toBeNull()
   })
 })
 

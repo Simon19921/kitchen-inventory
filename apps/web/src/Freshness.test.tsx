@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dietHash, dislikesHash, keptForDiet } from './lib/chefPick'
-import { mergeDetected, photoOperations, rematch } from './lib/proposals'
+import { mergeDetected, planPhotos, rematch } from './lib/proposals'
 import { withInventory } from './lib/recipes'
 import { shelfLifeDays } from './lib/shelfLife'
 import type { Category, ProposedItem } from './services/types'
@@ -44,7 +44,7 @@ it('two identical receipt lines add up, keeping the price of one', () => {
   const merged = mergeDetected([[bought, { ...bought, matchId: null }]], new Set([0]))
   expect(merged).toMatchObject([{ quantity: 8, unit: 'L', price: { amount: 6.49, per: 'item' }, matchId: 'milk' }])
   const inventory = [fakeItem({ id: 'milk', name: 'Lait 2 %', quantity: 1, unit: 'L' })]
-  expect(photoOperations(merged.map((i) => ({ ...i, key: 'd0', include: true, answered: false })), inventory)).toMatchObject([
+  expect(planPhotos(merged.map((i) => ({ ...i, key: 'd0', include: true, answered: false })), inventory).ops).toMatchObject([
     { kind: 'update', id: 'milk', patch: { quantity: 9, unit: 'L' } },
   ])
 })

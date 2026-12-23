@@ -435,8 +435,6 @@ export function planPhotos(items: ReviewItem[], inventory: InventoryItem[]): { o
   return { ops, updates }
 }
 
-export const photoOperations = (items: ReviewItem[], inventory: InventoryItem[]) => planPhotos(items, inventory).ops
-
 /** Units that convert into each other, as a factor of the smallest one. */
 const UNIT_FACTORS: Record<string, { base: string; factor: number }> = {
   g: { base: 'g', factor: 1 },
@@ -578,5 +576,3 @@ export function planText(changes: ReviewChange[], inventory: InventoryItem[], to
   }
   return { ops, problems }
 }
-
-export const textOperations = (changes: ReviewChange[], inventory: InventoryItem[]) => planText(changes, inventory).ops

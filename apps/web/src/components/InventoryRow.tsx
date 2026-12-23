@@ -118,7 +118,7 @@ export function InventoryRow({
             {/* The amount with the date, not beside the name: it cut long names short. */}
             <span className="block text-sm">
               {amount && <span className="text-muted">{amount} · </span>}
-              <ExpiryLabel expiresOn={item.expiresOn} />
+              <ExpiryLabel item={item} />
               {showPlace && (
                 <span className="text-muted">
                   {' · '}

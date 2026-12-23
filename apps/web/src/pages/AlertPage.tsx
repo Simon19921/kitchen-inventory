@@ -39,7 +39,7 @@ export function AlertPage() {
         <div className="flex flex-col gap-2">
           <h1 className="text-2xl font-bold">{t('alerts.alertOne', { name: one.name })}</h1>
           <p className="text-lg">
-            <ExpiryLabel expiresOn={one.expiresOn} />
+            <ExpiryLabel item={one} />
           </p>
         </div>
       ) : (
@@ -53,7 +53,7 @@ export function AlertPage() {
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="line-clamp-2 font-semibold wrap-anywhere">{i.name}</span>
                     <span className="text-sm">
-                      <ExpiryLabel expiresOn={i.expiresOn} />
+                      <ExpiryLabel item={i} />
                     </span>
                   </span>
                   <ChevronRightIcon className="text-muted" />

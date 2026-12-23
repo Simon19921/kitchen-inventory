@@ -95,7 +95,7 @@ export function HomePage() {
                     <span className="min-w-0 flex-1">
                       <span className="line-clamp-2 font-semibold wrap-anywhere">{item.name}</span>
                       <span className="block text-sm">
-                        <ExpiryLabel expiresOn={item.expiresOn} />
+                        <ExpiryLabel item={item} />
                       </span>
                     </span>
                     <BellIcon className="shrink-0 text-accent" />

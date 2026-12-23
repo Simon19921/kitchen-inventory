@@ -335,6 +335,22 @@
     "undone_other": "{{count}} items are back in {{place}}.",
     "scan": "Scan {{place}} now"
   },
+  "clearPast": {
+    "offer_one": "{{count}} is past its date",
+    "offer_other": "{{count}} are past their date",
+    "start": "Clear them",
+    "title": "Tick what is gone",
+    "tickAll": "Tick all",
+    "untickAll": "Untick all",
+    "used_one": "Used: {{count}} food",
+    "used_other": "Used: {{count}} foods",
+    "thrown_one": "Thrown out: {{count}} food",
+    "thrown_other": "Thrown out: {{count}} foods",
+    "back_one": "{{count}} food is back",
+    "back_other": "{{count}} foods are back",
+    "changed_one": "{{count}} food was changed on another phone: left as it is",
+    "changed_other": "{{count}} foods were changed on another phone: left as they are"
+  },
   "location": {
     "all": "All",
     "fridge": "Fridge",
@@ -366,7 +382,9 @@
     "inDays_other": "Expires in {{count}} days",
     "in": "Expires in {{duration}}",
     "maybeGone_one": "Maybe gone bad ({{count}} day past)",
-    "maybeGone_other": "Maybe gone bad ({{count}} days past)"
+    "maybeGone_other": "Maybe gone bad ({{count}} days past)",
+    "checkIt_one": "Best before passed ({{count}} day ago): check it",
+    "checkIt_other": "Best before passed ({{count}} days ago): check it"
   },
   "item": {
     "addTitle": "Add item",
@@ -398,6 +416,7 @@
       "years_other": "{{count}} years"
     },
     "clearDate": "Remove the date",
+    "checkIt": "Throw it out without tasting if the package is swollen, leaking or dented: this danger can’t always be seen or smelled. Otherwise it is often still good: then change the date.",
     "save": "Save",
     "addButton": "Add to inventory",
     "remove": "Remove from inventory",

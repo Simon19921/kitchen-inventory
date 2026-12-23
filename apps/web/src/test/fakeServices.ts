@@ -964,11 +964,24 @@ export function createFakeServices(opts: FakeOptions = {}) {
       remove: async (id, as) => {
         write()
         const removed = state.items.filter((i) => i.id === id)
+        // Like the database: already removed (the other phone, or a try whose answer got lost),
+        // nothing changes and nothing is counted again.
+        if (!removed.length) return answer(undefined)
         state.removedItems.push(...removed)
-        if (as && removed.length) state.removedAs.set(id, as)
+        if (as) state.removedAs.set(id, as)
         state.removedAt.set(id, new Date().toISOString())
         state.items = state.items.filter((i) => i.id !== id)
         if (as) state.outcomes = { ...state.outcomes, [as]: state.outcomes[as] + 1 }
+        return answer(undefined)
+      },
+      removeSeen: async (seen, as) => {
+        const now = state.items.find((i) => i.id === seen.id)
+        if (now && now.expiresOn === seen.expiresOn && now.quantity === seen.quantity) {
+          await services.inventory.remove(seen.id, as)
+          return true
+        }
+        write()
+        return answer(false)
       },
       outcomes: async () => {
         online()

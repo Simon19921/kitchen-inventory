@@ -137,6 +137,8 @@ Prices are **not** stored here. They live in the on-device cache. Quantities are
 | The shopping list knows what is at home: Regulars adds what is running out, and typing a food already there says so | 2026-12-23 |
 | Every change the AI suggests to a food at home says where that food is (fridge, freezer or pantry) | 2026-12-23 |
 | “None left” on the shopping list: the food typed is finished, so it leaves the inventory | 2026-12-23 |
+| Past its date, dry and canned food says “Best before passed: check it”, not “Maybe gone bad” | 2026-12-23 |
+| Under Expires soon, clear the foods past their date in one pass: tick what is gone, then “Used” or “Thrown out” once, with Undo | 2026-12-23 |
 
 ## 6. AI behavior requirements
 
@@ -256,7 +258,7 @@ Bottom bar with four tabs: **Home**, **Recipes**, **List**, **More**. Settings l
 5. **Scanning is one photo, not live.** The mockup suggests live detection in the viewfinder. Live detection would use up the free AI quota. MVP: take one photo (the phone’s camera or a simple viewfinder), analyze it once, then show the results. A flash button only where the browser supports it.
 6. **Scan review must do more than confirm.** Each detected item can be edited or removed, shows a question when the AI is unsure, shows the freezer prompt when relevant, and is matched against existing inventory so it is proposed as an update rather than a duplicate. Confirm Items stays disabled until open questions are answered.
 7. **Text update entry.** The mockup has no way to update the inventory by typing. Add a text input on the Inventory screen (a quick-add bar or a button) that opens the typed-update flow and its confirmation list.
-8. **Expiry states.** Show “maybe gone bad” on items past their estimate (warning color and label), in addition to “Expires in N days”.
+8. **Expiry states.** Show “maybe gone bad” on items past their estimate (warning color and label), in addition to “Expires in N days”. Dry and canned food in the pantry, never opened, says “Best before passed: check it” instead (owner, 2026-12-23).
 9. **Recipes tab.** The mockup shows only a result. The tab opens on suggestions from the inventory for supper, whatever the time (owner change 2026-12-19; sections once there are favorites), with the meal type, time and difficulty filters, Choose ingredients (with Search the web), the chat prompt field with the ready-made prompt buttons, and a list of results. Each recipe shows difficulty as well as time and servings, plus star (favorite) and "Don't suggest again" (Spec section 5, feature 6).
 10. **Settings additions.** Language (English or French), units (metric or imperial), accent color, stores (the chains compared, no addresses: owner change 2026-12-20), invite code for adding the second household member, Share the app (a one-time code for a new household), how many days before expiry to notify, and hidden recipes.
 11. **Settings removals.** “Manage AI Providers (OpenRouter, etc.)” is not in the MVP: the developer picks the provider and keys stay on the server. “Backup & Restore” is not in the MVP: data lives in the shared database. An Export data button (JSON or CSV) is a cheap safeguard and should follow soon after the MVP, because the free tier may not include backups (verify). “Privacy Settings” becomes the privacy notice plus delete household data.

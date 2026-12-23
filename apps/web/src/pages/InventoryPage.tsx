@@ -3,12 +3,13 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyState } from '../components/EmptyState'
+import { ClearPast } from '../components/ClearPast'
 import { ClearPlace } from '../components/ClearPlace'
 import { AlertPrompt } from '../components/ExpiryAlerts'
 import { FinishedBar, InventoryRow, type RowDone } from '../components/InventoryRow'
 import { CameraIcon, ChatIcon, ChevronRightIcon, FridgeIcon, PlusIcon, SearchIcon } from '../components/icons'
 import { Spinner } from '../components/ui'
-import { EXPIRING_SOON_DAYS, expiringSoon, filterItems, sortFood } from '../lib/inventory'
+import { daysUntil, EXPIRING_SOON_DAYS, expiringSoon, filterItems, sortFood } from '../lib/inventory'
 import { CATEGORIES, LOCATIONS, type Category, type InventoryItem, type ItemLocation } from '../services/types'
 import { getFinished, setFinished as setFinishedElsewhere } from '../state/finished'
 import { useInventory } from '../state/inventory'
@@ -197,6 +198,9 @@ export function InventoryPage() {
           </div>
         </>
       )}
+
+      {/* Always there, so its Undo stays whatever the filters show afterwards. */}
+      <ClearPast foods={shown.filter((i) => i.expiresOn !== null && daysUntil(i.expiresOn) < 0)} offered={soonOnly} />
 
       {items === null ? (
         <div className="flex justify-center py-10">

@@ -208,6 +208,30 @@ describe('usual amounts and aisles (owner request 2026-12-22)', () => {
     expect(update).toHaveBeenCalledTimes(1)
   })
 
+  it.each([
+    ['another aisle', { name: 'Milk', aisle: 'pantry' as const }, 'Pantry'],
+    ['a name that goes in another aisle', { name: 'Apples' }, 'Fruits and vegetables'],
+  ])('what is typed stays when the other phone gives it %s; it moves once the form closes', async (_, theirs, aisle) => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.regulars = [{ id: 'r1', name: 'Milk', quantity: '2 L' }]
+    renderApp(fake.services, '/list')
+    fireEvent.click(await screen.findByText('Regulars (1)'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Change Milk, 2 L' }))
+    fireEvent.change(within(screen.getByRole('form', { name: 'Milk' })).getByLabelText('Amount'), { target: { value: '4 L' } })
+    // Bread comes with it, to see that the other phone's changes have arrived.
+    fake.state.regulars = [{ id: 'r1', quantity: '2 L', ...theirs }, { id: 'r2', name: 'Bread', quantity: null }]
+    act(() => void document.dispatchEvent(new Event('visibilitychange')))
+    await screen.findByRole('button', { name: 'Change Bread' })
+
+    const form = within(screen.getByRole('form', { name: theirs.name }))
+    expect(form.getByLabelText('Amount')).toHaveValue('4 L')
+    expect(form.getByLabelText('Amount')).toHaveFocus()
+    fireEvent.click(form.getByRole('button', { name: 'Save' }))
+    const row = await screen.findByRole('button', { name: `Change ${theirs.name}, 4 L` })
+    expect(within(row.closest('section')!).getByRole('heading', { level: 3 })).toHaveTextContent(aisle)
+    expect(fake.state.regulars[0]).toMatchObject({ ...theirs, quantity: '4 L' })
+  })
+
   it('a new name already used by another regular is refused, and the form stays open', async () => {
     const fake = createFakeServices({ signedIn: true, household: true })
     fake.state.regulars = [{ id: 'r1', name: 'Milk', quantity: null }, { id: 'r2', name: 'Bread', quantity: null }]

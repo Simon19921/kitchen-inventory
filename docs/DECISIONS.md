@@ -1055,6 +1055,9 @@ On the four cases where the second look ran, it found much more with right still
   they are raw or cooked. Sources read that day: Health Canada, "Safe food storage" (page of 2024-04-11), ground meat 1 to 2 days, 2 to 3
   months frozen; USDA FoodKeeper (the copy in `data/foodkeeper`), "Ground turkey or chicken" and "Lamb, ground", 1 to 2 days. Neither has a
   line for burgers: a burger of ground meat is read as ground meat. Among the leftovers, a burger keeps its 3 days.
+  A small rule reads a burger with turkey or lamb anywhere in its name ("turkey bacon burger"); patties and galettes are names in the table.
+  Accepted: "turkey patties with bacon" keep 60 days frozen (30 before), and a lamb burger put in the pantry under "Other" gets that
+  category's 180 days, as beef burgers already did (the app itself files it under meat, 1 day).
 
 ## New subject, new session (owner request 2026-12-23)
 - **Why:** a session that goes from subject to subject carries everything it read before, which uses more of the owner's plan for nothing.

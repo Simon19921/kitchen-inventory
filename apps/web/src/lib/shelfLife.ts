@@ -151,6 +151,9 @@ const freshPasta = (key: string) =>
 const BACON_DRESSING =
   /^\s*(?:(?:kraft|hidden valley|ken['’]?s|wish-?bone|newman['’]?s own|ren[ée]e['’]?s|compliments|great value|light|creamy) )*(?:bacon[ -]ranch(?: salad)? dressing|vinaigrette ranch (?:au )?bacon)(?: \d+ ?(?:ml|l|g|oz))?\s*$/i
 
+/** A turkey or lamb burger may be raw ground meat: "turkey bacon burger", "burger maison à l'agneau". */
+const GROUND_BURGER = /^(?=.*\b(?:ham|cheese)?burger\b).*\b(?:turkey|dinde|dindon|lamb|agneau)\b/
+
 const lookUp: (name: string) => Food | null = remember((name: string): Food | null => {
   const key = normalizeFoodName(name)
   const exact = foods().get(key)
@@ -164,7 +167,7 @@ const lookUp: (name: string) => Food | null = remember((name: string): Food | nu
   if (/\b(?:ham)?burger\b/.test(key) && /\b(?:ground|hache|lean|maigre)\b/.test(key)) return foods().get('ground beef')!
   const usual = ingredientIn(key)
   const dish = dishIn(key)
-  if (dish) return asDish(dish, usual)
+  if (dish) return asDish(dish, GROUND_BURGER.test(key) ? foods().get('ground beef')! : usual)
   if (MAC.test(key) && !knownIn(words).some((f) => f.aisle === 'meat')) return foods().get('mac and cheese')!
   if (pastaDish(key, usual)) return asDish({ inside: knownIn(words) }, null)
   // "Spaghettis frais", "fresh egg noodles".

@@ -8,7 +8,7 @@ import { renderApp } from './test/render'
 import { render } from '@testing-library/react'
 import { BrowserRouter } from 'react-router-dom'
 import { Root } from './Root'
-import type { Services } from './services/types'
+import { ServiceError, type Services } from './services/types'
 import { nextDays } from './lib/week'
 
 beforeEach(async () => {
@@ -199,6 +199,37 @@ describe('Undo', () => {
     await screen.findByRole('link', { name: /Milk/ })
     expect(screen.queryByText('Milk: used it all.')).not.toBeInTheDocument()
     expect(screen.queryByText('Milk is back.')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['saved: the inventory stops saying it was used up', true],
+    ['refused: the inventory still offers Undo', false],
+  ])('the inventory opened while Undo on Home is saving; %s', async (_, saved) => {
+    const fake = home()
+    fake.state.items = [fakeItem({ id: 'm', name: 'Milk', expiresOn: nextDays()[1] })]
+    const restore = fake.services.inventory.restore
+    let answer = () => {}
+    vi.spyOn(fake.services.inventory, 'restore').mockImplementationOnce(async (...args) => {
+      await new Promise<void>((done) => (answer = done))
+      if (!saved) throw new ServiceError('network')
+      return restore(...args)
+    })
+    renderApp(fake.services, '/')
+    fireEvent.click(await screen.findByRole('link', { name: /Milk/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove from inventory' }))
+    fireEvent.click(screen.getByRole('button', { name: /Used it all/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+    fireEvent.click(screen.getByRole('link', { name: /^Inventory/ }))
+    expect(await screen.findByText('Milk: used it all.')).toBeInTheDocument()
+    await act(async () => answer())
+    if (saved) {
+      expect(await screen.findByRole('link', { name: /^Milk/ })).toBeInTheDocument()
+      await waitFor(() => expect(screen.queryByText('Milk: used it all.')).not.toBeInTheDocument())
+    } else {
+      expect(screen.getByText('Milk: used it all.')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+      expect(await screen.findByText('Milk is back.')).toBeInTheDocument()
+    }
   })
 })
 

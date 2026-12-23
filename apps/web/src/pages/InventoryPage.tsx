@@ -11,7 +11,7 @@ import { CameraIcon, ChatIcon, ChevronRightIcon, FridgeIcon, PlusIcon, SearchIco
 import { Spinner } from '../components/ui'
 import { daysUntil, EXPIRING_SOON_DAYS, expiringSoon, filterItems, sortFood } from '../lib/inventory'
 import { CATEGORIES, LOCATIONS, type Category, type InventoryItem, type ItemLocation } from '../services/types'
-import { getFinished, setFinished as setFinishedElsewhere } from '../state/finished'
+import { getFinished, onUndoneElsewhere, setFinished as setFinishedElsewhere, type Finished } from '../state/finished'
 import { useInventory } from '../state/inventory'
 
 type Filter = ItemLocation | 'all'
@@ -85,12 +85,14 @@ export function InventoryPage() {
   const allFolded = groups.every(([c]) => folded.has(c))
   const foldAll = () => setFolded(allFolded ? new Set() : new Set(groups.map(([c]) => c)))
   // The foods finished or halved from their row, the last one on top: Undo goes back one by one.
-  const [finished, setFinished] = useState<{ item: InventoryItem; done: RowDone; turn: number; undone?: boolean }[]>(() => {
+  const [finished, setFinished] = useState<{ item: InventoryItem; done: RowDone; turn: number; undone?: boolean; from?: Finished }[]>(() => {
     // Removed from its own page just before.
     const from = getFinished()
-    return from ? [{ item: from.item, done: { as: from.as }, turn: 1 }] : []
+    return from ? [{ item: from.item, done: { as: from.as }, turn: 1, from }] : []
   })
   useEffect(() => setFinishedElsewhere(null), [])
+  // Its Undo was still saving on the screen before: once saved, that food is back.
+  useEffect(() => onUndoneElsewhere((from) => setFinished((all) => all.filter((f) => f.from !== from))), [])
   const last = finished.at(-1)
   // As tall as the Undo bar and the button under it: a long name in large text takes many lines.
   const bar = useRef<HTMLDivElement>(null)

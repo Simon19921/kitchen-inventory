@@ -432,6 +432,10 @@ Things are moved, grouped, shortened or folded; nothing is taken away.
 - **Clearer words:** "Original units" (was "As written"), "Meal with no cooking" (was "Lunch", also for a supper).
 - **Large text:** the search and the meal in My recipes, and the day and the meal in My week, go one under the other when they don't fit.
 
+**Shopping list:** with very large text, the small pictures give their room to the names.
+
+**Also fixed:** in the scan review on a small phone, the pencil opened its form behind the Confirm button; it now comes to the middle of the screen.
+
 **Fixed on the way:** freezer food added in the first moments, before the inventory had loaded, got a line of its own instead of being added to the same food. It now waits for the inventory.
 
 **Kept as they are,** because the owner asked for them: Chef Popote's tip, and the box to ask for a change to a recipe.

@@ -168,13 +168,10 @@ const pastaDish = (key: string, usual = ingredientIn(key)) => usual !== null && 
 const freshPasta = (key: string) =>
   !DRY.test(key) && /\b(?:fresh|frai|fraiche|farcie|olivieri)\b/.test(mainPart(key.replace(/ aux oeuf\b/, '')))
 
-/** The bottle, not the bacon: "bacon ranch dressing". Read as typed: "bacon, ranch dressing" is both. */
-const BACON_DRESSING = /^(.*)\b(?:bacon[ -]ranch(?: salad)? dressing|vinaigrette ranch (?:au )?bacon)\s*$/i
-const LIST = /[,;:&+/()]|\b(?:with|and|avec|et)\b/i
-function isBaconDressing(name: string): boolean {
-  const before = BACON_DRESSING.exec(name)?.[1]
-  return before !== undefined && !LIST.test(name) && !knownIn(normalizeFoodName(before).split(' ')).length
-}
+/** The bottle, not the bacon: "bacon ranch dressing". Read as typed ("bacon, ranch dressing" is both),
+ *  and only alone or after a brand: "wings bacon ranch dressing" is a meal. */
+const BACON_DRESSING =
+  /^\s*(?:(?:kraft|hidden valley|ken['’]?s|wish-?bone|newman['’]?s own|ren[ée]e['’]?s|compliments|great value|light|creamy) )*(?:bacon[ -]ranch(?: salad)? dressing|vinaigrette ranch (?:au )?bacon)(?: \d+ ?(?:ml|l|g|oz))?\s*$/i
 
 const lookUp: (name: string) => Food | null = remember((name: string): Food | null => {
   const key = normalizeFoodName(name)
@@ -184,7 +181,7 @@ const lookUp: (name: string) => Food | null = remember((name: string): Food | nu
   // "Assaisonnement à tacos", "chicken seasoning"; not "chicken, Italian seasoning" or "wings with cajun seasoning".
   if (!/,/.test(name) && !words.some((w) => /^(?:with|avec|and|et)$/.test(w)) && (words[0] === 'assaisonnement' || (words.at(-1) === 'seasoning' && (words.length === 2 || !knownIn(words).some((f) => f.aisle === 'meat')))))
     return foods().get('spice') ?? null
-  if (isBaconDressing(name)) return foods().get('creamy dressing')!
+  if (BACON_DRESSING.test(name)) return foods().get('creamy dressing')!
   // "Lean ground hamburger", "hamburger haché maigre": the raw meat.
   if (/\b(?:ham)?burger\b/.test(key) && /\b(?:ground|hache|lean|maigre)\b/.test(key)) return foods().get('ground beef')!
   const usual = ingredientIn(key)
@@ -229,15 +226,13 @@ function ingredientIn(key: string): Food | null {
     : / (?:with|avec) /.test(key) ? ingredientIn(key.slice(0, key.search(/ (?:with|avec) /))) : null
   // Without a time of its own in the fridge (canned tuna), it takes its category's.
   if (main && (main.fridge == null || fridgeDays(main) < fridgeDays(food))) return main
-  // "Steak, onion rings": the meat, whatever it keeps.
-  if (food.names[0] === 'onion rings') {
+  // "Steak, onion rings", "meatloaf with onion rings": the meat or the dish, whatever it keeps.
+  if (/^(?:onion rings|frozen yogurt)$/.test(food.names[0]) || /\b(?:onion ring|rondelle d oignon)\b/.test(matched)) {
     const rest = ingredientIn([...words.slice(0, start), ...words.slice(best.end)].join(' '))
-    if (rest?.aisle === 'meat') return rest
+    if (rest?.aisle === 'meat' || rest?.aisle === 'other') return rest
   }
   // Raw meat or fish named first in French, then what it comes with: "poulet pinottes", "porc, sauce au yogourt".
   if (first && food.aisle !== 'meat' && first.food.aisle === 'meat' && FRENCH_MEAT.test(words[first.start]) && !/ en (?:conserve|boite|canne)\b| (?:spice|seasoning|rub)\b/.test(key) && first.food.fridge != null && fridgeDays(first.food) < fridgeDays(food)) return first.food
-  // Bread made with butter, whatever stands between: "pains briochés burger au beurre".
-  if (food.names[0] === 'butter' && first?.food.aisle === 'bakery' && fridgeDays(first.food) < fridgeDays(food)) return first.food
   while (food.aisle !== 'meat') {
     const link = /(?:^| )(?:de la|de l|a la|a l|de|du|des|d|au|aux)$/.exec(words.slice(0, start).join(' '))
     const before = link ? words.slice(0, start).join(' ').slice(0, link.index).split(' ').filter(Boolean) : []
@@ -248,6 +243,8 @@ function ingredientIn(key: string): Food | null {
     food = all.get(before.slice(from).join(' '))!
     start = from
   }
+  // Bread made with butter, whatever stands between: "pains briochés burger au beurre". Not "naan, poulet au beurre".
+  if (food.names[0] === 'butter' && first?.food.aisle === 'bakery' && fridgeDays(first.food) < fridgeDays(food)) return first.food
   return food
 }
 

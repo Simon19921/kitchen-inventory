@@ -146,7 +146,7 @@ export function LeftoversToEat({ reheat = false }: { reheat?: boolean }) {
                       <span className="block font-medium">{item.name}</span>
                       <span className="block text-sm">
                         {item.quantity !== null && <span className="text-muted">{formatQuantity(item, i18n.resolvedLanguage ?? 'en')} · </span>}
-                        <ExpiryLabel expiresOn={item.expiresOn} />
+                        <ExpiryLabel item={item} />
                       </span>
                     </span>
                   </Link>

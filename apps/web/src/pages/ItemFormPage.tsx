@@ -5,6 +5,7 @@ import { PageHeader } from '../components/PageHeader'
 import { FoodIcon } from '../components/FoodIcon'
 import { Button, Segmented, SelectField, TextField } from '../components/ui'
 import { formatQuantity, parseQuantity, todayIso, unitFromText, unitSuggestions, unitText } from '../lib/inventory'
+import { worthACheck } from '../lib/bestBefore'
 import { expiryForChange, expiryForNew, fridgeOnceOpened, normalizeFoodName, openedDays, openedUntil, roughDuration, shelfLifeDays } from '../lib/shelfLife'
 import { CATEGORIES, LOCATIONS, ServiceError, type Category, type InventoryItem, type ItemLocation, type ItemPatch, type ItemSuggestion, type NewItem, type RemovedAs } from '../services/types'
 import { useMyProfile } from '../state/household'
@@ -310,6 +311,9 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
     // Opened: the hint above already says how long it keeps.
     dateHint = [t(item ? 'item.estimated' : 'item.leaveEmpty'), ...(onceOpened === null ? [keeps] : [])].join(' ')
   }
+
+  // Dry or canned, past its date: what to look at, and what to do if it is still good.
+  if (item && shownDate && worthACheck({ ...item, name, category, location, expiresOn: shownDate, openedOn: openedOn || null })) dateHint = t('item.checkIt')
 
   const categoryOptions = CATEGORIES.map((c) => ({ value: c, label: t(`category.${c}`) })).sort((a, b) =>
     a.value === 'other' ? 1 : b.value === 'other' ? -1 : a.label.localeCompare(b.label, i18n.resolvedLanguage),

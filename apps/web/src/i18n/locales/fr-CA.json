@@ -370,7 +370,10 @@
     "in": "Expire dans {{duration}}",
     "maybeGone_one": "Peut-être gâté (dépassé de {{count}} jour)",
     "maybeGone_many": "Peut-être gâté (dépassé de {{count}} jours)",
-    "maybeGone_other": "Peut-être gâté (dépassé de {{count}} jours)"
+    "maybeGone_other": "Peut-être gâté (dépassé de {{count}} jours)",
+    "checkIt_one": "Meilleur avant dépassé de {{count}} jour : à vérifier",
+    "checkIt_many": "Meilleur avant dépassé de {{count}} jours : à vérifier",
+    "checkIt_other": "Meilleur avant dépassé de {{count}} jours : à vérifier"
   },
   "item": {
     "addTitle": "Ajouter un aliment",
@@ -402,6 +405,7 @@
       "years_other": "{{count}} ans"
     },
     "clearDate": "Retirer la date",
+    "checkIt": "Souvent encore bon : regardez et sentez avant de jeter. Si c’est bon, changez la date. Une boîte bombée, qui coule ou bosselée : à jeter, sans y goûter.",
     "save": "Enregistrer",
     "addButton": "Ajouter à l’inventaire",
     "remove": "Retirer de l’inventaire",

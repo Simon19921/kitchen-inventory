@@ -609,3 +609,10 @@ So that nothing is bought twice, and less is wasted.
 
 **Owner check:**
 - [ ] On **List**, type a food you have (for example "milk"), tap **None left**, then **Undo**.
+
+## Past a best-before date: "check it" (owner request, 2026-12-23)
+
+**Built:** dry and canned food in the pantry, never opened, says **Best before passed: check it** past its date instead of **Maybe gone bad**. Its page says what to look at, and that a swollen, leaking or dented can is thrown out without tasting. All other food keeps the strong warning. No database change.
+
+**Owner check:**
+- [ ] Give a bag of pasta yesterday's date: the inventory says **Best before passed: check it**. Do the same with meat in the fridge: **Maybe gone bad**. Put the dates back.

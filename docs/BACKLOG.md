@@ -83,6 +83,5 @@ A request the AI fails is given back to the household. Before opening to everyon
 
 ## New ideas, round of 2026-12-23 (wait for the owner)
 
-- **Past a "best before" date, say what is really at risk:** dry pasta or cans past their date would read "Best before passed: check it" instead of "maybe gone bad"; meat, fish, leftovers and dairy keep the strong warning. Why: dates are blamed for much of the food thrown out for nothing (National Zero Waste Council; Québec's advice is to look, smell and touch). Against: food safety, and the Spec asks for "maybe gone bad"; the list of foods has to be careful.
 - **Clear what is past its date in one pass:** under **Expires soon**, "4 are past their date": tick what is gone, then "Used" or "Thrown out" once. Small, no database change. Against: a few taps on the bin already do it; useful mostly after a week away.
 - **Take the chicken out tonight, as an alert:** Home already says what to thaw for tomorrow's meal; the evening reminder could say it too. Larger (server). Against: only for planned weeks, and one more thing in an alert that is off by default.

@@ -366,7 +366,9 @@
     "inDays_other": "Expires in {{count}} days",
     "in": "Expires in {{duration}}",
     "maybeGone_one": "Maybe gone bad ({{count}} day past)",
-    "maybeGone_other": "Maybe gone bad ({{count}} days past)"
+    "maybeGone_other": "Maybe gone bad ({{count}} days past)",
+    "checkIt_one": "Best before passed ({{count}} day ago): check it",
+    "checkIt_other": "Best before passed ({{count}} days ago): check it"
   },
   "item": {
     "addTitle": "Add item",
@@ -398,6 +400,7 @@
       "years_other": "{{count}} years"
     },
     "clearDate": "Remove the date",
+    "checkIt": "Often still good: look and smell before throwing it out. If it is, change the date. Never taste food from a swollen, leaking or dented can: throw it out.",
     "save": "Save",
     "addButton": "Add to inventory",
     "remove": "Remove from inventory",

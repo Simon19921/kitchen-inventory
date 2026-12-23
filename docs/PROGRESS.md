@@ -799,3 +799,9 @@ hamburger" keep theirs. Tested with both apostrophes, "oe" and "œ", one or seve
 - **Now:** each part starts right after the last row already read. Same order, same number of requests, no database change.
 - **Tested** on a local database with 1,200 foods and 1,200 hidden recipes, removing one while the list is read: the test fails
   without the fix. Nothing to check on the phone.
+
+## Unused code removed (handoff item, 2026-12-23)
+
+Three small functions of the app were used only by its tests: `leftAfter`, `photoOperations` and `textOperations`. They are
+gone, and the tests now go through what the screens really use (`planCooked`, `planPhotos`, `planText`), with the same
+checks and expected results. Three faults put into the cooking amounts on purpose were each caught. The app behaves as before.

@@ -14,7 +14,7 @@ export function PageHeader({ title, back = false, backTo, action }: { title: str
   const fromParent = (location.state as { fromParent?: boolean } | null)?.fromParent === true
   const goBack = () => (backTo && !fromParent ? navigate(backTo, { replace: true }) : navigate(-1))
   return (
-    <header className="mb-4 flex min-h-touch items-center gap-2">
+    <header className="mb-4 flex min-h-touch flex-wrap items-center gap-2">
       {(back || backTo) && (
         <button
           type="button"
@@ -25,8 +25,9 @@ export function PageHeader({ title, back = false, backTo, action }: { title: str
           <ArrowLeftIcon />
         </button>
       )}
-      <h1 className="min-w-0 flex-1 text-xl font-bold">{title}</h1>
-      {action}
+      {/* In large text the action goes under the title when its longest word leaves no room. */}
+      <h1 className="max-w-full min-w-min flex-1 text-xl font-bold">{title}</h1>
+      {action && <div className="ml-auto flex items-center">{action}</div>}
     </header>
   )
 }

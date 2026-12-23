@@ -421,6 +421,8 @@ Things are moved, grouped, shortened or folded; nothing is taken away.
 
 **Scan review:** "Edit" is now a pencil, as on the shopping list, and "Freeze" sits under the food. Names have a third more room and the list is shorter.
 
+**Inventory:** the amount is now on the line with the date, so long names are no longer cut ("Sauce tomate aux…"). With very large text, "Photo" no longer covers the page's title.
+
 **Recipes:**
 - **Quick ideas** closes once an idea is chosen, so its recipes are seen at once. Holidays out of season wait under "Other occasions".
 - **More filters:** each kind of filter opens on its own and says how many are chosen.

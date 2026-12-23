@@ -785,7 +785,7 @@ A hunt started by the owner's bread report: where else does only one of the pack
   recipe; its meatballs started by thawing too. Four requests in all; the other recipe cases were not run.
 - The app itself is unchanged.
 
-## Timers with large text (handoff item, 2026-12-23)
+## Timers with large text (handoff item, 2026-12-23, merged 2026-12-23: CI 51461760557, live)
 
 - **Fault:** in cooking mode with large text (150%), two timers and the note under them took 40% of a phone's screen. On the other
   screens, the room kept for the timer bar was measured only when a timer was added or removed, not when the text size changed or the phone was turned.

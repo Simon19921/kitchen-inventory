@@ -7,7 +7,8 @@ Sources (see docs/DECISIONS.md, "M4"):
   shellfish and leftovers (HC below). canada.ca does not answer from the build environment, so
   the values were taken from search-result summaries of those pages on 2026-12-18.
 - Québec's Thermoguide+ (MAPAQ, mapaq.gouv.qc.ca, read 2026-12-23): the time once opened of cream,
-  sour cream, tofu and plant drinks (QC_OPENED below), which the two others don't give.
+  sour cream, tofu and plant drinks (QC_OPENED below), which the two others don't give, and of
+  yogurt and kefir (owner's choice).
 
 For each food and place the shortest time of the range is used (a warning a little early is
 better than a late one). FoodKeeper's "from date of purchase" times come first, then plain
@@ -113,7 +114,6 @@ READY_TO_EAT = {
 HC_OPENED = {
     'milk': 3,
     'lactose free milk': 3,
-    'yogurt': 3,
     'cottage cheese': 3,
     'butter': 21,
 }
@@ -121,13 +121,15 @@ HC_OPENED = {
 
 # Days in the fridge once opened, from the Québec government's Thermoguide+ (MAPAQ,
 # media.mapaq.gouv.qc.ca/thermoguideplus, read 2026-12-23), by first name, for food neither guide
-# above gives one for. The shortest of the range. The guide also gives yogurt, kefir and sour cream
-# 2 to 3 weeks: Health Canada's and FoodKeeper's shorter times stay for the first two.
+# above gives one for. The shortest of the range. Yogurt and kefir: owner's choice (2026-12-23) over
+# Health Canada's 3 days and FoodKeeper's 1 day.
 QC_OPENED = {
     'coffee cream': 7,     # "Crème": in the week
     'whipping cream': 7,
     'tofu': 7,             # firm; the app's time was a week already
     'sour cream': 14,      # 2-3 weeks
+    'yogurt': 14,          # 2-3 weeks
+    'kefir': 14,           # 2-3 weeks
     'soy milk': 7,         # "Boissons végétales", sold refrigerated or not: 7-10 days
     'almond milk': 7,
     'oat milk': 7,
@@ -136,7 +138,8 @@ QC_OPENED = {
 
 # Plant drinks: how long the closed carton keeps (FoodKeeper only says "package use-by date"): the
 # app's own time for one in the pantry.
-UNOPENED = {'soy milk': 180, 'almond milk': 180, 'oat milk': 180, 'plant milk': 180}
+# Yogurt and kefir: opened within FoodKeeper's 2 weeks from purchase, they get Québec's 2 weeks in full.
+UNOPENED = {'yogurt': 28, 'kefir': 28, 'soy milk': 180, 'almond milk': 180, 'oat milk': 180, 'plant milk': 180}
 
 
 class AISLE(str):
@@ -615,6 +618,10 @@ def main():
             days = min(HC_OPENED[names[0]], opened.get('fridge', 999))
             assert days < entry['fridge'], (names[0], days)
             opened['fridge'] = days
+        if names[0] in ('yogurt', 'kefir'):
+            # A new one can't be given less time than one just opened: FoodKeeper's 7 days give way.
+            entry['fridge'] = QC_OPENED[names[0]]
+            opened.pop('fridge', None)
         if names[0] in QC_OPENED:
             assert 'fridge' not in opened and QC_OPENED[names[0]] <= entry['fridge'], names[0]
             opened['fridge'] = QC_OPENED[names[0]]

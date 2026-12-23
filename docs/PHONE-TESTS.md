@@ -172,7 +172,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
   2. On another food, tap **Opened today**, then **Not opened**.
 
   **You should see:** half the amount, today under **Opened on** and a sooner expiry date (about 3 weeks for
-  cheese; 3 days for milk or yogurt, Health Canada's time).
+  cheese; 3 days for milk, Health Canada's time; 2 weeks for yogurt or kefir, Québec's).
 - [ ] **I9. Expires soon (2026-12-22)** (1 minute; *already tested automatically*)
   Inventory: tap **Expires soon** beside the search, then **Freezer**, then **Expires soon** again. On Home, tap
   **View all** under Expiring Soon.

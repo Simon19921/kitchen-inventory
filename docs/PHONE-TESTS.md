@@ -10,7 +10,7 @@ screenshot. Something you did as part of normal use counts. Open the app from it
 | Sitting | Time | Checks |
 | --- | --- | --- |
 | [1. At home, in front of the fridge](#1-at-home-in-front-of-the-fridge) | 20 minutes | P1, P2, P5, I6, T3 |
-| [2. Recipes](#2-recipes) | 20 minutes | R1, R3, R4, R5, R20 |
+| [2. Recipes](#2-recipes) | 20 minutes | R1, R3, R4, R5, R21 |
 | [3. Around a grocery trip](#3-around-a-grocery-trip) | 15 minutes | $2, $4, L1, L2, P3, P4 |
 | [4. Set it and wait](#4-set-it-and-wait) | 5 minutes, then a day | A1, A2, H7, R9 |
 | [5. As you use the app](#5-as-you-use-the-app) | no extra time | H8, H10, D1, D2, D3, R14 |
@@ -94,7 +94,7 @@ site, or your own judgement.
   **You should hear and see:** the step read in the app's language; the screen staying on; a beep and a vibration at
   the end; the time still right after unlocking.
 
-- [ ] **R20. Replace an ingredient** (3 minutes)
+- [ ] **R21. Replace an ingredient** (3 minutes)
   1. On a recipe you know, tap an ingredient that ends with two small arrows, and choose a substitute.
   2. Read the ingredients and the steps, then tap **Back to the original recipe**.
 

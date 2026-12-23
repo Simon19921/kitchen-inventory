@@ -447,4 +447,4 @@ Things are moved, grouped, shortened or folded; nothing is taken away.
 
 **Verified here:** 1,058 app tests, 305 server-function tests, 151 AI-case tests, the accessibility (English and French) and narrow-phone browser checks (also with wide letters), types and lint. On the real AI: butter to oil, cream to evaporated milk, chicken to pork at 71 °C; 19 of all 21 kinds of recipe change passed in one run (target 80%).
 
-**Owner check:** `docs/PHONE-TESTS.md`, R20.
+**Owner check:** `docs/PHONE-TESTS.md`, R21.

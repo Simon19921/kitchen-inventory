@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { FinishedBar } from './InventoryRow'
-import { getFinished, setFinished, useFinished, type Finished } from '../state/finished'
+import { getFinished, setFinished, tellUndone, useFinished, type Finished } from '../state/finished'
 
 /** Undo for a food removed from its page, on the screen that opens next (the inventory shows its own). */
 export function JustFinished() {
@@ -29,6 +29,7 @@ export function JustFinished() {
         onUndone={() => {
           setBack({ done: shown, on: pathname })
           if (getFinished() === shown) setFinished(null)
+          tellUndone(shown)
         }}
         onClose={() => {
           setBack(null)

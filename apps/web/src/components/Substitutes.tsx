@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { replaceRequest, type Substitute } from '../lib/substitutes'
+import { fold } from '../lib/proposals'
 import { useAdapt } from '../lib/useAdapt'
 import { scaleQuantity } from '../lib/scale'
 import { useServices } from '../services/ServicesContext'
@@ -56,16 +57,21 @@ export function SwapLine({ text, open, disabled, missing, onToggle }: { text: st
 }
 
 /** The substitutes of one ingredient, under its line. One tap changes the recipe, this time. */
-export function SubstitutePanel({ recipe, index, shownName, options, disabled, onBusy, onAdapt }: {
+export function SubstitutePanel({ recipe, index, shownName, options, amount: written, disabled, onBusy, onAdapt, onOriginal, originalName }: {
   /** The recipe as written, at the servings shown: what the AI is given and what changes. */
   recipe: Recipe
   /** The ingredient's place in it. */
   index: number
   shownName: string
   options: Substitute[]
+  /** The amount the options' ratios multiply: the original ingredient's, once replaced. */
+  amount: string | null
   disabled: boolean
   onBusy: (busy: boolean) => void
   onAdapt: (a: Adapted) => void
+  /** Choosing the original ingredient again undoes everything: no request needed. */
+  onOriginal?: () => void
+  originalName?: string
 }) {
   const { t } = useTranslation()
   const [typed, setTyped] = useState('')
@@ -84,10 +90,11 @@ export function SubstitutePanel({ recipe, index, shownName, options, disabled, o
   }
 
   function choose(name: string, option?: Substitute) {
+    if (onOriginal && fold(name) === fold(originalName ?? '')) return onOriginal()
     // From the amount as written, not the metric one on screen.
     const ratio = option?.ratio ?? null
-    const scaled = ratio === null ? null : scaleQuantity(ingredient.quantity, ratio)
-    const amount = ratio !== 1 && scaled === ingredient.quantity ? null : scaled
+    const scaled = ratio === null ? null : scaleQuantity(written, ratio)
+    const amount = ratio !== 1 && scaled === written ? null : scaled
     const request = replaceRequest((key, values) => t(key, values), ingredient.name, name, amount)
     void change(name, request, option?.local ? () => without(option, amount) : undefined)
   }

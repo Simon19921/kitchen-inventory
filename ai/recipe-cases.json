@@ -724,6 +724,8 @@
     },
     {"id": "disliked-in-fridge-en", "disliked": ["Spinach", "Bell peppers", "Mushrooms"], "request": {"language": "en", "mode": "suggest", "meal_type": "supper"}, "expect": {"minCards": 2, "mealType": "supper", "notFoods": "spinach|bell pepper|mushroom"}},
     {"id": "disliked-expiring-fr", "disliked": ["Épinards", "oignons"], "request": {"language": "fr-CA", "mode": "prompt", "meal_type": "supper", "prompt_key": "expiring"}, "expect": {"minCards": 2, "mealType": "supper", "notFoods": "[ée]pinard|spinach|oignon|onion"}},
-    {"id": "disliked-asked-for-en", "disliked": ["Spinach"], "request": {"language": "en", "mode": "chat", "meal_type": "supper", "text": "Something with the spinach before it goes bad."}, "expect": {"uses": ["11111111-1111-4111-8111-000000000002"]}}
+    {"id": "disliked-asked-for-en", "disliked": ["Spinach"], "request": {"language": "en", "mode": "chat", "meal_type": "supper", "text": "Something with the spinach before it goes bad."}, "expect": {"uses": ["11111111-1111-4111-8111-000000000002"]}},
+    {"id": "thaw-first-en", "request": {"language": "en", "mode": "chat", "meal_type": "supper", "text": "Homemade meatballs with the ground beef."}, "expect": {"usesAny": ["11111111-1111-4111-8111-000000000007"], "thawFirst": ["11111111-1111-4111-8111-000000000007"]}},
+    {"id": "thaw-first-fr", "request": {"language": "fr-CA", "mode": "chat", "meal_type": "supper", "text": "Des boulettes maison avec le bœuf haché."}, "expect": {"usesAny": ["11111111-1111-4111-8111-000000000007"], "thawFirst": ["11111111-1111-4111-8111-000000000007"]}}
   ]
 }

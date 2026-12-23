@@ -9,12 +9,18 @@ export type ThawMeal = { meal: string; title: string; ingredients: ThawIngredien
 /** One household as due_thaw_reminders() returns it. household: its name, for a person in several. */
 export type ThawHousehold = { household: string | null; meals: ThawMeal[]; items: ThawItem[] }
 
+/** Far above any kitchen. A household filled on purpose must not take the time of everyone else's alerts. */
+const MOST_FOODS = 1000
+
 const MEALS = ['breakfast', 'lunch', 'supper']
 
 /** The foods in the freezer that these meals need, and the meals that need them. `today`: the
  *  person's day, against which food past its date is left out. */
 export function thawFoods({ meals, items }: Pick<ThawHousehold, 'meals' | 'items'>, today: string): { foods: string[]; meals: string[] } {
-  const fresh = items.filter((i) => !pastDate(i, today))
+  if (items.length > MOST_FOODS) return { foods: [], meals: [] }
+  // Food that is already out of the freezer first: then nothing has to be taken out.
+  const frozen = (i: ThawItem) => Number(i.location === 'freezer')
+  const fresh = items.filter((i) => !pastDate(i, today)).sort((a, b) => frozen(a) - frozen(b))
   const byId = new Map(fresh.map((i) => [i.id, i]))
   const foods = new Set<string>()
   const needing = new Set<string>()

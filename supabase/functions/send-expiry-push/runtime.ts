@@ -62,6 +62,9 @@ function db(): PushDb {
         households: r.households ?? [],
       }))
     },
+    async markThawReminded(userId, day) {
+      return check(await admin.rpc('mark_thaw_reminded', { p_user: userId, p_day: day })) === true
+    },
     async subscriptions(userId) {
       return (check(await admin.rpc('push_addresses_of', { p_user: userId })) as { endpoint: string; p256dh: string; auth: string }[]) ?? []
     },

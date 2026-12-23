@@ -9,7 +9,9 @@ import { frozenIngredients, withInventory } from './recipes'
  *  them. Leftovers are cooked the day before, and a meal out has nothing to take out. `today`:
  *  the day the food is taken out, against which food past its date is left out. */
 export function thawFor(day: string, plan: PlannedMeal[], saved: SavedRecipe[], all: InventoryItem[], today: string = todayIso()) {
-  const items = all.filter((i) => i.status !== 'used_up')
+  // Food that is already out of the freezer first: then nothing has to be taken out.
+  const frozen = (i: InventoryItem) => Number(i.location === 'freezer')
+  const items = all.filter((i) => i.status !== 'used_up').sort((a, b) => frozen(a) - frozen(b))
   const byId = new Map(saved.map((s) => [s.id, s.recipe]))
   const foods = new Set<string>()
   const meals = new Set<string>()

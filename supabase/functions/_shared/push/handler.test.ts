@@ -1,16 +1,16 @@
 import { describe, expect, it, vi } from 'vitest'
 import { handleExpiryPush, SEND_DEADLINE_MS, type DueAlert, type DueThaw, type PushDb, type PushSender, type SendResult, type Subscription, type VapidKeys } from './handler.ts'
-import { eatNotice, expiryNotice, testNotice } from './messages.ts'
+import { eatNotice, expiryNotice, secondsKept, testNotice, thawNotice } from './messages.ts'
 import type { Notice } from './messages.ts'
 
 const KEYS: VapidKeys = { publicKey: 'P'.repeat(87), privateKey: 'k'.repeat(43) }
 const sub = (n: number): Subscription => ({ endpoint: `https://push.example/${n}`, p256dh: 'p', auth: 'a' })
 
-function setup(opts: { due?: DueAlert[]; eat?: { userId: string; language: 'en' | 'fr-CA' }[]; subs?: Record<string, Subscription[]>; results?: Record<string, SendResult>; keys?: VapidKeys | null; thaw?: DueThaw[] } = {}) {
+function setup(opts: { due?: DueAlert[]; eat?: { userId: string; language: 'en' | 'fr-CA' }[]; subs?: Record<string, Subscription[]>; results?: Record<string, SendResult>; keys?: VapidKeys | null; thaw?: DueThaw[]; alreadyMarked?: boolean } = {}) {
   let keys = opts.keys === undefined ? null : opts.keys
   const subs: Record<string, Subscription[]> = structuredClone(opts.subs ?? { u1: [sub(1)] })
   const sent: { endpoint: string; notice: Notice }[] = []
-  const calls = { dueArgs: [] as (string | undefined)[], urls: [] as string[], generated: 0 }
+  const calls = { dueArgs: [] as (string | undefined)[], urls: [] as string[], marked: [] as string[], generated: 0 }
   const db: PushDb = {
     userId: async (a) => (a === 'Bearer good' ? 'u1' : null),
     checkCronSecret: async (s) => s === 'cron-secret',
@@ -24,6 +24,10 @@ function setup(opts: { due?: DueAlert[]; eat?: { userId: string; language: 'en' 
     },
     dueEatReminders: async () => opts.eat ?? [],
     dueThawReminders: async () => opts.thaw ?? [],
+    markThawReminded: async (u, day) => {
+      calls.marked.push(`${u} ${day}`)
+      return !opts.alreadyMarked
+    },
     subscriptions: async (u) => subs[u] ?? [],
     removeSubscription: async (e) => {
       for (const u of Object.keys(subs)) subs[u] = subs[u].filter((s) => s.endpoint !== e)
@@ -176,8 +180,8 @@ describe('send-expiry-push', () => {
   const curry = { meal: 'supper', title: 'Chicken curry', ingredients: [{ name: 'Chicken thighs', status: 'have', itemId: null }] }
   const thawDue = (userId: string, items = [chicken]): DueThaw => ({ userId, language: 'en', today: '2026-12-23', households: [{ household: null, meals: [curry], items }] })
 
-  it('run: what to take out of the freezer for tomorrow; nothing frozen, no notification', async () => {
-    const { call, sent } = setup({
+  it('run: what to take out of the freezer for tomorrow; nothing frozen, no notification and not noted', async () => {
+    const { call, sent, calls } = setup({
       due: [],
       thaw: [thawDue('u1'), thawDue('u2', [{ ...chicken, location: 'fridge' as never }]), { ...thawDue('u3'), households: null as never }],
       subs: { u1: [sub(1)], u2: [sub(2)], u3: [sub(3)] },
@@ -187,6 +191,18 @@ describe('send-expiry-push', () => {
     expect(sent).toEqual([
       { endpoint: 'https://push.example/1', notice: { title: 'Take out of the freezer tonight', body: 'Chicken thighs, for tomorrow: Chicken curry.', url: '/recipes/week', tag: 'thaw' } },
     ])
+    expect(calls.marked).toEqual(['u1 2026-12-23'])
+  })
+
+  it('run: a thaw alert already noted by another run is not sent again', async () => {
+    const { call, sent } = setup({ due: [], thaw: [thawDue('u1')], alreadyMarked: true })
+    expect((await (await call({ action: 'run' }, { 'x-cron-secret': 'cron-secret' })).json()).thaw).toEqual({ people: 0, sent: 0, gone: 0, failed: 0 })
+    expect(sent).toEqual([])
+  })
+
+  it('“tonight, for tomorrow” is not kept until the next morning for a phone that is off', () => {
+    expect(secondsKept(thawNotice('en', [{ household: null, foods: ['chicken'], meals: ['Curry'] }])!)).toBe(3 * 3600)
+    expect(secondsKept(eatNotice('en'))).toBe(12 * 3600)
   })
 
   it.each(['due', 'dueEatReminders', 'dueThawReminders'])('run: %s failing does not stop the other alerts, and no food is logged', async (broken) => {
@@ -198,6 +214,7 @@ describe('send-expiry-push', () => {
       due: async () => [{ userId: 'u1', language: 'en', daysBefore: 1, items: [milk] }],
       dueEatReminders: async () => [{ userId: 'u1', language: 'en' }],
       dueThawReminders: async () => [thawDue('u1')],
+      markThawReminded: async () => true,
       subscriptions: async () => [sub(1)],
       removeSubscription: async () => undefined,
       [broken]: async () => {

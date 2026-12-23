@@ -67,20 +67,23 @@ describe('the thaw alert setting', () => {
     expect((await ben.client.from('profiles').update({ thaw_reminder: false }).eq('id', ann.id).select('id')).data).toEqual([])
   })
 
-  it('nobody signed in or out can ask who is due', async () => {
+  it('nobody signed in or out can ask who is due, nor mark them', async () => {
     expect((await ann.client.rpc('due_thaw_reminders', {})).error?.code).toBe('42501')
-    for (const role of ['authenticated', 'anon']) expect(psql('select * from public.due_thaw_reminders()', role).error).toMatch(/permission denied/)
+    for (const role of ['authenticated', 'anon']) {
+      expect(psql('select * from public.due_thaw_reminders()', role).error).toMatch(/permission denied/)
+      expect(psql(`select public.mark_thaw_reminded('${ann.id}', '2026-01-01')`, role).error).toMatch(/permission denied/)
+    }
   })
 })
 
 describe('who is due', () => {
-  it('needs the setting, a phone, a recipe planned tomorrow and frozen food; marked only then', async () => {
+  it('needs the setting, a phone, a recipe planned tomorrow and frozen food', async () => {
     await food(ann, home, 'Chicken')
     const pie = await save(ann, home, 'Chicken pie')
     expect(await due(EVENING)).toEqual([]) // no phone
     await phone(ann)
     await phone(olga)
-    expect(await due(EVENING)).toEqual([]) // nothing planned: not marked
+    expect(await due(EVENING)).toEqual([]) // nothing planned
     await plan(ann, { household_id: home, day: NEXT, saved_recipe_id: pie })
     const rows = await due(`${D}T20:07:00Z`) // planned after the first look: the next run finds it
     expect(rows).toEqual([
@@ -97,7 +100,15 @@ describe('who is due', () => {
         ],
       },
     ])
-    expect(await due(`${D}T21:07:00Z`)).toEqual([]) // once a day
+  })
+
+  it('until the alert is noted: once a day, by one run only', async () => {
+    expect(await due(`${D}T21:07:00Z`)).toHaveLength(1) // looked at, nothing sent: asked again
+    const mark = async (day: string) => (await adminClient().rpc('mark_thaw_reminded', { p_user: ann.id, p_day: day })).data
+    expect((await Promise.all([mark(D), mark(D)])).sort()).toEqual([false, true])
+    expect(await due(`${D}T21:07:00Z`)).toEqual([])
+    expect(await mark(NEXT)).toBe(true)
+    forget()
   })
 
   it('at the time, up to 3 hours later', async () => {

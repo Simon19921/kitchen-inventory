@@ -1043,5 +1043,7 @@ On the four cases where the second look ran, it found much more with right still
 - **Clearing past food removes only what was seen (2026-12-23):** the database removes a food only if its date and amount are still those on the screen, because a purchase on another phone changes the same line. What another phone changed is left alone and said; what another phone removed is not counted nor brought back by Undo. When no answer comes back, the list is read again, and what went through is counted and covered by Undo.
 - **A cut has an online price only with its own product (2026-12-23):** "chicken breast" and "salmon fillet" match, "beef filet", "chicken fillet" and a whole chicken don't. A missing price is better than a wrong one.
 - **Which package first (2026-12-23):** with several packages of a food, recipes use the one still good, then out of the freezer, then the soonest
-  date. For a thaw alert, food in the fridge must still be good on the day of the meal.
+  date; among equals, the very food named. For a dish already cooked, the freezer comes last (what was eaten had been thawed). An ingredient
+  linked to one package keeps it. For a thaw alert, food in the fridge must still be good on the day of the meal.
+- **Raw meat or fish named first in French keeps its own time (2026-12-23):** "Poulet et riz", "Porc, sauce au yogourt". Canned food and spices don't.
 - **Ground meat under any name (2026-12-23):** steak haché, minced beef, kefta and ground game get Health Canada's ground meat time.

@@ -188,6 +188,7 @@ const lookUp: (name: string) => Food | null = remember((name: string): Food | nu
   return usual
 })
 
+const FRENCH_MEAT = /^(?:poulet|dinde|dindon|porc|boeuf|bifteck|veau|agneau|jambon|canard|saumon|truite|poisson|morue|tilapia|crevette|petoncle|saucisse|steak|bacon)$/
 /** The known food inside a longer name. */
 function ingredientIn(key: string): Food | null {
   const all = foods()
@@ -195,10 +196,13 @@ function ingredientIn(key: string): Food | null {
   if (exact && !exact.whole) return exact
   const words = key.split(' ')
   let best: { food: Food; len: number; start: number; end: number } | null = null
+  /** The food named first, the longest name that starts there. */
+  let first: { food: Food; start: number } | null = null
   for (let start = 0; start < words.length; start++) {
     for (let end = start + 1; end <= words.length; end++) {
       const food = all.get(words.slice(start, end).join(' '))
       const len = end - start
+      if (food && !food.whole && (!first || start === first.start)) first = { food, start }
       if (food && !food.whole && (!best || len > best.len || (len === best.len && end >= best.end))) best = { food, len, start, end }
     }
   }
@@ -216,6 +220,8 @@ function ingredientIn(key: string): Food | null {
     : / (?:with|avec) /.test(key) ? ingredientIn(key.slice(0, key.search(/ (?:with|avec) /))) : null
   // Without a time of its own in the fridge (canned tuna), it takes its category's.
   if (main && (main.fridge == null || fridgeDays(main) < fridgeDays(food))) return main
+  // Raw meat or fish named first in French, then what it comes with: "poulet pinottes", "porc, sauce au yogourt".
+  if (first && food.aisle !== 'meat' && first.food.aisle === 'meat' && FRENCH_MEAT.test(words[first.start]) && !/ en (?:conserve|boite|canne)\b| (?:spice|seasoning|rub)\b/.test(key) && first.food.fridge != null && fridgeDays(first.food) < fridgeDays(food)) return first.food
   while (food.aisle !== 'meat') {
     const link = /(?:^| )(?:de la|de l|a la|a l|de|du|des|d|au|aux)$/.exec(words.slice(0, start).join(' '))
     const before = link ? words.slice(0, start).join(' ').slice(0, link.index).split(' ').filter(Boolean) : []
@@ -230,7 +236,7 @@ function ingredientIn(key: string): Food | null {
 }
 
 const wordsOf = remember((s): ReadonlySet<string> => {
-  const name = OTHER_NAMES.reduce((n, [other, usual]) => ` ${n} `.replace(` ${other} `, ` ${usual} `).trim(), normalizeFoodName(s))
+  const name = OTHER_NAMES.reduce((n, [other, usual]) => (other === GROUND_STEAK && NOT_BEEF.test(n) ? n : ` ${n} `.replace(` ${other} `, ` ${usual} `).trim()), normalizeFoodName(s))
   return new Set(name.split(' ').filter(Boolean))
 })
 /** Foods with two everyday names in Québec: read as one. */
@@ -241,7 +247,12 @@ const OTHER_NAMES = [
   ['melon d’eau', 'pastèque'],
   ['yaourt', 'yogourt'],
   ['beurre de peanut', 'beurre d’arachide'],
+  // Ripe fruit: "mûres" alone are blackberries.
+  ...['banane', 'tomate', 'mangue', 'poire', 'pêche', 'prune'].map((fruit) => [`${fruit} mûre`, fruit]),
 ].map((names) => names.map(normalizeFoodName))
+const GROUND_STEAK = normalizeFoodName('steak haché')
+/** "Steak haché de porc", "steak haché végétal". */
+const NOT_BEEF = /\b(?:porc|veau|agneau|cheval|bison|cerf|chevreuil|orignal|dinde|poulet|canard|saumon|thon|poisson|crevette|vege\w*|vegan\w*|tofu|soya|soja|poi|lentille)\b/
 const words = (s: string | null | undefined) => wordsOf(s ?? '')
 const within = (a: ReadonlySet<string>, b: ReadonlySet<string>) => a.size > 0 && [...a].every((w) => b.has(w))
 
@@ -250,7 +261,7 @@ const within = (a: ReadonlySet<string>, b: ReadonlySet<string>) => a.size > 0 &&
 const SAME_FOOD = new Set(
   (
     'fresh frozen organic whole large small medium boneless skinless thigh breast leg drumstick wing fillet filet raw ripe baby ' +
-    'frais fraiche surgele congele bio entier entiere gro petit petite moyen cuisse haut poitrine pilon aile desosse mur mure nantaise de du des d'
+    'frais fraiche surgele congele bio entier entiere gro petit petite moyen cuisse haut poitrine pilon aile desosse mur nantaise de du des d'
   ).split(' '),
 )
 
@@ -280,12 +291,17 @@ export const isLeftovers = (i: Pick<InventoryItem, 'category' | 'canonicalName'>
  *  all leftovers share, which names no dish). Leftovers of a dish named after its ground chicken
  *  are not ground chicken: they count only under their own name, or as the cooked food an ingredient
  *  asks for ("riz cuit" and "Restes : riz"). */
-function matching(name: string, inventory: InventoryItem[]): InventoryItem | undefined {
+function matching(name: string, inventory: InventoryItem[], today: string = todayIso()): InventoryItem | undefined {
   const cooked = [...words(name)].some((w) => COOKED.has(w))
-  return inventory.find((i) => {
+  const isIt = (i: InventoryItem) => {
     if (isLeftovers(i)) return normalizeFoodName(i.name) === normalizeFoodName(name) || (cooked && bare(name) !== '' && bare(i.name) === bare(name))
     return [i.name, i.canonicalName === 'leftovers' ? null : i.canonicalName].some((n) => n && sameFood(name, n))
-  })
+  }
+  const first = inventory.find(isIt)
+  // Among those as good to use, the very food named: "riz basmati" before "riz".
+  const named = (i: InventoryItem) => [i.name, i.canonicalName].some((n) => words(n).size === words(name).size && within(words(n), words(name)))
+  if (!first || named(first)) return first
+  return inventory.find((i) => named(i) && isIt(i) && (i.location === 'freezer') === (first.location === 'freezer') && pastDate(i, today) === pastDate(first, today)) ?? first
 }
 
 /** Food that is a risk past its date, even when the app only guessed the date. */
@@ -297,9 +313,11 @@ export function pastDate(i: InventoryItem, today: string = todayIso()): boolean 
   return Boolean(i.expiresOn && i.expiresOn < today && (!i.expiryEstimated || (i.location !== 'freezer' && RISKY.has(i.category))))
 }
 
-/** The food to use first when several packages are the same food: still good, out of the freezer, then the soonest date. */
-export function bestFirst(items: InventoryItem[], today: string = todayIso()): InventoryItem[] {
-  const rank = (i: InventoryItem) => Number(pastDate(i, today)) * 2 + Number(i.location === 'freezer')
+/** The food to use first when several packages are the same food: still good, out of the freezer, then the soonest date.
+ *  `cooked`: what a dish already made used, which was thawed: the freezer comes last, even after food past its date. */
+export function bestFirst(items: InventoryItem[], today: string = todayIso(), cooked = false): InventoryItem[] {
+  const [past, frozen] = cooked ? [1, 2] : [2, 1]
+  const rank = (i: InventoryItem) => Number(pastDate(i, today)) * past + Number(i.location === 'freezer') * frozen
   return items
     .map((i) => ({ i, rank: rank(i), date: i.expiresOn ?? '9999' }))
     .sort((a, b) => a.rank - b.rank || (a.date < b.date ? -1 : Number(a.date > b.date)))

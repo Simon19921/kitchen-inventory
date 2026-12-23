@@ -99,6 +99,8 @@ const CASES: [string, Food[], Meal[], string[]][] = [
   ['the same, linked by id', [{ name: 'Chicken', location: 'fridge', expiresOn: TODAY }, { name: 'Chicken' }], [{ needs: [{ name: 'chicken', status: 'have', itemId: 'i0' }] }], ['chicken']],
   ['in the fridge, good until tomorrow', [{ name: 'Chicken' }, { name: 'Chicken', location: 'fridge', expiresOn: TOMORROW }], [{ needs: ['chicken'] }], []],
   ['two names of one food', [{ name: 'Steak haché' }], [{ needs: ['boeuf haché'] }], ['boeuf haché']],
+  ['ground pork is not the ground beef a recipe asks for', [{ name: 'Boeuf haché' }, { name: 'Steak haché de porc', location: 'fridge', expiresOn: '2026-12-26' }], [{ needs: ['Boeuf haché'] }], ['Boeuf haché']],
+  ['the cut named is in the freezer, another in the fridge', [{ name: 'Poitrines de poulet' }, { name: 'Poulet', location: 'fridge' }], [{ needs: ['Poitrines de poulet'] }], []],
   ['used up', [{ name: 'Chicken', status: 'used_up' }], [{ needs: ['chicken'] }], []],
   ['a leftovers meal, another day', [{ name: 'Chicken' }], [{ needs: ['chicken'], leftovers: true }, { needs: ['chicken'], day: TODAY }], []],
   [

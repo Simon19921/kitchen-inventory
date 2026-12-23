@@ -644,12 +644,16 @@ A hunt started by the owner's bread report: where else does only one of the pack
 - **Thaw alert:** ground beef good until tonight in the fridge and a pack in the freezer: nothing was said the evening before
   tomorrow's chili. Food in the fridge must now still be good on the day of the meal (Home, the web alert and Android).
 - **Which package a recipe uses:** it was the first one added, even frozen or past its date. Now: still good, then out of the freezer,
-  then the soonest date. "I made it" and "We cooked chili" take the amount off that one.
+  then the soonest date, and the very food named before a looser match ("riz basmati" before "riz"). "I made it" and "We cooked chili"
+  take the amount off that one; for a dish already cooked the freezer comes last. An ingredient already linked to one package keeps it.
 - **Leftovers meal on Home:** frozen leftovers read as none, and only one container was counted.
 - **Names:** patates and pommes de terre, steak haché and boeuf haché, blé d'Inde and maïs, yaourt and yogourt, beurre de peanut and
   beurre d'arachide are one food. "Bananes mûres" are bananas.
 - **Keeping times:** "Steak haché", "Minced beef" and ground game had a steak's 3 days, now ground meat's 1 day. "Beurre de peanut" was
   butter, potato starch was potatoes. Dates already set don't change by themselves.
+- **Independent review:** four faults corrected before going live. The new names gave "Poulet pinottes" a year; looking further, "Poulet et
+  riz" typed by hand already had rice's 180 days. Raw meat or fish named first now keeps its own time, whatever comes with it. "Steak haché
+  de porc" no longer counts as beef, and food past its date is taken before the freezer for a dish already cooked.
 - **Not done (backlog):** too little fresh meat for the recipe, the rest frozen; a package without a weight chosen before a weighed one.
 
 ## "At home" counts every place (owner report, 2026-12-23) — live (merged 2026-12-23)

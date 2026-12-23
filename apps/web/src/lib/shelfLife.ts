@@ -166,6 +166,7 @@ const lookUp: (name: string) => Food | null = remember((name: string): Food | nu
   return usual
 })
 
+const FRENCH_MEAT = /^(?:poulet|dinde|dindon|porc|boeuf|bifteck|veau|agneau|jambon|canard|saumon|truite|poisson|morue|tilapia|crevette|petoncle|saucisse|steak|bacon)$/
 /** The known food inside a longer name. */
 function ingredientIn(key: string): Food | null {
   const all = foods()
@@ -173,10 +174,13 @@ function ingredientIn(key: string): Food | null {
   if (exact && !exact.whole) return exact
   const words = key.split(' ')
   let best: { food: Food; len: number; start: number; end: number } | null = null
+  /** The food named first, the longest name that starts there. */
+  let first: { food: Food; start: number } | null = null
   for (let start = 0; start < words.length; start++) {
     for (let end = start + 1; end <= words.length; end++) {
       const food = all.get(words.slice(start, end).join(' '))
       const len = end - start
+      if (food && !food.whole && (!first || start === first.start)) first = { food, start }
       if (food && !food.whole && (!best || len > best.len || (len === best.len && end >= best.end))) best = { food, len, start, end }
     }
   }
@@ -194,6 +198,8 @@ function ingredientIn(key: string): Food | null {
     : / (?:with|avec) /.test(key) ? ingredientIn(key.slice(0, key.search(/ (?:with|avec) /))) : null
   // Without a time of its own in the fridge (canned tuna), it takes its category's.
   if (main && (main.fridge == null || fridgeDays(main) < fridgeDays(food))) return main
+  // Raw meat or fish named first in French, then what it comes with: "poulet pinottes", "porc, sauce au yogourt".
+  if (first && food.aisle !== 'meat' && first.food.aisle === 'meat' && FRENCH_MEAT.test(words[first.start]) && !/ en (?:conserve|boite|canne)\b| (?:spice|seasoning|rub)\b/.test(key) && first.food.fridge != null && fridgeDays(first.food) < fridgeDays(food)) return first.food
   while (food.aisle !== 'meat') {
     const link = /(?:^| )(?:de la|de l|a la|a l|de|du|des|d|au|aux)$/.exec(words.slice(0, start).join(' '))
     const before = link ? words.slice(0, start).join(' ').slice(0, link.index).split(' ').filter(Boolean) : []

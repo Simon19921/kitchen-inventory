@@ -65,11 +65,21 @@ describe('the same food in several packages', () => {
     expect(used([beef('undated', { location: 'fridge' }), beef('later', { location: 'fridge', expiresOn: in2(4) }), beef('soon', { location: 'fridge', expiresOn: in2(1) })])).toEqual([['soon', 0]])
   })
 
-  it('a dish already cooked used the good one, not the one past its date', () => {
+  it('a dish already cooked used the good one, then the one past its date, and the freezer last', () => {
     const past = beef('past', { location: 'fridge', expiresOn: in2(-3) })
     expect(used([past, beef('fresh', { location: 'fridge', expiresOn: in2(2) })], true)).toEqual([['fresh', 0]])
-    expect(used([past, beef('frozen', { location: 'freezer' })], true)).toEqual([['frozen', 0]])
+    expect(used([past, beef('frozen', { location: 'freezer' })], true)).toEqual([['past', 0]])
+    expect(used([past, beef('frozen', { location: 'freezer' })])).toEqual([['frozen', 0]])
     expect(used([past], true)).toEqual([['past', 0]])
+  })
+
+  it('the very food named before one that only counts as it, among those as good to use', () => {
+    const food = (id: string, name: string, over = {}) => fakeItem({ id, name, category: 'meat', location: 'fridge', expiresOn: in2(4), ...over })
+    const chosen = (name: string, ...items: ReturnType<typeof fakeItem>[]) => withInventory(needs(name), items).ingredients[0].itemId
+    expect(chosen('Poitrines de poulet', food('any', 'Poulet', { expiresOn: in2(1) }), food('named', 'Poitrines de poulet'))).toBe('named')
+    expect(chosen('Riz basmati', food('any', 'Riz', { category: 'grains' }), food('named', 'Riz basmati', { category: 'grains', expiresOn: null }))).toBe('named')
+    // Not taken out of the freezer for its name when some is ready in the fridge.
+    expect(chosen('Poitrines de poulet', food('any', 'Poulet'), food('named', 'Poitrines de poulet', { location: 'freezer' }))).toBe('any')
   })
 
   it('counts every container of a leftover dish, the fridge first, not what is past its date', () => {
@@ -78,6 +88,7 @@ describe('the same food in several packages', () => {
     expect(kept(chili('freezer', 4), chili('fridge', 2), chili('fridge', 1))).toEqual({ place: 'fridge', portions: 3 })
     expect(kept(chili('freezer', 4), chili('fridge', 2, in2(-1)))).toEqual({ place: 'freezer', portions: 4 })
     expect(kept(fakeItem({ name: 'Chili', category: 'condiments' }))).toBeNull()
+    expect(kept(chili('fridge', 1.1), chili('fridge', 2.2))).toEqual({ place: 'fridge', portions: 3.3 })
   })
 })
 
@@ -91,6 +102,7 @@ describe('names in Québec', () => {
     ['Beurre de peanut', 'Beurre d’arachide'],
     ['Melon d’eau', 'Pastèque'],
     ['Bananes', 'Bananes mûres'],
+    ['Tomates', 'Tomates mûres'],
     ['Carottes', 'Carottes nantaises'],
   ])('%s and %s are one food', (a, b) => {
     expect(sameFood(a, b)).toBe(true)
@@ -102,6 +114,10 @@ describe('names in Québec', () => {
     ['Pommes de terre', 'Patates douces'],
     ['Pommes', 'Pommes de terre'],
     ['Steak', 'Steak haché'],
+    ['Boeuf haché', 'Steak haché de porc'],
+    ['Boeuf haché', 'Steak haché végétal'],
+    ['Framboises', 'Framboises et mûres'],
+    ['Mûres', 'Bananes mûres'],
     ['Pommes de terre', 'Fécule de pomme de terre'],
     ['Bananes', 'Mûres'],
     ['Beurre', 'Beurre de pinottes'],
@@ -124,6 +140,15 @@ describe('the food table knows the everyday names', () => {
     ['Beurre salé', 'butter'],
     ['Fécule de pomme de terre', 'cornstarch'],
     ['Yaourt nature', 'yogurt'],
+    // What comes with raw meat or fish never gives it more time.
+    ...['Poulet pinottes', 'Poulet sauce pinottes', 'Poulet mariné yaourt', 'Poulet mariné yogourt', 'Poulet et riz', 'Poulet arachides'].map((n) => [n, 'chicken']),
+    ['Porc, sauce aux pinottes', 'pork'],
+    ['Crevettes fécule', 'shrimp'],
+    ['Steak pinottes', 'beef'],
+    ['Saucisses, sauce au yaourt', 'sausage'],
+    // Not raw: a broth, a sauce, crackers, a can.
+    ['Bouillon de poulet', 'broth carton'],
+    ['Steak spice', 'spice'],
   ])('%s is %s', (name, food) => {
     expect(findFood(name)?.names[0]).toBe(food)
   })

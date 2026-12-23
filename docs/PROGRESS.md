@@ -767,7 +767,7 @@ A hunt started by the owner's bread report: where else does only one of the pack
   recipe; its meatballs started by thawing too. Four requests in all; the other recipe cases were not run.
 - The app itself is unchanged.
 
-## Online prices: no more price of another food (handoff item, 2026-12-23)
+## Online prices: no more price of another food (handoff item, 2026-12-23) — live (merged 2026-12-23)
 
 Price Check gave "Petit lait" (whey) the price of milk and "Jaune d'œuf" the price of a dozen eggs: "petit" and "jaune"
 counted as words that only describe a food. Same fault, same fix: "Petits pains" (bread) and "Petit beurre" (butter).

@@ -7,7 +7,7 @@
 //
 // Before adding a word, think of what it can be next to. Never: meat, fish, milk, cheese, eggs, garlic,
 // herbs, oil, cooked, fresh, salad, soup, baby, homemade, or a brand.
-import { daysUntil, isCountUnit } from './inventory'
+import { countUnitKeys, daysUntil, isCountUnit } from './inventory'
 import { normalizeFoodName } from './shelfLife'
 import type { Category, InventoryItem } from '../services/types'
 
@@ -16,40 +16,56 @@ const KEEPS: ReadonlySet<Category> = new Set<Category>(['grains', 'canned', 'con
 
 const words = (text: string) => new Set(text.split(/\s+/).filter(Boolean))
 
-/** The foods, as normalizeFoodName writes them: no accents, no plural. */
+/** The foods, as normalizeFoodName writes them: no accents, no plural. A name has exactly one of
+ *  them: two make a dish ("rice and beans"), or baby cereal ("rice cereal"). */
 const DRY = words(`
   pasta pate spaghetti macaroni penne fusilli rigatoni linguine linguini fettuccine fettuccini vermicelli vermicelle orzo noodle nouille
-  rice riz basmati jasmine jasmin arborio quinoa couscous barley orge bulgur boulgour millet
+  rice riz quinoa couscous barley orge bulgur boulgour millet
   oat oatmeal avoine gruau cereal cereale granola flour farine semolina semoule cornmeal cornstarch
-  lentil lentille bean haricot chickpea chiche
+  lentil lentille bean haricot chickpea
   cracker craquelin chip croustille pretzel bretzel popcorn cookie biscuit chocolate chocolat
-  sugar sucre cassonade salt sel vinegar vinaigre ketchup mustard moutarde honey miel tea the coffee cafe cola`)
+  sugar sucre cassonade salt sel vinegar vinaigre ketchup mustard moutarde honey miel`)
+/** Of drinks, only these: "chocolate" or "oat" there is a meal replacement or a plant milk. */
+const DRINKS = words('tea coffee cafe cola')
 /** Only foods when they come in a can: on their own they are fresh. */
 const CANNED = words('tomato tomate corn mai pea poi peach peche pear poire pineapple anana carrot carotte')
-/** Words that change nothing: kinds, colours, cuts, amounts. Not foods by themselves. */
+/** Words that change nothing: kinds, colours, cuts, amounts. Never "and", "with", "in": they join two foods. */
 const PLAIN = words(`
-  a au aux d de du des l la le en et and of in
+  d de du des l la le en
   white blanc blanche brown brun red rouge black noir noire green vert verte yellow jaune
-  whole entier entiere wheat ble grain long court short all purpose tout usage kidney pinto navy
-  dry dried sec seche rolled flocon quick instant instantane plain nature original
+  whole entier entiere wheat ble grain long court short all purpose tout usage kidney pinto navy basmati jasmine jasmin arborio
+  dry dried sec seche rolled flocon quick instant instantane plain
   can canned tin conserve boite box bag sac pack paquet diced crushed broye broyee sliced tranche piece
-  sea mer table granulated granule ground moulu icing glacer tortilla potato pomme terre corn mai poi
+  sea mer table granulated granule ground moulu
   ml g kg lb oz`)
-/** Two words that only go together: "sauce" or "butter" alone says nothing safe. */
-const PAIRS = /\b(?:soy sauce|sauce soya|sauce soja|peanut butter|beurre d arachide|baking soda|baking powder|bicarbonate de soude|poudre a pate|black pepper|poivre noir|maple syrup|sirop d erable|split pea|poi casse)\b/g
+/** Words that only count as one food together: "sauce", "potato" or "icing" alone says nothing safe. */
+const PAIRS =
+  /\b(?:soy sauce|sauce soya|sauce soja|peanut butter|beurre d arachide|baking soda|baking powder|bicarbonate de soude|poudre a pate|black pepper|poivre noir|maple syrup|sirop d erable|icing sugar|sucre a glacer|split pea|poi casse|poi chiche|chick pea|(?:tortilla|potato|corn) chip|(?:chip|croustille) de (?:tortilla|mai|pomme de terre)|chocolate chip cookie|rice cracker|craquelin de riz)\b/g
+/** Vegetables: they keep in a can, not in a bag. */
+const FRESH_BEANS = /\b(?:(?:green|yellow) bean|haricot (?:vert|jaune))\b/
+/** Often made at home in Québec. */
+const GREEN_KETCHUP = /\bketchup vert\b|\bgreen ketchup\b/
 
-/** Nothing but plain dry or canned food in this name. */
-function plainName(name: string, canned: boolean): boolean {
-  let food = false
-  const rest = normalizeFoodName(name).replace(PAIRS, () => {
-    food = true
+/** One plain dry or canned food in this name, and nothing else. */
+function plainName(name: string, category: Category): boolean {
+  const canned = category === 'canned'
+  const text = name.normalize('NFC')
+  // One "pâte" is dough and "pate" may be a pâté; "pâtes" are pasta, except in a can ("pates en conserve").
+  const pate = /\bp[aâ]te(s?)(?![\p{L}])/iu.exec(text.replace(/poudre\s+[àa]\s+p[âa]te/giu, ''))
+  if (pate && (!pate[1] || canned || /conserve|bo[iî]te|\bcan/i.test(text))) return false
+  const key = normalizeFoodName(name)
+  if (GREEN_KETCHUP.test(key) || (!canned && FRESH_BEANS.test(key))) return false
+  const foods = new Set<string>()
+  const rest = key.replace(PAIRS, (pair) => {
+    foods.add(pair)
     return ' '
   })
   for (const word of rest.split(' ').filter(Boolean)) {
-    if (DRY.has(word) || (canned && CANNED.has(word))) food = true
+    // "the" is the English article, unless it is written "thé".
+    if ((category === 'beverages' ? DRINKS : DRY).has(word) || (canned && CANNED.has(word)) || (word === 'the' && category === 'beverages' && /thé/i.test(text))) foods.add(word)
     else if (!PLAIN.has(word) && !/^\d+(?:g|kg|ml|l|lb|oz)?$/.test(word)) return false
   }
-  return food
+  return foods.size === 1
 }
 
 export type DatedFood = Pick<InventoryItem, 'name' | 'canonicalName' | 'category' | 'location' | 'expiresOn' | 'openedOn' | 'quantity' | 'unit'>
@@ -60,9 +76,10 @@ export function worthACheck(item: DatedFood, today: Date = new Date()): boolean 
   if (item.location !== 'pantry' || item.openedOn || !KEEPS.has(item.category)) return false
   // Half a can: opened, although nobody said so.
   if (item.quantity !== null && !Number.isInteger(item.quantity) && isCountUnit(item.unit)) return false
-  // Both names: the AI's simple one can leave out what matters ("olive oil" for "Ail dans l'huile").
-  const canned = item.category === 'canned'
-  return plainName(item.name, canned) && (!item.canonicalName || plainName(item.canonicalName, canned))
+  // Both names, below: the AI's simple one can leave out what matters ("olive oil" for "Ail dans l'huile").
+  // Vegetables in jars may be put up at home, and nothing in the name says so.
+  if (item.category === 'canned' && item.unit && countUnitKeys(item.unit).includes('jar')) return false
+  return plainName(item.name, item.category) && (!item.canonicalName || plainName(item.canonicalName, item.category))
 }
 
 /** Of several foods, the one to show that date for: when they don't say the same, the strong warning. */

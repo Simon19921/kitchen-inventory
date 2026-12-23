@@ -353,7 +353,10 @@
     "thrown_many": "{{count}} aliments jetés",
     "back_one": "{{count}} aliment est de retour",
     "back_other": "{{count}} aliments sont de retour",
-    "back_many": "{{count}} aliments sont de retour"
+    "back_many": "{{count}} aliments sont de retour",
+    "changed_one": "{{count}} aliment modifié sur un autre téléphone : laissé tel quel",
+    "changed_other": "{{count}} aliments modifiés sur un autre téléphone : laissés tels quels",
+    "changed_many": "{{count}} aliments modifiés sur un autre téléphone : laissés tels quels"
   },
   "location": {
     "all": "Tout",

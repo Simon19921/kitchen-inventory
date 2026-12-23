@@ -7,6 +7,7 @@ import {
   type ItemLocation,
   type ItemPatch,
   type RemovedAs,
+  type SeenFood,
   type NewItem,
 } from '../services/types'
 import { readCache, writeCache } from '../lib/cache'
@@ -41,7 +42,10 @@ type InventoryContextValue = {
   remove: (id: string, as?: RemovedAs) => Promise<void>
   /** Removes every item in one place. Returns the ids removed, for undo. */
   clearLocation: (location: ItemLocation) => Promise<string[]>
-  restore: (ids: string[]) => Promise<void>
+  /** Removes a food only if it is still as the person saw it. false: another phone changed or removed it. */
+  removeSeen: (food: SeenFood, as: RemovedAs) => Promise<boolean>
+  /** Returns the foods that are back. */
+  restore: (ids: string[]) => Promise<InventoryItem[]>
 }
 
 type Cached = { items: InventoryItem[]; syncedAt: string }
@@ -251,6 +255,20 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
     [guard, inventory],
   )
 
+  const removeSeen = useCallback(
+    async (food: SeenFood, as: RemovedAs) => {
+      guard()
+      const removed = await inventory.removeSeen(food, as).catch(async (e: unknown) => {
+        // No answer: gone from the list now, so it was saved.
+        if ((await lookAgain(e, () => inventory.list(householdId))).some((i) => i.id === food.id)) throw e
+        return true
+      })
+      if (removed) setItems((prev) => apply(prev ?? [], { type: 'remove', id: food.id }))
+      return removed
+    },
+    [guard, inventory, householdId],
+  )
+
   const clearLocation = useCallback(
     async (location: ItemLocation) => {
       guard()
@@ -268,9 +286,14 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
       try {
         const back = await inventory.restore(ids)
         setItems((prev) => back.reduce((list, item) => apply(list, { type: 'upsert', item }), prev ?? []))
+        return back
       } catch (e) {
         // Part of a big Undo may be back already: reload the list so it matches the database.
-        await inventory.list(householdId).then(setItems, () => undefined)
+        const list = await inventory.list(householdId).catch(() => null)
+        if (list) setItems(list)
+        // Only the answer was lost: they are all back.
+        const back = list?.filter((i) => ids.includes(i.id)) ?? []
+        if (back.length > 0 && back.length === new Set(ids).size) return back
         throw e
       }
     },
@@ -278,8 +301,8 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
   )
 
   const value = useMemo(
-    () => ({ items, sync: shownSync, lastSyncedAt, canEdit, allowed, refresh, latest, add, update, openOne, remove, clearLocation, restore }),
-    [items, shownSync, lastSyncedAt, canEdit, allowed, refresh, latest, add, update, openOne, remove, clearLocation, restore],
+    () => ({ items, sync: shownSync, lastSyncedAt, canEdit, allowed, refresh, latest, add, update, openOne, remove, removeSeen, clearLocation, restore }),
+    [items, shownSync, lastSyncedAt, canEdit, allowed, refresh, latest, add, update, openOne, remove, removeSeen, clearLocation, restore],
   )
   return <InventoryContext.Provider value={value}>{children}</InventoryContext.Provider>
 }

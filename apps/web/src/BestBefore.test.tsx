@@ -18,11 +18,11 @@ afterEach(() => act(() => i18n.changeLanguage('en')))
 
 describe('past a best-before date', () => {
   const soft: [DatedFood['category'], string[]][] = [
-    ['grains', ['Pâtes', 'Spaghetti', 'Spaghettis de blé entier', 'Riz basmati', 'White rice', 'Farine tout usage', 'All-purpose flour', 'Quinoa rouge', 'Rolled oats', 'Flocons d’avoine', 'Gruau', 'Céréales', 'Lentilles vertes', 'Split peas and lentils', 'Haricots noirs secs']],
+    ['grains', ['Pâtes', 'Spaghetti', 'Spaghettis de blé entier', 'Riz basmati', 'White rice', 'Farine tout usage', 'All-purpose flour', 'Quinoa rouge', 'Rolled oats', 'Flocons d’avoine', 'Gruau', 'Céréales', 'Lentilles vertes', 'Split peas', 'Pois cassés', 'Rice crackers', 'Tortilla chips', 'Basmati rice', 'Haricots noirs secs']],
     ['canned', ['Pois chiches', 'Canned tomatoes', 'Tomates', 'Tomates broyées', 'Tomates en dés 796 ml', 'Maïs', 'Green beans', 'Kidney beans', 'Pêches', 'Ananas en tranches']],
-    ['condiments', ['Ketchup', 'Moutarde jaune', 'Soy sauce', 'Sauce soya', 'Beurre d’arachide', 'Miel', 'Sirop d’érable', 'Vinaigre blanc', 'Cassonade', 'Black pepper', 'Poudre à pâte', 'Sel de mer']],
+    ['condiments', ['Ketchup', 'Moutarde jaune', 'Soy sauce', 'Sauce soya', 'Beurre d’arachide', 'Miel', 'Sirop d’érable', 'Vinaigre blanc', 'Cassonade', 'Black pepper', 'Poudre à pâte', 'Sel de mer', 'Icing sugar', 'Sucre à glacer']],
     ['snacks', ['Croustilles', 'Tortilla chips', 'Craquelins', 'Chocolate chip cookies', 'Biscuits', 'Bretzels', 'Popcorn', 'Granola']],
-    ['beverages', ['Thé vert', 'Green tea', 'Café moulu', 'Cola']],
+    ['beverages', ['Thé', 'THÉ VERT', 'Thé vert', 'Green tea', 'Café moulu', 'Cola']],
   ]
   it.each(soft.flatMap(([category, names]) => names.map((n) => food(n, category))))('$name ($category): worth a check', (f) => expect(worthACheck(f)).toBe(true))
 
@@ -42,6 +42,12 @@ describe('past a best-before date', () => {
     'Lait', 'Lait UHT', 'Lait de coco', 'Lait évaporé', 'Crème', 'Eggnog', 'Kéfir', 'Fromage', 'Cheese crackers and cheese', 'Cream cheese', 'Boursin', 'Beurre', 'Tzatziki', 'Aïoli', 'Mayonnaise', 'Sauce Alfredo', 'Œufs marinés',
     // Put up at home.
     'Haricots en conserve maison', 'Homemade salsa', 'Conserves de maman', 'Orignal en conserve', 'Canned moose', 'Homecanned beans', 'Pots Mason', 'Marinades de grand-mère', 'Mom’s ketchup', 'Moutarde de grand-maman',
+    // Second review: dough, two foods in one name, baby cereal, drinks that replace a meal, bread.
+    'Pâte', 'Pâte à biscuits', 'Pâte à biscuits au chocolat', 'PÂTE À PIZZA', 'Pâte de haricots', 'Pate en conserve', 'Pate en boîte', 'PATE 100 G', 'Pates en conserve',
+    'Céréales de riz', 'Rice cereal', 'Céréales d’avoine', 'Oatmeal cereal', 'Barley cereal', 'Oat original', 'Rice original',
+    'Riz et haricots rouges', 'Rice and beans', 'Pâtes et pois chiches', 'Riz à la tomate', 'Riz tomate', 'Riz sauce soya', 'Rice with corn',
+    'Flour tortillas', 'Tortillas de farine', 'Tortillas', 'Pommes de terre au sel', 'The potatoes', 'Potatoes', 'Chocolate icing', 'Glaçage au chocolat',
+    'Ketchup vert', 'Green ketchup', 'Haricots verts au vinaigre',
     // Says nothing.
     'Conserves', 'Sauce', 'Something', '', '540 ml',
   ]
@@ -67,6 +73,19 @@ describe('past a best-before date', () => {
     expect(worthACheck(food('Ail dans l’huile', 'condiments', { canonicalName: 'olive oil' }))).toBe(false)
     expect(worthACheck(food('Houmous', 'canned', { canonicalName: 'chickpeas' }))).toBe(false)
     expect(worthACheck(food('Haricots', 'canned', { canonicalName: 'homemade beans' }))).toBe(false)
+  })
+
+  it('vegetables in jars, green beans out of a can, and drinks that are not tea or coffee stay strong', () => {
+    for (const unit of ['jar', 'jars', 'pot', 'pots']) expect(worthACheck(food('Haricots verts', 'canned', { quantity: 4, unit }))).toBe(false)
+    expect(worthACheck(food('Haricots verts', 'canned', { quantity: 4, unit: 'can' }))).toBe(true)
+    expect(worthACheck(food('Moutarde', 'condiments', { quantity: 1, unit: 'pot' }))).toBe(true)
+    expect(worthACheck(food('Haricots verts', 'grains'))).toBe(false)
+    for (const name of ['Chocolate', 'Avoine nature', 'Riz', 'Vinegar']) expect(worthACheck(food(name, 'beverages'))).toBe(false)
+    expect(worthACheck(food('The', 'beverages'))).toBe(false)
+    // An accent typed as two characters, and pasta in capitals.
+    expect(worthACheck(food('Pâtes'.normalize('NFD'), 'grains'))).toBe(true)
+    expect(worthACheck(food('Pâte à biscuits'.normalize('NFD'), 'grains'))).toBe(false)
+    expect(worthACheck(food('PÂTES', 'grains'))).toBe(true)
   })
 
   it('only once the date is past', () => {

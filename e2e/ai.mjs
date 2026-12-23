@@ -314,5 +314,7 @@ if (HEADERS) {
   check(byApp.length === 0, `no security-policy violations by the app${byApp.length ? `: ${byApp.join(' | ')}` : ''}`)
 }
 
+// A file still being served when the browser closes would fail the run after every check passed.
+await ctx.unrouteAll({ behavior: 'ignoreErrors' })
 await browser.close()
 console.log(`\nAll checks passed (${MOCK ? 'stand-in AI in the browser' : 'AI functions with the fake AI'}).`)

@@ -13,6 +13,13 @@ const AT_ONCE = 5
 /** What was cleared and can still be undone, by what was said about it. */
 type Done = Record<RemovedAs, string[]>
 
+/** Each food once, under what was said about it last. */
+function added(done: Done | null, as: RemovedAs, ids: string[]): Done {
+  const others = (list: string[] = []) => list.filter((id) => !ids.includes(id))
+  const next = { used: others(done?.used), thrown: others(done?.thrown) }
+  return { ...next, [as]: [...next[as], ...ids] }
+}
+
 const codeOf = (e: unknown): ServiceErrorCode => (e instanceof ServiceError ? e.code : 'unknown')
 
 /**
@@ -22,7 +29,7 @@ const codeOf = (e: unknown): ServiceErrorCode => (e instanceof ServiceError ? e.
  */
 export function ClearPast({ foods, offered }: { foods: InventoryItem[]; offered: boolean }) {
   const { t, i18n } = useTranslation()
-  const { canEdit, allowed, remove, restore, refresh } = useInventory()
+  const { items, canEdit, allowed, removeSeen, restore, refresh, latest } = useInventory()
   const [open, setOpen] = useState(false)
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set())
   const [busy, setBusy] = useState<RemovedAs | 'undo' | null>(null)
@@ -30,6 +37,10 @@ export function ClearPast({ foods, offered }: { foods: InventoryItem[]; offered:
   const [done, setDone] = useState<Done | null>(null)
   /** How many foods the last Undo brought back. */
   const [back, setBack] = useState<number | null>(null)
+  /** How many foods were left alone because another phone had changed them. */
+  const [changed, setChanged] = useState(0)
+  /** Sent, without any answer: when one leaves the list, it was removed by this. */
+  const [unsure, setUnsure] = useState<{ id: string; as: RemovedAs }[]>([])
   const [undoError, setUndoError] = useState<ServiceErrorCode | null>(null)
   // Set at once, so a second tap before the screen is redrawn does nothing.
   const working = useRef(false)
@@ -56,6 +67,13 @@ export function ClearPast({ foods, offered }: { foods: InventoryItem[]; offered:
     if (!removing && listed.length === 0) setError(null)
   }
 
+  // The removals nobody answered, now that the list says they went through: Undo covers them too.
+  const arrived = items ? unsure.filter((u) => !items.some((i) => i.id === u.id)) : []
+  if (arrived.length > 0) {
+    setUnsure(unsure.filter((u) => !arrived.includes(u)))
+    setDone(arrived.reduce((d, u) => added(d, u.as, [u.id]), done) as Done)
+  }
+
   useEffect(() => {
     const to = focusNext.current
     if (!to) return
@@ -79,33 +97,42 @@ export function ClearPast({ foods, offered }: { foods: InventoryItem[]; offered:
     setBusy(as)
     setError(null)
     setBack(null)
-    const queue = listed.map((f) => f.id)
+    setChanged(0)
+    const queue = [...listed]
     const removed: string[] = []
     let failed: ServiceErrorCode | null = null
-    let goneElsewhere = false
+    const notRemoved: string[] = []
+    const noAnswer: string[] = []
     await Promise.all(
       Array.from({ length: Math.min(AT_ONCE, queue.length) }, async () => {
         for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
           try {
-            await remove(next, as)
-            removed.push(next)
+            // As it was seen when the button was tapped: bought again meanwhile, it stays.
+            ;((await removeSeen(next, as)) ? removed : notRemoved).push(next.id)
           } catch (e) {
-            // Another phone removed it first: it is gone, which is what was wanted.
-            if (codeOf(e) === 'item_gone') goneElsewhere = true
-            else failed ??= codeOf(e)
+            if (e instanceof ServiceError && e.unsure) noAnswer.push(next.id)
+            failed ??= codeOf(e)
           }
         }
       }),
     )
-    if (goneElsewhere) void refresh()
-    if (removed.length > 0) setDone((d) => ({ used: d?.used ?? [], thrown: d?.thrown ?? [], [as]: [...(d?.[as] ?? []), ...removed] }))
+    if (removed.length > 0) setDone((d) => added(d, as, removed))
+    if (noAnswer.length > 0) setUnsure((u) => [...u.filter((x) => !noAnswer.includes(x.id)), ...noAnswer.map((id) => ({ id, as }))])
+    let left = 0
+    if (notRemoved.length > 0) {
+      await refresh()
+      const now = await latest().catch(() => [])
+      // Not there any more: removed on another phone, which is what was wanted.
+      left = now.filter((i) => notRemoved.includes(i.id)).length
+      setChanged(left)
+    }
     setUndoError(null)
     setError(failed)
     if (failed) focusNext.current = 'card'
     else {
       setOpen(false)
       setTicked(new Set())
-      focusNext.current = 'undo'
+      focusNext.current = removed.length > 0 ? 'undo' : left > 0 ? 'status' : 'opener'
     }
     working.current = false
     setBusy(null)
@@ -118,9 +145,12 @@ export function ClearPast({ foods, offered }: { foods: InventoryItem[]; offered:
     setUndoError(null)
     const ids = [...done.used, ...done.thrown]
     try {
-      await restore(ids)
+      const returned = await restore(ids)
+      // The person's level was changed meanwhile: nothing came back.
+      if (returned.length === 0) throw new ServiceError('not_allowed')
       setDone(null)
-      setBack(ids.length)
+      setChanged(0)
+      setBack(returned.length)
       focusNext.current = 'status'
     } catch (e) {
       setUndoError(codeOf(e))
@@ -132,19 +162,18 @@ export function ClearPast({ foods, offered }: { foods: InventoryItem[]; offered:
 
   const offer = offered && canEdit && !open && foods.length >= 2
   const card = open && offered && allowed
-  if (!offer && !card && !done && back === null) return null
+  const said = done !== null || back !== null || changed > 0
+  if (!offer && !card && !said) return null
   const all = listed.length === foods.length
 
   return (
     <div className="flex flex-col gap-2">
-      {(done || back !== null) && (
+      {said && (
         <div className="flex flex-wrap items-center gap-x-1 rounded-card border border-border bg-card py-1 pr-1 pl-4">
           <div ref={status} role="status" tabIndex={-1} className="min-w-0 flex-1 text-sm">
-            {done ? (
-              (['thrown', 'used'] as const).map((as) => done[as].length > 0 && <p key={as}>{t(`clearPast.${as}`, { count: done[as].length })}</p>)
-            ) : (
-              <p>{t('clearPast.back', { count: back! })}</p>
-            )}
+            {done && (['thrown', 'used'] as const).map((as) => done[as].length > 0 && <p key={as}>{t(`clearPast.${as}`, { count: done[as].length })}</p>)}
+            {!done && back !== null && <p>{t('clearPast.back', { count: back })}</p>}
+            {changed > 0 && <p>{t('clearPast.changed', { count: changed })}</p>}
           </div>
           {done && (
             <Button ref={undoButton} variant="ghost" className="shrink-0 px-3 font-semibold" busy={busy === 'undo'} disabled={busy !== null} onClick={() => void undo()}>
@@ -158,6 +187,7 @@ export function ClearPast({ foods, offered }: { foods: InventoryItem[]; offered:
             onClick={() => {
               setDone(null)
               setBack(null)
+              setChanged(0)
               setUndoError(null)
               focusNext.current = 'opener'
             }}

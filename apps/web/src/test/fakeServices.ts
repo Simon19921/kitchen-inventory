@@ -974,6 +974,15 @@ export function createFakeServices(opts: FakeOptions = {}) {
         if (as) state.outcomes = { ...state.outcomes, [as]: state.outcomes[as] + 1 }
         return answer(undefined)
       },
+      removeSeen: async (seen, as) => {
+        const now = state.items.find((i) => i.id === seen.id)
+        if (now && now.expiresOn === seen.expiresOn && now.quantity === seen.quantity) {
+          await services.inventory.remove(seen.id, as)
+          return true
+        }
+        write()
+        return answer(false)
+      },
       outcomes: async () => {
         online()
         return { ...state.outcomes }

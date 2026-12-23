@@ -2,11 +2,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import { todayIso } from './lib/inventory'
-import { ServiceError } from './services/types'
 import { createFakeServices, fakeItem } from './test/fakeServices'
 import { renderApp } from './test/render'
 
-const isoIn = (days: number) => todayIso(new Date(Date.now() + days * 86_400_000))
+const isoIn = (days: number) => {
+  const d = new Date()
+  return todayIso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + days, 12))
+}
 
 beforeEach(async () => {
   localStorage.clear()
@@ -136,9 +138,11 @@ describe('clearing what is past its date', () => {
     open()
     fireEvent.click(box('Ham'))
     fake.state.lostAnswers = 1
+    fake.state.noReads = true
     press('Threw it out')
     await within(card()).findByRole('alert')
     expect(box('Ham').checked).toBe(true)
+    fake.state.noReads = false
     press('Threw it out')
     await says('Thrown out: 1 food')
     expect(fake.state.outcomes.thrown).toBe(1)
@@ -157,27 +161,111 @@ describe('clearing what is past its date', () => {
     expect(ids(fake)).toEqual(['eggs', 'milk'])
   })
 
-  it('treats "already removed" as gone, not as an error', async () => {
+  /** A change on another phone that this one hasn't received yet. */
+  const unseen = (fake: Awaited<ReturnType<typeof start>>, id: string, patch: object) => {
+    fake.state.items = fake.state.items.map((i) => (i.id === id ? { ...i, ...patch } : i))
+  }
+
+  it('leaves alone a food bought again on another phone, even before this one knows', async () => {
     const fake = await start()
-    const real = fake.services.inventory.remove
-    fake.services.inventory.remove = async (id, as) => {
-      if (id !== 'ham') return real(id, as)
-      fake.state.items = fake.state.items.filter((i) => i.id !== 'ham')
-      throw new ServiceError('item_gone')
-    }
+    open()
+    press('Tick all')
+    unseen(fake, 'milk', { expiresOn: isoIn(9), quantity: 4 })
+    press('Threw it out')
+    await says('Thrown out: 2 foods')
+    expect(screen.getByText('1 food was changed on another phone: left as it is')).toBeInTheDocument()
+    expect(fake.state.items.find((i) => i.id === 'milk')).toMatchObject({ expiresOn: isoIn(9), quantity: 4 })
+    expect(fake.state.outcomes).toEqual({ used: 0, thrown: 2 })
+  })
+
+  it('the same when only its amount changed', async () => {
+    const fake = await start()
+    open()
+    fireEvent.click(box('Milk'))
+    unseen(fake, 'milk', { quantity: 6 })
+    press('Used it all')
+    await says('1 food was changed on another phone: left as it is')
+    expect(ids(fake)).toContain('milk')
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+  })
+
+  it('what another phone removed first is not counted here, nor brought back by Undo', async () => {
+    const fake = await start()
+    open()
+    press('Tick all')
+    await fake.services.inventory.remove('ham', 'used')
+    press('Threw it out')
+    await says('Thrown out: 2 foods')
+    expect(screen.queryByText(/changed on another phone/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    await says('2 foods are back')
+    expect(ids(fake)).toEqual(['eggs', 'milk', 'yogurt'])
+    expect(fake.state.outcomes).toEqual({ used: 1, thrown: 0 })
+  })
+
+  it('lost answers: what went through is counted, and Undo covers it', async () => {
+    const fake = await start()
+    open()
+    press('Tick all')
+    fake.state.lostAnswers = 3
+    press('Threw it out')
+    await says('Thrown out: 3 foods')
+    expect(screen.queryByRole('alert')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    await says('3 foods are back')
+    expect(fake.state.outcomes.thrown).toBe(0)
+  })
+
+  it('no answer and no list to look at: Undo comes once the live feed shows them gone', async () => {
+    const fake = await start()
+    open()
+    fireEvent.click(box('Ham'))
+    fake.state.lostAnswers = 1
+    fake.state.noReads = true
+    press('Threw it out')
+    await within(card()).findByRole('alert')
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+    act(() => fake.remoteChange({ type: 'remove', id: 'ham' }))
+    await says('Thrown out: 1 food')
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    await says('1 food is back')
+    expect(ids(fake)).toEqual(['eggs', 'ham', 'milk', 'yogurt'])
+  })
+
+  it('an Undo whose answer got lost is done, and nothing is counted twice after it', async () => {
+    const fake = await start()
     open()
     press('Tick all')
     press('Threw it out')
-    await says('Thrown out: 2 foods')
-    expect(screen.queryByRole('alert')).toBeNull()
-    await waitFor(() => expect(screen.queryByText('Ham')).toBeNull())
+    await says('Thrown out: 3 foods')
+    fake.state.lostAnswers = 1
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    await says('3 foods are back')
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+    open()
+    press('Tick all')
+    press('Used it all')
+    await says('Used: 3 foods')
+    expect(screen.queryByText(/^Thrown out/)).toBeNull()
+  })
+
+  it('says so when Undo may not bring anything back any more', async () => {
+    const fake = await start()
+    open()
+    press('Tick all')
+    press('Threw it out')
+    await says('Thrown out: 3 foods')
+    fake.services.inventory.restore = async () => []
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(await screen.findByText(i18n.t('errors.not_allowed'))).toBeInTheDocument()
+    expect(screen.queryByText(/are back/)).toBeNull()
   })
 
   it('does nothing twice on a double tap', async () => {
     const fake = await start()
     let calls = 0
-    const real = fake.services.inventory.remove
-    fake.services.inventory.remove = (id, as) => (calls++, real(id, as))
+    const real = fake.services.inventory.removeSeen
+    fake.services.inventory.removeSeen = (seen, as) => (calls++, real(seen, as))
     open()
     press('Tick all')
     const button = within(card()).getByRole('button', { name: 'Threw it out' })
@@ -194,12 +282,12 @@ describe('clearing what is past its date', () => {
     const fake = await start({ items: Array.from({ length: 12 }, (_, i) => past(`Food ${i}`)) })
     let now = 0
     let most = 0
-    const real = fake.services.inventory.remove
-    fake.services.inventory.remove = async (id, as) => {
+    const real = fake.services.inventory.removeSeen
+    fake.services.inventory.removeSeen = async (seen, as) => {
       most = Math.max(most, ++now)
       await new Promise((done) => setTimeout(done, 5))
       now--
-      return real(id, as)
+      return real(seen, as)
     }
     open()
     press('Tick all')

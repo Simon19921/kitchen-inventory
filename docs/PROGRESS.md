@@ -621,7 +621,7 @@ So that nothing is bought twice, and less is wasted.
 
 ## Clear expired food in one pass (owner request, 2026-12-23)
 
-**Built:** under **Expires soon**, with 2 or more foods past their date, **Clear them** lists them. Nothing is ticked at the start; tick what is gone (or **Tick all**), then **Used it all** or **Threw it out** once, counted for the month. **Undo** brings them back. No database change.
+**Built:** under **Expires soon**, with 2 or more foods past their date, **Clear them** lists them. Nothing is ticked at the start; tick what is gone (or **Tick all**), then **Used it all** or **Threw it out** once, counted for the month. **Undo** brings them back. A food bought again or changed on another phone meanwhile is left alone, and the app says so. No database change.
 
 **Owner check:**
 - [ ] With 2 foods past their date: **Inventory** → **Expires soon** → **Clear them**, tick both, **Threw it out**, then **Undo**.

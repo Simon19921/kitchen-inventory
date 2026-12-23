@@ -347,7 +347,9 @@
     "thrown_one": "Thrown out: {{count}} food",
     "thrown_other": "Thrown out: {{count}} foods",
     "back_one": "{{count}} food is back",
-    "back_other": "{{count}} foods are back"
+    "back_other": "{{count}} foods are back",
+    "changed_one": "{{count}} food was changed on another phone: left as it is",
+    "changed_other": "{{count}} foods were changed on another phone: left as they are"
   },
   "location": {
     "all": "All",

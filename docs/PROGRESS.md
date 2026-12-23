@@ -612,7 +612,9 @@ So that nothing is bought twice, and less is wasted.
 
 ## Past a best-before date: "check it" (owner request, 2026-12-23)
 
-**Built:** dry and canned food in the pantry, never opened, says **Best before passed: check it** past its date instead of **Maybe gone bad**. Its page says what to look at, and that a swollen, leaking or dented can is thrown out without tasting. All other food keeps the strong warning. No database change.
+**Built:** plain dry and canned food in the pantry, never opened, says **Best before passed: check it** past its date instead of **Maybe gone bad**. Its page says what to look at, and that a swollen, leaking or dented can is thrown out without tasting. All other food keeps the strong warning, and so does any food whose name has a word the app doesn't know. No database change.
+
+**Verified here:** an independent review of the first version (a list of dangerous foods) found many it missed; it was turned around into a short list of safe words. About 190 names, safe and risky, are now in the tests.
 
 **Owner check:**
 - [ ] Give a bag of pasta yesterday's date: the inventory says **Best before passed: check it**. Do the same with meat in the fridge: **Maybe gone bad**. Put the dates back.

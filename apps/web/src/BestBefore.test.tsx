@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import i18n from './i18n'
 import { ExpiryLabel } from './components/ExpiryLabel'
@@ -12,57 +12,62 @@ const on = (days: number) => {
   const d = new Date()
   return todayIso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + days, 12))
 }
-const food = (name: string, category: DatedFood['category'], more: Partial<DatedFood> = {}): DatedFood => ({ name, canonicalName: null, category, location: 'pantry', openedOn: null, expiresOn: on(-5), ...more })
+const food = (name: string, category: DatedFood['category'], more: Partial<DatedFood> = {}): DatedFood => ({ name, canonicalName: null, category, location: 'pantry', openedOn: null, expiresOn: on(-5), quantity: 1, unit: null, ...more })
 
 afterEach(() => act(() => i18n.changeLanguage('en')))
 
 describe('past a best-before date', () => {
-  it.each([
-    food('Spaghetti', 'grains'),
-    food('Riz basmati', 'grains'),
-    food('Farine', 'grains'),
-    food('Pois chiches', 'canned'),
-    food('Canned tomatoes', 'canned'),
-    food('Ketchup', 'condiments'),
-    food('Croustilles', 'snacks'),
-    food('Thé vert', 'beverages'),
-    food('Barres tendres', 'snacks'),
-  ])('$name: worth a check', (f) => expect(worthACheck(f)).toBe(true))
+  const soft: [DatedFood['category'], string[]][] = [
+    ['grains', ['Pâtes', 'Spaghetti', 'Spaghettis de blé entier', 'Riz basmati', 'White rice', 'Farine tout usage', 'All-purpose flour', 'Quinoa rouge', 'Rolled oats', 'Flocons d’avoine', 'Gruau', 'Céréales', 'Lentilles vertes', 'Split peas and lentils', 'Haricots noirs secs']],
+    ['canned', ['Pois chiches', 'Canned tomatoes', 'Tomates', 'Tomates broyées', 'Tomates en dés 796 ml', 'Maïs', 'Green beans', 'Kidney beans', 'Pêches', 'Ananas en tranches']],
+    ['condiments', ['Ketchup', 'Moutarde jaune', 'Soy sauce', 'Sauce soya', 'Beurre d’arachide', 'Miel', 'Sirop d’érable', 'Vinaigre blanc', 'Cassonade', 'Black pepper', 'Poudre à pâte', 'Sel de mer']],
+    ['snacks', ['Croustilles', 'Tortilla chips', 'Craquelins', 'Chocolate chip cookies', 'Biscuits', 'Bretzels', 'Popcorn', 'Granola']],
+    ['beverages', ['Thé vert', 'Green tea', 'Café moulu', 'Cola']],
+  ]
+  it.each(soft.flatMap(([category, names]) => names.map((n) => food(n, category))))('$name ($category): worth a check', (f) => expect(worthACheck(f)).toBe(true))
 
-  it.each([
-    // Not from a shelf: a risk, or fresh.
-    food('Ground beef', 'meat', { location: 'fridge' }),
-    food('Poulet', 'meat', { location: 'freezer' }),
-    food('Saumon', 'seafood', { location: 'fridge' }),
-    food('Lait', 'dairy', { location: 'fridge' }),
-    food('Lait UHT', 'dairy'),
-    food('Œufs', 'eggs', { location: 'fridge' }),
-    food('Lasagne', 'leftovers', { location: 'fridge' }),
-    food('Pommes de terre', 'produce'),
-    food('Pain', 'bakery'),
-    food('Pain', 'grains'),
-    food('Garlic in oil', 'condiments'),
-    food('Huile à l’ail', 'condiments'),
-    food('Something', 'other'),
-    // In the fridge it was most likely opened; in the freezer it isn't dry food.
-    food('Pois chiches', 'canned', { location: 'fridge' }),
-    food('Pâtes fraîches', 'grains', { location: 'fridge' }),
-    food('Pois', 'canned', { location: 'freezer' }),
-    food('Spaghetti', 'grains', { openedOn: on(-30) }),
-    // A real expiry date, by law, or food no factory made safe.
-    food('Infant formula', 'beverages'),
-    food('Préparation pour nourrissons', 'beverages'),
-    food('Purée pour bébé', 'canned'),
-    food('Céréales pour bébés', 'grains'),
-    food('Baby cereal', 'grains'),
-    food('Ensure vanille', 'beverages'),
-    food('Substitut de repas', 'beverages'),
-    food('Meal replacements', 'beverages'),
-    food('Suppléments nutritifs', 'beverages'),
-    food('Haricots en conserve maison', 'canned'),
-    food('Homemade salsa', 'condiments'),
-    food('Ma sauce', 'canned', { canonicalName: 'homemade tomato sauce' }),
-  ])('$name ($category, $location): the strong warning stays', (f) => expect(worthACheck(f)).toBe(false))
+  // Found by a review: each of these once got the softer words (2026-12-23). In any category.
+  const strong = [
+    // A real expiry date, by law, and food for babies.
+    'Infant formula', 'Préparation pour nourrissons', 'Préparation infantile', 'Lait infantile', 'Enfamil', 'Enfagrow', 'Good Start', 'Bon Départ', 'Nutramigen', 'Pablum', 'Similac', 'PediaSure',
+    'Purée pour bébé', 'Céréales pour bébés', 'Baby cereal', 'Céréales Gerber', 'Céréales Milupa', 'Biscuits de dentition', 'Mum-Mums', 'Oatmeal & banana',
+    'Ensure vanille', 'Boost', 'Substitut de repas', 'Meal replacements', 'Suppléments nutritifs', 'Diète liquide', 'Boisson nutritive', 'Isosource', 'Carnation Breakfast',
+    // In oil: botulism.
+    'Garlic in oil', 'Garlic olive oil', 'Ail haché dans l’huile', 'Huile à l’ail', 'Huile d’olive à l’ail', 'Huile au basilic', 'Herbs in oil', 'Champignons dans l’huile', 'Tomates séchées dans l’huile', 'Feta in oil', 'Pesto',
+    // Cooked, or fresh.
+    'Riz frit', 'Fried rice', 'Quinoa cuit', 'Cooked quinoa', 'Quinoa salad', 'Salade de couscous', 'Overnight oats', 'Gruau de nuit', 'Riz de la veille', 'Leftover rice', 'Restes de soupe', 'Riz au poulet', 'Rice pudding', 'Riz au lait',
+    'Pâtes fraîches', 'Ravioli frais', 'Tortellini', 'Gnocchi', 'Pizza dough', 'Cookie dough', 'Pâte à biscuits crue', 'Pain', 'Houmous', 'Jus de carotte frais', 'Jus d’orange', 'Smoothie', 'Kombucha', 'Thé glacé',
+    // Meat, fish, dairy or tofu, filed under something that keeps.
+    'Pâté', 'Pate', 'Pâté de foie', 'Cretons', 'Rillettes', 'Foie gras', 'Smoked salmon', 'Truite fumée', 'Tourtière', 'Tofu', 'Pepperoni', 'Salami', 'Saucisson', 'Jerky', 'Viande séchée', 'Thon', 'Canned tuna', 'Spam',
+    'Lait', 'Lait UHT', 'Lait de coco', 'Lait évaporé', 'Crème', 'Eggnog', 'Kéfir', 'Fromage', 'Cheese crackers and cheese', 'Cream cheese', 'Boursin', 'Beurre', 'Tzatziki', 'Aïoli', 'Mayonnaise', 'Sauce Alfredo', 'Œufs marinés',
+    // Put up at home.
+    'Haricots en conserve maison', 'Homemade salsa', 'Conserves de maman', 'Orignal en conserve', 'Canned moose', 'Homecanned beans', 'Pots Mason', 'Marinades de grand-mère', 'Mom’s ketchup', 'Moutarde de grand-maman',
+    // Says nothing.
+    'Conserves', 'Sauce', 'Something', '', '540 ml',
+  ]
+  const keeping = ['grains', 'canned', 'condiments', 'snacks', 'beverages'] as const
+  it.each(strong)('“%s”: the strong warning stays, whatever it is filed under', (name) => {
+    expect(keeping.filter((c) => worthACheck(food(name, c)))).toEqual([])
+  })
+
+  it('the place, the category, an opened package and half a can decide too', () => {
+    expect(worthACheck(food('Pâtes', 'grains'))).toBe(true)
+    for (const c of ['produce', 'fruit', 'dairy', 'eggs', 'meat', 'seafood', 'bakery', 'frozen', 'leftovers', 'other'] as const) expect(worthACheck(food('Pâtes', c))).toBe(false)
+    expect(worthACheck(food('Pâtes', 'grains', { location: 'fridge' }))).toBe(false)
+    expect(worthACheck(food('Pâtes', 'grains', { location: 'freezer' }))).toBe(false)
+    expect(worthACheck(food('Pâtes', 'grains', { openedOn: on(-30) }))).toBe(false)
+    expect(worthACheck(food('Pois chiches', 'canned', { quantity: 0.5, unit: 'can' }))).toBe(false)
+    expect(worthACheck(food('Farine', 'grains', { quantity: 1.5, unit: 'kg' }))).toBe(true)
+    // Fresh vegetables are only food that keeps in a can.
+    expect(worthACheck(food('Tomates', 'condiments'))).toBe(false)
+  })
+
+  it('both names count: the AI’s simple one can hide what matters, and the other way around', () => {
+    expect(worthACheck(food('Riz', 'grains', { canonicalName: 'rice' }))).toBe(true)
+    expect(worthACheck(food('Ail dans l’huile', 'condiments', { canonicalName: 'olive oil' }))).toBe(false)
+    expect(worthACheck(food('Houmous', 'canned', { canonicalName: 'chickpeas' }))).toBe(false)
+    expect(worthACheck(food('Haricots', 'canned', { canonicalName: 'homemade beans' }))).toBe(false)
+  })
 
   it('only once the date is past', () => {
     expect(worthACheck(food('Spaghetti', 'grains', { expiresOn: on(0) }))).toBe(false)
@@ -99,9 +104,25 @@ describe('past a best-before date', () => {
     ]
     const fake = createFakeServices({ signedIn: true, household: true, items })
     const { unmount } = renderApp(fake.services, `/inventory/${fake.state.items[0].id}`)
-    expect(await screen.findByLabelText('Expiry date')).toHaveAccessibleDescription(/swollen, leaking or dented can: throw it out/)
+    expect(await screen.findByLabelText('Expiry date')).toHaveAccessibleDescription(/^Throw it out without tasting if the package is swollen/)
     unmount()
     renderApp(fake.services, `/inventory/${fake.state.items[1].id}`)
     expect(await screen.findByLabelText('Expiry date')).not.toHaveAccessibleDescription(/still good/)
+  })
+
+  it('its page follows what is typed, before it is saved', async () => {
+    const items = [{ name: 'Crackers', canonicalName: 'crackers', category: 'snacks' as const, location: 'pantry' as const, expiresOn: on(-5) }]
+    const fake = createFakeServices({ signedIn: true, household: true, items })
+    renderApp(fake.services, `/inventory/${fake.state.items[0].id}`)
+    const date = await screen.findByLabelText('Expiry date')
+    const name = screen.getByLabelText('Name')
+    expect(date).toHaveAccessibleDescription(/still good/)
+    fireEvent.change(name, { target: { value: 'Garlic in oil' } })
+    expect(date).not.toHaveAccessibleDescription(/still good/)
+    fireEvent.change(name, { target: { value: 'Pretzels' } })
+    expect(date).toHaveAccessibleDescription(/still good/)
+    // On the way to 2027.
+    fireEvent.change(date, { target: { value: '0202-05-05' } })
+    expect(date).not.toHaveAccessibleDescription(/still good/)
   })
 })

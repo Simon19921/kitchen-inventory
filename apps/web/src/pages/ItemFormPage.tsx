@@ -313,7 +313,10 @@ function ItemForm({ item, here }: { item?: InventoryItem; here: RefObject<boolea
   }
 
   // Dry or canned, past its date: what to look at, and what to do if it is still good.
-  if (item && shownDate && worthACheck({ ...item, name, category, location, expiresOn: shownDate, openedOn: openedOn || null })) dateHint = t('item.checkIt')
+  // (A year being typed goes through 0002 and 0202.)
+  if (item && canEdit && shownDate > '2000' && worthACheck({ ...item, ...food, location, expiresOn: shownDate, openedOn: openedOn || null, quantity: parseQuantity(quantity, unitToSave), unit: unitToSave })) {
+    dateHint = [t('item.checkIt'), dateHint].filter(Boolean).join(' ')
+  }
 
   const categoryOptions = CATEGORIES.map((c) => ({ value: c, label: t(`category.${c}`) })).sort((a, b) =>
     a.value === 'other' ? 1 : b.value === 'other' ? -1 : a.label.localeCompare(b.label, i18n.resolvedLanguage),

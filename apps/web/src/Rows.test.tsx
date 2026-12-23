@@ -4,7 +4,7 @@ import i18n from './i18n'
 import { ExpiryLabel } from './components/ExpiryLabel'
 import { formatQuantity, todayIso } from './lib/inventory'
 
-const milk = { name: 'Milk', canonicalName: 'milk', category: 'dairy', location: 'fridge', openedOn: null } as const
+const milk = { name: 'Milk', canonicalName: 'milk', category: 'dairy', location: 'fridge', openedOn: null, quantity: 1, unit: null } as const
 
 describe('what a row says', () => {
   it('halves and quarters of counted things as fractions; weights and volumes as numbers', () => {

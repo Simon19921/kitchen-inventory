@@ -42,6 +42,43 @@ describe('atHome', () => {
     expect(at(name, item(have, { canonicalName: canonical }))).toBeNull()
   })
 
+  it.each([
+    ['Lait', 'Milk 2%'],
+    ['Milk', 'Lait 2 %'],
+    ['Œufs', 'Large eggs'],
+    ['Pommes de terre', 'Potato'],
+    ['Potatoes', 'Patates'],
+    ['Poulet', 'Chicken thighs'],
+    ['Turkey', 'Dinde'],
+    ['Turkey', 'Dindon'],
+    ['Fromage à la crème', 'Cream cheese'],
+    ['Cassonade', 'Brown sugar'],
+    ['Fraises', 'Strawberry'],
+    ['Fraises', 'Strawberries'],
+    ['Cherry', 'Cerises'],
+  ])('%s finds %s, typed by hand in the other language', (name, have) => {
+    expect(at(name, item(have))).not.toBeNull()
+  })
+
+  it.each([
+    ['Lait', 'Coconut milk'],
+    ['Lait', 'Chocolate milk'],
+    ['Beurre', 'Peanut butter'],
+    ['Fromage', 'Cream cheese'],
+    ['Sucre', 'Brown sugar'],
+    ['Pêches', 'Pears'],
+    ['Pommes', 'Potatoes'],
+    ['Pommes', 'Apple juice'],
+    ['Poivre', 'Peppers'],
+    ['Raisins', 'Grapes'],
+    ['Pâté', 'Pasta'],
+    ['Poulet', 'Chicken broth'],
+    ['Pain', 'Breadcrumbs'],
+    ['Eau', 'Coconut water'],
+  ])('%s is not %s, typed by hand in the other language', (name, have) => {
+    expect(at(name, item(have))).toBeNull()
+  })
+
   it('leaves out what is used up, past its date, leftovers or at zero', () => {
     expect(at('Milk', item('Milk', { status: 'used_up' }))).toBeNull()
     expect(at('Milk', item('Milk', { expiresOn: '2026-12-22', expiryEstimated: false }))).toBeNull()

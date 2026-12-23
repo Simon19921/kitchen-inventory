@@ -1583,6 +1583,22 @@
   },
   {
    "names": [
+    "brioche",
+    "brioche au beurre",
+    "butter brioche",
+    "brioche tranchee",
+    "sliced brioche",
+    "brioche tressee"
+   ],
+   "fridge": 14,
+   "freezer": 90,
+   "pantry": 14,
+   "whole": true,
+   "aisle": "bakery",
+   "src": "FK195"
+  },
+  {
+   "names": [
     "baguette",
     "french bread",
     "pain francais"
@@ -3209,6 +3225,8 @@
   {
    "names": [
     "chips",
+    "onion ring chips",
+    "croustilles rondelles d oignon",
     "potato chips",
     "croustilles"
    ],
@@ -4081,8 +4099,37 @@
   },
   {
    "names": [
+    "onion rings",
+    "rondelle d oignon"
+   ],
+   "fridge": 3,
+   "freezer": 365,
+   "pantry": 1,
+   "aisle": "frozen",
+   "src": "app"
+  },
+  {
+   "names": [
     "ice cream",
     "creme glacee"
+   ],
+   "freezer": 180,
+   "aisle": "frozen",
+   "src": "FK317"
+  },
+  {
+   "names": [
+    "frozen yogurt",
+    "frozen yogourt",
+    "frozen yoghurt",
+    "frozen greek yogurt",
+    "froyo",
+    "yogourt glace",
+    "yaourt glace",
+    "yogourt grec glace",
+    "yaourt grec glace",
+    "barre glacee au yogourt",
+    "glace au yogourt"
    ],
    "freezer": 180,
    "aisle": "frozen",

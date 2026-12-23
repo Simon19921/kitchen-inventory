@@ -484,6 +484,45 @@ describe('dishes, products named after them, and the meat in both', () => {
   })
 })
 
+// From the handoff of 2026-12-23: names that took the date of one word in them.
+describe('a food named after another one', () => {
+  type Row = [name: string, ...expected: (string | number)[]]
+  const typed = (name: string) => {
+    const category = guessCategory(name) ?? 'other'
+    const place = usualPlace(category, name, true)
+    return [category, place, shelfLifeDays({ name, category }, place), shelfLifeDays({ name, category }, 'fridge'), aisleOf(name)]
+  }
+
+  it.each<Row>([
+    // Breaded and frozen, not the vegetable (60 days in the fridge).
+    ...['Onion rings', 'Breaded onion rings', "Rondelles d'oignon", 'Rondelles d’oignons panées'].map((n): Row => [n, 'frozen', 'freezer', 365, 3, 'frozen']),
+    ['Onion ring chips', 'snacks', 'pantry', 60, 60, 'pantry'],
+    // Like ice cream, not like the yogurt in the fridge.
+    ...['Frozen yogurt', 'Frozen Greek yogurt', 'Yogourt glacé', 'Yogourt grec glacé', 'Yaourt glacé', 'Yogourt glacé aux fraises', 'Yogourt glacé à la vanille', 'Barres glacées au yogourt'].map(
+      (n): Row => [n, 'frozen', 'freezer', 180, 3, 'frozen'],
+    ),
+    // Bread, not butter.
+    ...['Pains briochés burger au beurre', 'Pain brioché au beurre', 'Pains à burger briochés au beurre', 'Brioche', 'Brioches au beurre', 'Naan à l’ail et au beurre'].map((n): Row => [n, 'bakery', 'pantry', 14, 14]),
+    // The bottle, not the bacon.
+    ...['Bacon ranch dressing', 'Kraft Bacon Ranch Salad Dressing', 'Vinaigrette ranch au bacon'].map((n): Row => [n, 'condiments', 'pantry', 180, 21, 'pantry']),
+  ])('"%s" is filed under %s and kept in the %s', (name, ...expected) => {
+    expect(typed(name).slice(0, expected.length)).toEqual(expected)
+  })
+
+  it.each([
+    ['Onions', 60], ['Yogurt', 14], ['Yogourt aux fraises', 14], ['Butter', 30], ['Beurre à l’ail', 30], ['Bacon', 7], ['Ranch dressing', 28],
+    // Meat or fish in the name still sets the time.
+    ['Chicken and onion rings', 2], ['Poulet et rondelles d’oignon', 2], ['Chicken brioche', 2], ['Pain brioché au poulet', 2],
+    ['Bacon, ranch dressing', 7], ['Bacon & ranch dressing', 7], ['Bacon with ranch dressing', 7], ['Chicken with bacon ranch dressing', 2], ['Poulet bacon ranch', 2],
+  ])('"%s" still keeps %i days in the fridge', (name, days) => {
+    expect(typed(name)[3]).toBe(days)
+  })
+
+  it('steak with onion rings is still steak in the freezer', () => {
+    for (const name of ['Steak, onion rings', 'Steak with onion rings']) expect(shelfLifeDays({ name, category: 'meat' }, 'freezer'), name).toBe(120)
+  })
+})
+
 describe('names and places the table must not mix up', () => {
   it('potatoes opened in the pantry keep their date: only food kept for months moves to the fridge', () => {
     const potatoes = fakeItem({ name: 'Potatoes', canonicalName: 'potato', category: 'produce', location: 'pantry', expiresOn: '2027-01-15', expiryEstimated: true })

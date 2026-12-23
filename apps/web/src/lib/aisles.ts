@@ -33,6 +33,7 @@ const WORDS: [Aisle, RegExp][] = [
   ['pantry', /\b(sauce|applesauce|gravy|alfredo|compote|confiture|jam|marmalade|marmelade|poudre|powder|fecule|starch|tartar|tartre)\b/],
   ['pantry', /\b(condensed|evaporated) milk|lait (condense|evapore|concentre)|chocolat au lait|rice cake|galette de riz|ice cream cone|cornet\b/],
   ['frozen', /\b(fish (stick|finger)|batonnet de poisson|(egg|spring) roll|rouleau (imperial|imperiaux|de printemp))\b/],
+  ['frozen', /\b(yogourt|yaourt) (grec )?glace\b|\b(barre glacee|glace) au (yogourt|yaourt)\b/],
   ['dairy', /\b(yogourt|yogurt|yaourt|pizza cheese|fromage (a |de )?pizza)\b/],
   ['bakery', /\b(pizza dough|pate a pizza)\b|^pain\b(?! de viande)/],
   ['bakery', /\bpain (a |de )?(hot|hamburger|burger)|\b(hot dog|hamburger|burger) bun/],

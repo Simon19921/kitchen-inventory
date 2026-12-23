@@ -940,7 +940,7 @@ On the four cases where the second look ran, it found much more with right still
 
 ## Times once opened, and wrong or missing details (2026-12-23)
 - **Third source: Québec's Thermoguide+** (MAPAQ), only for foods without a time once opened in FoodKeeper or Health Canada: cream 7 days, tofu 7, sour cream 14, plant drinks 7 (the low end of each range). Hummus keeps FoodKeeper's 7 days: Thermoguide+ gives no number.
-- **Yogurt and kefir keep the careful time** (Health Canada 3 days, FoodKeeper 1 day), although Thermoguide+ says 2 to 3 weeks. Owner can choose otherwise.
+- **Yogurt and kefir: Québec's time** (owner choice 2026-12-23): 14 days once opened, the low end of Thermoguide+'s 2 to 3 weeks, instead of Health Canada's 3 days and FoodKeeper's 1 day. A new one also starts at 14 days instead of 7 (it can't keep less than one just opened); opened within two weeks of being added, it gets 14 days from then.
 - **Counted from the day opened:** food whose usual time is already "as if open" (hummus, deli meat, plant drinks) starts again that day, never past what the closed package keeps. **½ left** never makes a date later.
 - **Inside temperatures:** a step that gives less than Health Canada's for poultry, pork or ground meat gets a note; nothing is changed in the recipe. Whole cuts of beef and fish get none: how done is a matter of taste. The note stays quiet when it can't tell which meat a step means.
 - **Online prices:** a price shows only when the other words of the name don't make it another food ("chicken broth" had the price of chicken). A wrong price is worse than none; typed prices are not affected.

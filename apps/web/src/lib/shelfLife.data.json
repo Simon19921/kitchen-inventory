@@ -283,10 +283,11 @@
    "names": [
     "kefir"
    ],
-   "fridge": 7,
+   "fridge": 14,
    "opened": {
-    "fridge": 1
+    "fridge": 14
    },
+   "unopened": 28,
    "aisle": "dairy",
    "src": "FK25"
   },
@@ -366,11 +367,12 @@
     "yogourt",
     "yogourt grec"
    ],
-   "fridge": 7,
+   "fridge": 14,
    "freezer": 30,
    "opened": {
-    "fridge": 3
+    "fridge": 14
    },
+   "unopened": 28,
    "aisle": "dairy",
    "src": "FK33"
   },

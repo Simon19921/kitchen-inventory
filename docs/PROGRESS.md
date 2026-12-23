@@ -1747,3 +1747,9 @@ An independent review of everything merged today found four bugs; the rest are g
 **Verified here:** 852 app tests and 303 function tests, types and lint; the screens in a browser in English and French, with the accessibility check; the real AI on recipe changes: 17 of 18, with all four "Which …?" cases passing (before, one of them also replaced the meat); the one that failed (steps reworded when doubling a recipe) passed when run again.
 
 **Owner checks:** I12, R20 and L5 in `docs/PHONE-TESTS.md`.
+
+## Yogurt and kefir keep Québec's 2 weeks (owner choice 2026-12-23)
+
+**Built:** yogurt and kefir keep 14 days once opened (they had 3 days and 1 day), and a new one starts at 14 days instead of 7. Dates already saved change only when the item is opened, moved or edited.
+
+**Verified here:** 853 app tests, types and lint; two weeks from the day opened, and for items added before this change.

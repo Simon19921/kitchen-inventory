@@ -538,7 +538,7 @@ The app was used like a new person would: joining with an invitation, an empty k
 
 **Verified here:** each has a test that fails without the fix; looked at in French at 360 px, 320 px and 150% text.
 
-## Food dates, households and the inventory screen (2026-12-23)
+## Food dates, households and the inventory screen (2026-12-23, live 2026-12-23: CI 51330530190)
 
 **Food safety: dates that were too long**
 - A sandwich, burger, omelette or quesadilla named with its cheese got the cheese's six months. It now gets 3 days, or less with meat or fish that keeps less.
@@ -563,7 +563,7 @@ The app was used like a new person would: joining with an invitation, an empty k
 
 **Verified here:** each has a test that fails without the fix (1,448 app tests, 313 server tests). The dates of about 1,000 real names and 76,000 made-up ones were compared before and after: a food with meat or fish never keeps longer than before, spices aside.
 
-## The shopping list knows what is at home (larger idea, 2026-12-23: waits for the owner's yes)
+## The shopping list knows what is at home (larger idea, 2026-12-23, live 2026-12-23: CI 51350839301)
 
 So that nothing is bought twice, and less is wasted.
 

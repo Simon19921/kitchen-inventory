@@ -12,7 +12,7 @@ const sent: string[] = []
 const realFetch = globalThis.fetch
 vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
   const url = input instanceof Request ? input.url : String(input)
-  if (!url.startsWith('https://generativelanguage.googleapis.com')) return realFetch(input, init)
+  if (!url.startsWith('https://generativelanguage.googleapis.com/')) return realFetch(input, init)
   sent.push(String(init?.body))
   return Promise.resolve(new Response('{}', { status: 400 }))
 })

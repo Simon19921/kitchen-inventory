@@ -1,0 +1,48 @@
+# The owner's clean-up button (2026-12-23): Actions → "Clean up old branches" → Run workflow.
+# Deletes the branches whose work is entirely in main, and photo-alternatives (an old trial the
+# owner agreed to drop). Everything else stays. The summary lists each deleted branch with its last
+# commit, so one can be brought back. Only the owner starts it, never a Claude session.
+name: Clean up old branches
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: clean-branches
+
+jobs:
+  clean:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Delete the branches already in main
+        run: |
+          set -euo pipefail
+          main=$(git rev-parse origin/main)
+          deleted=0 failed=0
+          echo "## Deleted branches" >> "$GITHUB_STEP_SUMMARY"
+          while read -r sha branch; do
+            case "$branch" in main | HEAD) continue ;; esac
+            # Just started from main: nothing on it yet, someone may be about to use it.
+            [ "$sha" != "$main" ] || continue
+            if [ "$branch" != photo-alternatives ] && ! git merge-base --is-ancestor "$sha" "$main"; then
+              echo "Kept, not all in main: $branch"
+              continue
+            fi
+            # Only if nothing was added to it since it was read.
+            if git push -q --force-with-lease="refs/heads/$branch:$sha" origin ":refs/heads/$branch"; then
+              echo "- \`$branch\` ($sha)" >> "$GITHUB_STEP_SUMMARY"
+              deleted=$((deleted + 1))
+            else
+              echo "- not deleted: \`$branch\`" >> "$GITHUB_STEP_SUMMARY"
+              failed=$((failed + 1))
+            fi
+          done < <(git for-each-ref --format='%(objectname) %(refname:lstrip=3)' refs/remotes/origin)
+          echo "$deleted deleted, $failed not deleted" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$failed" -eq 0 ]

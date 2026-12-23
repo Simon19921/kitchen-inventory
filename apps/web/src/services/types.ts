@@ -162,9 +162,12 @@ export type ServiceErrorCode =
 
 export class ServiceError extends Error {
   readonly code: ServiceErrorCode
-  constructor(code: ServiceErrorCode, detail?: string) {
+  /** A save got no answer, and what the server has could not be read: it may be saved (lib/noAnswer.ts). */
+  readonly unsure: boolean
+  constructor(code: ServiceErrorCode, detail?: string, unsure = false) {
     super(detail ?? code)
     this.code = code
+    this.unsure = unsure
   }
 }
 

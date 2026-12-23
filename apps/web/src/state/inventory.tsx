@@ -12,6 +12,7 @@ import {
 import { readCache, writeCache } from '../lib/cache'
 import { expiryForChange, expiryForNew } from '../lib/shelfLife'
 import { sameTry } from '../lib/sameTry'
+import { hasPatch, lookAgain } from '../lib/noAnswer'
 import { useOnline } from '../lib/online'
 import { useCan } from './household'
 
@@ -167,7 +168,13 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
   const add = useCallback(
     async (item: NewItem) => {
       guard()
-      const created = await sameTry(['food', householdId, item], 1, ([id]) => inventory.add(householdId, { ...item, ...expiryForNew(item) }, id))
+      const created = await sameTry(['food', householdId, item], 1, ([id]) =>
+        inventory.add(householdId, { ...item, ...expiryForNew(item) }, id).catch(async (e: unknown) => {
+          const there = (await lookAgain(e, () => inventory.list(householdId))).find((i) => i.id === id)
+          if (!there) throw e
+          return there
+        }),
+      )
       setItems((prev) => apply(prev ?? [], { type: 'upsert', item: created }))
       return created
     },
@@ -181,15 +188,18 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
       const current = itemsRef.current?.find((i) => i.id === id)
       if (!current && typeof change === 'function') throw new ServiceError('item_gone')
       const patch = typeof change === 'function' ? change(current!) : change
-      const updated = await inventory.update(id, current ? { ...patch, ...expiryForChange(current, patch) } : patch).catch((e: unknown) => {
+      const full = current ? { ...patch, ...expiryForChange(current, patch) } : patch
+      const updated = await inventory.update(id, full).catch(async (e: unknown) => {
         // Removed on another phone meanwhile: drop it here too, then say so.
         if (e instanceof ServiceError && e.code === 'item_gone') setItems((prev) => apply(prev ?? [], { type: 'remove', id }))
-        throw e
+        const there = (await lookAgain(e, () => inventory.list(householdId))).find((i) => i.id === id)
+        if (!there || !hasPatch(there, full)) throw e
+        return there
       })
       setItems((prev) => apply(prev ?? [], { type: 'upsert', item: updated }))
       return updated
     },
-    [guard, inventory, whenLoaded],
+    [guard, inventory, householdId, whenLoaded],
   )
 
   const remove = useCallback(

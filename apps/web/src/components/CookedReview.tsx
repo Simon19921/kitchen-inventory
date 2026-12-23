@@ -79,9 +79,10 @@ export function CookedReview({
       clearCookTicks(recipe.title)
       onDone(ops.length)
     } catch (e) {
-      // What was saved leaves the list, so trying again does not take it off twice. What was sent is
-      // remembered: it may have been saved without the phone getting the answer.
-      const sent = new Map(ops.flatMap((op) => (op.kind === 'update' && op.patch.quantity != null ? [[op.id, op.patch.quantity] as const] : [])))
+      // What was saved leaves the list, so trying again does not take it off twice. What got no answer
+      // is remembered: it may have been saved.
+      const unsure = e instanceof ApplyError && e.reason.unsure ? e.failed : null
+      const sent = new Map(ops.flatMap((op) => (op === unsure && op.kind === 'update' && op.patch.quantity != null ? [[op.id, op.patch.quantity] as const] : [])))
       const saved = e instanceof ApplyError ? e.saved : []
       // From the rows as they were sent: the boxes may have changed since.
       const tries = new Map(rows.flatMap((r) => (sent.has(r.item.id) ? [[r.item.id, { left: typedLeft(r)!, sent: sent.get(r.item.id)! }] as const] : [])))

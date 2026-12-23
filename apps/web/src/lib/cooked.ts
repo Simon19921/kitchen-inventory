@@ -2,6 +2,7 @@
 // what would be left of each, and the saves. Deductions are approximate: the user checks and
 // edits them before anything is saved.
 import type { InventoryItem, Recipe } from '../services/types'
+import { sameAmount } from './noAnswer'
 import { convertQuantity, fold, type Operation } from './proposals'
 import { parseQuantity, todayIso } from './inventory'
 import { pastDate } from './recipes'
@@ -213,7 +214,7 @@ export function settle<T extends CookedChoice>(choices: T[], inventory: Inventor
   let changed = false
   const next = choices.map((c) => {
     const quantity = c.tried && inventory.find((i) => i.id === c.item.id)?.quantity
-    const saved = c.tried?.filter((x) => x.sent === quantity).at(-1)
+    const saved = c.tried?.filter((x) => sameAmount(x.sent, quantity)).at(-1)
     if (!saved || c.base === saved.left) return c
     changed = true
     return { ...c, base: saved.left }

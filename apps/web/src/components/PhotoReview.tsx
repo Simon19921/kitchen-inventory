@@ -133,7 +133,7 @@ export function PhotoReview({ items, unread, onRetryUnread, retrying = false, ph
         keepPrices(e.saved)
         await tickBought(e.saved)
         // Frozen food already added to the freezer: only its fridge entry is left, never added twice.
-        left = noteTried(items.filter((i) => !e.saved.includes(i.key)), e.failed).map((i) => (e.half.includes(i.key) ? { ...i, joined: true } : i))
+        left = noteTried(items.filter((i) => !e.saved.includes(i.key)), e).map((i) => (e.half.includes(i.key) ? { ...i, joined: true } : i))
       }
       const code = e instanceof ApplyError ? e.reason.code : e instanceof ServiceError ? e.code : 'unknown'
       end({ left, error: t(`errors.${code}`) })

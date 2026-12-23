@@ -290,8 +290,21 @@ public class MainActivity extends Activity {
         answerFiles(files);
     }
 
+    /**
+     * A file kept by another app, as the system's "Save to" screen gives it. The app that answers
+     * could name one of this app's own files instead: that one would be overwritten.
+     */
+    private boolean isOutside(Uri uri) {
+        String authority = uri.getAuthority();
+        return "content".equals(uri.getScheme()) && authority != null && !authority.contains(getPackageName());
+    }
+
     /** Writes Export data's file where the user chose (the system's "Save to" screen). */
     private void writeFile(Uri uri, String text) {
+        if (!isOutside(uri)) {
+            Toast.makeText(this, R.string.save_failed, Toast.LENGTH_LONG).show();
+            return;
+        }
         try (OutputStream out = getContentResolver().openOutputStream(uri)) {
             if (out == null) throw new java.io.IOException("no stream");
             out.write(text.getBytes(StandardCharsets.UTF_8));

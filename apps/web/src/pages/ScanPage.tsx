@@ -359,7 +359,7 @@ export function ScanPage() {
               {/* Each photo's place can be changed until Analyze. */}
               <select
                 value={s.location}
-                onChange={(e) => placeShot(s.id, e.target.value as PhotoSource)}
+                onChange={(e) => placeShot(s.id, PHOTO_SOURCES.find((p) => p === e.target.value) ?? s.location)}
                 disabled={analyzing}
                 aria-label={t('scan.photoPlace', { n: i + 1 })}
                 className="min-h-touch w-full min-w-0 truncate border-t border-border bg-card-raised px-1 text-sm text-text focus:border-accent focus:outline-none disabled:opacity-70"

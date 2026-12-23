@@ -1112,12 +1112,13 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
     async add(householdId, items, ids) {
       const rows = items.map((i) => ({ household_id: householdId, name: i.name, quantity: i.quantity ?? null, recipe_title: i.recipeTitle ?? null }))
       let { data, error } = await sb.from('shopping_list_items').insert(rows.map((r, n) => ({ id: ids[n], ...r }))).select(SHOPPING_COLUMNS)
-      if (error?.code === ALREADY_THERE) {
+      // A full list says so before it looks at the numbers.
+      if (error?.code === ALREADY_THERE || error?.message === 'list_full') {
         // One request saves all the lines or none: they are all there, less those removed since.
         const there = await sb.from('shopping_list_items').select(SHOPPING_COLUMNS).in('id', ids).is('deleted_at', null).order('created_at')
         if (there.error) throw toServiceError(there.error)
         if (there.data.length > 0) return (there.data as ShoppingRow[]).map(toShoppingItem)
-        ;({ data, error } = await sb.from('shopping_list_items').insert(rows).select(SHOPPING_COLUMNS))
+        if (error.code === ALREADY_THERE) ({ data, error } = await sb.from('shopping_list_items').insert(rows).select(SHOPPING_COLUMNS))
       }
       if (error) throw toServiceError(error)
       return (data as ShoppingRow[]).map(toShoppingItem)

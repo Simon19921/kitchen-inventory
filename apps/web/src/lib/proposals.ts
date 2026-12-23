@@ -1,7 +1,8 @@
 import { countUnitKeys, todayIso } from './inventory'
 import { twoLetters } from './letters'
+import { sameAmount } from './noAnswer'
 import { expiryForNew, normalizeFoodName } from './shelfLife'
-import type { InventoryItem, ItemPatch, NewItem, ProposedChange, ProposedItem, RemovedAs } from '../services/types'
+import type { InventoryItem, ItemPatch, NewItem, ProposedChange, ProposedItem, RemovedAs, ServiceError } from '../services/types'
 
 /** Lower case, no accents, œ as oe, trimmed: how names are compared. */
 export const fold = (s: string | null | undefined) => twoLetters(s ?? '').trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
@@ -156,24 +157,32 @@ export type ReviewChange = ProposedChange & {
   replaces?: string
   /** The opened one of several packages, still to add after a half-saved change: not bought. */
   taken?: boolean
+  /** Its simple name and its dates, exactly as in the try that failed. */
+  own?: Pick<NewItem, 'canonicalName' | 'openedOn' | 'expiresOn' | 'expiryEstimated'>
   tried?: Tried[]
 }
 
-/** A try to add to an item that failed: the amount before, and the amount sent. */
+/** A try to add to an item that got no answer: the amount before, and the amount sent. */
 export type Tried = { id: string; base: number | null; sent: number | null }
 
 /**
  * An item as it was before this entry was added to it. When its amount is the one a failed try
  * sent, that try was saved and only its answer got lost: adding to it again would count it twice.
  */
-function beforeTry<T extends Stock>(item: T, tried: Tried[] = []): T {
-  const saved = tried.filter((x) => x.id === item.id && x.sent === item.quantity).at(-1)
+export function beforeTry<T extends { id: string; quantity: number | null }>(item: T, tried: Tried[]): T {
+  const saved = tried.filter((x) => x.id === item.id && sameAmount(x.sent, item.quantity)).at(-1)
   return saved ? { ...item, quantity: saved.base } : item
 }
 
-/** Notes on the entry whose saving failed what was sent, for the next try. */
-export function noteTried<T extends { key: string; tried?: Tried[] }>(entries: T[], failed: Operation): T[] {
-  if (failed.kind !== 'update' || failed.base === undefined || failed.patch.quantity === undefined) return entries
+/** The inventory as it was before the tries of these entries that turn out to be saved. */
+const beforeTries = (inventory: InventoryItem[], entries: { tried?: Tried[] }[]) => {
+  const tried = entries.flatMap((e) => e.tried ?? [])
+  return tried.length > 0 ? inventory.map((i) => beforeTry(i, tried)) : inventory
+}
+
+/** Notes on the entry whose saving got no answer what was sent, for the next try. */
+export function noteTried<T extends { key: string; tried?: Tried[] }>(entries: T[], { failed, reason }: { failed: Operation; reason: ServiceError }): T[] {
+  if (!reason.unsure || failed.kind !== 'update' || failed.base === undefined || failed.patch.quantity === undefined) return entries
   const tried = { id: failed.id, base: failed.base, sent: failed.patch.quantity }
   return entries.map((e) => (e.key === failed.source ? { ...e, tried: [...(e.tried ?? []), tried] } : e))
 }
@@ -331,14 +340,14 @@ export function planPhotos(items: ReviewItem[], inventory: InventoryItem[]): { o
   const updates = new Map<string, MatchedUpdate>()
   const ops: Operation[] = []
   // The items as the entries before leave them. One this review adds has its key for id.
-  let stock: Stock[] = inventory
   const included = items.filter((i) => i.include)
+  let stock: Stock[] = beforeTries(inventory, included)
   for (const i of included.filter((x) => x.joined)) {
     if (stock.some((s) => s.id === i.matchId)) ops.push({ kind: 'remove', source: i.key, id: i.matchId! })
     stock = stock.filter((s) => s.id !== i.matchId)
   }
   for (const i of [...included.filter((x) => !x.freezing), ...included.filter((x) => x.freezing && !x.joined)]) {
-    const m = i.matchId && updated.has(i.matchId) ? null : matchedUpdate(i, i.tried ? stock.map((s) => beforeTry(s, i.tried)) : stock)
+    const m = i.matchId && updated.has(i.matchId) ? null : matchedUpdate(i, stock)
     if (!m) {
       const item = { name: i.name, canonicalName: i.canonicalName, category: i.category, quantity: i.quantity, unit: i.unit, location: i.location }
       ops.push({ kind: 'add', source: i.key, item })
@@ -423,7 +432,7 @@ export function opensOne(item: { quantity: number | null; unit: string | null })
  */
 export function planText(changes: ReviewChange[], inventory: InventoryItem[], today: Date = new Date()): { ops: Operation[]; problems: Map<string, ChangeProblem> } {
   // The items as the earlier changes of this sentence leave them.
-  const state = new Map(inventory.map((i) => [i.id, { quantity: i.quantity, unit: i.unit }]))
+  const state = new Map(beforeTries(inventory, changes.filter((c) => c.include)).map((i) => [i.id, { quantity: i.quantity, unit: i.unit }]))
   const ops: Operation[] = []
   const problems = new Map<string, ChangeProblem>()
   for (const c of changes) {
@@ -447,19 +456,18 @@ export function planText(changes: ReviewChange[], inventory: InventoryItem[], to
         problems.set(c.key, 'noAmount')
         continue
       }
-      const before = beforeTry({ ...inventory.find((i) => i.id === c.itemId)!, ...existing }, c.tried)
-      const next = addAmounts(before, c)
+      const next = addAmounts(existing, c)
       if (!next) {
         problems.set(c.key, 'units')
         continue
       }
       state.set(c.itemId, next)
-      ops.push({ kind: 'update', source: c.key, id: c.itemId, patch: next, base: before.quantity })
+      ops.push({ kind: 'update', source: c.key, id: c.itemId, patch: next, base: existing.quantity })
     } else if (c.action === 'add') {
       ops.push({
         kind: 'add',
         source: c.key,
-        item: { name: c.name, canonicalName: c.canonicalName, category: c.category, quantity: c.quantity, unit: c.unit, location: c.location ?? 'fridge', ...opened },
+        item: { name: c.name, canonicalName: c.canonicalName, category: c.category, quantity: c.quantity, unit: c.unit, location: c.location ?? 'fridge', ...(c.own ?? opened) },
       })
     } else if (c.action === 'remove') {
       state.delete(c.itemId!)
@@ -469,13 +477,12 @@ export function planText(changes: ReviewChange[], inventory: InventoryItem[], to
       else ops.push({ kind: 'update', source: c.key, id: c.itemId!, patch: { location: c.location } })
     } else {
       const item = inventory.find((i) => i.id === c.itemId)
-      const before = item && beforeTry({ ...item, ...existing }, c.tried)
-      if (c.openedDaysAgo != null && c.quantity === null && before && opensOne(before)) {
+      if (c.openedDaysAgo != null && c.quantity === null && item && opensOne({ ...item, ...existing! })) {
         // One of several cans: the others stay closed, with their date.
-        const left = { quantity: before.quantity! - 1, unit: before.unit }
+        const left = { quantity: existing!.quantity! - 1, unit: existing!.unit }
         state.set(c.itemId!, left)
-        ops.push({ kind: 'update', source: c.key, id: before.id, patch: { quantity: left.quantity }, base: before.quantity })
-        ops.push({ kind: 'add', source: c.key, item: openedOne(before, opened.openedOn!, today) })
+        ops.push({ kind: 'update', source: c.key, id: item.id, patch: { quantity: left.quantity }, base: existing!.quantity })
+        ops.push({ kind: 'add', source: c.key, item: openedOne({ ...item, unit: existing!.unit }, opened.openedOn!, today) })
         continue
       }
       // An amount that was not read never erases the stored one.

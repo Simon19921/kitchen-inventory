@@ -1,8 +1,10 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { noteTried, planPhotos, planText, type Operation, type ReviewChange, type ReviewItem } from './lib/proposals'
 import { sameTry } from './lib/sameTry'
+import { hasPatch } from './lib/noAnswer'
 import { clearMemory } from './lib/memory'
+import { todayIso } from './lib/inventory'
 import { ServiceError } from './services/types'
 import { renderApp } from './test/render'
 import { createFakeServices, fakeItem, proposedChange, proposedItem } from './test/fakeServices'
@@ -12,7 +14,8 @@ import { createFakeServices, fakeItem, proposedChange, proposedItem } from './te
 const photo = (p: Partial<ReviewItem>): ReviewItem => ({ ...proposedItem(p), key: 'k', include: true, answered: false, ...p })
 const change = (p: Partial<ReviewChange>): ReviewChange => ({ ...proposedChange(p), key: 'k', include: true, ...p })
 const bread = (p = {}) => fakeItem({ id: 'f1', name: 'Bread', canonicalName: 'bread', location: 'fridge', quantity: 1, unit: 'loaf', ...p })
-const firstUpdate = (ops: Operation[]) => ops.find((o) => o.kind === 'update')!
+/** The failed first update of a plan, as the screens note it. */
+const failed = (ops: Operation[], reason = new ServiceError('network', '', true)) => ({ failed: ops.find((o) => o.kind === 'update')!, reason })
 
 describe('the numbers given to what is added', () => {
   const lost = () => Promise.reject(new ServiceError('network'))
@@ -43,29 +46,44 @@ describe('the numbers given to what is added', () => {
   })
 })
 
-describe('an amount saved although the answer got lost', () => {
+describe('an amount that may be saved although no answer came', () => {
   it('bought food is not added twice, whether this phone has seen the new amount or not', () => {
     const before = bread({ quantity: 5 })
     const bought = photo({ name: 'Bread', matchId: 'f1', quantity: 2, unit: 'loaf', bought: true })
-    const sent = firstUpdate(planPhotos([bought], [before]).ops)
-    const [again] = noteTried([bought], sent)
+    const [again] = noteTried([bought], failed(planPhotos([bought], [before]).ops))
     for (const quantity of [5, 7]) expect(planPhotos([again], [bread({ quantity })]).ops).toMatchObject([{ patch: { quantity: 7 } }])
     // The amount corrected before trying again, and a change made on another phone meanwhile.
     expect(planPhotos([{ ...again, quantity: 3 }], [bread({ quantity: 7 })]).ops).toMatchObject([{ patch: { quantity: 8 } }])
     expect(planPhotos([again], [bread({ quantity: 4 })]).ops).toMatchObject([{ patch: { quantity: 6 } }])
   })
 
-  it('a typed addition is not added twice', () => {
-    const add = change({ action: 'add', itemId: 'f1', quantity: 2, unit: 'loaf' })
-    const [again] = noteTried([add], firstUpdate(planText([add], [bread()]).ops))
-    expect(planText([again], [bread({ quantity: 3 })]).ops).toMatchObject([{ patch: { quantity: 3 } }])
+  it('nor when the database rounded it: 1 kg and 455 g is kept as 1.46', () => {
+    const add = change({ action: 'add', itemId: 'f1', quantity: 455, unit: 'g' })
+    const [again] = noteTried([add], failed(planText([add], [bread({ unit: 'kg' })]).ops))
+    expect(planText([again], [bread({ quantity: 1.46, unit: 'kg' })]).ops).toMatchObject([{ patch: { quantity: 1.455 } }])
+  })
+
+  it('a refusal is not taken for a save: the other phone’s 12 and these 12 both count', () => {
+    const eggs = change({ action: 'add', itemId: 'f1', quantity: 12, unit: 'loaf' })
+    const ops = planText([eggs], [bread({ quantity: 2 })]).ops
+    const [again] = noteTried([eggs], failed(ops, new ServiceError('network')))
+    expect(planText([again], [bread({ quantity: 14 })]).ops).toMatchObject([{ patch: { quantity: 26 } }])
+  })
+
+  it('two additions to one item in a sentence, the first of them saved: each counts once', () => {
+    const a = change({ key: 'a', action: 'add', itemId: 'f1', quantity: 2, unit: 'loaf' })
+    const b = { ...a, key: 'b' }
+    const again = noteTried([a, b], failed(planText([a, b], [bread()]).ops))
+    expect(planText(again, [bread({ quantity: 3 })]).ops).toMatchObject([{ patch: { quantity: 3 } }, { patch: { quantity: 5 } }])
+    // The saved one unticked since: it stays, and the other one comes on top.
+    expect(planText([{ ...again[0], include: false }, again[1]], [bread({ quantity: 3 })]).ops).toMatchObject([{ patch: { quantity: 5 } }])
   })
 
   it('one of several packages is opened once, also when a single one was left', () => {
     const jar = (quantity: number) => fakeItem({ id: 's', name: 'Salsa', canonicalName: 'salsa', category: 'condiments', location: 'pantry', quantity, unit: 'jars' })
     const open = change({ action: 'update', itemId: 's', name: 'salsa', openedDaysAgo: 0 })
     for (const n of [3, 2]) {
-      const [again] = noteTried([open], firstUpdate(planText([open], [jar(n)]).ops))
+      const [again] = noteTried([open], failed(planText([open], [jar(n)]).ops))
       expect(planText([again], [jar(n - 1)]).ops).toMatchObject([{ kind: 'update', patch: { quantity: n - 1 } }, { kind: 'add', item: { quantity: 1 } }])
     }
   })
@@ -76,27 +94,109 @@ describe('an amount saved although the answer got lost', () => {
       { kind: 'update', source: 'k', id: 'f1', patch: { location: 'freezer', quantity: 2, unit: 'loaf' } },
     ])
   })
+
+  it('knows its own change again: rounded, trimmed, emptied', () => {
+    const now = bread({ quantity: 1.46, unit: null, expiresOn: '2026-12-30' })
+    expect(hasPatch(now, { quantity: 1.455, unit: ' ', name: ' Bread ', expiresOn: '2026-12-30' })).toBe(true)
+    expect(hasPatch(now, { quantity: 1.4 })).toBe(false)
+    expect(hasPatch(now, { quantity: null })).toBe(false)
+    expect(hasPatch(now, { quantity: 1.46, expiresOn: null })).toBe(false)
+  })
 })
 
-describe('added on a bad connection', () => {
-  it('a grocery line sent again after a lost answer is there once', async () => {
-    const fake = createFakeServices({ signedIn: true, household: true })
-    const add = fake.services.shopping.add
-    fake.services.shopping.add = vi.fn(async (...args: Parameters<typeof add>) => {
-      const added = await add(...args)
-      if (vi.mocked(fake.services.shopping.add).mock.calls.length === 1) throw new ServiceError('network')
-      return added
+describe('on a bad connection', () => {
+  const start = (items: NonNullable<Parameters<typeof fakeItem>[0]>[] = []) => createFakeServices({ signedIn: true, household: true, items })
+  const amounts = (fake: ReturnType<typeof start>) => fake.state.items.map((i) => i.quantity).sort()
+  const chili = { id: 'c', name: 'Chili', category: 'other' as const, location: 'fridge' as const, quantity: 4, unit: 'cups' }
+  const halve = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Used or thrown out: Chili' }))
+    fireEvent.click(await screen.findByRole('button', { name: '½ left' }))
+  }
+
+  it('a change whose answer got lost is found to be saved: no error, done once', async () => {
+    const fake = start([chili])
+    renderApp(fake.services, '/inventory')
+    await screen.findByRole('button', { name: 'Used or thrown out: Chili' })
+    fake.state.lostAnswers = 1
+    await halve()
+    expect(await screen.findByRole('button', { name: 'Undo' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(amounts(fake)).toEqual([2])
+  })
+
+  it('a change that was not saved says so, and the next try does it once', async () => {
+    const fake = start([chili])
+    renderApp(fake.services, '/inventory')
+    await screen.findByRole('button', { name: 'Used or thrown out: Chili' })
+    fake.state.writesBeforeFailure = 0
+    await halve()
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(amounts(fake)).toEqual([4])
+    fireEvent.click(screen.getByRole('button', { name: '½ left' }))
+    await waitFor(() => expect(amounts(fake)).toEqual([2]))
+  })
+
+  it.each([0, 2])('more peas for the freezer, the list unreadable %i times after: 1.5 kg, never 2', async (lostReads) => {
+    const fake = start([{ id: 'p', name: 'Peas', canonicalName: 'peas', category: 'frozen', location: 'freezer', quantity: 1, unit: 'kg' }])
+    renderApp(fake.services, '/inventory/new?location=freezer')
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Peas' } })
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Where' })).getByRole('radio', { name: 'Freezer' }))
+    fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '500' } })
+    fireEvent.change(screen.getByLabelText('Unit'), { target: { value: 'g' } })
+    fake.state.lostAnswers = 1
+    fake.state.lostReads = lostReads
+    fireEvent.click(screen.getByRole('button', { name: 'Add to inventory' }))
+    if (lostReads > 0) {
+      expect(await screen.findByRole('alert')).toBeInTheDocument()
+      // The live feed brings the saved amount, then the person tries again.
+      fake.remoteChange({ type: 'upsert', item: fake.state.items[0] })
+      fireEvent.click(screen.getByRole('button', { name: 'Add to inventory' }))
+    }
+    expect(await screen.findByRole('heading', { name: 'Inventory' })).toBeInTheDocument()
+    expect(amounts(fake)).toEqual([1.5])
+  })
+
+  it.each([true, false])('“I opened a salsa” in two tries: one opened jar, with the jars’ own date (saved the first time: %s)', async (saved) => {
+    const fake = start([{ id: 's', name: 'Salsa', canonicalName: 'salsa', category: 'condiments', location: 'pantry', quantity: 3, unit: 'jars', expiresOn: todayIso(), expiryEstimated: false }])
+    fake.state.aiChanges = [proposedChange({ action: 'update', itemId: 's', name: 'salsa', openedDaysAgo: 0 })]
+    const add = fake.services.inventory.add
+    fake.services.inventory.add = vi.fn(async (...args: Parameters<typeof add>) => {
+      const first = vi.mocked(fake.services.inventory.add).mock.calls.length === 1
+      if (first) fake.state.lostReads = 2
+      if (!first || saved) await add(...args)
+      if (first) throw new ServiceError('network')
+      return fake.state.items.at(-1)!
     })
+    renderApp(fake.services, '/inventory/update')
+    fireEvent.change(await screen.findByLabelText('What did you eat, throw out or buy?'), { target: { value: 'I opened a salsa' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Read my change' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm 1 change' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm 1 change' }))
+    expect(await screen.findByRole('heading', { name: 'Inventory' })).toBeInTheDocument()
+    expect(amounts(fake)).toEqual([1, 2])
+    expect(fake.state.items.map((i) => i.expiresOn)).toEqual([todayIso(), todayIso()])
+  })
+
+  it.each([0, 2])('a grocery line, the list unreadable %i times after: there once', async (lostReads) => {
+    const fake = start()
     renderApp(fake.services, '/list')
     const input = await screen.findByLabelText('Add an item')
-    const send = () => fireEvent.submit(input.closest('form')!)
-    fireEvent.change(input, { target: { value: 'Milk' } })
+    const send = () => {
+      fireEvent.change(input, { target: { value: 'Milk' } })
+      fireEvent.submit(input.closest('form')!)
+    }
+    fake.state.lostAnswers = 1
+    fake.state.lostReads = lostReads
     send()
-    expect(await screen.findByRole('alert')).toBeInTheDocument()
-    fireEvent.change(input, { target: { value: 'Milk' } })
-    send()
-    await waitFor(() => expect(fake.services.shopping.add).toHaveBeenCalledTimes(2))
-    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+    if (lostReads > 0) {
+      expect(await screen.findByRole('alert')).toBeInTheDocument()
+      send()
+    }
+    await waitFor(() => {
+      expect(screen.getByText('Milk')).toBeInTheDocument()
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
     expect(fake.state.shoppingItems.map((i) => i.name)).toEqual(['Milk'])
   })
 })

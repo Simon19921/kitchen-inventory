@@ -117,6 +117,11 @@ jobs:
           s=0; wait $en || s=1; wait $fr || s=1; exit $s
         env:
           APP_URL: http://localhost:4173
+      # Narrow phones and large text, in French with long names: nothing cut off, covered or too wide.
+      - if: ${{ !cancelled() }}
+        run: node e2e/layout.mjs e2e-shots
+        env:
+          APP_URL: http://localhost:4173
       # Two people on two screens: every live change must arrive in under 2 s.
       - if: ${{ !cancelled() }}
         run: node e2e/sync.mjs

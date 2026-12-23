@@ -175,10 +175,11 @@ export function TextUpdatePage() {
         await tickAdded(err.saved)
         // One of several cans opened, and only the count was saved: the opened one is still to add.
         const half = (c: ReviewChange): ReviewChange => {
-          const item = err.half.includes(c.key) ? inventory?.find((i) => i.id === c.itemId) : undefined
-          return item ? { ...c, action: 'add', taken: true, itemId: null, candidateIds: [], name: item.name, canonicalName: item.canonicalName ?? c.canonicalName, category: item.category, quantity: 1, unit: item.unit, location: item.location } : c
+          if (!err.half.includes(c.key) || err.failed.kind !== 'add') return c
+          const { name, category, quantity, unit, location, ...own } = err.failed.item
+          return { ...c, action: 'add', taken: true, itemId: null, candidateIds: [], name, category, quantity, unit, location, own }
         }
-        setChanges(noteTried(changes.filter((c) => !err.saved.includes(c.key)), err.failed).map(half))
+        setChanges(noteTried(changes.filter((c) => !err.saved.includes(c.key)), err).map(half))
         setError(err.reason)
       } else setError(err instanceof ServiceError ? err : new ServiceError('unknown'))
       setSaving(false)

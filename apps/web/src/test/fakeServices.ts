@@ -155,6 +155,8 @@ export function createFakeServices(opts: FakeOptions = {}) {
     aiListed: [] as (string[] | undefined)[],
     /** Inventory writes (add, update, remove) left before the next one fails like a dropped connection. */
     writesBeforeFailure: null as number | null,
+    lostAnswers: 0,
+    lostReads: 0,
     aiChanges: [] as ProposedChange[],
     aiRecipeWish: null as RecipeWish | null,
     aiCooked: [] as string[],
@@ -241,6 +243,21 @@ export function createFakeServices(opts: FakeOptions = {}) {
     }
     if (state.writesBeforeFailure !== null) state.writesBeforeFailure--
   }
+  /** Saved, but the answer gets lost on the way back (`state.lostAnswers` times). */
+  const answer = <T,>(saved: T): T => {
+    if (state.lostAnswers === 0) return saved
+    state.lostAnswers--
+    throw new ServiceError('network')
+  }
+  /** Reading the lists again fails too, `state.lostReads` times. */
+  const reads = () => {
+    online()
+    if (state.lostReads === 0) return
+    state.lostReads--
+    throw new ServiceError('network')
+  }
+  /** As the database keeps it: two decimals. */
+  const kept = (q: number | null | undefined) => (q == null ? null : Math.round(q * 100) / 100)
   if (opts.household) {
     state.mine = {
       household: { id: 'h1', name: 'Chez nous', dietaryPreference: null, language: 'fr-CA' },
@@ -613,7 +630,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
 
   const shopping: Services['shopping'] = {
     list: async () => {
-      online()
+      reads()
       return [...state.shoppingItems]
     },
     add: async (_h, items, ids) => {
@@ -626,7 +643,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
         createdAt: new Date(Date.now() + nextId++).toISOString(),
       }))
       state.shoppingItems = [...state.shoppingItems, ...added]
-      return added
+      return answer(added)
     },
     update: async (id, patch) => {
       write()
@@ -898,25 +915,25 @@ export function createFakeServices(opts: FakeOptions = {}) {
     },
     inventory: {
       list: async (householdId) => {
-        online()
+        reads()
         return state.items.filter((i) => i.householdId === householdId)
       },
       add: async (householdId, item, id) => {
         write()
         const there = state.items.find((i) => i.id === id)
         if (there) return there
-        const created = fakeItem({ ...item, id, expiresOn: item.expiresOn ?? null, name: item.name.trim(), householdId, addedAt: new Date().toISOString() })
+        const created = fakeItem({ ...item, id, quantity: kept(item.quantity), expiresOn: item.expiresOn ?? null, name: item.name.trim(), householdId, addedAt: new Date().toISOString() })
         state.items = [...state.items, created]
-        return created
+        return answer(created)
       },
       update: async (id, patch) => {
         write()
         const current = state.items.find((i) => i.id === id)
         // Like the database: an item removed meanwhile can't be saved back.
         if (!current) throw new ServiceError('item_gone')
-        const updated = { ...current, ...patch, updatedAt: new Date().toISOString() }
+        const updated = { ...current, ...patch, ...(patch.quantity === undefined ? {} : { quantity: kept(patch.quantity) }), updatedAt: new Date().toISOString() }
         state.items = state.items.map((i) => (i.id === id ? updated : i))
-        return updated
+        return answer(updated)
       },
       remove: async (id, as) => {
         write()

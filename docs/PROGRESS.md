@@ -1718,7 +1718,7 @@ An independent review of everything merged today found four bugs; the rest are g
 
 **Owner check:** R18 in `docs/PHONE-TESTS.md`.
 
-## "Which meat?" and small gaps (owner requests 2026-12-23)
+## "Which meat?" and small gaps (owner requests 2026-12-23, merged 2026-12-23: CI 51206879640, live)
 
 **Built:**
 - **Which meat?** A recipe that only says "meat", "poultry" or "fish" asks which one, with the household's first; the AI adjusts the amount, steps, time and safe temperature, for this time only. "Vegetables", "fruit", "cheese", "pasta", "beans", "nuts", "herbs" and "broth" ask on one small line. Any food of that kind at home counts as "You have".

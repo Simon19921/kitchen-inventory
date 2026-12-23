@@ -56,6 +56,10 @@ export const detectJsonSchema = {
         required: ['name', 'canonical_name', 'category', 'location', 'confidence', 'could_freeze', 'photo'],
       },
     },
+    unnamed: {
+      type: 'integer',
+      description: "How many other food or drink packages you can see but did not list, because they are hidden, cut off or too blurry to tell what they are. 0 when you listed everything.",
+    },
   },
   required: ['items'],
 } as const
@@ -90,7 +94,10 @@ export const detectedItemOut = z.object({
   price: z.number().positive().max(1000).nullish().catch(undefined).transform((v) => v ?? undefined),
   price_per: z.enum(['item', 'kg']).nullish().catch(undefined).transform((v) => v ?? undefined),
 })
-export const detectOut = z.object({ items: z.array(detectedItemOut).max(100) })
+export const detectOut = z.object({
+  items: z.array(detectedItemOut).max(100),
+  unnamed: z.number().int().min(0).max(50).nullish().catch(undefined).transform((v) => v ?? undefined),
+})
 export type DetectedItemOut = z.infer<typeof detectedItemOut>
 
 // ---- Typed updates --------------------------------------------------------
@@ -206,7 +213,10 @@ export const analyzePhotoRequest = z.object({
   language: z.enum(LANGUAGES),
   /** The household the photo is for; needed only when the person is in several. */
   household_id: z.uuid().optional(),
-})
+  /** Look again (owner request 2026-12-23): one photo and the names already found in it; only what
+   *  they miss comes back. */
+  listed: z.array(z.string().trim().min(1).max(120)).max(100).optional(),
+}).refine((r) => !r.listed || r.photos.length === 1, { message: 'one photo at a time' })
 
 export const parseTextRequest = z.object({
   text: z.string().trim().min(1).max(500),

@@ -115,6 +115,10 @@ const sameLine = (a: ProposedItem, b: ProposedItem) => a.quantity === b.quantity
 export type ReviewItem = ProposedItem & {
   key: string
   include: boolean
+  /** The name as the AI read it, whatever it is called now. */
+  readAs?: string
+  /** Added from the photo report: a second look by the AI, or typed by the person. */
+  added?: 'look' | 'hand'
   /** The question was answered (a choice picked, or the item edited by hand). */
   answered: boolean
   /** What was typed in the amount box when it isn't a number: Confirm waits for it. */

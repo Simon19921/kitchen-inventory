@@ -1,6 +1,6 @@
 // Deterministic stand-in for the AI, for local development, CI and browser tests.
 // Selected only with the AI_PROVIDER=fake secret; never the default.
-import type { AIProvider, AIResult, CopiedRecipe, DetectContext, OnRecipe, PageResult, PhotoInput, RecipeInput, SearchResult, TextContext } from './provider.ts'
+import type { AIProvider, AIResult, CopiedRecipe, DetectContext, DetectResult, OnRecipe, PageResult, PhotoInput, RecipeInput, SearchResult, TextContext } from './provider.ts'
 import { flyerOut, type FlyerContext, type FlyerDealOut } from './flyer.ts'
 import { checkItemOut, detectOut, textOut, translateOut, type ChangeOut, type RecipeWish, type TextOut, type DetectedItemOut, type ItemCheck, type ItemToCheck, type Language, type Location, type TranslatedName } from './schemas.ts'
 import { byExpiry } from './recipes/prompts.ts'
@@ -45,11 +45,17 @@ export class FakeProvider implements AIProvider {
     return { model, complete: true }
   }
 
-  async detectItems(photos: PhotoInput[], ctx: DetectContext): Promise<AIResult<DetectedItemOut[]>> {
+  async detectItems(photos: PhotoInput[], ctx: DetectContext): Promise<DetectResult> {
     // Names in the household's language, the question in the person's (as the real prompt asks).
     const fr = (ctx.foodLanguage ?? ctx.language) === 'fr-CA'
     const askFr = ctx.language === 'fr-CA'
     const items: RawItem[] = []
+    // Look again: jam at the back of the fridge the first time, then nothing more.
+    if (ctx.listed) {
+      const jam = fr ? 'Confiture de fraises' : 'Strawberry jam'
+      if (photos[0].location === 'fridge' && !ctx.listed.includes(jam)) items.push(item(jam, 'jam', 'condiments', 1, 'jar', 'fridge', 0.9, false, 0))
+      return { value: detectOut.parse({ items }).items, model: 'fake', unnamed: 0 }
+    }
     photos.forEach((p, photo) => {
       if (p.location === 'fridge') {
         items.push(item(fr ? 'Lait 2 %' : 'Milk 2%', 'milk', 'dairy', 2, 'L', p.location, 0.95, true, photo))
@@ -74,7 +80,7 @@ export class FakeProvider implements AIProvider {
         items.push(item(fr ? 'Riz basmati' : 'Basmati rice', 'rice', 'grains', 2, 'kg', p.location, 0.9, false, photo))
       }
     })
-    return { value: detectOut.parse({ items }).items, model: 'fake' }
+    return { value: detectOut.parse({ items }).items, model: 'fake', unnamed: photos.some((p) => p.location === 'fridge') ? 2 : 0 }
   }
 
   /** Clauses joined by "and", "et", commas or full stops; "ate X at a restaurant" asks for a recipe like X;

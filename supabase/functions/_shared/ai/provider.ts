@@ -24,7 +24,16 @@ export type InventoryContextItem = {
 export type PhotoInput = { base64Jpeg: string; location: PhotoSource }
 
 /** language: the person's; foodLanguage: the household's, for food names (default: language). */
-export type DetectContext = { language: Language; foodLanguage?: Language; inventory: InventoryContextItem[] }
+export type DetectContext = {
+  language: Language
+  foodLanguage?: Language
+  inventory: InventoryContextItem[]
+  /** Look again at one photo: the names already found in it. Only what they miss comes back. */
+  listed?: string[]
+}
+
+/** `unnamed`: other packages seen but not told apart, as the AI counts them. */
+export type DetectResult = AIResult<DetectedItemOut[]> & { unnamed?: number }
 
 export type TextContext = { language: Language; foodLanguage?: Language; inventory: InventoryContextItem[] }
 
@@ -60,7 +69,7 @@ export type OnRecipe = (recipe: RecipeOut) => void | Promise<void>
 export type StreamResult = { model: string; complete: boolean }
 
 export interface AIProvider {
-  detectItems(photos: PhotoInput[], context: DetectContext): Promise<AIResult<DetectedItemOut[]>>
+  detectItems(photos: PhotoInput[], context: DetectContext): Promise<DetectResult>
   parseInventoryText(text: string, context: TextContext): Promise<AIResult<TextOut>>
   /** Recipes the AI writes itself from the inventory (no web search). */
   suggestRecipes(input: RecipeInput): Promise<AIResult<RecipeOut[]>>

@@ -6,8 +6,8 @@
 // OpenAI-style messages (a photo is an image_url data URI) and response_format json_schema
 // (JSON mode). Cloudflare doesn't use what is sent to train models. Photos and text are never
 // logged: only model, status and timing.
-import { AIError, type AIResult, type DetectContext, type PhotoInput, type RecipeInput, type TextContext } from './provider.ts'
-import { checkItemSystemPrompt, checkItemUserText, detectSystemPrompt, detectUserText, textSystemPrompt, textUserText, translateSystemPrompt, translateUserText } from './prompts.ts'
+import { AIError, type AIResult, type DetectContext, type DetectResult, type PhotoInput, type RecipeInput, type TextContext } from './provider.ts'
+import { checkItemSystemPrompt, checkItemUserText, detectSystemPrompt, detectUserText, lookAgainText, textSystemPrompt, textUserText, translateSystemPrompt, translateUserText } from './prompts.ts'
 import {
   checkItemJsonSchema, checkItemOut, detectJsonSchema, detectOut, textJsonSchema, textOut, translateJsonSchema, translateOut,
   type TextOut, type DetectedItemOut, type ItemCheck, type ItemToCheck, type Language, type TranslatedName,
@@ -66,16 +66,17 @@ export class WorkersAIProvider {
     }
   }
 
-  async detectItems(photos: PhotoInput[], ctx: DetectContext, timeoutMs?: number): Promise<AIResult<DetectedItemOut[]>> {
+  async detectItems(photos: PhotoInput[], ctx: DetectContext, timeoutMs?: number): Promise<DetectResult> {
     const labels = detectUserText(photos.map((p) => p.location), ctx.inventory)
     const content: Content = [{ type: 'text', text: labels[0] }]
     photos.forEach((p, i) => {
       content.push({ type: 'text', text: labels[i + 1] })
       content.push({ type: 'image_url', image_url: { url: `data:image/jpeg;base64,${p.base64Jpeg}` } })
     })
+    if (ctx.listed) content.push({ type: 'text', text: lookAgainText(ctx.listed) })
     const system = detectSystemPrompt(ctx.language, photos.map((p) => p.location), ctx.foodLanguage)
     const r = await this.run(this.cfg.visionModels, [{ role: 'system', content: system }, { role: 'user', content }], detectJsonSchema, detectOut, 4096, timeoutMs)
-    return { value: r.value.items, model: r.model }
+    return { value: r.value.items, model: r.model, unnamed: r.value.unnamed }
   }
 
   async parseInventoryText(sentence: string, ctx: TextContext, timeoutMs?: number): Promise<AIResult<TextOut>> {

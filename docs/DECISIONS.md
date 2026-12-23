@@ -956,3 +956,10 @@ On the four cases where the second look ran, it found much more with right still
 - **Flyer prices** start on the flyer's first day, and the usual price comes back when the flyer ends.
 - **Alerts in the language on screen:** only a phone with alerts on saves its language, at start and when it changes, so two phones in two languages don't keep changing it.
 - **"Recipes and list" members** aren't offered the evening reminder: they can't change the inventory.
+
+## Second look at a photo, as a button (2026-12-23, owner request)
+- **A button, not automatic:** the owner asked to choose which photo is looked at again. It replaces the automatic second look measured on 2026-12-19 (its branch stays unmerged).
+- **Folded section above the list,** one line when closed: how many photos, foods found and packages not recognized. It opens by itself only when nothing was found.
+- **The AI is sent the names already listed** and gives only the rest; the app also drops food already in the list. Rows already there never change. Each look counts as one photo.
+- **"About N not recognized" is a rough count** by the AI, from 0 to 15 on the test photos: it points to the photos worth opening, no more.
+- **Measured on the 6 test cases** (Gemini 3.1 Flash-Lite, 2026-12-23): first answer 90% right, 77% found, so asking for the count did no harm (80 to 86% and 71 to 78% before). With a second look on every photo: 83% right, 84% found. It finds more but is less sure, so its rows say "Second look".

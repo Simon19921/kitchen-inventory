@@ -12,6 +12,7 @@ import { useShopping } from '../state/shopping'
 import { boughtLines } from '../lib/bought'
 import { OldDate, pastItsDate } from './OldDate'
 import { PhotoZoom } from './PhotoZoom'
+import { PhotoReport } from './PhotoReport'
 import { RenameSuggestion, useRenameCheck } from './RenameCheck'
 import { useMyHousehold } from '../state/household'
 import { useStores } from '../state/stores'
@@ -19,6 +20,7 @@ import { setManualPrice } from '../lib/prices'
 import { readCache, writeCache } from '../lib/cache'
 import { isWeightOrVolume, sameSize, type PackageSize } from '../lib/barcode'
 import { usePackageSizes } from '../state/packageSizes'
+import type { ComponentProps } from 'react'
 import type { TFunction } from 'i18next'
 
 /** "$6.49" or "$1.74/kg": the price on the receipt. */
@@ -35,6 +37,8 @@ type Props = {
   onRetryUnread?: () => void
   retrying?: boolean
   photoUrls: string[]
+  /** What was found in each photo, with Look again and Add food. */
+  report: Omit<ComponentProps<typeof PhotoReport>, 'items' | 'disabled'>
   onChange: (items: ReviewItem[]) => void
   onRetake: () => void
   /** Saved; `ticked`: shopping list lines ticked off because that food was bought. */
@@ -47,13 +51,15 @@ type Props = {
  * proposed as an update (bought groceries add to it). Nothing is saved until Confirm (Spec
  * section 11, deviation 6).
  */
-export function PhotoReview({ items, unread, onRetryUnread, retrying = false, photoUrls, onChange, onRetake, onSaved }: Props) {
+export function PhotoReview({ items, unread, onRetryUnread, retrying = false, photoUrls, report, onChange, onRetake, onSaved }: Props) {
   const { t } = useTranslation()
   const { canEdit, items: inventory } = useInventory()
   const sizes = usePackageSizes(items)
   const apply = useApplyOperations()
   const shopping = useShopping()
   const [busy, setBusy] = useState(false)
+  // Photos are being read again: what they add must be in the list before Confirm.
+  const reading = retrying || report.looking !== undefined
   const [error, setError] = useState<string | null>(null)
   const householdId = useMyHousehold().household.id
   const { stores } = useStores(householdId)
@@ -147,12 +153,14 @@ export function PhotoReview({ items, unread, onRetryUnread, retrying = false, ph
             {t('review.unread', { count: unread.count })} {unread.reason && t(`errors.${unread.reason.code}`)}
           </p>
           {onRetryUnread && (
-            <Button variant="secondary" busy={retrying} disabled={!canEdit || busy} onClick={onRetryUnread}>
+            <Button variant="secondary" busy={retrying} disabled={!canEdit || busy || report.looking !== undefined} onClick={onRetryUnread}>
               {t('review.tryUnread', { count: unread.count })}
             </Button>
           )}
         </div>
       )}
+
+      <PhotoReport {...report} items={items} disabled={!canEdit || busy || retrying} />
 
       {items.length === 0 ? (
         <p className="rounded-card bg-card p-4 text-muted">{t('review.nothingFound')}</p>
@@ -207,13 +215,13 @@ export function PhotoReview({ items, unread, onRetryUnread, retrying = false, ph
       {items.length > 0 && (
         // Once nothing is left to check, Confirm stays above the bottom bar (as "Next to check" does before).
         <div className={open > 0 ? 'flex flex-col' : 'sticky bottom-[calc(var(--spacing-nav)+env(safe-area-inset-bottom)+8px)] z-[5] flex flex-col rounded-pill bg-bg shadow-lg'}>
-          <Button busy={busy} disabled={!canEdit || retrying || open > 0 || unnamed > 0 || badAmounts || included.length === 0} onClick={() => void confirm()}>
+          <Button busy={busy} disabled={!canEdit || reading || open > 0 || unnamed > 0 || badAmounts || included.length === 0} onClick={() => void confirm()}>
             {t('review.confirm', { count: included.length })}
           </Button>
         </div>
       )}
       {items.length === 0 ? (
-        <Button variant="secondary" onClick={onRetake} disabled={retrying}>
+        <Button variant="secondary" onClick={onRetake} disabled={reading}>
           {t('review.retake')}
         </Button>
       ) : (
@@ -224,7 +232,7 @@ export function PhotoReview({ items, unread, onRetryUnread, retrying = false, ph
           question={t('review.retakeQuestion')}
           confirmLabel={t('review.retakeConfirm')}
           cancelLabel={t('common.cancel')}
-          disabled={busy || retrying}
+          disabled={busy || reading}
           onConfirm={async () => onRetake()}
         />
       )}
@@ -290,7 +298,11 @@ function ReviewRow({ item, photoUrl, sizes, update, onChange }: { item: ReviewIt
           <p className="text-sm text-muted">
             {[formatQuantity(item, locale), t(`location.${item.location}`), item.price && paidText(item.price, locale, t)].filter(Boolean).join(' · ')}
             <span aria-hidden="true"> · </span>
-            <span className={`whitespace-nowrap ${toCheck(item) && !item.answered ? 'text-warn' : ''}`}>{t('review.sure', { percent: sure })}</span>
+            {item.added && <span>{t(item.added === 'hand' ? 'review.byHand' : 'review.byLook', { n: item.photo + 1 })}</span>}
+            {item.added === 'look' && <span aria-hidden="true"> · </span>}
+            {item.added !== 'hand' && (
+              <span className={`whitespace-nowrap ${toCheck(item) && !item.answered ? 'text-warn' : ''}`}>{t('review.sure', { percent: sure })}</span>
+            )}
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-end">

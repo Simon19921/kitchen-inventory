@@ -508,7 +508,7 @@ describe('scan: photo, analysis, review', () => {
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Plate' }))
     // Left out: struck through in a readable color (not faded below the contrast minimum).
-    expect(screen.getByText('Plate')).toHaveClass('line-through', 'text-muted')
+    expect(within(screen.getByRole('list', { name: 'Detected items' })).getByText('Plate')).toHaveClass('line-through', 'text-muted')
     fireEvent.click(screen.getByRole('button', { name: 'Edit Yogourt' }))
     expect(screen.getByLabelText('Name')).toHaveFocus()
     expect((screen.getByLabelText('Name') as HTMLInputElement).selectionEnd).toBe('Yogourt'.length)

@@ -681,13 +681,14 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
   }
 
   const ai: AIService = {
-    async analyzePhotos(householdId, photos, language) {
-      const r = await callFunction<{ items: ProposedItem[]; used: number; limit: number }>('analyze-photo', {
+    async analyzePhotos(householdId, photos, language, listed) {
+      const r = await callFunction<{ items: ProposedItem[]; unnamed?: number; used: number; limit: number }>('analyze-photo', {
         photos: photos.map((p) => ({ data: p.jpegBase64, location: p.location })),
         language,
         household_id: householdId,
+        ...(listed?.length ? { listed } : {}),
       })
-      return { items: r.items, usage: { used: r.used, limit: r.limit } }
+      return { items: r.items, unnamed: r.unnamed, usage: { used: r.used, limit: r.limit } }
     },
     async parseText(householdId, text, language) {
       const r = await callFunction<{ changes: ProposedChange[]; recipe?: RecipeWish | null; cooked?: string[]; used: number; limit: number }>('parse-text-update', {

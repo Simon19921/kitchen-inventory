@@ -161,6 +161,9 @@ async function audit(page, lang, screen) {
   }
 }
 
+/** To the end of a review: the button that stays at the bottom covers a row only while there is more to scroll. */
+const toEnd = (page) => page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+
 // Week plan days always show the weekday and date (owner request 2026-12-20), like lib/week.ts dayLabel.
 function planDay(offset, lang, short = false) {
   const [y, m, d] = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }).split('-').map(Number)
@@ -303,6 +306,7 @@ async function run(lang) {
   await audit(page, lang, 'scan with a photo')
   await page.getByRole('button', { name: t('scan.analyze_one', { count: 1 }) }).click()
   await page.getByRole('heading', { name: t('review.title') }).waitFor({ timeout: 20_000 })
+  await toEnd(page)
   await audit(page, lang, 'review')
   // What was found in each photo: look again, then add a food by hand.
   await page.getByText(t('review.photosTitle')).click()
@@ -312,6 +316,7 @@ async function run(lang) {
   await page.getByLabel(t('review.addFoodField')).fill(lang === 'en' ? 'Pickles' : 'Cornichons')
   await page.getByRole('button', { name: t('review.addFoodAdd'), exact: true }).click()
   await page.getByRole('checkbox', { name: lang === 'en' ? 'Pickles' : 'Cornichons' }).waitFor()
+  await toEnd(page)
   await audit(page, lang, 'review: what was found in each photo')
   await page.getByRole('checkbox', { name: 'Dijon mustard' }).uncheck()
   await page.getByRole('checkbox', { name: lang === 'en' ? 'Pickles' : 'Cornichons' }).uncheck()
@@ -324,6 +329,7 @@ async function run(lang) {
   await page.getByRole('dialog').waitFor({ state: 'detached' })
   await page.getByRole('button', { name: t('review.editItem', { name: 'Milk 2%' }) }).click()
   await page.getByRole('checkbox', { name: 'Plate' }).uncheck()
+  await toEnd(page)
   await audit(page, lang, 'review: editing, one item left out')
   await page.getByRole('button', { name: 'Chili' }).click()
   await page.getByRole('button', { name: t('review.confirm_other', { count: 2 }) }).click()
@@ -361,8 +367,7 @@ async function run(lang) {
   await page.getByRole('button', { name: t('scan.analyze_one', { count: 1 }) }).click()
   await page.getByRole('heading', { name: t('review.title') }).waitFor({ timeout: 20_000 })
   await page.getByRole('radiogroup', { name: t('review.whereKeepLabel', { name: 'Chicken breasts' }) }).getByRole('radio', { name: t('location.freezer') }).click()
-  // To the end: the button that stays at the bottom covers a row only while there is more to scroll.
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await toEnd(page)
   await audit(page, lang, 'groceries review (top-up, fridge or freezer)')
   await page.getByRole('button', { name: t('review.confirm_other', { count: 3 }) }).click()
   await page.waitForURL('**/inventory')
@@ -374,6 +379,7 @@ async function run(lang) {
   await audit(page, lang, 'scan: receipt with the reminder')
   await page.getByRole('button', { name: t('scan.analyze_one', { count: 1 }) }).click()
   await page.getByRole('heading', { name: t('review.title') }).waitFor({ timeout: 20_000 })
+  await toEnd(page)
   await audit(page, lang, 'receipt review (prices, store)')
   await page.getByRole('button', { name: t('review.retake') }).click()
 

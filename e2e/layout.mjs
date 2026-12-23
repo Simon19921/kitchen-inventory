@@ -282,14 +282,18 @@ async function measure(width) {
   // Covered with everything scrolled to its end.
   const here = window.scrollY
   const scrollers = [document.scrollingElement, ...[...(dialog ?? document.body).querySelectorAll('*')].filter((e) => ['auto', 'scroll'].includes(style(e).overflowY))]
-  let moved = false
-  for (const e of scrollers) {
-    const before = e.scrollTop
-    e.scrollTop = e.scrollHeight
-    moved ||= e.scrollTop !== before
+  const toTheEnd = () => {
+    let moved = false
+    for (const e of scrollers) {
+      const before = e.scrollTop
+      e.scrollTop = e.scrollHeight
+      moved ||= e.scrollTop !== before
+    }
+    return moved
   }
-  // Let the app react: some buttons only float up once their place has scrolled away.
-  if (moved) await new Promise((r) => setTimeout(r, 250))
+  // Let the app react: some buttons only float up once their place has scrolled away. Again when
+  // the page grew meanwhile (a card that arrived late): it is no longer at its end.
+  for (let i = 0; i < 5 && toTheEnd(); i++) await new Promise((r) => setTimeout(r, 250))
   for (const e of (dialog ?? document.body).querySelectorAll('a[href],button,input,select,textarea,summary')) {
     if (!visible(e) || (!dialog && e.closest('nav'))) continue
     const r = shown(e)

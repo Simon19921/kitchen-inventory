@@ -30,7 +30,7 @@ export function inPortions(item: Pick<InventoryItem, 'quantity' | 'unit'>): bool
 export function keptPortions(items: InventoryItem[], isDish: (name: string) => boolean): { place: 'fridge' | 'freezer'; portions: number } | null {
   for (const place of ['fridge', 'freezer'] as const) {
     const kept = items.filter((i) => i.category === 'leftovers' && i.location === place && i.status !== 'used_up' && !pastDate(i) && isDish(i.name))
-    if (kept.length > 0) return { place, portions: kept.reduce((n, i) => n + (inPortions(i) ? i.quantity! : 1), 0) }
+    if (kept.length > 0) return { place, portions: Math.round(kept.reduce((n, i) => n + (inPortions(i) ? i.quantity! : 1), 0) * 100) / 100 }
   }
   return null
 }

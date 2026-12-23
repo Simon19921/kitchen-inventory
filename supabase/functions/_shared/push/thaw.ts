@@ -29,7 +29,7 @@ export function thawFoods({ meals, items }: Pick<ThawHousehold, 'meals' | 'items
   for (const m of [...meals].sort((a, b) => MEALS.indexOf(a.meal) - MEALS.indexOf(b.meal))) {
     for (const g of m.ingredients) {
       if (g.status === 'staple') continue
-      const item = (g.itemId ? byId.get(g.itemId) : undefined) ?? matching(g.name, fresh)
+      const item = (g.itemId ? byId.get(g.itemId) : undefined) ?? matching(g.name, fresh, today)
       if (item?.location !== 'freezer') continue
       foods.add(g.name)
       needing.add(m.title)

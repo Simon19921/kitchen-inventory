@@ -19,16 +19,16 @@ const NICE: [number, string][] = [
   [1, ''],
 ]
 
-/** A number at the start of the text: "1 1/2", "1/2", "1½", "½", "1.5", "1,5", "200". */
-export const NUMBER = String.raw`(?:\d+\s+\d+\/\d+|\d+\/\d+|\d*\s?[½¼¾⅓⅔⅛]|\d+(?:[.,]\d+)?)`
+/** A number at the start of the text: "1 1/2", "1-1/2" (a mixed number, not a range), "1/2", "1½", "½", "1.5", "1,5", "200". */
+export const NUMBER = String.raw`(?:\d+(?:\s+|-)\d+\/\d+|\d+\/\d+|(?:\d+-|\d*\s?)[½¼¾⅓⅔⅛]|\d+(?:[.,]\d+)?)`
 const LEADING = new RegExp(String.raw`^(${NUMBER})(\s*(?:-|–|to|à|a|or|ou)\s*(${NUMBER}))?`)
 
 export function readNumber(s: string): number {
   const t = s.trim()
   let m: RegExpMatchArray | null
-  if ((m = t.match(/^(\d+)\s+(\d+)\/(\d+)$/))) return Number(m[1]) + Number(m[2]) / Number(m[3])
+  if ((m = t.match(/^(\d+)(?:\s+|-)(\d+)\/(\d+)$/))) return Number(m[1]) + Number(m[2]) / Number(m[3])
   if ((m = t.match(/^(\d+)\/(\d+)$/))) return Number(m[1]) / Number(m[2])
-  if ((m = t.match(/^(\d*)\s?([½¼¾⅓⅔⅛])$/))) return Number(m[1] || 0) + GLYPH[m[2]]
+  if ((m = t.match(/^(\d*)[\s-]?([½¼¾⅓⅔⅛])$/))) return Number(m[1] || 0) + GLYPH[m[2]]
   return Number(t.replace(',', '.'))
 }
 

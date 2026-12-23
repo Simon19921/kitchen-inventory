@@ -6,6 +6,7 @@ import { FoodIcon } from './FoodIcon'
 import { CloseIcon, TrashIcon } from './icons'
 import { Button } from './ui'
 import { formatQuantity, isCountUnit, todayIso } from '../lib/inventory'
+import { expiryForChange } from '../lib/shelfLife'
 import { ServiceError, type InventoryItem, type ItemPatch, type RemovedAs } from '../services/types'
 import { useInventory } from '../state/inventory'
 
@@ -69,7 +70,11 @@ export function InventoryRow({
           quantity: now.quantity,
           ...(opening ? { openedOn: null, expiresOn: now.expiresOn, expiryEstimated: now.expiryEstimated } : {}),
         }
-        return { quantity: left, ...(opening ? { openedOn: todayIso() } : {}) }
+        if (!opening) return { quantity: left }
+        // It was opened some day before: that never makes it keep longer.
+        const date = expiryForChange(now, { openedOn: todayIso() }).expiresOn
+        const longer = date && now.expiresOn && date > now.expiresOn
+        return { quantity: left, openedOn: todayIso(), ...(longer ? { expiresOn: now.expiresOn, expiryEstimated: now.expiryEstimated } : {}) }
       })
       close()
       onFinished({ as: 'half', undo })

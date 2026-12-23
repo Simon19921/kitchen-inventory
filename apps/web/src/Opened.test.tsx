@@ -54,6 +54,15 @@ describe('“½ left” on a row', () => {
     expect(fake.state.items[0]).toMatchObject({ quantity: 1, openedOn: null, expiresOn: '2027-05-01', expiryEstimated: true })
   })
 
+  it('never makes food keep longer: it was opened some day before', async () => {
+    // Hummus counts a week from the day added; opened today, it would be a week from now.
+    const fake = createFakeServices({ ...signedIn, items: [{ id: 'h', name: 'Hummus', category: 'other', quantity: 1, unit: 'tub', expiresOn: '2026-12-24', expiryEstimated: true, addedAt: '2026-12-17T12:00:00Z' }] })
+    renderApp(fake.services, '/inventory')
+    fireEvent.click(within(await open('Hummus')).getByRole('button', { name: '½ left' }))
+    expect(await screen.findByText('Half left: Hummus')).toBeInTheDocument()
+    expect(fake.state.items[0]).toMatchObject({ quantity: 0.5, openedOn: '2026-12-22', expiresOn: '2026-12-24', expiryEstimated: true })
+  })
+
   it('several foods finished one after the other: Undo brings each of them back, the last one first', async () => {
     const fake = createFakeServices({ ...signedIn, items: [cheese, { id: 'eggs', name: 'Eggs' }, { id: 'ham', name: 'Ham' }] })
     renderApp(fake.services, '/inventory')

@@ -298,8 +298,9 @@ function ReviewRow({ item, photoUrl, sizes, update, onChange }: { item: ReviewIt
             : t('review.addsTo', { name: update.existing.name, qty: formatQuantity(update.existing, locale) || '—', total: formatQuantity(update.next, locale) || '—' })}
         </p>
       )}
-      {match && update && !item.freezing && item.include && pastItsDate(match) && (
-        <OldDate item={match} replaced={Boolean(update.fresh)} onChange={(on) => onChange({ replaces: on ? match.id : undefined })} />
+      {/* Bought food can replace the old one even when the amounts don't add up (1 lb, 450 g). */}
+      {match && (update || item.bought) && !item.freezing && item.include && pastItsDate(match) && (
+        <OldDate item={match} replaced={Boolean(update?.fresh)} onChange={(on) => onChange({ replaces: on ? match.id : undefined })} />
       )}
       {match && update && !update.fresh && !item.bought && !item.freezing && (
         <p className="text-sm text-ok">

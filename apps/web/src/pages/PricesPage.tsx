@@ -12,7 +12,7 @@ import { withEstimates } from '../lib/priceEstimates'
 import { buyingPlan, compare, GROCERYPULSE, manualPrice, parsePrice, priceHistory, priceInsight, quoteStale, quotesFor, setManualPrice, type PriceInsight, type PriceQuote, type Quotes, type UnitPrice } from '../lib/prices'
 import { shareText } from '../lib/share'
 import { shoppingPictureUrl } from '../lib/foodPictures'
-import { CITIES, savedCity, saveCity, type City } from '../lib/grocerypulse'
+import { CITIES, parseDay, savedCity, saveCity, type City } from '../lib/grocerypulse'
 import { useCan, useMyHousehold } from '../state/household'
 import { useShopping } from '../state/shopping'
 import { useStores } from '../state/stores'
@@ -432,7 +432,7 @@ function QuoteDetails({
   perUnit: (u: UnitPrice) => string
 }) {
   const { t } = useTranslation()
-  const date = day.format(new Date(quote.at))
+  const date = day.format(parseDay(quote.at))
   const stale = quoteStale(quote)
   const parts = [quote.size, quote.unitPrice && perUnit(quote.unitPrice), quote.onSale && t('prices.onSale')].filter(Boolean)
   const when = quote.estimate

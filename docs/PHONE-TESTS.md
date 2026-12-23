@@ -181,6 +181,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 - [ ] **I10. "oeuf" finds "Œufs" (2026-12-22)** (1 minute; *already tested automatically*)
   In the inventory, search "oeuf". You should see: your "Œufs".
 - [ ] **I11. New food on an old date (2026-12-23).** Pick a food in your inventory that is past its date (or set an old date on one), then in **Tell the app** type that you bought some of it. You should see: "What you have is past its date"; **The old one is gone** replaces it, with a new date, and without it the amounts add up as before. Search also finds "poitrine poulet" and "oeufs" now.
+- [ ] **I12. Opened cream or plant milk (2026-12-23)** (1 minute). On a carton of cream, soy or oat milk, or a hummus, tap **Opened today**. You should see: an estimated date about a week away (2 weeks for sour cream), unless you picked the date yourself.
 
 ## 3. Photo scans
 
@@ -380,6 +381,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
 - [ ] **R17. Change a recipe by asking (2026-12-22).** Open a saved recipe → **More** → **Edit the recipe**. At the top, type "Make it vegetarian, for 6 people" and tap **Make the change**. You should see: a short list of what changed, and the form below filled in to match (ingredients, amounts, steps, servings). Tap **Undo this change**: the form is as before. Ask again, then **Save the changes**: the card shows the new recipe.
 - [ ] **R18. Back to the current step (2026-12-22).** In Cooking mode, tick step 1, then scroll up to the ingredients or far down. You should see: a **Back to step 2** bubble at the bottom; tapping it brings step 2 back to the middle of the screen, and the bubble goes away.
 - [ ] **R19. Which meat? (2026-12-23).** Edit a saved recipe and rename its meat to just **Viande** (or **Meat**), save, and open the recipe. You should see: **Which meat will you use?** with the meat you have; tap one, and the amounts, steps, cooking time and safe temperature follow, for this time only (**Back to the original recipe** undoes it). "Vegetables", "cheese" and "pasta" ask on one small line; you can pick several vegetables.
+- [ ] **R20. A temperature too low (2026-12-23)** (2 minutes). Edit a saved pork recipe and add the step "Cook the pork to an internal temperature of 145 °F". You should see: on the card and in cooking mode, a note that Health Canada recommends 71 °C (160 °F).
 ## 7. Week plan and Home
 
 - [ ] **W1. Plan the week** (5 minutes; *already tested automatically*)
@@ -429,6 +431,7 @@ in French (M0); sign-in with the emailed code and your household (M1); the Gemin
      regulars to the list.
   2. Tap **Aisle order** and put the aisles in the order of your store: drag one by its handle, move one with its arrows.
 - [ ] **L4. Change a line of the list (2026-12-23).** Tap the pencil on a line. You should see: its name and amount to change, with **Save** and **Remove**. (Ticked lines keep the trash can.)
+- [ ] **L5. The same line on two phones (2026-12-23)** (2 minutes, two phones). Open a line with the pencil on one phone, and remove that line on the other. You should see: the form closes and says the line was removed on another phone.
 
   **You should see:** the amounts on the list; the list and the regulars in your store's order, on the other phone too
   once it opens the list. Tell me if a food sits in the wrong aisle.

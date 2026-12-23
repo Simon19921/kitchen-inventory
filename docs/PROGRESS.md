@@ -1730,3 +1730,20 @@ An independent review of everything merged today found four bugs; the rest are g
 **Verified here:** 824 app tests and 302 function tests, types and lint; the new screens in a browser in English and French, with the accessibility check; the real AI: suggestions 42 of 42, questions all, changes 16 of 18, then 6 of 6 on the two that failed and the four "Which …?" cases after one rule was narrowed (74 °C for chicken, 71 °C for beef and pork).
 
 **Owner checks:** R19, L4 and I11 in `docs/PHONE-TESTS.md`.
+
+## Times once opened, and a round of fixes (owner requests 2026-12-23)
+
+**Built:**
+- **Opened on** now has a time for cream, tofu, hummus and plant drinks (a week) and sour cream (2 weeks). Hummus, deli meat and the like start again from the day they are opened. "Lait d'avoine" is no longer taken for cow's milk.
+- **Safe temperatures:** a note when a step stops poultry, pork or ground meat below Health Canada's temperature. °F below 200 are shown in exact °C, and both ends of "350-375 °F" are converted.
+- **Which meat?** leaves the recipe's other general ingredients alone, keeps the link to the recipe's page, uses the servings shown, and follows an edit of the recipe. **I made it** can add the food really used.
+
+**Fixed:**
+- Shopping list: a line changed on both phones keeps both changes; a line removed on the other phone closes the form and says so; renaming to a line already there says so.
+- Price Check: no more price of another food ("chicken broth", "coconut milk"); a price's day no longer shows a day early.
+- Alerts: leftovers say "eat by tomorrow" only when it is true. Timers: "1 hour and 30 minutes" is one timer. Amounts: "1-1/2 cups" is one and a half.
+- Inventory: "pois" no longer finds "Poires"; "2 cans" and "1 boîte" add up; "The old one is gone" also shows when the units differ.
+
+**Verified here:** 852 app tests and 303 function tests, types and lint; the screens in a browser in English and French, with the accessibility check; the real AI on recipe changes: 17 of 18, with all four "Which …?" cases passing (before, one of them also replaced the meat); the one that failed (steps reworded when doubling a recipe) passed when run again.
+
+**Owner checks:** I12, R20 and L5 in `docs/PHONE-TESTS.md`.

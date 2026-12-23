@@ -110,8 +110,9 @@ export function expiryNotice(t: TFunction, items: Expiring[]): Notice | null {
   const url = `/alert?items=${items.slice(0, MAX_IDS).map((i) => i.id).join(',')}`
   if (items.length === 1) {
     const [i] = items
-    // Leftovers (2026-12-20): eat them, or freeze them while there is time.
-    if (i.leftovers) return { title: t(i.daysLeft <= 0 ? 'alerts.leftoversLastDay' : 'alerts.leftoversTomorrow', { name: i.name }), body: t(i.daysLeft <= 0 ? 'alerts.leftoversEatNow' : 'alerts.leftoversFreeze'), url }
+    // Leftovers (2026-12-20): eat them, or freeze them while there is time. Further off (a date
+    // the person changed), they read like any other food.
+    if (i.leftovers && i.daysLeft <= 1) return { title: t(i.daysLeft <= 0 ? 'alerts.leftoversLastDay' : 'alerts.leftoversTomorrow', { name: i.name }), body: t(i.daysLeft <= 0 ? 'alerts.leftoversEatNow' : 'alerts.leftoversFreeze'), url }
     return { title: t('alerts.alertOne', { name: i.name }), body: t('alerts.expiresWhen', { when: when(t, i.daysLeft) }), url }
   }
   // Food from more than one household: each names its household.

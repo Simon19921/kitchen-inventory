@@ -80,6 +80,46 @@ describe('an ingredient that is just "meat" (owner question 2026-12-23)', () => 
     unmount()
   })
 
+  it('keeps the page the recipe came from, asks for the servings shown, and follows an edit (2026-12-23)', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: [{ id: 'b', name: 'Ground beef', category: 'meat' }] })
+    const source = { url: 'https://www.ricardocuisine.com/recettes/1', site: 'Ricardo', title: 'Chili' }
+    const chili = fakeRecipe({ title: 'Chili', servings: 4, source, ingredients: [g('Meat', '500 g')], steps: ['Cook the meat.', 'Serve.'] })
+    fake.state.savedRecipes = [{ id: 'sv', recipe: chili, starred: false, createdAt: new Date().toISOString() }] as typeof fake.state.savedRecipes
+    // The server never gives a source back.
+    fake.state.editAnswers = [{ recipe: { ...chili, source: null, servings: 5, ingredients: [{ ...g('Ground beef', '625 g'), status: 'have', itemId: 'b' }], steps: ['Brown the beef to 71 °C.', 'Serve.'] }, changes: ['Ground beef, 625 g.'] }]
+    renderApp(fake.services, '/recipes/saved')
+    fireEvent.click(await screen.findByRole('button', { name: /^Chili/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'More servings' }))
+    fireEvent.click(within(await screen.findByRole('region', { name: 'Which meat will you use?' })).getByRole('button', { name: 'Ground beef' }))
+    // The recipe is about to change: not the moment to start cooking.
+    expect(screen.getByRole('button', { name: 'Cooking mode' })).toBeDisabled()
+    expect(await screen.findByText('Adjusted for this time: Ground beef')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cooking mode' })).toBeEnabled()
+    expect(screen.getByRole('link', { name: /Ricardo/ })).toBeInTheDocument()
+    expect(fake.state.editCalls[0].recipe).toMatchObject({ servings: 5, ingredients: [{ quantity: '625 g' }] })
+    expect(screen.getByText('Ground beef (625 g)')).toBeInTheDocument()
+  })
+
+  it('says so when a step stops the pork below Health Canada’s temperature, on the card and while cooking', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.savedRecipes = [{ id: 'sv', recipe: fakeRecipe({ title: 'Chops', ingredients: [g('Pork chops', '4')], steps: ['Cook to an internal temperature of 145 °F.', 'Rest.'] }), starred: false, createdAt: new Date().toISOString() }] as typeof fake.state.savedRecipes
+    renderApp(fake.services, '/recipes/saved')
+    fireEvent.click(await screen.findByRole('button', { name: /^Chops/ }))
+    expect(await screen.findByText(/^Pork: Health Canada recommends 71/)).toBeInTheDocument()
+    expect(screen.getByText('Cook to an internal temperature of 63 °C.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Cooking mode' }))
+    expect(within(await screen.findByRole('dialog')).getAllByText(/^Pork: Health Canada recommends 71/)).toHaveLength(1)
+  })
+
+  it('"I made it" lets you add the one used when none was chosen', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: [{ id: 'c', name: 'Cheddar', category: 'dairy', quantity: 400, unit: 'g' }] })
+    fake.state.savedRecipes = [{ id: 'sv', recipe: fakeRecipe({ title: 'Toasts', ingredients: [g('Cheese', '100 g')], steps: ['Melt.'] }), starred: false, createdAt: new Date().toISOString() }] as typeof fake.state.savedRecipes
+    renderApp(fake.services, '/recipes/saved')
+    fireEvent.click(await screen.findByRole('button', { name: /^Toasts/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'I made it' }))
+    expect(await screen.findByRole('option', { name: 'Cheddar' })).toBeInTheDocument()
+  })
+
   it('vegetables wait on one line, and several can be picked', async () => {
     const fake = createFakeServices({ signedIn: true, household: true, items: [{ id: 'b', name: 'Broccoli', category: 'produce' }, { id: 'c', name: 'Carrots', category: 'produce' }] })
     fake.state.savedRecipes = [{ id: 'sv', recipe: fakeRecipe({ title: 'Stir-fry', ingredients: [g('Vegetables')] }), starred: false, createdAt: new Date().toISOString() }] as typeof fake.state.savedRecipes

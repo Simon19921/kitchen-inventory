@@ -15,6 +15,15 @@ describe('times in a step', () => {
     expect(s('Simmer 20 min. Stir. Simmer 20 min more.')).toEqual([[1200, '20 min']])
   })
 
+  it('"and 30 minutes" and "and a half" are part of the same time', () => {
+    const s = (step: string) => timersIn(step).map((x) => x.seconds)
+    for (const step of ['Bake 1 hour and 30 minutes.', 'Cuire 1 heure et 30 minutes.', 'Cuire 1 heure et demie.', 'Cuire une heure et demie.', 'Simmer an hour and a half.', 'Simmer 1 hour and a half.']) {
+      expect(s(step), step).toEqual([5400])
+    }
+    expect(s('Simmer 10 minutes and bake 20 minutes')).toEqual([600, 1200])
+    expect(s('Cook 2 hours and 10 minutes')).toEqual([7800])
+  })
+
   it('shows a countdown as a clock', () => {
     expect(clock(1200)).toBe('20:00')
     expect(clock(59.2)).toBe('1:00')

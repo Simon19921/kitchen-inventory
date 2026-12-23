@@ -223,6 +223,14 @@ describe('expiry messages', () => {
     expect(expiryNotice('en', [{ id: 'a', name: 'Leftovers: Chili', daysLeft: 1, leftovers: true }, { id: 'b', name: 'Milk', daysLeft: 1 }])?.title).toBe('2 items expire soon')
   })
 
+  it('leftovers say today or tomorrow only when that is true', () => {
+    const at = (lang: 'en' | 'fr-CA', daysLeft: number) => expiryNotice(lang, [{ id: 'a', name: 'Chili', daysLeft, leftovers: true }])!
+    expect([0, 1, 2, 7].map((d) => at('en', d).title)).toEqual(['Chili: last day', 'Chili: eat by tomorrow', 'Chili is expiring soon!', 'Chili is expiring soon!'])
+    expect([0, 1, 2, 7].map((d) => at('fr-CA', d).title)).toEqual(['Chili : dernier jour', 'Chili : à manger d’ici demain', 'Chili expire bientôt !', 'Chili expire bientôt !'])
+    expect(at('en', 2).body).toBe('Expires in 2 days. Chef Popote has ideas for it.')
+    expect(at('fr-CA', 7).body).toBe('Expire dans 7 jours. Chef Popote a des idées.')
+  })
+
   it('several items: a count, the first four and how many more', () => {
     const items = ['A', 'B', 'C', 'D', 'E', 'F'].map((n, i) => ({ id: n.toLowerCase(), name: n, daysLeft: i % 3 }))
     const en = expiryNotice('en', items)!

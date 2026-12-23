@@ -14,6 +14,13 @@ describe('scaling an amount', () => {
     expect(scaleQuantity('1 1/2 cups', 2)).toBe('3 cups')
   })
 
+  it('"1-1/2" is a mixed number, not a range', () => {
+    expect(scaleQuantity('1-1/2 cups', 2)).toBe('3 cups')
+    expect(scaleQuantity('1-½ cups', 2)).toBe('3 cups')
+    expect(scaleQuantity('1-2 cups', 2)).toBe('2-4 cups')
+    expect(scaleQuantity('1/2-3/4 cup', 2)).toBe('1-1 ½ cup')
+  })
+
   it('grams and millilitres are rounded; a French comma stays a comma', () => {
     expect(scaleQuantity('200 g', 1.5)).toBe('300 g')
     expect(scaleQuantity('454 g', 0.5)).toBe('225 g')

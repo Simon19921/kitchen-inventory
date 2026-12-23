@@ -1021,7 +1021,9 @@
     "shareCopied": "Copied: paste it in a message.",
     "shareFailed": "Couldn’t share the list.",
     "haveSome": "You have some: {{amount}}, {{place}}",
-    "haveSomePlace": "You have some: {{place}}"
+    "haveSomePlace": "You have some: {{place}}",
+    "noneLeft": "None left",
+    "noneLeftLabel": "None left: {{name}}"
   },
   "aisle": {
     "produce": "Fruits and vegetables",

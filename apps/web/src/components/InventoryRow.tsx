@@ -181,8 +181,9 @@ export function InventoryRow({
 }
 
 /** After a food is finished or halved from its row: says so, with Undo (which also takes a finished
- *  food off the month's count). `item` is the food as it was before. */
-export function FinishedBar({ item, done, onUndone, onClose }: { item: InventoryItem; done: RowDone; onUndone: () => void; onClose: (onlyThis: boolean) => void }) {
+ *  food off the month's count). `item` is the food as it was before. `typing`: the person is typing
+ *  that food on the shopping list, so the focus stays there and the bar doesn't offer to list it. */
+export function FinishedBar({ item, done, typing = false, onUndone, onClose }: { item: InventoryItem; done: RowDone; typing?: boolean; onUndone: () => void; onClose: (onlyThis: boolean) => void }) {
   const { t } = useTranslation()
   const { restore, update } = useInventory()
   const [busy, setBusy] = useState(false)
@@ -194,8 +195,8 @@ export function FinishedBar({ item, done, onUndone, onClose }: { item: Inventory
   // A finished food's row (and the focus in it) is gone: the focus comes here. A halved one stays.
   const gone = done.as !== 'half'
   useEffect(() => {
-    if (gone) undoButton.current?.focus({ preventScroll: true })
-  }, [gone])
+    if (gone && !typing) undoButton.current?.focus({ preventScroll: true })
+  }, [gone, typing])
   const said = {
     used: ['inventory.finishedUsed', 'inventory.finishedUndone'],
     thrown: ['inventory.finishedThrown', 'inventory.finishedUndone'],
@@ -242,7 +243,7 @@ export function FinishedBar({ item, done, onUndone, onClose }: { item: Inventory
         <CloseIcon width={20} height={20} />
       </button>
       {/* Finished: the moment one thinks of buying more (not of leftovers). */}
-      {gone && done.as !== 'mistake' && item.category !== 'leftovers' && !undone && <BuyAgain name={item.name} />}
+      {gone && !typing && done.as !== 'mistake' && item.category !== 'leftovers' && !undone && <BuyAgain name={item.name} />}
     </div>
   )
 }

@@ -7,7 +7,10 @@ import { shelfLifeDays } from './lib/shelfLife'
 import { createFakeServices } from './test/fakeServices'
 import { renderApp } from './test/render'
 
-const isoIn = (days: number) => todayIso(new Date(Date.now() + days * 86_400_000))
+const isoIn = (days: number) => {
+  const d = new Date()
+  return todayIso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + days))
+}
 const days = (location: 'fridge' | 'freezer' | 'pantry') => shelfLifeDays({ name: 'Milk', category: 'dairy' }, location) as number
 
 afterEach(() => void vi.useRealTimers())

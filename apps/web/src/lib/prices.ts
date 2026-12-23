@@ -238,9 +238,6 @@ export function lastPrice(householdId: string, itemName: string, now = Date.now(
   return points.reduce<PricePoint | null>((last, p) => (!last || p.at > last.at ? p : last), null)
 }
 
-/** Everything kept on this phone, for Export data. */
-export const priceHistoryForExport = (householdId: string) => readHistory(householdId)
-
 export type PriceInsight = {
   /** The middle regular price of the same size, from at least two days. */
   usual: number | null

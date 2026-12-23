@@ -10,7 +10,10 @@ import { createFakeServices, fakeRecipe } from './test/fakeServices'
 import { openMore } from './test/more'
 import { renderApp } from './test/render'
 
-const isoIn = (days: number) => todayIso(new Date(Date.now() + days * 86_400_000))
+const isoIn = (days: number) => {
+  const d = new Date()
+  return todayIso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + days))
+}
 const food = [
   { id: 'chicken', name: 'Chicken', location: 'fridge' as const, expiresOn: isoIn(1) },
   { id: 'rice', name: 'Rice', location: 'pantry' as const },

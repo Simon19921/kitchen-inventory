@@ -26,7 +26,10 @@ afterEach(() => {
 })
 
 const signedIn = (o: Parameters<typeof createFakeServices>[0] = {}) => createFakeServices({ signedIn: true, household: true, ...o })
-const isoIn = (days: number) => todayIso(new Date(Date.now() + days * 86_400_000))
+const isoIn = (days: number) => {
+  const d = new Date()
+  return todayIso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + days))
+}
 const food = [{ id: 'chicken', name: 'Chicken', location: 'fridge' as const, expiresOn: isoIn(2) }]
 const have = { name: 'Chicken', quantity: '500 g', status: 'have' as const, itemId: 'chicken' }
 const missing = (name: string, quantity: string | null = null) => ({ name, quantity, status: 'missing' as const, itemId: null })

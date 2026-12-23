@@ -20,6 +20,8 @@ import {
 } from '../lib/androidAlerts'
 import { useHousehold, useMyProfile } from './household'
 import { useInventory } from './inventory'
+import { usePlan } from './plan'
+import { useSavedRecipes } from './saved'
 import type { AlertsStatus, TurnOnResult } from './pushAlerts'
 
 /** How long to wait for the phone's question about notifications to be answered. */
@@ -112,14 +114,17 @@ export function useAndroidAlertState() {
 const NOTHING_AHEAD: PlannedAlert = { at: 0, title: '', body: '', url: '' }
 
 /**
- * Keeps the app's plan of alerts current while it is open: when the inventory, the alert time,
- * the days before or the language change. Nothing is sent before the inventory has loaded, so
- * the last plan stays when the app opens offline.
+ * Keeps the app's plan of alerts current while it is open: when the inventory, the week plan, the
+ * alert settings or the language change. Nothing is sent before the inventory has loaded (and,
+ * with the thaw alert on, the week plan and the saved recipes), so the last plan stays when the
+ * app opens offline.
  */
 export function useAndroidAlertPlan() {
   const { t, i18n } = useTranslation()
   const alerts = useMemo(() => androidAlerts(), [])
   const { items } = useInventory()
+  const { plan: week } = usePlan()
+  const { saved } = useSavedRecipes()
   const { inventory } = useServices()
   const { state } = useHousehold()
   const profile = useMyProfile()
@@ -127,6 +132,7 @@ export function useAndroidAlertPlan() {
   const notifyTime = profile?.notifyTime
   const daysBefore = profile?.notifyDaysBefore
   const eatTime = profile?.eatReminder ? profile.eatReminderTime : null
+  const thawTime = profile?.thawReminder === true ? profile.eatReminderTime : null
   const active = Boolean(alerts && ready && on && permission === 'granted')
 
   // The person's other households (like the web push alert): their food is read once when the
@@ -161,9 +167,13 @@ export function useAndroidAlertPlan() {
       alerts.set([])
       return
     }
+    // Not known yet: a plan made now would drop the thaw alerts of the last one.
+    if (thawTime !== null && (week === null || saved === null)) return
     const extra = othersFood && othersFood.key === othersKey ? othersFood.food : []
     const mine: AlertFood[] = extra.length > 0 && current ? items.map((i) => ({ ...i, household: current.name })) : items
-    const plan = planAlerts(t, [...mine, ...extra], notifyTime, daysBefore, new Date(), eatTime)
+    const household = others.length > 0 ? current?.name : null
+    const thaw = thawTime === null ? null : { time: thawTime, plan: week!, saved: saved!, items, household }
+    const plan = planAlerts(t, [...mine, ...extra], notifyTime, daysBefore, new Date(), eatTime, thaw)
     alerts.set(plan.length > 0 ? plan : [NOTHING_AHEAD])
-  }, [alerts, ready, active, items, othersFood, othersKey, current, notifyTime, daysBefore, eatTime, t, i18n.resolvedLanguage])
+  }, [alerts, ready, active, items, othersFood, othersKey, current, notifyTime, daysBefore, eatTime, thawTime, week, saved, others, t, i18n.resolvedLanguage])
 }

@@ -222,11 +222,12 @@ describe('actions that failed or were refused', () => {
   it.each([
     [false, false],
     [true, true],
-  ])('“Recipes and list” sees the evening reminder only when already on (%s)', async (eatReminder, shown) => {
+  ])('“Recipes and list” sees “anything eaten” only when already on (%s), and the freezer one always', async (eatReminder, shown) => {
     const fake = createFakeServices({ signedIn: true, household: true, myRole: 'recipes', otherMembers: [{ ...alex, role: 'owner' }] })
     fake.state.profile.eatReminder = eatReminder
     renderApp(fake.services, '/more/alerts', fakeDevice(true).device)
     await screen.findByLabelText('Days ahead', { exact: false }).catch(() => screen.findByText(/^On\./))
-    expect(screen.queryByRole('checkbox') !== null).toBe(shown)
+    expect(screen.queryByRole('checkbox', { name: /ate anything/ }) !== null).toBe(shown)
+    expect(screen.getByRole('checkbox', { name: /out of the freezer/ })).not.toBeChecked()
   })
 })

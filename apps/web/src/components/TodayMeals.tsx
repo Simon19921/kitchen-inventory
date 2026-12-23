@@ -7,6 +7,7 @@ import { LeftoversPrompt } from './LeftoversPrompt'
 import { Button } from './ui'
 import { readCache, writeCache } from '../lib/cache'
 import { frozenIngredients, missingCount, titleKey, withInventory } from '../lib/recipes'
+import { thawFor } from '../lib/thaw'
 import { leftoversToEat } from '../lib/leftovers'
 import { nextDays } from '../lib/week'
 import { PLAN_MEALS, type PlannedMeal } from '../services/types'
@@ -38,9 +39,7 @@ export function TodayMeals() {
           const recipe = withInventory(byId.get(p.savedId)!.recipe, items ?? [])
           return { line: p, recipe, frozen: frozenIngredients(recipe, items ?? []), leftovers: p.leftovers ? keptFor(recipe.title) : null }
         })
-    // Leftovers are cooked the day before: nothing to take out for them.
-    const names = on(tomorrow).filter((m) => !m.line.leftovers).flatMap((m) => m.frozen)
-    return { meals: on(today), thaw: [...new Set(names)] }
+    return { meals: on(today), thaw: thawFor(tomorrow, plan ?? [], saved ?? [], items ?? []).foods }
   }, [plan, saved, items, today, tomorrow])
   if (meals.length === 0 && thaw.length === 0) return null
   return (

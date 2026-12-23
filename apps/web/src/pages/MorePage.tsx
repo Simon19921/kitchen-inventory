@@ -95,7 +95,7 @@ function useSummaries(): Partial<Record<SectionId, string>> {
         ? [
             t('more.alertsOn'),
             profile ? t('more.morningAt', { time: formatTime(profile.notifyTime, i18n.language) }) : null,
-            profile?.eatReminder ? t('more.eveningAt', { time: formatTime(profile.eatReminderTime, i18n.language) }) : null,
+            profile?.eatReminder || profile?.thawReminder ? t('more.eveningAt', { time: formatTime(profile.eatReminderTime, i18n.language) }) : null,
           ]
             .filter(Boolean)
             .join(' · ')

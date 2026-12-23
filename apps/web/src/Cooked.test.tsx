@@ -150,7 +150,8 @@ describe('cooked: I made it', () => {
     Element.prototype.scrollIntoView = scroll
     fireEvent.click(within(card).getByRole('button', { name: 'Update the inventory' }))
     const panel = await within(card).findByRole('group', { name: /^Inventory updated/ })
-    expect(panel).toHaveFocus()
+    // Done just after the panel is drawn.
+    await waitFor(() => expect(panel).toHaveFocus())
     expect(scroll.mock.contexts).toContain(panel)
     delete (Element.prototype as Partial<Element>).scrollIntoView
   })

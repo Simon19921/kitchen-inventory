@@ -703,7 +703,11 @@
     "leftoversTomorrow": "{{name}} : à manger d’ici demain",
     "leftoversLastDay": "{{name}} : dernier jour",
     "leftoversEatNow": "Mangez-les aujourd’hui, sinon jetez-les.",
-    "leftoversFreeze": "Ou congelez-les : ils se gardent environ 2 mois."
+    "leftoversFreeze": "Ou congelez-les : ils se gardent environ 2 mois.",
+    "thawTitle": "À sortir du congélateur ce soir",
+    "thawBody": "{{list}}, pour demain : {{meals}}.",
+    "thawListMore_one": "{{list}} et {{count}} autre",
+    "thawListMore_other": "{{list}} et {{count}} autres"
   },
   "recipes": {
     "mealLabel": "Repas",
@@ -1660,7 +1664,9 @@
     "offerOn": "Activer le rappel",
     "offerNo": "Non merci",
     "offerDone": "Le rappel du soir est activé, à {{time}}. Modifiez-le dans Plus → Alertes d’expiration.",
-    "search": "Chercher dans l’inventaire"
+    "search": "Chercher dans l’inventaire",
+    "thawLabel": "Me dire quoi sortir du congélateur pour demain",
+    "thawHint": "Pour les repas de demain prévus dans Ma semaine. Une notification seulement s’il faut en sortir quelque chose."
   },
   "flyer": {
     "title": "Numériser une circulaire",

@@ -41,9 +41,12 @@ export type Profile = {
   eatReminder: boolean
   /** Its local time, HH:MM, 12:00 to 23:00. */
   eatReminderTime: string
+  /** Evening alert to take food out of the freezer for tomorrow's planned meals, at
+   *  eatReminderTime. A profile kept on the phone from before doesn't have it: off. */
+  thawReminder: boolean
 }
 
-export type ProfilePatch = Partial<Pick<Profile, 'preferredLanguage' | 'units' | 'timeZone' | 'notifyTime' | 'notifyDaysBefore' | 'eatReminder' | 'eatReminderTime'>>
+export type ProfilePatch = Partial<Pick<Profile, 'preferredLanguage' | 'units' | 'timeZone' | 'notifyTime' | 'notifyDaysBefore' | 'eatReminder' | 'eatReminderTime' | 'thawReminder'>>
 
 /** One of the households the person belongs to (M10: up to 5). */
 export type HouseholdSummary = { id: string; name: string; role: Role }

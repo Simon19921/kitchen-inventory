@@ -133,6 +133,7 @@ export type ReviewItem = ProposedItem & {
   replaces?: string
   /** Its food is in the freezer already, but saving stopped there: only its fridge entry is left to remove. */
   joined?: boolean
+  tried?: Tried[]
 }
 
 /**
@@ -155,6 +156,26 @@ export type ReviewChange = ProposedChange & {
   replaces?: string
   /** The opened one of several packages, still to add after a half-saved change: not bought. */
   taken?: boolean
+  tried?: Tried[]
+}
+
+/** A try to add to an item that failed: the amount before, and the amount sent. */
+export type Tried = { id: string; base: number | null; sent: number | null }
+
+/**
+ * An item as it was before this entry was added to it. When its amount is the one a failed try
+ * sent, that try was saved and only its answer got lost: adding to it again would count it twice.
+ */
+function beforeTry<T extends Stock>(item: T, tried: Tried[] = []): T {
+  const saved = tried.filter((x) => x.id === item.id && x.sent === item.quantity).at(-1)
+  return saved ? { ...item, quantity: saved.base } : item
+}
+
+/** Notes on the entry whose saving failed what was sent, for the next try. */
+export function noteTried<T extends { key: string; tried?: Tried[] }>(entries: T[], failed: Operation): T[] {
+  if (failed.kind !== 'update' || failed.base === undefined || failed.patch.quantity === undefined) return entries
+  const tried = { id: failed.id, base: failed.base, sent: failed.patch.quantity }
+  return entries.map((e) => (e.key === failed.source ? { ...e, tried: [...(e.tried ?? []), tried] } : e))
 }
 
 export const needsChoice = (c: ReviewChange) => c.include && !c.itemId && c.action !== 'add'
@@ -215,7 +236,8 @@ export function rematchBought(
 export type Operation =
   /** `also`: other review entries saved by it (the same food, frozen). */
   | { kind: 'add'; source: string; item: NewItem; also?: string[] }
-  | { kind: 'update'; source: string; id: string; patch: ItemPatch }
+  /** `base`: for an amount added to the item, the amount it was added to. */
+  | { kind: 'update'; source: string; id: string; patch: ItemPatch; base?: number | null }
   /** `as`: why, when it is known (cooking uses the food up). */
   | { kind: 'remove'; source: string; id: string; as?: RemovedAs }
 
@@ -283,7 +305,8 @@ function matchedUpdate(item: ReviewItem, stock: Stock[]): MatchedUpdate | null {
   if (item.freezing) {
     // An amount the AI did not read: the one its entry in the fridge has.
     const amount: Amount = item.quantity !== null || !existing ? item : existing
-    const there = inFreezer(item, stock)
+    // Never itself: moved already by a try whose answer got lost, it would be doubled, then removed.
+    const there = inFreezer(item, stock.filter((i) => i !== existing))
     const sum = there && addAmounts(there, amount)
     if (there && sum) return { existing: there, next: sum, ...(existing ? { leaves: existing.id } : {}) }
     return existing ? { existing, next: { quantity: amount.quantity, unit: amount.unit }, moves: true } : null
@@ -315,7 +338,7 @@ export function planPhotos(items: ReviewItem[], inventory: InventoryItem[]): { o
     stock = stock.filter((s) => s.id !== i.matchId)
   }
   for (const i of [...included.filter((x) => !x.freezing), ...included.filter((x) => x.freezing && !x.joined)]) {
-    const m = i.matchId && updated.has(i.matchId) ? null : matchedUpdate(i, stock)
+    const m = i.matchId && updated.has(i.matchId) ? null : matchedUpdate(i, i.tried ? stock.map((s) => beforeTry(s, i.tried)) : stock)
     if (!m) {
       const item = { name: i.name, canonicalName: i.canonicalName, category: i.category, quantity: i.quantity, unit: i.unit, location: i.location }
       ops.push({ kind: 'add', source: i.key, item })
@@ -336,7 +359,7 @@ export function planPhotos(items: ReviewItem[], inventory: InventoryItem[]): { o
       // one here means it was moved on another phone during the review.
       const old = fresh ? inventory.find((s) => s.id === existing.id) : undefined
       const patch: ItemPatch = old ? { ...amount, ...newDate(old) } : moves ? { location: 'freezer' as const, ...amount } : i.freezing || i.bought || i.quantity !== null ? amount : {}
-      ops.push({ kind: 'update', source: i.key, id: existing.id, patch })
+      ops.push({ kind: 'update', source: i.key, id: existing.id, patch, ...(!fresh && !moves && (i.bought || i.freezing) ? { base: existing.quantity } : {}) })
     }
     // In the freezer first, then out of the fridge: stopped between the two, no food is lost.
     if (leaves) {
@@ -424,13 +447,14 @@ export function planText(changes: ReviewChange[], inventory: InventoryItem[], to
         problems.set(c.key, 'noAmount')
         continue
       }
-      const next = addAmounts(existing, c)
+      const before = beforeTry({ ...inventory.find((i) => i.id === c.itemId)!, ...existing }, c.tried)
+      const next = addAmounts(before, c)
       if (!next) {
         problems.set(c.key, 'units')
         continue
       }
       state.set(c.itemId, next)
-      ops.push({ kind: 'update', source: c.key, id: c.itemId, patch: next })
+      ops.push({ kind: 'update', source: c.key, id: c.itemId, patch: next, base: before.quantity })
     } else if (c.action === 'add') {
       ops.push({
         kind: 'add',
@@ -445,12 +469,13 @@ export function planText(changes: ReviewChange[], inventory: InventoryItem[], to
       else ops.push({ kind: 'update', source: c.key, id: c.itemId!, patch: { location: c.location } })
     } else {
       const item = inventory.find((i) => i.id === c.itemId)
-      if (c.openedDaysAgo != null && c.quantity === null && item && opensOne(existing!)) {
+      const before = item && beforeTry({ ...item, ...existing }, c.tried)
+      if (c.openedDaysAgo != null && c.quantity === null && before && opensOne(before)) {
         // One of several cans: the others stay closed, with their date.
-        const left = { quantity: existing!.quantity! - 1, unit: existing!.unit }
+        const left = { quantity: before.quantity! - 1, unit: before.unit }
         state.set(c.itemId!, left)
-        ops.push({ kind: 'update', source: c.key, id: item.id, patch: { quantity: left.quantity } })
-        ops.push({ kind: 'add', source: c.key, item: openedOne({ ...item, unit: existing!.unit }, opened.openedOn!, today) })
+        ops.push({ kind: 'update', source: c.key, id: before.id, patch: { quantity: left.quantity }, base: before.quantity })
+        ops.push({ kind: 'add', source: c.key, item: openedOne(before, opened.openedOn!, today) })
         continue
       }
       // An amount that was not read never erases the stored one.

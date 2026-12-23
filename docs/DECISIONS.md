@@ -984,7 +984,7 @@ On the four cases where the second look ran, it found much more with right still
 - **The Recipes buttons show what is chosen in small text** (owner request). The text never makes a button wider: it is cut, and several foods show as "Milk +2".
 - **"I opened X" in Tell the app** keeps the amount as it is. Of two or more closed packages, one becomes its own opened entry and the others keep their date. The opened one never gets a later date than theirs.
 - **A running timer keeps its recipe on the phone** so a tap can open it. Not for recipes found with Google Search, which may not be kept.
-- **An answer lost on a slow connection** is treated as "maybe saved": the same amount is not taken off twice and Undo is still offered. Two cases are left as they are: a new line, or an amount added to food you have, can be counted twice if the answer is lost and the person tries again. Fixing them needs a request number checked by the database.
+- **An answer lost on a slow connection** is treated as "maybe saved": the same amount is not taken off twice and Undo is still offered. A new line and an amount added to food you have were left out at first; they are covered since 2026-12-23: what is added gets its number (id) from the app, the same one when it is sent again within 10 minutes, and an amount keeps what it was added to.
 - **Narrow phones and large text:** rows break instead of squeezing the food's name. Checked at 320 and 360 px, and at 360 px with text at 150%.
 
 ## Price Check leaves Home (owner request 2026-12-23)

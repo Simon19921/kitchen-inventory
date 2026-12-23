@@ -48,7 +48,7 @@ describe('proposal logic', () => {
     // No amount read: the one in the fridge joins. The freezer is saved before the fridge entry goes.
     const frozen = freeze(seen({ quantity: null, unit: null }), [f1, z1])
     expect(ops([frozen], [f1, z1])).toEqual([
-      { kind: 'update', id: 'z1', patch: { quantity: 4, unit: 'loaf' } },
+      { kind: 'update', id: 'z1', patch: { quantity: 4, unit: 'loaf' }, base: 3 },
       { kind: 'remove', id: 'f1' },
     ])
     // Back to the fridge: its own entry again, nothing removed.
@@ -56,14 +56,14 @@ describe('proposal logic', () => {
     // Renamed after Freeze: another food, so the bread stays where it is.
     expect(ops([change(freeze(seen(), [f1, z1]), { name: 'Bagels', canonicalName: 'bagels' }, [f1, z1])], [f1, z1])).toMatchObject([{ kind: 'add', item: { name: 'Bagels', location: 'freezer', quantity: 2 } }])
     // Used up on another phone during the review: only the freezer is updated.
-    expect(ops([freeze(seen(), [f1, z1])], [z1])).toEqual([{ kind: 'update', id: 'z1', patch: { quantity: 5, unit: 'loaf' } }])
+    expect(ops([freeze(seen(), [f1, z1])], [z1])).toEqual([{ kind: 'update', id: 'z1', patch: { quantity: 5, unit: 'loaf' }, base: 3 }])
     // Correcting the place with Edit is not freezing: the fridge entry stays.
     expect(ops([change(seen(), { location: 'freezer' }, [f1])], [f1])).toMatchObject([{ kind: 'add', item: { location: 'freezer' } }])
     // The freezer photo of the same scan shows 4: the 2 frozen come on top, whatever the order.
     const inFreezer = review({ key: 'z', name: 'Bread', canonicalName: 'bread', location: 'freezer', matchId: 'z1', quantity: 4, unit: 'loaf' })
     expect(ops([freeze(seen(), [f1, z1]), inFreezer], [f1, z1])).toEqual([
       { kind: 'update', id: 'z1', patch: { quantity: 4, unit: 'loaf' } },
-      { kind: 'update', id: 'z1', patch: { quantity: 6, unit: 'loaf' } },
+      { kind: 'update', id: 'z1', patch: { quantity: 6, unit: 'loaf' }, base: 4 },
       { kind: 'remove', id: 'f1' },
     ])
     // The same with bread the app doesn't know yet: one new item, both entries saved by it.
@@ -192,9 +192,9 @@ describe('proposal logic', () => {
       inventory,
     )
     expect(ops).toEqual([
-      { kind: 'update', source: '1', id: 'milk', patch: { quantity: 3, unit: 'L' } },
-      { kind: 'update', source: '2', id: 'flour', patch: { quantity: 2.25, unit: 'kg' } },
-      { kind: 'update', source: '3', id: 'peas', patch: { quantity: 500, unit: 'g' } },
+      { kind: 'update', source: '1', id: 'milk', patch: { quantity: 3, unit: 'L' }, base: 1 },
+      { kind: 'update', source: '2', id: 'flour', patch: { quantity: 2.25, unit: 'kg' }, base: 2 },
+      { kind: 'update', source: '3', id: 'peas', patch: { quantity: 500, unit: 'g' }, base: null },
       { kind: 'update', source: '4', id: 'peas', patch: { location: 'freezer' } },
       { kind: 'update', source: '5', id: 'milk', patch: { quantity: 0.5 } },
       { kind: 'remove', source: '6', id: 'jam' },
@@ -215,10 +215,10 @@ describe('proposal logic', () => {
         inventory,
       ),
     ).toEqual([
-      { kind: 'update', source: '1', id: 'milk', patch: { quantity: 3, unit: 'L' } },
-      { kind: 'update', source: '2', id: 'milk', patch: { quantity: 3.5, unit: 'L' } },
-      { kind: 'update', source: '3', id: 'eggs', patch: { quantity: 6, unit: null } },
-      { kind: 'update', source: '4', id: 'eggs', patch: { quantity: 18, unit: null } },
+      { kind: 'update', source: '1', id: 'milk', patch: { quantity: 3, unit: 'L' }, base: 1 },
+      { kind: 'update', source: '2', id: 'milk', patch: { quantity: 3.5, unit: 'L' }, base: 3 },
+      { kind: 'update', source: '3', id: 'eggs', patch: { quantity: 6, unit: null }, base: null },
+      { kind: 'update', source: '4', id: 'eggs', patch: { quantity: 18, unit: null }, base: 6 },
     ])
   })
 
@@ -280,11 +280,11 @@ describe('proposal logic', () => {
       inventory,
     )
     expect(ops).toEqual([
-      { kind: 'update', source: 'a', id: 'milk', patch: { quantity: 3, unit: 'L' } },
-      { kind: 'update', source: 'b', id: 'rice', patch: { quantity: 2500, unit: 'g' } },
+      { kind: 'update', source: 'a', id: 'milk', patch: { quantity: 3, unit: 'L' }, base: 1 },
+      { kind: 'update', source: 'b', id: 'rice', patch: { quantity: 2500, unit: 'g' }, base: 500 },
       { kind: 'add', source: 'c', item: expect.objectContaining({ name: 'Eggs', quantity: 2, unit: 'kg' }) },
-      { kind: 'update', source: 'd', id: 'jam', patch: { quantity: 1, unit: 'pcs' } },
-      { kind: 'update', source: 'e', id: 'ham', patch: { quantity: 300, unit: 'g' } },
+      { kind: 'update', source: 'd', id: 'jam', patch: { quantity: 1, unit: 'pcs' }, base: null },
+      { kind: 'update', source: 'e', id: 'ham', patch: { quantity: 300, unit: 'g' }, base: 300 },
     ])
     expect(rematch({ location: 'fridge' }, 'Milk', [fakeItem({ id: 'milk', name: 'Milk' })], new Set(['milk']))).toBeNull()
   })
@@ -296,12 +296,12 @@ describe('new food on an item past its date (2026-12-22)', () => {
 
   it('bought food replaces it with a new date when the old one is gone, else adds to it', () => {
     const bought = review({ key: 'a', name: 'Milk 2%', matchId: 'milk', quantity: 2, unit: 'L', bought: true })
-    expect(photoOperations([bought], [old()])).toEqual([{ kind: 'update', source: 'a', id: 'milk', patch: { quantity: 3, unit: 'L' } }])
+    expect(photoOperations([bought], [old()])).toEqual([{ kind: 'update', source: 'a', id: 'milk', patch: { quantity: 3, unit: 'L' }, base: 1 }])
     const [op] = photoOperations([{ ...bought, replaces: 'milk' }], [old()])
     expect(op).toEqual({ kind: 'update', source: 'a', id: 'milk', patch: { quantity: 2, unit: 'L', ...fresh } })
     expect((op as { patch: { expiresOn: string } }).patch.expiresOn > '2026').toBe(true)
     // Matched to another item since: the answer was about the old one.
-    expect(photoOperations([{ ...bought, replaces: 'other' }], [old()])).toEqual([{ kind: 'update', source: 'a', id: 'milk', patch: { quantity: 3, unit: 'L' } }])
+    expect(photoOperations([{ ...bought, replaces: 'other' }], [old()])).toEqual([{ kind: 'update', source: 'a', id: 'milk', patch: { quantity: 3, unit: 'L' }, base: 1 }])
   })
 
   it('a typed purchase too, even in another unit or without an amount', () => {

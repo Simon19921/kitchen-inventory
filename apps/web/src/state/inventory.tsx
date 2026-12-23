@@ -11,6 +11,7 @@ import {
 } from '../services/types'
 import { readCache, writeCache } from '../lib/cache'
 import { expiryForChange, expiryForNew } from '../lib/shelfLife'
+import { sameTry } from '../lib/sameTry'
 import { useOnline } from '../lib/online'
 import { useCan } from './household'
 
@@ -166,7 +167,7 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
   const add = useCallback(
     async (item: NewItem) => {
       guard()
-      const created = await inventory.add(householdId, { ...item, ...expiryForNew(item) })
+      const created = await sameTry(['food', householdId, item], 1, ([id]) => inventory.add(householdId, { ...item, ...expiryForNew(item) }, id))
       setItems((prev) => apply(prev ?? [], { type: 'upsert', item: created }))
       return created
     },

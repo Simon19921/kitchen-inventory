@@ -388,9 +388,22 @@ An independent review of everything merged today found four bugs; the rest are g
 
 **Owner checks:** none, all tested automatically.
 
-## Security scans, packages, skills and helpers (owner requests 2026-12-23)
+## Security scans, packages, skills and helpers (owner requests 2026-12-23, merged 2026-12-23: CI 51242532425, live)
 
 **Built:**
 - **GitHub's free scans** are on (by the owner). They found two moderate faults in a tool used only to build the app: updated, with the other small package updates.
 - **Skills:** `/ship` (put a branch live and prove it), `/status` (where things stand), `/food-data` (what the app knows about a food); the older ones brought up to date. **Helpers:** five specialized agents in `.claude/agents/`.
 
+## Nothing counted twice on a bad connection (upkeep, 2026-12-23)
+
+When the food was saved but the answer got lost on the way back, the app says it didn't work and the person tries again.
+
+**Fixed:**
+- **Added food and grocery lines** were there twice.
+- **Amounts added** to food you have (groceries, typed changes) could count twice.
+- **"Freeze"** could double the amount, then remove the food from the inventory.
+- **Opening one of several packages** could open two.
+
+**Verified here:** 1,017 app tests (6 fail without the fixes), 212 database tests, types and lint.
+
+**Owner checks:** none, all tested automatically.

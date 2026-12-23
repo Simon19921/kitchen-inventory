@@ -616,12 +616,14 @@ export function createFakeServices(opts: FakeOptions = {}) {
       online()
       return [...state.shoppingItems]
     },
-    add: async (_h, items) => {
+    add: async (_h, items, ids) => {
       write()
+      const there = state.shoppingItems.filter((i) => ids.includes(i.id))
+      if (there.length > 0) return there
       if (state.shoppingItems.length + items.length > 300) throw new ServiceError('list_full')
-      const added = items.map((i): ShoppingItem => ({
-        id: `shop-${nextId++}`, name: i.name, quantity: i.quantity ?? null, recipeTitle: i.recipeTitle ?? null, checked: false,
-        createdAt: new Date(Date.now() + nextId).toISOString(),
+      const added = items.map((i, n): ShoppingItem => ({
+        id: ids[n], name: i.name, quantity: i.quantity ?? null, recipeTitle: i.recipeTitle ?? null, checked: false,
+        createdAt: new Date(Date.now() + nextId++).toISOString(),
       }))
       state.shoppingItems = [...state.shoppingItems, ...added]
       return added
@@ -899,9 +901,11 @@ export function createFakeServices(opts: FakeOptions = {}) {
         online()
         return state.items.filter((i) => i.householdId === householdId)
       },
-      add: async (householdId, item) => {
+      add: async (householdId, item, id) => {
         write()
-        const created = fakeItem({ ...item, expiresOn: item.expiresOn ?? null, name: item.name.trim(), householdId, addedAt: new Date().toISOString() })
+        const there = state.items.find((i) => i.id === id)
+        if (there) return there
+        const created = fakeItem({ ...item, id, expiresOn: item.expiresOn ?? null, name: item.name.trim(), householdId, addedAt: new Date().toISOString() })
         state.items = [...state.items, created]
         return created
       },

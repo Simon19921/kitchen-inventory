@@ -11,11 +11,14 @@ export class ApplyError extends Error {
   readonly saved: string[]
   readonly half: string[]
   readonly reason: ServiceError
-  constructor(saved: string[], half: string[], reason: ServiceError) {
+  /** What was being saved: without an answer, it may be saved all the same. */
+  readonly failed: Operation
+  constructor(saved: string[], half: string[], reason: ServiceError, failed: Operation) {
     super(reason.message)
     this.saved = saved
     this.half = half
     this.reason = reason
+    this.failed = failed
   }
 }
 
@@ -35,7 +38,7 @@ export function useApplyOperations() {
           else await remove(op.id, op.as)
         } catch (e) {
           const left = new Set(ops.slice(n).map((o) => o.source))
-          throw new ApplyError(saved.filter((s) => !left.has(s)), saved.filter((s) => left.has(s)), e instanceof ServiceError ? e : new ServiceError('unknown'))
+          throw new ApplyError(saved.filter((s) => !left.has(s)), saved.filter((s) => left.has(s)), e instanceof ServiceError ? e : new ServiceError('unknown'), op)
         }
         saved.push(op.source, ...(op.kind === 'add' ? (op.also ?? []) : []))
       }

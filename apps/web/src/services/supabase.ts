@@ -123,6 +123,9 @@ export function previousMonth(month: string): string {
 /** Last signed-in identity, so the app can open offline after the access token expired. */
 const LAST_SESSION_KEY = 'lastSession'
 
+/** The database's code for a row whose number is taken. */
+const ALREADY_THERE = '23505'
+
 /** Turns Supabase, network and database errors into the app's error codes (exported for tests). */
 export function toServiceError(err: AuthError | PostgrestError | Error | null | unknown): ServiceError {
   if (err instanceof ServiceError) return err
@@ -499,12 +502,17 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       if (error) throw toServiceError(error)
       return (data as ItemRow[]).map(toItem)
     },
-    async add(householdId, item: NewItem) {
-      const { data, error } = await sb
-        .from('inventory_items')
-        .insert({ household_id: householdId, ...toItemColumns(item) })
-        .select(ITEM_COLUMNS)
-        .single()
+    async add(householdId, item: NewItem, id) {
+      const insert = (own: { id?: string }) =>
+        sb.from('inventory_items').insert({ ...own, household_id: householdId, ...toItemColumns(item) }).select(ITEM_COLUMNS).single()
+      let { data, error } = await insert({ id })
+      if (error?.code === ALREADY_THERE) {
+        const there = await sb.from('inventory_items').select(ITEM_COLUMNS).eq('id', id).is('deleted_at', null).maybeSingle()
+        if (there.error) throw toServiceError(there.error)
+        if (there.data) return toItem(there.data as ItemRow)
+        // Saved, then removed by someone: this is a new one.
+        ;({ data, error } = await insert({}))
+      }
       if (error) throw toServiceError(error)
       return toItem(data as ItemRow)
     },
@@ -1101,9 +1109,16 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       if (error) throw toServiceError(error)
       return (data as ShoppingRow[]).map(toShoppingItem)
     },
-    async add(householdId, items) {
+    async add(householdId, items, ids) {
       const rows = items.map((i) => ({ household_id: householdId, name: i.name, quantity: i.quantity ?? null, recipe_title: i.recipeTitle ?? null }))
-      const { data, error } = await sb.from('shopping_list_items').insert(rows).select(SHOPPING_COLUMNS)
+      let { data, error } = await sb.from('shopping_list_items').insert(rows.map((r, n) => ({ id: ids[n], ...r }))).select(SHOPPING_COLUMNS)
+      if (error?.code === ALREADY_THERE) {
+        // One request saves all the lines or none: they are all there, less those removed since.
+        const there = await sb.from('shopping_list_items').select(SHOPPING_COLUMNS).in('id', ids).is('deleted_at', null).order('created_at')
+        if (there.error) throw toServiceError(there.error)
+        if (there.data.length > 0) return (there.data as ShoppingRow[]).map(toShoppingItem)
+        ;({ data, error } = await sb.from('shopping_list_items').insert(rows).select(SHOPPING_COLUMNS))
+      }
       if (error) throw toServiceError(error)
       return (data as ShoppingRow[]).map(toShoppingItem)
     },

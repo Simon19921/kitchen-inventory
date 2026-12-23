@@ -12,7 +12,7 @@ import { ChevronRightIcon } from '../components/icons'
 import { Button, Spinner } from '../components/ui'
 import { aiLanguage } from '../lib/aiLanguage'
 import { formatQuantity } from '../lib/inventory'
-import { needsChoice, openedDate, opensOne, planText, type ChangeProblem, type ReviewChange } from '../lib/proposals'
+import { needsChoice, noteTried, openedDate, opensOne, planText, type ChangeProblem, type ReviewChange } from '../lib/proposals'
 import { titleKey } from '../lib/recipes'
 import { useMounted } from '../lib/useMounted'
 import { useServices } from '../services/ServicesContext'
@@ -178,7 +178,7 @@ export function TextUpdatePage() {
           const item = err.half.includes(c.key) ? inventory?.find((i) => i.id === c.itemId) : undefined
           return item ? { ...c, action: 'add', taken: true, itemId: null, candidateIds: [], name: item.name, canonicalName: item.canonicalName ?? c.canonicalName, category: item.category, quantity: 1, unit: item.unit, location: item.location } : c
         }
-        setChanges(changes.filter((c) => !err.saved.includes(c.key)).map(half))
+        setChanges(noteTried(changes.filter((c) => !err.saved.includes(c.key)), err.failed).map(half))
         setError(err.reason)
       } else setError(err instanceof ServiceError ? err : new ServiceError('unknown'))
       setSaving(false)

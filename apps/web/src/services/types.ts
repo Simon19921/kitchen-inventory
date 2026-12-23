@@ -239,7 +239,8 @@ export type RemovedFood = Pick<InventoryItem, 'id' | 'name' | 'canonicalName' | 
 export interface InventoryService {
   /** Current (not removed) items of the household. */
   list(householdId: string): Promise<InventoryItem[]>
-  add(householdId: string, item: NewItem): Promise<InventoryItem>
+  /** `id`: its number, chosen by the app. Already there (a try whose answer got lost): given back, not added twice. */
+  add(householdId: string, item: NewItem, id: string): Promise<InventoryItem>
   update(id: string, patch: ItemPatch): Promise<InventoryItem>
   /** `as`: used up or thrown out, counted for the month (nothing said: not counted). */
   remove(id: string, as?: RemovedAs): Promise<void>
@@ -614,8 +615,8 @@ export type RegularItem = {
 
 export interface ShoppingService {
   list(householdId: string): Promise<ShoppingItem[]>
-  /** ServiceError 'list_full' past 300 items. */
-  add(householdId: string, items: NewShoppingItem[]): Promise<ShoppingItem[]>
+  /** ServiceError 'list_full' past 300 items. `ids`: as for an inventory item, one for each. */
+  add(householdId: string, items: NewShoppingItem[], ids: string[]): Promise<ShoppingItem[]>
   /** null when the item is gone (removed on another phone meanwhile). */
   update(id: string, patch: Partial<Pick<ShoppingItem, 'name' | 'quantity' | 'checked'>>): Promise<ShoppingItem | null>
   remove(ids: string[]): Promise<void>

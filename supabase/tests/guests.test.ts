@@ -55,14 +55,15 @@ describe('guest accounts', () => {
   })
 })
 
-/** The 6-digit code in the latest email to this address (local stack: Mailpit). */
-async function emailedCode(address: string): Promise<string> {
+/** The 6-digit code in the latest email to this address (local stack: Mailpit); `not`: the code already used. */
+async function emailedCode(address: string, not?: string): Promise<string> {
   for (let i = 0; i < 40; i++) {
     const q = encodeURIComponent(`to:"${address}"`)
     const r = await fetch(`http://127.0.0.1:54324/api/v1/search?query=${q}`).then((r) => r.json())
     if (r.messages?.length) {
       const m = await fetch(`http://127.0.0.1:54324/api/v1/message/${r.messages[0].ID}`).then((r) => r.json())
-      return m.Text.match(/\b(\d{6})\b/)[1]
+      const code = m.Text.match(/\b(\d{6})\b/)[1]
+      if (code !== not) return code
     }
     await new Promise((r) => setTimeout(r, 250))
   }
@@ -87,6 +88,24 @@ describe('adding an email to a guest account', () => {
     const after = await adminClient().auth.admin.getUserById(g.id)
     expect(after.data.user?.email).toBe(address)
     expect(after.data.user?.is_anonymous).toBe(false)
+  })
+
+  it('signing out and back in with that email finds the same household', async () => {
+    const g = await guest()
+    expect((await g.client.rpc('create_household', { p_name: 'Chez retour', p_code: await appInvite() })).error).toBeNull()
+    const address = `back-${Date.now()}@test.local`
+    await g.client.auth.updateUser({ email: address })
+    const first = await emailedCode(address)
+    expect((await g.client.auth.verifyOtp({ email: address, token: first, type: 'email_change' })).error).toBeNull()
+    await g.client.auth.signOut()
+    expect((await g.client.from('households').select('name')).data ?? []).toEqual([])
+
+    const asked = await g.client.auth.signInWithOtp({ email: address, options: { shouldCreateUser: false } })
+    expect(asked.error).toBeNull()
+    const back = await g.client.auth.verifyOtp({ email: address, token: await emailedCode(address, first), type: 'email' })
+    expect(back.error).toBeNull()
+    expect(back.data.user?.id).toBe(g.id)
+    expect((await g.client.from('households').select('name')).data).toEqual([{ name: 'Chez retour' }])
   })
 
   it("refuses another account's email", async () => {

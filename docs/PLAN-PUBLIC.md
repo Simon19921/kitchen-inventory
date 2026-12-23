@@ -66,7 +66,7 @@ Phases 3 and 4 can be merged: launching directly with freemium avoids taking awa
 ## 4. The stores
 
 ### Android (detailed in `docs/PLAN-ANDROID-RELEASE.md`)
-- **Now (free):** the private APK. From 2027, Android checks that apps come from a registered developer. The free **limited-distribution account** allows up to 50 devices with no fee and no ID. Owner task before January 2027, in `docs/PHONE-TESTS.md` part 12.
+- **Now (free):** the private APK. From 2027, Android checks that apps come from a registered developer. The free **limited-distribution account** allows up to 50 devices with no fee and no ID. Owner task before January 2027, in `docs/PHONE-TESTS.md`, "On a computer".
 - **Play Store:** a US$25 developer account, once.
   - A new personal account must run a **closed test with at least 12 testers for 14 days** before going public.
   - The store needs:
@@ -431,7 +431,7 @@ The code is in a public GitHub repo (owner decision 2026-12-19, for free Actions
 7. An "All rights reserved" `LICENSE` file (§11, protecting the app). *Done 2026-12-21.*
 
 ### B. Owner tasks, free
-1. The Android signing key, then the free limited-distribution registration before January 2027 (`docs/PHONE-TESTS.md` part 12).
+1. The Android signing key, then the free limited-distribution registration before January 2027 (`docs/PHONE-TESTS.md`, "On a computer").
 2. Invite 20–50 households. Watch the feedback and the error log for a month.
 3. Decide: freemium or free, the prices, and whether iPhone is needed (§13).
 

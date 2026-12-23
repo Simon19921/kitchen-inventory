@@ -16,7 +16,7 @@ Other documents go deeper on one subject:
 | [`DECISIONS.md`](DECISIONS.md) | The reasons behind choices |
 | [`SERVICES.md`](SERVICES.md) | Free-plan limits |
 | [`PRICES.md`](PRICES.md) | Where prices come from |
-| [`PROGRESS.md`](PROGRESS.md) | What each milestone built |
+| [`PROGRESS.md`](PROGRESS.md) | What was built, latest details (older: [`archive/`](archive/README.md)) |
 | [`../android/README.md`](../android/README.md) | The Android app |
 | [`../ai/README.md`](../ai/README.md) | The AI eval |
 

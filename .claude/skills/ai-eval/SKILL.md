@@ -53,7 +53,7 @@ gh run view <run-id> -R Simon19921/kitchen-inventory-private --log | sed -E 's/^
 
 ## Compare and record
 
-Compare with the last recorded result in `docs/PROGRESS.md` (search it for "AI eval"; the
+Compare with the last recorded result in `docs/PROGRESS.md` (search it, then `docs/archive/`, for "AI eval"; the
 current prompt version is `PROMPT_VERSION` in `prompts.ts`). Record the run id, both numbers per model and the weak cases
 in `docs/PROGRESS.md`; record a change of model order, resolution or pass mark in
 `docs/DECISIONS.md` and `docs/SERVICES.md`. If a change makes Right drop below 80% or Found

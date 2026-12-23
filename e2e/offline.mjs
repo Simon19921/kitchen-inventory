@@ -50,6 +50,15 @@ await p.reload()
 const t0 = Date.now(); await p.getByRole('group', { name: 'Items' }).getByText('Cheddar').waitFor({ timeout: 10000 }); console.log('shown after', Date.now() - t0, 'ms')
 console.log('offline reload with expired token: inventory shown =', await p.getByText(/You are offline/).isVisible())
 await p.screenshot({ path: (process.argv[2] ?? os.tmpdir()) + '/offline-reload.png' })
+// The food's picture comes from the phone too, and every tab opens (docs/PHONE-TESTS.md H8, H12).
+const picture = p.getByRole('group', { name: 'Items' }).locator('img').first()
+await picture.waitFor()
+await p.waitForFunction((img) => img.complete && img.naturalWidth > 0, await picture.elementHandle(), { timeout: 10000 })
+for (const tab of ['Recipes', 'List', 'More', 'Home']) {
+  await p.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: tab }).click()
+  await p.getByRole('heading', { level: 1 }).first().waitFor({ timeout: 10000 })
+}
+console.log('offline: the food picture shows and every tab opens')
 await p.goto(APP + '/').catch(() => {})
 await p.getByRole('region', { name: 'Update status' }).waitFor()
 console.log('home sync status:', (await p.getByRole('region', { name: 'Update status' }).textContent()))

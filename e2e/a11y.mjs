@@ -337,6 +337,10 @@ async function run(lang) {
   await page.getByRole('group', { name: t('inventory.listLabel'), exact: true }).getByText('Chili').waitFor()
   await page.getByRole('heading', { name: t('alerts.promptTitle') }).waitFor()
   await audit(page, lang, 'inventory with items (and the alerts question)')
+  // The place filters fit on one row, no word cut off (docs/PHONE-TESTS.md I1).
+  const cut = await page.getByRole('radiogroup', { name: t('inventory.filterLabel') }).evaluate((g) =>
+    [g, ...g.querySelectorAll('*')].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map((e) => e.textContent))
+  if (cut.length > 0) throw new Error(`${lang}: place filters cut off: ${cut.join(', ')}`)
   // Finishing a food from its row: the choices, in place.
   await page.getByRole('button', { name: t('inventory.finishLabel', { name: 'Milk 2%' }) }).click()
   await page.getByRole('button', { name: t('item.usedUp') }).waitFor()

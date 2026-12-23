@@ -6,8 +6,8 @@ A shared fridge, freezer and pantry tracker for a household, with recipe ideas f
 
 **Live app:** https://kitchen-inventory.simon-charbonneau.workers.dev/
 
-> **Waiting on the owner** (steps in [`docs/PHONE-TESTS.md`](docs/PHONE-TESTS.md), part 12)
-> 1. **Now:** ask GitHub Support to clear the old commits.
+> **Waiting on the owner** (steps in [`docs/PHONE-TESTS.md`](docs/PHONE-TESTS.md#6-on-a-computer), "On a computer")
+> 1. **Sent, waiting for their answer:** the request to GitHub Support to clear the old commits.
 > 2. **Before January 2027:** the Android signing key, then Google's free app registration.
 > 3. **After January 1:** the private repo's secrets, so the weekly backup and the error log summary run again (paused since its free Actions minutes ran out).
 
@@ -151,6 +151,7 @@ GEMINI_API_KEY=… npm run ai:eval -- --only text   # AI eval with your own key 
 GEMINI_API_KEY=… npm run ai:eval -- --only recipes --no-search   # recipe cases, without the 2 Google searches
 
 node e2e/sync.mjs                    # two-browser live-sync timing (needs db:start + dev; Playwright)
+node e2e/back.mjs shots/             # typed text, place in the list and Undo after the phone's Back
 node e2e/offline.mjs shots/          # offline start of the built app (setup steps at the top of the file)
 node e2e/ai.mjs shots/               # scan and typed changes in a real browser (needs db:start + dev; MOCK_AI=1 if the functions can't run locally)
 npm run test:a11y                    # accessibility (axe-core) of every screen, English and French (needs db:start + dev; APP_URL for another address)
@@ -185,7 +186,7 @@ ai/                    AI eval: typed-update and recipe cases, scoring (the gold
 data/foodkeeper/       USDA FoodKeeper source data and build_shelf_life.py (makes apps/web/src/lib/shelfLife.data.json)
 data/typical-prices/   build_typical_prices.py (makes apps/web/src/lib/typicalPrices.data.json from Statistics Canada's average prices)
 e2e/                   Browser checks run against the local stack (Playwright)
-docs/                  Spec, progress, decisions, service limits, UI mockup
+docs/                  Spec, progress, decisions, service limits, UI mockup (finished plans and older history in docs/archive/)
 .claude/skills/        Instructions Claude follows every session: milestone-done, local-stack, ai-eval, add-ui-text,
                        plus Supabase and frontend-design skills (sources: THIRD_PARTY.md)
 wrangler.jsonc         Cloudflare deploy config
@@ -197,7 +198,7 @@ wrangler.jsonc         Cloudflare deploy config
 | --- | --- |
 | [`docs/GUIDE.md`](docs/GUIDE.md) | Every feature and where to find it |
 | [`docs/SPEC.md`](docs/SPEC.md) | Product spec and development plan (milestones M0–M10) |
-| [`docs/PROGRESS.md`](docs/PROGRESS.md) | What each milestone built and how it was tested |
+| [`docs/PROGRESS.md`](docs/PROGRESS.md) | Everything built at a glance, and the details of the latest work |
 | [`docs/PLAN-ANDROID-RELEASE.md`](docs/PLAN-ANDROID-RELEASE.md) | The Android app from private to the Play Store: the permanent app ID, Google's free registration before 2027, what the store needs, the closed test |
 | [`docs/PLAN-PUBLIC.md`](docs/PLAN-PUBLIC.md) | Draft plan for a public release: phases, stores, costs by number of households, paid AI, making money, crash reports and feedback, marketing, similar apps and features worth adding, laws, protecting the code |
 | [`docs/PHONE-TESTS.md`](docs/PHONE-TESTS.md) | The owner's one checklist: phone checks with steps and what you should see, and the GitHub and Android tasks |
@@ -205,8 +206,8 @@ wrangler.jsonc         Cloudflare deploy config
 | [`docs/BACKLOG.md`](docs/BACKLOG.md) | Ideas on hold until the owner asks for them |
 | [`docs/SERVICES.md`](docs/SERVICES.md) | Free-tier limits of every service, with dates checked |
 | [`docs/PRICES.md`](docs/PRICES.md) | Where store prices come from (GroceryPulse online prices, prices typed by hand), each source's rules |
-| [`docs/PLANS-M10.md`](docs/PLANS-M10.md) | Plans for the bigger features after the MVP (iPhone, several households, AI on the PC, opening to everyone, backups, barcodes), with the suggested order |
-| [`docs/PLANS-LEFTOVERS.md`](docs/PLANS-LEFTOVERS.md) | Four leftovers features with the owner's answers: leftovers reminders (built), what you ate reminder (built), restaurant mode with leftovers (built), leftovers or no-cooking lunches (built) |
+| [`docs/PLANS-M10.md`](docs/PLANS-M10.md) | Plans for bigger features not built yet: iPhone, AI on the PC, opening to everyone |
+| [`docs/archive/`](docs/archive/README.md) | Finished plans and the detailed history up to 2026-12-21 |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | **The complete guide**: what the app does, the tech stack and why, what is hosted where and what it holds, the data model, frontend and backend, the AI, deployment, secrets, backups, costs and risks, and how to add a feature |
 | [`docs/ui/mockup.png`](docs/ui/mockup.png) | Visual reference |
 | [`CLAUDE.md`](CLAUDE.md) | Working rules for the coding agent |

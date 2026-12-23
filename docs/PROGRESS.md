@@ -1731,7 +1731,7 @@ An independent review of everything merged today found four bugs; the rest are g
 
 **Owner checks:** R19, L4 and I11 in `docs/PHONE-TESTS.md`.
 
-## Times once opened, and a round of fixes (owner requests 2026-12-23)
+## Times once opened, and a round of fixes (owner requests 2026-12-23, merged 2026-12-23: CI 51214431507, live)
 
 **Built:**
 - **Opened on** now has a time for cream, tofu, hummus and plant drinks (a week) and sour cream (2 weeks). Hummus, deli meat and the like start again from the day they are opened. "Lait d'avoine" is no longer taken for cow's milk.

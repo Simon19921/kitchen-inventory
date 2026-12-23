@@ -33,12 +33,15 @@ usage limit, a restart, an ended turn). Find it with the scheduled-task tools by
    add a test that fails without the fix. No change for its own sake.
 5. **Finish** with the `milestone-done` checklist (all checks, screens in French on a small phone, docs).
    Risky work gets the `risk-reviewer` agent before merging: it has found what the first look missed.
-6. **Merge** as the owner's latest word on merging says. On 2026-12-21 it was: merge each finished
-   feature as you go. Only when CI is green. Then confirm it is live. Steps: the `ship` skill.
+6. **Merge** each finished work as you go, database changes included, when every check passes (owner,
+   2026-12-23, until they say stop). A larger new feature waits on its branch for their yes. Then
+   confirm it is live. Steps: the `ship` skill, with its reminder about the code scan.
 7. **Note** the round in `ROUNDS.md`: one line, with what was found, "nothing" included.
 8. **Report** in a few plain lines, then start the next round. Do not wait for an answer.
 
 ## Kinds of rounds
+
+**First choice (owner, 2026-12-23):** simpler screens, then new ideas. The others still come round.
 
 | Kind | What it means |
 |---|---|
@@ -65,6 +68,8 @@ Review depth matters more than the number of rounds. A second look at a fix catc
 
 - **Build** an idea when it is small, clearly useful, free, uses no new service or permission, adds
   no clutter, and is easy to undo. Say so in the report.
+- **Larger, still free:** it may be built too (owner, 2026-12-23), on its own branch that waits for the
+  owner's yes before going live. One at a time, and only one clearly worth it.
 - **Otherwise** write it in `docs/BACKLOG.md` (what, why, cost, downsides) and mention the best ones
   in the report. An idea already in the backlog, or one the owner refused, waits for the owner.
 

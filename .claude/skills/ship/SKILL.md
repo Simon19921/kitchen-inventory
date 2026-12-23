@@ -39,21 +39,34 @@ If Deploy Supabase fails, the new app may be talking to the old database: fix th
 
 ## Confirm it is live
 
-Cloudflare needs a minute or two. Give the script one new text per language, copied from the locale
-files (French uses the ’ apostrophe):
+First, Cloudflare's own build of the merge commit must say `success`. When it fails, the old version
+stays live and nothing else shows it (it happened on 2026-12-23):
+
+```bash
+gh api repos/{owner}/{repo}/commits/main/check-runs -q '.check_runs[]|select(.app.slug|test("cloudflare"))|.status+" "+(.conclusion//"")'
+```
+
+Its log is only in the owner's Cloudflare dashboard. Side branches always fail there: that says nothing.
+
+Then give the script one new text per language, copied from the locale files (French uses the ’
+apostrophe). It must be **new in this merge**: a text already live proves nothing.
 
 ```bash
 NODE_USE_ENV_PROXY=1 node .claude/skills/ship/check-live.mjs "new English text" "nouveau texte"
 ```
 
-It reads every script of the live app and opens it in both languages. Still missing after 5 minutes:
-look at "Workers Builds" in the commit's checks (`gh api repos/{owner}/{repo}/commits/main/check-runs`).
+It reads every script of the live app and opens it in both languages. Nothing visible changed? Compare
+the live `assets/index-….js` name before and after.
 
 ## After
 
 - `docs/PROGRESS.md` heading: "(…, merged <date>: CI <run id>, live)", README status if it changed.
   Commit on `main` (docs only: no CI).
 - Tell the owner in plain words what is new for them, and what only they can check.
+- **Code scan** (owner request 2026-12-23): its results can't be read from a cloud session. When CodeQL
+  has run on a merge that changed code, remind the owner to look, with the link
+  https://github.com/Simon19921/kitchen-inventory/security/code-scanning, and say what to expect
+  (which findings should be gone). A screenshot of the list is enough.
 
 ## When CI fails
 

@@ -717,3 +717,9 @@ A hunt started by the owner's bread report: where else does only one of the pack
 - **Export data:** every month of food used and thrown out (it had two), planned leftovers marked, and lists past 1,000 rows come whole.
 
 **Tests:** the app broken on purpose in 89 places; the 21 breaks nobody noticed now have a test each. Tests that looked too early on a busy computer now wait.
+
+## Undo on Home, with the inventory opened meanwhile (2026-12-23)
+
+- **Fault:** Undo tapped on Home, then the inventory opened before it was saved: the milk came back, but the inventory kept saying
+  "Milk: used it all" with an Undo that had nothing left to do. Nothing was lost.
+- **Now:** that line goes away as soon as the milk is back. If the save fails, it stays, so Undo can be tapped again.

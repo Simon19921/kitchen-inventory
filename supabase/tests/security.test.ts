@@ -46,6 +46,8 @@ const CALLABLE = [
 const WRITABLE = [
   'disliked_foods:DELETE',
   'disliked_foods:INSERT',
+  'exact_foods:DELETE',
+  'exact_foods:INSERT',
   'hidden_recipes:DELETE',
   'hidden_recipes:INSERT',
   'households:UPDATE',

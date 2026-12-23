@@ -87,6 +87,39 @@ describe('foods the household doesn’t like', () => {
   })
 })
 
+describe('foods that count only under their own name', () => {
+  it('every level adds, reads and removes; another household sees and changes nothing', async () => {
+    const row = { household_id: home, name: 'Pain fesse', name_key: 'pain fesse' }
+    psql(`update public.household_members set role = 'recipes' where household_id = '${home}' and user_id = '${ben.id}'`)
+    const r = await ben.client.from('exact_foods').insert(row).select('id').single()
+    expect(r.error).toBeNull()
+    expect((await ann.client.from('exact_foods').select('name')).data).toEqual([{ name: 'Pain fesse' }])
+    expect((await ann.client.from('exact_foods').insert(row)).error?.code).toBe('23505')
+    expect((await ann.client.from('exact_foods').insert({ ...row, name: 'x'.repeat(121), name_key: 'x' })).error?.code).toBe('23514')
+    expect((await ann.client.from('exact_foods').insert({ ...row, name_key: 'x'.repeat(201) })).error?.code).toBe('23514')
+    expect((await olga.client.from('exact_foods').select('name')).data).toEqual([])
+    expect((await olga.client.from('exact_foods').insert({ ...row, name_key: 'other' })).error?.code).toBe('42501')
+    await olga.client.from('exact_foods').delete().eq('id', r.data!.id)
+    expect((await ann.client.from('exact_foods').update({ name: 'Pain' }).eq('id', r.data!.id)).error?.code).toBe('42501')
+    expect((await ben.client.from('exact_foods').delete().eq('id', r.data!.id).select('name')).data).toEqual([{ name: 'Pain fesse' }])
+    psql(`update public.household_members set role = 'member' where household_id = '${home}' and user_id = '${ben.id}'`)
+  })
+})
+
+describe('a household that is deleted', () => {
+  it('takes its foods counted only under their own name with it', () => {
+    const gone = '11111111-2222-4333-8444-555555555555'
+    const r = psql(`begin;
+      insert into public.households (id, name) values ('${gone}', 'Gone');
+      insert into public.exact_foods (household_id, name, name_key) values ('${gone}', 'Pain fesse', 'pain fesse');
+      delete from public.households where id = '${gone}';
+      select count(*) from public.exact_foods where household_id = '${gone}';
+      rollback;`)
+    expect(r.error).toBeNull()
+    expect(r.out.split('\n')).toContain('0')
+  })
+})
+
 describe('hidden recipes', () => {
   it('members hide and undo; another household sees nothing', async () => {
     const r = await ann.client.from('hidden_recipes').insert({ household_id: home, title: 'Pâté chinois', title_key: 'pate chinois' }).select().single()

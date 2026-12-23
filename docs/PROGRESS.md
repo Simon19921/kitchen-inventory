@@ -415,11 +415,13 @@ When the food was saved but the answer got lost on the way back, the app said it
 
 **Owner checks:** none, all tested automatically.
 
-## Simpler screens (owner request 2026-12-23)
+## Simpler screens (owner request 2026-12-23, merged 2026-12-23: CI 51255018224)
 
 Things are moved, grouped, shortened or folded; nothing is taken away.
 
 **Scan review:** "Edit" is now a pencil, as on the shopping list, and "Freeze" sits under the food. Names have a third more room and the list is shorter.
+
+**Inventory:** the amount is now on the line with the date, so long names are no longer cut ("Sauce tomate aux…"). With very large text, "Photo" no longer covers the page's title.
 
 **Recipes:**
 - **Quick ideas** closes once an idea is chosen, so its recipes are seen at once. Holidays out of season wait under "Other occasions".
@@ -429,6 +431,8 @@ Things are moved, grouped, shortened or folded; nothing is taken away.
 - **"I made it":** shorter labels, and "Update the inventory" stays in view on a long list. Then the card goes to its next questions by itself.
 - **Clearer words:** "Original units" (was "As written"), "Meal with no cooking" (was "Lunch", also for a supper).
 - **Large text:** the search and the meal in My recipes, and the day and the meal in My week, go one under the other when they don't fit.
+
+**Fixed on the way:** freezer food added in the first moments, before the inventory had loaded, got a line of its own instead of being added to the same food. It now waits for the inventory.
 
 **Kept as they are,** because the owner asked for them: Chef Popote's tip, and the box to ask for a change to a recipe.
 

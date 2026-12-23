@@ -156,7 +156,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
     /** Inventory writes (add, update, remove) left before the next one fails like a dropped connection. */
     writesBeforeFailure: null as number | null,
     lostAnswers: 0,
-    lostReads: 0,
+    noReads: false,
     aiChanges: [] as ProposedChange[],
     aiRecipeWish: null as RecipeWish | null,
     aiCooked: [] as string[],
@@ -249,11 +249,11 @@ export function createFakeServices(opts: FakeOptions = {}) {
     state.lostAnswers--
     throw new ServiceError('network')
   }
-  /** Reading the lists again fails too, `state.lostReads` times. */
+  /** `state.noReads`: once an answer is lost, the lists can't be read either, until the live feed is
+   *  back (remoteChange). Not a number of times: the lists also reload by themselves. */
   const reads = () => {
     online()
-    if (state.lostReads === 0) return
-    state.lostReads--
+    if (!state.noReads || state.lostAnswers > 0) return
     throw new ServiceError('network')
   }
   /** As the database keeps it: two decimals. */
@@ -287,6 +287,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
 
   /** Simulates a change made on another device, delivered through the live feed. */
   function remoteChange(change: InventoryChange) {
+    state.noReads = false
     if (change.type === 'upsert') {
       state.items = [...state.items.filter((i) => i.id !== change.item.id), change.item]
     } else {

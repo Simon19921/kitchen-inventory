@@ -110,11 +110,10 @@ export function InventoryRow({
         <Link to={`/inventory/${item.id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-card p-2 active:bg-card-raised">
           <FoodIcon category={item.category} name={item.name} canonicalName={item.canonicalName} size={32} />
           <span className="min-w-0 flex-1">
-            <span className="flex items-baseline gap-2">
-              <span className="line-clamp-2 min-w-0 font-semibold wrap-anywhere">{item.name}</span>
-              {amount && <span className="max-w-1/2 shrink-0 truncate text-sm text-muted">{amount}</span>}
-            </span>
+            <span className="line-clamp-2 font-semibold wrap-anywhere">{item.name}</span>
+            {/* The amount with the date, not beside the name: it cut long names short. */}
             <span className="block text-sm">
+              {amount && <span className="text-muted">{amount} · </span>}
               <ExpiryLabel expiresOn={item.expiresOn} />
               {showPlace && (
                 <span className="text-muted">

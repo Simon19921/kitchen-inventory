@@ -30,10 +30,8 @@ export function TimerBar() {
           recipe={open.recipe}
           version={open.version}
           atStep={open.step}
-          onClose={() => {
-            setOpen(null)
-            opener.current?.focus()
-          }}
+          openedFrom={opener}
+          onClose={() => setOpen(null)}
         />
       )}
       {timers.length > 0 && <section aria-label={t('cooking.timers')} className="sticky top-0 z-10 border-b border-border bg-card pt-[env(safe-area-inset-top)]">

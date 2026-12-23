@@ -160,6 +160,7 @@ export function ScanPage() {
   function retake() {
     shots.forEach((s) => URL.revokeObjectURL(s.url))
     setShots([])
+    setSaveError(null)
     setStep({ kind: 'capture' })
   }
 

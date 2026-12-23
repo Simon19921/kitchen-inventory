@@ -149,7 +149,7 @@ export function TextUpdatePage() {
   const ticked = useRef<string[]>([])
   /** Food added is bought: its lines on the shopping list are ticked off, as after a groceries photo. */
   async function tickAdded(saved: string[]) {
-    const added = (changes ?? []).filter((c) => c.action === 'add' && saved.includes(c.key))
+    const added = (changes ?? []).filter((c) => c.action === 'add' && !c.taken && saved.includes(c.key))
     ticked.current.push(...(await tickBought(added)))
   }
 
@@ -176,7 +176,7 @@ export function TextUpdatePage() {
         // One of several cans opened, and only the count was saved: the opened one is still to add.
         const half = (c: ReviewChange): ReviewChange => {
           const item = err.half.includes(c.key) ? inventory?.find((i) => i.id === c.itemId) : undefined
-          return item ? { ...c, action: 'add', itemId: null, candidateIds: [], name: item.name, canonicalName: item.canonicalName ?? c.canonicalName, category: item.category, quantity: 1, unit: item.unit, location: item.location } : c
+          return item ? { ...c, action: 'add', taken: true, itemId: null, candidateIds: [], name: item.name, canonicalName: item.canonicalName ?? c.canonicalName, category: item.category, quantity: 1, unit: item.unit, location: item.location } : c
         }
         setChanges(changes.filter((c) => !err.saved.includes(c.key)).map(half))
         setError(err.reason)
@@ -381,7 +381,9 @@ function ChangeRow({
   const qty = formatQuantity(c, locale)
   const place = c.location ? t(`location.${c.location}`) : ''
   // "I opened the salsa": when, and how many stay closed.
-  const opened = c.openedDaysAgo == null || c.action === 'remove' ? null : openedText(c.openedDaysAgo, locale, t)
+  // Added to food already there, it is not said: which one was opened isn't known.
+  const toppedUp = c.action === 'add' && target && c.replaces !== c.itemId
+  const opened = c.openedDaysAgo == null || c.action === 'remove' || toppedUp ? null : openedText(c.openedDaysAgo, locale, t)
   const others = opened && c.action === 'update' && c.quantity === null && target && opensOne(target) ? target.quantity! - 1 : 0
   const describe = {
     add: target ? t('textUpdate.addMore', { name, qty: qty || '+' }) : t('textUpdate.add', { name, qty, place: place || t('location.fridge') }),

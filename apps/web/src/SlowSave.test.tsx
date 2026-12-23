@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
-import { cookedOperations, type CookedChoice } from './lib/cooked'
+import { cookedOperations, settle, type CookedChoice } from './lib/cooked'
 import { clearMemory } from './lib/memory'
 import { ServiceError, type NewItem, type ShoppingItem } from './services/types'
 import { createFakeServices, fakeItem, proposedItem } from './test/fakeServices'
@@ -55,6 +55,21 @@ describe('leaving the photo review while it saves', () => {
   }
   const names = (fake: ReturnType<typeof createFakeServices>) => fake.state.items.map((i) => i.name)
 
+  it('a failed save is not shown on the next scan', async () => {
+    const { fake, add } = await saving()
+    await back()
+    await act(async () => add.waiting[0].drop())
+    expect(await screen.findByRole('button', { name: 'Confirm 2 items' })).toBeEnabled()
+    expect(screen.getByText(/No connection/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Retake photos' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, start over' }))
+    fake.state.aiItems = [[proposedItem({ name: 'Jam', canonicalName: 'jam' })]]
+    fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [new File(['x'], 'p.jpg', { type: 'image/jpeg' })] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
+    expect(await screen.findByRole('button', { name: 'Confirm 1 item' })).toBeInTheDocument()
+    expect(screen.queryByText(/No connection/)).not.toBeInTheDocument()
+  })
+
   it('back before the end: Confirm is still going, and nothing is saved twice', async () => {
     const { fake, add } = await saving()
     await back()
@@ -95,7 +110,7 @@ describe('leaving the photo review while it saves', () => {
 
 it('I made it: a save whose answer got lost is not taken off again', () => {
   const item = fakeItem({ id: 'e', name: 'Eggs', quantity: 10, unit: 'pcs' })
-  const row: CookedChoice = { item, include: true, leftText: '6', shownText: '6', shown: 6, tried: { left: 6, sent: 6 } }
+  const row: CookedChoice = { item, include: true, leftText: '6', shownText: '6', shown: 6, tried: [{ left: 6, sent: 6 }] }
   const now = (quantity: number) => [{ ...item, quantity }]
   expect(cookedOperations([row], now(6))).toEqual([])
   // It had not been saved after all: the same save again.
@@ -103,7 +118,33 @@ it('I made it: a save whose answer got lost is not taken off again', () => {
   // The amount was corrected before trying again.
   expect(cookedOperations([{ ...row, leftText: '5' }], now(6))).toMatchObject([{ patch: { quantity: 5 } }])
   // Another phone had changed it before the first try (8 there, 4 sent).
-  expect(cookedOperations([{ ...row, tried: { left: 6, sent: 4 } }], now(4))).toEqual([])
+  expect(cookedOperations([{ ...row, tried: [{ left: 6, sent: 4 }] }], now(4))).toEqual([])
+  // It shows up as saved, then the other phone eats one more: nothing else comes off.
+  const [known] = settle([row], now(6))
+  expect(cookedOperations([known], now(5))).toEqual([])
+  // Saved with 6 left, corrected to 5, and that second try failed for real: 5, not 1.
+  expect(cookedOperations([{ ...row, leftText: '5', tried: [{ left: 6, sent: 6 }, { left: 5, sent: 5 }] }], now(6))).toMatchObject([{ patch: { quantity: 5 } }])
+  expect(settle([known], now(6))[0]).toBe(known)
+})
+
+it('clearing a place again before the list caught up still gives everything back with Undo', async () => {
+  const fake = createFakeServices({ signedIn: true, household: true, items: [{ id: 'p', name: 'Peas', location: 'freezer' }] })
+  const clear = fake.services.inventory.clearLocation
+  let tries = 0
+  fake.services.inventory.clearLocation = async (h, l) => {
+    const ids = await clear(h, l)
+    if (tries++ === 0) throw new ServiceError('network')
+    return ids
+  }
+  renderApp(fake.services, '/inventory?in=freezer')
+  fireEvent.click(await screen.findByRole('button', { name: 'Clear the freezer…' }))
+  fireEvent.change(within(screen.getByRole('alertdialog')).getByRole('textbox'), { target: { value: 'Freezer' } })
+  const remove = () => fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove 1 item' }))
+  remove()
+  await within(screen.getByRole('alertdialog')).findByRole('alert')
+  remove()
+  fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+  await waitFor(() => expect(fake.state.items.map((i) => i.name)).toEqual(['Peas']))
 })
 
 it('clearing a place whose answer got lost still offers Undo', async () => {

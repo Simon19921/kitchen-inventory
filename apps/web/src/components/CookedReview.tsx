@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Button, SelectField, TextField } from './ui'
 import { FoodIcon } from './FoodIcon'
 import { clearCookTicks } from './CookingMode'
-import { cookedOperations, typedLeft, planCooked, type CookedChoice } from '../lib/cooked'
+import { cookedOperations, planCooked, settle, typedLeft, type CookedChoice, type CookedRow } from '../lib/cooked'
 import { formatQuantity, parseQuantity } from '../lib/inventory'
 import { withInventory } from '../lib/recipes'
 import { ServiceError, type Recipe } from '../services/types'
@@ -44,7 +44,7 @@ export function CookedReview({
   const { items: inventory, canEdit } = useInventory()
   const apply = useApplyOperations()
   // The plan is made once, when the panel opens: later changes on another phone don't reset what is typed.
-  const [rows, setRows] = useState(() =>
+  const [rows, setRows] = useState<(CookedChoice & CookedRow)[]>(() =>
     // Left out before planning, so their share is not carried on to another container.
     // Matched again with food past its date: cards leave it out, but it may be what was used.
     planCooked(withInventory(recipe, inventory ?? [], true), (inventory ?? []).filter((i) => !exclude.includes(i.id)))
@@ -54,6 +54,8 @@ export function CookedReview({
         return { ...r, include: true, leftText: text, shownText: text, shown }
       }),
   )
+  const settled = settle(rows, inventory ?? [])
+  if (settled !== rows) setRows(settled)
   // Food the recipe didn't list, to add by hand ("we also put an onion").
   const addable = allowAdd
     ? (inventory ?? []).filter((i) => !exclude.includes(i.id) && !rows.some((r) => r.item.id === i.id)).sort((a, b) => a.name.localeCompare(b.name, locale))
@@ -81,10 +83,12 @@ export function CookedReview({
       // remembered: it may have been saved without the phone getting the answer.
       const sent = new Map(ops.flatMap((op) => (op.kind === 'update' && op.patch.quantity != null ? [[op.id, op.patch.quantity] as const] : [])))
       const saved = e instanceof ApplyError ? e.saved : []
+      // From the rows as they were sent: the boxes may have changed since.
+      const tries = new Map(rows.flatMap((r) => (sent.has(r.item.id) ? [[r.item.id, { left: typedLeft(r)!, sent: sent.get(r.item.id)! }] as const] : [])))
       setRows((prev) =>
         prev
           .filter((r) => !saved.includes(r.item.id))
-          .map((r) => (sent.has(r.item.id) ? { ...r, tried: { left: typedLeft(r)!, sent: sent.get(r.item.id)! } } : r)),
+          .map((r) => (tries.has(r.item.id) ? { ...r, tried: [...(r.tried ?? []), tries.get(r.item.id)!] } : r)),
       )
       const code = e instanceof ApplyError ? e.reason.code : e instanceof ServiceError ? e.code : 'unknown'
       setError(t(`errors.${code}`))

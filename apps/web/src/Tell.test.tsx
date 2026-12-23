@@ -1,12 +1,14 @@
 // Tell the app (owner request 2026-12-20): one line on Home for food eaten, thrown out or
 // bought, and a recipe like a dish eaten out, found and saved when asked.
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import { dishMatches } from './lib/recipes'
 import { todayIso } from './lib/inventory'
-import type { InventoryItem } from './services/types'
-import { createFakeServices, fakeRecipe, proposedChange } from './test/fakeServices'
+import { planText } from './lib/proposals'
+import { expiryForNew } from './lib/shelfLife'
+import { ServiceError, type InventoryItem } from './services/types'
+import { createFakeServices, fakeItem, fakeRecipe, proposedChange } from './test/fakeServices'
 import { renderApp } from './test/render'
 
 beforeEach(async () => {
@@ -136,6 +138,43 @@ describe('tell the app from Home', () => {
     expect(fake.state.items.find((i) => i.name === 'Chicken broth' && i.id !== 'broth')).toMatchObject({ quantity: 1, unit: 'cans', openedOn: day(0) })
   })
 
+  it('opening one of several packages never gives it a later date than the others (2026-12-23)', () => {
+    const today = new Date(2026, 11, 23)
+    const tubs = fakeItem({ id: 'y', name: 'Yogurt', canonicalName: 'yogurt', category: 'dairy', quantity: 3, unit: 'tubs', expiresOn: '2026-12-24', expiryEstimated: false })
+    const change = { ...proposedChange({ action: 'update', itemId: 'y', name: 'yogurt', openedDaysAgo: 0 }), key: 'c0', include: true }
+    const { ops } = planText([change], [tubs], today)
+    expect(ops).toMatchObject([
+      { kind: 'update', patch: { quantity: 2 } },
+      { kind: 'add', item: { quantity: 1, openedOn: '2026-12-23', expiresOn: '2026-12-24', expiryEstimated: false } },
+    ])
+    // Far from their date, the opened one is estimated on its own, sooner.
+    const [, far] = planText([change], [{ ...tubs, expiresOn: '2027-06-01' }], today).ops
+    expect(far.kind === 'add' && expiryForNew(far.item, today).expiresOn! < '2027-06-01').toBe(true)
+    expect(far.kind === 'add' && far.item.expiresOn).toBeUndefined()
+    // Slices of ham are one food, not eight packages.
+    expect(planText([change], [{ ...tubs, name: 'Ham', quantity: 8, unit: 'slices' }], today).ops).toEqual([{ kind: 'update', source: 'c0', id: 'y', patch: { openedOn: '2026-12-23' } }])
+    // New food that takes the old one's place, opened: the day is kept. Added to food already there: only the amount.
+    const bought = { ...proposedChange({ action: 'add', itemId: 'y', name: 'yogurt', quantity: 1, unit: 'tubs', openedDaysAgo: 0 }), key: 'c0', include: true }
+    expect(planText([{ ...bought, replaces: 'y' }], [tubs], today).ops).toMatchObject([{ patch: { quantity: 1, openedOn: '2026-12-23', expiryEstimated: true } }])
+    expect(planText([bought], [tubs], today).ops).toEqual([{ kind: 'update', source: 'c0', id: 'y', patch: { quantity: 4, unit: 'tubs' } }])
+  })
+
+  it('an opened jar saved in two tries is not “bought”: its line stays on the shopping list', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: [{ id: 's', name: 'Salsa', canonicalName: 'salsa', category: 'condiments', location: 'pantry', quantity: 3, unit: 'jars' }] })
+    fake.state.shoppingItems = [{ id: 'l', name: 'Salsa', quantity: null, recipeTitle: null, checked: false, createdAt: '2026-12-18T00:00:00Z' }]
+    fake.state.aiChanges = [proposedChange({ action: 'update', itemId: 's', name: 'salsa', openedDaysAgo: 0 })]
+    const add = fake.services.inventory.add
+    vi.spyOn(fake.services.inventory, 'add').mockRejectedValueOnce(new ServiceError('network')).mockImplementation(add)
+    renderApp(fake.services)
+    await send('I opened the salsa')
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm 1 change' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm 1 change' }))
+    await waitFor(() => expect(fake.state.items.map((i) => i.quantity).sort()).toEqual([1, 2]))
+    expect(await screen.findByRole('heading', { name: 'Inventory' })).toBeInTheDocument()
+    expect(fake.state.shoppingItems[0].checked).toBe(false)
+  })
+
   it('is not on Home for a member who can only see recipes', async () => {
     renderApp(createFakeServices({ signedIn: true, household: true, myRole: 'recipes' }).services)
     expect(await screen.findByRole('heading', { name: /^Welcome/ })).toBeInTheDocument()
@@ -145,7 +184,6 @@ describe('tell the app from Home', () => {
   it('says when the day’s recipe requests are used up', async () => {
     const fake = createFakeServices({ signedIn: true, household: true })
     fake.state.aiRecipeWish = { dish: 'poutine', save: true }
-    const { ServiceError } = await import('./services/types')
     fake.state.recipeAnswers.push(new ServiceError('household_limit'))
     renderApp(fake.services)
     await send('poutine at the restaurant, save a recipe like it')

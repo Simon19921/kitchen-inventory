@@ -153,6 +153,8 @@ export type ReviewChange = ProposedChange & {
   include: boolean
   /** As for a scanned item: the old food is gone, this one replaces it. */
   replaces?: string
+  /** The opened one of several packages, still to add after a half-saved change: not bought. */
+  taken?: boolean
 }
 
 export const needsChoice = (c: ReviewChange) => c.include && !c.itemId && c.action !== 'add'
@@ -250,9 +252,20 @@ function inFreezer(item: ReviewItem, stock: Stock[]): Stock | undefined {
   return same.length === 1 ? same[0] : undefined
 }
 
-/** The date of new food that takes an item's place: estimated from today, not opened. */
-function newDate({ name, canonicalName, category, quantity, unit, location }: InventoryItem): ItemPatch {
-  return { openedOn: null, ...expiryForNew({ name, canonicalName, category, quantity, unit, location }) }
+/** The date of new food that takes an item's place: estimated from today, not opened unless said. */
+function newDate({ name, canonicalName, category, quantity, unit, location }: InventoryItem, openedOn: string | null = null, today?: Date): ItemPatch {
+  return { openedOn, ...expiryForNew({ name, canonicalName, category, quantity, unit, location, openedOn }, today) }
+}
+
+/**
+ * One package opened out of several: its own item. Opening never makes food keep longer, so its
+ * date is the packages' own when that comes first.
+ */
+function openedOne(from: InventoryItem, openedOn: string, today: Date): NewItem {
+  const { name, canonicalName, category, unit, location, expiresOn, expiryEstimated } = from
+  const item: NewItem = { name, canonicalName, category, quantity: 1, unit, location, openedOn }
+  const own = expiryForNew(item, today).expiresOn
+  return expiresOn && (!own || expiresOn < own) ? { ...item, expiresOn, expiryEstimated } : item
 }
 
 /** What saving does with an existing item: its new amount; `moves` to the freezer, or `leaves` (the
@@ -372,12 +385,12 @@ export function openedDate(daysAgo: number, today: Date = new Date()): string {
   return todayIso(new Date(today.getFullYear(), today.getMonth(), today.getDate() - daysAgo))
 }
 
-/** Several closed packages (3 cans): opening means one of them. Pieces (6 eggs) are one food. */
+/** Several closed packages (3 cans): opening means one of them. Pieces (6 eggs, 8 slices) are one food. */
 export function opensOne(item: { quantity: number | null; unit: string | null }): boolean {
   const { quantity, unit } = item
   if (quantity === null || quantity < 2 || !Number.isInteger(quantity) || !unit) return false
   const keys = countUnitKeys(unit)
-  return keys.length > 0 && !keys.some((k) => ['pc', 'dozen', 'portion'].includes(k))
+  return keys.length > 0 && !keys.some((k) => ['pc', 'dozen', 'portion', 'slice', 'bunch', 'head'].includes(k))
 }
 
 /**
@@ -404,7 +417,7 @@ export function planText(changes: ReviewChange[], inventory: InventoryItem[], to
     if (old) {
       const next = { quantity: c.quantity, unit: c.unit }
       state.set(old.id, next)
-      ops.push({ kind: 'update', source: c.key, id: old.id, patch: { ...next, ...newDate(old) } })
+      ops.push({ kind: 'update', source: c.key, id: old.id, patch: { ...next, ...newDate(old, opened.openedOn, today) } })
     } else if (c.action === 'add' && c.itemId && existing) {
       // Adds to what is there, in the stored unit ("500 mL" on "1 L" gives 1.5 L).
       if (c.quantity === null) {
@@ -436,9 +449,8 @@ export function planText(changes: ReviewChange[], inventory: InventoryItem[], to
         // One of several cans: the others stay closed, with their date.
         const left = { quantity: existing!.quantity! - 1, unit: existing!.unit }
         state.set(c.itemId!, left)
-        const { name, canonicalName, category, location } = item
         ops.push({ kind: 'update', source: c.key, id: item.id, patch: { quantity: left.quantity } })
-        ops.push({ kind: 'add', source: c.key, item: { name, canonicalName, category, quantity: 1, unit: existing!.unit, location, ...opened } })
+        ops.push({ kind: 'add', source: c.key, item: openedOne({ ...item, unit: existing!.unit }, opened.openedOn!, today) })
         continue
       }
       // An amount that was not read never erases the stored one.

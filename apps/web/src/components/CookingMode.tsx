@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import type { Recipe } from '../services/types'
@@ -70,12 +70,14 @@ function speak(text: string, lang: string) {
   window.speechSynthesis.speak(u)
 }
 
-export function CookingMode({ recipe, version = '', atStep, onClose, onCooked }: {
+export function CookingMode({ recipe, version = '', atStep, openedFrom, onClose, onCooked }: {
   recipe: Recipe
   /** Made for another food ("Which meat?"): other steps, so its own ticks. */
   version?: string
   /** Opened from a timer: this step is brought into view. */
   atStep?: number
+  /** The button that opened it: gets the focus back. */
+  openedFrom: RefObject<HTMLElement | null>
   onClose: () => void
   onCooked?: () => void
 }) {
@@ -104,11 +106,14 @@ export function CookingMode({ recipe, version = '', atStep, onClose, onCooked }:
     const before = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     heading.current?.focus()
+    const opener = openedFrom.current
     return () => {
       for (const el of others) el.removeAttribute('inert')
       document.body.style.overflow = before
+      // Only now: behind this screen the button could not take the focus.
+      opener?.focus()
     }
-  }, [])
+  }, [openedFrom])
 
   // ---- Timers ----
   // Kept outside this screen: they go on after leaving it (owner decision 2026-12-22).

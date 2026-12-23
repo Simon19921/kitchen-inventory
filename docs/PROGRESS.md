@@ -382,6 +382,8 @@ An independent review of everything merged today found four bugs; the rest are g
 - **Slow connection:** a photo review left while it saves is never saved twice; an amount already taken off is not taken off again; clearing a place still offers Undo; a screen no longer jumps away after you left it; what you type while a line saves is kept.
 - **Narrow phones and large text:** food names were cut to a few letters or broken letter by letter, the Ingredients list was wider than the screen, and cooking mode's close button could be out of reach.
 
-**Verified here:** 1,006 app tests, 305 function tests, 151 eval tests, types and lint; every screen in a browser in English and French, with the accessibility check; 40 screens in French at 320 px, 360 px and 360 px with text at 150%; the real AI on 29 typed sentences: 29 right (4 new, about opened food).
+- **Found by a second, independent review (2026-12-23), before going live:** opening one of several packages could give it a later date than the closed ones (now never later); "I made it" could still take an amount off twice when another phone changed it after a lost answer; an old save error showed on the next scan; clearing a place twice in a row offered an Undo that brought nothing back; an opened jar could be ticked off the shopping list as bought; slices, bunches and heads were counted as packages.
+
+**Verified here:** 1,010 app tests, 305 function tests, 151 eval tests, types and lint; every screen in a browser in English and French, with the accessibility check; 40 screens in French at 320 px, 360 px and 360 px with text at 150%; the real AI on 29 typed sentences: 29 right (4 new, about opened food).
 
 **Owner checks:** none, all tested automatically.

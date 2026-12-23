@@ -374,10 +374,8 @@ export function RecipeCard({
         <CookingMode
           recipe={recipe}
           version={adapted?.food}
-          onClose={() => {
-            setCooking(false)
-            cookButton.current?.focus()
-          }}
+          openedFrom={cookButton}
+          onClose={() => setCooking(false)}
           onCooked={
             canCook && cooked === 'no'
               ? () => {

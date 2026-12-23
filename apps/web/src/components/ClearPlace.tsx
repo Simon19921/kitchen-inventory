@@ -165,8 +165,11 @@ export function ClearPlace({ location, count }: { location: ItemLocation; count:
             run(async () => {
               setSent((items ?? []).filter((i) => i.location === location).map((i) => i.id))
               const ids = await clearLocation(location)
+              // None of what an earlier try sent was left to remove: that try worked, its answer got lost.
+              const before = sent?.some((x) => ids.includes(x)) ? [] : (sent ?? [])
               setTyped('')
-              setStep({ name: 'done', ids })
+              setSent(null)
+              setStep({ name: 'done', ids: [...before, ...ids] })
             })
           }
         >
@@ -179,6 +182,7 @@ export function ClearPlace({ location, count }: { location: ItemLocation; count:
           onClick={() => {
             setTyped('')
             setError(null)
+            setSent(null)
             setStep({ name: 'idle' })
           }}
         >

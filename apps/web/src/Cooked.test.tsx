@@ -40,6 +40,25 @@ describe('cooked: amounts', () => {
     expect(leftAfter(item(null, null), { quantity: 1, unit: null })).toBeNull()
   })
 
+  it('cloves, slices and stalks are not taken off as whole ones: the user says what is left', () => {
+    const left = (name: string, quantity: string, item: Parameters<typeof fakeItem>[0]) =>
+      planCooked(fakeRecipe({ ingredients: [{ name, quantity, status: 'have', itemId: 'i' }] }), [fakeItem({ id: 'i', unit: null, ...item })])[0].left
+    const garlic = { name: 'Garlic', quantity: 1 }
+    expect(left('Garlic', '2 garlic cloves', garlic)).toBeNull()
+    expect(left('Garlic', '2 whole garlic cloves', garlic)).toBeNull()
+    expect(left('Garlic cloves', '2', { ...garlic, unit: 'pcs' })).toBeNull()
+    expect(left('Gousses d’ail', '2', { name: 'Ail', quantity: 1 })).toBeNull()
+    expect(left('Bread', '2 bread slices', { name: 'Bread', quantity: 1 })).toBeNull()
+    // Counted in cloves or slices at home: they compare.
+    expect(left('Garlic', '2 garlic cloves', { name: 'Garlic', quantity: 6, unit: 'cloves' })).toBe(4)
+    expect(left('Cheese slices', '2', { name: 'Cheese slices', quantity: 10 })).toBe(8)
+    // Whole ones still count.
+    expect(left('Garlic', '1 garlic', { name: 'Garlic', quantity: 3 })).toBe(2)
+    expect(left('Pain tranché', '1', { name: 'Pain', quantity: 2 })).toBe(1)
+    expect(left('Céleri en branches', '1', { name: 'Céleri', quantity: 2 })).toBe(1)
+    expect(left('Ham slices', '1 pack', { name: 'Ham', quantity: 2, unit: 'pack' })).toBe(1)
+  })
+
   it('a number without a unit is never taken off a weight, even of food with that name', () => {
     const chicken = { quantity: 900, unit: 'g', name: 'Chicken', canonicalName: null }
     expect(leftAfter(chicken, parseRecipeAmount('1 chicken')!)).toBeNull()

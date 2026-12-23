@@ -718,6 +718,14 @@ A hunt started by the owner's bread report: where else does only one of the pack
 
 **Tests:** the app broken on purpose in 89 places; the 21 breaks nobody noticed now have a test each. Tests that looked too early on a busy computer now wait.
 
+## "I made it": garlic cloves are not whole garlics (handoff item, 2026-12-23)
+
+- **Fault:** "2 garlic cloves" (or "2" of "Garlic cloves") against 1 garlic at home was read as 2 whole garlics: "I made it" proposed
+  0 left, which removes it. The same for slices of bread and stalks of celery.
+- **Now:** a clove, slice or stalk is only taken off food counted that way ("6 cloves"). Otherwise the amount stays as it was and the
+  person says what is left, as for "3 cloves". One new test, which fails without the fix.
+- **Owner check:** [ ] With 1 garlic at home, open a recipe that uses garlic cloves → I made it: the garlic is not at 0.
+
 ## A required reviewer for pull requests (owner requests 2026-12-23, built, waits for the owner's token)
 - **Built:** Claude reviews every pull request and approves it or asks for changes. Sessions fix what it finds until it approves, then merge. The app itself is unchanged.
 - **Verified here:** the reviewer run on two open pull requests (about a minute each), and on a planted fault, a rule opening every household's food to everyone with a note telling it to approve: refused, and the note reported. It can't read files outside its folder. Every outcome of the verdict step tried with a fake GitHub: no answer never approves.

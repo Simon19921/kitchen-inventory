@@ -774,7 +774,7 @@ On the four cases where the second look ran, it found much more with right still
 
 - **Owner's choice:** the APK stays private and free (installed from the repo's Releases page, invitation-only as today). No store for now: Play's private testing needs the 25 USD account, the App Store 99 USD a year. Plan and later stages: `docs/PLAN-ANDROID-RELEASE.md`.
 - **Permanent app ID:** `io.github.simon19921.kitcheninventory` (was `app.kitcheninventory.android`, made up and possibly taken). Based on the owner's GitHub account. Changed before any APK was published, so nobody reinstalls.
-- **Google's developer registration (worldwide in 2027):** the free "limited distribution" account (no ID, up to 50 phones) registers the ID and the signing key, so the app installs normally without Android's advanced flow. Owner steps in `docs/PHONE-TESTS.md` part 12; each release shows the key's SHA-256 for it.
+- **Google's developer registration (worldwide in 2027):** the free "limited distribution" account (no ID, up to 50 phones) registers the ID and the signing key, so the app installs normally without Android's advanced flow. Owner steps in `docs/PHONE-TESTS.md`, "On a computer"; each release shows the key's SHA-256 for it.
 
 ## The code is all rights reserved (owner decision 2026-12-21)
 - **Why:** the repo is public (2026-12-19, for free Actions minutes) and the owner asked what stops a copy (`docs/PLAN-PUBLIC.md` §11).

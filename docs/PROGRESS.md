@@ -1,7 +1,7 @@
 # Progress
 
 > **Owner checks:** since 2026-12-21 the checks still worth doing are all in one list,
-> [`docs/PHONE-TESTS.md`](PHONE-TESTS.md). The "Owner checks" below are the history of what each change
+> [`docs/PHONE-TESTS.md`](PHONE-TESTS.md) (one section, in order; many are now automated tests). The "Owner checks" below are the history of what each change
 > asked for; their open boxes are not ticked here any more.
 >
 > **Older details:** milestones M0 to M10 and every request up to 2026-12-21 are in
@@ -357,4 +357,12 @@ An independent review of everything merged today found four bugs; the rest are g
 
 **Verified here:** 942 app tests (27 new), types and lint; every screen in a browser in English and French, with the accessibility check.
 
-**Owner checks:** I14, I15 and L6 in `docs/PHONE-TESTS.md`.
+**Owner checks:** none, all tested automatically.
+
+## A shorter checklist, more tests, a lighter repo (owner requests 2026-12-23)
+
+- **Checklist:** `docs/PHONE-TESTS.md` has everything only the owner can do in one section, in the order one would do it. 40 checks moved to a table of what the tests cover; the ones about the real AI are grouped.
+- **New tests:** 49 app tests (`PhoneChecks1`, `PhoneChecks2`), signing out and back in by email (database), food pictures and every tab without a connection, the place filters not cut off, and `e2e/back.mjs` (typed text, place in a list and Undo after the phone's Back).
+- **Checklist mistakes found on the way:** Price Check leaves out a line already ticked, so a receipt's price shows once the food is back on the list (P4); Valentine's desserts need the Dessert filter (R2); the chef's tip is above the steps (R13).
+- **A test that failed now and then** (Recipes, No cooking) depended on which came first, the answer or the reopening. The app was right; the test is fixed.
+- **Repo:** finished plans and the history before 2026-12-22 are in `docs/archive/`, word for word.

@@ -4,6 +4,7 @@ import i18n from './i18n'
 import { todayIso } from './lib/inventory'
 import { browserSearchLink, cleanDomain, filterRecipes, missingForList, titleKey } from './lib/recipes'
 import { ServiceError } from './services/types'
+import { clearMemory } from './lib/memory'
 import { newDisliked } from './lib/dislikes'
 import { createFakeServices, fakeRecipe } from './test/fakeServices'
 import { openMore } from './test/more'
@@ -376,7 +377,10 @@ describe('Recipes tab', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Quick ideas, seasons and holidays/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Use what expires soon' }))
     await waitFor(() => expect(fake.state.recipeCalls.at(-1)).toMatchObject({ mode: 'prompt', promptKey: 'expiring', noCook: true }))
+    // The answer has come: it would be shown again without asking (kept while the app is open).
+    await waitFor(() => expect(screen.getByRole('button', { name: 'More suggestions' })).toBeEnabled())
     cleanup()
+    clearMemory() // The app closed and opened again.
 
     const again = openRecipes({ items: [...food, leftovers] })
     await waitFor(() => expect(again.state.recipeCalls[0]).toMatchObject({ mode: 'suggest', noCook: true }))

@@ -58,7 +58,8 @@ SUPABASE_SECRET_KEY=$SECRET_KEY APP_URL=http://localhost:4173 node e2e/a11y.mjs
 ```
 
 Other scripts (see the comment at the top of each): `e2e/sync.mjs` (two users, real-time),
-`e2e/offline.mjs` (read-only offline), `e2e/invite.mjs` (invite links). Pass a folder as
+`e2e/offline.mjs` (read-only offline), `e2e/invite.mjs` (invite links),
+`e2e/back.mjs` (the phone's Back, places in lists, Undo). Pass a folder as
 the first argument to save screenshots.
 
 Rebuild without the `VITE_SUPABASE_*` overrides afterwards if anything will use `dist/` for

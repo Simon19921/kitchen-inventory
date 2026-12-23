@@ -6,8 +6,8 @@ A shared fridge, freezer and pantry tracker for a household, with recipe ideas f
 
 **Live app:** https://kitchen-inventory.simon-charbonneau.workers.dev/
 
-> **Waiting on the owner** (steps in [`docs/PHONE-TESTS.md`](docs/PHONE-TESTS.md), part 12)
-> 1. **Now:** ask GitHub Support to clear the old commits.
+> **Waiting on the owner** (steps in [`docs/PHONE-TESTS.md`](docs/PHONE-TESTS.md#6-on-a-computer), "On a computer")
+> 1. **Sent, waiting for their answer:** the request to GitHub Support to clear the old commits.
 > 2. **Before January 2027:** the Android signing key, then Google's free app registration.
 > 3. **After January 1:** the private repo's secrets, so the weekly backup and the error log summary run again (paused since its free Actions minutes ran out).
 
@@ -151,6 +151,7 @@ GEMINI_API_KEY=… npm run ai:eval -- --only text   # AI eval with your own key 
 GEMINI_API_KEY=… npm run ai:eval -- --only recipes --no-search   # recipe cases, without the 2 Google searches
 
 node e2e/sync.mjs                    # two-browser live-sync timing (needs db:start + dev; Playwright)
+node e2e/back.mjs shots/             # typed text, place in the list and Undo after the phone's Back
 node e2e/offline.mjs shots/          # offline start of the built app (setup steps at the top of the file)
 node e2e/ai.mjs shots/               # scan and typed changes in a real browser (needs db:start + dev; MOCK_AI=1 if the functions can't run locally)
 npm run test:a11y                    # accessibility (axe-core) of every screen, English and French (needs db:start + dev; APP_URL for another address)

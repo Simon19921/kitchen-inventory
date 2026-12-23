@@ -127,6 +127,11 @@ jobs:
         run: node e2e/offline.mjs
         env:
           APP_URL: http://localhost:4173
+      # What was typed, the place in a list and Undo, after the phone's Back.
+      - if: ${{ !cancelled() }}
+        run: node e2e/back.mjs e2e-shots
+        env:
+          APP_URL: http://localhost:4173
       - if: failure()
         uses: actions/upload-artifact@v7
         with:

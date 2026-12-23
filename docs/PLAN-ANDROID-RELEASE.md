@@ -48,7 +48,7 @@ Claude's part: change `applicationId` (the code's internal `namespace` can stay)
 ## Stage 1. Free registration (owner, on a computer, about 20 minutes)
 
 1. **Make the signing key** (`android/README.md` → "Signing key"; already in your checklist,
-   `docs/PHONE-TESTS.md` part 12) and save its two GitHub secrets. The next build publishes the APK
+   `docs/PHONE-TESTS.md`, "On a computer") and save its two GitHub secrets. The next build publishes the APK
    on the repo's Releases page. Keep `kitchen.jks` and its password in your password manager:
    Google's FAQ says "If you lose your signing key you won't be able to register your packages."
 2. **Create a limited distribution account** in the Android Developer Console

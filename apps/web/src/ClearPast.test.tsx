@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import { todayIso } from './lib/inventory'
+import { ServiceError } from './services/types'
 import { createFakeServices, fakeItem } from './test/fakeServices'
 import { renderApp } from './test/render'
 
@@ -247,6 +248,51 @@ describe('clearing what is past its date', () => {
     press('Used it all')
     await says('Used: 3 foods')
     expect(screen.queryByText(/^Thrown out/)).toBeNull()
+  })
+
+  it('another word on the second try is the one that counts, when the first never went through', async () => {
+    const fake = await start()
+    open()
+    fireEvent.click(box('Ham'))
+    fake.services.inventory.list = async () => Promise.reject(new ServiceError('network'))
+    fake.state.writesBeforeFailure = 0
+    press('Threw it out')
+    await within(card()).findByRole('alert')
+    press('Used it all')
+    await says('Used: 1 food')
+    expect(screen.queryByText(/^Thrown out/)).toBeNull()
+    expect(fake.state.outcomes).toEqual({ used: 1, thrown: 0 })
+  })
+
+  it('a removal that was never sent is not claimed when the other phone removes the food later', async () => {
+    const fake = await start()
+    open()
+    fireEvent.click(box('Ham'))
+    fake.services.inventory.list = async () => Promise.reject(new ServiceError('network'))
+    fake.state.writesBeforeFailure = 0
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      press('Threw it out')
+      await act(() => vi.advanceTimersByTimeAsync(1000))
+      expect(within(card()).getByRole('alert')).toBeInTheDocument()
+      press('Cancel')
+      await act(() => vi.advanceTimersByTimeAsync(2 * 60_000))
+      act(() => fake.remoteChange({ type: 'remove', id: 'ham' }))
+      expect(screen.queryByText(/^Thrown out/)).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('without the list to look at, it doesn’t say another phone changed the food', async () => {
+    const fake = await start()
+    open()
+    fireEvent.click(box('Ham'))
+    await fake.services.inventory.remove('ham', 'used')
+    fake.services.inventory.list = async () => Promise.reject(new ServiceError('network'))
+    press('Threw it out')
+    expect(await within(card()).findByRole('alert')).toHaveTextContent(i18n.t('errors.network'))
+    expect(screen.queryByText(/changed on another phone/)).toBeNull()
   })
 
   it('says so when Undo may not bring anything back any more', async () => {

@@ -9,6 +9,8 @@ import { useInventory } from '../state/inventory'
 
 /** Removals sent at the same time: a week away can leave many foods. */
 const AT_ONCE = 5
+/** How long a removal without an answer may still show up as done. Later, someone else removed the food. */
+const UNSURE_MS = 2 * 60_000
 
 /** What was cleared and can still be undone, by what was said about it. */
 type Done = Record<RemovedAs, string[]>
@@ -75,6 +77,12 @@ export function ClearPast({ foods, offered }: { foods: InventoryItem[]; offered:
   }
 
   useEffect(() => {
+    if (unsure.length === 0) return
+    const timer = setTimeout(() => setUnsure([]), UNSURE_MS)
+    return () => clearTimeout(timer)
+  }, [unsure])
+
+  useEffect(() => {
     const to = focusNext.current
     if (!to) return
     const element = { card: firstBox, opener, undo: undoButton, status }[to].current
@@ -99,6 +107,9 @@ export function ClearPast({ foods, offered }: { foods: InventoryItem[]; offered:
     setBack(null)
     setChanged(0)
     const queue = [...listed]
+    // Tried before, without an answer: this try says what became of them.
+    const earlier = unsure.filter((u) => ticked.has(u.id))
+    if (earlier.length > 0) setUnsure(unsure.filter((u) => !earlier.includes(u)))
     const removed: string[] = []
     let failed: ServiceErrorCode | null = null
     const notRemoved: string[] = []
@@ -120,11 +131,18 @@ export function ClearPast({ foods, offered }: { foods: InventoryItem[]; offered:
     if (noAnswer.length > 0) setUnsure((u) => [...u.filter((x) => !noAnswer.includes(x.id)), ...noAnswer.map((id) => ({ id, as }))])
     let left = 0
     if (notRemoved.length > 0) {
-      await refresh()
-      const now = await latest().catch(() => [])
-      // Not there any more: removed on another phone, which is what was wanted.
-      left = now.filter((i) => notRemoved.includes(i.id)).length
-      setChanged(left)
+      if (await refresh()) {
+        const there = new Set((await latest().catch(() => [])).map((i) => i.id))
+        // Not there any more: the earlier try did it, or another phone, which is what was wanted.
+        const before = earlier.filter((u) => notRemoved.includes(u.id) && !there.has(u.id))
+        if (before.length > 0) setDone((d) => before.reduce<Done | null>((all, u) => added(all, u.as, [u.id]), d))
+        removed.push(...before.map((u) => u.id))
+        left = notRemoved.filter((id) => there.has(id)).length
+        setChanged(left)
+      } else {
+        setUnsure((u) => [...u, ...earlier.filter((x) => notRemoved.includes(x.id))])
+        failed ??= 'network'
+      }
     }
     setUndoError(null)
     setError(failed)

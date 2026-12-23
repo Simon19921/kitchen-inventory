@@ -42,7 +42,12 @@ const PLAIN = words(`
 const PAIRS =
   /\b(?:soy sauce|sauce soya|sauce soja|peanut butter|beurre d arachide|baking soda|baking powder|bicarbonate de soude|poudre a pate|black pepper|poivre noir|maple syrup|sirop d erable|icing sugar|sucre a glacer|split pea|poi casse|poi chiche|chick pea|(?:tortilla|potato|corn) chip|(?:chip|croustille) de (?:tortilla|mai|pomme de terre)|chocolate chip cookie|rice cracker|craquelin de riz)\b/g
 /** Vegetables: they keep in a can, not in a bag. */
-const FRESH_BEANS = /\b(?:(?:green|yellow) bean|haricot (?:vert|jaune))\b/
+const FRESH_BEANS = /^(?=.*\b(?:bean|haricot)\b).*\b(?:green|yellow|vert|jaune)\b/
+/** Cereal with any other word may be for a baby, without its brand ("wheat cereal"). */
+const SOME_CEREAL = /\bcereale?\b/
+const JUST_CEREAL = /^cereale?(?: \d+ ?(?:g|kg))?$/
+/** What a can from the store is counted in. A jar, "bocal" or "Mason" may be home canning. */
+const STORE_UNIT = /^(?:|pcs?|g|kg|ml|l|lbs?|oz)$/
 /** Often made at home in Québec. */
 const GREEN_KETCHUP = /\bketchup vert\b|\bgreen ketchup\b/
 
@@ -54,6 +59,7 @@ function plainName(name: string, category: Category): boolean {
   const pate = /\bp[aâ]te(s?)(?![\p{L}])/iu.exec(text.replace(/poudre\s+[àa]\s+p[âa]te/giu, ''))
   if (pate && (!pate[1] || canned || /conserve|bo[iî]te|\bcan/i.test(text))) return false
   const key = normalizeFoodName(name)
+  if (SOME_CEREAL.test(key) && !JUST_CEREAL.test(key)) return false
   if (GREEN_KETCHUP.test(key) || (!canned && FRESH_BEANS.test(key))) return false
   const foods = new Set<string>()
   const rest = key.replace(PAIRS, (pair) => {
@@ -78,7 +84,8 @@ export function worthACheck(item: DatedFood, today: Date = new Date()): boolean 
   if (item.quantity !== null && !Number.isInteger(item.quantity) && isCountUnit(item.unit)) return false
   // Both names, below: the AI's simple one can leave out what matters ("olive oil" for "Ail dans l'huile").
   // Vegetables in jars may be put up at home, and nothing in the name says so.
-  if (item.category === 'canned' && item.unit && countUnitKeys(item.unit).includes('jar')) return false
+  const unit = item.unit?.trim().toLowerCase() ?? ''
+  if (item.category === 'canned' && !STORE_UNIT.test(unit) && !countUnitKeys(unit).includes('can')) return false
   return plainName(item.name, item.category) && (!item.canonicalName || plainName(item.canonicalName, item.category))
 }
 

@@ -44,7 +44,7 @@ describe('past a best-before date', () => {
     'Haricots en conserve maison', 'Homemade salsa', 'Conserves de maman', 'Orignal en conserve', 'Canned moose', 'Homecanned beans', 'Pots Mason', 'Marinades de grand-mère', 'Mom’s ketchup', 'Moutarde de grand-maman',
     // Second review: dough, two foods in one name, baby cereal, drinks that replace a meal, bread.
     'Pâte', 'Pâte à biscuits', 'Pâte à biscuits au chocolat', 'PÂTE À PIZZA', 'Pâte de haricots', 'Pate en conserve', 'Pate en boîte', 'PATE 100 G', 'Pates en conserve',
-    'Céréales de riz', 'Rice cereal', 'Céréales d’avoine', 'Oatmeal cereal', 'Barley cereal', 'Oat original', 'Rice original',
+    'Céréales de riz', 'Rice cereal', 'Céréales d’avoine', 'Oatmeal cereal', 'Barley cereal', 'Céréales de blé', 'Wheat cereal', 'Instant cereal', 'Dry cereal', 'Oat original', 'Rice original',
     'Riz et haricots rouges', 'Rice and beans', 'Pâtes et pois chiches', 'Riz à la tomate', 'Riz tomate', 'Riz sauce soya', 'Rice with corn',
     'Flour tortillas', 'Tortillas de farine', 'Tortillas', 'Pommes de terre au sel', 'The potatoes', 'Potatoes', 'Chocolate icing', 'Glaçage au chocolat',
     'Ketchup vert', 'Green ketchup', 'Haricots verts au vinaigre',
@@ -76,8 +76,9 @@ describe('past a best-before date', () => {
   })
 
   it('vegetables in jars, green beans out of a can, and drinks that are not tea or coffee stay strong', () => {
-    for (const unit of ['jar', 'jars', 'pot', 'pots']) expect(worthACheck(food('Haricots verts', 'canned', { quantity: 4, unit }))).toBe(false)
-    expect(worthACheck(food('Haricots verts', 'canned', { quantity: 4, unit: 'can' }))).toBe(true)
+    for (const unit of ['jar', 'jars', 'pot', 'pots', 'bocal', 'bocaux', 'Mason', 'pot Mason', 'jarre', 'verre', 'contenant']) expect(worthACheck(food('Haricots verts', 'canned', { quantity: 4, unit }))).toBe(false)
+    for (const unit of ['can', 'conserves', 'boîtes', 'ml', 'g', null]) expect(worthACheck(food('Haricots verts', 'canned', { quantity: 4, unit }))).toBe(true)
+    for (const name of ['Green whole beans', 'Beans, green', 'Haricots entiers verts']) expect(worthACheck(food(name, 'grains'))).toBe(false)
     expect(worthACheck(food('Moutarde', 'condiments', { quantity: 1, unit: 'pot' }))).toBe(true)
     expect(worthACheck(food('Haricots verts', 'grains'))).toBe(false)
     for (const name of ['Chocolate', 'Avoine nature', 'Riz', 'Vinegar']) expect(worthACheck(food(name, 'beverages'))).toBe(false)

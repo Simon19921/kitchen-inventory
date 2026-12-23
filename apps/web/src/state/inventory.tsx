@@ -28,7 +28,8 @@ type InventoryContextValue = {
   canEdit: boolean
   /** The person's level lets them change the inventory (online or not). */
   allowed: boolean
-  refresh: () => Promise<void>
+  /** false when the server could not be read. */
+  refresh: () => Promise<boolean>
   /** The list as the server has it, once loaded (not the phone's copy from last time). */
   latest: () => Promise<InventoryItem[]>
   add: (item: NewItem) => Promise<InventoryItem>
@@ -95,18 +96,21 @@ export function InventoryProvider({ householdId, children }: { householdId: stri
     setSync('syncing')
     try {
       const list = await inventory.list(householdId)
-      if (ticket !== latestLoad.current) return
+      // A newer load is on its way.
+      if (ticket !== latestLoad.current) return true
       const now = buffered.current.reduce(apply, list)
       itemsRef.current = now
       setItems(now)
       markSynced()
       loaded.current = true
       waiting.current.splice(0).forEach((w) => w.done())
+      return true
     } catch (e) {
-      if (ticket !== latestLoad.current) return
+      if (ticket !== latestLoad.current) return true
       const network = !navigator.onLine || (e instanceof ServiceError && e.code === 'network')
       setSync(network ? 'offline' : 'error')
       waiting.current.splice(0).forEach((w) => w.failed(e))
+      return false
     } finally {
       if (--loading.current === 0) buffered.current = []
     }

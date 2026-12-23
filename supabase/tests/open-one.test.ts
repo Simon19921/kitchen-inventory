@@ -50,6 +50,14 @@ describe('open_one', () => {
     expect(await rows(id, one)).toMatchObject([{ name: 'Black beans', quantity: 1 }, { name: 'Black beans', quantity: 5 }])
   })
 
+  it('a second try goes through when the closed one was partly used meanwhile', async () => {
+    const [id, one] = [await cans(2), randomUUID()]
+    await open(ann, id, one)
+    await ann.client.from('inventory_items').update({ quantity: 0.5 }).eq('id', id)
+    expect((await open(ann, id, one, {}, { location: 'pantry' })).error).toBeNull()
+    expect(await rows(id, one)).toMatchObject([{ id, quantity: 0.5 }, { id: one, quantity: 1, location: 'pantry' }])
+  })
+
   it('two tries at the same time take one', async () => {
     const [id, one] = [await cans(), randomUUID()]
     await Promise.all([1, 2, 3, 4].map(() => open(ann, id, one)))

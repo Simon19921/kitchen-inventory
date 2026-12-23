@@ -249,10 +249,11 @@ export function createFakeServices(opts: FakeOptions = {}) {
     state.lostAnswers--
     throw new ServiceError('network')
   }
-  /** Reading the lists again fails too, `state.lostReads` times. */
+  /** Reading the lists again fails too, `state.lostReads` times. Only once an answer was lost: on a
+   *  slow computer the page's first loading, still on its way, used one up. */
   const reads = () => {
     online()
-    if (state.lostReads === 0) return
+    if (state.lostReads === 0 || state.lostAnswers > 0) return
     state.lostReads--
     throw new ServiceError('network')
   }

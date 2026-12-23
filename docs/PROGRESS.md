@@ -757,3 +757,12 @@ A hunt started by the owner's bread report: where else does only one of the pack
 - **Fault:** the Account page of someone without an email who owns a household crashed on browsers too old to write a list of
   names ("A, B and C") by themselves.
 - **Now:** the names are joined by commas there. Nothing changes on other phones. One new test, which fails without the fix.
+
+## Turkey and lamb burgers keep like ground meat (handoff item, 2026-12-23)
+
+- **Fault:** turkey burgers and patties got 2 days in the fridge and a year in the freezer, like a whole turkey; lamb ones 2 to 3 days.
+- **Now:** 1 day in the fridge and 60 days frozen, like other ground meat, in English and French. Lamb burgers are filed under meat, no
+  longer under leftovers. A "Burgers" line on the grocery list still recognizes them. Dates already set don't change by themselves.
+- **Known limit:** "Cooked turkey burgers" filed under meat also gets 1 day (too early, never too late), and so do patties typed by
+  themselves among the leftovers, as beef ones already did.
+- **Owner check:** [ ] Type "Burgers de dinde" in the fridge: the date is tomorrow.

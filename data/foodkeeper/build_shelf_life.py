@@ -142,6 +142,16 @@ QC_OPENED = {
 # months of its category (hummus: 90 days with the snacks, fresh pasta: a year with the dry one).
 COLD = {'sandwich', 'fish sandwich', 'fresh pasta', 'hummus', 'guacamole', 'fresh salsa', 'cheesecake', 'cookie dough'}
 
+
+def patties(english, french):
+    """The names of a burger or patty made of this meat, raw unless the name says otherwise. FoodKeeper gives
+    ground turkey (115) and ground lamb (50) 1 to 2 days, like Health Canada's ground meat (page of 2024-04-11,
+    read 2026-12-23). A plain "turkey burger" may be raw or cooked: the shorter time."""
+    made = ('burger', 'hamburger', 'cheeseburger')
+    return ([f'{english} {w}' for w in (*made, 'slider', 'patty', 'patties')] + [f'{w} {english}' for w in made]
+            + [f'{w} {of}' for of in french for w in (*made, 'galette')])
+
+
 # Entries found only by the whole name, never inside a longer one: "Macaroni au fromage et poulet" is
 # not the box, dishIn (shelfLife.ts) decides when a longer name is a sandwich, and "chicken brioche" is chicken.
 WHOLE = {'sandwich', 'fish sandwich', 'mac and cheese', 'burger sauce', 'brioche'}
@@ -218,8 +228,10 @@ FOODS = [
       # Raw patties
       'burger patty', 'burger patties', 'hamburger patty', 'hamburger patties', 'beef patty', 'beef patties', 'beef burger',
       'boulette burger', 'boulette a burger', 'boulette de burger', 'boulette a hamburger', 'galette de boeuf', 'galette a burger',
-      'burger de boeuf', 'hamburger meat', 'burger meat', 'viande a hamburger', 'viande a burger'], 'ground'),
-    (['ground chicken', 'ground turkey', 'poulet hache', 'dinde hachee', 'minced chicken', 'minced turkey'], 'ground'),
+      'burger de boeuf', 'hamburger meat', 'burger meat', 'viande a hamburger', 'viande a burger',
+      *patties('lamb', ['agneau', "d'agneau", "à l'agneau"])], 'ground'),
+    (['ground chicken', 'ground turkey', 'poulet hache', 'dinde hachee', 'minced chicken', 'minced turkey',
+      *patties('turkey', ['dinde', 'de dinde', 'à la dinde', 'dindon', 'de dindon', 'au dindon'])], 'ground'),
     (['beef', 'steak', 'roast beef', 'beef roast', 'stewing beef', 'boeuf', 'bifteck', 'roti de boeuf',
       'cubes de boeuf', 'boeuf a ragout'], 40),
     (['pork', 'pork chop', 'pork loin', 'pork roast', 'pork tenderloin', 'porc', 'cotelette de porc',
@@ -335,7 +347,7 @@ FOODS = [
     # Bakery
     AISLE('bakery'),
     (['bread', 'sliced bread', 'roll', 'bun', 'pita', 'naan', 'flatbread', 'english muffin', 'pain',
-      'pain tranche', 'petit pain', 'pain pita', 'pain naan', 'muffin anglais', 'hamburger bun',
+      'pain tranche', 'petit pain', 'pain pita', 'pain naan', 'muffin anglais', 'hamburger bun', 'turkey burger bun', 'lamb burger bun',
       'hot dog bun', 'pain a hamburger', 'pain a hot dog', 'sandwich bread', 'pain burger', 'pain hamburger'], 195),
     (['brioche', 'brioche au beurre', 'butter brioche', 'brioche tranchee', 'sliced brioche', 'brioche tressee'], 195),
     (['baguette', 'french bread', 'pain francais'], {'fridge': 3, 'freezer': 90, 'pantry': 2}),

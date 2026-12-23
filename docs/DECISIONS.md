@@ -1051,6 +1051,10 @@ On the four cases where the second look ran, it found much more with right still
   regular accepts. Kept by name (`exact_foods`), shared by the household, every member can change it. Shopping list only: recipes and the thaw
   alert still see a loaf of bread. 200 at most per household, in the database.
 - **Ground meat under any name (2026-12-23):** steak haché, minced beef, kefta and ground game get Health Canada's ground meat time.
+- **Turkey and lamb burgers (2026-12-23):** a day in the fridge, 60 days frozen, like ground meat, also when the name doesn't say whether
+  they are raw or cooked. Sources read that day: Health Canada, "Safe food storage" (page of 2024-04-11), ground meat 1 to 2 days, 2 to 3
+  months frozen; USDA FoodKeeper (the copy in `data/foodkeeper`), "Ground turkey or chicken" and "Lamb, ground", 1 to 2 days. Neither has a
+  line for burgers: a burger of ground meat is read as ground meat. Among the leftovers, a burger keeps its 3 days.
 
 ## New subject, new session (owner request 2026-12-23)
 - **Why:** a session that goes from subject to subject carries everything it read before, which uses more of the owner's plan for nothing.

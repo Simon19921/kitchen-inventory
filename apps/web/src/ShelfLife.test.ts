@@ -388,6 +388,22 @@ describe('dishes and food kept cold (food safety, 2026-12-23)', () => {
     expect(findFood(name)?.names[0]).toBe(food)
   })
 
+  it.each([
+    'Turkey burgers', 'Turkey patties', 'Turkey burger patties', 'Frozen turkey burgers', 'Turkey cheeseburger', 'Burger (turkey)', 'Turkey sliders',
+    'Burger de dinde', 'Burgers à la dinde', 'Burgers au dindon', 'Hamburgers de dinde', 'Galettes de dinde', 'Galettes de burger à la dinde',
+    'Lamb burgers', 'Lamb patties', 'Lamb hamburger', 'Burger d’agneau', "Burgers à l'agneau", 'Galettes d’agneau',
+  ])('"%s" keeps like ground meat: it may be raw', (name) => {
+    expect(guessCategory(name)).toBe(name.startsWith('Frozen') ? 'frozen' : 'meat')
+    for (const category of ['meat', 'frozen', 'other'] as const) {
+      expect([shelfLifeDays({ name, category }, 'fridge'), shelfLifeDays({ name, category }, 'freezer')]).toEqual([1, 60])
+    }
+  })
+
+  it('the meat itself and the buns keep their own time', () => {
+    expect(['Turkey', 'Dinde', 'Lamb', 'Agneau'].map((name) => shelfLifeDays({ name, category: 'meat' }, 'fridge'))).toEqual([2, 2, 3, 3])
+    for (const name of ['Turkey burger buns', 'Lamb burger buns']) expect(findFood(name)?.names[0], name).toBe('bread')
+  })
+
   it('a dish keeps the shorter time of its category (burgers under meat may be raw)', () => {
     expect(shelfLifeDays({ name: 'Burgers', category: 'meat' }, 'fridge')).toBe(2)
     expect(shelfLifeDays({ name: 'Sandwich', category: 'dairy' }, 'fridge')).toBe(3)

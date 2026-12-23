@@ -637,7 +637,7 @@ So that nothing is bought twice, and less is wasted.
 **Owner check:**
 - [ ] R22 in `docs/PHONE-TESTS.md`.
 
-## A lighter grocery list (2026-12-23) — built, not live yet
+## A lighter grocery list (2026-12-23) — live (merged 2026-12-23: CI 51433121564)
 
 From a look at the list in French, on narrow phones and with large text. Nothing was removed, only moved, folded or shortened.
 

@@ -14,8 +14,8 @@ When an item is done, delete its line here and record the work in `docs/PROGRESS
    [code scan](https://github.com/Simon19921/kitchen-inventory/security/code-scanning). Sessions can't read its
    results. Four known ones can be dismissed as "False positive"; for anything else, ask for a screenshot.
 
-**Live app:** everything on `main` is live, up to "saved recipes and the week plan try again by themselves"
-(f98cf7b). All its checks passed.
+**Live app:** everything on `main` is live, up to "a lighter grocery list"
+(87771b3). All its checks passed.
 
 ## 1. Waiting for the owner's choice
 

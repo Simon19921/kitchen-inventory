@@ -6,6 +6,8 @@ Sources (see docs/DECISIONS.md, "M4"):
 - Health Canada, "Safe food storage" and "Storing leftovers": wins for raw meat, poultry, fish,
   shellfish and leftovers (HC below). canada.ca does not answer from the build environment, so
   the values were taken from search-result summaries of those pages on 2026-12-18.
+- Québec's Thermoguide+ (MAPAQ, mapaq.gouv.qc.ca, read 2026-12-23): the time once opened of cream,
+  sour cream, tofu and plant drinks (QC_OPENED below), which the two others don't give.
 
 For each food and place the shortest time of the range is used (a warning a little early is
 better than a late one). FoodKeeper's "from date of purchase" times come first, then plain
@@ -18,8 +20,12 @@ day it was added and can't know whether the package is open, so it takes the saf
 opened.
 
 Each food also gets `opened`: the days it keeps once opened, per place, from the "after opening"
-times and Health Canada's (HC_OPENED), only where that is shorter than the place's normal time. The app counts it from the date
+times, Health Canada's (HC_OPENED) and Québec's (QC_OPENED), only where that is shorter than the place's normal time. The app counts it from the date
 the person says it was opened.
+
+`unopened`: for food whose fridge time above is already the time once opened (hummus, deli meat,
+plant drinks), how long the closed package keeps. Opened later than the day it was added, the time
+once opened counts from that day, but never past this.
 
 Run: python3 data/foodkeeper/build_shelf_life.py   (no dependencies)
 """
@@ -113,6 +119,26 @@ HC_OPENED = {
 }
 
 
+# Days in the fridge once opened, from the Québec government's Thermoguide+ (MAPAQ,
+# media.mapaq.gouv.qc.ca/thermoguideplus, read 2026-12-23), by first name, for food neither guide
+# above gives one for. The shortest of the range. The guide also gives yogurt, kefir and sour cream
+# 2 to 3 weeks: Health Canada's and FoodKeeper's shorter times stay for the first two.
+QC_OPENED = {
+    'coffee cream': 7,     # "Crème": in the week
+    'whipping cream': 7,
+    'tofu': 7,             # firm; the app's time was a week already
+    'sour cream': 14,      # 2-3 weeks
+    'soy milk': 7,         # "Boissons végétales", sold refrigerated or not: 7-10 days
+    'almond milk': 7,
+    'oat milk': 7,
+    'plant milk': 7,
+}
+
+# Plant drinks: how long the closed carton keeps (FoodKeeper only says "package use-by date"): the
+# app's own time for one in the pantry.
+UNOPENED = {'soy milk': 180, 'almond milk': 180, 'oat milk': 180, 'plant milk': 180}
+
+
 class AISLE(str):
     """Marks where the entries after it are found in a Québec grocery store (M7: the shopping
     list is grouped by aisle). Not an entry itself."""
@@ -157,9 +183,12 @@ FOODS = [
     (['string cheese', 'fromage ficelle'], 544),
     (['cheese curd', 'fromage en grain', 'fromage en grains', 'crottes de fromage'], 628),
     (['ghee'], 649),
-    (['soy milk', 'boisson de soya', 'lait de soya'], {'fridge': 7, 'freezer': None, 'pantry': 180}),
-    (['almond milk', 'boisson d amande', 'lait d amande'], {'fridge': 7, 'freezer': None, 'pantry': 180}),
-    (['oat milk', 'boisson d avoine'], {'fridge': 7, 'freezer': None, 'pantry': 180}),
+    (['soy milk', 'soy beverage', 'soy drink', 'boisson de soya', 'boisson de soja', 'lait de soya', 'lait de soja'], {'fridge': 7, 'freezer': None, 'pantry': 180}),
+    (['almond milk', 'almond beverage', 'almond drink', 'boisson d amande', 'lait d amande'], {'fridge': 7, 'freezer': None, 'pantry': 180}),
+    (['oat milk', 'oat beverage', 'oat drink', 'boisson d avoine', 'lait d avoine'], {'fridge': 7, 'freezer': None, 'pantry': 180}),
+    (['plant milk', 'plant based milk', 'plant beverage', 'plant based beverage', 'boisson vegetale', 'lait vegetal',
+      'rice milk', 'rice beverage', 'boisson de riz', 'lait de riz', 'cashew milk', 'boisson de cajou', 'lait de cajou',
+      'coconut beverage', 'boisson de coco', 'boisson de noix de coco'], {'fridge': 7, 'freezer': None, 'pantry': 180}),
     (['powdered milk', 'lait en poudre'], 465),
     (['evaporated milk', 'condensed milk', 'lait evapore', 'lait condense'], 383),
     # Meat (raw): Health Canada wins for ground meat
@@ -548,6 +577,7 @@ def main():
             raise SystemExit('the first entry needs an AISLE marker')
         names, source = item
         opened = {}
+        unopened = UNOPENED.get(names[0])
         if isinstance(source, int):
             p = products[source]
             entry = {place: days_for(p, place) for place in FIELDS}
@@ -558,8 +588,14 @@ def main():
                     opened = {k: v for k, v in p.items() if k.startswith('Refrigerate_After_Opening')}
                     days = days_for(opened, 'fridge')
                 assert isinstance(days, int) and days < entry['fridge'], (source, days)
+                # Smoked fish: its 14 days are from packaging, open or not.
+                if source != 167:
+                    # Pastrami (40 days) is lunch meat like the others: their two weeks.
+                    unopened = min(entry['fridge'], 14) if source == 665 else entry['fridge']
                 entry['fridge'] = days
             opened = opened_days(p, entry)
+            if unopened:
+                opened['fridge'] = entry['fridge']
         elif isinstance(source, str):
             entry = {'fridge': HC[source]['fridge'], 'freezer': HC[source]['freezer'], 'pantry': None}
             src = f'HC:{source}'
@@ -579,7 +615,10 @@ def main():
             days = min(HC_OPENED[names[0]], opened.get('fridge', 999))
             assert days < entry['fridge'], (names[0], days)
             opened['fridge'] = days
-        foods.append({'names': kept, **{k: v for k, v in entry.items() if v is not None}, **({'opened': opened} if opened else {}), 'aisle': aisle, 'src': src})
+        if names[0] in QC_OPENED:
+            assert 'fridge' not in opened and QC_OPENED[names[0]] <= entry['fridge'], names[0]
+            opened['fridge'] = QC_OPENED[names[0]]
+        foods.append({'names': kept, **{k: v for k, v in entry.items() if v is not None}, **({'opened': opened} if opened else {}), **({'unopened': unopened} if unopened else {}), 'aisle': aisle, 'src': src})
     out = {
         'about': 'Generated by data/foodkeeper/build_shelf_life.py. Days per place; "never" = does not expire; '
                  'a missing place uses the category default.',

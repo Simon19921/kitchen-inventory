@@ -10,7 +10,7 @@ type Times = Partial<Record<ItemLocation, Days>>
 /** Where it is found in a Québec grocery store (M7: the shopping list is grouped by aisle). */
 export const AISLES = ['produce', 'dairy', 'meat', 'bakery', 'pantry', 'frozen', 'beverages', 'household', 'other'] as const
 export type Aisle = (typeof AISLES)[number]
-type Food = Times & { names: string[]; aisle: Aisle; src: string; opened?: Partial<Record<'fridge' | 'pantry', number>> }
+type Food = Times & { names: string[]; aisle: Aisle; src: string; opened?: Partial<Record<'fridge' | 'pantry', number>>; unopened?: number }
 
 const NEVER = 'never'
 
@@ -102,14 +102,21 @@ export function shelfLifeDays(food: FoodLike, location: ItemLocation): Days {
   return (table.categories as Record<Category, Record<ItemLocation, number>>)[food.category][location]
 }
 
-/** Days the food keeps once opened in that place, when the table has a shorter time than usual.
+/** Days the food keeps once opened in that place, when the table has a time for it.
  *  Freezing stops the clock, and leftovers have no package. */
 export function openedDays(food: FoodLike, location: ItemLocation): number | null {
   if (food.category === 'leftovers' || location === 'freezer') return null
   const days = (findFood(food.canonicalName) ?? findFood(food.name))?.opened?.[location]
   if (days === undefined) return location === 'pantry' ? fridgeOnceOpened(food) : null
   const usual = shelfLifeDays(food, location)
-  return usual === NEVER || days < usual ? days : null
+  return usual === NEVER || days <= usual ? days : null
+}
+
+/** Food whose usual time in the fridge is already the time once opened (hummus, deli meat, plant
+ *  drinks): the days the closed package keeps there. */
+function unopenedDays(food: FoodLike, location: ItemLocation): number | null {
+  if (food.category === 'leftovers' || location !== 'fridge') return null
+  return (findFood(food.canonicalName) ?? findFood(food.name))?.unopened ?? null
 }
 
 /**
@@ -143,10 +150,30 @@ export function openedUntil(food: FoodLike, location: ItemLocation, openedOn: st
   return days === null ? null : addDays(openedOn, days)
 }
 
-/** The earlier of the estimate and the date the opened food keeps until: never later. */
-function withOpened(estimate: string | null, food: FoodLike, location: ItemLocation, openedOn: string | null): string | null {
+const later = (a: string | null, b: string | null) => (a === null || b === null ? null : a > b ? a : b)
+
+/**
+ * The earlier of the estimate and the date the opened food keeps until. An estimate that already
+ * counted the food as open from the first day (hummus: a week) gives way to the time the closed
+ * package keeps, counted from `fromIso`: opened ten days later, it is good for a week from then.
+ */
+function withOpened(estimate: string | null, food: FoodLike, location: ItemLocation, openedOn: string | null, fromIso: string): string | null {
   const until = openedOn ? openedUntil(food, location, openedOn) : null
-  return until && (!estimate || until < estimate) ? until : estimate
+  if (!until) return estimate
+  const closed = unopenedDays(food, location)
+  const limit = closed === null ? estimate : later(estimate, addDays(fromIso, closed))
+  return !limit || until < limit ? until : limit
+}
+
+/** The day an estimate was counted from: the day added, or later when the food was replaced by new
+ *  or came out of the freezer since. */
+function countedFrom(item: InventoryItem, today: Date): string {
+  const added = todayIso(new Date(item.addedAt))
+  const days = shelfLifeDays(item, item.location)
+  // Once opened, the date may come from that day instead.
+  if (item.openedOn || !item.expiresOn || days === NEVER) return added
+  const from = addDays(item.expiresOn, -days)
+  return from > added && from <= todayIso(today) ? from : added
 }
 
 type Expiry = { expiresOn: string | null; expiryEstimated: boolean }
@@ -155,15 +182,15 @@ type Expiry = { expiresOn: string | null; expiryEstimated: boolean }
 export function expiryForNew(item: NewItem, today: Date = new Date()): Expiry {
   if (item.expiresOn !== undefined) return { expiresOn: item.expiresOn, expiryEstimated: false }
   const estimate = estimateExpiry(item, item.location, todayIso(today))
-  return { expiresOn: withOpened(estimate, item, item.location, item.openedOn ?? null), expiryEstimated: true }
+  return { expiresOn: withOpened(estimate, item, item.location, item.openedOn ?? null, todayIso(today)), expiryEstimated: true }
 }
 
 /**
  * The expiry fields to add to a change, or nothing. A date the user gives always wins (and stops
  * estimates for that item). An estimated date follows the item: moved to another place, it is
  * counted again from today (freezing pauses the clock, thawing restarts it); renamed or
- * recategorized, it is counted again from the day the item was added. Once opened, the estimate
- * is never later than the time the food keeps opened.
+ * recategorized, it is counted again from the day the estimate was counted from. Once opened, the
+ * estimate is never later than the time the food keeps opened.
  */
 export function expiryForChange(current: InventoryItem, patch: ItemPatch, today: Date = new Date()): Partial<Expiry> {
   // Both given: put back as they were (Undo).
@@ -177,23 +204,25 @@ export function expiryForChange(current: InventoryItem, patch: ItemPatch, today:
   const wasOpened = current.openedOn ?? null
   const openedOn = next.openedOn ?? null
   if (!moved && !renamed && openedOn === wasOpened) return {}
-  const added = todayIso(new Date(current.addedAt))
+  let from = countedFrom(current, today)
   let estimate: string | null
   // The day the time once opened counts from: time in the freezer doesn't count.
   let openedFrom = openedOn
   if (moved) {
-    estimate = estimateExpiry(next, next.location, todayIso(today))
+    from = todayIso(today)
+    estimate = estimateExpiry(next, next.location, from)
     if (openedOn && current.location === 'freezer') openedFrom = todayIso(today)
   } else if (renamed) {
-    estimate = estimateExpiry(next, next.location, added)
+    estimate = estimateExpiry(next, next.location, from)
   } else if (wasOpened === null) {
     estimate = current.expiresOn
   } else {
     // Opening cleared or its date corrected: counted again, and never sooner for it.
-    estimate = estimateExpiry(next, next.location, added)
-    if (estimate && current.expiresOn && current.expiresOn > estimate) estimate = current.expiresOn
+    estimate = estimateExpiry(next, next.location, from)
+    // Unless the date came from that opening.
+    if (estimate && current.expiresOn && current.expiresOn > estimate && current.expiresOn !== openedUntil(current, current.location, wasOpened)) estimate = current.expiresOn
   }
-  return { expiresOn: withOpened(estimate, next, next.location, openedFrom), expiryEstimated: true }
+  return { expiresOn: withOpened(estimate, next, next.location, openedFrom, from), expiryEstimated: true }
 }
 
 /** "about 3 days", "about 2 weeks"…: the unit and count to show for a number of days. */

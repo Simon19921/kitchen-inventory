@@ -1,3 +1,4 @@
+import { countUnitKeys } from './inventory'
 import { twoLetters } from './letters'
 import { expiryForNew, normalizeFoodName } from './shelfLife'
 import type { InventoryItem, ItemPatch, NewItem, ProposedChange, ProposedItem, RemovedAs } from '../services/types'
@@ -303,9 +304,15 @@ const unitKey = (u: string | null) => fold(u).replace(/\.$/, '').replace(/^(lite
 
 const isMeasure = (u: string | null) => UNIT_FACTORS[unitKey(u)] !== undefined
 
+/** The same unit, however a count is written ("cans", "boîtes"). A can is still not a bag. */
+function sameUnit(a: string, b: string): boolean {
+  const [x, y] = [unitKey(a), unitKey(b)]
+  return x === y || countUnitKeys(x).some((k) => countUnitKeys(y).includes(k))
+}
+
 /** The amount expressed in another unit, when the units are the same or convert; otherwise null. */
 export function convertQuantity(quantity: number, from: string | null, to: string | null): number | null {
-  if (!from || !to || unitKey(from) === unitKey(to)) return quantity
+  if (!from || !to || sameUnit(from, to)) return quantity
   const a = UNIT_FACTORS[unitKey(from)]
   const b = UNIT_FACTORS[unitKey(to)]
   if (!a || !b || a.base !== b.base) return null

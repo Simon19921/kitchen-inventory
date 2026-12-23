@@ -22,11 +22,14 @@ const MAX_CHOICES = 6
  * time and the safe temperature. One of the day's recipe requests; nothing is saved. Meat and fish
  * are always asked; "vegetables" or "cheese" is one line that opens, and several can be picked.
  */
-export function WhichFood({ recipe, adapted, disabled, onAdapt, onBack }: {
-  /** The recipe as it is now (already made for another choice, when it has two). */
+export function WhichFood({ recipe, adapted, disabled, onBusy, onAdapt, onBack }: {
+  /** The recipe as it is now (already made for another choice, when it has two), at the servings
+   *  shown: the amounts in the answer are the ones on the card. */
   recipe: Recipe
   adapted: Adapted | null
   disabled: boolean
+  /** An answer is on its way: the recipe is about to change. */
+  onBusy: (busy: boolean) => void
   onAdapt: (a: Adapted) => void
   onBack: () => void
 }) {
@@ -54,13 +57,14 @@ export function WhichFood({ recipe, adapted, disabled, onAdapt, onBack }: {
   async function choose(food: string) {
     if (!ask || busy) return
     setBusy(food)
+    onBusy(true)
     setProblem(null)
     try {
       const request = t(cooking ? 'whichFood.requestCooked' : 'whichFood.request', { food: food.slice(0, 100), any: ask.name.slice(0, 40) }).slice(0, EDIT_REQUEST_MAX)
       const a = await recipes.changeWithAi(household.id, recipe, request, aiLanguage(i18n.resolvedLanguage))
       if (a.recipe) {
         // What the edit doesn't carry stays the recipe's own: its source, its note, where it was copied from.
-        onAdapt({ food, recipe: { ...recipe, ...a.recipe }, changes: a.changes })
+        onAdapt({ food, recipe: { ...recipe, ...a.recipe, source: recipe.source }, changes: a.changes })
         setTyped('')
         setPicked([])
         setOpen(false)
@@ -70,6 +74,7 @@ export function WhichFood({ recipe, adapted, disabled, onAdapt, onBack }: {
       setProblem(code === 'household_limit' ? t('recipes.limit') : t(`errors.${code}`))
     } finally {
       setBusy(null)
+      onBusy(false)
     }
   }
 

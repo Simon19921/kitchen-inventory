@@ -20,9 +20,12 @@ type ShoppingContextValue = {
   /** A recipe's missing ingredients, without those already to buy in the same amount. */
   addMissing: (recipe: Recipe) => Promise<void>
   setChecked: (id: string, checked: boolean) => Promise<void>
-  change: (id: string, patch: { name: string; quantity: string | null }) => Promise<void>
+  /** Only the fields given change. null: the line was removed meanwhile. */
+  change: (id: string, patch: LinePatch) => Promise<ShoppingItem | null>
   remove: (ids: string[]) => Promise<void>
 }
+
+type LinePatch = Partial<{ name: string; quantity: string | null }>
 
 const ShoppingContext = createContext<ShoppingContextValue | null>(null)
 
@@ -137,11 +140,12 @@ export function ShoppingProvider({ householdId, children }: { householdId: strin
   )
 
   const change = useCallback(
-    async (id: string, patch: { name: string; quantity: string | null }) => {
+    async (id: string, patch: LinePatch) => {
       guard()
       const updated = await shopping.update(id, patch)
       if (updated) rememberNames(householdId, [updated.name])
       setItems((prev) => apply(prev ?? [], updated ? { type: 'upsert', item: updated } : { type: 'remove', id }))
+      return updated
     },
     [guard, shopping, householdId],
   )

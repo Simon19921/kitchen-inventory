@@ -37,6 +37,28 @@ describe('metric: converting American amounts', () => {
     expect(metricText('Add ½ cup of water and 2 cups rice.', 'fr')).toBe('Add 125 ml of water and 500 ml rice.')
   })
 
+  it('under 200 °F, food safety temperatures are converted to the exact degree', () => {
+    for (const [f, c] of [[100, 38], [110, 43], [145, 63], [158, 70], [160, 71], [165, 74], [180, 82], [199, 93], [200, 90], [350, 180]]) {
+      expect(metricText(`Cook to ${f} °F.`, 'en')).toBe(`Cook to ${c} °C.`)
+    }
+    expect(metricText('Cuire à 165 degrés F', 'fr')).toBe('Cuire à 74 °C')
+    expect(metricText('165 °F (74 °C)', 'en')).toBe('165 °F (74 °C)')
+    expect(metricText('74 °C (165 °F)', 'en')).toBe('74 °C (165 °F)')
+    // Both ends of a range, the oven's too.
+    expect(metricText('Water at 105-115 °F', 'en')).toBe('Water at 41-46 °C')
+    expect(metricText('Cook to 160 to 165 °F', 'en')).toBe('Cook to 71 to 74 °C')
+    expect(metricText('Bake at 350-375 °F', 'en')).toBe('Bake at 180-190 °C')
+    expect(metricText('350°F ou 400°F', 'fr')).toBe('180 ou 200 °C')
+    expect(hasImperial(fakeRecipe({ steps: ['Cook to 165 °F.'] }))).toBe(true)
+  })
+
+  it('"1-1/2" is a mixed number; "1-2" and "1/2-3/4" are ranges', () => {
+    expect(metricText('1-1/2 cups milk', 'en')).toBe('375 mL milk')
+    expect(metricText('1-½ cups', 'en')).toBe('375 mL')
+    expect(metricText('1-2 cups', 'en')).toBe('250-500 mL')
+    expect(metricText('1/2-3/4 cup', 'en')).toBe('125-175 mL')
+  })
+
   it('reads French measures; leaves metric amounts, other words and amounts without a unit alone', () => {
     expect(metricText('1 tasse de lait', 'fr')).toBe('250 ml de lait')
     expect(metricText('2 c. à soupe d’huile', 'fr')).toBe('30 ml d’huile')
@@ -46,7 +68,7 @@ describe('metric: converting American amounts', () => {
     expect(metricText('250 mL (1 cup) milk', 'en')).toBe('250 mL (1 cup) milk')
     expect(metricText('Bake at 180 °C (350 °F).', 'en')).toBe('Bake at 180 °C (350 °F).')
     expect(metricText('12 cupcakes, 2 eggs', 'en')).toBe('12 cupcakes, 2 eggs')
-    expect(metricText('Cook 20 minutes at 100 F', 'en')).toBe('Cook 20 minutes at 100 F')
+    expect(metricText('Cook 20 minutes at 99 F', 'en')).toBe('Cook 20 minutes at 99 F')
     expect(metricQuantity('500 g, about 1 lb', 'en')).toBe('500 g, about 1 lb')
     expect(metricQuantity(null, 'en')).toBeNull()
     expect(metricQuantity('to taste', 'en')).toBe('to taste')

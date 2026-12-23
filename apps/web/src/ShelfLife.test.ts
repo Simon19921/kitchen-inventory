@@ -122,8 +122,11 @@ describe('once opened', () => {
     for (const name of ['Honey', 'Jam', 'Flour', 'Onion', 'Salt', 'Mystery powder']) expect(openedDays({ name, category: 'other' }, 'pantry'), name).toBeNull()
     // Health Canada's times.
     for (const [name, days] of [['Lait', 3], ['Yogurt', 3], ['Cottage cheese', 3], ['Butter', 21]] as const) expect(openedDays({ name, category: 'dairy' }, 'fridge'), name).toBe(days)
-    // Already counted as opened (spaghetti sauce, hummus, mayonnaise), or no time (sour cream).
-    for (const name of ['Spaghetti sauce', 'Hummus', 'Mayonnaise', 'Sour cream']) expect(openedDays({ name, category: 'other' }, 'fridge'), name).toBeNull()
+    // Québec's Thermoguide+ (owner request 2026-12-23), and hummus from FoodKeeper.
+    for (const [name, days] of [['Crème 15 %', 7], ['Crème à fouetter', 7], ['Crème sure', 14], ['Boisson de soya', 7], ['Lait d’avoine', 7], ['Boisson végétale', 7], ['Rice milk', 7], ['Almond milk', 7], ['Tofu', 7], ['Houmous', 7]] as const)
+      expect(openedDays({ name, category: 'dairy' }, 'fridge'), name).toBe(days)
+    // Already counted as opened.
+    for (const name of ['Spaghetti sauce', 'Mayonnaise']) expect(openedDays({ name, category: 'other' }, 'fridge'), name).toBeNull()
     // FoodKeeper says 14 months for pastries: meant as 14 days.
     expect(shelfLifeDays({ name: 'Croissant', category: 'bakery' }, 'fridge')).toBe(14)
   })
@@ -164,6 +167,31 @@ describe('once opened', () => {
 
   it('renaming counts from the day added, then the time once opened', () => {
     expect(expiryForChange(item({ name: 'Fromage X', openedOn: '2026-12-01' }), { name: 'Cheddar' }, today)).toEqual({ expiresOn: '2026-12-22', expiryEstimated: true })
+  })
+
+  it('cream: a week from the day opened (Thermoguide+)', () => {
+    const cream = item({ name: 'Crème 15 %', expiresOn: '2026-12-31' })
+    expect(expiryForChange(cream, { openedOn: '2026-12-18' }, today)).toEqual({ expiresOn: '2026-12-25', expiryEstimated: true })
+  })
+
+  it('food already counted as opened starts again the day it is, within what the closed package keeps', () => {
+    // Hummus added December 1: a week, as if open. Opened on the 18th: a week from then.
+    const hummus = item({ name: 'Hummus', category: 'other', addedAt: '2026-12-01T12:00:00Z', expiresOn: '2026-12-08' })
+    expect(expiryForChange(hummus, { openedOn: '2026-12-18' }, today)).toEqual({ expiresOn: '2026-12-25', expiryEstimated: true })
+    // Opened by mistake: back to the careful date.
+    expect(expiryForChange({ ...hummus, openedOn: '2026-12-18', expiresOn: '2026-12-25' }, { openedOn: null }, today)).toEqual({ expiresOn: '2026-12-08', expiryEstimated: true })
+    // Deli meat: the closed package keeps two weeks, opened on the last day or not.
+    const ham = item({ name: 'Deli meat', category: 'meat', addedAt: '2026-12-05T12:00:00Z', expiresOn: '2026-12-08' })
+    expect(expiryForChange(ham, { openedOn: '2026-12-18' }, today)).toEqual({ expiresOn: '2026-12-19', expiryEstimated: true })
+    // Smoked fish: two weeks from packaging, open or not.
+    const salmon = item({ name: 'Smoked salmon', category: 'seafood', addedAt: '2026-12-01T12:00:00Z', expiresOn: '2026-12-15' })
+    expect(expiryForChange(salmon, { openedOn: '2026-12-18' }, today).expiresOn).toBe('2026-12-15')
+  })
+
+  it('renaming food replaced or thawed since counts from that day, not from the day first added', () => {
+    // Milk added December 1, replaced on the 17th: a week from the 17th.
+    const milk = item({ name: 'Milk', addedAt: '2026-12-01T12:00:00Z', expiresOn: '2026-12-24' })
+    expect(expiryForChange(milk, { name: 'Milk 2%' }, today)).toEqual({ expiresOn: '2026-12-24', expiryEstimated: true })
   })
 
   it('a date given with its kind is put back as it was (Undo)', () => {

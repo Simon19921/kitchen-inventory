@@ -186,6 +186,9 @@
     "creme 15"
    ],
    "fridge": 21,
+   "opened": {
+    "fridge": 7
+   },
    "aisle": "dairy",
    "src": "FK8"
   },
@@ -219,6 +222,9 @@
    ],
    "fridge": 10,
    "freezer": 90,
+   "opened": {
+    "fridge": 7
+   },
    "aisle": "dairy",
    "src": "FK14"
   },
@@ -237,6 +243,9 @@
     "creme sure"
    ],
    "fridge": 14,
+   "opened": {
+    "fridge": 14
+   },
    "aisle": "dairy",
    "src": "app"
   },
@@ -408,32 +417,81 @@
   {
    "names": [
     "soy milk",
+    "soy beverage",
+    "soy drink",
     "boisson de soya",
-    "lait de soya"
+    "boisson de soja",
+    "lait de soya",
+    "lait de soja"
    ],
    "fridge": 7,
    "pantry": 180,
+   "opened": {
+    "fridge": 7
+   },
+   "unopened": 180,
    "aisle": "dairy",
    "src": "app"
   },
   {
    "names": [
     "almond milk",
+    "almond beverage",
+    "almond drink",
     "boisson d amande",
     "lait d amande"
    ],
    "fridge": 7,
    "pantry": 180,
+   "opened": {
+    "fridge": 7
+   },
+   "unopened": 180,
    "aisle": "dairy",
    "src": "app"
   },
   {
    "names": [
     "oat milk",
-    "boisson d avoine"
+    "oat beverage",
+    "oat drink",
+    "boisson d avoine",
+    "lait d avoine"
    ],
    "fridge": 7,
    "pantry": 180,
+   "opened": {
+    "fridge": 7
+   },
+   "unopened": 180,
+   "aisle": "dairy",
+   "src": "app"
+  },
+  {
+   "names": [
+    "plant milk",
+    "plant based milk",
+    "plant beverage",
+    "plant based beverage",
+    "boisson vegetale",
+    "lait vegetal",
+    "rice milk",
+    "rice beverage",
+    "boisson de riz",
+    "lait de riz",
+    "cashew milk",
+    "boisson de cajou",
+    "lait de cajou",
+    "coconut beverage",
+    "boisson de coco",
+    "boisson de noix de coco"
+   ],
+   "fridge": 7,
+   "pantry": 180,
+   "opened": {
+    "fridge": 7
+   },
+   "unopened": 180,
    "aisle": "dairy",
    "src": "app"
   },
@@ -590,6 +648,10 @@
    ],
    "fridge": 7,
    "freezer": 30,
+   "opened": {
+    "fridge": 7
+   },
+   "unopened": 14,
    "aisle": "meat",
    "src": "FK98"
   },
@@ -639,6 +701,10 @@
    ],
    "fridge": 3,
    "freezer": 30,
+   "opened": {
+    "fridge": 3
+   },
+   "unopened": 14,
    "aisle": "meat",
    "src": "FK192"
   },
@@ -659,6 +725,10 @@
     "pastrami"
    ],
    "fridge": 3,
+   "opened": {
+    "fridge": 3
+   },
+   "unopened": 14,
    "aisle": "meat",
    "src": "FK665"
   },
@@ -963,6 +1033,10 @@
     "caviar"
    ],
    "fridge": 2,
+   "opened": {
+    "fridge": 2
+   },
+   "unopened": 7,
    "aisle": "meat",
    "src": "FK147"
   },
@@ -972,6 +1046,9 @@
    ],
    "fridge": 7,
    "freezer": 150,
+   "opened": {
+    "fridge": 7
+   },
    "aisle": "produce",
    "src": "FK168"
   },
@@ -1010,6 +1087,10 @@
     "houmous"
    ],
    "fridge": 7,
+   "opened": {
+    "fridge": 7
+   },
+   "unopened": 90,
    "aisle": "produce",
    "src": "FK181"
   },
@@ -3082,6 +3163,10 @@
    ],
    "fridge": 3,
    "freezer": 30,
+   "opened": {
+    "fridge": 3
+   },
+   "unopened": 180,
    "aisle": "pantry",
    "src": "FK354"
   },

@@ -937,3 +937,11 @@ On the four cases where the second look ran, it found much more with right still
 - **Inventory search:** every word typed must be in the name, in any order, plurals ignored.
 - **Shopping list:** a line to buy has a pencil (name, amount, Remove) where the trash can was, as the regulars do: still one button per line. Ticked lines keep the trash can.
 - **Price Check:** an item whose only price is an old sale shows it with "the sale may be over" instead of "No price".
+
+## Times once opened, and wrong or missing details (2026-12-23)
+- **Third source: Québec's Thermoguide+** (MAPAQ), only for foods without a time once opened in FoodKeeper or Health Canada: cream 7 days, tofu 7, sour cream 14, plant drinks 7 (the low end of each range). Hummus keeps FoodKeeper's 7 days: Thermoguide+ gives no number.
+- **Yogurt and kefir keep the careful time** (Health Canada 3 days, FoodKeeper 1 day), although Thermoguide+ says 2 to 3 weeks. Owner can choose otherwise.
+- **Counted from the day opened:** food whose usual time is already "as if open" (hummus, deli meat, plant drinks) starts again that day, never past what the closed package keeps. **½ left** never makes a date later.
+- **Inside temperatures:** a step that gives less than Health Canada's for poultry, pork or ground meat gets a note; nothing is changed in the recipe. Whole cuts of beef and fish get none: how done is a matter of taste. The note stays quiet when it can't tell which meat a step means.
+- **Online prices:** a price shows only when the other words of the name don't make it another food ("chicken broth" had the price of chicken). A wrong price is worse than none; typed prices are not affected.
+- **Editing a line of the list** sends only what was changed, so the other phone's change to the same line is kept.

@@ -86,7 +86,7 @@ const PRODUCTS: [number, string, string][] = [
   [31, '796 mL', 'canned tomatoes|diced tomatoes|tomates en conserve|tomates en des'],
   [32, '1 kg', 'peanut butter|beurre d arachide|beurre de peanut'],
   [33, '946 mL', 'oil|huile|canola oil|huile de canola|vegetable oil|huile vegetale'],
-  [34, '2 kg', 'sugar|sucre'],
+  [34, '2 kg', 'sugar|sucre|white sugar|sucre blanc'],
   [35, '2.5 kg', 'flour|farine'],
   [36, '1', 'pizza|frozen pizza|pizza surgelee'],
   [37, '750 g', 'frozen vegetables|mixed vegetables|legumes surgeles|legumes congeles|macedoine'],
@@ -118,9 +118,9 @@ const PRODUCTS: [number, string, string][] = [
   [113, '454 g', 'tofu'],
   [114, '1.75 L', 'oat milk|oat beverage|boisson d avoine|lait d avoine'],
   [115, '1.89 L', 'almond milk|almond beverage|boisson d amande|lait d amande'],
-  [116, '200 g', 'feta'],
+  [116, '200 g', 'feta|feta cheese|fromage feta'],
   [117, '400 g', 'cheese slices|processed cheese|tranches de fromage|fromage en tranches'],
-  [118, '350 g', 'paneer'],
+  [118, '350 g', 'paneer|paneer cheese|fromage paneer'],
   [119, '227 g', 'hummus|houmous'],
   [120, '1 kg', 'drumstick|drumsticks|pilon de poulet|pilons de poulet'],
   [121, '1 kg', 'chicken wings|ailes de poulet|ailes'],
@@ -155,12 +155,41 @@ function table(): Entry[] {
   return entries
 }
 
+/**
+ * Words that may sit beside a product's name without making it another food: size, cut, how it
+ * is prepared or packed. Anything else ("broth", "coconut", "paste", "ground") means no price:
+ * a wrong price is worse than none. Narrower than lib/recipes.ts's sameFood, which is about what
+ * can be cooked with, not what costs the same.
+ */
+const HARMLESS = new Set(
+  normalizeFoodName(
+    'fresh organic natural local quebec canadian ripe raw baby whole large small medium big jumbo extra lean ' +
+      'boneless skinless bone in skin on sliced chopped fillet filet thigh breast leg yellow plain firm gala mcintosh cortland empire clove head bunch bag pack package dozen ' +
+      'salted unsalted skim skimmed partly homogenized granulated all purpose virgin atlantic old mild sharp of the ' +
+      'g kg ml l lb lbs oz x ' +
+      'frais fraiche biologique bio québécois canadien mûr cru entier entière gros grosse petit petite moyen moyenne maigre mi ' +
+      'désossé désossée sans avec peau tranché tranchée tranche cuisse poitrine jaune nature ferme gousse sac paquet douzaine ' +
+      'salé salée non demi sel écrémé écrémée partiellement homogénéisé granulé tout usage vierge atlantique fort doux ' +
+      'de du des d le la les a',
+  ).split(' '),
+)
+/** "2", "454g", "1l": a size or a percentage. */
+const SIZE = /^\d+(g|kg|ml|l|lb|oz|x)?$/
+
 /** The GroceryPulse product for a shopping-list name, or null (then only typed prices). */
 export function matchProduct(name: string): { id: number; size: string } | null {
   const text = ` ${normalizeFoodName(name)} `
-  const hit = table().find((e) => text.includes(e.words))
+  const hit = table().find((e) => {
+    if (!text.includes(e.words)) return false
+    // The other words: another name of the same product ("cheddar cheese"), or harmless.
+    const rest = table().reduce((left, other) => (other.id === e.id ? left.split(other.words).join(' ') : left), text)
+    return rest.split(' ').every((w) => !w || HARMLESS.has(w) || SIZE.test(w))
+  })
   return hit ? { id: hit.id, size: hit.size } : null
 }
+
+/** A price's date: a day alone ("2026-12-17") is noon here, not UTC midnight (the day before in Québec). */
+export const parseDay = (at: string) => new Date(/^\d{4}-\d{2}-\d{2}$/.test(at) ? `${at}T12:00:00` : at)
 
 /** One chain's price for one product, as GroceryPulse read it from the chain's website. */
 export type OnlinePrice = { price: number; onSale: boolean; at: string; url: string | null }
@@ -199,7 +228,7 @@ async function ask(city: City, id: number, fetcher: typeof fetch): Promise<Answe
     byStore[s.key] = {
       price: s.totalCad,
       onSale: s.onSaleItemIds?.includes(id) ?? false,
-      at: s.itemObservationDates?.find((d) => d.itemId === id)?.observedAt ?? today(),
+      at: s.itemObservationDates?.find((d) => d.itemId === id)?.observedAt ?? new Date().toISOString(),
       url: s.storeLinks?.find((l) => l.itemId === id)?.url ?? null,
     }
   }

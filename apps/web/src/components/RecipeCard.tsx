@@ -16,6 +16,8 @@ import { frozenIngredients, isSearchResult, titleKey, withInventory } from '../l
 import { MAX_SERVINGS, MIN_SERVINGS, scaleRecipe } from '../lib/scale'
 import { hasImperial, toMetric } from '../lib/metric'
 import { WhichFood, type Adapted } from './WhichFood'
+import { firstAnyFood } from '../lib/anyFood'
+import { lowTemperatures } from '../lib/safeTemp'
 import { useSavedRecipes } from '../state/saved'
 import { useInventory } from '../state/inventory'
 import { useCan, useMyHousehold, useMyProfile } from '../state/household'
@@ -61,11 +63,19 @@ export function RecipeCard({
   const { household } = useMyHousehold()
   const usual = household.defaultServings
   // Just "meat" in the recipe: made for the one chosen, this time (2026-12-23).
-  const adaptKey = JSON.stringify([household.id, titleKey(original.title), original.ingredients.map((g) => [g.name, g.quantity]), original.steps])
+  const adaptKey = JSON.stringify([household.id, titleKey(original.title), original.servings, original.minutes, original.note, original.ingredients.map((g) => [g.name, g.quantity]), original.steps])
   const [adapted, setAdapted] = useState<Adapted | null>(() => adaptedKept.get(adaptKey) ?? null)
+  const [adapting, setAdapting] = useState(false)
   const { items } = useInventory()
   const base = useMemo(() => (adapted ? withInventory(adapted.recipe, items ?? []) : original), [adapted, original, items])
   const [servings, setServings] = useState(() => (original.servings > 0 && usual ? Math.min(MAX_SERVINGS, usual + extraServings) : original.servings))
+  // The recipe was edited meanwhile (the other phone): not the old version, nor its servings.
+  const [seen, setSeen] = useState({ adaptKey, servings: original.servings })
+  if (seen.adaptKey !== adaptKey) {
+    setSeen({ adaptKey, servings: original.servings })
+    setAdapted(adaptedKept.get(adaptKey) ?? null)
+    if (seen.servings !== original.servings && servings === seen.servings) setServings(original.servings)
+  }
   // Cups, ounces and °F shown in metric for a person whose units are metric (2026-12-19); the
   // switch shows the recipe as written. Cooking mode, I made it and the list follow what is shown.
   const metricUser = (useMyProfile()?.units ?? 'metric') === 'metric'
@@ -104,6 +114,8 @@ export function RecipeCard({
   const staples = recipe.ingredients.filter((g) => g.status === 'staple')
   const line = (g: Recipe['ingredients'][number]) => (g.quantity ? `${g.name} (${g.quantity})` : g.name)
   // What comes from the freezer needs thawing first (owner request 2026-12-19).
+  // A step that stops pork at the American 63 °C (2026-12-23): Health Canada's is said.
+  const tooLow = useMemo(() => [...new Set(lowTemperatures(shown).filter((m) => m !== null))], [shown])
   const frozen = useMemo(() => new Set(frozenIngredients(shown, items ?? [])), [shown, items])
 
   function adapt(a: Adapted | null) {
@@ -334,13 +346,19 @@ export function RecipeCard({
         </div>
       </div>
 
-      <WhichFood recipe={base} adapted={adapted} disabled={disabled || cooked !== 'no'} onAdapt={adapt} onBack={() => adapt(null)} />
+      <WhichFood recipe={scaleRecipe(base, servings)} adapted={adapted} disabled={disabled || cooked !== 'no'} onBusy={setAdapting} onAdapt={adapt} onBack={() => adapt(null)} />
 
       {frozen.size > 0 && (
         <p className="rounded-card bg-card-raised p-3 text-sm">
           <span className="font-semibold">{t('recipe.thawTitle', { list: [...frozen].join(', ') })}</span> {t('recipe.thawHint')}
         </p>
       )}
+
+      {tooLow.map((meat) => (
+        <p key={meat} className="rounded-card border border-warn p-3 text-sm">
+          {t(`safeTemp.${meat}`)}
+        </p>
+      ))}
 
       {recipe.steps.length > 0 && (
         <Disclosure level={null} title={t('recipe.steps')} className="rounded-card bg-card-raised px-3">
@@ -355,6 +373,7 @@ export function RecipeCard({
       {cooking && (
         <CookingMode
           recipe={recipe}
+          version={adapted?.food}
           onClose={() => {
             setCooking(false)
             cookButton.current?.focus()
@@ -373,6 +392,8 @@ export function RecipeCard({
       {cooked === 'review' && (
         <CookedReview
           recipe={recipe}
+          // Just "cheese", and none was chosen: the one used can be added.
+          allowAdd={firstAnyFood(base, items ?? []) !== null}
           onDone={(n) => {
             setCooked(n)
             // A saved recipe remembers when it was made: favorites made lately step aside for a while.
@@ -414,13 +435,13 @@ export function RecipeCard({
       {cooked === 'no' && (
         <div className="flex flex-col gap-2">
           {cookable ? (
-            <Button ref={cookButton} onClick={() => setCooking(true)}>
+            <Button ref={cookButton} disabled={adapting} onClick={() => setCooking(true)}>
               <PotIcon width={20} height={20} />
               {t('cooking.open')}
             </Button>
           ) : (
             canCook && (
-              <Button disabled={disabled} onClick={() => setCooked('review')}>
+              <Button disabled={disabled || adapting} onClick={() => setCooked('review')}>
                 {t('cooked.button')}
               </Button>
             )
@@ -428,7 +449,7 @@ export function RecipeCard({
           {(madeSecond || addButton) && (
             <div className="flex flex-wrap gap-2">
               {madeSecond && (
-                <Button variant="secondary" disabled={disabled} onClick={() => setCooked('review')} className="flex-auto px-3! text-sm whitespace-nowrap">
+                <Button variant="secondary" disabled={disabled || adapting} onClick={() => setCooked('review')} className="flex-auto px-3! text-sm whitespace-nowrap">
                   {t('cooked.button')}
                 </Button>
               )}

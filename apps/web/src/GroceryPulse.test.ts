@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { matchProduct, onlinePrice, onlinePrices, savedCity, saveCity } from './lib/grocerypulse'
+import { matchProduct, onlinePrice, onlinePrices, parseDay, savedCity, saveCity } from './lib/grocerypulse'
 import { onlineSource, setManualPrice } from './lib/prices'
 
 /** GroceryPulse's answer for one product in a city (its /api/shopper/compare shape). */
@@ -37,6 +37,31 @@ describe('matching a list line to a GroceryPulse product', () => {
     expect(matchProduct('Beurre d’arachide')?.id).toBe(32)
     expect(matchProduct('Patates douces')?.id).toBe(107)
     expect(matchProduct('Jus de pomme')?.id).toBe(139)
+  })
+
+  it('another food that holds a product’s name gets no price', () => {
+    for (const name of [
+      'Chicken broth', 'Bouillon de poulet', 'Coconut milk', 'Lait de coco', 'Tomato paste', 'Pâte de tomate', 'Rice vinegar', 'Vinaigre de riz',
+      'Egg whites', 'Blancs d’œufs', 'Apple cider vinegar', 'Ground chicken', 'Poulet haché', 'Chocolate milk', 'Brown sugar', 'Whole wheat flour', 'Orange zest',
+    ]) {
+      expect(matchProduct(name), name).toBeNull()
+    }
+  })
+
+  it('a size, cut or other harmless word keeps the price', () => {
+    const lines: [string, number][] = [
+      ['Boneless chicken breasts', 7], ['Boneless skinless chicken thighs', 50], ['Poitrines de poulet désossées sans peau', 7],
+      ['2% milk', 1], ['Lait 2 %', 1], ['Milk 3.25%', 1], ['Lait écrémé', 1], ['Large eggs', 3], ['Gros œufs', 3], ['Œufs gros', 3], ['A dozen eggs', 3],
+      ['Basmati rice', 136], ['Lean ground beef', 8], ['Extra-virgin olive oil', 135], ['Unsalted butter', 2], ['Beurre salé', 2],
+      ['Cheddar cheese', 4], ['Feta cheese', 116], ['All-purpose flour', 35], ['Fresh organic spinach 454 g', 102], ['Gousses d’ail', 103],
+    ]
+    for (const [name, id] of lines) expect(matchProduct(name)?.id, name).toBe(id)
+  })
+
+  it('a date without a time is that day here, not UTC midnight', () => {
+    const d = parseDay('2026-12-17')
+    expect([d.getDate(), d.getHours()]).toEqual([17, 12])
+    expect(parseDay('2026-12-17T03:00:00.000Z').getTime()).toBe(Date.parse('2026-12-17T03:00:00.000Z'))
   })
 
   it('food it doesn’t track has no product (whole words only)', () => {

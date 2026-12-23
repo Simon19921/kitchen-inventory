@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { matchesSearch } from './lib/inventory'
-import { fold } from './lib/proposals'
+import { matchesSearch, unitLabel } from './lib/inventory'
+import { addAmounts, fold } from './lib/proposals'
 import { dishMatches } from './lib/recipes'
 import { fakeItem } from './test/fakeServices'
 
@@ -21,5 +21,32 @@ describe('œ and oe are the same letters (owner report 2026-12-22)', () => {
   it('names and dishes compare the same in both spellings', () => {
     expect(fold('Œufs')).toBe(fold('oeufs'))
     expect(dishMatches('Bœuf braisé', 'boeuf braise')).toBe(true)
+  })
+})
+
+describe('search and units', () => {
+  const found = (name: string, q: string) => matchesSearch(fakeItem({ name, canonicalName: null }), q)
+
+  it('a word without its final s or x finds only that whole word', () => {
+    expect(found('Poires', 'pois')).toBe(false)
+    expect(found('Chocolat noir', 'noix')).toBe(false)
+    expect(found('Petits pois', 'pois')).toBe(true)
+    expect(found('Noix de Grenoble', 'noix')).toBe(true)
+    // Typed in part, or in the plural of what is there.
+    expect(found('Poisson', 'poiss')).toBe(true)
+    expect(found('Gâteau', 'gateaux')).toBe(true)
+  })
+
+  it('a count unit adds up however it is written; other containers and weights don’t', () => {
+    const add = (a: string, b: string) => addAmounts({ quantity: 1, unit: a }, { quantity: 2, unit: b })?.quantity ?? null
+    for (const [a, b] of [['can', 'cans'], ['cans', 'boîtes'], ['can', 'conserves'], ['pc', 'pièces'], ['pcs', 'unités'], ['pack', 'paquets'], ['jar', 'pots']]) expect(add(a, b), `${a} ${b}`).toBe(3)
+    for (const [a, b] of [['can', 'bag'], ['can', 'box'], ['jar', 'tub'], ['lb', 'g']]) expect(add(a, b), `${a} ${b}`).toBeNull()
+  })
+
+  it('English is plural above 1, French from 2', () => {
+    expect(unitLabel('bag', 1.5, 'en')).toBe('bags')
+    expect(unitLabel('bag', 1, 'en')).toBe('bag')
+    expect(unitLabel('bag', 1.5, 'fr-CA')).toBe('sac')
+    expect(unitLabel('bag', 2, 'fr-CA')).toBe('sacs')
   })
 })

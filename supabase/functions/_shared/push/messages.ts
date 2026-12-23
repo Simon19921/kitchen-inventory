@@ -33,7 +33,8 @@ export function expiryNotice(lang: Language, items: AlertItem[]): Notice | null 
         ? { title: `${i.name} : dernier jour`, body: 'Mangez-les aujourd’hui, sinon jetez-les.', url, tag: 'expiry' }
         : { title: `${i.name}: last day`, body: 'Eat them today, or throw them out.', url, tag: 'expiry' }
     }
-    if (i.leftovers) {
+    // Further off (a date the person changed), they read like any other food.
+    if (i.leftovers && i.daysLeft <= 1) {
       return lang === 'fr-CA'
         ? { title: `${i.name} : à manger d’ici demain`, body: 'Ou congelez-les : ils se gardent environ 2 mois.', url, tag: 'expiry' }
         : { title: `${i.name}: eat by tomorrow`, body: 'Or freeze them: they keep about 2 months.', url, tag: 'expiry' }

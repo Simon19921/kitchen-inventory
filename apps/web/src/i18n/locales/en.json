@@ -966,6 +966,7 @@
     "removed": "Removed: {{name}}.",
     "removedMany_one": "{{count}} item removed.",
     "removedMany_other": "{{count}} items removed.",
+    "lineGone": "Removed from the list on another phone: {{name}}.",
     "already": "Already on the list: {{name}}.",
     "undo": "Undo",
     "toBuy_one": "{{count}} item to buy",
@@ -1381,6 +1382,11 @@
     "noteHint": "Shown on the recipe for everyone in the household, e.g. “less salt”.",
     "save": "Save the changes"
   },
+  "safeTemp": {
+    "poultry": "Poultry: Health Canada recommends 74 °C (165 °F) inside, higher than written here.",
+    "pork": "Pork: Health Canada recommends 71 °C (160 °F) inside, higher than written here.",
+    "ground": "Ground meat: Health Canada recommends 71 °C (160 °F) inside, higher than written here."
+  },
   "whichFood": {
     "which": {
       "meat": "Which meat will you use?",
@@ -1417,8 +1423,8 @@
     "busy": "Adjusting the recipe for {{food}}…",
     "done": "Adjusted for this time: {{food}}",
     "back": "Back to the original recipe",
-    "request": "Use “{{food}}” as the “{{any}}” and name it in the ingredients. Adjust the amount, the steps and the cooking time to it. Keep the servings.",
-    "requestCooked": "Use “{{food}}” as the “{{any}}” and name it in the ingredients. Adjust the amount, cut, steps, cooking time and safe inside temperature to it. Keep the servings."
+    "request": "Use “{{food}}” as the “{{any}}” and name it in the ingredients. Adjust the amount, the steps and the cooking time to it. Keep the servings and leave the other ingredients as they are, even general ones.",
+    "requestCooked": "Use “{{food}}” as the “{{any}}” and name it in the ingredients. Adjust the amount, cut, steps, cooking time and safe inside temperature to it. Keep the servings and leave the other ingredients as they are, even general ones."
   },
   "changeRecipe": {
     "label": "Ask Chef Popote to change it",

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import type { Recipe } from '../services/types'
 import { clock, ingredientsIn, timersIn } from '../lib/cookTimers'
 import { titleKey } from '../lib/recipes'
+import { lowTemperatures } from '../lib/safeTemp'
 import { AskRecipe } from './AskRecipe'
 import { holdUpdates } from '../lib/appUpdate'
 import { useWakeLock } from '../lib/wakeLock'
@@ -69,7 +70,13 @@ function speak(text: string, lang: string) {
   window.speechSynthesis.speak(u)
 }
 
-export function CookingMode({ recipe, onClose, onCooked }: { recipe: Recipe; onClose: () => void; onCooked?: () => void }) {
+export function CookingMode({ recipe, version = '', onClose, onCooked }: {
+  recipe: Recipe
+  /** Made for another food ("Which meat?"): other steps, so its own ticks. */
+  version?: string
+  onClose: () => void
+  onCooked?: () => void
+}) {
   const { t, i18n } = useTranslation()
   const awake = useWakeLock(true)
   useBackToClose(onClose)
@@ -80,9 +87,10 @@ export function CookingMode({ recipe, onClose, onCooked }: { recipe: Recipe; onC
   useEffect(() => holdUpdates(), [])
   const box = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
-  const [ticks, toggle] = useTicks(`${ticksKey(recipe.title)}${recipe.servings}`)
+  const [ticks, toggle] = useTicks(`${ticksKey(recipe.title)}${recipe.servings}${version && `:${version}`}`)
   const stepTimers = useMemo(() => recipe.steps.map((s) => timersIn(s)), [recipe.steps])
   const stepIngredients = useMemo(() => recipe.steps.map((s) => ingredientsIn(s, recipe.ingredients)), [recipe.steps, recipe.ingredients])
+  const tooLow = useMemo(() => lowTemperatures({ steps: recipe.steps, ingredients: recipe.ingredients }), [recipe.steps, recipe.ingredients])
   const now = recipe.steps.findIndex((_, i) => !ticks.has(`s${i}`))
   const stepsDone = recipe.steps.filter((_, i) => ticks.has(`s${i}`)).length
   const ingredientsDone = recipe.ingredients.filter((_, i) => ticks.has(`i${i}`)).length
@@ -247,6 +255,7 @@ export function CookingMode({ recipe, onClose, onCooked }: { recipe: Recipe; onC
                       <span className={`text-2xl leading-relaxed ${done ? 'line-through' : ''}`}>{step}</span>
                     </span>
                   </label>
+                  {tooLow[i] && !done && <p className="pl-9 text-base text-warn">{t(`safeTemp.${tooLow[i]}`)}</p>}
                   {stepIngredients[i].length > 0 && !done && (
                     <p className="pl-9 text-base text-muted">
                       {stepIngredients[i].map((g) => (g.quantity ? `${g.name} · ${g.quantity}` : g.name)).join(', ')}

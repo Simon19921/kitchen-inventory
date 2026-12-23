@@ -35,8 +35,14 @@ export function matchesSearch(item: InventoryItem, query: string): boolean {
   // Every word in the same name: the one shown, or the AI's simple one.
   return [item.name, item.canonicalName ?? ''].some((name) => {
     const n = norm(name)
-    return words.every((w) => n.includes(w) || (w.length > 3 && n.includes(w.replace(/[sx]$/, ''))))
+    return words.every((w) => n.includes(w) || (w.length > 3 && /[sx]$/.test(w) && hasWord(n, w.slice(0, -1))))
   })
+}
+
+/** A whole word, plural or not: "noix" without its x must not find "noir". */
+function hasWord(text: string, word: string): boolean {
+  const literal = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp(`(?<!\\p{L})${literal}[sx]?(?!\\p{L})`, 'u').test(text)
 }
 
 export function filterItems(items: InventoryItem[], location: ItemLocation | 'all', query: string): InventoryItem[] {
@@ -107,6 +113,24 @@ const FRACTIONS: Record<number, string> = { 0.25: '¼', 0.5: '½', 0.75: '¾' }
 // As stored by the AI ("pcs") or typed by hand in either language ("pots", "boîte").
 const COUNT_WORDS = new Set([...Object.entries(COUNT_UNITS).flatMap(([key, words]) => [key, ...words]), 'servings', 'doz', 'boite', 'boites'])
 
+// Other spellings of one count unit.
+const SAME_UNIT: Record<string, string> = { piece: 'pc', package: 'pack', servings: 'portion', doz: 'dozen' }
+const plain = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '')
+
+/**
+ * Which count units a written one can mean, in either language: "cans" and "conserve" are a can,
+ * "pot" a jar or a tub, "boîte" a box or a can. None for a unit that isn't a count.
+ */
+export function countUnitKeys(unit: string): string[] {
+  const written = plain(unit.trim().toLowerCase())
+  const keys = Object.entries(COUNT_UNITS)
+    .filter(([key, forms]) => [key, ...forms].some((w) => plain(w) === written))
+    .map(([, forms]) => forms[0])
+  if (written === 'boite' || written === 'boites') keys.push('can')
+  if (SAME_UNIT[written]) keys.push(SAME_UNIT[written])
+  return keys.map((k) => SAME_UNIT[k] ?? k)
+}
+
 /** A unit that counts things (none, "pcs", "can", "pot"…), not a weight or a volume. */
 export function isCountUnit(unit: string | null): boolean {
   return !unit?.trim() || COUNT_WORDS.has(unit.trim().toLowerCase())
@@ -118,7 +142,8 @@ export function unitLabel(unit: string | null, quantity: number | null, locale: 
   const key = unit.trim().toLowerCase()
   const forms = COUNT_UNITS[key] ?? COUNT_UNITS[key.replace(/(es|s)$/, '')] ?? COUNT_UNITS[key.replace(/s$/, '')]
   if (!forms) return unit
-  const several = quantity !== null && Math.abs(quantity) >= 2
+  // English is plural above 1 ("1 ½ bags"), French from 2 ("1 ½ sac").
+  const several = quantity !== null && (locale.startsWith('fr') ? Math.abs(quantity) >= 2 : Math.abs(quantity) > 1)
   return locale.startsWith('fr') ? forms[several ? 3 : 2] : forms[several ? 1 : 0]
 }
 

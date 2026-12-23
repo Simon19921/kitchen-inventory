@@ -10,9 +10,10 @@ const RANGE = String.raw`(?:\s*(?:-|–|à|to|ou|or)\s*${NUM})?`
 const HOURS = String.raw`(?:heures?|hours?|hrs?|h)`
 const MINUTES = String.raw`(?:minutes?|mins?|min)`
 const SECONDS = String.raw`(?:secondes?|seconds?|secs?|sec|s)`
-// "1 h 30" or "1 h 30 min" first, then a number (or a range) and one unit.
+// "an hour and a half", "1 heure et demie"; then "1 h 30", "1 h 30 min" or "1 hour and 30 minutes";
+// then a number (or a range) and one unit.
 const PATTERN = new RegExp(
-  String.raw`(?<![\p{L}\d])(?:(\d+)\s*${HOURS}\s*(\d{1,2})(?:\s*${MINUTES})?|${NUM}${RANGE}\s*(${HOURS}|${MINUTES}|${SECONDS}))(?![\p{L}])`,
+  String.raw`(?<![\p{L}\d])(?:(\d+|an|one|une)\s*${HOURS}\s+(?:and\s+a\s+half|et\s+demie?)|(\d+)\s*${HOURS}(?:\s*(\d{1,2})(?:\s*${MINUTES})?|\s+(?:and|et)\s+(\d{1,2})\s*${MINUTES})|${NUM}${RANGE}\s*(${HOURS}|${MINUTES}|${SECONDS}))(?![\p{L}])`,
   'giu',
 )
 
@@ -40,7 +41,12 @@ export function timerLabel(seconds: number): string {
 export function timersIn(step: string): StepTimer[] {
   const out: StepTimer[] = []
   for (const m of step.matchAll(PATTERN)) {
-    const seconds = m[1] ? Number(m[1]) * 3600 + Number(m[2]) * 60 : Math.round(num(m[3]) * unitSeconds(m[5]))
+    const [, half, hours, minutes, andMinutes, low, , unit] = m
+    const seconds = half
+      ? (Number(half) || 1) * 3600 + 1800
+      : hours
+        ? Number(hours) * 3600 + Number(minutes ?? andMinutes) * 60
+        : Math.round(num(low) * unitSeconds(unit))
     if (seconds < 1 || seconds > MAX || out.some((t) => t.seconds === seconds)) continue
     out.push({ seconds, label: timerLabel(seconds) })
   }

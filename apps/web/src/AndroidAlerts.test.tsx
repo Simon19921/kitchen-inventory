@@ -80,6 +80,14 @@ describe('Android app alerts: the plan', () => {
     expect(alone.map((a) => a.body)).toEqual(['Or freeze them: they keep about 2 months.', 'Eat them today, or throw them out.'])
   })
 
+  it('leftovers dated 2 or more days out read like other food', () => {
+    const dish = (expiresOn: string) => fakeItem({ id: 'c', name: 'Chili', category: 'leftovers', location: 'fridge', expiresOn })
+    const first = (t: ReturnType<typeof en>, expiresOn: string) => testNotice(t, [dish(expiresOn)], 7, now).title
+    expect(['2026-12-19', '2026-12-20', '2026-12-21', '2026-12-26'].map((d) => first(en(), d))).toEqual(['Chili: last day', 'Chili: eat by tomorrow', 'Chili is expiring soon!', 'Chili is expiring soon!'])
+    expect(testNotice(en(), [dish('2026-12-21')], 7, now).body).toBe('Expires in 2 days. Chef Popote has ideas for it.')
+    expect(testNotice(fr(), [dish('2026-12-26')], 7, now).body).toBe('Expire dans 7 jours. Chef Popote a des idées.')
+  })
+
   it('skips a morning already past, food used up and food without a date', () => {
     const later = new Date(2026, 11, 19, 9, 0)
     const items = [item('m', 'Milk', '2026-12-19'), { ...item('u', 'Used', '2026-12-20'), status: 'used_up' as const }, { ...item('n', 'Salt', '2026-12-20'), expiresOn: null }]

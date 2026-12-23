@@ -45,8 +45,10 @@ export function ShoppingListPage() {
   const [shared, setShared] = useState<'copied' | 'failed' | null>(null)
   /** The line already to buy, when the same food was typed again. */
   const [already, setAlready] = useState<ShoppingItem | null>(null)
-  /** The line opened to change its name or amount. */
-  const [editing, setEditing] = useState<string | null>(null)
+  /** The line opened to change its name or amount, as it was then; `removing`: taken off from here. */
+  const [editing, setEditing] = useState<{ line: ShoppingItem; removing?: boolean } | null>(null)
+  /** The name of a line removed on the other phone while it was open here. */
+  const [gone, setGone] = useState<string | null>(null)
   const [removed, setRemoved] = useState<Removed | null>(null)
   // Kept on the phone: in a store without signal, a line still goes in the aisle picked for it.
   const regularsKey = `regulars:${household.id}`
@@ -63,23 +65,33 @@ export function ShoppingListPage() {
   const [cartOpen, setCartOpen] = useState<boolean | null>(null)
   const nameInput = useRef<HTMLInputElement>(null)
   const toBuy = items?.filter((i) => !i.checked).length ?? 0
-  const checked = items?.filter((i) => i.checked) ?? []
+  // The open line stays where it was, ticked or renamed on the other phone: moving it would lose what is typed.
+  const openId = editing?.line.id
+  const checked = items?.filter((i) => i.checked && i.id !== openId) ?? []
   // In the store, the list stays readable without touching the screen.
   useWakeLock(toBuy > 0)
   const groups = useMemo(
-    () => byAisle((items ?? []).filter((i) => !i.checked), order, pickedAisles(regulars)),
-    [items, order, regulars],
+    () => {
+      const shown = (items ?? []).map((i) => (i.id === editing?.line.id ? { ...i, name: editing.line.name, checked: false } : i))
+      return byAisle(shown.filter((i) => !i.checked), order, pickedAisles(regulars))
+    },
+    [items, editing, order, regulars],
   )
 
   const suggestions = suggest(name, household.id, regulars, inventory?.map((i) => i.name) ?? [], items ?? [])
 
   // An emptied cart forgets whether it was open.
   if (cartOpen !== null && items && checked.length === 0) setCartOpen(null)
+  if (editing && !editing.removing && items && !items.some((i) => i.id === openId)) {
+    setEditing(null)
+    setGone(editing.line.name)
+  }
 
   async function run(action: () => Promise<unknown>, show = setError) {
     setError(null)
     setTickError(null)
     setAlready(null)
+    setGone(null)
     try {
       await action()
     } catch (e) {
@@ -89,18 +101,24 @@ export function ShoppingListPage() {
 
   /** What is left to buy, by aisle, as plain text for someone who isn't in the app. */
   async function share() {
-    const text = groups
+    const text = byAisle((items ?? []).filter((i) => !i.checked), order, pickedAisles(regulars))
       .map(({ aisle, list }) => [t(`aisle.${aisle}`), ...list.map((i) => `• ${i.name}${i.quantity ? ` (${i.quantity})` : ''}`)].join('\n'))
       .join('\n\n')
     const result = await shareText(t('pages.list'), `${t('pages.list')}\n\n${text}`)
     setShared(result === 'copied' || result === 'failed' ? result : null)
   }
 
+  /** The line to buy that says the same already. Another amount is another line. */
+  const onList = (line: { name: string; quantity: string | null }, except?: string) =>
+    (items ?? []).find((i) => !i.checked && i.id !== except && normalizeFoodName(i.name) === normalizeFoodName(line.name) && (!line.quantity || line.quantity === i.quantity))
+  const alreadyText = (i: ShoppingItem) => t('shopping.already', { name: i.quantity ? `${i.name} (${i.quantity})` : i.name })
+
   async function addLine(line: { name: string; quantity: string | null }) {
-    // Typed again with nothing new to say: once is enough. Another amount is another line.
-    const same = (items ?? []).find((i) => !i.checked && normalizeFoodName(i.name) === normalizeFoodName(line.name) && (!line.quantity || line.quantity === i.quantity))
+    // Typed again with nothing new to say: once is enough.
+    const same = onList(line)
     if (same) {
       setError(null)
+      setGone(null)
       setAlready(same)
       setName('')
       setQuantity('')
@@ -121,8 +139,16 @@ export function ShoppingListPage() {
   }
 
   function removeLines(lines: ShoppingItem[]) {
+    const removing = (on: boolean) => setEditing((e) => (e && lines.some((l) => l.id === e.line.id) ? { ...e, removing: on } : e))
+    removing(true)
     void run(async () => {
-      await remove(lines.map((l) => l.id))
+      try {
+        await remove(lines.map((l) => l.id))
+      } catch (e) {
+        removing(false)
+        throw e
+      }
+      setEditing((e) => (e?.removing ? null : e))
       setRemoved({ lines, known: new Set((items ?? []).map((i) => i.id)) })
     })
   }
@@ -154,16 +180,22 @@ export function ShoppingListPage() {
     requestAnimationFrame(() => document.getElementById(`edit-line-${id}`)?.focus())
   }
 
-  const row = (item: ShoppingItem) => editing === item.id && !item.checked ? (
+  const row = (item: ShoppingItem) => editing?.line.id === item.id ? (
     <li key={item.id}>
       <EditLine
-        line={item}
+        line={editing.line}
         disabled={!canEdit}
         onSave={async (patch) => {
-          await change(item.id, patch)
+          const live = items!.find((i) => i.id === item.id)!
+          // Renamed to another line still to buy: said here, as when adding.
+          const renamed = patch.name !== undefined && normalizeFoodName(patch.name) !== normalizeFoodName(editing.line.name)
+          const same = renamed ? onList({ name: patch.name!, quantity: patch.quantity !== undefined ? patch.quantity : live.quantity }, item.id) : undefined
+          if (same) return alreadyText(same)
+          if (Object.keys(patch).length > 0 && !(await change(item.id, patch))) setGone(editing.line.name)
           closeLine(item.id)
+          return null
         }}
-        onRemove={() => removeLines([item])}
+        onRemove={() => removeLines([items!.find((i) => i.id === item.id)!])}
         onCancel={() => closeLine(item.id)}
       />
     </li>
@@ -200,7 +232,11 @@ export function ShoppingListPage() {
         type="button"
         id={item.checked ? undefined : `edit-line-${item.id}`}
         disabled={!canEdit}
-        onClick={() => (item.checked ? removeLines([item]) : setEditing(item.id))}
+        onClick={() => {
+          if (item.checked) return removeLines([item])
+          setGone(null)
+          setEditing({ line: item })
+        }}
         aria-label={t(item.checked ? 'shopping.remove' : 'shopping.edit', { name: item.name })}
         className="flex size-touch shrink-0 items-center justify-center rounded-pill text-muted disabled:opacity-50"
       >
@@ -286,7 +322,7 @@ export function ShoppingListPage() {
       )}
 
       <p role="status" className={already ? 'text-sm text-muted' : 'sr-only'}>
-        {already && t('shopping.already', { name: already.quantity ? `${already.name} (${already.quantity})` : already.name })}
+        {already && alreadyText(already)}
       </p>
 
       {regularsFirst && regularsCard}
@@ -370,13 +406,14 @@ export function ShoppingListPage() {
       {!regularsFirst && regularsCard}
 
       {/* Stays above the bottom bar, wherever the line that was taken off or ticked was. */}
-      <div className={`sticky bottom-[calc(var(--spacing-nav)+env(safe-area-inset-bottom)+8px)] z-[5] flex flex-col gap-2 ${removed || tickError ? '' : '-mt-4'}`}>
+      <div className={`sticky bottom-[calc(var(--spacing-nav)+env(safe-area-inset-bottom)+8px)] z-[5] flex flex-col gap-2 ${removed || tickError || gone ? '' : '-mt-4'}`}>
         {tickError && (
           <p role="alert" className="rounded-card border border-warn bg-card-raised px-4 py-3 text-sm text-warn shadow-lg">
             {tickError}
           </p>
         )}
-        <div role="status">
+        <div role="status" className="flex flex-col gap-2">
+          {gone && <p className="rounded-card border border-border bg-card-raised px-4 py-3 text-sm shadow-lg">{t('shopping.lineGone', { name: gone })}</p>}
           {removed && (
             <div className="flex items-center justify-between gap-2 rounded-card border border-border bg-card-raised py-1 pr-2 pl-4 shadow-lg">
               <span className="min-w-0 truncate">{removed.lines.length === 1 ? t('shopping.removed', { name: removed.lines[0].name }) : t('shopping.removedMany', { count: removed.lines.length })}</span>
@@ -393,9 +430,11 @@ export function ShoppingListPage() {
 
 /** A line opened in place, like a regular: its name and amount, or off the list. */
 function EditLine({ line, disabled, onSave, onRemove, onCancel }: {
+  /** As the form opened it. */
   line: ShoppingItem
   disabled: boolean
-  onSave: (patch: { name: string; quantity: string | null }) => Promise<void>
+  /** The fields the person changed. Resolves with why it can't be saved, or null. */
+  onSave: (patch: { name?: string; quantity?: string | null }) => Promise<string | null>
   onRemove: () => void
   onCancel: () => void
 }) {
@@ -410,8 +449,16 @@ function EditLine({ line, disabled, onSave, onRemove, onCancel }: {
     if (!name.trim()) return
     setBusy(true)
     setError(null)
+    // Only what was changed here: the rest may have been changed on the other phone meanwhile.
+    const patch: { name?: string; quantity?: string | null } = {}
+    if (name.trim() !== line.name.trim()) patch.name = name.trim()
+    if ((quantity.trim() || null) !== (line.quantity?.trim() || null)) patch.quantity = quantity.trim() || null
     try {
-      await onSave({ name: name.trim(), quantity: quantity.trim() || null })
+      const refused = await onSave(patch)
+      if (refused) {
+        setError(refused)
+        setBusy(false)
+      }
     } catch (err) {
       setError(t(`errors.${err instanceof ServiceError ? err.code : 'unknown'}`))
       setBusy(false)

@@ -980,6 +980,7 @@
     "removed": "Retiré : {{name}}.",
     "removedMany_one": "{{count}} article retiré.",
     "removedMany_other": "{{count}} articles retirés.",
+    "lineGone": "Retiré de la liste sur un autre téléphone : {{name}}.",
     "already": "Déjà sur la liste : {{name}}.",
     "undo": "Annuler",
     "toBuy_one": "{{count}} article à acheter",
@@ -1400,6 +1401,11 @@
     "noteHint": "Affichée sur la recette pour tout le foyer, ex. « moins de sel ».",
     "save": "Enregistrer les changements"
   },
+  "safeTemp": {
+    "poultry": "Volaille : Santé Canada recommande 74 °C (165 °F) à l’intérieur, plus que ce qui est écrit ici.",
+    "pork": "Porc : Santé Canada recommande 71 °C (160 °F) à l’intérieur, plus que ce qui est écrit ici.",
+    "ground": "Viande hachée : Santé Canada recommande 71 °C (160 °F) à l’intérieur, plus que ce qui est écrit ici."
+  },
   "whichFood": {
     "which": {
       "meat": "Quelle viande utiliserez-vous ?",
@@ -1436,8 +1442,8 @@
     "busy": "Ajustement de la recette : {{food}}…",
     "done": "Ajustée pour cette fois : {{food}}",
     "back": "Revenir à la recette d’origine",
-    "request": "Utilise « {{food}} » comme « {{any}} », nommé dans les ingrédients. Ajuste la quantité, les étapes et le temps de cuisson. Garde les portions.",
-    "requestCooked": "Utilise « {{food}} » comme « {{any}} », nommé dans les ingrédients. Ajuste quantité, coupe, étapes, temps de cuisson et température interne sûre. Garde les portions."
+    "request": "Utilise « {{food}} » comme « {{any}} », nommé dans les ingrédients. Ajuste la quantité, les étapes et le temps de cuisson. Garde les portions et laisse les autres ingrédients tels quels, même généraux.",
+    "requestCooked": "Utilise « {{food}} » comme « {{any}} », nommé dans les ingrédients. Ajuste quantité, coupe, étapes, temps de cuisson et température interne sûre. Garde les portions et laisse les autres ingrédients tels quels, même généraux."
   },
   "changeRecipe": {
     "label": "Demander un changement à Chef Popote",

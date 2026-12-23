@@ -971,3 +971,22 @@ describe('typed updates', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Read my change' })).toBeDisabled())
   })
 })
+
+describe('the old one is gone, in another unit', () => {
+  it('offered even when the amounts don’t add up, and replaces amount, unit and date', async () => {
+    const old = fakeItem({ id: 'beef', name: 'Ground beef', canonicalName: 'ground beef', category: 'meat', quantity: 1, unit: 'lb', expiresOn: '2020-01-05' })
+    const fake = createFakeServices({ signedIn: true, household: true, items: [old] })
+    fake.state.aiItems = [[proposedItem({ name: 'Ground beef', canonicalName: 'ground beef', category: 'meat', quantity: 450, unit: 'g', matchId: 'beef', bought: true })]]
+    renderApp(fake.services, '/scan?in=groceries')
+    fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
+    await screen.findByRole('heading', { name: 'Detected items' })
+    expect(screen.getByText(/^Saved as its own item: Ground beef/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'The old one is gone' }))
+    expect(screen.queryByText(/^Saved as its own item/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 1 item' }))
+    await waitFor(() => expect(fake.state.items[0]).toMatchObject({ quantity: 450, unit: 'g' }))
+    expect(fake.state.items).toHaveLength(1)
+    expect(fake.state.items[0].expiresOn! > '2026').toBe(true)
+  })
+})

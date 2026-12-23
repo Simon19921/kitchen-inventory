@@ -43,7 +43,8 @@ export function Regulars({
   const [regulars, setRegulars] = useState<RegularItem[] | null>(null)
   const [name, setName] = useState('')
   const [quantity, setQuantity] = useState('')
-  const [editing, setEditing] = useState<string | null>(null)
+  /** The regular whose form is open, as it was then. */
+  const [editing, setEditing] = useState<RegularItem | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -128,7 +129,7 @@ export function Regulars({
     const ids = [...document.querySelectorAll('[id^="regular-row-"]')].map((row) => row.id.slice('regular-row-'.length))
     closed.current = [id, ids[ids.indexOf(id) + 1] ?? ids[ids.indexOf(id) - 1]]
     // Another one may have been opened while this one was saving: that form stays.
-    setEditing((now) => (now === id ? null : now))
+    setEditing((now) => (now?.id === id ? null : now))
   }
   // The form is off the screen: the focus goes back on that regular, unless the person went elsewhere.
   useEffect(() => {
@@ -158,6 +159,10 @@ export function Regulars({
     })
   }
 
+  // The open one stays in its place when the other phone renames it or picks another aisle:
+  // moved to another aisle, its form would start over and lose what is typed.
+  const placed = (regulars ?? []).map((r) => (r.id === editing?.id ? editing : r))
+
   return (
     <section aria-label={t('regulars.title')} className="flex flex-col gap-2 rounded-card bg-card px-4 py-2">
       {/* The regulars fold away; adding them to the list stays in view (owner request 2026-12-19). */}
@@ -170,13 +175,14 @@ export function Regulars({
               {regulars.length > 0 && (
                 <>
                   {missing.length === 0 && !message && <p className="text-sm">{t('regulars.allThere')}</p>}
-                  {byAisle(regulars, order, pickedAisles(regulars)).map(({ aisle, list }) => (
+                  {byAisle(placed, order, pickedAisles(placed)).map(({ aisle, list }) => (
                     <section key={aisle}>
                       <h3 id={`regulars-${aisle}`} className="text-sm font-semibold text-muted">
                         {t(`aisle.${aisle}`)}
                       </h3>
                       <ul className="divide-y divide-border" aria-labelledby={`regulars-${aisle}`}>
-                        {list.map((r) => {
+                        {list.map((p) => {
+                          const r = regulars.find((now) => now.id === p.id) ?? p
                           const have = home.get(r.id)
                           const others = inventory ? notCounted(r.name, inventory, exact) : []
                           return (
@@ -184,10 +190,10 @@ export function Regulars({
                             key={r.id}
                             id={`regular-row-${r.id}`}
                             onKeyDown={(e) => {
-                              if (e.key === 'Escape' && editing === r.id && !busy) close(r.id)
+                              if (e.key === 'Escape' && editing?.id === r.id && !busy) close(r.id)
                             }}
                           >
-                            {editing === r.id ? (
+                            {editing?.id === r.id ? (
                               <EditRegular regular={r} busy={busy} disabled={!canEdit} onSave={(patch) => change(r.id, patch)} onRemove={() => removeRegular(r.id)} onCancel={() => close(r.id)} />
                             ) : (
                               <>
@@ -199,7 +205,7 @@ export function Regulars({
                                   aria-describedby={have || others.length ? `at-home-${r.id}` : undefined}
                                   onClick={() => {
                                     setError(null)
-                                    setEditing(r.id)
+                                    setEditing(r)
                                   }}
                                   className="flex min-h-touch w-full items-center gap-2 text-left"
                                 >

@@ -817,3 +817,10 @@ hamburger" keep theirs. Tested with both apostrophes, "oe" and "œ", one or seve
 - **Known limit:** "Cooked turkey burgers" filed under meat also gets 1 day (too early, never too late), and so do patties typed by
   themselves among the leftovers, as beef ones already did.
 - **Owner check:** [ ] Type "Burgers de dinde" in the fridge: the date is tomorrow.
+
+## A regular's form, when the other phone moves it meanwhile (handoff item, 2026-12-23)
+
+- **Fault:** a regular open for a change, then given another aisle (or a name that goes in another aisle) on the other phone: the form
+  started over, and what was typed was lost.
+- **Now:** the open regular stays in its place, with what is typed and the keyboard, and goes to its new aisle once the form closes.
+  Two new tests, which fail without the fix.

@@ -70,9 +70,6 @@ details, are in [`BACKLOG.md`](BACKLOG.md); ideas there are built only when the 
 - Other burgers and meatballs, not looked at with the turkey and lamb ones: chicken burgers get 2 days, pork, veal, bison and fish
   burgers 2 to 3, turkey, lamb and beef meatballs 2 to 3, "Dindon haché" 2 to 7. Ground meat has 1 day.
 
-**Two phones, and rare cases**
-- **[TAKEN 2026-12-23, branch `claude/regular-form`]** The form of a regular is rebuilt if the other phone moves that regular while it is open.
-
 **Upkeep**
 - **[TAKEN 2026-12-23, branch `claude/unused-code`]** Used only by tests: `leftAfter`, `photoOperations`, `textOperations`.
 - Before turning Google Search back on: the web search limits must not come from the caller (`docs/DECISIONS.md`, `use_web_search`).

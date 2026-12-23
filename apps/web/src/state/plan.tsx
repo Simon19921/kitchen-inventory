@@ -12,10 +12,12 @@ type PlanContextValue = {
   /** Plans a recipe for a day's meal, saving it first if it isn't saved yet. `generated`: the
    *  week plan generator made it, so it is saved only until its last planned day. */
   add: (recipe: Recipe, day: string, opts?: { meal?: PlanMeal; leftovers?: boolean; generated?: boolean }) => Promise<PlannedMeal>
-  /** Plans a restaurant or takeout meal, with an optional name (2026-12-20). */
-  addRestaurant: (day: string, meal: PlanMeal, name: string | null) => Promise<PlannedMeal>
+  /** Plans a restaurant or takeout meal, with an optional name (2026-12-20). One already planned for
+   *  that meal stays as it is, unless `rename` is given with a new name. */
+  addRestaurant: (day: string, meal: PlanMeal, name: string | null, rename?: boolean) => Promise<PlannedMeal>
   remove: (id: string) => Promise<void>
-  reload: () => Promise<void>
+  /** The list as the server has it now, or null when it can't be read. */
+  reload: () => Promise<PlannedMeal[] | null>
 }
 
 type PlanRun = { done: number; total: number }
@@ -69,8 +71,10 @@ export function PlanProvider({ householdId, children }: { householdId: string; c
     try {
       const list = await recipes.plan(householdId)
       if (ticket === latest.current) setPlan(list)
+      return list
     } catch {
       // Offline or a passing error: keep what is shown.
+      return null
     }
   }, [recipes, householdId])
 
@@ -129,9 +133,10 @@ export function PlanProvider({ householdId, children }: { householdId: string; c
   )
 
   const addRestaurant = useCallback(
-    async (day: string, meal: PlanMeal, name: string | null) => {
-      const line = await recipes.planRestaurant(householdId, day, meal, name)
-      setPlan((prev) => byDay([...(prev ?? []).filter((p) => p.id !== line.id), line]))
+    async (day: string, meal: PlanMeal, name: string | null, rename = false) => {
+      const line = await recipes.planRestaurant(householdId, day, meal, name, rename)
+      // One meal out per day and meal: a new name replaces the line that was there.
+      setPlan((prev) => byDay([...(prev ?? []).filter((p) => p.id !== line.id && !(p.restaurant && p.day === day && p.meal === meal)), line]))
       return line
     },
     [recipes, householdId],

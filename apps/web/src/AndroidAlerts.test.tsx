@@ -154,6 +154,15 @@ describe('Android app alerts: settings', () => {
     expect(both.url).toMatch(/items=(m,s|s,m)$/)
   })
 
+  it('with nothing to come, the plan is not empty: that would cancel an alert running late', async () => {
+    localStorage.setItem('androidAlertsOn', '1')
+    const app = fakeApp({ permission: 'granted' })
+    const fake = setup()
+    fake.state.items = []
+    renderApp(fake.services, '/more/alerts')
+    await waitFor(() => expect(lastPlan(app)).toEqual([{ at: 0, title: '', body: '', url: '' }]))
+  })
+
   it('a no from the phone shows how to allow notifications', async () => {
     fakeApp({ answer: 'denied' })
     renderApp(setup().services, '/more/alerts')

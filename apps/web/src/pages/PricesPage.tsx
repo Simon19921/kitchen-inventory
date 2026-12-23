@@ -548,7 +548,9 @@ function StorePriceForm({ householdId, store, items, quotes, money, onDone }: { 
       if (value === null) {
         if (r.typed) setManualPrice(householdId, store.id, r.item.name, null)
       } else if (!r.typed || r.typed.price !== value || r.typed.onSale !== r.onSale) {
-        setManualPrice(householdId, store.id, r.item.name, { price: value, size: r.typed?.size ?? null, onSale: r.onSale })
+        // The size isn't shown here: another price may be for another size, so it isn't kept.
+        const size = r.typed?.price === value ? r.typed.size : null
+        setManualPrice(householdId, store.id, r.item.name, { price: value, size, onSale: r.onSale })
       }
     }
     onDone(true)

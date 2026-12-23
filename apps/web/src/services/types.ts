@@ -104,9 +104,11 @@ export type NewItem = Pick<InventoryItem, 'name' | 'category' | 'quantity' | 'un
   /** Set by the app with the date (see lib/shelfLife.ts). */
   expiryEstimated?: boolean
   openedOn?: string | null
+  /** Only for a package taken out of an item: the day that one was added, which its date counts from. */
+  addedAt?: string
 }
 
-export type ItemPatch = Partial<NewItem & Pick<InventoryItem, 'status'>>
+export type ItemPatch = Partial<Omit<NewItem, 'addedAt'> & Pick<InventoryItem, 'status'>>
 
 /** A change pushed by the server. Removals arrive as 'remove'. */
 export type InventoryChange = { type: 'upsert'; item: InventoryItem } | { type: 'remove'; id: string }
@@ -590,7 +592,7 @@ export interface RecipeService {
   /** Plans a saved recipe for a day (once per day). ServiceError 'plan_full' past 40, 'plan_day' outside two weeks. */
   planMeal(householdId: string, savedId: string, day: string, meal?: PlanMeal, leftovers?: boolean): Promise<PlannedMeal>
   /** Plans a restaurant or takeout meal (once per day and meal), with an optional name. Same errors as planMeal. */
-  planRestaurant(householdId: string, day: string, meal: PlanMeal, name: string | null): Promise<PlannedMeal>
+  planRestaurant(householdId: string, day: string, meal: PlanMeal, name: string | null, rename?: boolean): Promise<PlannedMeal>
   unplanMeal(id: string): Promise<void>
 }
 

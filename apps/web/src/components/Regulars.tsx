@@ -97,7 +97,7 @@ export function Regulars({ onChange, order, orderLink = false }: { onChange?: (r
     })
   }
 
-  function change(id: string, patch: Omit<RegularItem, 'id'>) {
+  function change(id: string, patch: Partial<Omit<RegularItem, 'id'>>) {
     void run(async () => {
       const saved = await service.updateRegular(id, patch)
       changes.current++
@@ -213,20 +213,30 @@ function EditRegular({
   regular: RegularItem
   busy: boolean
   disabled: boolean
-  onSave: (patch: Omit<RegularItem, 'id'>) => void
+  /** The fields the person changed. */
+  onSave: (patch: Partial<Omit<RegularItem, 'id'>>) => void
   onRemove: () => void
   onCancel: () => void
 }) {
   const { t } = useTranslation()
-  const [name, setName] = useState(regular.name)
-  const [quantity, setQuantity] = useState(regular.quantity ?? '')
-  const [aisle, setAisle] = useState(regular.aisle ?? '')
+  /** As the form opened it: the other phone may change it meanwhile. */
+  const [opened] = useState(regular)
+  const [name, setName] = useState(opened.name)
+  const [quantity, setQuantity] = useState(opened.quantity ?? '')
+  const [aisle, setAisle] = useState(opened.aisle ?? '')
   return (
     <form
       aria-label={regular.name}
       onSubmit={(e) => {
         e.preventDefault()
-        if (name.trim()) onSave({ name: name.trim(), quantity: quantity.trim() || null, aisle: aisle || null })
+        if (!name.trim()) return
+        // Only what was changed here: the rest may have been changed on the other phone meanwhile.
+        const patch: Partial<Omit<RegularItem, 'id'>> = {}
+        if (name.trim() !== opened.name.trim()) patch.name = name.trim()
+        if ((quantity.trim() || null) !== (opened.quantity?.trim() || null)) patch.quantity = quantity.trim() || null
+        if ((aisle || null) !== (opened.aisle || null)) patch.aisle = aisle || null
+        if (Object.keys(patch).length > 0) onSave(patch)
+        else onCancel()
       }}
       className="flex flex-col gap-3 py-3"
     >

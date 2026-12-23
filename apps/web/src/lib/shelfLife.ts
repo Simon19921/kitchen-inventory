@@ -197,6 +197,18 @@ function countedFrom(item: InventoryItem, today: Date): string {
   return from > added && from <= todayIso(today) ? from : added
 }
 
+/**
+ * The day a package taken out of an item counts from: the item's own. When its date was typed (from
+ * the package), early enough that an estimate never goes past that date.
+ */
+export function packageDay(item: InventoryItem, today: Date): string {
+  const from = countedFrom(item, today)
+  const days = shelfLifeDays(item, item.location)
+  if (item.expiryEstimated || !item.expiresOn || days === NEVER) return from
+  const latest = addDays(item.expiresOn, -days)
+  return latest < from ? latest : from
+}
+
 type Expiry = { expiresOn: string | null; expiryEstimated: boolean }
 
 /** The expiry fields to save with a new item: the date given, or an estimate when none was given. */

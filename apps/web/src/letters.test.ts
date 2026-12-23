@@ -22,6 +22,13 @@ describe('œ and oe are the same letters (owner report 2026-12-22)', () => {
     expect(fold('Œufs')).toBe(fold('oeufs'))
     expect(dishMatches('Bœuf braisé', 'boeuf braise')).toBe(true)
   })
+
+  it('"Pâté" is not "Pâte" (dough) or "Pâtes" (pasta)', () => {
+    expect(fold('Pâté')).not.toBe(fold('Pâte'))
+    expect(fold('Pâtés')).not.toBe(fold('Pâtes'))
+    expect(fold('PÂTÉ')).toBe(fold('pâté'))
+    expect(fold('Pâtes')).toBe(fold('pates'))
+  })
 })
 
 describe('search and units', () => {

@@ -35,6 +35,8 @@ function show(state: 'visible' | 'hidden') {
 
 /** Away for `ms`, then back. */
 async function comeBack(ms: number) {
+  // On a busy computer the screen can show a moment before the app listens for a return.
+  await act(() => new Promise((r) => setTimeout(r, 20)))
   show('hidden')
   shift += ms
   show('visible')

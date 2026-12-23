@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import { createFakeServices, fakeRecipe } from './test/fakeServices'
@@ -111,6 +111,64 @@ describe('edit a saved recipe', () => {
     fake.state.savedRecipes = []
     fireEvent.click(screen.getByRole('button', { name: 'Save the changes' }))
     expect(await screen.findByText('This recipe is no longer saved. It may have been removed on another phone.')).toBeInTheDocument()
+  })
+
+  it('never writes over a change from another phone without saying so: Save again replaces it', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    fake.state.savedRecipes = [saved('Old soup')]
+    renderApp(fake.services, '/recipes/saved')
+    await openEditor('Old soup')
+    const theirs = (note: string) => {
+      fake.state.savedRecipes = [{ ...fake.state.savedRecipes[0], recipe: { ...fake.state.savedRecipes[0].recipe, note } }]
+    }
+    const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save the changes' }))
+    const message = 'This recipe was changed on another phone while you were editing. Save again to replace it with your version.'
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'My soup' } })
+    theirs('Their note.')
+    save()
+    expect(await screen.findByText(message)).toBeInTheDocument()
+    expect(screen.getByLabelText('Name')).toHaveValue('My soup')
+    expect(fake.state.savedRecipes[0].recipe).toMatchObject({ title: 'Old soup', note: 'Their note.' })
+    // Changed yet again: said again.
+    theirs('Another note.')
+    save()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save the changes' })).toBeEnabled())
+    expect(screen.getByText(message)).toBeInTheDocument()
+    expect(fake.state.savedRecipes[0].recipe.title).toBe('Old soup')
+    save()
+    await screen.findByRole('heading', { name: 'Saved recipes' })
+    expect(fake.state.savedRecipes[0].recipe.title).toBe('My soup')
+    expect(fake.state.savedRecipes[0].recipe).not.toHaveProperty('note')
+  })
+
+  it('says so when the other phone only changed the meal; its own lost answer is no one else’s change', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    fake.state.savedRecipes = [saved('Old soup')]
+    renderApp(fake.services, '/recipes/saved')
+    await openEditor('Old soup')
+    const name = (value: string) => fireEvent.change(screen.getByLabelText('Name'), { target: { value } })
+    const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save the changes' }))
+    // Saved, but the answer is lost; then corrected again.
+    const real = fake.services.recipes.updateSaved
+    vi.spyOn(fake.services.recipes, 'updateSaved').mockImplementationOnce(async (...a) => {
+      await real(...a)
+      throw new ServiceError('network')
+    })
+    name('My soup')
+    save()
+    await screen.findByRole('alert')
+    expect(fake.state.savedRecipes[0].recipe.title).toBe('My soup')
+    name('My good soup')
+    save()
+    await screen.findByRole('heading', { name: 'Saved recipes' })
+    expect(fake.state.savedRecipes[0].recipe.title).toBe('My good soup')
+
+    await openEditor('My good soup')
+    const r = fake.state.savedRecipes[0]
+    fake.state.savedRecipes = [{ ...r, recipe: { ...r.recipe, mealType: r.recipe.mealType === 'lunch' ? 'supper' : 'lunch' } }]
+    name('Soup')
+    save()
+    expect(await screen.findByText(/^This recipe was changed on another phone/)).toBeInTheDocument()
   })
 
   it('Cancel goes back without saving; the page reads in French', async () => {

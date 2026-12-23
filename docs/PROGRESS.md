@@ -444,6 +444,22 @@ Things are moved, grouped, shortened or folded; nothing is taken away.
 
 **Verified here:** 1,040 app tests, 305 server-function tests, the scan, accessibility (English and French) and narrow-phone browser checks (also with wide letters), types and lint; the no-cooking ideas tried on the real AI in both languages.
 
+## Thirteen fixes from three bug hunts (upkeep 2026-12-23, not merged yet)
+
+Three helpers each searched one area: the week plan and saved recipes, the list and prices, dates and alerts.
+
+- **Dates:** a package opened out of several keeps the day it was added. Before, tapping "Not opened", correcting the day or renaming it counted again from today and gave it too much time. "Pâté" and "Pâte" are no longer taken for the same food.
+- **Android app:** opening it a few minutes after the alert time no longer cancels that morning's alert.
+- **Week plan with the AI:** reads the plan again first, so it never fills a meal the other phone just planned. When it stops partway, the suppers already planned have their leftovers lunch.
+- **Meal out:** typing a new name for a meal out already planned replaces the old name.
+- **Saved recipes:** editing one that the other phone changed meanwhile says so, and Save again replaces it. **Keep this version** and **Undo** work on a second try after a lost answer.
+- **Shopping list:** "Sauce aux tomates" bought no longer ticks "Tomates" (same for noodles with chicken flavour, coconut milk, maple butter). **Undo** of ticked lines finishes on a second try. Editing a regular sends only what was changed.
+- **Prices:** a receipt scanned after ticking the list in the store keeps its prices under the list's names. A new price typed for a store forgets the old package size, which gave a wrong price per litre.
+
+**Verified here:** each fix has a test that failed before it (except the Android one, checked by building the app and by reading); 1,140 app tests, the database tests, types, lint.
+
+**An independent review before going live** found 10 more points, 9 fixed with tests: Undo of a meal out could remove the one the other phone had just planned; pâté was offered in place of raw chicken; "Not opened" could still pass a date typed by hand; canned tuna and goat cheese no longer ticked "Thon" and "Chèvre"; a meal changed from supper to lunch on the other phone was overwritten without a word. Left as is, very rare: after an Undo that failed completely, a second try can also tick the same food added by the other phone in between.
+
 ## Substitutes (owner request 2026-12-23, live 2026-12-23: CI 51265905831)
 
 - **On a recipe,** an ingredient that can be replaced ends with two small arrows. A tap opens its substitutes under the line: the amount, a short note, and "You have it" first. Something else can be typed.
@@ -451,7 +467,7 @@ Things are moved, grouped, shortened or folded; nothing is taken away.
 - **Safety:** meat, fish, eggs and beans always go through the AI, with Health Canada's temperature. Beans are "canned or already cooked"; dry ones are never offered.
 - **Without a connection,** or once the day's requests are used, other foods are still replaced in the ingredients, and the card says the steps still name the old one.
 
-**Faster since:** a recipe card is ready about 20 times sooner with a large inventory (94 ms to 4.5 ms with 400 foods, measured on the computer; a phone is slower).
+**Faster since (live: CI 51270380676):** a recipe card is ready about 20 times sooner with a large inventory (94 ms to 4.5 ms with 400 foods, measured on the computer; a phone is slower).
 
 **Two independent reviews before going live** found, among others: dry beans with a French name offered as canned, "Keep this version" able to write over another recipe of the same name or an edit from the other phone, and foods matched by one word ("pasta water" for pasta). All fixed, each with a test.
 

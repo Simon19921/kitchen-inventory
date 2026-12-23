@@ -4,6 +4,7 @@ Newest first. One line per round: what was looked at, what was found. Details ar
 
 | Date | Kind | Area | Found |
 |---|---|---|---|
+| 2026-12-23 | Deep review | Week plan and saved recipes; list and prices; dates and Android alerts | 13 faults (an opened package dated from today, plain food ticked off by a product containing it, a lost alert): fixed |
 | 2026-12-23 | Performance | Recipe cards against a large inventory | The new substitutes took 94 ms a card with 400 foods, about 7 cards a screen: names are now cleaned up once, 4.5 ms |
 | 2026-12-23 | Screens and wording | Recipes, inventory, Home, scanning, the list at 150% text | Folded, shortened, whole names; freezer food added too early got its own line: fixed |
 | 2026-12-23 | Second review | Substitutes, before going live | 12 findings (dry beans offered as canned, the wrong recipe overwritten): fixed, each with a test |

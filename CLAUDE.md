@@ -16,6 +16,7 @@ Read `docs/SPEC.md` before doing anything. It holds the product spec (first part
 - Every UI string goes through i18n (English and French).
 - Everything stays free (owner, 2026-12-18), and each website's rules are followed, also through a third party.
 - To the owner: plain words, no bare codes or file names. Steps are numbered, with direct links, and doable on a phone.
+- Anything the owner has to open, type, paste or send is one tap away (owner, 2026-12-24): a link is a full clickable link (`[name](https://...)`), never an address to retype. Any text to enter (a value, name, search, command, message or prompt) is alone in its own code block, which has a copy button: only the exact text, one block per field, never inline in a sentence. Never ask for a secret in chat: link to the page where it goes.
 
 ## Stack (from the plan)
 Installable web app (PWA) with React, TypeScript, Vite, and Tailwind CSS. Supabase (Postgres, Auth, Realtime, Edge Functions). Gemini API free tier, called only from Edge Functions behind an `AIProvider` interface. Android first, iPhone later (M10).

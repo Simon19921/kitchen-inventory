@@ -23,7 +23,7 @@ Typing the command is the owner's go-ahead for all of it, within the limits of `
 2. Read `docs/HANDOFF.md`, `docs/BACKLOG.md`, `docs/DECISIONS.md` and [`ROUNDS.md`](../my-keep-improving/ROUNDS.md): what is
    known, refused, on hold, or done lately. Look at the open pull requests: what another session has taken is left out.
 3. Note the commit of `origin/main`, and give the agents that look a folder of their own with it:
-   `git worktree add --detach <scratchpad>/pass origin/main`.
+   `git worktree add --detach <scratchpad>/pass origin/main`, then `npm ci` in it.
 4. Start a **work list** in the scratchpad: every part to look at, then every finding with its state (to check, dropped, to fix,
    being fixed, in a pull request, live, for the owner). Update it at each step: it is what survives a long session.
 
@@ -57,7 +57,7 @@ For a topic, keep only the rows that touch it. An agent that says it did not get
 | **Fix** | Every proven fault, even small, unless the fix costs more than the fault: then the backlog, with the reason |
 | **Improve** | Slow, unclear, crowded or untested, with a consequence you can name. No change for its own sake |
 | **Build** | An idea that passes the "New ideas" rules. At most one larger one, on its branch until the owner's yes |
-| **The owner** | A choice that is theirs, removing something from a screen, a change to how photos are read, their accounts |
+| **The owner** | A choice that is theirs, removing something from a screen, a change to how photos are read, a change to `CLAUDE.md`, their accounts |
 
 Then plan the work in **subjects**: one subject is one pull request that can be explained in one sentence. Order: data and food safety,
 rights, other faults, improvements, new parts. A migration the app depends on is its own subject, first.
@@ -96,5 +96,6 @@ The pass is over when every row of step 2 was looked at and every finding is liv
   sound, what was not looked at and why, and what only they can check. Last, numbered, the choices that are theirs, in one question.
 - **Then stop.** What they answer is done as a normal request. Another pass only when they ask.
 
-**Cut short** (usage limit, a stop from the owner): push what is unfinished on its branch, say which subjects are live and which
+**Cut short** (usage limit, a stop from the owner): push what is unfinished on its branch (never an unfinished security fix: the repo is public,
+so tell the owner here that it remains to be done), say which subjects are live and which
 are not, and go on from the work list only if the owner didn't stop it.

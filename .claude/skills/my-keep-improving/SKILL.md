@@ -18,7 +18,8 @@ usage limit, a restart, an ended turn). Find it with the scheduled-task tools by
 
 - **On:** enable it, or create it if it is gone (every hour, minute 31, into this session, prompt:
   "Hourly resume: use the my-keep-improving skill."). Then start a round now.
-- **Off:** disable it, push what is unfinished on its branch, say where things stand, and stop.
+- **Off:** disable it, push what is unfinished on its branch (never an unfixed security or privacy
+  fault: it stays in the session, see `my-ship`), say where things stand, and stop.
 - Only the owner turns it off. "Nothing left to do" is not a reason: go to the next kind of round.
 - When it fires while work is under way, just continue.
 
@@ -37,7 +38,8 @@ usage limit, a restart, an ended turn). Find it with the scheduled-task tools by
    has approved its pull request (owner, 2026-12-23, until they say stop). A larger new feature waits on its branch for their yes. So does a
    change to how photos are read, when the photo eval could not run (private repo out of minutes). Then
    confirm it is live. Steps: the `my-ship` skill, with its reminder about the code scan.
-7. **Note** the round in `ROUNDS.md`: one line, with what was found, "nothing" included. It goes in the round's
+7. **Note** the round in `ROUNDS.md`: one line, with what was found, "nothing" included (an unfixed security or privacy fault
+   is not written there: `my-ship`). It goes in the round's
    own pull request, before step 6; a round with nothing to merge is noted in the next one.
 8. **Report** in a few plain lines, then start the next round. Do not wait for an answer.
 

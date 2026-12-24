@@ -1,6 +1,6 @@
 ---
 name: ship
-description: Put a finished branch of this app live - merge to main, wait for the checks and the database deploy, confirm the live app really has the change, mark it live in the docs. Use when a branch is ready and the owner has agreed to merge (for that branch, or by a standing go-ahead), or when asked to merge, deploy, or check that something is live.
+description: Put a finished branch of this app live - merge to main, wait for the checks and the database deploy, confirm the live app really has the change, mark it live in the docs. Use when a branch is finished and every check passes (no need to ask the owner, except for a larger new feature or a change to how photos are read), or when asked to merge, deploy, or check that something is live.
 ---
 
 # Ship a branch
@@ -10,8 +10,9 @@ database and server functions (Deploy Supabase workflow).
 
 ## Before
 
-- **The owner agreed:** a yes for this branch, or a standing go-ahead still in force (the latest is
-  in `keep-improving`, step 6). If neither, ask.
+- **No need to ask the owner** (`CLAUDE.md`, "Pull requests and merging"), except for a larger new feature or a
+  change to how photos are read: those wait for their yes.
+- **The pull request exists:** create it if there is none.
 - **The `milestone-done` checks passed**, and risky work (saving, dates, rights, database, prompts)
   had its `risk-reviewer`.
 - **Everything is committed and pushed**, docs included, and CI is green **for that exact commit**:

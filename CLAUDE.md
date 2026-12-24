@@ -3,7 +3,7 @@
 Read `docs/SPEC.md` before doing anything. It holds the product spec (first part) and the development plan (second part, "Development Plan and PC Requirements"). The UI reference is `docs/ui/mockup.png`, explained in Spec section 11. Where the picture and the text differ, the text wins.
 
 ## How to work
-- Build one milestone at a time (M0 to M10), in order. Stop when its "Done when" test passes, then wait for the owner (not while `keep-improving` is on).
+- Build one milestone at a time (M0 to M10), in order. Stop when its "Done when" test passes, then wait for the owner (not while `my-keep-improving` is on).
 - At the end of each milestone: tested, committed code and a short note in `docs/PROGRESS.md`.
 - Keep `README.md` current with every change that affects it (status table, live URL, install and testing steps, service dashboards and links, secrets locations, deploy steps, dev commands, repo layout). It is the owner's single entry point for sharing the project with testers. Also keep `docs/DECISIONS.md` and `docs/SERVICES.md` current.
 - If the Spec and the Development Plan conflict, the plan wins on technology and the Spec wins on behavior. Flag the conflict to the owner.
@@ -37,21 +37,22 @@ The main session (Opus) plans, coordinates and reviews. Sonnet subagents do the 
 - **Subagents never** push, merge, deploy, change settings or secrets, or contact anyone. The main session does that, under the usual approval rules.
 
 ## Pull requests and merging (owner decision 2026-12-23)
-Create pull requests and merge them into `main` yourself, without asking each time, once every check passes on the exact commit being merged. Risky work also has its independent review done first. Merging puts the app live: follow the `ship` skill, then tell the owner what changed.
+Create pull requests and merge them into `main` yourself, without asking each time, once every check passes on the exact commit being merged. Risky work also has its independent review done first. Merging puts the app live: follow the `my-ship` skill, then tell the owner what changed.
 - **Never merge** with a failing, skipped or unfinished check, and never weaken a test to pass. A change to docs only runs no checks: read the diff again instead.
-- **Still wait for the owner's yes** for a larger new feature, or a change to how photos are read (their earlier decision, `keep-improving`, step 6).
+- **Still wait for the owner's yes** for a larger new feature, or a change to how photos are read (their earlier decision, `my-keep-improving`, step 6).
 
 ## New subject, new session (owner request 2026-12-23)
 One session, one subject, so its context stays small. When the owner brings a new feature, a big fix or an idea to build in a session that is working on something else, or has already finished something else, start it in a new session. No need to ask each time.
 - **Stay here** for a follow-up or correction of this session's work, a question, or a small fix (a few edits). If unsure whether it is the same subject, stay.
-- **Only for what the owner asks.** Never for Claude's own ideas or `keep-improving` rounds, never from a subagent, and never to pass on the task a session was started for.
+- **Only for what the owner asks.** Never for Claude's own ideas or `my-keep-improving` rounds, never from a subagent, and never to pass on the task a session was started for.
 - **How:** `create_session` with this repo as `source_url`, a clear `title`, and a `prompt` that stands alone: the owner's own words, what attached pictures show, what was already decided or approved (nothing more), the files or facts already found, and which branches are in progress and what they change. One session per subject.
 - **Then** tell the owner in one or two lines what was started, with its link, and go back to the current task. Don't do that work here too, and don't watch over it: the owner follows it there.
 - **Two sessions at once:** each has its own branch, and follows `docs/HANDOFF.md`, "Start here", point 5. If the new subject changes the same files as unfinished work here, say so in the prompt: the new session starts with the parts that don't, and pulls `main` before the others.
 - **If it can't be started,** say so and give the owner the prompt, ready to paste into a new session.
 
 ## Skills
-- Project skills in `.claude/skills/`: `milestone-done`, `ship` (merge, then confirm it is live), `status` (where things stand), `waiting-for-me` (everything that waits for the owner in all sessions and pull requests, approved with one answer), `archive-sessions` (which finished sessions can be archived, done with one answer), `local-stack`, `ai-eval`, `add-ui-text`, `food-data`, `keep-improving` (work alone without going idle; only the owner turns it off). Third-party: `supabase`, `supabase-postgres-best-practices`, `frontend-design` (sources in `.claude/skills/THIRD_PARTY.md`).
+- Project skills in `.claude/skills/`: `my-milestone-done`, `my-ship` (merge, then confirm it is live), `my-status` (where things stand), `my-waiting-for-me` (everything that waits for the owner in all sessions and pull requests, approved with one answer), `my-archive-sessions` (which finished sessions can be archived, done with one answer), `my-local-stack`, `my-ai-eval`, `my-add-ui-text`, `my-food-data`, `my-keep-improving` (work alone without going idle; only the owner turns it off). Third-party: `supabase`, `supabase-postgres-best-practices`, `frontend-design` (sources in `.claude/skills/THIRD_PARTY.md`).
+- A new project skill's name starts with `my-`, so typing `/my` lists them all (owner, 2026-12-24). Third-party skills keep their names. Older notes use the names without `my-`.
 - This file and the Spec win over third-party skills:
   - UI: the mockup and Spec section 11 set the look (dark background, one accent color, the current components). Use `frontend-design` for polish and wording on new screens, not to restyle the app.
   - Supabase: no MCP server and no SQL on the hosted project. Migrations are hand-written in `supabase/migrations/`, tested on the local stack, and reach the hosted project only through the Deploy Supabase workflow, on a merge allowed by "Pull requests and merging" above.

@@ -1,5 +1,5 @@
 ---
-name: ai-eval
+name: my-ai-eval
 description: Run and read the AI eval (Gemini on the golden photos and typed-update sentences) for this app, compare with the last result and record it. Use after changing a prompt, the Gemini provider, normalize.ts, the model order or the golden set, or when asked how well the photo recognition works.
 ---
 

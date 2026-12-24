@@ -1083,3 +1083,7 @@ On the four cases where the second look ran, it found much more with right still
 
 ## Pull requests and merging (owner decision 2026-12-23, confirmed 2026-12-24)
 - **What:** Claude creates pull requests and merges them without asking, once every check passes. The rule and its limits are in `CLAUDE.md`. It always applies, not only while `keep-improving` is on: the older lines that still asked for a yes (database rule, `milestone-done`, `ship`, handoff) now point to it.
+
+## Skill names start with `my-` (owner request 2026-12-24)
+- **Why:** typing `/my` lists the project's own skills together, apart from the built-in ones. `my-` and not an app name, so the skills can be reused in another project.
+- **What:** the ten project skills. The Supabase and frontend-design ones are unchanged copies, so they keep their names. Entries above use the old names.

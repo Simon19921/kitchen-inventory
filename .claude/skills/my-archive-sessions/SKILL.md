@@ -1,6 +1,6 @@
 ---
-name: archive-sessions
-description: Check every Claude session of this app, say which ones are finished and can be archived and which must stay open and why, then archive them after a single answer. Use when the owner types /archive-sessions, or asks "can any session be archived?", "clean up my sessions", "too many sessions" or "reduce the noise". For what waits for the owner's answer, use the waiting-for-me skill.
+name: my-archive-sessions
+description: Check every Claude session of this app, say which ones are finished and can be archived and which must stay open and why, then archive them after a single answer. Use when the owner types /my-archive-sessions, or asks "can any session be archived?", "clean up my sessions", "too many sessions" or "reduce the noise". For what waits for the owner's answer, use the my-waiting-for-me skill.
 ---
 
 # Archive finished sessions, one answer (owner request 2026-12-24)

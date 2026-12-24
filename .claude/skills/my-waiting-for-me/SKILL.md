@@ -1,6 +1,6 @@
 ---
-name: waiting-for-me
-description: Show the owner everything that waits for them across all sessions and all pull requests of this app, in one numbered list, then approve, merge or unblock all of it after a single answer. Use when the owner types /waiting-for-me, or asks "is any session blocked or waiting for me?", "check all the PRs", "what do I need to approve?", "approve everything", "unblock all of them" or "can you automate all of these?". For where the app itself stands (live, built, to test), use the status skill.
+name: my-waiting-for-me
+description: Show the owner everything that waits for them across all sessions and all pull requests of this app, in one numbered list, then approve, merge or unblock all of it after a single answer. Use when the owner types /my-waiting-for-me, or asks "is any session blocked or waiting for me?", "check all the PRs", "what do I need to approve?", "approve everything", "unblock all of them" or "can you automate all of these?". For where the app itself stands (live, built, to test), use the my-status skill.
 ---
 
 # Everything waiting for the owner, one answer (owner request 2026-12-24)
@@ -67,7 +67,7 @@ do the clear ones and ask about the rest.
 2. **Tell each session concerned** (`send_message`): the owner's own words, which item I am doing from here,
    and to not push to `main` or its branch until I write. If it answers that the owner told it directly and it
    has started, leave it that item: two sessions merging the same thing cost a round of checks.
-3. **Merges,** with the rules of `CLAUDE.md` and the `ship` skill:
+3. **Merges,** with the rules of `CLAUDE.md` and the `my-ship` skill:
    - Read the diff first. Risky work needs its `risk-reviewer` done.
    - On this session's branch from `main`, merge the approved branches one after the other, a merge
      commit each. Notes files conflict nearly every time: keep every session's notes. A conflict in code
@@ -82,7 +82,7 @@ do the clear ones and ask about the rest.
 5. **A permission check refuses:** stop that item, don't get it done another way, go on with the
    others. Tell the owner what was refused and the one tap or reply (copyable) that unblocks it. If the merge
    button on GitHub is that tap, first make sure the pull request has no conflict and that order doesn't matter.
-6. **Confirm each one is live** (`ship`), mark it in `docs/PROGRESS.md`, remove its line in `docs/HANDOFF.md`, and
+6. **Confirm each one is live** (`my-ship`), mark it in `docs/PROGRESS.md`, remove its line in `docs/HANDOFF.md`, and
    tell its session it is done.
 
 Say once what is under way, then write again when something is live or needs them, not at each step.

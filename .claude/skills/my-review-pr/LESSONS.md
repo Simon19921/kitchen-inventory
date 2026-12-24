@@ -11,3 +11,4 @@ a person or a secret. 40 lines at most: join two that say the same, drop one tha
 - **#21:** Instructions for Claude: follow them also when the work is cut short. "Push what is unfinished" would have shown an unfixed security fault in a public repo.
 - **#21:** Instructions for Claude: compare who decides with `docs/DECISIONS.md`. A step can skip something the owner asked to see first without saying so.
 - **#9:** A new workflow, event or outside setting can be right on paper and refused by the service. If nothing shows that it ran for real, say so under "not checked".
+- **#22:** A rule that says "never lose this" or "always write it down" needs its exception for what must stay private: the repo and the reviews are public.

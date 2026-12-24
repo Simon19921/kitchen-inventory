@@ -87,7 +87,11 @@ rare case: a secret, a person's data or an unfixed security fault made public; a
 for themselves (`RULES.md`, `docs/DECISIONS.md`) done without them. If you hesitate between the two for one of these, it is blocking.
 
 **Not blocking:** style, naming, wording, a nice-to-have, a fault that was there before and that the change doesn't claim to fix, a doubt
-you could not prove. For an older fault, say where it should be written down (`docs/BACKLOG.md`), so that it isn't lost. Report only the ones worth the author's time. Do not pad: finding nothing is a fine result.
+you could not prove. For an older fault, say where it should be written down (`docs/BACKLOG.md`), so that it isn't lost.
+
+**Your review is public.** For a security or privacy fault that is already on main (not one this change brings), write only "an older security
+point needs a private look" and the part of the app, as not blocking: no place, no way to use it, in any field of the answer, "tried" included.
+In a session, tell it in full there and nowhere else (`my-ship`). Report only the ones worth the author's time. Do not pad: finding nothing is a fine result.
 
 **On a second look:** check that each earlier blocking finding is really fixed, at its cause, or that the author's answer shows from the
 code that it was wrong: then drop it. Don't raise new small points on what you already read, but do report a real

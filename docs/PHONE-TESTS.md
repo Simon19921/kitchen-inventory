@@ -196,15 +196,33 @@ site, or your own judgement.
 - [ ] **The reviewer's token, before December 24, 2027** (10 minutes, once a year; made on 2026-12-24). It uses your Claude plan, no
   extra bill. From a phone it works in [GitHub's online computer](https://codespaces.new/Simon19921/kitchen-inventory) (**Create codespace**, then **Terminal**). Paste, one at a time:
   1. Make the token and record it, since a phone can't copy it from there:
-     `script -qc "stty cols 300; npx -y @anthropic-ai/claude-code setup-token" ~/t.txt`
-     Sign in and tap **Authorize**. From the online computer you land on a page that doesn't open: copy its address, open a second
-     terminal (**+**), type `curl "the address"`, press Enter, and go back to the first.
-  2. Pick it out; a number around 100 should show:
-     `T=$(sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g' ~/t.txt | grep -ao 'sk-ant-oat[A-Za-z0-9_-]*' | tail -1); echo ${#T}`
-  3. Sign in to GitHub, with the short code it shows typed at [github.com/login/device](https://github.com/login/device):
-     `env -u GITHUB_TOKEN -u GH_TOKEN gh auth login -h github.com -p https -w`
-  4. Save it: `printf %s "$T" | env -u GITHUB_TOKEN -u GH_TOKEN gh secret set CLAUDE_CODE_OAUTH_TOKEN -R Simon19921/kitchen-inventory`
-  5. Clean up: `rm ~/t.txt`, then delete the online computer in [your codespaces](https://github.com/codespaces).
+     ```
+     script -qc "stty cols 300; npx -y @anthropic-ai/claude-code setup-token" ~/t.txt
+     ```
+     Sign in and tap **Authorize**. From the online computer you land on a page that doesn't open.
+  2. Copy the address of that page. Open a second terminal (**+**), paste this, put the address between the quotes, press Enter:
+     ```
+     curl ""
+     ```
+     Then go back to the first terminal.
+  3. Pick the token out; a number around 100 should show:
+     ```
+     T=$(sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g' ~/t.txt | grep -ao 'sk-ant-oat[A-Za-z0-9_-]*' | tail -1); echo ${#T}
+     ```
+  4. Sign in to GitHub:
+     ```
+     env -u GITHUB_TOKEN -u GH_TOKEN gh auth login -h github.com -p https -w
+     ```
+     Type the short code it shows at [github.com/login/device](https://github.com/login/device).
+  5. Save the token:
+     ```
+     printf %s "$T" | env -u GITHUB_TOKEN -u GH_TOKEN gh secret set CLAUDE_CODE_OAUTH_TOKEN -R Simon19921/kitchen-inventory
+     ```
+  6. Clean up:
+     ```
+     rm ~/t.txt
+     ```
+     Then delete the online computer in [your codespaces](https://github.com/codespaces).
 
   Never send the token in a chat. **You should see:** `CLAUDE_CODE_OAUTH_TOKEN` updated today in
   [the list of secrets](https://github.com/Simon19921/kitchen-inventory/settings/secrets/actions). Pull requests that waited are reviewed within a day.

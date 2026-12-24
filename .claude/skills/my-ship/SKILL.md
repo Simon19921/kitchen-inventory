@@ -64,6 +64,9 @@ gh api "repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100" --jq '.[-1].body'
 - **Changes requested:** check each finding in the code. Fix the real ones, with a test that fails without the fix,
   run the checks, push once. The new commit is reviewed by itself. Points marked "not blocking": fix the ones worth it now, and
   write the others that are true in `docs/BACKLOG.md` with your next push. None is dropped without a word.
+- **An unfixed security or privacy fault already on `main`** is never described in public, and the whole repo is: not in the backlog, a commit,
+  a branch, a lesson or a pull request text. Fix it first, or tell the owner in the session. When a review says "an older security point needs a private
+  look", run the `reviewer` agent on that part here, in the session, and check what it finds.
 - **A finding is wrong:** answer in a comment on the pull request, with the proof from the code, then ask again:
   `gh api -X POST repos/{owner}/{repo}/actions/workflows/claude-review.yml/dispatches -f ref=main -f 'inputs[pr]=<n>'`
 - **No answer from Claude** (usage limit, expired token): it is tried again every hour by itself, then about once a day after 8 failures.

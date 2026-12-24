@@ -65,7 +65,7 @@ Someone's data or food safety at risk right now: say it first, at once, without 
 ## 4. After the answer
 
 - Fix what they chose, at the cause, each with a test that fails without the fix. One pull request per subject, by the `my-ship`
-  skill: the reviewer checks it like any other. What they leave for later goes in `docs/BACKLOG.md`, unless they refused it.
+  skill: the reviewer checks it like any other. What they leave for later goes in `docs/BACKLOG.md`, unless they refused it. Never an unfixed security or privacy fault: that stays in the session (`my-ship`).
 - In that pull request, one line per area in `ROUNDS.md`, "nothing" included: date, "Review of main", area and commit,
   result. Nothing to fix: the line alone, in its own small pull request, so that the next review knows where to start.
 - Never start another review by yourself, and no schedule unless the owner asks for one.

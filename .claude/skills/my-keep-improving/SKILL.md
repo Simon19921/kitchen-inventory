@@ -81,10 +81,11 @@ Review depth matters more than the number of rounds. A second look at a fix catc
 ## Never on your own
 
 Spend money, create accounts, ask for or handle secrets, delete branches or data, run SQL on the
-hosted project, contact anyone outside, change who can see the repo, weaken a check to make it pass.
+hosted project, contact anyone outside, change who can see the repo, weaken a check to make it pass, put an unfixed security or privacy fault in
+the public repo in any form, its unfinished fix included (`my-ship`).
 Note the question for the owner and go on with something else. CLAUDE.md always applies.
 
 ## Usage
 
 The owner's plan has limits. Prefer finished rounds over many started ones, commit and push often so
-a stop loses nothing, and use Sonnet helpers as CLAUDE.md says.
+a stop loses nothing (except an unfinished security or privacy fix: commit it, don't push it), and use Sonnet helpers as CLAUDE.md says.

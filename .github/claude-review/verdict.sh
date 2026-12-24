@@ -21,13 +21,15 @@ if ! jq -e '(.verdict | IN("approve", "request_changes")) and (.findings | type 
 fi
 
 body=$(jq -r '
-  def list: map("- `\(.file):\(.line)` \(.problem)\n  - **How I know:** \(.evidence)\n  - **Cause:** \(.cause)\n  - **Fix:** \(.fix)") | join("\n");
+  def line: gsub("\\s*\n\\s*"; " ");
+  def list: map("- `\(.file):\(.line)` \(.problem | line)\n  - **How I know:** \(.evidence | line)\n  - **Cause:** \(.cause | line)\n  - **Fix:** \(.fix | line)") | join("\n");
   (.findings | map(select(.blocking))) as $must | (.findings | map(select(.blocking | not))) as $may |
   .summary
   + (if $must | length > 0 then "\n\n### To fix before merging\n" + ($must | list) else "" end)
   + (if $may | length > 0 then "\n\n### Not blocking\n" + ($may | list) else "" end)
   + "\n\n<details><summary>What was checked</summary>\n\n"
-  + (.checklist // {} | to_entries | map("- **\(.key | gsub("_"; " "))**: \(.value)") | join("\n")) + "\n</details>"' <<< "$ANSWER")
+  + (.checklist // {} | to_entries | map("- **\(.key | gsub("_"; " "))**: \(.value | line)") | join("\n")) + "\n</details>"' <<< "$ANSWER")
+body=${body:0:60000} # GitHub refuses more than 65,536 characters
 
 # Both must agree: a blocking finding never goes with an approval.
 if jq -e '.verdict == "approve" and all(.findings[]; .blocking == false)' <<< "$ANSWER" > /dev/null; then
@@ -48,5 +50,5 @@ else
   status failure "Changes requested: see the review"
   review REQUEST_CHANGES "**Changes requested by Claude**
 
-${body:0:60000}"
+$body"
 fi

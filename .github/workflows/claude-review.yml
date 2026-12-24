@@ -1,4 +1,5 @@
 name: Claude review
+run-name: "Claude review of #${{ inputs.pr }}"
 
 # An independent Claude reads every pull request to main and approves it or asks for changes
 # (owner request 2026-12-23). Its answer is the commit status "Claude approval", which the rules of
@@ -10,17 +11,14 @@ name: Claude review
 #
 # How it reviews: the skill .claude/skills/my-review-pr.
 #
-# pull_request_target runs this file, its scripts and that skill as they are on main: a pull request
-# can't change its own reviewer. The pull request's code is only read, never run.
+# Started by claude-review-start.yml, which always asks for main's version: this file, its scripts and that skill run as they are there, so a pull
+# request can't change its own reviewer. The pull request's code is only read, never run.
 # Drafts and pull requests from forks get no review, so no approval.
 #
-# Again without a new commit (after an answer to a finding, a usage limit, or a pull request moved to main):
+# Again without a new commit (after an answer to a finding, or a pull request moved to main):
 #   gh api -X POST repos/{owner}/{repo}/actions/workflows/claude-review.yml/dispatches -f ref=main -f 'inputs[pr]=<number>'
 
 on:
-  pull_request_target:
-    branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
     inputs:
       pr:
@@ -31,7 +29,7 @@ permissions: {}
 
 # A newer push makes the older review pointless.
 concurrency:
-  group: claude-review-${{ github.event.pull_request.number || inputs.pr }}
+  group: claude-review-${{ inputs.pr }}
   cancel-in-progress: true
 
 env:
@@ -54,14 +52,12 @@ jobs:
       - name: Find the pull request
         id: pr
         env:
-          NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
-          EVENT_HEAD: ${{ github.event.pull_request.head.sha }}
+          NUMBER: ${{ inputs.pr }}
         run: |
           set -euo pipefail
           [[ "$NUMBER" =~ ^[0-9]+$ ]] || { echo "::error::Not a pull request number"; exit 1; }
           gh api "repos/$REPO/pulls/$NUMBER" > pr.json
-          # The commit of this event, not a later one: that one gets its own run.
-          head=${EVENT_HEAD:-$(jq -r .head.sha pr.json)}
+          head=$(jq -r .head.sha pr.json)
           review=$(jq -r --arg repo "$REPO" \
             '.state == "open" and (.draft | not) and .base.ref == "main" and .head.repo.full_name == $repo' pr.json)
           { echo "number=$NUMBER"; echo "head=$head"; echo "review=$review"; } >> "$GITHUB_OUTPUT"

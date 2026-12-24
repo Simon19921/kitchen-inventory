@@ -39,7 +39,6 @@ two examples on the typed page, "What was found in each photo" below the list, m
 
 The full list, with steps, is [`PHONE-TESTS.md`](PHONE-TESTS.md). The ones with a date or that block something:
 
-- [ ] **The reviewer's token** (part 6). Then a session merges the reviewer, tries it on a real pull request, and makes **Claude approval** required on `main`.
 - [ ] **Before January 2027:** the Android signing key, then Google's free registration (part 6). Once the two secrets
   are in, a session starts the build: `gh workflow run android.yml --ref main`.
 - [ ] **After January 1:** the private repo's secrets, so the weekly backup and the error log summary run again.

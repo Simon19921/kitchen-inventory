@@ -36,6 +36,7 @@ The table says where to start, not where to stop: the reviewer follows the code 
 
 ## 2. Review
 
+- A fault that an approved pull request brought in is a lesson for the reviewer: add it to `my-review-pr/LESSONS.md` with its fix (`my-ship`).
 - One `reviewer` agent per area, up to four at once. Give each the area, the folder with the code, the commit, the changes
   since the last review, and what `docs/HANDOFF.md`, `docs/BACKLOG.md` and `docs/DECISIONS.md` already say about it.
 - **Check every finding yourself** in the code before showing it. Drop what you can't prove, and what is already known, refused or accepted.
@@ -64,7 +65,7 @@ Someone's data or food safety at risk right now: say it first, at once, without 
 ## 4. After the answer
 
 - Fix what they chose, at the cause, each with a test that fails without the fix. One pull request per subject, by the `my-ship`
-  skill: the reviewer checks it like any other. What they leave for later goes in `docs/BACKLOG.md`, unless they refused it.
+  skill: the reviewer checks it like any other. What they leave for later goes in `docs/BACKLOG.md`, unless they refused it. Never an unfixed security or privacy fault: that stays in the session (`my-ship`).
 - In that pull request, one line per area in `ROUNDS.md`, "nothing" included: date, "Review of main", area and commit,
   result. Nothing to fix: the line alone, in its own small pull request, so that the next review knows where to start.
 - Never start another review by yourself, and no schedule unless the owner asks for one.

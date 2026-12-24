@@ -1,23 +1,24 @@
 #!/usr/bin/env bash
 # Every hour: asks for a new review of each open pull request that got no answer. Needs REPO and GH_TOKEN.
-# After 8 failures on one commit (an expired token, a long limit), about once a day only.
+# After 8 tries on one commit (an expired token, a long limit, a run that dies), about once a day only.
 set -euo pipefail
 now=$(date +%s)
 
 again() { # <number> <commit>
-  local marks state since failures
+  local marks state since tries
   # Newest first.
   marks=$(gh api "repos/$REPO/commits/$2/statuses?per_page=100" | jq '[.[] | select(.context == "Claude approval")]') || return 1
   state=$(jq -r '.[0].state // "none"' <<< "$marks")
   since=$(jq -r --argjson now "$now" 'if .[0] then ($now - (.[0].created_at | fromdate)) / 60 | floor else 0 end' <<< "$marks")
-  failures=$(jq '[.[] | select(.state == "error")] | length' <<< "$marks")
+  # Each try marks the commit "pending" once, when it starts, however it ends.
+  tries=$(jq '[.[] | select(.state == "pending")] | length' <<< "$marks")
   case $state in
     success | failure) return 0 ;;
     # Still being read: a review takes less than an hour.
     pending) [ "$since" -ge 60 ] || return 0 ;;
   esac
-  if [ "$failures" -ge 8 ] && [ "$since" -lt 1380 ]; then
-    echo "#$1: $failures failures, tried once a day"
+  if [ "$tries" -ge 8 ] && [ "$since" -lt 1380 ]; then
+    echo "#$1: $tries tries, now once a day"
     return 0
   fi
   echo "#$1: asked again (was: $state)"

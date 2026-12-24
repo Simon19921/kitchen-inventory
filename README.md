@@ -194,9 +194,9 @@ data/typical-prices/   build_typical_prices.py (makes apps/web/src/lib/typicalPr
 e2e/                   Browser checks run against the local stack (Playwright)
 docs/                  Spec, progress, decisions, service limits, UI mockup (finished plans and older history in docs/archive/)
 .claude/skills/        Instructions Claude follows for repeated work (type /my to see them): my-milestone-done, my-ship, my-status, my-local-stack,
-                       my-ai-eval, my-add-ui-text, my-food-data, my-keep-improving, my-waiting-for-me, my-archive-sessions, my-review-pr, plus Supabase and frontend-design skills (sources: THIRD_PARTY.md)
+                       my-ai-eval, my-add-ui-text, my-food-data, my-keep-improving, my-waiting-for-me, my-archive-sessions, my-review-pr, my-review-main, plus Supabase and frontend-design skills (sources: THIRD_PARTY.md)
 .github/claude-review/ The scripts of the required reviewer of pull requests (how it reviews: the skill my-review-pr)
-.claude/agents/        Specialized helpers: bug-hunter, fixer, risk-reviewer, screen-reviewer, source-reader
+.claude/agents/        Specialized helpers: bug-hunter, fixer, reviewer, risk-reviewer, screen-reviewer, source-reader
 wrangler.jsonc         Cloudflare deploy config
 ```
 

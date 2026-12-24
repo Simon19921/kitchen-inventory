@@ -173,8 +173,44 @@ const freshPasta = (key: string) =>
 const BACON_DRESSING =
   /^\s*(?:(?:kraft|hidden valley|ken['’]?s|wish-?bone|newman['’]?s own|ren[ée]e['’]?s|compliments|great value|light|creamy) )*(?:bacon[ -]ranch(?: salad)? dressing|vinaigrette ranch (?:au )?bacon)(?: \d+ ?(?:ml|l|g|oz))?\s*$/i
 
-/** A turkey or lamb burger may be raw ground meat: "turkey bacon burger", "burger maison à l'agneau". */
-const GROUND_BURGER = /^(?=.*\b(?:ham|cheese)?burger\b).*\b(?:turkey|dinde|dindon|lamb|agneau)\b/
+/** Raw meat sold ground. Not fish: no official time for it ground, it keeps the fish's. */
+const MEAT =
+  '(?:meat|viande|chicken|poulet|turkey|dinde|dindon|poultry|volaille|duck|canard|pork|porc|veal|veau|beef|boeuf|steak|angu|wagyu|lamb|agneau|bison|venison|deer|cerf|chevreuil|moose|orignal|elk|wapiti)'
+const HAS_MEAT = new RegExp(`\\b${MEAT}\\b`)
+/** A burger with meat named may be raw ground meat: "turkey bacon burger", "burger maison à l'agneau". */
+const BURGER = /\b(?:ham|cheese)?burger\b/
+/** The same meat in another shape: "pork patties", "boulettes de veau", "chicken balls". */
+const SHAPE = new RegExp(`\\b(?:patt(?:y|ie?)|slider|galette|boulette|meatball|${MEAT} ball)\\b`)
+/** Meatballs, even when the meat isn't named. "Boulettes" alone too, but not "boulettes de riz". */
+const MEATBALL = /\b(?:meatball|meat ball)\b|^(?:(?:petite|mini) )*boulette(?: (?:maison|crue|fraiche|surgelee|congelee|cocktail|suedoise|italienne|grecque|a l))*$/
+/** "Dindon haché extra maigre", "haché de porc", "ground white turkey", "pork mince": in any order. */
+const HOW = '(?:(?:extra|mi|lean|maigre|medium|regular|white|dark|fresh|frai|fraiche|frozen|organic|biologique|bio) )*'
+const GROUND = new RegExp(
+  `\\b(?:ground|minced) ${HOW}${MEAT}\\b|\\b${MEAT} ${HOW}hachee?\\b|\\bhache ${HOW}(?:de |d )${MEAT}\\b|\\b${MEAT} (?:mince|(?:ground|minced)(?= \\d|$))`,
+)
+/** Made of plants, whatever meat it is named after. Not "beef and vegan cheese burger". */
+const PLANT =
+  /(?<!fromage )\b(?:veggie|vege|vegan|vegetarian|vegetarien|vegetarienne|vegetalien|vegetalienne|vegetal|vegetale|plant based|a base de plante|meatless|san viande|beyond|impossible|gardein|yve)\b(?! (?:cheese|mayo))|\b(?:tofu|tempeh|lentil|bean|chickpea|falafel|eggplant|mushroom|quinoa|cauliflower|zucchini) (?:meat ?ball|patt(?:y|ie?))\b/
+/** A meal or a product with these words is not the meat: "meatball soup", "riz aux boulettes", "sauce à boulettes". */
+const MEAL_OR_PRODUCT =
+  '(?:soup|soupe|stew|ragout|chili|curry|casserole|lasagna|lasagne|pizza|rice|riz|couscou|quinoa|noodle|nouille|pasta|pate|spaghetti|spaghettini|linguine|penne|macaroni|fettuccine|sub|sandwich|salad|salade|taco|poutine|bowl|bol|tajine|pie|pain|bread|bun|roll|sauce|gravy|seasoning|assaisonnement|epice|spice|mix|melange|kit|marinade|glaze|broth|bouillon|chapelure|breadcrumb)'
+const LINKS = '(?:a|au|aux|de|du|des|d|l|la|et|avec|pour|with|and|for|in|of)'
+const SHAPES = '(?:patt(?:y|ie?)|slider|galette|boulette|meatball|ball)'
+const MEAL_AROUND = new RegExp(`\\b${MEAL_OR_PRODUCT}\\b.* ${LINKS} (?:.* )?${SHAPES}\\b|\\b${SHAPES} (?:(?!${LINKS} )\\w+ )*${MEAL_OR_PRODUCT}\\b`)
+/** Already cooked: the usual time. "Galette de sarrasin au poulet" is a crêpe. */
+const NOT_RAW = /(?<!\b(?:non|pas|not) )\b(?:cooked|cuite?|precooked|precuite?)\b|\bgalette (?:de )?(?:sarrasin|ri|riz|mai|ble)\b/
+const FISH = /^(?:HC:fish|HC:shellfish|FK61[89]$)/
+
+/** Whether a name is raw ground meat, or may be: Health Canada counts burgers and meatballs with it
+ *  (docs/DECISIONS.md, "Every burger, patty and meatball of meat"). */
+function isGround(key: string, usual: Food | null): boolean {
+  // "Sausage patties", "shrimp and pork balls": the usual time is as short.
+  if (PLANT.test(key) || (usual && fridgeDays(usual) <= 1)) return false
+  // "Chili au dindon haché" is the chili.
+  if (GROUND.test(key)) return usual?.aisle !== 'other'
+  if (NOT_RAW.test(key) || MEAL_AROUND.test(key)) return false
+  return (SHAPE.test(key) && HAS_MEAT.test(key)) || (MEATBALL.test(key) && !(usual && FISH.test(usual.src)))
+}
 
 const lookUp: (name: string) => Food | null = remember((name: string): Food | null => {
   const key = normalizeFoodName(name)
@@ -189,9 +225,10 @@ const lookUp: (name: string) => Food | null = remember((name: string): Food | nu
   if (/\b(?:ham)?burger\b/.test(key) && /\b(?:ground|hache|lean|maigre)\b/.test(key)) return foods().get('ground beef')!
   const usual = ingredientIn(key)
   const dish = dishIn(key)
-  if (dish) return asDish(dish, GROUND_BURGER.test(key) ? foods().get('ground beef')! : usual)
+  if (dish) return asDish(dish, BURGER.test(key) && HAS_MEAT.test(key) && !PLANT.test(key) ? foods().get('ground beef')! : usual)
   if (MAC.test(key) && !knownIn(words).some((f) => f.aisle === 'meat')) return foods().get('mac and cheese')!
   if (pastaDish(key, usual)) return asDish({ inside: knownIn(words) }, null)
+  if (isGround(key, usual)) return foods().get('ground beef')!
   // "Spaghettis frais", "fresh egg noodles".
   if (usual && (isPasta(usual) || usual.names[0] === 'ravioli') && freshPasta(key)) return foods().get('fresh pasta')!
   return usual

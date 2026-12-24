@@ -50,6 +50,10 @@ Locally (uses your own key and its free quota): `GEMINI_API_KEY=… npm run ai:e
   its deal at the right price, per package or per kg (within 1% for a "/lb" price converted),
   the flyer's last day (one case crosses New Year), lines with no deal stay unmatched, and
   non-food deals are left out. Target 90% of the checks.
+- **Written lists** (`--only list`, 2026-12-23): made-up grocery lists in handwriting fonts (`ai/lists/`, drawn by
+  `ai/make_lists.mjs`) go through the read-list code. One check per line (name, amount, crossed out or not), one for
+  nothing else listed (titles, phone numbers), and a note that is no list gives no line. Target 90%. Real
+  handwriting is harder than a font: that is checked on the phone.
 - **Ask about the recipe**: a phrase the answer must not say does not count right after a
   negation ("do not use the sour cream").
 - **Typed update**: passes when every expected change is proposed (action, item, place,

@@ -1,0 +1,48 @@
+{
+  "about": "Written grocery lists drawn by ai/make_lists.mjs in handwriting fonts. Each expected line is one check: the name matches the pattern (accents and case ignored), with that amount, crossed out or not. One more check: nothing else is returned.",
+  "cases": [
+    {
+      "id": "fr-notes",
+      "photos": ["list-fr.jpg"],
+      "expect": [
+        { "name": "^lait.*2 ?%", "quantity": "^4 ?l$" },
+        { "name": "^(o|œ)eufs?$", "quantity": "^2$" },
+        { "name": "^pain$" },
+        { "name": "^beurre$" },
+        { "name": "^bananes?$", "crossedOut": true },
+        { "name": "^poulet hache$", "quantity": "^1 ?lb$" },
+        { "name": "^pommes? de terre$", "quantity": "^5 ?lb$" },
+        { "name": "^yogourt sans lactose$" },
+        { "name": "^papier (de )?toilette$" },
+        { "name": "^nourriture (a|pour) chats?$" }
+      ]
+    },
+    {
+      "id": "en-headings",
+      "photos": ["list-en.jpg"],
+      "expect": [
+        { "name": "^leeks?$", "quantity": "^3$" },
+        { "name": "^cilantro$" },
+        { "name": "^broccoli$" },
+        { "name": "^oat milk$", "quantity": "^2 ?l$" },
+        { "name": "^coffee$", "crossedOut": true },
+        { "name": "^unsalted butter$" },
+        { "name": "^dish soap$" },
+        { "name": "^(small )?tortillas( \\(?small\\)?)?$" },
+        { "name": "^chicken thighs?$", "quantity": "^2 ?kg$" }
+      ]
+    },
+    {
+      "id": "two-photos",
+      "photos": ["list-fr.jpg", "list-en.jpg"],
+      "expect": [
+        { "name": "^pain$" },
+        { "name": "^bananes?$", "crossedOut": true },
+        { "name": "^cilantro$" },
+        { "name": "^coffee$", "crossedOut": true }
+      ],
+      "some": true
+    },
+    { "id": "not-a-list", "photos": ["not-a-list.jpg"], "expect": [] }
+  ]
+}

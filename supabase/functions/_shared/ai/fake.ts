@@ -2,6 +2,7 @@
 // Selected only with the AI_PROVIDER=fake secret; never the default.
 import type { AIProvider, AIResult, CopiedRecipe, DetectContext, DetectResult, OnRecipe, PageResult, PhotoInput, RecipeInput, SearchResult, TextContext } from './provider.ts'
 import { flyerOut, type FlyerContext, type FlyerDealOut } from './flyer.ts'
+import { listOut, type ListLineOut } from './list.ts'
 import { checkItemOut, detectOut, textOut, translateOut, type ChangeOut, type RecipeWish, type TextOut, type DetectedItemOut, type ItemCheck, type ItemToCheck, type Language, type Location, type TranslatedName } from './schemas.ts'
 import { byExpiry } from './recipes/prompts.ts'
 import { askOut, type RecipeQuestion } from './recipes/ask.ts'
@@ -255,6 +256,17 @@ export class FakeProvider implements AIProvider {
     deals.push({ name: fr ? 'Bananes' : 'Bananas', price: 1.52, price_per: 'kg', until })
     deals.push({ name: fr ? 'Pain' : 'Bread', price: 0, price_per: 'item' })
     return { value: flyerOut.parse({ deals }).deals, model: 'fake' }
+  }
+
+  /** A written list: two lines to buy, one hard to read and one crossed out. */
+  async readList(): Promise<AIResult<ListLineOut[]>> {
+    const lines: z.input<typeof listOut>['lines'] = [
+      { name: 'Oat milk', quantity: '2 L', crossed_out: false, unsure: false },
+      { name: 'Paper towels', crossed_out: false, unsure: false },
+      { name: 'Leeks', quantity: '3', crossed_out: false, unsure: true },
+      { name: 'Mustard', crossed_out: true, unsure: false },
+    ]
+    return { value: listOut.parse({ lines }).lines, model: 'fake' }
   }
 
   /** "for N" changes the servings (and a whole amount in proportion), and adds a note to the title;

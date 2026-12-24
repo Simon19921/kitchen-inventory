@@ -18,7 +18,7 @@ vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
 })
 
 const { deps, recipeDeps } = await import('../functions/_shared/runtime.ts')
-const { handleAnalyzePhoto, handleCheckItem, handleParseText, handleReadFlyer, handleTranslateNames } = await import('../functions/_shared/handlers.ts')
+const { handleAnalyzePhoto, handleCheckItem, handleParseText, handleReadFlyer, handleReadList, handleTranslateNames } = await import('../functions/_shared/handlers.ts')
 const { handleSuggestRecipes } = await import('../functions/_shared/recipes/handler.ts')
 const { handleAskRecipe } = await import('../functions/_shared/recipes/ask.ts')
 const { handleEditRecipe } = await import('../functions/_shared/recipes/edit.ts')
@@ -75,6 +75,7 @@ describe('AI prompts', () => {
       ['translate', (q) => handleTranslateNames(q, d), { names: ['Parsnips'] }],
       ['rename check', (q) => handleCheckItem(q, d), { name: 'Carrots', category: 'produce', quantity: null, unit: null, location: 'fridge', language }],
       ['flyer', (q) => handleReadFlyer(q, d), { pages: [photo], list: ['Parsnips'], language }],
+      ['written list', (q) => handleReadList(q, d), { photos: [photo] }],
       ['suggestions', (q) => handleSuggestRecipes(q, r), { mode: 'suggest', meal_type: 'supper', language }],
       ['typed recipe request', (q) => handleSuggestRecipes(q, r), { mode: 'chat', text: 'a soup', meal_type: 'supper', language }],
       ['week plan', (q) => handleSuggestRecipes(q, r), { mode: 'plan', count: 3, meal_type: 'supper', language }],

@@ -15,6 +15,7 @@ import {
 } from './schemas.ts'
 import type { GroundingMetadata } from './recipes/grounding.ts'
 import { flyerJsonSchema, flyerOut, flyerSystemPrompt, flyerUserText, type FlyerContext, type FlyerDealOut } from './flyer.ts'
+import { listJsonSchema, listOut, listSystemPrompt, listUserText, type ListLineOut } from './list.ts'
 import { copiedSystemPrompt, copiedUserText, linkSystemPrompt, linkUserText, recipeSystemPrompt, recipeUserText, searchSystemPrompt } from './recipes/prompts.ts'
 import { askJsonSchema, askOut, askSystemPrompt, askUserText, type RecipeQuestion } from './recipes/ask.ts'
 import { editJsonSchema, editOut, editSystemPrompt, editUserText, type RecipeChange, type RecipeEdit } from './recipes/edit.ts'
@@ -146,13 +147,20 @@ export class GeminiProvider implements AIProvider {
   }
 
   async readFlyer(pages: string[], ctx: FlyerContext): Promise<AIResult<FlyerDealOut[]>> {
-    const ultra = this.cfg.mediaResolution === 'MEDIA_RESOLUTION_ULTRA_HIGH'
-    const parts: Part[] = [{ text: flyerUserText(ctx.list) }]
-    for (const data of pages) {
-      parts.push({ inlineData: { mimeType: 'image/jpeg', data }, ...(ultra ? { mediaResolution: { level: 'MEDIA_RESOLUTION_ULTRA_HIGH' as const } } : {}) })
-    }
+    const parts: Part[] = [{ text: flyerUserText(ctx.list) }, ...this.pageParts(pages)]
     const r = await this.run(this.cfg.visionModels, flyerSystemPrompt(ctx), parts, flyerJsonSchema, flyerOut, true)
     return { value: r.value.deals, model: r.model }
+  }
+
+  async readList(photos: string[]): Promise<AIResult<ListLineOut[]>> {
+    const parts: Part[] = [{ text: listUserText(photos.length) }, ...this.pageParts(photos)]
+    const r = await this.run(this.cfg.visionModels, listSystemPrompt(), parts, listJsonSchema, listOut, true)
+    return { value: r.value.lines, model: r.model }
+  }
+
+  private pageParts(pages: string[]): Part[] {
+    const ultra = this.cfg.mediaResolution === 'MEDIA_RESOLUTION_ULTRA_HIGH'
+    return pages.map((data) => ({ inlineData: { mimeType: 'image/jpeg', data }, ...(ultra ? { mediaResolution: { level: 'MEDIA_RESOLUTION_ULTRA_HIGH' as const } } : {}) }))
   }
 
   async askRecipe(q: RecipeQuestion): Promise<AIResult<string>> {

@@ -1,0 +1,33 @@
+name: Start Claude review
+
+# Asks for a review (claude-review.yml) when a pull request to main is opened, gets a new commit or stops being
+# a draft. claude-review-again.yml asks again for those left without an answer.
+#
+# Why two workflows: this one runs as the pull request has it, so it only asks. The review itself is started on
+# main, so it runs as it is on main, and a pull request can't change its own reviewer. (One workflow
+# with pull_request_target did the same, but GitHub blocks that event on public repos since December 2026.)
+# From a fork the token can only read: no review, so no approval.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions: {}
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: ${{ github.repository }}
+
+jobs:
+  ask:
+    if: ${{ !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Ask for a review
+        env:
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: gh api -X POST "repos/$REPO/actions/workflows/claude-review.yml/dispatches" -f ref=main -f "inputs[pr]=$NUMBER"

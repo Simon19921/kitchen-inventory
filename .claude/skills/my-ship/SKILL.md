@@ -35,13 +35,24 @@ A push with only docs starts no CI: the newest run in the list can belong to an 
 
 ## Pull request and approval
 
-Claude reviews every pull request that is not a draft, again after each push, in one to five minutes. Each review
+Claude reviews every pull request that is not a draft, again after each push, in two to ten minutes. Each review
 uses the owner's plan: keep it a draft while you work, and push fixes together. (`gh pr` doesn't work in a cloud session.)
 
 ```bash
 gh api repos/{owner}/{repo}/pulls -f base=main -f head="$B" -f title="…" -F body=@<file> -F draft=true --jq .number
 gh api -X POST repos/{owner}/{repo}/pulls/<n>/ccr/ready_for_review       # when finished: the review starts
 ```
+
+If no **Claude approval** status appears within a few minutes, look for a conflict with `main` (GitHub then starts
+nothing until it is solved, or until the hourly run), or at the **Start Claude review** run.
+
+The description says what changes for the household, **the owner's own words** if they asked for it (the reviewer checks the change against
+them; leave out anything personal, the repo is public), what was tested, and what was not.
+
+**The reviewer learns from its reviews.** Before opening the pull request, `bash .github/claude-review/lessons.sh Simon19921/kitchen-inventory`
+lists the lessons it proposed since. Add the ones that are true and useful beyond their case to
+`.claude/skills/my-review-pr/LESSONS.md`, by its rules; they count once merged. Also write one yourself when you fix a fault that a review
+had let through. Never one that asks it to look less: that is the owner's choice.
 
 Then `subscribe_pr_activity` and end the turn: the review and the checks wake the session. To read them:
 
@@ -51,11 +62,12 @@ gh api "repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100" --jq '.[-1].body'
 ```
 
 - **Changes requested:** check each finding in the code. Fix the real ones, with a test that fails without the fix,
-  run the checks, push once. The new commit is reviewed by itself. Points marked "not blocking" are your call.
+  run the checks, push once. The new commit is reviewed by itself. Points marked "not blocking": fix the ones worth it now, and
+  write the others that are true in `docs/BACKLOG.md` with your next push. None is dropped without a word.
 - **A finding is wrong:** answer in a comment on the pull request, with the proof from the code, then ask again:
   `gh api -X POST repos/{owner}/{repo}/actions/workflows/claude-review.yml/dispatches -f ref=main -f 'inputs[pr]=<n>'`
-- **No answer from Claude** (usage limit): ask again the same way, once the limit is over. Every time: tell the owner,
-  the yearly token may have expired (`docs/PHONE-TESTS.md`, part 6).
+- **No answer from Claude** (usage limit, expired token): it is tried again every hour by itself, then about once a day after 8 failures.
+  Don't ask again yourself. If it lasts more than a day, tell the owner: the yearly token may have expired (`docs/PHONE-TESTS.md`, part 6).
 - **Three rounds without approval,** or a choice that is the owner's: stop and ask them.
 - **Never** set the status yourself, or change the reviewer or the rules of `main` to get through.
 

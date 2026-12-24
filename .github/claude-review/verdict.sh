@@ -14,8 +14,12 @@ review() {
 
 if ! jq -e '(.verdict | IN("approve", "request_changes")) and (.findings | type == "array")' \
   <<< "${ANSWER:-null}" > /dev/null 2>&1; then
-  status error "No answer from Claude: run the review again"
-  review COMMENT "**No review:** Claude gave no answer (usage limit, missing or expired token, or a fault). [What happened]($RUN_URL). Not approved; run the review again."
+  status error "No answer from Claude: tried again every hour"
+  # Said once for each commit, however many times it is tried.
+  said=$(gh api "repos/$REPO/pulls/$NUMBER/reviews?per_page=100" |
+    jq --arg head "$HEAD" 'any(.[]; .commit_id == $head and (.body | startswith("**No review yet:**")))')
+  [ "$said" = true ] ||
+    review COMMENT "**No review yet:** Claude gave no answer (usage limit, expired token, or a fault). [What happened]($RUN_URL). Not approved. It is tried again every hour by itself; an expired token needs the owner."
   echo "::error::No answer from Claude"
   exit 1
 fi
@@ -27,12 +31,18 @@ body=$(jq -r '
   .summary
   + (if $must | length > 0 then "\n\n### To fix before merging\n" + ($must | list) else "" end)
   + (if $may | length > 0 then "\n\n### Not blocking\n" + ($may | list) else "" end)
+  + (if .lessons // [] | length > 0 then "\n\n### For the next reviews\n" + (.lessons | map("- **Lesson:** \(line)") | join("\n")) else "" end)
   + "\n\n<details><summary>What was checked</summary>\n\n"
-  + (.checklist // {} | to_entries | map("- **\(.key | gsub("_"; " "))**: \(.value | line)") | join("\n")) + "\n</details>"' <<< "$ANSWER")
+  + (.checklist // {} | to_entries | map("- **\(.key | gsub("_"; " "))**: \(.value | line)") | join("\n"))
+  + "\n\n**Tried to break it:**\n" + (.tried // [] | map("- \(.case | line) → \(.outcome | line)") | join("\n"))
+  + "\n\n**Files of the change read:** \(.files // [] | map(select(.read != "not read")) | length) of \(.files // [] | length). **Also read:** \(.context // [] | join(", "))"
+  + "\n\n**Not checked:** \(.not_checked // "not said" | line)\n</details>"' <<< "$ANSWER")
 body=${body:0:60000} # GitHub refuses more than 65,536 characters
 
 # Both must agree: a blocking finding never goes with an approval.
 if jq -e '.verdict == "approve" and all(.findings[]; .blocking == false)' <<< "$ANSWER" > /dev/null; then
+  # The status first: the review wakes the session that waits for it.
+  status success "Approved"
   # GitHub refuses an approval from a workflow unless the owner's setting allows it. The status is what counts.
   review APPROVE "**Approved by Claude**
 
@@ -45,10 +55,10 @@ $body"
     while read -r id; do
       gh api -X PUT "repos/$REPO/pulls/$NUMBER/reviews/$id/dismissals" -f message="Approved since" > /dev/null || true
     done || true
-  status success "Approved"
 else
-  status failure "Changes requested: see the review"
+  # The review first: if it can't be posted, the status stays "being read" and the review is asked for again.
   review REQUEST_CHANGES "**Changes requested by Claude**
 
 $body"
+  status failure "Changes requested: see the review"
 fi

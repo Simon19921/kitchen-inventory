@@ -2,12 +2,70 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "files",
+    "context",
+    "tried",
     "checklist",
     "findings",
+    "not_checked",
+    "lessons",
     "summary",
     "verdict"
   ],
   "properties": {
+    "files": {
+      "type": "array",
+      "description": "Every file of names.txt, one line each, none left out.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "file",
+          "read"
+        ],
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "read": {
+            "type": "string",
+            "enum": [
+              "whole",
+              "changed parts and what is around them",
+              "not text",
+              "not read"
+            ]
+          }
+        }
+      }
+    },
+    "context": {
+      "type": "array",
+      "description": "The other files you read: callers, copies of the same rule, tests, decisions.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "tried": {
+      "type": "array",
+      "description": "Step 5: each way you tried to break the change, and what the code does then.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case",
+          "outcome"
+        ],
+        "properties": {
+          "case": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "checklist": {
       "type": "object",
       "additionalProperties": false,
@@ -16,6 +74,7 @@
         "saved_data",
         "food_dates",
         "rights_and_privacy",
+        "performance",
         "database_and_versions",
         "outside_services",
         "tests_and_checks",
@@ -34,6 +93,9 @@
           "type": "string"
         },
         "rights_and_privacy": {
+          "type": "string"
+        },
+        "performance": {
           "type": "string"
         },
         "database_and_versions": {
@@ -99,6 +161,18 @@
           }
         }
       }
+    },
+    "not_checked": {
+      "type": "string",
+      "description": "What you could not check, and who or what can. 'Nothing' if so."
+    },
+    "lessons": {
+      "type": "array",
+      "maxItems": 2,
+      "items": {
+        "type": "string"
+      },
+      "description": "Usually empty. What this review taught that would make the next ones better, and that LESSONS.md doesn't say: where to look, and why, in one sentence."
     },
     "summary": {
       "type": "string",

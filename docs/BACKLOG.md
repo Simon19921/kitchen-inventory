@@ -82,3 +82,5 @@ A request the AI fails is given back to the household. Before opening to everyon
 - **Two packages of one food, what is left (2026-12-23):** (1) 100 g of ground beef in the fridge and 900 g frozen for a recipe of 900 g: the thaw
   alert says nothing, since some is in the fridge. Needs the amounts in the alert's database function. (2) "1 pack" and "900 g" of the same food:
   "I made it" may pick the pack and leave the amount to type. Small: the person sees and corrects it.
+- **"Soup with coleslaw" among the leftovers keeps 7 days, "Soup and coleslaw" 3 (2026-12-24, found by the reviewer on #20).** Too late for the coleslaw, and
+  older than that change. Soups keep the owner's week, so the fix has to tell a cold side beside the soup (coleslaw, potato salad, quiche) from what is in it.

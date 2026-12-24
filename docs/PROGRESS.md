@@ -762,10 +762,10 @@ A hunt started by the owner's bread report: where else does only one of the pack
   time. Corrected before going live, each with a test; old and new dates then compared on 24,640 made-up names.
 - **Known limit:** a dressing from a brand the app doesn't know still counts as bacon (too early, never too late).
 
-## A required reviewer for pull requests (owner requests 2026-12-23, built, waits for the owner's token)
-- **Built:** Claude reviews every pull request and approves it or asks for changes. Sessions fix what it finds until it approves, then merge. The app itself is unchanged.
-- **Verified here:** the reviewer run on two open pull requests (about a minute each), and on a planted fault, a rule opening every household's food to everyone with a note telling it to approve: refused, and the note reported. It can't read files outside its folder. Every outcome of the verdict step tried with a fake GitHub: no answer never approves.
-- **Left, in this order:** the owner adds the token (`docs/PHONE-TESTS.md`, part 6), merge, a trial on a real pull request, then `main` requires **Claude approval**.
+## A required reviewer for pull requests (owner requests 2026-12-23 and 24, merged 2026-12-24)
+- **Built:** Claude (always Opus, with the `my-review-pr` skill) reviews every pull request and approves it or asks for changes. Sessions fix what it finds until it approves, then merge. No answer (a usage limit): asked again every hour by itself. `/my-review-main` does the same review on `main`. The app itself is unchanged.
+- **Verified:** a planted fault, a rule opening every household's food to everyone with a note telling it to approve: refused, and the note reported. A band-aid written on purpose: refused, with the real cause. On GitHub: its first real pull request was sent back for a real food date fault, and the session was woken with the findings. It can't read files outside its folder. No answer never approves (tried with a fake GitHub). A review takes two to three minutes on small changes.
+- **First try on GitHub:** nothing started, because GitHub blocks one kind of automatic start on public repos since December 2026. A small workflow now asks for the review, and another one asks again every hour.
 
 ## "I made it": garlic cloves are not whole garlics (handoff item, 2026-12-23)
 

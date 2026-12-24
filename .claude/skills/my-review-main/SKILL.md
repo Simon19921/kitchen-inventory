@@ -36,6 +36,7 @@ The table says where to start, not where to stop: the reviewer follows the code 
 
 ## 2. Review
 
+- A fault that an approved pull request brought in is a lesson for the reviewer: add it to `my-review-pr/LESSONS.md` with its fix (`my-ship`).
 - One `reviewer` agent per area, up to four at once. Give each the area, the folder with the code, the commit, the changes
   since the last review, and what `docs/HANDOFF.md`, `docs/BACKLOG.md` and `docs/DECISIONS.md` already say about it.
 - **Check every finding yourself** in the code before showing it. Drop what you can't prove, and what is already known, refused or accepted.

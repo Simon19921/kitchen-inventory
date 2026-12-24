@@ -21,8 +21,9 @@ git -C "$main" diff "$base" "$HEAD" -- . ':(exclude)package-lock.json' > "$work/
 git -C "$main" diff -U0 "$base" "$HEAD" -- package-lock.json |
   { grep -E '^[+-] +"(node_modules/.*|version|resolved|hasInstallScript)":' || true; } > "$work/packages.txt"
 
-# The repo is public, anyone can comment: keep only the owner and this workflow.
-known='select(.user.login == "github-actions[bot]" or .author_association == "OWNER")'
+# The repo is public, anyone can comment: keep only the owner and the reviewer (GitHub app
+# "Second Look Reviewer"; github-actions before 2026-12-24, and when the app can't be used).
+known='select((.user.login | IN("second-look-reviewer[bot]", "github-actions[bot]")) or .author_association == "OWNER")'
 {
   gh api "repos/$REPO/pulls/$NUMBER" --jq '"# \(.title)\n\n\(.body // "")\n"'
   gh api "repos/$REPO/pulls/$NUMBER/reviews?per_page=100" \

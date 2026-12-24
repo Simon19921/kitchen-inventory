@@ -8,6 +8,8 @@ run-name: "Claude review of #${{ inputs.pr }}"
 #
 #   secret CLAUDE_CODE_OAUTH_TOKEN  made with `claude setup-token`, lasts one year. Uses the owner's
 #                                   Claude plan, no API bill.
+#   secret REVIEWER_APP_PRIVATE_KEY the key of the owner's GitHub app "Second Look Reviewer", which only gives the
+#                                   review its name. Missing or refused: it is posted as github-actions.
 #
 # How it reviews: the skill .claude/skills/my-review-pr.
 #
@@ -124,5 +126,16 @@ jobs:
         with:
           ref: main
           persist-credentials: false
+      # Only a name: the status, which is what counts, is still written by this workflow.
+      - name: Post as Second Look Reviewer
+        id: app
+        continue-on-error: true
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: Iv23lijGfoyo7rSJYjvz
+          private-key: ${{ secrets.REVIEWER_APP_PRIVATE_KEY }}
+          permission-pull-requests: write
       - name: Approve or ask for changes
+        env:
+          APP_TOKEN: ${{ steps.app.outputs.token }}
         run: bash .github/claude-review/verdict.sh

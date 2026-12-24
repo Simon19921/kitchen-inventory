@@ -293,6 +293,7 @@ Photos are resized on the phone (`lib/photos.ts`) and sent to `analyze-photo`. T
 | `ask-recipe` | Answers one question about a recipe card, with the household's food |
 | `edit-recipe` | Changes a saved recipe the way the person asks, with all that follows; the app shows it in the editor and saves nothing before Save |
 | `read-flyer` | Reads the food deals on flyer pages (photos or screenshots) and matches them to the shopping list's lines; the prices go back to the phone only |
+| `read-list` | Reads the lines of a grocery list on paper (photos). The app shows them to check and adds only the ticked ones |
 | `send-expiry-push` | Sends the morning alerts, the evening reminders and the test alert (Web Push) |
 
 ### Scheduled jobs (Supabase Cron, created by migrations)

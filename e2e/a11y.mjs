@@ -703,6 +703,21 @@ async function run(lang) {
   await page.getByRole('button', { name: t('link.readText') }).click()
   await page.getByRole('article').waitFor()
   await audit(page, lang, 'add a recipe: pasted text')
+  // Scan a written list (2026-12-23): the photo, then the lines to check.
+  await page.route('**/functions/v1/read-list', (route) => route.fulfill({ json: {
+    lines: [
+      { name: 'Yogourt sans lactose', quantity: '750 g', crossedOut: false, unsure: false },
+      { name: 'Poireaux', quantity: '3', crossedOut: false, unsure: true },
+      { name: 'Papier de toilette', quantity: null, crossedOut: true, unsure: false },
+    ],
+    used: 3, limit: 100,
+  } }))
+  await page.goto(APP + '/list/scan')
+  await page.getByRole('button', { name: t('flyer.takePhoto') }).waitFor()
+  await audit(page, lang, 'written list scan')
+  await page.getByTestId('list-gallery').setInputFiles(PHOTO)
+  await page.getByRole('heading', { name: t('listScan.reviewTitle') }).waitFor()
+  await audit(page, lang, 'written list scan: lines to check')
   await page.goto(APP + '/list')
   await page.getByRole('checkbox').first().waitFor()
   // The list loads, then refreshes from the database: tick once it has settled (a tick during the

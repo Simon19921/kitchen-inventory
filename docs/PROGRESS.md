@@ -818,9 +818,24 @@ hamburger" keep theirs. Tested with both apostrophes, "oe" and "œ", one or seve
   themselves among the leftovers, as beef ones already did.
 - **Owner check:** [ ] Type "Burgers de dinde" in the fridge: the date is tomorrow.
 
-## A regular's form, when the other phone moves it meanwhile (handoff item, 2026-12-23)
+## A regular's form, when the other phone moves it meanwhile (handoff item, merged 2026-12-24: CI 51483354432, live)
 
 - **Fault:** a regular open for a change, then given another aisle (or a name that goes in another aisle) on the other phone: the form
   started over, and what was typed was lost.
 - **Now:** the open regular stays in its place, with what is typed and the keyboard, and goes to its new aisle once the form closes.
   Two new tests, which fail without the fix.
+
+## Scan a written list (owner request 2026-12-23)
+
+**Built**
+- **List → Scan a written list:** a photo of a grocery list on paper (or up to 4 photos). The AI reads the lines, the person corrects them, and only the ticked ones go on the shared list. Crossed-out lines and those already on the list start unticked; hard-to-read ones are marked. Also what isn't food (paper towels).
+- Under the box while the list is empty, below the list after. Leaving in the middle loses nothing for 2 hours.
+- A new server function, `read-list`. No database change. The privacy notice names these photos.
+
+**Verified here**
+- App, function and database tests, lint, types; every screen audited in English and French; narrow phones with large text; the scan in a real browser with the real function and the stand-in AI.
+- AI eval, new part "written lists": 26/26 on made-up lists in handwriting fonts (Gemini 3.1 Flash-Lite). Real handwriting is not tested.
+- Independent review: four faults found and fixed, each with a test (lines added twice after leaving while saving; a line ticking itself when bought on the other phone; one unreadable line losing the rest; a list that could not load).
+
+**Owner checks**
+- [ ] PHONE-TESTS L4 (your own handwriting).

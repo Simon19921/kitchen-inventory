@@ -8,7 +8,7 @@ import { LoadError } from '../components/LoadError'
 import { Button, Spinner } from '../components/ui'
 import { useServices } from '../services/ServicesContext'
 import { MAX_FLYER_PAGES, ServiceError, type FlyerDeal, type Language, type Store } from '../services/types'
-import { FLYER_MAX_SIDE, prepareImage } from '../lib/photos'
+import { PAGE_MAX_SIDE, prepareImage } from '../lib/photos'
 import { fromMemory, keepInMemory } from '../lib/memory'
 import { cheapestDeals, setManualPrice } from '../lib/prices'
 import { useOnline } from '../lib/online'
@@ -101,7 +101,7 @@ function FlyerScan({ onRetry }: { onRetry: () => void }) {
     setStep({ kind: 'reading' })
     try {
       // The pages stay in memory only: resized, sent once, then dropped.
-      const pages = await Promise.all(files.map((f) => prepareImage(f, FLYER_MAX_SIDE)))
+      const pages = await Promise.all(files.map((f) => prepareImage(f, PAGE_MAX_SIDE)))
       const { deals, ended } = await ai.readFlyer(household.id, pages, toBuy.slice(0, MAX_LIST), language)
       run.send({ kind: 'review', deals, ended, ticked: new Set(cheapestDeals(deals)) })
     } catch (err) {

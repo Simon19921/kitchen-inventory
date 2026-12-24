@@ -185,6 +185,7 @@ async function standIns(page) {
   await page.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/, (route) => route.abort())
   await page.route('**/functions/v1/analyze-photo', post(photoAnswer))
   await page.route('**/functions/v1/parse-text-update', post(textAnswer))
+  await page.route('**/functions/v1/read-list', post({ lines: [{ name: COTTAGE, quantity: '2 paquets', crossedOut: true, unsure: true }, { name: 'Poireaux', quantity: '3', crossedOut: false, unsure: true }, { name: 'Lait', quantity: null, crossedOut: false, unsure: false }], used: 1, limit: 100 }))
   await page.route('**/functions/v1/suggest-recipes', post({ recipes, cached: false, model: 'stand-in', used: 1, limit: 40 }))
   await page.route('**/rest/v1/recipe_suggestions**', (route) => route.fulfill({ json: [{ recipes }] }))
   // Removals (the "Undo" bars) are only pretended: the three sizes share one household.
@@ -500,6 +501,11 @@ async function fullHousehold(size, state) {
   })
   await screen('shopping list: editing a regular', () => button(t('regulars.edit', { name: `${COTTAGE}, 12 paquets` })).click())
   await screen('aisles', () => go('/list/aisles'))
+  await screen('written list scan', () => go('/list/scan'))
+  await screen('written list scan: lines to check', async () => {
+    await page.getByTestId('list-gallery').setInputFiles(PHOTO)
+    await page.getByRole('heading', { name: t('listScan.reviewTitle') }).waitFor()
+  })
   await screen('prices', () => go('/prices'))
 
   // More

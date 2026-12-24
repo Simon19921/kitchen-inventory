@@ -5,11 +5,11 @@ When an item is done, delete its line here and record the work in `docs/PROGRESS
 
 ## Start here
 
-1. Read `CLAUDE.md`, then `docs/SPEC.md`. The `status` skill says how to find out where things stand.
-2. **Working alone is off.** The owner turned `keep-improving` off on 2026-12-23, and its hourly task ("Resume app
+1. Read `CLAUDE.md`, then `docs/SPEC.md`. The `my-status` skill says how to find out where things stand.
+2. **Working alone is off.** The owner turned `my-keep-improving` off on 2026-12-23, and its hourly task ("Resume app
    work every hour") is disabled. Only the owner turns it back on. Until then, do what they ask and nothing more.
-3. **Merging:** the owner's go-ahead of 2026-12-23 ("Yes, everything": app and database, once every check passes)
-   holds until they say stop. A larger new feature, or a change to how photos are read, waits on its branch for their yes.
+3. **Merging:** create pull requests and merge them without asking, app and database, once every check passes and Claude has
+   approved (`CLAUDE.md`, "Pull requests and merging"). A larger new feature, or a change to how photos are read, waits on its branch for their yes.
 4. **After each merge that changes code**, remind the owner to look at the
    [code scan](https://github.com/Simon19921/kitchen-inventory/security/code-scanning). Sessions can't read its
    results. Four known ones can be dismissed as "False positive"; for anything else, ask for a screenshot.
@@ -67,21 +67,7 @@ The full list, with steps, is [`PHONE-TESTS.md`](PHONE-TESTS.md). The ones with 
 Noted during reviews. Check each one in the code before fixing it: some may have changed since. More of them, with
 details, are in [`BACKLOG.md`](BACKLOG.md); ideas there are built only when the owner asks.
 
-**Recipes and cooking**
-- The timer note in cooking mode is tall at 150% text; the timer bar's height is measured only when the number of timers changes.
-
-**Food names and dates**
-- **[TAKEN 2026-12-23, branch `claude/turkey-burgers`]** Turkey and lamb burgers keep 2 to 3 days: compare with ground meat's 1 day.
-- **[TAKEN 2026-12-23, branch `claude/search-names`]** Searching "berries" doesn't find "Strawberry". On the list, a French name doesn't find a food that has only an English name.
-- **[TAKEN 2026-12-23, branch `claude/price-matches`]** Online prices: "Petit lait" and "jaune d'oeuf" match the wrong product.
-
-**Two phones, and rare cases**
-- The form of a regular is rebuilt if the other phone moves that regular while it is open.
-- A household with more than 1,000 rows: a food can be skipped if the list changes while its pages are read.
-- **[TAKEN 2026-12-23, branch `claude/estimated-test`]** No test for a merged amount losing its "estimated" mark.
-
 **Upkeep**
-- Used only by tests: `leftAfter`, `photoOperations`, `textOperations`.
 - Before turning Google Search back on: the web search limits must not come from the caller (`docs/DECISIONS.md`, `use_web_search`).
 - Before the Play Store: Android target 36.
 
@@ -105,7 +91,7 @@ comes back to the list; in the Android app, the thaw alert covers only the open 
 
 ## 7. Good to know
 
-- The hosted database can't be reached from a session: test on the local stack (`local-stack` skill). Cloudflare builds
+- The hosted database can't be reached from a session: test on the local stack (`my-local-stack` skill). Cloudflare builds
   only `main`: the owner turned off the builds of other branches on 2026-12-23 (they always failed: previews are not set up).
 - A migration the app depends on goes live first, in its own merge.
 - After a merge, wait for `main`'s checks before the next merge: a newer one cancels the older run.

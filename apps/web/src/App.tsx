@@ -24,6 +24,7 @@ const RecipeLinkPage = lazyPage(() => import('./pages/RecipeLinkPage').then((m) 
 const ChefPickPage = lazyPage(() => import('./pages/ChefPickPage').then((m) => m.ChefPickPage))
 const RecipesPage = lazyPage(() => import('./pages/RecipesPage').then((m) => m.RecipesPage))
 const AislesPage = lazyPage(() => import('./pages/AislesPage').then((m) => m.AislesPage))
+const ListScanPage = lazyPage(() => import('./pages/ListScanPage').then((m) => m.ListScanPage))
 const ShoppingListPage = lazyPage(() => import('./pages/ShoppingListPage').then((m) => m.ShoppingListPage))
 
 export function App() {
@@ -43,6 +44,7 @@ export function App() {
           <Route path="recipes/pick" element={<ChefPickPage />} />
           <Route path="recipes/link" element={<RecipeLinkPage />} />
           <Route path="list" element={<ShoppingListPage />} />
+          <Route path="list/scan" element={<ListScanPage />} />
           <Route path="list/aisles" element={<AislesPage />} />
           <Route path="more" element={<MorePage />} />
           <Route path="more/:section" element={<SettingsSectionPage />} />

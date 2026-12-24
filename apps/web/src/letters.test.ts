@@ -50,6 +50,14 @@ describe('search and units', () => {
     }
   })
 
+  it('"berries" finds every berry, at every letter on the way', () => {
+    for (const name of ['Strawberry', 'Blueberry jam', 'Berry mix', 'Raspberries']) {
+      for (let i = 1; i <= 'berries'.length; i++) expect(found(name, 'berries'.slice(0, i)), `${name}: ${'berries'.slice(0, i)}`).toBe(true)
+    }
+    expect(matchesSearch(fakeItem({ name: 'Fraises', canonicalName: 'strawberry' }), 'berries')).toBe(true)
+    for (const [name, q] of [['Cherry', 'berries'], ['Beer', 'berries'], ['Poppy seeds', 'pies'], ['Radish', 'dishes'], ['Curry paste', 'berries']]) expect(found(name, q), `${name}: ${q}`).toBe(false)
+  })
+
   it('no plural finds unrelated food', () => {
     for (const [name, q] of [['Poppy seeds', 'pie'], ['Candy', 'die'], ['Berry mix', 'rice'], ['Tomato', 'potatoes'], ['Toe', 'tomatoes'], ['Cherry', 'series'], ['Cooking oil', 'cookies'], ['Cooking oil', 'cookie'], ['Peach', 'peas'], ['Chocolat noir', 'noix'], ['Boeuf', 'oeufs']]) expect(found(name, q), `${name}: ${q}`).toBe(false)
     for (const [name, q] of [['Cookie', 'cookies'], ['Cookies', 'cookie'], ['Pea soup', 'peas'], ['Œuf', 'oeufs'], ['Pêche', 'pêches'], ['Gâteau', 'gâteaux']]) expect(found(name, q), `${name}: ${q}`).toBe(true)

@@ -1,5 +1,5 @@
 ---
-name: local-stack
+name: my-local-stack
 description: Start, repair and use the local Supabase stack (Docker) for this app, build the app against it, and run the database and browser tests (RLS, ai, a11y, layout, sync, offline, back). Use before npm run test:rls or any e2e script, when Docker or Supabase is down ("Cannot connect to the Docker daemon"), or to look at the app in a browser.
 ---
 

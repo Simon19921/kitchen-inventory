@@ -187,6 +187,17 @@ const CUTS: Record<number, string> = {
 /** Meat and fish: a whole one is not what is priced (whole milk is). */
 const MEAT = new Set([7, 8, 9, 10, 11, 12, 50, 120, 121, 122, 123, 124])
 const WHOLE = new Set(['whole', 'entier', 'entiere'])
+/**
+ * Harmless words that name another food beside one product: "petit lait" is whey, "petits pains"
+ * are rolls, "petit beurre" is a biscuit, "jaune d'œuf" is the yolk. Read on the normalized name.
+ */
+const OTHER_FOOD: Record<number, RegExp> = {
+  1: /\bpetit lait\b/,
+  2: /\bpetit beurre\b/,
+  3: /\bjaune\b/,
+  13: /\bpetit pain\b/,
+  14: /\bpetit pain\b/,
+}
 /** "2", "454g", "1l": a size or a percentage. */
 const SIZE = /^\d+(g|kg|ml|l|lb|oz|x)?$/
 
@@ -194,7 +205,7 @@ const SIZE = /^\d+(g|kg|ml|l|lb|oz|x)?$/
 export function matchProduct(name: string): { id: number; size: string } | null {
   const text = ` ${normalizeFoodName(name)} `
   const hit = table().find((e) => {
-    if (!text.includes(e.words)) return false
+    if (!text.includes(e.words) || OTHER_FOOD[e.id]?.test(text)) return false
     // The other words: another name of the same product ("cheddar cheese"), or harmless.
     let rest = table().reduce((left, other) => (other.id === e.id ? left.split(other.words).join(' ') : left), text)
     for (const cut of CUTS[e.id]?.split('|') ?? []) rest = rest.split(` ${normalizeFoodName(cut)} `).join(' ')

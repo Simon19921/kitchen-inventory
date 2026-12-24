@@ -124,13 +124,6 @@ function amountIn(item: Stock, used: RecipeAmount): number | null {
 
 const thousandths = (n: number) => Math.round(n * 1000) / 1000
 
-/** What is left of an item after using an amount, or null when the units don't compare. */
-export function leftAfter(item: Stock, used: RecipeAmount): number | null {
-  const amount = amountIn(item, used)
-  if (item.quantity === null || amount === null) return null
-  return Math.max(0, thousandths(item.quantity - amount))
-}
-
 /** Another container of the same food: the same name, or the same English name (not the key all
  *  leftovers share). Stricter than recipe matching, since an amount is taken off it. */
 function sameContainerFood(a: InventoryItem, b: InventoryItem): boolean {

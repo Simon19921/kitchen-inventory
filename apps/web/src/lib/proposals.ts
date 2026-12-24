@@ -135,13 +135,13 @@ function sameObject(a: ProposedItem, b: ProposedItem): boolean {
   return wa.size > 0 && wb.size > 0 && (within(wa, wb) || within(wb, wa))
 }
 
-/** Of two sightings of one object: the surer, then the more precise name; an amount read in only one is kept. */
+/** Of two sightings of one object: the surer, then the more precise name; an amount seen in only one is kept, estimated or read. */
 function keepBetter(a: ProposedItem, b: ProposedItem): ProposedItem {
   const better = a.question && !b.question ? b : !a.question && b.question ? a : words(b.name).size > words(a.name).size ? b : a
   const other = better === a ? b : a
   // Seen in two photos: as sure as the surer sighting.
   const kept = { ...better, confidence: Math.max(a.confidence, b.confidence) }
-  return kept.quantity === null && other.quantity !== null ? { ...kept, quantity: other.quantity, unit: other.unit } : kept
+  return kept.quantity === null && other.quantity !== null ? { ...kept, quantity: other.quantity, unit: other.unit, amountRead: other.amountRead } : kept
 }
 
 /** Two readings added up: the total is only as sure as the less sure one, with its question and picture. */
@@ -435,8 +435,6 @@ export function planPhotos(items: ReviewItem[], inventory: InventoryItem[]): { o
   return { ops, updates }
 }
 
-export const photoOperations = (items: ReviewItem[], inventory: InventoryItem[]) => planPhotos(items, inventory).ops
-
 /** Units that convert into each other, as a factor of the smallest one. */
 const UNIT_FACTORS: Record<string, { base: string; factor: number }> = {
   g: { base: 'g', factor: 1 },
@@ -578,5 +576,3 @@ export function planText(changes: ReviewChange[], inventory: InventoryItem[], to
   }
   return { ops, problems }
 }
-
-export const textOperations = (changes: ReviewChange[], inventory: InventoryItem[]) => planText(changes, inventory).ops

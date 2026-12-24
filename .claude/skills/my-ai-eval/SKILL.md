@@ -1,5 +1,5 @@
 ---
-name: ai-eval
+name: my-ai-eval
 description: Run and read the AI eval (Gemini on the golden photos and typed-update sentences) for this app, compare with the last result and record it. Use after changing a prompt, the Gemini provider, normalize.ts, the model order or the golden set, or when asked how well the photo recognition works.
 ---
 
@@ -17,7 +17,7 @@ minutes and writes its report at the end, so run it in the background to a file:
 
 ```bash
 GEMINI_API_KEY=placeholder NODE_USE_ENV_PROXY=1 timeout 600 npm run -s ai:eval -- --only text
-# --only text|recipes|check|ask|edit|flyer|photos; --cases "^site-" for some recipe or edit cases only (a pattern on their id)
+# --only text|recipes|check|ask|edit|flyer|list|photos; --cases "^site-" for some recipe or edit cases only (a pattern on their id)
 ```
 
 Photos need the private repo's `golden/` copied into `ai/golden/` (ignored by git); remove them after.

@@ -1,17 +1,17 @@
 ---
-name: milestone-done
-description: End-of-milestone (or end-of-feature) checklist for this app - run every check, update PROGRESS, README, DECISIONS, SERVICES and .env.example, push the branch, then merge if the owner's standing go-ahead covers it, else ask. Use when a milestone's "Done when" test passes, when an owner-requested feature is finished, or before asking to merge any branch.
+name: my-milestone-done
+description: End-of-milestone (or end-of-feature) checklist for this app - run every check, update PROGRESS, README, DECISIONS, SERVICES and .env.example, push the branch, then open the pull request and merge it once every check passes (a larger new feature or a change to how photos are read waits for the owner's yes). Use when a milestone's "Done when" test passes, when an owner-requested feature is finished, or before merging any branch.
 ---
 
 # Milestone done
 
 Work on a branch, never on `main`: it accepts only pull requests that Claude approved. Merging to `main` deploys the app (Cloudflare) and the
-database migrations and Edge Functions (Deploy Supabase workflow): it needs the owner's "yes",
-for that branch or as a standing go-ahead still in force (see `keep-improving`, step 6).
+database migrations and Edge Functions (Deploy Supabase workflow): no need
+to ask each time, within the limits of `CLAUDE.md`, "Pull requests and merging".
 
 ## 1. Run every check (all must pass)
 
-Start the local stack first if it is not running (see the `local-stack` skill).
+Start the local stack first if it is not running (see the `my-local-stack` skill).
 
 ```bash
 npm run lint
@@ -20,7 +20,7 @@ npm test                   # app tests + function tests
 npm run test:rls           # database rules, Realtime, RPCs (needs the local stack)
 ```
 
-Then the browser checks against a build of the app on the local stack (`local-stack` skill,
+Then the browser checks against a build of the app on the local stack (`my-local-stack` skill,
 "Browser tests"): `e2e/ai.mjs` with `MOCK_AI=1`, `e2e/a11y.mjs` and `e2e/layout.mjs` (narrow phones,
 large text). When a screen or a flow
 was added, add it to `e2e/a11y.mjs` so the accessibility audit covers it in English and French.
@@ -66,19 +66,18 @@ git push -u origin <branch>
 gh run list --commit "$(git rev-parse HEAD)"      # CI must be green
 ```
 
-After a prompt or AI change, run the **AI eval** (`ai-eval` skill): the parts without photos from the
+After a prompt or AI change, run the **AI eval** (`my-ai-eval` skill): the parts without photos from the
 cloud session, the photos in the owner's private repo.
 
-## 5. Report, then merge or ask
+## 5. Report, then merge
 
 Tell the owner, in plain words: what changed for them, what was verified, any eval change, and
 what only they can check on the phone.
 
-If the standing go-ahead covers this work (`keep-improving`, step 6), go on to the merge. Otherwise (a
-larger new feature, or no go-ahead in force) end with one question on its own line, saying what the
-change does: "Should I merge <what it does> (the `<branch>` branch) to main?"
+Then go on to the merge without asking. Only a larger new feature, or a change to how photos are read,
+waits for the owner's yes: end with one question on its own line, saying what the change does: "Should I merge <what it does> (the `<branch>` branch) to main?"
 
 ## Merge
 
-Once the merge is covered or the owner says yes, follow the `ship` skill: pull request, Claude's approval, merge, wait for the checks, confirm it is live.
-Then stop and wait for the owner before starting the next milestone (not while `keep-improving` is on).
+Follow the `my-ship` skill: pull request, Claude's approval, merge, wait for the checks, confirm it is live.
+Then stop and wait for the owner before starting the next milestone (not while `my-keep-improving` is on).

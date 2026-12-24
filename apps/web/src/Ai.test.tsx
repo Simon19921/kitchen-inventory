@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
-import { addAmounts, changeReviewed, convertQuantity, mergeDetected, photoOperations, planText, rematch, rematchBought, textOperations, type ReviewChange, type ReviewItem } from './lib/proposals'
+import { addAmounts, changeReviewed, convertQuantity, mergeDetected, planPhotos, planText, rematch, rematchBought, type ReviewChange, type ReviewItem } from './lib/proposals'
 import { runLimited } from './lib/photos'
 import { ServiceError, type InventoryItem, type ProposedItem } from './services/types'
 import { createFakeServices, fakeItem, proposedChange, proposedItem } from './test/fakeServices'
@@ -42,7 +42,7 @@ describe('proposal logic', () => {
     const seen = (p: Partial<ReviewItem> = {}) => review({ name: 'Bread', canonicalName: 'bread', location: 'fridge', matchId: 'f1', quantity: 2, unit: 'loaf', ...p })
     const change = (i: ReviewItem, patch: Partial<ReviewItem>, inv: InventoryItem[]) => changeReviewed(i, patch, inv, new Set())
     const freeze = (i: ReviewItem, inv: InventoryItem[]) => change(i, { location: 'freezer', freezing: true }, inv)
-    const ops = (i: ReviewItem[], inv: InventoryItem[]) => photoOperations(i, inv).map((op) => ({ ...op, source: undefined }))
+    const ops = (i: ReviewItem[], inv: InventoryItem[]) => planPhotos(i, inv).ops.map((op) => ({ ...op, source: undefined }))
     // Loaves don't add to grams: the fridge entry moves instead.
     expect(ops([freeze(seen(), [f1, grams])], [f1, grams])).toEqual([{ kind: 'update', id: 'f1', patch: { location: 'freezer', quantity: 2, unit: 'loaf' } }])
     // No amount read: the one in the fridge joins. The freezer is saved before the fridge entry goes.
@@ -67,7 +67,7 @@ describe('proposal logic', () => {
       { kind: 'remove', id: 'f1' },
     ])
     // The same with bread the app doesn't know yet: one new item, both entries saved by it.
-    expect(photoOperations([freeze(seen({ matchId: null }), []), { ...inFreezer, matchId: null }], [])).toMatchObject([
+    expect(planPhotos([freeze(seen({ matchId: null }), []), { ...inFreezer, matchId: null }], []).ops).toMatchObject([
       { kind: 'add', source: 'z', also: ['k'], item: { location: 'freezer', quantity: 6 } },
     ])
   })
@@ -75,7 +75,7 @@ describe('proposal logic', () => {
   it('Freeze: the same food named a bit differently joins, another kind does not', () => {
     const z = (name: string, canonicalName: string) => fakeItem({ id: 'z', name, canonicalName, location: 'freezer', quantity: 1, unit: 'pcs' })
     const frozen = (name: string, canonicalName: string) => review({ name, canonicalName, location: 'freezer', freezing: true, matchId: null, quantity: 2, unit: 'pcs' })
-    const kind = (name: string, simple: string, there: InventoryItem) => photoOperations([frozen(name, simple)], [there])[0].kind
+    const kind = (name: string, simple: string, there: InventoryItem) => planPhotos([frozen(name, simple)], [there]).ops[0].kind
     expect(kind('Chicken breasts', 'chicken breast', z('Chicken breast, boneless', 'chicken breast'))).toBe('update')
     expect(kind('Rye bread', 'bread', z('White bread', 'bread'))).toBe('add')
     expect(kind('Leftovers: soup', 'leftovers', z('Leftovers', 'leftovers'))).toBe('add')
@@ -150,12 +150,12 @@ describe('proposal logic', () => {
   })
 
   it('photo items: a match updates the existing item without erasing an amount the AI did not read', () => {
-    const ops = photoOperations([
+    const ops = planPhotos([
       review({ key: 'a', name: 'Milk', matchId: 'm1', quantity: 1, unit: 'L' }),
       review({ key: 'b', name: 'Eggs', matchId: 'e1', quantity: null, unit: null, location: 'fridge' }),
       review({ key: 'c', name: 'Butter', canonicalName: 'butter', quantity: 1, unit: 'pcs', category: 'dairy' }),
       review({ key: 'd', name: 'Plate', include: false }),
-    ], [fakeItem({ id: 'm1', name: 'Milk', quantity: 2, unit: 'L' }), fakeItem({ id: 'e1', name: 'Eggs', quantity: 12, unit: 'pcs' })])
+    ], [fakeItem({ id: 'm1', name: 'Milk', quantity: 2, unit: 'L' }), fakeItem({ id: 'e1', name: 'Eggs', quantity: 12, unit: 'pcs' })]).ops
     expect(ops).toEqual([
       { kind: 'update', source: 'a', id: 'm1', patch: { quantity: 1, unit: 'L' } },
       // Nothing read about it, and its place is left alone: another phone may have moved it.
@@ -178,7 +178,7 @@ describe('proposal logic', () => {
       fakeItem({ id: 'peas', name: 'Peas' }),
       fakeItem({ id: 'jam', name: 'Jam', quantity: 2, unit: 'jars' }),
     ]
-    const ops = textOperations(
+    const ops = planText(
       [
         rchange({ key: '1', action: 'add', itemId: 'milk', quantity: 2, unit: 'l' }),
         rchange({ key: '2', action: 'add', itemId: 'flour', quantity: 250, unit: 'g' }),
@@ -190,7 +190,7 @@ describe('proposal logic', () => {
         rchange({ key: '8', action: 'remove', unmatched: true, include: false }),
       ],
       inventory,
-    )
+    ).ops
     expect(ops).toEqual([
       { kind: 'update', source: '1', id: 'milk', patch: { quantity: 3, unit: 'L' }, base: 1 },
       { kind: 'update', source: '2', id: 'flour', patch: { quantity: 2.25, unit: 'kg' }, base: 2 },
@@ -205,7 +205,7 @@ describe('proposal logic', () => {
   it('typed changes: two additions to one item both count', () => {
     const inventory = [fakeItem({ id: 'milk', name: 'Milk', quantity: 1, unit: 'L' }), fakeItem({ id: 'eggs', name: 'Eggs' })]
     expect(
-      textOperations(
+      planText(
         [
           rchange({ key: '1', action: 'add', itemId: 'milk', quantity: 2, unit: 'L' }),
           rchange({ key: '2', action: 'add', itemId: 'milk', quantity: 500, unit: 'mL' }),
@@ -213,7 +213,7 @@ describe('proposal logic', () => {
           rchange({ key: '4', action: 'add', itemId: 'eggs', quantity: 12 }),
         ],
         inventory,
-      ),
+      ).ops,
     ).toEqual([
       { kind: 'update', source: '1', id: 'milk', patch: { quantity: 3, unit: 'L' }, base: 1 },
       { kind: 'update', source: '2', id: 'milk', patch: { quantity: 3.5, unit: 'L' }, base: 3 },
@@ -274,9 +274,9 @@ describe('proposal logic', () => {
     expect(merged.map((i) => i.matchId)).toEqual(['milk', null])
 
     const items = [review({ key: 'a', matchId: 'milk' }), review({ key: 'b', name: 'Skim milk', matchId: 'milk' })]
-    expect(photoOperations(items, [fakeItem({ id: 'milk', name: 'Milk' })]).map((o) => o.kind)).toEqual(['update', 'add'])
+    expect(planPhotos(items, [fakeItem({ id: 'milk', name: 'Milk' })]).ops.map((o) => o.kind)).toEqual(['update', 'add'])
     // An item deleted meanwhile (on another phone) is added again rather than lost.
-    expect(photoOperations([review({ key: 'a', matchId: 'gone' })], []).map((o) => o.kind)).toEqual(['add'])
+    expect(planPhotos([review({ key: 'a', matchId: 'gone' })], []).ops.map((o) => o.kind)).toEqual(['add'])
   })
 
   it('groceries: bought food adds to what is there, in the stored unit, or is saved apart when units differ', () => {
@@ -287,7 +287,7 @@ describe('proposal logic', () => {
       fakeItem({ id: 'jam', name: 'Jam', quantity: null, unit: null, location: 'pantry' }),
       fakeItem({ id: 'ham', name: 'Ham', quantity: 300, unit: 'g' }),
     ]
-    const ops = photoOperations(
+    const ops = planPhotos(
       [
         review({ key: 'a', name: 'Milk', matchId: 'milk', quantity: 2, unit: 'L', bought: true }),
         review({ key: 'b', name: 'Rice', matchId: 'rice', quantity: 2, unit: 'kg', location: 'pantry', bought: true }),
@@ -296,7 +296,7 @@ describe('proposal logic', () => {
         review({ key: 'e', name: 'Ham', matchId: 'ham', quantity: null, unit: null, bought: true }),
       ],
       inventory,
-    )
+    ).ops
     expect(ops).toEqual([
       { kind: 'update', source: 'a', id: 'milk', patch: { quantity: 3, unit: 'L' }, base: 1 },
       { kind: 'update', source: 'b', id: 'rice', patch: { quantity: 2500, unit: 'g' }, base: 500 },
@@ -314,12 +314,12 @@ describe('new food on an item past its date (2026-12-22)', () => {
 
   it('bought food replaces it with a new date when the old one is gone, else adds to it', () => {
     const bought = review({ key: 'a', name: 'Milk 2%', matchId: 'milk', quantity: 2, unit: 'L', bought: true })
-    expect(photoOperations([bought], [old()])).toEqual([{ kind: 'update', source: 'a', id: 'milk', patch: { quantity: 3, unit: 'L' }, base: 1 }])
-    const [op] = photoOperations([{ ...bought, replaces: 'milk' }], [old()])
+    expect(planPhotos([bought], [old()]).ops).toEqual([{ kind: 'update', source: 'a', id: 'milk', patch: { quantity: 3, unit: 'L' }, base: 1 }])
+    const [op] = planPhotos([{ ...bought, replaces: 'milk' }], [old()]).ops
     expect(op).toEqual({ kind: 'update', source: 'a', id: 'milk', patch: { quantity: 2, unit: 'L', ...fresh } })
     expect((op as { patch: { expiresOn: string } }).patch.expiresOn > '2026').toBe(true)
     // Matched to another item since: the answer was about the old one.
-    expect(photoOperations([{ ...bought, replaces: 'other' }], [old()])).toEqual([{ kind: 'update', source: 'a', id: 'milk', patch: { quantity: 3, unit: 'L' }, base: 1 }])
+    expect(planPhotos([{ ...bought, replaces: 'other' }], [old()]).ops).toEqual([{ kind: 'update', source: 'a', id: 'milk', patch: { quantity: 3, unit: 'L' }, base: 1 }])
   })
 
   it('a typed purchase too, even in another unit or without an amount', () => {
@@ -364,6 +364,28 @@ describe('groceries: amounts and matches', () => {
       ['Eggs', 12, 'pcs', true, null],
       ['Eggs', 1, 'kg', true, null],
     ])
+  })
+
+  it('an amount added up with an estimated one stays estimated, whichever came first', () => {
+    const flour = (photo: number, amountRead: boolean) =>
+      proposedItem({ name: 'Flour', quantity: 2.5, unit: 'kg', brand: 'Five Roses', bought: true, photo, amountRead })
+    const marks = (...reads: boolean[]) => mergeDetected(reads.map((r, i) => [flour(i, r)])).map((i) => [i.quantity, i.amountRead])
+    expect(marks(true, false)).toEqual([[5, false]])
+    expect(marks(false, true)).toEqual([[5, false]])
+    expect(marks(false, true, true)).toEqual([[7.5, false]])
+    expect(marks(true, true)).toEqual([[5, true]]) // read on both packages
+  })
+
+  it('an amount taken from another photo of the same food comes with its "estimated" mark', () => {
+    const seen = (photo: number, p: Parameters<typeof proposedItem>[0]) =>
+      proposedItem({ name: 'Flour', canonicalName: 'flour', brand: 'Five Roses', location: 'pantry', photo, ...p })
+    for (const amountRead of [false, true]) {
+      const amount = seen(0, { quantity: 5, unit: 'kg', amountRead })
+      const none = seen(1, { name: 'Five Roses flour', quantity: null, unit: null, amountRead: amountRead ? false : undefined })
+      for (const batches of [[[amount], [none]], [[none], [amount]]]) {
+        expect(mergeDetected(batches)).toEqual([expect.objectContaining({ name: 'Five Roses flour', quantity: 5, unit: 'kg', amountRead })])
+      }
+    }
   })
 
   it('two readings of one bought food: never one sure row when one is to check, whichever came first', () => {

@@ -1,11 +1,12 @@
 // The first AI, then the second one when the first is busy or down (owner answer 2026-12-18:
-// Cloudflare Workers AI after Gemini). Photos, flyers, typed changes, translations and recipes the AI
+// Cloudflare Workers AI after Gemini). Photos, flyers, written lists, typed changes, translations and recipes the AI
 // writes can fall back; Google Search and shared links need Gemini's tools and never do.
 import { AIError, type AIProvider, type AIResult, type CopiedRecipe, type DetectContext, type DetectResult, type OnRecipe, type PageResult, type PhotoInput, type RecipeInput, type SearchResult, type TextContext } from './provider.ts'
 import type { TextOut, ItemCheck, ItemToCheck, Language, TranslatedName } from './schemas.ts'
 import type { RecipeQuestion } from './recipes/ask.ts'
 import type { RecipeChange, RecipeEdit } from './recipes/edit.ts'
 import type { FlyerContext, FlyerDealOut } from './flyer.ts'
+import type { ListLineOut } from './list.ts'
 import type { RecipeOut } from './recipes/schemas.ts'
 import type { RecipeSite } from './recipes/sites.ts'
 
@@ -19,6 +20,7 @@ export interface SecondAI {
   askRecipe(q: RecipeQuestion, timeoutMs?: number): Promise<AIResult<string>>
   editRecipe(q: RecipeEdit, timeoutMs?: number): Promise<AIResult<RecipeChange>>
   readFlyer(pages: string[], ctx: FlyerContext, timeoutMs?: number): Promise<AIResult<FlyerDealOut[]>>
+  readList(photos: string[], timeoutMs?: number): Promise<AIResult<ListLineOut[]>>
 }
 
 export type FallbackConfig = {
@@ -110,6 +112,10 @@ export class FallbackProvider implements AIProvider {
 
   readFlyer(pages: string[], ctx: FlyerContext) {
     return this.either('flyer', () => this.first.readFlyer(pages, ctx), (ms) => this.second.readFlyer(pages, ctx, ms))
+  }
+
+  readList(photos: string[]) {
+    return this.either('list', () => this.first.readList(photos), (ms) => this.second.readList(photos, ms))
   }
 
   searchRecipe(input: RecipeInput, site: RecipeSite): Promise<AIResult<SearchResult>> {

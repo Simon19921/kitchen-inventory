@@ -19,9 +19,9 @@ export async function preparePhoto(file: Blob, location: PhotoSource): Promise<P
   return { jpegBase64: await prepareImage(file, MAX_SIDE), location }
 }
 
-/** Flyer pages keep more pixels: their prices and sizes are small print (a phone screenshot is
+/** Flyer pages and written lists keep more pixels: small print, handwriting (a phone screenshot is
  *  often 1080 × 2400). */
-export const FLYER_MAX_SIDE = 2048
+export const PAGE_MAX_SIDE = 2048
 
 /** Resizes to at most `maxSide` px on the long side (keeping the camera's rotation); base64 JPEG. */
 export async function prepareImage(file: Blob, maxSide: number): Promise<string> {

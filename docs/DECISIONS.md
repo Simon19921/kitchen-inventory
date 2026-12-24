@@ -889,6 +889,7 @@ On the four cases where the second look ran, it found much more with right still
 
 ## Timers outside cooking mode, and one entry for frozen food (2026-12-22, owner: "Yes for both")
 - **Timers go on after leaving cooking mode**, in a thin bar at the top of every screen (the bottom has the navigation and floating buttons). They are kept on the phone, so a reload doesn't lose them, and go on sign-out. This replaces "they run only while cooking mode is open". While one runs, the screen stays on and updates wait. The app must still be open for it to ring.
+- **The note about timers** is under the step of the newest timer, not in the bar at the bottom of cooking mode (2026-12-23): with large text it took too much room there.
 - **Freeze** on a scanned food: it joins the same food in the freezer (the amounts add up and the fridge entry goes), else its fridge entry moves to the freezer. This replaces "adds one in the freezer and leaves the fridge's". Units that don't add up: the entry moves and stays its own item. The older expiry date is kept, to be safe. The freezer is saved before the fridge entry is removed, so nothing is lost if the connection drops, and the removal isn't counted as used or thrown out.
 - **Add item** typed into the freezer adds to the food of the same name there, said before saving; one with its own date or opened stays apart.
 - **Not changed:** correcting the place with **Edit** (the photo was labelled wrong) doesn't move the matched item, and new groceries put in the freezer stay apart from the same food in the fridge: they are in two places.
@@ -1051,10 +1052,41 @@ On the four cases where the second look ran, it found much more with right still
   regular accepts. Kept by name (`exact_foods`), shared by the household, every member can change it. Shopping list only: recipes and the thaw
   alert still see a loaf of bread. 200 at most per household, in the database.
 - **Ground meat under any name (2026-12-23):** steak haché, minced beef, kefta and ground game get Health Canada's ground meat time.
+- **Turkey and lamb burgers (2026-12-23):** a day in the fridge, 60 days frozen, like ground meat, also when the name doesn't say whether
+  they are raw or cooked. Sources read that day: Health Canada, "Safe food storage" (page of 2024-04-11), ground meat 1 to 2 days, 2 to 3
+  months frozen; USDA FoodKeeper (the copy in `data/foodkeeper`), "Ground turkey or chicken" and "Lamb, ground", 1 to 2 days. Neither has a
+  line for burgers: a burger of ground meat is read as ground meat. Among the leftovers, a burger keeps its 3 days.
+  A small rule reads a burger with turkey or lamb anywhere in its name ("turkey bacon burger"); patties and galettes are names in the table.
+  Ground meat in the name also wins over a short matching name from the AI ("turkey", "beef"), which gave the whole cut's time.
+  Accepted: "turkey patties with bacon" keep 60 days frozen (30 before), and a lamb burger put in the pantry under "Other" gets that
+  category's 180 days, as beef burgers already did (the app itself files it under meat, 1 day).
+- **Every burger, patty and meatball of meat (2026-12-24):** a day in the fridge, 60 days frozen, like ground meat, in English and French,
+  with chicken, turkey, pork, veal, beef, lamb, bison, duck or game; so do "Dindon haché", "Haché de porc", "Ground white turkey".
+  Sources read that day: Health Canada, "Safe food storage" (page of 2024-04-11), ground meat 1 to 2 days, 2 to 3 months frozen; "Safe food
+  handling for adults ages 60 and over" (page of 2025-06-05) lists "burgers, sausages, meatballs" as ground meat; "Frozen breaded chicken"
+  (page of 2024-04-11): breaded chicken burgers "are raw inside". So "Burger au poulet" went from 2 days to 1: the name doesn't say cooked.
+  FoodKeeper agrees (ground veal, pork, bison, turkey or chicken: 1 to 2 days; chicken patties once thawed: 1 to 2).
+  **Fish burgers, patties and balls keep the fish's time** (3 days, tuna 2, shrimp 1): Health Canada has no line for ground fish, and gives raw
+  and cooked fish 3 to 4 days. Not read: Québec's Thermoguide+ (its page doesn't open here).
+  What the animal ate ("vegetarian-fed") or a side dish doesn't make it plant-based. Accepted: ham or bacon meatballs keep 60 days frozen (30 before).
+  "Meatballs" and "Boulettes" alone may be raw: a day. Names that say cooked, meals, buns, sauces, seasonings and plant-based food keep their time.
 
 ## New subject, new session (owner request 2026-12-23)
 - **Why:** a session that goes from subject to subject carries everything it read before, which uses more of the owner's plan for nothing.
 - **What:** the rules are in `CLAUDE.md`. Small fixes and follow-ups stay where they are: a new session starts cold and has to read the project again. Only the owner's requests open a session, so sessions can't multiply by themselves.
+
+## Scan a written list (owner request 2026-12-23)
+- **Always checked first:** handwriting is easy to misread, so every line is shown in an editable box and nothing is added without a tap.
+- **Names stay as written:** spelling is fixed and abbreviations are written out, but nothing is translated to the household's language. It is the person's own list.
+- **Counts as photos** (one each, 100 a day per household), so “Recipes and list” members, who can't use photos, don't have it. Changing that needs a database change: the owner's choice.
+- **Its own server function,** not the food photo one: the prompt for food photos is unchanged.
+
+## Pull requests and merging (owner decision 2026-12-23, confirmed 2026-12-24)
+- **What:** Claude creates pull requests and merges them without asking, once every check passes. The rule and its limits are in `CLAUDE.md`. It always applies, not only while `keep-improving` is on: the older lines that still asked for a yes (database rule, `milestone-done`, `ship`, handoff) now point to it.
+
+## Skill names start with `my-` (owner request 2026-12-24)
+- **Why:** typing `/my` lists the project's own skills together, apart from the built-in ones. `my-` and not an app name, so the skills can be reused in another project.
+- **What:** the ten project skills. The Supabase and frontend-design ones are unchanged copies, so they keep their names. Entries above use the old names.
 
 ## A required reviewer for pull requests (owner requests 2026-12-23)
 - **What:** an independent Claude reads every pull request and approves it or asks for changes; `main` accepts nothing without its approval. The session that opened the pull request makes the fixes until it is approved.

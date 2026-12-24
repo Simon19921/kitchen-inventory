@@ -1,6 +1,6 @@
 ---
-name: ship
-description: Put a finished branch of this app live - pull request, Claude's approval (fixing what the review finds), merge to main, wait for the checks and the database deploy, confirm the live app really has the change. Use when a branch is ready and the owner has agreed to merge (for that branch, or by a standing go-ahead), or when asked to merge, deploy, or check that something is live.
+name: my-ship
+description: Put a finished branch of this app live - pull request, Claude's approval (fixing what the review finds), merge to main, wait for the checks and the database deploy, confirm the live app really has the change. Use when a branch is finished and every check passes (no need to ask the owner, except for a larger new feature or a change to how photos are read), or when asked to merge, deploy, or check that something is live.
 ---
 
 # Ship a branch
@@ -10,9 +10,10 @@ database and server functions (Deploy Supabase workflow).
 
 ## Before
 
-- **The owner agreed:** a yes for this branch, or a standing go-ahead still in force (the latest is
-  in `keep-improving`, step 6). If neither, ask.
-- **The `milestone-done` checks passed**, and risky work (saving, dates, rights, database, prompts)
+- **No need to ask the owner** (`CLAUDE.md`, "Pull requests and merging"), except for a larger new feature or a
+  change to how photos are read: those wait for their yes.
+- **The pull request exists:** create it if there is none.
+- **The `my-milestone-done` checks passed**, and risky work (saving, dates, rights, database, prompts)
   had its `risk-reviewer`.
 - **The docs already say it is live:** `docs/PROGRESS.md` heading "(…, merged <date>)", README status if it
   changed. Nothing can be pushed to `main` afterwards without a new pull request.
@@ -85,7 +86,7 @@ Then give the script one new text per language, copied from the locale files (Fr
 apostrophe). It must be **new in this merge**: a text already live proves nothing.
 
 ```bash
-NODE_USE_ENV_PROXY=1 node .claude/skills/ship/check-live.mjs "new English text" "nouveau texte"
+NODE_USE_ENV_PROXY=1 node .claude/skills/my-ship/check-live.mjs "new English text" "nouveau texte"
 ```
 
 It reads every script of the live app and opens it in both languages. Nothing visible changed? Compare
@@ -107,4 +108,4 @@ sessions). Then:
 - **A test that sometimes fails** is a fault to fix: repeat it 3 or 4 times while the computer is busy
   (`--maxWorkers=4` with the whole suite) and make it wait for the right thing. Do not just rerun.
 - **"address already in use" on 5432x** is the runner: rerun the failed jobs.
-- **A screen fault** (`e2e`): reproduce it on the `local-stack`.
+- **A screen fault** (`e2e`): reproduce it on the `my-local-stack`.

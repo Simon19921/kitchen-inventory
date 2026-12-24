@@ -6,7 +6,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 cd "$1"
 result=$(claude -p "$(cat "$here/prompt.md")" \
   --restricted --safe-mode --strict-mcp-config --tools Read,Grep,Glob \
-  --model sonnet --no-session-persistence \
+  --model opus --no-session-persistence \
   --output-format json --json-schema "$(cat "$here/schema.json")" < /dev/null) || true
 # Never the whole answer in the log: only what went wrong.
 jq -e 'select(.is_error == false) | .structured_output // empty' <<< "$result" || {

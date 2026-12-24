@@ -1091,6 +1091,7 @@ On the four cases where the second look ran, it found much more with right still
 ## A required reviewer for pull requests (owner requests 2026-12-23)
 - **What:** an independent Claude reads every pull request and approves it or asks for changes; `main` accepts nothing without its approval. The session that opened the pull request makes the fixes until it is approved.
 - **Our own workflow, on the owner's Claude plan.** Claude's ready-made reviewer needs a Team or Enterprise plan and is billed on top. Claude's official GitHub action can't approve, and passes without a review when a pull request changes its workflow file.
+- **Always Opus (owner, 2026-12-24):** nothing goes live without this review, so it gets the strongest look. It uses more of the plan than Sonnet would.
 - **The approval is a status ("Claude approval"), not a GitHub review.** It is written only when Claude really said yes: no answer, a usage limit or a cancelled run all leave the pull request blocked. The review is also posted, to be read.
 - **It can't be changed by what it reviews:** it runs as it is on `main`, only reads (no commands, no web, no GitHub rights), and never runs the change's code. Forks and drafts get no review, so no approval.
 - **Its limit:** sessions work with the owner's GitHub account, so a session could get around it (for example with a workflow of its own that writes the same status). The rules forbid it; it protects against mistakes, not against a stolen account.

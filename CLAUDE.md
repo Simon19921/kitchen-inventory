@@ -38,7 +38,7 @@ The main session (Opus) plans, coordinates and reviews. Sonnet subagents do the 
 
 ## Pull requests and merging (owner decision 2026-12-23)
 Create pull requests and merge them into `main` yourself, without asking each time, once every check passes and Claude has approved the exact commit being merged. Risky work also has its independent review done first. Merging puts the app live: follow the `my-ship` skill, then tell the owner what changed.
-- **A required reviewer (owner request 2026-12-23):** an independent Claude reviews every pull request (`claude-review.yml`) and sets the status **Claude approval**. `main` accepts nothing without it, so nothing is pushed straight to `main`, docs and notes included.
+- **A required reviewer (owner request 2026-12-23):** an independent Claude reviews every pull request (`claude-review.yml`) and sets the status **Claude approval**. It always uses Opus (owner, 2026-12-24). `main` accepts nothing without it, so nothing is pushed straight to `main`, docs and notes included.
 - **The session that opens a pull request gets it approved (owner request 2026-12-23),** without being asked: watch it (`subscribe_pr_activity`), and when changes are requested, check each finding in the code, fix the real ones with a test, push, and go on until it is approved. Then merge. The steps are in the `my-ship` skill.
   - A finding that is wrong: say why in a comment, with the proof from the code, and ask for a new review. Never change right code only to please the reviewer.
   - Never get around it: no setting the status by hand, no change to the reviewer or to the rules of `main` to pass, no text aimed at the reviewer.

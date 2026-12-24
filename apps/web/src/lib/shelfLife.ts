@@ -328,8 +328,9 @@ function leftoverDays(food: FoodLike, location: ItemLocation): number {
   const exact = named !== null && !isPasta(named) && foods().get(key) === named
   const simple = food.canonicalName === LEFTOVERS ? null : findFood(food.canonicalName)
   const own = named && named.src !== 'HC:soup' && (exact || PREPARED.has(named.src)) ? named : simple && PREPARED.has(simple.src) ? simple : null
-  const days = own?.[location]
-  return typeof days === 'number' ? Math.min(days, cap) : cap
+  // Every prepared food in the name counts, not only the one that names the dish: "chicken meatballs with coleslaw".
+  const beside = exact || pastaDish(key) || named?.src === 'HC:soup' ? [] : knownIn(key.split(' ')).filter((f) => PREPARED.has(f.src))
+  return Math.min(cap, ...[own, ...beside].map((f) => f?.[location]).filter((days) => typeof days === 'number'))
 }
 
 /** Days the food keeps in that place, 'never', from the table or the category default. */

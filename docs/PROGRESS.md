@@ -869,3 +869,13 @@ what must stay open, then archives after one answer. The first check was done by
 
 Typing `/my` now lists the project's ten skills together: `/my-status`, `/my-ship`, `/my-waiting-for-me` and so on. The old names
 no longer work, and older notes here still use them. The app doesn't change.
+
+## Leftovers with a prepared side (found by the new reviewer, merged 2026-12-24)
+
+- **Fault:** since burgers and meatballs count as ground meat, a leftover named "Meatballs with coleslaw" or "Boulettes de poulet rôti" was given
+  7 days in the fridge instead of 3: the meatballs hid the food in the name that keeps the least. "Chicken with coleslaw" and "Chicken meatballs
+  with coleslaw" already had the same fault before.
+- **Now:** every prepared food in a leftover's name counts, and the shortest time wins: 3 days. "Meatballs" alone, soups, pasta dishes and names that say
+  leftovers keep the week (owner decision), raw or partly cooked meatballs a day. On about 7,400 combinations of names and places, none is later than
+  before the meatballs change. Nine of the new tests fail without the fix; the two others guard what was already right.
+- Dates already saved don't change by themselves.

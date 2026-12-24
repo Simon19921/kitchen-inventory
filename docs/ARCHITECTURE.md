@@ -350,6 +350,7 @@ Times are UTC.
 | Workflow | Repo | When | What |
 | --- | --- | --- | --- |
 | **CI** (`ci.yml`) | public | Every push, except docs-only. A newer push cancels the older run | Three jobs, listed under this table |
+| **Claude review** (`claude-review.yml`) | public | Every pull request to `main` that is not a draft, after each push, or by hand | Claude reads the change and sets **Claude approval**, which `main` requires. Always runs as it is on `main`, so a change can't alter its own review |
 | **Deploy Supabase** (`deploy-supabase.yml`) | public | A push to `main` that changes `supabase/`, or by hand | `supabase db push`, `config push`, `functions deploy` (every function) |
 | **Android app** (`android.yml`) | public | A push to `main` that changes `android/`, or by hand | Builds the APK. On `main`, signs it and puts it on the "Android app" release (this waits for the signing-key secrets) |
 | **AI eval** (`ai-eval.yml`) | private | By hand | Scores the AI on the golden photos and cases |
@@ -377,6 +378,7 @@ Secrets are never in the repo, never in the app's code and never in chat. The fu
 | Brevo SMTP key | Supabase Auth SMTP settings only |
 | Web Push keys, the hourly job's secret | Supabase Vault. Made automatically; nobody sees them |
 | Backup passphrase | Private repo secret, and the owner's password manager |
+| Claude reviewer's token | Public repo secrets (`CLAUDE_CODE_OAUTH_TOKEN`), lasts one year |
 | Android signing key and its password | Public repo secrets (the owner adds them) |
 | Supabase URL and publishable key | In the app (`apps/web/.env.production`). Public by design: the security rules protect the data |
 

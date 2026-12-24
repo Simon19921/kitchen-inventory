@@ -70,19 +70,20 @@ do the clear ones and ask about the rest.
 3. **Merges,** with the rules of `CLAUDE.md` and the `my-ship` skill:
    - Read the diff first. Risky work needs its `risk-reviewer` done.
    - On this session's branch from `main`, merge the approved branches one after the other, a merge
-     commit each. Notes files conflict nearly every time: keep every session's notes. A conflict in code
+     commit each. Notes files conflict nearly every time: keep every session's notes. In the same
+     pull request, mark each one in `docs/PROGRESS.md` and remove its line in `docs/HANDOFF.md`. A conflict in code
      goes back to the session that wrote it, unless it is trivial.
-   - Push that branch, wait in the background for every check on that exact commit, then push the same
-     commit to `main`. Testing them together saves a round for each one. If a check fails, take out the
-     branch at fault and go on with the others.
-   - A server function or a migration that the app needs goes to `main` alone first. Wait for Deploy Supabase.
+   - Push that branch and open one pull request for all of it. Merge it as in `my-ship`, once every check passes and
+     Claude has approved that exact commit. Testing them together saves a round for each one. If a check fails or the
+     review finds a fault, fix it or take out the branch at fault and go on with the others.
+   - A server function or a migration that the app needs goes to `main` alone first, in its own pull request. Wait for Deploy Supabase.
    - `main` moved meanwhile: merge it in and test again. Never force.
 4. **A question or a go-ahead that isn't a merge:** pass on the answer to its session with the owner's exact words.
    New work: a new session (`CLAUDE.md`, "New subject, new session"), unless the session that asked starts it.
 5. **A permission check refuses:** stop that item, don't get it done another way, go on with the
    others. Tell the owner what was refused and the one tap or reply (copyable) that unblocks it. If the merge
    button on GitHub is that tap, first make sure the pull request has no conflict and that order doesn't matter.
-6. **Confirm each one is live** (`my-ship`), mark it in `docs/PROGRESS.md`, remove its line in `docs/HANDOFF.md`, and
+6. **Confirm each one is live** (`my-ship`), and
    tell its session it is done.
 
 Say once what is under way, then write again when something is live or needs them, not at each step.

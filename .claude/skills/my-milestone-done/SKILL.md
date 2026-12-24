@@ -5,7 +5,7 @@ description: End-of-milestone (or end-of-feature) checklist for this app - run e
 
 # Milestone done
 
-Work on a branch, never on `main` (only the "live" mark in the docs is committed there, after a merge). Merging to `main` deploys the app (Cloudflare) and the
+Work on a branch, never on `main`: it accepts only pull requests that Claude approved. Merging to `main` deploys the app (Cloudflare) and the
 database migrations and Edge Functions (Deploy Supabase workflow): no need
 to ask each time, within the limits of `CLAUDE.md`, "Pull requests and merging".
 
@@ -79,5 +79,5 @@ waits for the owner's yes: end with one question on its own line, saying what th
 
 ## Merge
 
-Follow the `my-ship` skill: open the pull request if there is none, merge, wait for the checks, confirm it is live, mark it live.
+Follow the `my-ship` skill: pull request, Claude's approval, merge, wait for the checks, confirm it is live.
 Then stop and wait for the owner before starting the next milestone (not while `my-keep-improving` is on).

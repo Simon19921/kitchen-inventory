@@ -1,0 +1,115 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "checklist",
+    "findings",
+    "summary",
+    "verdict"
+  ],
+  "properties": {
+    "checklist": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "results",
+        "saved_data",
+        "food_dates",
+        "rights_and_privacy",
+        "database_and_versions",
+        "outside_services",
+        "tests_and_checks",
+        "text_and_screens",
+        "lasting",
+        "rules_and_docs"
+      ],
+      "properties": {
+        "results": {
+          "type": "string"
+        },
+        "saved_data": {
+          "type": "string"
+        },
+        "food_dates": {
+          "type": "string"
+        },
+        "rights_and_privacy": {
+          "type": "string"
+        },
+        "database_and_versions": {
+          "type": "string"
+        },
+        "outside_services": {
+          "type": "string"
+        },
+        "tests_and_checks": {
+          "type": "string"
+        },
+        "text_and_screens": {
+          "type": "string"
+        },
+        "lasting": {
+          "type": "string"
+        },
+        "rules_and_docs": {
+          "type": "string"
+        }
+      },
+      "description": "Filled in first. Each line: what you read and what you concluded, in one or two sentences, or 'not touched'."
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "blocking",
+          "file",
+          "line",
+          "problem",
+          "evidence",
+          "cause",
+          "fix"
+        ],
+        "properties": {
+          "blocking": {
+            "type": "boolean"
+          },
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer"
+          },
+          "problem": {
+            "type": "string",
+            "description": "Who does what, and what goes wrong."
+          },
+          "evidence": {
+            "type": "string",
+            "description": "The path in the code that proves it, with files and lines, and what you looked for that could have prevented it."
+          },
+          "cause": {
+            "type": "string",
+            "description": "Where the fault really comes from."
+          },
+          "fix": {
+            "type": "string",
+            "description": "The smallest fix that removes the cause, and everything that has to change with it, other places with the same fault included."
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "string",
+      "description": "Two to four plain sentences: what the change does, and why this verdict."
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "approve",
+        "request_changes"
+      ]
+    }
+  }
+}

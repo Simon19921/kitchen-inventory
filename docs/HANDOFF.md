@@ -8,15 +8,15 @@ When an item is done, delete its line here and record the work in `docs/PROGRESS
 1. Read `CLAUDE.md`, then `docs/SPEC.md`. The `my-status` skill says how to find out where things stand.
 2. **Working alone is off.** The owner turned `my-keep-improving` off on 2026-12-23, and its hourly task ("Resume app
    work every hour") is disabled. Only the owner turns it back on. Until then, do what they ask and nothing more.
-3. **Merging:** create pull requests and merge them without asking, app and database, once every check passes
-   (`CLAUDE.md`, "Pull requests and merging"). A larger new feature, or a change to how photos are read, waits on its branch for their yes.
+3. **Merging:** create pull requests and merge them without asking, app and database, once every check passes and Claude has
+   approved (`CLAUDE.md`, "Pull requests and merging"). A larger new feature, or a change to how photos are read, waits on its branch for their yes.
 4. **After each merge that changes code**, remind the owner to look at the
    [code scan](https://github.com/Simon19921/kitchen-inventory/security/code-scanning). Sessions can't read its
    results. Four known ones can be dismissed as "False positive"; for anything else, ask for a screenshot.
 
-5. **Several sessions may be working at once (owner, 2026-12-23).** Skip every line marked **[TAKEN …]**. Before starting
-   one, pull `main`, put **[TAKEN date, branch]** in front of its line, and push that note alone to `main`. If the push is
-   refused, pull and read this file again: another session may have taken it. Avoid a line that changes the same files as a taken one.
+5. **Several sessions may be working at once (owner, 2026-12-23).** `main` accepts only approved pull requests, so a line
+   is taken by a draft pull request: look at the [open ones](https://github.com/Simon19921/kitchen-inventory/pulls) and skip what they cover, and every line marked **[TAKEN …]**.
+   Then open yours as a draft from the first commit, with the line in its title. Its last commit deletes the line here. Avoid a line that changes the same files as a taken one.
 
 **Live app:** everything on `main` is live, up to "a lighter grocery list"
 (87771b3). All its checks passed.
@@ -39,6 +39,7 @@ two examples on the typed page, "What was found in each photo" below the list, m
 
 The full list, with steps, is [`PHONE-TESTS.md`](PHONE-TESTS.md). The ones with a date or that block something:
 
+- [ ] **The reviewer's token** (part 6). Then a session merges the reviewer, tries it on a real pull request, and makes **Claude approval** required on `main`.
 - [ ] **Before January 2027:** the Android signing key, then Google's free registration (part 6). Once the two secrets
   are in, a session starts the build: `gh workflow run android.yml --ref main`.
 - [ ] **After January 1:** the private repo's secrets, so the weekly backup and the error log summary run again.
@@ -93,4 +94,4 @@ comes back to the list; in the Android app, the thaw alert covers only the open 
 - The hosted database can't be reached from a session: test on the local stack (`my-local-stack` skill). Cloudflare builds
   only `main`: the owner turned off the builds of other branches on 2026-12-23 (they always failed: previews are not set up).
 - A migration the app depends on goes live first, in its own merge.
-- After a merge, wait for `main`'s checks before pushing notes: a newer push cancels the older run.
+- After a merge, wait for `main`'s checks before the next merge: a newer one cancels the older run.

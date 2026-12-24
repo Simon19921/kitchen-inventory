@@ -193,6 +193,19 @@ site, or your own judgement.
 
 ### 6. On a computer
 
+- [ ] **The reviewer of pull requests** (10 minutes, once a year: the token expires). It uses your Claude plan, no extra bill.
+  A phone may work too, in GitHub's online computer, but nobody has tried it.
+  1. Open a terminal: on your computer, or [GitHub's online one](https://codespaces.new/Simon19921/kitchen-inventory)
+     (**Create codespace**, then the **Terminal** at the bottom; free within your monthly hours).
+  2. Type `npx -y @anthropic-ai/claude-code setup-token`, open the link it shows, sign in to Claude, and paste the code back if it asks.
+  3. Copy the long token it shows. Never send it in a chat.
+  4. [Add a secret](https://github.com/Simon19921/kitchen-inventory/settings/secrets/actions/new): name
+     `CLAUDE_CODE_OAUTH_TOKEN`, paste the token, **Add secret**.
+  5. *Optional, for a green "Approved" on the page:* [Actions settings](https://github.com/Simon19921/kitchen-inventory/settings/actions),
+     at the bottom, tick **Allow GitHub Actions to create and approve pull requests**, **Save**.
+  6. Tell me it is done: I try it on a real pull request, then make it required.
+
+  **You should see:** `CLAUDE_CODE_OAUTH_TOKEN` in the list of secrets.
 - [ ] **Android app: signing key** (10 minutes): make the key and add the two GitHub secrets
   (`android/README.md`, "Signing key"). Then tell me: I start the build, which publishes the APK on the repo's
   Releases page with the key's **signing certificate SHA-256** in its notes.

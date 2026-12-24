@@ -1087,3 +1087,14 @@ On the four cases where the second look ran, it found much more with right still
 ## Skill names start with `my-` (owner request 2026-12-24)
 - **Why:** typing `/my` lists the project's own skills together, apart from the built-in ones. `my-` and not an app name, so the skills can be reused in another project.
 - **What:** the ten project skills. The Supabase and frontend-design ones are unchanged copies, so they keep their names. Entries above use the old names.
+
+## A required reviewer for pull requests (owner requests 2026-12-23)
+- **What:** an independent Claude reads every pull request and approves it or asks for changes; `main` accepts nothing without its approval. The session that opened the pull request makes the fixes until it is approved.
+- **Our own workflow, on the owner's Claude plan.** Claude's ready-made reviewer needs a Team or Enterprise plan and is billed on top. Claude's official GitHub action can't approve, and passes without a review when a pull request changes its workflow file.
+- **Always Opus (owner, 2026-12-24):** nothing goes live without this review, so it gets the strongest look. It uses more of the plan than Sonnet would.
+- **A skill, `my-review-pr` (owner, 2026-12-24):** the same steps and the same ten-line checklist every time, each line answered in the review. It reads the context before judging, proves each finding, and wants fixes at the cause, not band-aids. The workflow gives it whole to Claude, so it can't be skipped; a session can use it on its own branch before asking. It makes reviews thorough and alike, not infallible: the tests and the `risk-reviewer` stay.
+- **The same review on `main`, `my-review-main` (owner, 2026-12-24):** called from a session, for one area, what changed, or everything. It runs in the session with the `reviewer` agent, not in the workflow, because its result is a list for the owner and not an approval. Only the owner starts it.
+- **The approval is a status ("Claude approval"), not a GitHub review.** It is written only when Claude really said yes: no answer, a usage limit or a cancelled run all leave the pull request blocked. The review is also posted, to be read.
+- **It can't be changed by what it reviews:** it runs as it is on `main`, only reads (no commands, no web, no GitHub rights), and never runs the change's code. Forks and drafts get no review, so no approval.
+- **Its limit:** sessions work with the owner's GitHub account, so a session could get around it (for example with a workflow of its own that writes the same status). The rules forbid it; it protects against mistakes, not against a stolen account.
+- **Direct pushes to `main` end,** notes included: a line of the handoff list is taken with a draft pull request.

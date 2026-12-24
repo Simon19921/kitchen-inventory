@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# gather.sh <checkout of main> <folder to make>
+# Puts everything the reviewer reads in one folder: the change, the code after it, the discussion,
+# and main's own rules. Needs REPO, NUMBER, HEAD and GH_TOKEN.
+set -euo pipefail
+main=$(realpath "$1") work=$2
+mkdir -p "$work"
+work=$(realpath "$work")
+
+git -C "$main" fetch -q origin main "$HEAD"
+# Links are written as plain files, so none can point outside the folder.
+git -C "$main" -c core.symlinks=false worktree add -q --detach "$work/code" "$HEAD"
+cp "$main/CLAUDE.md" "$work/RULES.md"
+
+base=$(git -C "$main" merge-base origin/main "$HEAD")
+git -C "$main" log --reverse --format='%h %s%n%b' "$base..$HEAD" > "$work/commits.txt"
+git -C "$main" diff --stat=200 "$base" "$HEAD" > "$work/files.txt"
+# The lock file is thousands of lines: only which packages come in, and from where.
+git -C "$main" diff "$base" "$HEAD" -- . ':(exclude)package-lock.json' > "$work/change.diff"
+git -C "$main" diff -U0 "$base" "$HEAD" -- package-lock.json |
+  { grep -E '^[+-] +"(node_modules/.*|version|resolved|hasInstallScript)":' || true; } > "$work/packages.txt"
+
+# The repo is public, anyone can comment: keep only the owner and this workflow.
+known='select(.user.login == "github-actions[bot]" or .author_association == "OWNER")'
+{
+  gh api "repos/$REPO/pulls/$NUMBER" --jq '"# \(.title)\n\n\(.body // "")\n"'
+  gh api "repos/$REPO/pulls/$NUMBER/reviews?per_page=100" \
+    --jq ".[] | $known | \"## Review by \(.user.login) on \(.commit_id[0:7]), \(.submitted_at)\n\n\(.body)\n\""
+  gh api "repos/$REPO/issues/$NUMBER/comments?per_page=100" \
+    --jq ".[] | $known | \"## Comment by \(.user.login), \(.created_at)\n\n\(.body)\n\""
+  gh api "repos/$REPO/pulls/$NUMBER/comments?per_page=100" \
+    --jq ".[] | $known | \"## Comment by \(.user.login) on \(.path), \(.created_at)\n\n\(.body)\n\""
+} > "$work/discussion.md"

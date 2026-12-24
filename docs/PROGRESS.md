@@ -845,3 +845,12 @@ hamburger" keep theirs. Tested with both apostrophes, "oe" and "œ", one or seve
 Three small functions of the app were used only by its tests: `leftAfter`, `photoOperations` and `textOperations`. They are
 gone, and the tests now go through what the screens really use (`planCooked`, `planPhotos`, `planText`), with the same
 checks and expected results. Three faults put into the cooking amounts on purpose were each caught. The app behaves as before.
+
+## Other burgers, meatballs and ground turkey keep like ground meat (handoff item, 2026-12-24)
+
+- **Fault:** chicken burgers got 2 days in the fridge and a year frozen; pork, veal and bison ones 2 to 3 days; meatballs 2 to 3, or 7 with
+  no meat named; "Dindon haché" 2 to 7.
+- **Now:** 1 day in the fridge and 60 days frozen, in English and French. Fish burgers don't change. Dates already set don't change by themselves.
+- **Known limits:** plain "Burgers" keeps 3 days as a dish (2 under meat), as before. Among the leftovers, burgers keep 3 days and meatballs the week.
+  "Dindon" alone is still unknown to the table (2 days under meat, 7 under other).
+- **Owner check:** [ ] Type "Boulettes de porc", then "Dindon haché", in the fridge: the date is tomorrow.

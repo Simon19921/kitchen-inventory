@@ -146,14 +146,14 @@ COLD = {'sandwich', 'fish sandwich', 'fresh pasta', 'hummus', 'guacamole', 'fres
 def patties(english, french):
     """The names of patties made of this meat. FoodKeeper gives ground turkey (115) and ground lamb (50) 1 to
     2 days, like Health Canada's ground meat (page of 2024-04-11, read 2026-12-23). Raw or cooked is unclear:
-    the shorter time. Burgers, with any word between, are read in shelfLife.ts (GROUND_BURGER)."""
+    the shorter time. Burgers, with any word between, are read in shelfLife.ts (BURGER)."""
     return ([f'{english} {w}' for w in ('patty', 'patties', 'slider')] + [f'patties {english}', f'slider {english}']
             + [f'{w} {of}' for of in french for w in ('galette', 'galette de burger', 'slider')])
 
 
 # Entries found only by the whole name, never inside a longer one: "Macaroni au fromage et poulet" is
 # not the box, dishIn (shelfLife.ts) decides when a longer name is a sandwich, and "chicken brioche" is chicken.
-WHOLE = {'sandwich', 'fish sandwich', 'mac and cheese', 'burger sauce', 'brioche'}
+WHOLE = {'sandwich', 'fish sandwich', 'mac and cheese', 'burger sauce', 'brioche', 'ground poultry'}
 
 # Dry food that is in the fridge once cooked, by first name: the cooked food's time (FoodKeeper's
 # "Pasta, cooked"), not the six months of its category.
@@ -231,6 +231,10 @@ FOODS = [
       *patties('lamb', ['agneau', "d'agneau", "à l'agneau"])], 'ground'),
     (['ground chicken', 'ground turkey', 'poulet hache', 'dinde hachee', 'minced chicken', 'minced turkey',
       *patties('turkey', ['dinde', 'de dinde', 'à la dinde', 'dindon', 'de dindon', 'au dindon'])], 'ground'),
+    # Only as the whole name. Longer ones, and the other burgers, patties and meatballs, are read in
+    # shelfLife.ts (isGround): Health Canada counts "burgers, sausages, meatballs" with ground meat.
+    (['ground poultry', 'minced poultry', 'volaille hachee', 'dindon hache', 'dindon hachee', 'dinde hache', 'poulet hachee',
+      'hache de dindon', 'hache de dinde', 'hache de poulet', 'hache de volaille'], 'ground'),
     (['beef', 'steak', 'roast beef', 'beef roast', 'stewing beef', 'boeuf', 'bifteck', 'roti de boeuf',
       'cubes de boeuf', 'boeuf a ragout'], 40),
     (['pork', 'pork chop', 'pork loin', 'pork roast', 'pork tenderloin', 'porc', 'cotelette de porc',

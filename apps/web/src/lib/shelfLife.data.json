@@ -640,6 +640,26 @@
   },
   {
    "names": [
+    "ground poultry",
+    "minced poultry",
+    "volaille hachee",
+    "dindon hache",
+    "dindon hachee",
+    "dinde hache",
+    "poulet hachee",
+    "hache de dindon",
+    "hache de dinde",
+    "hache de poulet",
+    "hache de volaille"
+   ],
+   "fridge": 1,
+   "freezer": 60,
+   "whole": true,
+   "aisle": "meat",
+   "src": "HC:ground"
+  },
+  {
+   "names": [
     "beef",
     "steak",
     "roast beef",

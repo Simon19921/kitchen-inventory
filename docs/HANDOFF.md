@@ -66,10 +66,6 @@ The full list, with steps, is [`PHONE-TESTS.md`](PHONE-TESTS.md). The ones with 
 Noted during reviews. Check each one in the code before fixing it: some may have changed since. More of them, with
 details, are in [`BACKLOG.md`](BACKLOG.md); ideas there are built only when the owner asks.
 
-**Food names and dates**
-- **[TAKEN 2026-12-24, branch `claude/ground-meat-dates`]** Other burgers and meatballs, not looked at with the turkey and lamb ones: chicken burgers get 2 days, pork, veal, bison and fish
-  burgers 2 to 3, turkey, lamb and beef meatballs 2 to 3, "Dindon haché" 2 to 7. Ground meat has 1 day.
-
 **Upkeep**
 - Before turning Google Search back on: the web search limits must not come from the caller (`docs/DECISIONS.md`, `use_web_search`).
 - Before the Play Store: Android target 36.

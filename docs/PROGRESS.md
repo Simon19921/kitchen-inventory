@@ -839,3 +839,9 @@ hamburger" keep theirs. Tested with both apostrophes, "oe" and "œ", one or seve
 
 **Owner checks**
 - [ ] PHONE-TESTS L4 (your own handwriting).
+
+## Unused code removed (handoff item, 2026-12-23)
+
+Three small functions of the app were used only by its tests: `leftAfter`, `photoOperations` and `textOperations`. They are
+gone, and the tests now go through what the screens really use (`planCooked`, `planPhotos`, `planText`), with the same
+checks and expected results. Three faults put into the cooking amounts on purpose were each caught. The app behaves as before.

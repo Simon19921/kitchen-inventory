@@ -71,7 +71,6 @@ details, are in [`BACKLOG.md`](BACKLOG.md); ideas there are built only when the 
   burgers 2 to 3, turkey, lamb and beef meatballs 2 to 3, "Dindon haché" 2 to 7. Ground meat has 1 day.
 
 **Upkeep**
-- **[TAKEN 2026-12-23, branch `claude/unused-code`]** Used only by tests: `leftAfter`, `photoOperations`, `textOperations`.
 - Before turning Google Search back on: the web search limits must not come from the caller (`docs/DECISIONS.md`, `use_web_search`).
 - Before the Play Store: Android target 36.
 

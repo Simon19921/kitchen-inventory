@@ -2,13 +2,14 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
-import { leftAfter, parseRecipeAmount, planCooked } from './lib/cooked'
+import { parseRecipeAmount, planCooked } from './lib/cooked'
 import { parseQuantity } from './lib/inventory'
 import { metricText } from './lib/metric'
 import { isHoliday } from './lib/occasions'
 import { planAroundHolidays } from './lib/plan'
 import { dayLabel, nextDays } from './lib/week'
 import { createFakeServices, fakeItem, fakeRecipe, proposedChange } from './test/fakeServices'
+import { leftOf } from './test/leftOf'
 import { renderApp } from './test/render'
 import { ServiceError, type InventoryItem, type SavedRecipe } from './services/types'
 
@@ -28,12 +29,12 @@ const saved = (title: string, p: Partial<SavedRecipe> = {}): SavedRecipe => ({
 
 describe('amounts', () => {
   it('takes grams off pounds or ounces and the reverse, keeping the item’s unit', () => {
-    expect(leftAfter(stock(2, 'lb'), { quantity: 500, unit: 'g' })).toBe(0.9)
-    expect(leftAfter(stock(16, 'oz'), { quantity: 1, unit: 'kg' })).toBe(0)
-    expect(leftAfter(stock(500, 'g'), { quantity: 1, unit: 'lb' })).toBe(46)
-    expect(leftAfter(stock(1, 'kg'), { quantity: 8, unit: 'oz' })).toBe(0.773)
-    expect(leftAfter(stock(1, 'lbs'), { quantity: 454, unit: 'g' })).toBe(0)
-    expect(leftAfter(stock(1, 'L'), { quantity: 1, unit: 'lb' })).toBeNull()
+    expect(leftOf(stock(2, 'lb'), '500 g')).toBe(0.9)
+    expect(leftOf(stock(16, 'oz'), '1 kg')).toBe(0)
+    expect(leftOf(stock(500, 'g'), '1 lb')).toBe(46)
+    expect(leftOf(stock(1, 'kg'), '8 oz')).toBe(0.773)
+    expect(leftOf(stock(1, 'lbs'), '454 g')).toBe(0)
+    expect(leftOf(stock(1, 'L'), '1 lb')).toBeNull()
   })
 
   it('reads Québec’s tablespoon and teaspoon', () => {

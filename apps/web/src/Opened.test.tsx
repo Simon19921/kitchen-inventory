@@ -4,7 +4,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
 import { buildExport } from './lib/exportData'
 import { unitFromText } from './lib/inventory'
-import { photoOperations, type ReviewItem } from './lib/proposals'
+import { planPhotos, type ReviewItem } from './lib/proposals'
 import { ServiceError } from './services/types'
 import { createFakeServices, fakeItem } from './test/fakeServices'
 import { renderApp } from './test/render'
@@ -460,10 +460,10 @@ describe('opened food elsewhere', () => {
     const inventory = [fakeItem({ ...cheese, openedOn: '2026-12-20' })]
     const bought = (location: 'fridge' | 'pantry') =>
       ({ key: 'k', include: true, answered: true, bought: true, matchId: 'cheese', name: 'Cheddar', quantity: 1, unit: 'block', location }) as ReviewItem
-    expect(photoOperations([bought('fridge')], inventory)[0]).toMatchObject({ patch: { quantity: 2 } })
-    expect(photoOperations([bought('fridge')], inventory)[0]).not.toHaveProperty('patch.openedOn')
+    expect(planPhotos([bought('fridge')], inventory).ops[0]).toMatchObject({ patch: { quantity: 2 } })
+    expect(planPhotos([bought('fridge')], inventory).ops[0]).not.toHaveProperty('patch.openedOn')
     // Moved on another phone during the review: it stays there.
-    expect(photoOperations([bought('pantry')], inventory)[0]).toEqual({ kind: 'update', source: 'k', id: 'cheese', patch: { quantity: 2, unit: 'block' }, base: 1 })
+    expect(planPhotos([bought('pantry')], inventory).ops[0]).toEqual({ kind: 'update', source: 'k', id: 'cheese', patch: { quantity: 2, unit: 'block' }, base: 1 })
   })
 
   it('a can or carton opened in the pantry counts the time in the fridge, and says to keep it there', async () => {

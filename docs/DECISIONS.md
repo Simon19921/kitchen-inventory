@@ -1074,3 +1074,12 @@ On the four cases where the second look ran, it found much more with right still
 ## New subject, new session (owner request 2026-12-23)
 - **Why:** a session that goes from subject to subject carries everything it read before, which uses more of the owner's plan for nothing.
 - **What:** the rules are in `CLAUDE.md`. Small fixes and follow-ups stay where they are: a new session starts cold and has to read the project again. Only the owner's requests open a session, so sessions can't multiply by themselves.
+
+## Scan a written list (owner request 2026-12-23)
+- **Always checked first:** handwriting is easy to misread, so every line is shown in an editable box and nothing is added without a tap.
+- **Names stay as written:** spelling is fixed and abbreviations are written out, but nothing is translated to the household's language. It is the person's own list.
+- **Counts as photos** (one each, 100 a day per household), so “Recipes and list” members, who can't use photos, don't have it. Changing that needs a database change: the owner's choice.
+- **Its own server function,** not the food photo one: the prompt for food photos is unchanged.
+
+## Pull requests and merging (owner decision 2026-12-23, confirmed 2026-12-24)
+- **What:** Claude creates pull requests and merges them without asking, once every check passes. The rule and its limits are in `CLAUDE.md`. It always applies, not only while `keep-improving` is on: the older lines that still asked for a yes (database rule, `milestone-done`, `ship`, handoff) now point to it.

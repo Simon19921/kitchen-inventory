@@ -76,7 +76,7 @@ Everything planned up to M9 is live, and most of M10. Detailed history: [`docs/P
 | Inventory, photo, receipt and barcode scans, typed changes, live sync, offline reading | Live |
 | Expiry dates, morning alerts, leftovers, evening reminder, thawing alert | Live |
 | Recipes, saved recipes, week plan, cooking mode, Chef Popote | Live. Recipes found *inside* a website stay off: Google Search isn't free for this project |
-| Shopping list, Price Check | Live. The list follows the order of your store’s aisles. Online prices are city estimates per chain; Metro and Super C have none (typed, receipt or flyer prices) |
+| Shopping list, Price Check | Live. The list follows the order of your store’s aisles, and a list written on paper can be scanned into it. Online prices are city estimates per chain; Metro and Super C have none (typed, receipt or flyer prices) |
 | Several households, member levels, guests by invitation code | Live |
 | Android app (APK) | Built and tested, **not published yet**: waits for the signing key |
 | iPhone, public release, app stores | Plans only ([`PLANS-M10`](docs/PLANS-M10.md), [`PLAN-PUBLIC`](docs/PLAN-PUBLIC.md)) |
@@ -117,7 +117,7 @@ Who holds which secret (never in this repo or in the chat):
 ## How deployment works
 
 - **App:** push to `main` → Cloudflare builds (`npm run build`) and publishes `apps/web/dist` (config: `wrangler.jsonc`). Other branches are not built there (owner, 2026-12-23).
-- **Database, sign-in settings and server functions:** push to `main` that changes `supabase/` → GitHub Actions workflow **Deploy Supabase** (`.github/workflows/deploy-supabase.yml`) applies new migrations, the Auth settings and email templates from `supabase/config.jsonc`, and deploys the Edge Functions (`analyze-photo`, `parse-text-update`, `translate-names`, `check-item`, `suggest-recipes`, `read-recipe-link`, `ask-recipe`, `edit-recipe`, `read-flyer`, `send-expiry-push`). Seven Supabase Cron jobs are created by migrations: `expiry-alerts` (hourly, calls `send-expiry-push` once someone has turned alerts on), `delete-stale-guests` (daily, guest accounts that never joined a household) and five daily clean-ups: `purge-old-rows` (removed items and list lines after 7 days, old suggestions, AI counts and invitation codes), `purge-meal-plan` (past week-plan days), `purge-planned-recipes` (generated recipes after their day, unless starred) `purge-app-errors` (error lines after 30 days) and `purge-feedback` (feedback after 180 days). The full list: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), section 9. It can also be run by hand from the Actions tab. The Supabase access token needs Edge Functions read and write.
+- **Database, sign-in settings and server functions:** push to `main` that changes `supabase/` → GitHub Actions workflow **Deploy Supabase** (`.github/workflows/deploy-supabase.yml`) applies new migrations, the Auth settings and email templates from `supabase/config.jsonc`, and deploys the Edge Functions (`analyze-photo`, `parse-text-update`, `translate-names`, `check-item`, `suggest-recipes`, `read-recipe-link`, `ask-recipe`, `edit-recipe`, `read-flyer`, `read-list`, `send-expiry-push`). Seven Supabase Cron jobs are created by migrations: `expiry-alerts` (hourly, calls `send-expiry-push` once someone has turned alerts on), `delete-stale-guests` (daily, guest accounts that never joined a household) and five daily clean-ups: `purge-old-rows` (removed items and list lines after 7 days, old suggestions, AI counts and invitation codes), `purge-meal-plan` (past week-plan days), `purge-planned-recipes` (generated recipes after their day, unless starred) `purge-app-errors` (error lines after 30 days) and `purge-feedback` (feedback after 180 days). The full list: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), section 9. It can also be run by hand from the Actions tab. The Supabase access token needs Edge Functions read and write.
 - **Android app:** a push to `main` that changes `android/` runs the workflow **Android app** (`.github/workflows/android.yml`; a branch can be built by hand: Actions → **Android app** → **Run workflow**): it builds the APK (kept as a run artifact) and, on `main`, puts it on the GitHub release **Android app**, signed with the key in the `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` secrets (without them, a test build that is not published). The app loads the live site, so web updates need no new APK. See [`android/README.md`](android/README.md).
 - **Backups:** the workflow **Backup** in the private repo `Simon19921/kitchen-inventory-private` (kept private so the backup file isn't downloadable by anyone) copies the whole hosted database every Sunday (roles, schema and every row, sign-in accounts included), encrypts it with `BACKUP_PASSPHRASE` (AES-256) and keeps it 90 days as the run's artifact (private repo → Actions → Backup → a run → Artifacts). It can also be run by hand. Supabase's free plan keeps no backups. **To restore** (a deleted household, a bad update, a lost project):
   1. Have an empty database with the app's tables: a new Supabase project, with `SUPABASE_PROJECT_REF` and `SUPABASE_DB_PASSWORD` updated in both GitHub repos and the **Deploy Supabase** workflow run on it, and the Edge Function secrets added again (Gemini, Cloudflare).
@@ -174,7 +174,7 @@ apps/web               React + TypeScript + Vite + Tailwind PWA
   src/pages/           Screens
   src/i18n/locales/    English (en) and French (fr-CA) text
 supabase/
-  functions/           Edge Functions: analyze-photo, parse-text-update, translate-names, check-item, suggest-recipes, read-recipe-link, ask-recipe, edit-recipe, read-flyer, send-expiry-push
+  functions/           Edge Functions: analyze-photo, parse-text-update, translate-names, check-item, suggest-recipes, read-recipe-link, ask-recipe, edit-recipe, read-flyer, read-list, send-expiry-push
     _shared/ai/        AIProvider interface, Gemini, Workers AI (fallback) and fake providers, prompts, output schemas (recipes/ for recipes)
     _shared/recipes/   Recipe suggestions and shared-link handling
     _shared/push/      Expiry alerts: request handling, notification texts, Web Push sender
@@ -191,7 +191,7 @@ data/typical-prices/   build_typical_prices.py (makes apps/web/src/lib/typicalPr
 e2e/                   Browser checks run against the local stack (Playwright)
 docs/                  Spec, progress, decisions, service limits, UI mockup (finished plans and older history in docs/archive/)
 .claude/skills/        Instructions Claude follows for repeated work: milestone-done, ship, status, local-stack, ai-eval, add-ui-text,
-                       food-data, keep-improving, plus Supabase and frontend-design skills (sources: THIRD_PARTY.md)
+                       food-data, keep-improving, waiting-for-me, plus Supabase and frontend-design skills (sources: THIRD_PARTY.md)
 .claude/agents/        Specialized helpers: bug-hunter, fixer, risk-reviewer, screen-reviewer, source-reader
 wrangler.jsonc         Cloudflare deploy config
 ```

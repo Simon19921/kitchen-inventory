@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
-import { cookedOperations, leftAfter, parseRecipeAmount, planCooked } from './lib/cooked'
+import { cookedOperations, parseRecipeAmount, planCooked } from './lib/cooked'
 import { createFakeServices, fakeItem, fakeRecipe } from './test/fakeServices'
+import { leftOf } from './test/leftOf'
 import { renderApp } from './test/render'
 
 beforeEach(async () => {
@@ -28,16 +29,16 @@ describe('cooked: amounts', () => {
 
   it('takes the amount off in the stored unit, never below 0, and only when the units compare', () => {
     const item = (quantity: number | null, unit: string | null, name = 'Food') => ({ quantity, unit, name, canonicalName: null })
-    expect(leftAfter(item(1, 'kg'), { quantity: 500, unit: 'g' })).toBe(0.5)
-    expect(leftAfter(item(1, 'L'), { quantity: 375, unit: 'ml' })).toBe(0.625)
-    expect(leftAfter(item(6, null, 'Eggs'), { quantity: 2, unit: 'eggs' })).toBe(4)
-    expect(leftAfter(item(6, 'pcs', 'Œufs'), { quantity: 2, unit: 'œufs' })).toBe(4)
-    expect(leftAfter(item(3, 'cans', 'Tomatoes'), { quantity: 1, unit: 'can' })).toBe(2)
-    expect(leftAfter(item(2, 'pcs'), { quantity: 5, unit: null })).toBe(0)
+    expect(leftOf(item(1, 'kg'), '500 g')).toBe(0.5)
+    expect(leftOf(item(1, 'L'), '375 ml')).toBe(0.625)
+    expect(leftOf(item(6, null, 'Eggs'), '2 eggs')).toBe(4)
+    expect(leftOf(item(6, 'pcs', 'Œufs'), '2 œufs')).toBe(4)
+    expect(leftOf(item(3, 'cans', 'Tomatoes'), '1 can')).toBe(2)
+    expect(leftOf(item(2, 'pcs'), '5')).toBe(0)
     // A head of garlic and 3 cloves, a kilo of rice and cups: the user says what is left.
-    expect(leftAfter(item(1, 'head', 'Garlic'), { quantity: 3, unit: 'cloves' })).toBeNull()
-    expect(leftAfter(item(2, 'kg', 'Rice'), { quantity: 375, unit: 'ml' })).toBeNull()
-    expect(leftAfter(item(null, null), { quantity: 1, unit: null })).toBeNull()
+    expect(leftOf(item(1, 'head', 'Garlic'), '3 cloves')).toBeNull()
+    expect(leftOf(item(2, 'kg', 'Rice'), '375 ml')).toBeNull()
+    expect(leftOf(item(null, null), '1')).toBeNull()
   })
 
   it('cloves, slices and stalks are not taken off as whole ones: the user says what is left', () => {
@@ -61,8 +62,8 @@ describe('cooked: amounts', () => {
 
   it('a number without a unit is never taken off a weight, even of food with that name', () => {
     const chicken = { quantity: 900, unit: 'g', name: 'Chicken', canonicalName: null }
-    expect(leftAfter(chicken, parseRecipeAmount('1 chicken')!)).toBeNull()
-    expect(leftAfter(chicken, parseRecipeAmount('2')!)).toBeNull()
+    expect(leftOf(chicken, '1 chicken')).toBeNull()
+    expect(leftOf(chicken, '2')).toBeNull()
   })
 
   it('what one container lacks comes from the same food only: not past its date, not another leftover', () => {

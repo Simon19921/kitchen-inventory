@@ -51,8 +51,8 @@ One session, one subject, so its context stays small. When the owner brings a ne
 - **If it can't be started,** say so and give the owner the prompt, ready to paste into a new session.
 
 ## Skills
-- Project skills in `.claude/skills/`: `milestone-done`, `ship` (merge, then confirm it is live), `status` (where things stand), `local-stack`, `ai-eval`, `add-ui-text`, `food-data`, `keep-improving` (work alone without going idle; only the owner turns it off). Third-party: `supabase`, `supabase-postgres-best-practices`, `frontend-design` (sources in `.claude/skills/THIRD_PARTY.md`).
+- Project skills in `.claude/skills/`: `milestone-done`, `ship` (merge, then confirm it is live), `status` (where things stand), `waiting-for-me` (everything that waits for the owner in all sessions and pull requests, approved with one answer), `local-stack`, `ai-eval`, `add-ui-text`, `food-data`, `keep-improving` (work alone without going idle; only the owner turns it off). Third-party: `supabase`, `supabase-postgres-best-practices`, `frontend-design` (sources in `.claude/skills/THIRD_PARTY.md`).
 - This file and the Spec win over third-party skills:
   - UI: the mockup and Spec section 11 set the look (dark background, one accent color, the current components). Use `frontend-design` for polish and wording on new screens, not to restyle the app.
-  - Supabase: no MCP server and no SQL on the hosted project. Migrations are hand-written in `supabase/migrations/`, tested on the local stack, and reach the hosted project only through the Deploy Supabase workflow, on a merge the owner approved: a yes for that branch, or the standing go-ahead in `keep-improving`, step 6.
+  - Supabase: no MCP server and no SQL on the hosted project. Migrations are hand-written in `supabase/migrations/`, tested on the local stack, and reach the hosted project only through the Deploy Supabase workflow, on a merge allowed by "Pull requests and merging" above.
   - Filing feedback issues on other projects' GitHub needs the owner's OK.

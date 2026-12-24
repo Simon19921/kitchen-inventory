@@ -9,7 +9,7 @@ import {
   type InventoryChange,
   type InventoryItem,
   type ItemSuggestion,
-  type FlyerDeal,
+  type FlyerDeal, type WrittenLine,
   type ItemToCheck,
   type Invite,
   type Member,
@@ -218,6 +218,8 @@ export function createFakeServices(opts: FakeOptions = {}) {
     aiFlyerCalls: [] as { pages: string[]; list: string[] }[],
     aiFlyerDeals: [] as FlyerDeal[],
     aiFlyerEnded: 0,
+    aiListCalls: [] as string[][],
+    aiListLines: [] as WrittenLine[],
     errorLines: [] as ErrorLine[],
     /** Feedback sent; the sixth is refused, like the server's 5 a day. */
     feedback: [] as Feedback[],
@@ -357,6 +359,14 @@ export function createFakeServices(opts: FakeOptions = {}) {
       await new Promise((r) => setTimeout(r, 0))
       if (state.aiError) throw state.aiError
       return { deals: state.aiFlyerDeals, ended: state.aiFlyerEnded, usage: { used: state.aiFlyerCalls.length, limit: 30 } }
+    },
+    readList: async (householdId, photos) => {
+      online()
+      state.aiHouseholds.push(householdId)
+      state.aiListCalls.push(photos)
+      await new Promise((r) => setTimeout(r, 0))
+      if (state.aiError) throw state.aiError
+      return { lines: state.aiListLines, usage: { used: state.aiListCalls.length, limit: 100 } }
     },
   }
   const shoppingFeeds = new Set<{ onChange: (c: ShoppingChange) => void; onStatus: (s: FeedStatus) => void }>()

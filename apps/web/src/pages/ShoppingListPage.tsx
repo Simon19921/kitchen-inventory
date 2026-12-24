@@ -17,6 +17,7 @@ import { FinishedBar } from '../components/InventoryRow'
 import { amountAtHome, atHome, notCounted } from '../lib/atHome'
 import { useExactFoods } from '../state/exactFoods'
 import { HomeMatches } from '../components/HomeMatches'
+import { sameToBuy } from '../lib/shoppingList'
 import { readCache, writeCache } from '../lib/cache'
 import { useAisleOrder } from '../state/aisles'
 import { Regulars } from '../components/Regulars'
@@ -151,8 +152,7 @@ export function ShoppingListPage() {
   }
 
   /** The line to buy that says the same already. Another amount is another line. */
-  const onList = (line: { name: string; quantity: string | null }, except?: string) =>
-    (items ?? []).find((i) => !i.checked && i.id !== except && normalizeFoodName(i.name) === normalizeFoodName(line.name) && (!line.quantity || line.quantity === i.quantity))
+  const onList = (line: { name: string; quantity: string | null }, except?: string) => sameToBuy(items ?? [], line, except)
   const alreadyText = (i: ShoppingItem) => t('shopping.already', { name: i.quantity ? `${i.name} (${i.quantity})` : i.name })
 
   async function addLine(line: { name: string; quantity: string | null }) {
@@ -309,6 +309,14 @@ export function ShoppingListPage() {
   const regularsFirst = items !== null && items.length === 0
   const regularsCard = <Regulars key="regulars" onChange={onRegulars} onFinished={showFinished} order={order} orderLink={toBuy === 0} />
 
+  // A list on paper: next to the box while there is nothing yet, below the list after.
+  const scanList = canScan && (
+    <Link key="scan-list" to="/list/scan" className="flex min-h-touch items-center justify-center gap-2 rounded-card bg-card px-3 py-2 text-center text-sm font-semibold text-accent">
+      <CameraIcon width={20} height={20} className="shrink-0" />
+      {t('listScan.title')}
+    </Link>
+  )
+
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
@@ -419,6 +427,7 @@ export function ShoppingListPage() {
         {already && alreadyText(already)}
       </p>
 
+      {regularsFirst && scanList}
       {regularsFirst && regularsCard}
 
       {items === null && loadError ? (
@@ -478,6 +487,8 @@ export function ShoppingListPage() {
           )}
         </>
       )}
+
+      {items !== null && !regularsFirst && scanList}
 
       {/* Back from the store: grocery mode (M6) puts what was bought away in the inventory. */}
       {canScan && (

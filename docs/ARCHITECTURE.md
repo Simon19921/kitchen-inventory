@@ -460,13 +460,13 @@ The dev commands are in the README, under **Develop**.
    Apply it locally with `npx supabase migration up --local`.
 3. **Database tests** in `supabase/tests/`: a member can, an outsider can't, a lower level can't, plus the edge cases. Run `npm run test:rls`.
 4. **Service:** add to the interface in `services/types.ts`, implement it in `services/supabase.ts`, and add the same behaviour to `test/fakeServices.ts`. `supabase/tests/app-services.test.ts` runs the real implementation against the local stack.
-5. **State and screens:** a provider or hook in `state/`, screens in `pages/` or `components/`. Text in both languages (the `ki-add-ui-text` skill).
+5. **State and screens:** a provider or hook in `state/`, screens in `pages/` or `components/`. Text in both languages (the `my-add-ui-text` skill).
 6. **Server logic** (if it calls the AI or must not trust the phone):
    - a handler in `functions/_shared/`, and a thin `functions/<name>/index.ts`;
    - the function in `supabase/config.jsonc` (Deploy Supabase deploys every function);
    - unit tests with the fake provider;
    - AI eval cases in `ai/` if the AI's answer matters, and a prompt version bump.
-7. **Checks** (the `ki-milestone-done` skill):
+7. **Checks** (the `my-milestone-done` skill):
    - lint, typecheck, `npm test`, `npm run test:rls`;
    - the browser checks (`e2e/ai.mjs`, `e2e/a11y.mjs`); add any new screen to the accessibility audit;
    - `npm run coverage` for new gaps;
@@ -479,7 +479,7 @@ The dev commands are in the README, under **Develop**.
 - **Realtime and deletes:** Realtime can't apply RLS to DELETE events. So the app never hard-deletes shared rows: it sets `deleted_at`, and the daily job deletes them later.
 - **Several households:** every query and function call names the household. A function called without one uses the person's only household, and refuses with `choose_household` when they have several.
 - **Levels:** "Recipes and list" members can't change the inventory. Check `can_edit_inventory` in SQL, not only on the screen.
-- **The free AI quota is shared** by every household and the AI eval. Run the full eval sparingly (the `ki-ai-eval` skill).
+- **The free AI quota is shared** by every household and the AI eval. Run the full eval sparingly (the `my-ai-eval` skill).
 - **French plurals:** i18next needs `_one`, `_other` and `_many` keys in French. The "same keys" test catches a missing one.
 - **Chrome treats app icon files as never changing:** new icons need new file paths (`icons/v2/...`, `ICON_SET` in `lib/accents.ts`).
 - **The week plan's meals** are breakfast, lunch and supper (a database check). Starters, desserts and snacks are recipe types, not planned meals.

@@ -1,5 +1,5 @@
 ---
-name: ki-status
+name: my-status
 description: Say where this app stands - what is live, what is built but not live, what is in progress, what waits for the owner, and what there is to test on the phone. Use when the owner asks "what isn't live yet?", "are these done?", "what have you done?", "what are you waiting for?", "what do I need to test?" or for a list of remaining tasks.
 ---
 
@@ -13,7 +13,7 @@ git branch -r --no-merged origin/main --sort=-committerdate | head       # built
 gh run list --limit 8 --json workflowName,headBranch,status,conclusion -q '.[]|[.workflowName,.headBranch,.status,.conclusion]|@tsv'
 ```
 
-- **Live** means merged, deployed and seen in the live app: `ki-ship/check-live.mjs` with a text of the
+- **Live** means merged, deployed and seen in the live app: `my-ship/check-live.mjs` with a text of the
   feature. Otherwise it is "merged, going live".
 - **The owner's requests:** go through their messages since the last status, one by one, with every
   part of a message that had several. Each one is live, built, in progress, not started or refused.

@@ -1,6 +1,6 @@
 // Is it live? Reads every script the live app lists (screens load on demand, so the first page's
 // script is not enough), looks for the texts given, then opens the app signed out in both languages.
-//   node .claude/skills/ki-ship/check-live.mjs "a new English text" "un nouveau texte français" ...
+//   node .claude/skills/my-ship/check-live.mjs "a new English text" "un nouveau texte français" ...
 // Exit 1 when a text is missing or a page has an error.
 import { createRequire } from 'node:module'
 const LIVE = process.env.LIVE_URL ?? 'https://kitchen-inventory.simon-charbonneau.workers.dev'

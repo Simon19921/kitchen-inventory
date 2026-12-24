@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Turns the reviewer's answer (ANSWER, JSON, empty if there was none) into a review on the pull request
 # and the "Claude approval" status. Needs REPO, NUMBER, HEAD, RUN_URL and GH_TOKEN.
+# APP_TOKEN: posts the review as the GitHub app "Second Look Reviewer". Without it, or if it is refused: as github-actions.
 set -euo pipefail
 
 status() {
@@ -8,8 +9,13 @@ status() {
     -f description="$2" -f target_url="$RUN_URL" > /dev/null
 }
 review() {
-  jq -n --arg event "$1" --arg body "$2" --arg commit_id "$HEAD" '$ARGS.named' |
-    gh api "repos/$REPO/pulls/$NUMBER/reviews" --input - > /dev/null
+  local json
+  json=$(jq -n --arg event "$1" --arg body "$2" --arg commit_id "$HEAD" '$ARGS.named')
+  if [ -n "${APP_TOKEN:-}" ]; then
+    GH_TOKEN=$APP_TOKEN gh api "repos/$REPO/pulls/$NUMBER/reviews" --input - <<< "$json" > /dev/null && return
+    echo "::warning::Second Look Reviewer could not post ($1): trying as github-actions"
+  fi
+  gh api "repos/$REPO/pulls/$NUMBER/reviews" --input - <<< "$json" > /dev/null
 }
 
 if ! jq -e '(.verdict | IN("approve", "request_changes")) and (.findings | type == "array")' \
@@ -51,7 +57,7 @@ $body" 2> /dev/null || review COMMENT "**Approved by Claude**
 $body"
   # An earlier "changes requested" would stay on the page next to the approval.
   gh api "repos/$REPO/pulls/$NUMBER/reviews?per_page=100" \
-    --jq '.[] | select(.user.login == "github-actions[bot]" and .state == "CHANGES_REQUESTED") | .id' |
+    --jq '.[] | select((.user.login | IN("second-look-reviewer[bot]", "github-actions[bot]")) and .state == "CHANGES_REQUESTED") | .id' |
     while read -r id; do
       gh api -X PUT "repos/$REPO/pulls/$NUMBER/reviews/$id/dismissals" -f message="Approved since" > /dev/null || true
     done || true

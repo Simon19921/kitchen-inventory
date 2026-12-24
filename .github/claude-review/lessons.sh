@@ -7,6 +7,6 @@ gh api "repos/$1/pulls?state=closed&base=main&sort=updated&direction=desc&per_pa
   while read -r n; do
     seen=
     ! grep -q "#$n\b" "$file" || seen='(seen) '
-    gh api "repos/$1/pulls/$n/reviews?per_page=100" --jq '.[] | select(.user.login == "github-actions[bot]") | .body' < /dev/null |
+    gh api "repos/$1/pulls/$n/reviews?per_page=100" --jq '.[] | select((.user.login | IN("second-look-reviewer[bot]", "github-actions[bot]"))) | .body' < /dev/null |
       sed -n "s/^- \*\*Lesson:\*\* /- $seen**#$n:** /p" | sort -u
   done

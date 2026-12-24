@@ -379,6 +379,7 @@ Secrets are never in the repo, never in the app's code and never in chat. The fu
 | Web Push keys, the hourly job's secret | Supabase Vault. Made automatically; nobody sees them |
 | Backup passphrase | Private repo secret, and the owner's password manager |
 | Claude reviewer's token | Public repo secrets (`CLAUDE_CODE_OAUTH_TOKEN`), lasts one year |
+| Key of the GitHub app **Second Look Reviewer** (the name on the reviews) | Public repo secrets (`REVIEWER_APP_PRIVATE_KEY`), doesn't expire |
 | Android signing key and its password | Public repo secrets (the owner adds them) |
 | Supabase URL and publishable key | In the app (`apps/web/.env.production`). Public by design: the security rules protect the data |
 

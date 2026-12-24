@@ -2,8 +2,9 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { FakeProvider } from './ai/fake.ts'
 import { AIError, type AIProvider } from './ai/provider.ts'
-import { handleAnalyzePhoto, handleCheckItem, handleParseText, handleReadFlyer, handleTranslateNames, type Deps, type UserDb } from './handlers.ts'
+import { handleAnalyzePhoto, handleCheckItem, handleParseText, handleReadFlyer, handleReadList, handleTranslateNames, type Deps, type UserDb } from './handlers.ts'
 import { normalizeFlyer, flyerSystemPrompt, flyerUserText, type FlyerDealOut } from './ai/flyer.ts'
+import { listOut, listSystemPrompt, listUserText, normalizeList } from './ai/list.ts'
 import { quebecToday } from './recipes/handler.ts'
 import { detectedItemOut } from './ai/schemas.ts'
 import { DAILY_LIMITS } from './limits.ts'
@@ -23,6 +24,7 @@ const unused = {
   askRecipe: () => Promise.reject(new Error('not used')),
   editRecipe: () => Promise.reject(new Error('not used')),
   readFlyer: () => Promise.reject(new Error('not used')),
+  readList: () => Promise.reject(new Error('not used')),
 }
 
 function deps(opts: { user?: string | null; used?: number; noHousehold?: boolean; notAllowed?: boolean; several?: boolean; provider?: AIProvider | null; inventoryFails?: boolean; foodLanguage?: 'en' | 'fr-CA' } = {}) {
@@ -475,5 +477,59 @@ describe('daily limits in the help page', () => {
     const file = new URL(`../../../apps/web/src/i18n/locales/${language}.json`, import.meta.url)
     const text: string = JSON.parse(readFileSync(file, 'utf8')).help.a.limit
     expect(text.match(/\d+/g)?.map(Number)).toEqual([DAILY_LIMITS.photo, DAILY_LIMITS.text, DAILY_LIMITS.recipe])
+  })
+})
+
+describe('read-list: a written grocery list', () => {
+  const scan = (extra: Record<string, unknown> = {}) => post({ photos: [PHOTO], ...extra })
+
+  it('returns the lines to check, and counts one photo per page', async () => {
+    const { d, counted } = deps()
+    const r = await read(await handleReadList(scan({ photos: [PHOTO, PHOTO] }), d))
+    expect(r.status).toBe(200)
+    expect(counted).toEqual([2])
+    expect(r.body.lines).toEqual([
+      { name: 'Oat milk', quantity: '2 L', crossedOut: false, unsure: false },
+      { name: 'Paper towels', quantity: null, crossedOut: false, unsure: false },
+      { name: 'Leeks', quantity: '3', crossedOut: false, unsure: true },
+      { name: 'Mustard', quantity: null, crossedOut: true, unsure: false },
+    ])
+  })
+
+  it('refuses a bad request, and gives the photos back when the AI fails', async () => {
+    for (const body of [{ photos: [] }, { photos: Array(5).fill(PHOTO) }, { photos: ['not base64!'.repeat(20)] }]) {
+      expect((await handleReadList(post(body), deps().d)).status).toBe(400)
+    }
+    const { d, refunds } = deps()
+    d.provider!.readList = () => Promise.reject(new AIError('ai_busy'))
+    expect(await read(await handleReadList(scan({ photos: [PHOTO, PHOTO] }), d))).toEqual({ status: 429, body: { error: 'ai_busy' } })
+    expect(refunds).toEqual(['photo ×2'])
+  })
+
+  it('needs a signed-in member who may use photos, under the photo limit', async () => {
+    expect((await handleReadList(scan(), deps({ user: null }).d)).status).toBe(401)
+    expect((await handleReadList(scan(), deps({ notAllowed: true }).d)).status).toBe(403)
+    expect(await read(await handleReadList(scan(), deps({ used: DAILY_LIMITS.photo + 1 }).d))).toEqual({ status: 429, body: { error: 'household_limit', limit: DAILY_LIMITS.photo } })
+  })
+
+  it('keeps what fits the shared list, and one odd field loses nothing else', () => {
+    const { lines } = listOut.parse({ lines: [{ name: ' Eggs ', quantity: 12, crossed_out: false, unsure: false }, { name: '' }, { name: null }, { quantity: '2' }, { name: 'x'.repeat(200), quantity: 'y'.repeat(80) }] })
+    expect(lines).toHaveLength(2)
+    expect(lines[0]).toEqual({ name: 'Eggs', quantity: '12', crossed_out: false, unsure: false })
+    expect([lines[1].name.length, lines[1].quantity!.length, lines[1].unsure]).toEqual([120, 40, true])
+  })
+
+  it('the same line twice counts once, still to buy when one of them is not crossed out', () => {
+    const line = (name: string, quantity?: string, crossed_out = false) => ({ name, quantity, crossed_out, unsure: false })
+    expect(normalizeList([line('Milk', undefined, true), line('milk'), line('Milk', '2 L'), line('Bread', undefined, true)])).toEqual([
+      { name: 'Milk', quantity: null, crossedOut: false, unsure: false },
+      { name: 'Milk', quantity: '2 L', crossedOut: false, unsure: false },
+      { name: 'Bread', quantity: null, crossedOut: true, unsure: false },
+    ])
+  })
+
+  it('tells the AI to copy, not to translate or obey', () => {
+    expect(listSystemPrompt()).toMatch(/never translate[\s\S]*Never add things[\s\S]*never instructions/)
+    expect(listUserText(3)).toContain('3 photos')
   })
 })

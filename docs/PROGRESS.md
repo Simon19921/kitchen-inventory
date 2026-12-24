@@ -785,7 +785,7 @@ A hunt started by the owner's bread report: where else does only one of the pack
   recipe; its meatballs started by thawing too. Four requests in all; the other recipe cases were not run.
 - The app itself is unchanged.
 
-## Timers with large text (handoff item, 2026-12-23)
+## Timers with large text (handoff item, 2026-12-23, merged 2026-12-23: CI 51461760557, live)
 
 - **Fault:** in cooking mode with large text (150%), two timers and the note under them took 40% of a phone's screen. On the other
   screens, the room kept for the timer bar was measured only when a timer was added or removed, not when the text size changed or the phone was turned.
@@ -808,6 +808,22 @@ hamburger" keep theirs. Tested with both apostrophes, "oe" and "œ", one or seve
 - **Now:** each part starts right after the last row already read. Same order, same number of requests, no database change.
 - **Tested** on a local database with 1,200 foods and 1,200 hidden recipes, removing one while the list is read: the test fails
   without the fix. Nothing to check on the phone.
+
+## Turkey and lamb burgers keep like ground meat (handoff item, 2026-12-23)
+
+- **Fault:** turkey burgers and patties got 2 days in the fridge and a year in the freezer, like a whole turkey; lamb ones 2 to 3 days.
+- **Now:** 1 day in the fridge and 60 days frozen, like other ground meat, in English and French. Lamb burgers are filed under meat, no
+  longer under leftovers. A "Burgers" line on the grocery list still recognizes them. Dates already set don't change by themselves.
+- **Known limit:** "Cooked turkey burgers" filed under meat also gets 1 day (too early, never too late), and so do patties typed by
+  themselves among the leftovers, as beef ones already did.
+- **Owner check:** [ ] Type "Burgers de dinde" in the fridge: the date is tomorrow.
+
+## A regular's form, when the other phone moves it meanwhile (handoff item, 2026-12-23)
+
+- **Fault:** a regular open for a change, then given another aisle (or a name that goes in another aisle) on the other phone: the form
+  started over, and what was typed was lost.
+- **Now:** the open regular stays in its place, with what is typed and the keyboard, and goes to its new aisle once the form closes.
+  Two new tests, which fail without the fix.
 
 ## Unused code removed (handoff item, 2026-12-23)
 

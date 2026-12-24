@@ -3,8 +3,13 @@
 # --restricted: no commands, no web, files of that folder only, and none of the settings or hooks in it.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
+# The same skill every time, whole and as it is on main: given here, not left for Claude to open or not.
+skill=$(awk 'n > 1; /^---$/ { n++ }' "$here/../../.claude/skills/my-review-pr/SKILL.md")
+[ -n "$skill" ] || { echo "::error::The my-review-pr skill is empty" >&2; exit 1; }
 cd "$1"
-result=$(claude -p "$(cat "$here/prompt.md")" \
+result=$(claude -p "Review the change in the current folder. Follow every step of this skill.
+
+$skill" \
   --restricted --safe-mode --strict-mcp-config --tools Read,Grep,Glob \
   --model opus --no-session-persistence \
   --output-format json --json-schema "$(cat "$here/schema.json")" < /dev/null) || true

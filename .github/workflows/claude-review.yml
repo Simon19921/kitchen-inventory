@@ -8,7 +8,9 @@ name: Claude review
 #   secret CLAUDE_CODE_OAUTH_TOKEN  made with `claude setup-token`, lasts one year. Uses the owner's
 #                                   Claude plan, no API bill.
 #
-# pull_request_target runs this file and .github/claude-review/ as they are on main: a pull request
+# How it reviews: the skill .claude/skills/my-review-pr.
+#
+# pull_request_target runs this file, its scripts and that skill as they are on main: a pull request
 # can't change its own reviewer. The pull request's code is only read, never run.
 # Drafts and pull requests from forks get no review, so no approval.
 #
@@ -75,7 +77,7 @@ jobs:
     needs: start
     if: needs.start.outputs.review == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     permissions:
       contents: read
       pull-requests: read

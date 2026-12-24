@@ -21,11 +21,13 @@ if ! jq -e '(.verdict | IN("approve", "request_changes")) and (.findings | type 
 fi
 
 body=$(jq -r '
-  def list: map("- `\(.file):\(.line)` \(.problem)\n  **Fix:** \(.fix)") | join("\n");
+  def list: map("- `\(.file):\(.line)` \(.problem)\n  - **How I know:** \(.evidence)\n  - **Cause:** \(.cause)\n  - **Fix:** \(.fix)") | join("\n");
   (.findings | map(select(.blocking))) as $must | (.findings | map(select(.blocking | not))) as $may |
   .summary
   + (if $must | length > 0 then "\n\n### To fix before merging\n" + ($must | list) else "" end)
-  + (if $may | length > 0 then "\n\n### Not blocking\n" + ($may | list) else "" end)' <<< "$ANSWER")
+  + (if $may | length > 0 then "\n\n### Not blocking\n" + ($may | list) else "" end)
+  + "\n\n<details><summary>What was checked</summary>\n\n"
+  + (.checklist // {} | to_entries | map("- **\(.key | gsub("_"; " "))**: \(.value)") | join("\n")) + "\n</details>"' <<< "$ANSWER")
 
 # Both must agree: a blocking finding never goes with an approval.
 if jq -e '.verdict == "approve" and all(.findings[]; .blocking == false)' <<< "$ANSWER" > /dev/null; then

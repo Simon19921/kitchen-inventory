@@ -321,18 +321,16 @@ function leftoverDays(food: FoodLike, location: ItemLocation): number {
   if (/\b(leftover|left over|reste|restant)\b/.test(normalizeFoodName(food.name))) return cap
   // "Tuna sandwich" is a cooked dish too, not the tuna.
   const key = normalizeFoodName(food.name)
-  const read = dishIn(key) ? foods().get('sandwich')! : pastaDish(key) ? null : findFood(food.name)
-  // Read as ground meat, "meatballs with coleslaw" and "boulettes de poulet rôti" still have a prepared food in their name.
-  const beside = read?.names[0].startsWith('ground ') ? ingredientIn(key) : null
-  const named = beside && PREPARED.has(beside.src) && !HALF_COOKED.test(key) ? beside : read
+  const named = dishIn(key) ? foods().get('sandwich')! : pastaDish(key) ? null : findFood(food.name)
   // "Partially cooked chicken patties", "boulettes crues": raw, not a leftover.
   if (named?.names[0].startsWith('ground ') && HALF_COOKED.test(key)) return typeof named[location] === 'number' ? named[location] : cap
   // "Spaghetti" among the leftovers is a meal, not the dry pasta.
   const exact = named !== null && !isPasta(named) && foods().get(key) === named
   const simple = food.canonicalName === LEFTOVERS ? null : findFood(food.canonicalName)
   const own = named && named.src !== 'HC:soup' && (exact || PREPARED.has(named.src)) ? named : simple && PREPARED.has(simple.src) ? simple : null
-  const days = own?.[location]
-  return typeof days === 'number' ? Math.min(days, cap) : cap
+  // Every prepared food in the name counts, not only the one that names the dish: "chicken meatballs with coleslaw".
+  const beside = exact || pastaDish(key) || named?.src === 'HC:soup' ? [] : knownIn(key.split(' ')).filter((f) => PREPARED.has(f.src))
+  return Math.min(cap, ...[own, ...beside].map((f) => f?.[location]).filter((days) => typeof days === 'number'))
 }
 
 /** Days the food keeps in that place, 'never', from the table or the category default. */

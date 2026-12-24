@@ -1,0 +1,100 @@
+---
+name: my-big-pass
+description: One single, big, in-depth pass over the whole app, then stop - look at everything with several agents at once (bugs, security, tests, speed, screens, wording, upkeep, ideas), check what they find, send agents to fix, improve and build, put it live, report. Use when the owner types /my-big-pass, or asks for "one big pass", "a full check and fix everything" or "go through the whole app once". Only the owner starts it. For work that goes on round after round use my-keep-improving; to look without fixing, my-review-main.
+---
+
+# One big pass (owner request 2026-12-24)
+
+- `/my-big-pass`: the whole app.
+- `/my-big-pass <topic>`: just as deep, on that part only ("recipes", "the French texts").
+
+**It runs once.** No hourly task, no second pass, and `my-keep-improving` stays on or off as it was. Waiting for a
+check or an approval in the middle is still the same pass: when the session wakes, go on from the work list.
+
+**Agents do the work:** the looking, and every fix, improvement and new part, small ones included (grouped). The main session plans,
+checks, reads each diff, merges and writes the shared docs. It takes a task over only when an agent got it wrong twice.
+
+Typing the command is the owner's go-ahead for all of it, within the limits of `CLAUDE.md` and of "New ideas" and
+"Never on your own" in the `my-keep-improving` skill. They apply here as written there.
+
+## 1. Prepare
+
+1. Tell the owner in two lines what starts, and that it uses a good part of their plan. Don't wait for an answer.
+2. Read `docs/HANDOFF.md`, `docs/BACKLOG.md`, `docs/DECISIONS.md` and [`ROUNDS.md`](../my-keep-improving/ROUNDS.md): what is
+   known, refused, on hold, or done lately. Look at the open pull requests: what another session has taken is left out.
+3. Note the commit of `origin/main`, and give the agents that look a folder of their own with it:
+   `git worktree add --detach <scratchpad>/pass origin/main`.
+4. Start a **work list** in the scratchpad: every part to look at, then every finding with its state (to check, dropped, to fix,
+   being fixed, in a pull request, live, for the owner). Update it at each step: it is what survives a long session.
+
+## 2. Look at everything
+
+All of these, up to four agents at once, the next one as soon as one ends. Nobody changes anything yet.
+
+| What | Who |
+| --- | --- |
+| Bugs, one agent for each area in the table of the `my-review-main` skill | `bug-hunter` |
+| Rights and privacy; saved data and food dates: a second, independent look | `reviewer`, one for each |
+| Real evenings in the running app (groceries, supper, leftovers, a new member), every main screen | `screen-reviewer`, one at a time (they share the local stack) |
+| Behaviour without a test, tests that can't fail, unsteady tests | Sonnet helper |
+| Speed: first load, hundreds of foods, number of requests, database queries. Measured, not guessed | Sonnet helper |
+| Texts: the same word for the same thing, Québec French, missing translations | Sonnet helper |
+| Upkeep: packages, GitHub's alerts, unused code, docs that no longer match the app | Sonnet helper |
+| Free-tier limits and model names in `docs/SERVICES.md` | `source-reader` |
+| Ideas: what would help this household, from the app itself, other apps and their reviews | Sonnet helper |
+
+Give each one its area, the folder, what changed there since the last pass or review, and what is already known or refused.
+For a topic, keep only the rows that touch it. An agent that says it did not get to something: send another for that part.
+
+## 3. Check and sort
+
+- **Check every finding yourself** in the code or the running app. Drop what you can't prove. One cause found twice is one finding.
+- **Someone's data or food safety at risk right now:** tell the owner at once and fix it first, without waiting for the rest.
+- A security fault that is not fixed yet is never described in the public repo: no draft, no note, no backlog line.
+
+| Goes to | What |
+| --- | --- |
+| **Fix** | Every proven fault, even small, unless the fix costs more than the fault: then the backlog, with the reason |
+| **Improve** | Slow, unclear, crowded or untested, with a consequence you can name. No change for its own sake |
+| **Build** | An idea that passes the "New ideas" rules. At most one larger one, on its branch until the owner's yes |
+| **The owner** | A choice that is theirs, removing something from a screen, a change to how photos are read, their accounts |
+
+Then plan the work in **subjects**: one subject is one pull request that can be explained in one sentence. Order: data and food safety,
+rights, other faults, improvements, new parts. A migration the app depends on is its own subject, first.
+
+## 4. Fix, improve, build
+
+- **One folder per subject,** from the newest `origin/main`: `git worktree add -b <branch> <scratchpad>/<subject> origin/main`, then
+  `npm ci` in it. Up to three at once, and only subjects that share no file; the others follow.
+  Only one at a time may change the database or run the browser: there is one local stack.
+- **Faults** go to a `fixer`. **Improvements and new parts** go to a Sonnet helper (`general-purpose`, `model: "sonnet"`), with a full brief as
+  `CLAUDE.md` says: the goal, the folder, the files it may change, the rules, the tests to write, what "done" means. It doesn't commit or push either.
+- **Shared files** (translations, types, docs) belong to one subject at a time.
+- **When it comes back:** read the whole diff, see that each fix has a test that fails without it, run the checks yourself.
+  Send it back with exact remarks if needed.
+- **Risky work** (saving, dates, rights, database, functions, prompts) gets the `risk-reviewer`; screens get a `screen-reviewer` on the new version.
+
+## 5. Put it live
+
+Each subject as soon as it is ready, one merge at a time: the `my-milestone-done` checklist, then the `my-ship` skill, up to the
+proof that it is live. After each merge, bring the other branches up to date with `main` and run their checks again.
+If this session may push only one branch, use it for one subject after another, started again from `main` after each merge.
+
+## 6. A last look, once
+
+When everything is live, one `reviewer` reads all that the pass changed, together (`<first commit>..origin/main`): two fixes that are right alone
+can be wrong together. Fix what it proves, the same way. Don't look for new subjects any more: those go in `docs/BACKLOG.md`.
+
+## 7. Finish and stop
+
+The pass is over when every row of step 2 was looked at and every finding is live, dropped, in the backlog, or with the owner.
+
+- The last pull request adds one line to `ROUNDS.md`: date, "Big pass", the commit looked at, what was found, "nothing" included.
+  It also brings `docs/HANDOFF.md` up to date.
+- Remove the folders (`git worktree remove`), and stop the local stack only if the pass started it.
+- **Tell the owner,** in plain words, worst first: what was wrong and is fixed, what is better or new, what was looked at and is
+  sound, what was not looked at and why, and what only they can check. Last, numbered, the choices that are theirs, in one question.
+- **Then stop.** What they answer is done as a normal request. Another pass only when they ask.
+
+**Cut short** (usage limit, a stop from the owner): push what is unfinished on its branch, say which subjects are live and which
+are not, and go on from the work list only if the owner didn't stop it.

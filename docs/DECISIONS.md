@@ -1098,3 +1098,8 @@ On the four cases where the second look ran, it found much more with right still
 - **It can't be changed by what it reviews:** it runs as it is on `main`, only reads (no commands, no web, no GitHub rights), and never runs the change's code. Forks and drafts get no review, so no approval.
 - **Its limit:** sessions work with the owner's GitHub account, so a session could get around it (for example with a workflow of its own that writes the same status). The rules forbid it; it protects against mistakes, not against a stolen account.
 - **Direct pushes to `main` end,** notes included: a line of the handoff list is taken with a draft pull request.
+
+## One big pass, `my-big-pass` (owner request 2026-12-24)
+- **What:** made from `my-keep-improving`, but it runs once: agents look at the whole app, other agents fix, improve and build what was found, it goes live, and it stops. No hourly task.
+- **Same limits:** it points to the rules of `my-keep-improving` for new ideas and for what Claude never does alone, so there is one copy of them. A larger new feature, or a change to how photos are read, still waits for the owner's yes.
+- **Agents for small fixes too,** unlike the usual rule in `CLAUDE.md`: the owner asked for it, and the main session keeps its room for checking.

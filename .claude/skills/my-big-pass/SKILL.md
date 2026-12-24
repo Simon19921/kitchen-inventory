@@ -1,14 +1,17 @@
 ---
 name: my-big-pass
-description: One single, big, in-depth pass over the whole app, then stop - look at everything with several agents at once (bugs, security, tests, speed, screens, wording, upkeep, ideas), check what they find, send agents to fix, improve and build, put it live, report. Use when the owner types /my-big-pass, or asks for "one big pass", "a full check and fix everything" or "go through the whole app once". Only the owner starts it. For work that goes on round after round use my-keep-improving; to look without fixing, my-review-main.
+description: One single, big, in-depth pass over the whole app, then stop - look at everything with several agents at once (bugs, security, tests, speed, screens, wording, upkeep, ideas), check what they find, send agents to fix, improve and build, put it live, report. Use when the owner types /my-big-pass, or asks for "one big pass", "a full check and fix everything" or "go through the whole app once". Only the owner starts it. For work that goes on round after round use my-keep-improving; to look without fixing, my-review-main. Takes an optional topic and an optional time to resume by itself after a usage limit ("/my-big-pass Friday 16:05").
+argument-hint: "[topic] [resume time, e.g. Friday 16:05]"
 ---
 
 # One big pass (owner request 2026-12-24)
 
 - `/my-big-pass`: the whole app.
 - `/my-big-pass <topic>`: just as deep, on that part only ("recipes", "the French texts").
+- `/my-big-pass Friday 16:05`: starts now, and resumes by itself at that time if it was cut short. Also after a topic:
+  `/my-big-pass recipes Friday 16:05`. See "Resume time".
 
-**It runs once.** No hourly task, no second pass, and `my-keep-improving` stays on or off as it was. Waiting for a
+**It runs once.** No hourly task (a resume time is one single wake-up), no second pass, and `my-keep-improving` stays on or off as it was. Waiting for a
 check or an approval in the middle is still the same pass: when the session wakes, go on from the work list.
 
 **Agents do the work:** the looking, and every fix, improvement and new part, small ones included (grouped). The main session plans,
@@ -18,8 +21,44 @@ The one exception is the larger new feature, if there is one: it gets a session 
 Typing the command is the owner's go-ahead for all of it, within the limits of `CLAUDE.md` and of "New ideas" and
 "Never on your own" in the `my-keep-improving` skill. They apply here as written there.
 
+## Resume time (owner request 2026-12-24)
+
+The owner gives it when they expect to reach their usage limit during the pass: the time their limit is back.
+
+**Read it.** A day, date or time at the **end** of what was typed is the resume time; what comes before is the topic. English or French
+("vendredi 16h05", "tomorrow 9:00", "2026-12-26 16:05"), in Québec time (`America/Toronto`) unless they name another zone.
+Get the current time with `TZ=America/Toronto date`, never by guessing. It means the next time that moment comes: a time alone that is past
+today is tomorrow, a weekday whose time is past today is next week. A full date already past, or a day without a time: ask, and start the pass meanwhile.
+
+**Set it first,** before anything else in the pass, since the limit can come at any moment. One scheduled task (`create_trigger`), once, into this session:
+- `name`: "Resume the big pass"; `initiation`: `human_request`
+- `run_once_at`: `<YYYY-MM-DD>T<HH:MM>:00[America/Toronto]`, exactly the time given. No `cron_expression`.
+- `prompt`: "Resume the big pass: use the my-big-pass skill, section Resume time, When it fires. Don't start a new pass."
+
+Keep its id in the work list. Tell the owner the day, date and time it was set for. If it can't be created, say so at once: the pass goes on, but won't resume by itself.
+
+**Be ready to be cut** at any moment, without warning. The computer behind the session, scratchpad included, can be gone by then; the conversation and what was pushed remain. So:
+- Write the work list **in the session** too, short: after steps 1 to 3, each time an agent reports in step 2 (one line), and each time a subject
+  changes state. It says what was looked at, each finding and its state, the branches (pushed or not) and pull requests, the commit the pass started from, the id of the scheduled task.
+- Commit and push each subject's branch as soon as an agent hands it back, when this session may push it (step 5).
+- **Except a security or privacy fix:** it is not pushed until you have read and checked it and the `risk-reviewer` has passed it (step 4); then it goes
+  straight to its pull request (step 5). Until then it stays in the session: write in the work list there what was found and that its fix is not pushed.
+
+**When it fires:**
+- The pass is still at work: just continue. Finished, or stopped by the owner: do nothing, and say so in one line.
+- It was cut: go on from the last work list, never from the beginning. First compare it with what is real (`git fetch`, the open pull requests, what
+  is merged and live). Make the missing folders again from the pushed branches, and start again the agents that had not reported,
+  and the work that was handed back but not pushed, if its folder is gone.
+  What was looked at is not looked at again. Tell the owner in two lines where it goes on from.
+
+**Change it:** the command with a time while a pass of this session is unfinished doesn't start a second pass. It moves the resume time (`update_trigger`,
+or a new task if the first has fired) and the pass goes on. It fires only once: if the limit could come again after it, the owner gives a new time that way.
+
+**Remove it** (`delete_trigger`) when the pass finishes or the owner stops it, if it has not fired.
+
 ## 1. Prepare
 
+0. A resume time was given: set it now ("Resume time").
 1. Tell the owner in two lines what starts, and that it uses a good part of their plan. Don't wait for an answer.
 2. Read `docs/HANDOFF.md`, `docs/BACKLOG.md`, `docs/DECISIONS.md` and [`ROUNDS.md`](../my-keep-improving/ROUNDS.md): what is
    known, refused, on hold, or done lately. Look at the open pull requests: what another session has taken is left out.
@@ -99,13 +138,14 @@ A larger feature in its own session doesn't keep the pass open.
 
 - The last pull request adds one line to `ROUNDS.md`: date, "Big pass", the commit looked at, what was found, "nothing" included.
   It also brings `docs/HANDOFF.md` up to date.
-- Remove the folders (`git worktree remove`), and stop the local stack only if the pass started it.
+- Remove the scheduled task of the resume time if it has not fired, the folders (`git worktree remove`), and stop the local stack only if the pass started it.
 - **Tell the owner,** in plain words, worst first: what was wrong and is fixed, what is better or new, what was looked at and is
   sound, what was not looked at and why, and what only they can check. The larger feature, if any: what it is, the link to its
   session, and that it waits for their yes there. Last, numbered, the choices that are theirs, in one question.
 - **Then stop.** What they answer is done as a normal request. Another pass only when they ask.
 
-**Cut short** (usage limit, a stop from the owner): push what is unfinished on its branch (never an unfinished security fix: the repo is public,
+**Cut short** (usage limit, a stop from the owner): push what is unfinished on its branch (never an unfinished security or privacy fix, and one not yet checked counts as unfinished: the repo is public,
 so tell the owner here that it remains to be done), say which subjects are live and which
-are not, and go on from the work list only if the owner didn't stop it. If a session was started for a larger feature, say that it goes on by
+are not, and go on from the work list only if the owner didn't stop it. With a resume time, it goes on by itself then; stopped by the owner, remove that
+scheduled task. If a session was started for a larger feature, say that it goes on by
 itself, with its link; when the owner stopped the pass, ask whether to stop that one too.

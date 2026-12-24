@@ -854,3 +854,8 @@ checks and expected results. Three faults put into the cooking amounts on purpos
 - **Known limits:** plain "Burgers" keeps 3 days as a dish (2 under meat), as before. Among the leftovers, burgers keep 3 days and meatballs the week.
   "Dindon" alone is still unknown to the table (2 days under meat, 7 under other).
 - **Owner check:** [ ] Type "Boulettes de porc", then "Dindon haché", in the fridge: the date is tomorrow.
+
+## Skill: archive finished sessions (owner request 2026-12-24)
+
+`/archive-sessions` reads how each session ended, checks for work not merged and scheduled tasks, lists what can be archived and
+what must stay open, then archives after one answer. The first check was done by hand: 21 of 24 were finished. The app doesn't change.

@@ -825,7 +825,7 @@ hamburger" keep theirs. Tested with both apostrophes, "oe" and "œ", one or seve
 - **Now:** the open regular stays in its place, with what is typed and the keyboard, and goes to its new aisle once the form closes.
   Two new tests, which fail without the fix.
 
-## Scan a written list (owner request 2026-12-23)
+## Scan a written list (owner request 2026-12-23, merged 2026-12-24: CI 51485842463, live)
 
 **Built**
 - **List → Scan a written list:** a photo of a grocery list on paper (or up to 4 photos). The AI reads the lines, the person corrects them, and only the ticked ones go on the shared list. Crossed-out lines and those already on the list start unticked; hard-to-read ones are marked. Also what isn't food (paper towels).
@@ -840,7 +840,7 @@ hamburger" keep theirs. Tested with both apostrophes, "oe" and "œ", one or seve
 **Owner checks**
 - [ ] PHONE-TESTS L4 (your own handwriting).
 
-## Unused code removed (handoff item, 2026-12-23)
+## Unused code removed (handoff item, merged 2026-12-24: CI 51485842463, live)
 
 Three small functions of the app were used only by its tests: `leftAfter`, `photoOperations` and `textOperations`. They are
 gone, and the tests now go through what the screens really use (`planCooked`, `planPhotos`, `planText`), with the same

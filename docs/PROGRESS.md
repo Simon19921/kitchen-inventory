@@ -885,4 +885,4 @@ no longer work, and older notes here still use them. The app doesn't change.
 - Reviews are signed **Second Look Reviewer** instead of "github-actions", through a small GitHub app of the owner's. The required check is still
   **Claude approval**, and the kitchen app doesn't change.
 - If the app can't be used, reviews are posted as github-actions, as before.
-- The first review after this merge is the first real try: the workflow always runs as it is on `main`.
+- The app's sign-in was tried for real on the branch. The first review after this merge is the first one it signs: the workflow always runs as it is on `main`.

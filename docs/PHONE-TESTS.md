@@ -226,8 +226,6 @@ site, or your own judgement.
 
   Never send the token in a chat. **You should see:** `CLAUDE_CODE_OAUTH_TOKEN` updated today in
   [the list of secrets](https://github.com/Simon19921/kitchen-inventory/settings/secrets/actions). Pull requests that waited are reviewed within a day.
-- [ ] *Optional, for a green "Approved" on pull requests:* [Actions settings](https://github.com/Simon19921/kitchen-inventory/settings/actions),
-  at the bottom, tick **Allow GitHub Actions to create and approve pull requests**, **Save**.
 - [ ] **Android app: signing key** (10 minutes): make the key and add the two GitHub secrets
   (`android/README.md`, "Signing key"). Then tell me: I start the build, which publishes the APK on the repo's
   Releases page with the key's **signing certificate SHA-256** in its notes.

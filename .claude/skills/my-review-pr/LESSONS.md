@@ -18,3 +18,5 @@ a person or a secret. 40 lines at most: join two that say the same, drop one tha
   anything", follow what happens if its action can't be fetched.
 - **#24:** When a change adds an exception to one step of a skill, search the whole file for other lines that ask for the same act (push, note, write down):
   a general habit under another heading can still contradict it.
+- **#26:** Instructions for Claude: when a change moves an act earlier ("push as soon as"), list the checks that used to come before it, and see whether its
+  exception can be judged at that moment: "unfinished" can't be, before anyone has read the work.

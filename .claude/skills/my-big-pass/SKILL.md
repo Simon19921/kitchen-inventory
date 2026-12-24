@@ -1,6 +1,6 @@
 ---
 name: my-big-pass
-description: One single, big, in-depth pass over the whole app, then stop - look at everything with several agents at once (bugs, security, tests, speed, screens, wording, upkeep, ideas), check what they find, send agents to fix, improve and build, put it live, report. Use when the owner types /my-big-pass, or asks for "one big pass", "a full check and fix everything" or "go through the whole app once". Only the owner starts it. For work that goes on round after round use my-keep-improving; to look without fixing, my-review-main. Takes an optional topic and an optional time to resume by itself after a usage limit ("/my-big-pass Friday 16:05").
+description: One single, big, in-depth pass over the whole app, then stop - one specialized agent for each of over 30 areas (security, leaks, bugs, speed, code, AI, screens, texts, tests, documents, Claude's own files, tech stack, other apps and ideas), check what they find, send agents to fix, improve and build, put it live, report. Use when the owner types /my-big-pass, or asks for "one big pass", "a full check and fix everything" or "go through the whole app once". Only the owner starts it. For work that goes on round after round use my-keep-improving; to look without fixing, my-review-main. Takes an optional topic and an optional time to resume by itself after a usage limit ("/my-big-pass Friday 16:05").
 argument-hint: "[topic] [resume time, e.g. Friday 16:05]"
 ---
 
@@ -40,6 +40,7 @@ Keep its id in the work list. Tell the owner the day, date and time it was set f
 **Be ready to be cut** at any moment, without warning. The computer behind the session, scratchpad included, can be gone by then; the conversation and what was pushed remain. So:
 - Write the work list **in the session** too, short: after steps 1 to 3, each time an agent reports in step 2 (one line), and each time a subject
   changes state. It says what was looked at, each finding and its state, the branches (pushed or not) and pull requests, the commit the pass started from, the id of the scheduled task.
+- Copy the findings worth keeping into the session, not only their count: the agents' notes files go with the computer.
 - Commit and push each subject's branch as soon as an agent hands it back, when this session may push it (step 5).
 - **Except a security or privacy fix:** it is not pushed until you have read and checked it and the `risk-reviewer` has passed it (step 4); then it goes
   straight to its pull request (step 5). Until then it stays in the session: write in the work list there what was found and that its fix is not pushed.
@@ -59,8 +60,8 @@ or a new task if the first has fired) and the pass goes on. It fires only once: 
 ## 1. Prepare
 
 0. A resume time was given: set it now ("Resume time").
-1. Tell the owner in two lines what starts, and that it uses a good part of their plan. Don't wait for an answer.
-2. Read `docs/HANDOFF.md`, `docs/BACKLOG.md`, `docs/DECISIONS.md` and [`ROUNDS.md`](../my-keep-improving/ROUNDS.md): what is
+1. Tell the owner in two lines what starts, and that it uses a large part of their plan (over 30 looks for the whole app; it can go past a usage limit, more than once). Don't wait for an answer.
+2. Read [`AREAS.md`](AREAS.md), `docs/HANDOFF.md`, `docs/BACKLOG.md`, `docs/DECISIONS.md` and [`ROUNDS.md`](../my-keep-improving/ROUNDS.md): what is
    known, refused, on hold, or done lately. Look at the open pull requests: what another session has taken is left out.
 3. Note the commit of `origin/main`, and give the agents that look a folder of their own with it:
    `git worktree add --detach <scratchpad>/pass origin/main`, then `npm ci` in it.
@@ -69,22 +70,16 @@ or a new task if the first has fired) and the pass goes on. It fires only once: 
 
 ## 2. Look at everything
 
-All of these, up to four agents at once, the next one as soon as one ends. Nobody changes anything yet.
+Every line of [`AREAS.md`](AREAS.md), each by its own specialist, in its order, up to four agents at once, the next one as soon as one
+ends. Nobody changes anything yet. Several areas share the local stack: the table says which. The screens go one at a time, and an agent that measures time runs with light ones only.
 
-| What | Who |
-| --- | --- |
-| Bugs, one agent for each area in the table of the `my-review-main` skill | `bug-hunter` |
-| Rights and privacy; saved data and food dates: a second, independent look | `reviewer`, one for each |
-| Real evenings in the running app (groceries, supper, leftovers, a new member), every main screen | `screen-reviewer`, one at a time (they share the local stack) |
-| Behaviour without a test, tests that can't fail, unsteady tests | Sonnet helper |
-| Speed: first load, hundreds of foods, number of requests, database queries. Measured, not guessed | Sonnet helper |
-| Texts: the same word for the same thing, Québec French, missing translations | Sonnet helper |
-| Upkeep: packages, GitHub's alerts, unused code, docs that no longer match the app | Sonnet helper |
-| Free-tier limits and model names in `docs/SERVICES.md` | `source-reader` |
-| Ideas: what would help this household, from the app itself, other apps and their reviews | Sonnet helper |
-
-Give each one its area, the folder, what changed there since the last pass or review, and what is already known or refused.
-For a topic, keep only the rows that touch it. An agent that says it did not get to something: send another for that part.
+- **What to give:** the line, the folder, a notes file (`<scratchpad>/notes/<number>.md`), what changed there since the last pass or review, and to read
+  the common brief in `AREAS.md`. The rest is in the agent's own file: don't write it again.
+- **An agent this session doesn't know** (its file came after the session started): `general-purpose`, with the model written in
+  `.claude/agents/<name>.md`, told to read that file and follow it.
+- **Several may be stopped by a usage limit:** when it is back, continue the same agents (`SendMessage`), don't start them again. Gone: a new one gets the notes file.
+- **For a topic:** each line that touches it, narrowed to that topic. Say which lines were left out.
+- An agent that says it did not get to something: send another for that part.
 
 ## 3. Check and sort
 
@@ -95,12 +90,23 @@ For a topic, keep only the rows that touch it. An agent that says it did not get
 | Goes to | What |
 | --- | --- |
 | **Fix** | Every proven fault, even small, unless the fix costs more than the fault: then the backlog, with the reason |
-| **Improve** | Slow, unclear, crowded or untested, with a consequence you can name. No change for its own sake |
+| **Improve** | Slow, unclear, crowded, untested, tested twice, out of date or heavy, with a consequence you can name. No change for its own sake |
 | **Build** | An idea that passes the "New ideas" rules. At most one larger one, in its own session, on its branch until the owner's yes |
-| **The owner** | A choice that is theirs, removing something from a screen, a change to how photos are read, a change to `CLAUDE.md`, their accounts |
+| **The owner** | A choice that is theirs, removing something from a screen, a change to how photos are read, a change to `CLAUDE.md`, replacing a technology, adding a skill or plugin made by others, their accounts |
+
+**Some areas have rules of their own:**
+- **Tests:** one is removed or merged only when another, named, was seen failing on the same break on purpose. Fewer or faster tests never prove less.
+- **Documents** (owner, 2026-12-24: remove what is useless, shorten what is long, archive what is only history): archive in `docs/archive/`, with a line in its
+  `README.md`. Never lose an owner decision still in force or its reason, a refused idea, an open box for the owner, a food source or a licence. Correct every link, those in
+  `.claude/`, workflows, scripts and code included.
+- **Claude's files:** skills and agents are corrected directly, but a step, a limit or a choice the owner asked for changes only with their yes.
+  For `CLAUDE.md`, show the owner the exact new text. Third-party skills are never edited in place.
+- **Tech stack:** use what is new in a technology we have when it replaces our own code or brings something you can name; major versions one at a time.
+  What will break later goes in `docs/HANDOFF.md`, "Tied to a date".
+- **Ideas from other apps:** the way of doing only, never their texts, pictures or code.
 
 Then plan the work in **subjects**: one subject is one pull request that can be explained in one sentence. Order: data and food safety,
-rights, other faults, improvements, new parts. A migration the app depends on is its own subject, first.
+rights, other faults, improvements, new parts, then tests, and documents and Claude's files last (they touch what the others change). A migration the app depends on is its own subject, first.
 
 ## 4. Fix, improve, build
 
@@ -133,14 +139,14 @@ can be wrong together. Fix what it proves, the same way. Don't look for new subj
 
 ## 7. Finish and stop
 
-The pass is over when every row of step 2 was looked at and every finding is live, dropped, in the backlog, or with the owner.
+The pass is over when every line of `AREAS.md` was looked at and every finding is live, dropped, in the backlog, or with the owner.
 A larger feature in its own session doesn't keep the pass open.
 
 - The last pull request adds one line to `ROUNDS.md`: date, "Big pass", the commit looked at, what was found, "nothing" included.
   It also brings `docs/HANDOFF.md` up to date.
 - Remove the scheduled task of the resume time if it has not fired, the folders (`git worktree remove`), and stop the local stack only if the pass started it.
 - **Tell the owner,** in plain words, worst first: what was wrong and is fixed, what is better or new, what was looked at and is
-  sound, what was not looked at and why, and what only they can check. The larger feature, if any: what it is, the link to its
+  sound, what was not looked at and why, and what only they can check. One line for each group of `AREAS.md`, "nothing" included. The larger feature, if any: what it is, the link to its
   session, and that it waits for their yes there. Last, numbered, the choices that are theirs, in one question.
 - **Then stop.** What they answer is done as a normal request. Another pass only when they ask.
 

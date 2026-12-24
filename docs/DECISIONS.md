@@ -1070,3 +1070,6 @@ On the four cases where the second look ran, it found much more with right still
 - **Names stay as written:** spelling is fixed and abbreviations are written out, but nothing is translated to the household's language. It is the person's own list.
 - **Counts as photos** (one each, 100 a day per household), so “Recipes and list” members, who can't use photos, don't have it. Changing that needs a database change: the owner's choice.
 - **Its own server function,** not the food photo one: the prompt for food photos is unchanged.
+
+## Pull requests and merging (owner decision 2026-12-23, confirmed 2026-12-24)
+- **What:** Claude creates pull requests and merges them without asking, once every check passes. The rule and its limits are in `CLAUDE.md`. It always applies, not only while `keep-improving` is on: the older lines that still asked for a yes (database rule, `milestone-done`, `ship`, handoff) now point to it.

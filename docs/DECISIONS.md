@@ -1064,3 +1064,6 @@ On the four cases where the second look ran, it found much more with right still
 ## New subject, new session (owner request 2026-12-23)
 - **Why:** a session that goes from subject to subject carries everything it read before, which uses more of the owner's plan for nothing.
 - **What:** the rules are in `CLAUDE.md`. Small fixes and follow-ups stay where they are: a new session starts cold and has to read the project again. Only the owner's requests open a session, so sessions can't multiply by themselves.
+
+## Pull requests and merging (owner decision 2026-12-23, confirmed 2026-12-24)
+- **What:** Claude creates pull requests and merges them without asking, once every check passes. The rule and its limits are in `CLAUDE.md`. It always applies, not only while `keep-improving` is on: the older lines that still asked for a yes (database rule, `milestone-done`, `ship`, handoff) now point to it.

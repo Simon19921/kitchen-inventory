@@ -8,8 +8,8 @@ When an item is done, delete its line here and record the work in `docs/PROGRESS
 1. Read `CLAUDE.md`, then `docs/SPEC.md`. The `status` skill says how to find out where things stand.
 2. **Working alone is off.** The owner turned `keep-improving` off on 2026-12-23, and its hourly task ("Resume app
    work every hour") is disabled. Only the owner turns it back on. Until then, do what they ask and nothing more.
-3. **Merging:** the owner's go-ahead of 2026-12-23 ("Yes, everything": app and database, once every check passes)
-   holds until they say stop. A larger new feature, or a change to how photos are read, waits on its branch for their yes.
+3. **Merging:** create pull requests and merge them without asking, app and database, once every check passes
+   (`CLAUDE.md`, "Pull requests and merging"). A larger new feature, or a change to how photos are read, waits on its branch for their yes.
 4. **After each merge that changes code**, remind the owner to look at the
    [code scan](https://github.com/Simon19921/kitchen-inventory/security/code-scanning). Sessions can't read its
    results. Four known ones can be dismissed as "False positive"; for anything else, ask for a screenshot.

@@ -1068,6 +1068,7 @@ On the four cases where the second look ran, it found much more with right still
   FoodKeeper agrees (ground veal, pork, bison, turkey or chicken: 1 to 2 days; chicken patties once thawed: 1 to 2).
   **Fish burgers, patties and balls keep the fish's time** (3 days, tuna 2, shrimp 1): Health Canada has no line for ground fish, and gives raw
   and cooked fish 3 to 4 days. Not read: Québec's Thermoguide+ (its page doesn't open here).
+  What the animal ate ("vegetarian-fed") or a side dish doesn't make it plant-based. Accepted: ham or bacon meatballs keep 60 days frozen (30 before).
   "Meatballs" and "Boulettes" alone may be raw: a day. Names that say cooked, meals, buns, sauces, seasonings and plant-based food keep their time.
 
 ## New subject, new session (owner request 2026-12-23)

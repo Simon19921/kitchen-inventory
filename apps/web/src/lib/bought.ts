@@ -43,7 +43,7 @@ const PRODUCTS = [
 /** "Conserve de thon", "Fromage de chèvre", "Noix de cajou": the food is what follows. */
 const KIND_OF = /^(?:conserve|fromage|noix?)$/ // "noix" is cleaned up to "noi"
 /** So is a bar of chocolate, butter or cheese, and a meat patty. */
-const SHAPE_OF = /^(?:barre d[eu]? (?:chocolat|beurre|fromage)|galette d[eu]? (?:boeuf|porc|veau|dinde|poulet|viande))\b/
+const SHAPE_OF = /^(?:barre d[eu]? (?:chocolat|beurre|fromage)|(?:galette|boulette) (?:d[eu]?|aux?|a la) (?:boeuf|porc|veau|dinde|dindon|poulet|viande))\b/
 /** Named like a butter, but another food; the table has no entry for it. */
 const NOT_BUTTER = /\b(?:beurre d erable|maple butter)\b/
 
@@ -82,7 +82,8 @@ export function boughtLines(list: readonly ShoppingItem[], bought: readonly { na
   return list.filter((line) => {
     if (line.checked) return false
     const words = core(line.name)
-    const food = findFood(line.name)
+    // "Boulettes" alone: any of them, in sauce, with cheese or of tofu.
+    const food = /^(?:meatball|boulette)$/.test(normalizeFoodName(line.name)) ? null : findFood(line.name)
     return (
       words.length > 0 &&
       items.some(

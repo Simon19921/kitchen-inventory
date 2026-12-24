@@ -66,8 +66,6 @@ The full list, with steps, is [`PHONE-TESTS.md`](PHONE-TESTS.md). The ones with 
 Noted during reviews. Check each one in the code before fixing it: some may have changed since. More of them, with
 details, are in [`BACKLOG.md`](BACKLOG.md); ideas there are built only when the owner asks.
 
-**Food names and dates**
-
 **Upkeep**
 - **[TAKEN 2026-12-23, branch `claude/unused-code`]** Used only by tests: `leftAfter`, `photoOperations`, `textOperations`.
 - Before turning Google Search back on: the web search limits must not come from the caller (`docs/DECISIONS.md`, `use_web_search`).

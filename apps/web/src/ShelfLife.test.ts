@@ -419,6 +419,10 @@ describe('dishes and food kept cold (food safety, 2026-12-23)', () => {
     'Boulettes de porc', 'Paquet de boulettes de veau', 'Boulettes de porc et riz', 'Chicken balls', 'Fish and pork meatballs',
     'Dindon haché', 'Dindon haché extra maigre', 'Viande de dindon hachée', 'Dinde haché', 'Haché de dindon', 'Volaille hachée', 'Poitrine de poulet hachée', 'Bœuf extra-maigre haché',
     'Turkey, ground', 'Ground turkey breast', 'Ground white turkey', 'Turkey mince', 'Haché de porc', 'Canard haché', 'Riz au dindon haché',
+    // What the animal ate, a brand or a side says nothing about raw or cooked.
+    'Vegetarian-fed turkey burgers', 'Burgers de dinde alimentation végétale', 'Lamb burger with vegan tzatziki', 'Turkey veggie burgers', 'Burgers de poulet nourri au grain végétal', 'Dindon haché alimentation végétale',
+    'Chicken veggie patties', 'Turkey zucchini meatballs', 'Turkey and corn meatballs', 'Dindon halal haché', 'Dindon du Québec haché', 'Ground halal chicken', 'Turkey ground lean', 'Lapin haché',
+    'Boulettes au fromage', 'Boulettes épicées', 'Boulettes sauce tomate', 'Grosses boulettes', 'Boulettes de poulet partiellement cuites', 'Boulettes pas encore cuites', 'Boulettes de porc crues ou cuites',
   ])('"%s" keeps like ground meat too: it may be raw', (name) => {
     expect(guessCategory(name)).toBe(name.startsWith('Frozen') ? 'frozen' : 'meat')
     for (const category of ['meat', 'frozen', 'other'] as const) {
@@ -432,9 +436,16 @@ describe('dishes and food kept cold (food safety, 2026-12-23)', () => {
     expect(shelfLifeDays({ name, canonicalName, category: 'meat' }, 'fridge')).toBe(1)
   })
 
+  it.each([
+    ['Boulettes au fromage', 'other', 1], ['Boulettes végétariennes', 'other', 7], ['Boulettes de poisson', 'seafood', 3], ['Boulettes de poulet cuites', 'meat', 2], ['Soupe aux boulettes', 'leftovers', 7],
+  ] as const)('"%s" with the matching name "meatball" is read by its own name', (name, category, days) => {
+    expect(shelfLifeDays({ name, canonicalName: 'meatball', category }, 'fridge')).toBe(days)
+  })
+
   it('"Dindon haché" keeps a day among the leftovers too, like "Dinde hachée"; cooked meatballs keep the week', () => {
     const left = (name: string) => shelfLifeDays({ name, category: 'leftovers' }, 'fridge')
     expect(['Dindon haché', 'Dinde hachée', 'Boulettes de dinde', 'Meatballs', 'Burgers de porc'].map(left)).toEqual([1, 1, 7, 7, 3])
+    expect(['Partially cooked chicken patties', 'Boulettes de porc crues', 'Haché de poulet cuit'].map(left)).toEqual([1, 1, 3])
   })
 
   it.each([
@@ -449,7 +460,8 @@ describe('dishes and food kept cold (food safety, 2026-12-23)', () => {
     ['Meatball sauce', null, 7], ['Sauce à boulettes', null, 7], ['Boulettes de riz', 'grains', 180], ['Galettes de pommes de terre', 'produce', 7], ['Peppermint patties', null, 7],
     ['Steak with ground pepper', 'meat', 3], ['Poulet aux herbes hachées', 'meat', 2], ['Pork chops', 'meat', 3], ['Bison', 'meat', 3], ['Sausage patties', 'meat', 1],
     // Made of plants
-    ['Veggie burgers', 'other', 3], ['Burger végé', 'leftovers', 3], ['Plant-based chicken burgers', 'meat', 2], ['Vegan meatballs', null, 7], ['Boulettes végétariennes', null, 7], ['Boulettes sans viande', null, 7], ['Tofu meatballs', 'other', 7],
+    ['Veggie burgers', 'other', 3], ['Burger végé', 'leftovers', 3], ['Plant-based chicken burgers', 'meat', 2], ['Vegan meatballs', null, 7], ['Boulettes végétariennes', null, 7], ['Boulettes sans viande', null, 7], ['Tofu meatballs', 'other', 7], ['Boulettes au tofu', 'other', 7], ['Meat-free meatballs', null, 7],
+    ['Burgers de poulet cuits', 'meat', 2], ['Pulled pork burger', 'leftovers', 3],
   ] as const)('"%s" does not become ground meat', (name, category, days) => {
     expect([guessCategory(name), shelfLifeDays({ name, category: category ?? 'other' }, 'fridge')]).toEqual([category, days])
   })

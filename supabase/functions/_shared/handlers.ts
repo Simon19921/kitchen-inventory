@@ -5,6 +5,7 @@ import { normalizeChanges, normalizeCheck, normalizeDetected, normalizeTranslati
 import { analyzePhotoRequest, checkItemRequest, parseTextRequest, translateNamesRequest, type Language } from './ai/schemas.ts'
 import { DAILY_LIMITS, type QuotaKind } from './limits.ts'
 import { flyerEnded, normalizeFlyer, readFlyerRequest } from './ai/flyer.ts'
+import { normalizeList, readListRequest } from './ai/list.ts'
 import { quebecToday } from './recipes/handler.ts'
 import { CORS_HEADERS } from './cors.ts'
 
@@ -218,5 +219,24 @@ export async function handleReadFlyer(req: Request, deps: Deps): Promise<Respons
     }
   } catch (e) {
     return aiFailure(e, deps, 'read-flyer')
+  }
+}
+
+/**
+ * read-list (owner request 2026-12-23): the lines of a photographed grocery list, for the person
+ * to check. Nothing is saved here. Counts as photos (one per page).
+ */
+export async function handleReadList(req: Request, deps: Deps): Promise<Response> {
+  try {
+    const p = await prepare(req, deps, 'photo', (raw) => readListRequest.safeParse(raw), (b) => b.photos.length)
+    if (p instanceof Response) return p
+    try {
+      const r = await deps.provider!.readList(p.body.photos)
+      return json(200, { lines: normalizeList(r.value), model: r.model, used: p.used, limit: p.limit })
+    } catch (e) {
+      return await refundThenFail(e, p, 'photo', deps, 'read-list')
+    }
+  } catch (e) {
+    return aiFailure(e, deps, 'read-list')
   }
 }

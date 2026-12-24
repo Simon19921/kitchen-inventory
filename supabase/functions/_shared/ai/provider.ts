@@ -2,6 +2,7 @@
 // Only food photos, inventory text and the user's sentence are sent. Nothing is stored.
 import type { Category, TextOut, DetectedItemOut, ItemCheck, ItemToCheck, Language, Location, PhotoSource, TranslatedName } from './schemas.ts'
 import type { FlyerContext, FlyerDealOut } from './flyer.ts'
+import type { ListLineOut } from './list.ts'
 import type { GroundingMetadata } from './recipes/grounding.ts'
 import type { RecipeQuestion } from './recipes/ask.ts'
 import type { RecipeChange, RecipeEdit } from './recipes/edit.ts'
@@ -98,6 +99,8 @@ export interface AIProvider {
   editRecipe(edit: RecipeEdit): Promise<AIResult<RecipeChange>>
   /** The deals on flyer pages (base64 JPEG), matched to the shopping list's lines (A1, 2026-12-20). */
   readFlyer(pages: string[], context: FlyerContext): Promise<AIResult<FlyerDealOut[]>>
+  /** The lines of a written grocery list (base64 JPEG photos), as written (2026-12-23). */
+  readList(photos: string[]): Promise<AIResult<ListLineOut[]>>
 }
 
 export type AIErrorCode =

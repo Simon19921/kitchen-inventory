@@ -17,7 +17,7 @@ minutes and writes its report at the end, so run it in the background to a file:
 
 ```bash
 GEMINI_API_KEY=placeholder NODE_USE_ENV_PROXY=1 timeout 600 npm run -s ai:eval -- --only text
-# --only text|recipes|check|ask|edit|flyer|photos; --cases "^site-" for some recipe or edit cases only (a pattern on their id)
+# --only text|recipes|check|ask|edit|flyer|list|photos; --cases "^site-" for some recipe or edit cases only (a pattern on their id)
 ```
 
 Photos need the private repo's `golden/` copied into `ai/golden/` (ignored by git); remove them after.

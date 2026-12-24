@@ -38,14 +38,17 @@ today is tomorrow, a weekday whose time is past today is next week. A full date 
 Keep its id in the work list. Tell the owner the day, date and time it was set for. If it can't be created, say so at once: the pass goes on, but won't resume by itself.
 
 **Be ready to be cut** at any moment, without warning. The computer behind the session, scratchpad included, can be gone by then; the conversation and what was pushed remain. So:
-- Write the work list **in the session** too, short, after steps 1 to 3 and each time a subject changes state: what was looked at, each finding and its
-  state, the branches and pull requests, the commit the pass started from, the id of the scheduled task.
-- Commit and push each subject's branch as soon as an agent hands it back. Never an unfixed security or privacy fault or its unfinished fix: that stays in the session.
+- Write the work list **in the session** too, short: after steps 1 to 3, each time an agent reports in step 2 (one line), and each time a subject
+  changes state. It says what was looked at, each finding and its state, the branches (pushed or not) and pull requests, the commit the pass started from, the id of the scheduled task.
+- Commit and push each subject's branch as soon as an agent hands it back, when this session may push it (step 5).
+- **Except a security or privacy fix:** it is not pushed until you have read and checked it and the `risk-reviewer` has passed it (step 4); then it goes
+  straight to its pull request (step 5). Until then it stays in the session: write in the work list there what was found and that its fix is not pushed.
 
 **When it fires:**
 - The pass is still at work: just continue. Finished, or stopped by the owner: do nothing, and say so in one line.
 - It was cut: go on from the last work list, never from the beginning. First compare it with what is real (`git fetch`, the open pull requests, what
-  is merged and live). Make the missing folders again from the pushed branches, and start again the agents that had not reported.
+  is merged and live). Make the missing folders again from the pushed branches, and start again the agents that had not reported,
+  and the work that was handed back but not pushed, if its folder is gone.
   What was looked at is not looked at again. Tell the owner in two lines where it goes on from.
 
 **Change it:** the command with a time while a pass of this session is unfinished doesn't start a second pass. It moves the resume time (`update_trigger`,
@@ -141,7 +144,7 @@ A larger feature in its own session doesn't keep the pass open.
   session, and that it waits for their yes there. Last, numbered, the choices that are theirs, in one question.
 - **Then stop.** What they answer is done as a normal request. Another pass only when they ask.
 
-**Cut short** (usage limit, a stop from the owner): push what is unfinished on its branch (never an unfinished security fix: the repo is public,
+**Cut short** (usage limit, a stop from the owner): push what is unfinished on its branch (never an unfinished security or privacy fix, and one not yet checked counts as unfinished: the repo is public,
 so tell the owner here that it remains to be done), say which subjects are live and which
 are not, and go on from the work list only if the owner didn't stop it. With a resume time, it goes on by itself then; stopped by the owner, remove that
 scheduled task. If a session was started for a larger feature, say that it goes on by

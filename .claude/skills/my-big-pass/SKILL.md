@@ -13,6 +13,7 @@ check or an approval in the middle is still the same pass: when the session wake
 
 **Agents do the work:** the looking, and every fix, improvement and new part, small ones included (grouped). The main session plans,
 checks, reads each diff, merges and writes the shared docs. It takes a task over only when an agent got it wrong twice.
+The one exception is the larger new feature, if there is one: it gets a session of its own (step 4).
 
 Typing the command is the owner's go-ahead for all of it, within the limits of `CLAUDE.md` and of "New ideas" and
 "Never on your own" in the `my-keep-improving` skill. They apply here as written there.
@@ -56,7 +57,7 @@ For a topic, keep only the rows that touch it. An agent that says it did not get
 | --- | --- |
 | **Fix** | Every proven fault, even small, unless the fix costs more than the fault: then the backlog, with the reason |
 | **Improve** | Slow, unclear, crowded or untested, with a consequence you can name. No change for its own sake |
-| **Build** | An idea that passes the "New ideas" rules. At most one larger one, on its branch until the owner's yes |
+| **Build** | An idea that passes the "New ideas" rules. At most one larger one, in its own session, on its branch until the owner's yes |
 | **The owner** | A choice that is theirs, removing something from a screen, a change to how photos are read, a change to `CLAUDE.md`, their accounts |
 
 Then plan the work in **subjects**: one subject is one pull request that can be explained in one sentence. Order: data and food safety,
@@ -69,6 +70,12 @@ rights, other faults, improvements, new parts. A migration the app depends on is
   Only one at a time may change the database or run the browser: there is one local stack.
 - **Faults** go to a `fixer`. **Improvements and new parts** go to a Sonnet helper (`general-purpose`, `model: "sonnet"`), with a full brief as
   `CLAUDE.md` says: the goal, the folder, the files it may change, the rules, the tests to write, what "done" means. It doesn't commit or push either.
+- **The larger new feature, if one was kept,** goes to a session of its own (owner, 2026-12-24), so that it doesn't hold up the pass. At most one a pass,
+  and none while another larger feature still waits for the owner's yes. Start it once the subjects are planned, as `CLAUDE.md` says ("New subject, new session", "How").
+  Its prompt also says: that it is Claude's idea from a big pass and the owner has **not** approved it; what it gives and why; which files the
+  pass is changing; to keep its pull request a draft and ask the owner there, in that session, before it goes live; and to start no other session.
+  Tell the owner in two lines, with its link. The pass doesn't build it, watch it or wait for it.
+  If the session can't be started, write the idea in `docs/BACKLOG.md` and tell the owner.
 - **Shared files** (translations, types, docs) belong to one subject at a time.
 - **When it comes back:** read the whole diff, see that each fix has a test that fails without it, run the checks yourself.
   Send it back with exact remarks if needed.
@@ -88,14 +95,17 @@ can be wrong together. Fix what it proves, the same way. Don't look for new subj
 ## 7. Finish and stop
 
 The pass is over when every row of step 2 was looked at and every finding is live, dropped, in the backlog, or with the owner.
+A larger feature in its own session doesn't keep the pass open.
 
 - The last pull request adds one line to `ROUNDS.md`: date, "Big pass", the commit looked at, what was found, "nothing" included.
   It also brings `docs/HANDOFF.md` up to date.
 - Remove the folders (`git worktree remove`), and stop the local stack only if the pass started it.
 - **Tell the owner,** in plain words, worst first: what was wrong and is fixed, what is better or new, what was looked at and is
-  sound, what was not looked at and why, and what only they can check. Last, numbered, the choices that are theirs, in one question.
+  sound, what was not looked at and why, and what only they can check. The larger feature, if any: what it is, the link to its
+  session, and that it waits for their yes there. Last, numbered, the choices that are theirs, in one question.
 - **Then stop.** What they answer is done as a normal request. Another pass only when they ask.
 
 **Cut short** (usage limit, a stop from the owner): push what is unfinished on its branch (never an unfinished security fix: the repo is public,
 so tell the owner here that it remains to be done), say which subjects are live and which
-are not, and go on from the work list only if the owner didn't stop it.
+are not, and go on from the work list only if the owner didn't stop it. If a session was started for a larger feature, say that it goes on by
+itself, with its link; when the owner stopped the pass, ask whether to stop that one too.

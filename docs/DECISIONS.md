@@ -1073,7 +1073,7 @@ On the four cases where the second look ran, it found much more with right still
 
 ## New subject, new session (owner request 2026-12-23)
 - **Why:** a session that goes from subject to subject carries everything it read before, which uses more of the owner's plan for nothing.
-- **What:** the rules are in `CLAUDE.md`. Small fixes and follow-ups stay where they are: a new session starts cold and has to read the project again. Only the owner's requests open a session, so sessions can't multiply by themselves.
+- **What:** the rules are in `CLAUDE.md`. Small fixes and follow-ups stay where they are: a new session starts cold and has to read the project again. Only the owner's requests open a session, so sessions can't multiply by themselves. One exception since 2026-12-24: the larger feature of a big pass (see "One big pass").
 
 ## Scan a written list (owner request 2026-12-23)
 - **Always checked first:** handwriting is easy to misread, so every line is shown in an editable box and nothing is added without a tap.
@@ -1103,3 +1103,4 @@ On the four cases where the second look ran, it found much more with right still
 - **What:** made from `my-keep-improving`, but it runs once: agents look at the whole app, other agents fix, improve and build what was found, it goes live, and it stops. No hourly task.
 - **Same limits:** it points to the rules of `my-keep-improving` for new ideas and for what Claude never does alone, so there is one copy of them. A larger new feature, or a change to how photos are read, still waits for the owner's yes.
 - **Agents for small fixes too,** unlike the usual rule in `CLAUDE.md`: the owner asked for it, and the main session keeps its room for checking.
+- **Agents for the work, one session for a larger feature (owner, 2026-12-24):** fixes and improvements are mostly small and touch each other, so one session that sees them all avoids clashes and uses less of the plan. A larger new feature takes longer and needs the owner's yes: in its own session it holds nothing up and they can discuss it there. At most one a pass, and that session starts no other.

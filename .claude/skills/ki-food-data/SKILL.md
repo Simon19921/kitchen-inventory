@@ -1,5 +1,5 @@
 ---
-name: food-data
+name: ki-food-data
 description: Add or correct what this app knows about a food - how long it keeps (closed, opened, frozen), its category, its aisle, its picture, its names in French and English. Use when a food gets the wrong date, category, aisle or picture, when a food is missing, or when adding an official storage time.
 ---
 

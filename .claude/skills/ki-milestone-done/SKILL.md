@@ -1,5 +1,5 @@
 ---
-name: milestone-done
+name: ki-milestone-done
 description: End-of-milestone (or end-of-feature) checklist for this app - run every check, update PROGRESS, README, DECISIONS, SERVICES and .env.example, push the branch, then open the pull request and merge it once every check passes (a larger new feature or a change to how photos are read waits for the owner's yes). Use when a milestone's "Done when" test passes, when an owner-requested feature is finished, or before merging any branch.
 ---
 
@@ -11,7 +11,7 @@ to ask each time, within the limits of `CLAUDE.md`, "Pull requests and merging".
 
 ## 1. Run every check (all must pass)
 
-Start the local stack first if it is not running (see the `local-stack` skill).
+Start the local stack first if it is not running (see the `ki-local-stack` skill).
 
 ```bash
 npm run lint
@@ -20,7 +20,7 @@ npm test                   # app tests + function tests
 npm run test:rls           # database rules, Realtime, RPCs (needs the local stack)
 ```
 
-Then the browser checks against a build of the app on the local stack (`local-stack` skill,
+Then the browser checks against a build of the app on the local stack (`ki-local-stack` skill,
 "Browser tests"): `e2e/ai.mjs` with `MOCK_AI=1`, `e2e/a11y.mjs` and `e2e/layout.mjs` (narrow phones,
 large text). When a screen or a flow
 was added, add it to `e2e/a11y.mjs` so the accessibility audit covers it in English and French.
@@ -66,7 +66,7 @@ git push -u origin <branch>
 gh run list --commit "$(git rev-parse HEAD)"      # CI must be green
 ```
 
-After a prompt or AI change, run the **AI eval** (`ai-eval` skill): the parts without photos from the
+After a prompt or AI change, run the **AI eval** (`ki-ai-eval` skill): the parts without photos from the
 cloud session, the photos in the owner's private repo.
 
 ## 5. Report, then merge
@@ -79,5 +79,5 @@ waits for the owner's yes: end with one question on its own line, saying what th
 
 ## Merge
 
-Follow the `ship` skill: open the pull request if there is none, merge, wait for the checks, confirm it is live, mark it live.
-Then stop and wait for the owner before starting the next milestone (not while `keep-improving` is on).
+Follow the `ki-ship` skill: open the pull request if there is none, merge, wait for the checks, confirm it is live, mark it live.
+Then stop and wait for the owner before starting the next milestone (not while `ki-keep-improving` is on).

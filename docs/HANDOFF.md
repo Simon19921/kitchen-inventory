@@ -5,8 +5,8 @@ When an item is done, delete its line here and record the work in `docs/PROGRESS
 
 ## Start here
 
-1. Read `CLAUDE.md`, then `docs/SPEC.md`. The `status` skill says how to find out where things stand.
-2. **Working alone is off.** The owner turned `keep-improving` off on 2026-12-23, and its hourly task ("Resume app
+1. Read `CLAUDE.md`, then `docs/SPEC.md`. The `ki-status` skill says how to find out where things stand.
+2. **Working alone is off.** The owner turned `ki-keep-improving` off on 2026-12-23, and its hourly task ("Resume app
    work every hour") is disabled. Only the owner turns it back on. Until then, do what they ask and nothing more.
 3. **Merging:** create pull requests and merge them without asking, app and database, once every check passes
    (`CLAUDE.md`, "Pull requests and merging"). A larger new feature, or a change to how photos are read, waits on its branch for their yes.
@@ -90,7 +90,7 @@ comes back to the list; in the Android app, the thaw alert covers only the open 
 
 ## 7. Good to know
 
-- The hosted database can't be reached from a session: test on the local stack (`local-stack` skill). Cloudflare builds
+- The hosted database can't be reached from a session: test on the local stack (`ki-local-stack` skill). Cloudflare builds
   only `main`: the owner turned off the builds of other branches on 2026-12-23 (they always failed: previews are not set up).
 - A migration the app depends on goes live first, in its own merge.
 - After a merge, wait for `main`'s checks before pushing notes: a newer push cancels the older run.

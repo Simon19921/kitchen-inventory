@@ -1,15 +1,15 @@
 ---
-name: keep-improving
-description: Work on this app on your own, round after round, without going idle - finish open work, review deeply (bugs, security, performance, tests, accessibility, docs), look for new ideas, build, test, report, start again. Use when the owner types /keep-improving, says "keep improving the app", "run on your own" or "don't go idle", when the hourly scheduled task fires, or when work is finished and this mode is on. Also use when the owner says to stop or pause it.
+name: ki-keep-improving
+description: Work on this app on your own, round after round, without going idle - finish open work, review deeply (bugs, security, performance, tests, accessibility, docs), look for new ideas, build, test, report, start again. Use when the owner types /ki-keep-improving, says "keep improving the app", "run on your own" or "don't go idle", when the hourly scheduled task fires, or when work is finished and this mode is on. Also use when the owner says to stop or pause it.
 ---
 
 # Keep improving (owner request 2026-12-22)
 
 The owner's words: "I don't want you to go idle unless I say so."
 
-- `/keep-improving` or "keep improving the app": turn the mode **on**.
-- `/keep-improving stop`, "stop" or "pause": turn it **off**.
-- `/keep-improving <topic>`: on, starting with that topic.
+- `/ki-keep-improving` or "keep improving the app": turn the mode **on**.
+- `/ki-keep-improving stop`, "stop" or "pause": turn it **off**.
+- `/ki-keep-improving <topic>`: on, starting with that topic.
 
 ## On and off
 
@@ -17,7 +17,7 @@ The hourly scheduled task **"Resume app work every hour"** wakes the session whe
 usage limit, a restart, an ended turn). Find it with the scheduled-task tools by its name.
 
 - **On:** enable it, or create it if it is gone (every hour, minute 31, into this session, prompt:
-  "Hourly resume: use the keep-improving skill."). Then start a round now.
+  "Hourly resume: use the ki-keep-improving skill."). Then start a round now.
 - **Off:** disable it, push what is unfinished on its branch, say where things stand, and stop.
 - Only the owner turns it off. "Nothing left to do" is not a reason: go to the next kind of round.
 - When it fires while work is under way, just continue.
@@ -31,12 +31,12 @@ usage limit, a restart, an ended turn). Find it with the scheduled-task tools by
 3. **Do it**, on a branch.
 4. **Check** each finding in the real code or the running app before fixing it. Fix the cause and
    add a test that fails without the fix. No change for its own sake.
-5. **Finish** with the `milestone-done` checklist (all checks, screens in French on a small phone, docs).
+5. **Finish** with the `ki-milestone-done` checklist (all checks, screens in French on a small phone, docs).
    Risky work gets the `risk-reviewer` agent before merging: it has found what the first look missed.
 6. **Merge** each finished work as you go, database changes included, when every check passes (owner,
    2026-12-23, until they say stop). A larger new feature waits on its branch for their yes. So does a
    change to how photos are read, when the photo eval could not run (private repo out of minutes). Then
-   confirm it is live. Steps: the `ship` skill, with its reminder about the code scan.
+   confirm it is live. Steps: the `ki-ship` skill, with its reminder about the code scan.
 7. **Note** the round in `ROUNDS.md`: one line, with what was found, "nothing" included.
 8. **Report** in a few plain lines, then start the next round. Do not wait for an answer.
 

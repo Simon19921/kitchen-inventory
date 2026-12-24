@@ -859,3 +859,8 @@ checks and expected results. Three faults put into the cooking amounts on purpos
 
 `/archive-sessions` reads how each session ended, checks for work not merged and scheduled tasks, lists what can be archived and
 what must stay open, then archives after one answer. The first check was done by hand: 21 of 24 were finished. The app doesn't change.
+
+## Skills: names start with `ki-` (owner request 2026-12-24)
+
+Typing `/ki` now lists the project's ten skills together: `/ki-status`, `/ki-ship`, `/ki-waiting-for-me` and so on. The old names
+no longer work, and older notes here still use them. The app doesn't change.

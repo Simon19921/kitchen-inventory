@@ -1,5 +1,5 @@
 ---
-name: add-ui-text
+name: ki-add-ui-text
 description: Add or change any text shown in this app, in English and Québec French, through i18n (plurals, French grammar, typography, tests). Use whenever a screen, button, message, error, notification or AI-facing user text is added or changed.
 ---
 
@@ -40,5 +40,5 @@ user can do next. Errors come from `errors.<code>`; add a code there when a new
 - App tests find elements by their visible English text (`getByRole('button', { name: … })`),
   so a text change usually needs a test update; add one French test for new screens with
   plurals or grammar forms.
-- Run `npm test`, then the accessibility audit in both languages (`local-stack` skill), and
+- Run `npm test`, then the accessibility audit in both languages (`ki-local-stack` skill), and
   look at a French screenshot: French is about 20% longer, check buttons don't wrap badly.

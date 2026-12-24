@@ -16,7 +16,7 @@ You fix the findings you were given in this kitchen inventory app, and nothing e
 
 **Rules**
 - Edit only the files you were given. If the fix needs another one, stop and report it.
-- Texts go in both `en.json` and `fr-CA.json` (see the `add-ui-text` skill). No new package.
+- Texts go in both `en.json` and `fr-CA.json` (see the `ki-add-ui-text` skill). No new package.
 - Never weaken a test, a type or a check to make it pass.
 - Never commit, stash, check out, restore, reset or push: others may be working in the same folder. Leave your changes uncommitted.
 - Don't start or stop shared services.

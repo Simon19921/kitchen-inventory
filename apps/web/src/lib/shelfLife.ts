@@ -321,7 +321,10 @@ function leftoverDays(food: FoodLike, location: ItemLocation): number {
   if (/\b(leftover|left over|reste|restant)\b/.test(normalizeFoodName(food.name))) return cap
   // "Tuna sandwich" is a cooked dish too, not the tuna.
   const key = normalizeFoodName(food.name)
-  const named = dishIn(key) ? foods().get('sandwich')! : pastaDish(key) ? null : findFood(food.name)
+  const read = dishIn(key) ? foods().get('sandwich')! : pastaDish(key) ? null : findFood(food.name)
+  // Read as ground meat, "meatballs with coleslaw" and "boulettes de poulet rôti" still have a prepared food in their name.
+  const beside = read?.names[0].startsWith('ground ') ? ingredientIn(key) : null
+  const named = beside && PREPARED.has(beside.src) && !HALF_COOKED.test(key) ? beside : read
   // "Partially cooked chicken patties", "boulettes crues": raw, not a leftover.
   if (named?.names[0].startsWith('ground ') && HALF_COOKED.test(key)) return typeof named[location] === 'number' ? named[location] : cap
   // "Spaghetti" among the leftovers is a meal, not the dry pasta.

@@ -448,6 +448,14 @@ describe('dishes and food kept cold (food safety, 2026-12-23)', () => {
     expect(['Partially cooked chicken patties', 'Boulettes de porc crues', 'Haché de poulet cuit'].map(left)).toEqual([1, 1, 3])
   })
 
+  it.each(['Meatballs with coleslaw', 'Meatballs with potato salad', 'Turkey burgers and coleslaw', 'Boulettes de porc et salade de chou', 'Boulettes de poulet rôti'])(
+    'leftover "%s" keeps no longer than the prepared food in its name', (name) => {
+      expect(shelfLifeDays({ name, category: 'leftovers' }, 'fridge')).toBe(3)
+    })
+  it('raw meatballs with a prepared side keep a day', () => {
+    expect(shelfLifeDays({ name: 'Raw meatballs with coleslaw', category: 'leftovers' }, 'fridge')).toBe(1)
+  })
+
   it.each([
     // Fish: no official time for it ground, so the fish's own.
     ['Burgers de poisson', 'leftovers', 3], ['Salmon burgers', 'leftovers', 3], ['Galettes de saumon', 'seafood', 3], ['Boulettes de poisson', 'seafood', 3], ['Fish meatballs', 'seafood', 3],

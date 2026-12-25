@@ -12,7 +12,7 @@ more areas looked at deeply to fewer looked at quickly. In this order: if the pa
 | 4 | Food dates and food safety | `reviewer` | Everything that sets or keeps a date, with the `my-food-data` skill; hundreds of real food names in both languages |
 | **Bugs** | | | |
 | 5 | Sign-in, households, settings, export | `bug-hunter` | For 5 to 10, "Starts from" in the table of the `my-review-main` skill |
-| 6 | Inventory and the item form | `bug-hunter` | Dates are area 4 |
+| 6 | Inventory and the item form | `bug-hunter` | Dates too: area 4 is a second, independent look |
 | 7 | Photos, receipts, scans, typed changes | `bug-hunter` | |
 | 8 | Recipes, week plan, cooking, "I made it" | `bug-hunter` | |
 | 9 | Shopping list and prices | `bug-hunter` | |
@@ -45,7 +45,7 @@ more areas looked at deeply to fewer looked at quickly. In this order: if the pa
 | **Tech stack** | | | |
 | 30 | What changed in our technologies and affects the app; packages and alerts | `stack-reviewer` | "Changes" |
 | 31 | What is new in them, and better technologies or ways | `stack-reviewer` | "New and better" |
-| 32 | Free limits, model names, rules of the websites we use | `source-reader` | Each line of `docs/SERVICES.md` |
+| 32 | Free limits, model names, rules of the websites we use | `source-reader` | Each line of `docs/SERVICES.md`. It can't write notes: it reports everything, and the main session saves it |
 | **New** | | | |
 | 33 | Similar apps and websites | `idea-scout` | "Similar apps and sites" |
 | 34 | Other kinds of apps and websites | `idea-scout` | "Other kinds" |

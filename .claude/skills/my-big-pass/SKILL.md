@@ -48,7 +48,7 @@ Keep its id in the work list. Tell the owner the day, date and time it was set f
 **When it fires:**
 - The pass is still at work: just continue. Finished, or stopped by the owner: do nothing, and say so in one line.
 - It was cut: go on from the last work list, never from the beginning. First compare it with what is real (`git fetch`, the open pull requests, what
-  is merged and live). Make the missing folders again from the pushed branches, and start again the agents that had not reported,
+  is merged and live). Make the missing folders again from the pushed branches, and continue the agents that had not reported (step 2),
   and the work that was handed back but not pushed, if its folder is gone.
   What was looked at is not looked at again. Tell the owner in two lines where it goes on from.
 

@@ -11,7 +11,7 @@ You make the documents true and light. All of them: `README.md`, `docs/` with it
 
 **Lighter:** a table with every file: who needs it, when it was last useful, and one verdict:
 - **Keep**, or **shorten** (which sections, what stays);
-- **Archive** (`docs/archive/`): history or decisions nobody needs day to day, whole files or parts of one;
+- **Archive** (`docs/archive/`): history, or decisions replaced by a later one, whole files or parts of one (a decision still in force stays in `docs/DECISIONS.md`);
 - **Remove**: nothing in it is still useful, or it is all somewhere else (say where).
 
 For each, list what points to it, `.claude/`, workflows and scripts included. Never lose: a decision of the owner's still in force or its reason, a refused idea, an open box for the owner, a source for a food time, a licence.

@@ -1,37 +1,55 @@
 #!/usr/bin/env bash
-# review.sh <folder made by gather.sh>: prints Claude's answer (schema.json).
+# review.sh <folder made by gather.sh> <reviewer>: prints that reviewer's answer (schema.json).
 # --restricted: no commands, no web, files of that folder only, and none of the settings or hooks in it.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-# The same skill every time, whole and as it is on main: given here, not left for Claude to open or not.
-skill=$(awk 'n > 1; /^---$/ { n++ }' "$here/../../.claude/skills/my-review-pr/SKILL.md")
-lessons=$(cat "$here/../../.claude/skills/my-review-pr/LESSONS.md")
-[ -n "$skill" ] || { echo "::error::The my-review-pr skill is empty" >&2; exit 1; }
+skills=$here/../../.claude/skills
+key=$2
+title=$(jq -r --arg key "$key" '.[] | select(.key == $key) | .title' "$here/reviewers.json")
+[ -n "$title" ] || { echo "::error::No reviewer called $key" >&2; exit 1; }
+# The same method for all, then the subject, whole and as they are on main: given here, not left for Claude to open or not.
+text() { awk 'n > 1; /^---$/ { n++ }' "$1"; }
+method=$(text "$skills/my-review-pr/SKILL.md")
+subject=$(text "$skills/my-review-$key/SKILL.md")
+[ -n "$method" ] && [ -n "$subject" ] || { echo "::error::A skill of the reviewer $key is empty" >&2; exit 1; }
+lessons=$(cat "$skills/my-review-pr/LESSONS.md" "$skills/my-review-$key/LESSONS.md")
+# One answer for each line of the subject's checklist, none left out.
+lines=$(sed -n 's/^| `\([a-z_]*\)` |.*/\1/p' "$skills/my-review-$key/SKILL.md" | jq -Rnc '[inputs]')
+[ "$lines" != '[]' ] || { echo "::error::The reviewer $key has no checklist" >&2; exit 1; }
+schema=$(jq -c --argjson lines "$lines" '.properties.checklist += {required: $lines, properties: ($lines | map({key: ., value: {type: "string"}}) | from_entries)}' "$here/schema.json")
 cd "$1"
 
 ask() {
   local result
-  result=$(claude -p "Review the change in the current folder. Follow every step of this skill.
+  result=$(claude -p "You are the reviewer of one subject: $title. Review the change in the current folder. Follow every step of the method, for your subject.
 
-$skill
+# The method
+
+$method
+
+# Your subject
+
+$subject
 
 $lessons" \
     --restricted --safe-mode --strict-mcp-config --tools Read,Grep,Glob \
     --model opus --effort xhigh --no-session-persistence \
-    --output-format json --json-schema "$(cat "$here/schema.json")" < /dev/null) || true
-  # Never the whole answer in the log: only what went wrong.
+    --output-format json --json-schema "$schema" < /dev/null) || true
+  # What it used, to see which reviewers cost the most. Never the whole answer in the log: only what went wrong.
+  jq -r --arg title "$title" '"\($title): \(.num_turns // 0) turns, \((.duration_ms // 0) / 60000 | . * 10 | round / 10) min, read \(((.usage.input_tokens // 0) + (.usage.cache_creation_input_tokens // 0) + (.usage.cache_read_input_tokens // 0)) / 1000 | round)k, wrote \((.usage.output_tokens // 0) / 1000 | round)k"' \
+    <<< "$result" 2> /dev/null | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}" >&2 || true
   jq -e 'select(.is_error == false) | .structured_output // empty' <<< "$result" || {
     echo "::error::No answer: $(jq -r '.result // .subtype // "unreadable"' <<< "$result" 2> /dev/null | head -c 300)" >&2
     return 1
   }
 }
 
-# An approval counts only if every changed file was read. Asked twice at most.
+# An approval counts only if every file of its subject was read. Asked twice at most.
 for _ in 1 2; do
   answer=$(ask) || exit 1
-  missed=$(jq -r --rawfile names names.txt \
+  missed=$(jq -r --rawfile yours yours.txt \
     '[.files[] | select(.read != "not read") | .file | ltrimstr("code/")] as $read
-     | ($names | split("\n") | map(select(. != "" and . != "package-lock.json"))) - $read | .[]' <<< "$answer")
+     | ($yours | split("\n") | map(select(. != "" and . != "package-lock.json"))) - $read | .[]' <<< "$answer")
   if [ -z "$missed" ] || [ "$(jq -r .verdict <<< "$answer")" != approve ]; then
     printf '%s\n' "$answer"
     exit 0

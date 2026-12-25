@@ -1,0 +1,75 @@
+[
+  {
+    "key": "security", "title": "Security and privacy", "agent": "security-reviewer",
+    "files": "^supabase/(?!tests/)|^\\.github/|^android/|package(-lock)?\\.json$|^\\.env|^wrangler|^apps/web/(vite\\.config|index\\.html|\\.env)|^apps/web/src/(services|state)/|^apps/web/src/lib/(cache|errorLog|exportData|pendingInvite|photo|photos|push|securityHeaders|share|androidCrash)|^\\.claude/.*\\.(sh|mjs|py)$",
+    "words": "supabase|fetch\\(|localStorage|sessionStorage|indexedDB|innerHTML|href=|window\\.open|location\\.|postMessage|console\\.|token|secret|password|api.?key|\\brpc\\(|clipboard"
+  },
+  {
+    "key": "saved-data", "title": "Saved data", "agent": "saved-data-reviewer",
+    "files": "^supabase/(migrations|functions|backup)/|^apps/web/src/(services|state)/|^apps/web/src/lib/(appUpdate|bought|cache|cooked|eaten|exportData|inventory|leftovers|memory|metric|noAnswer|online|pendingInvite|plan|proposals|remember|retry|sameTry|scale|shoppingList|thaw|usedNames|week)",
+    "words": "await |upsert|insert|delete|\\bremove\\w*\\(|undo|onSave|\\bsave\\w*\\(|quantity|localStorage"
+  },
+  {
+    "key": "food-safety", "title": "Food dates and food safety", "agent": "food-safety-reviewer",
+    "files": "^data/foodkeeper/|^supabase/migrations/|^supabase/functions/_shared/(ai|push)/|^apps/web/src/lib/(accents|anyFood|bestBefore|cooked|guessCategory|inventory|leftovers|letters|metric|otherLanguage|proposals|safeTemp|scale|shelfLife|substitutes|thaw|when)",
+    "words": "expir|shelf.?life|best.?before|freez|frozen|thaw|opened|safe.?temp|canonical|leftover|category|allerg"
+  },
+  {
+    "key": "database", "title": "Database and server", "agent": "database-reviewer",
+    "files": "^supabase/(?!tests/|templates/)|^apps/web/src/services/",
+    "words": "\\.from\\(|\\.rpc\\(|\\.channel\\("
+  },
+  {
+    "key": "ai", "title": "AI requests and answers", "agent": "ai-reviewer",
+    "files": "^ai/|^supabase/functions/(?!send-expiry-push/|_shared/push/)|^apps/web/src/lib/(aiLanguage|chefPick|photos|proposals|recipes|sse)|^apps/web/src/state/(chefPick|recipeRequests|typed)",
+    "words": "AIProvider|PROMPT|gemini|functions\\.invoke|confidence"
+  },
+  {
+    "key": "screens", "title": "Screens and ease of use", "agent": "screen-reviewer", "pictures": true,
+    "files": "^apps/web/src/(assets|components|i18n|pages)/|^apps/web/src/(App|Root|main)\\.tsx$|\\.css$|^apps/web/(index\\.html|public/|pwa-assets)|^apps/web/src/start-check|^apps/web/src/lib/(foodPictures|install|lazyPage|platform|theme|useAdapt|zoom)|^android/app/src/main/res/|^supabase/templates/|^docs/ui/",
+    "words": "className"
+  },
+  {
+    "key": "accessibility", "title": "Accessibility", "agent": "accessibility-reviewer", "pictures": true,
+    "files": "^apps/web/src/(components|pages)/|^apps/web/src/(App|Root)\\.tsx$|\\.css$|^apps/web/index\\.html$|^apps/web/src/lib/(theme|useAdapt|zoom)|^supabase/templates/",
+    "words": "aria-|role=|focus|tabIndex|onClick|onPointer|onTouch"
+  },
+  {
+    "key": "texts", "title": "Texts in English and French", "agent": "text-reviewer", "pictures": true,
+    "files": "^apps/web/src/(components|i18n|pages)/|^supabase/(templates|functions/(_shared/push|send-expiry-push))/|^android/app/src/main/res/values|^apps/web/index\\.html$",
+    "words": "\\bt\\(|i18n|<Trans|toLocale|Intl\\."
+  },
+  {
+    "key": "performance", "title": "Speed and free limits", "agent": "performance-reviewer",
+    "files": "^apps/web/(src/|public/|index\\.html|package\\.json|vite\\.config)|^supabase/(migrations|functions)/|^package\\.json$",
+    "words": "setInterval|setTimeout|addEventListener"
+  },
+  {
+    "key": "tests", "title": "Tests and checks", "agent": "test-reviewer",
+    "files": "\\.test\\.|^e2e/|/tests?/|vitest|eslint|tsconfig|^(ai|supabase|android)/|^apps/web/(src/(?!assets/)|scripts/)|package\\.json$|^\\.github/",
+    "words": "\\.skip\\(|\\.only\\(|eslint-disable|@ts-(ignore|expect-error)"
+  },
+  {
+    "key": "code-health", "title": "The code itself", "agent": "code-health-reviewer",
+    "files": "\\.(ts|tsx|js|mjs|py|sh|sql|java|css)$|^\\.github/workflows/",
+    "words": ""
+  },
+  {
+    "key": "delivery", "title": "Going live and outside services", "agent": "delivery-reviewer",
+    "files": "^\\.github/|^android/|package(-lock)?\\.json$|^wrangler|^apps/web/(vite\\.config|public/|pwa-assets|scripts/)|^supabase/(backup|config|diagnostics|migrations|seed)|\\.env|^\\.nvmrc$|^\\.git(ignore|attributes)$|^LICENSE$|\\.(sh|py)$|^data/|^docs/(PRICES|SERVICES)|^apps/web/src/lib/(appUpdate|install|lazyPage)",
+    "words": "https?://"
+  },
+  {
+    "key": "claude-files", "title": "Instructions for Claude", "agent": "claude-files-reviewer",
+    "files": "^CLAUDE\\.md$|^\\.claude/|^\\.github/claude-review/|^\\.github/workflows/claude-",
+    "words": ""
+  },
+  {
+    "key": "results", "title": "Right results, whole change", "agent": "reviewer", "always": true,
+    "files": ".", "words": ""
+  },
+  {
+    "key": "rules", "title": "Owner's rules and documents", "agent": "docs-reviewer", "always": true,
+    "files": "\\.md$|^docs/|^LICENSE$|^\\.env\\.example$", "words": ""
+  }
+]

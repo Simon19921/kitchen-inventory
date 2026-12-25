@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
-# Turns the reviewer's answer (ANSWER, JSON, empty if there was none) into a review on the pull request
-# and the "Claude approval" status. Needs REPO, NUMBER, HEAD, RUN_URL and GH_TOKEN.
+# verdict.sh <folder of answers>: turns the reviewers' answers (<reviewer>.json, none for those that gave no answer) into one review on the
+# pull request, a status for each reviewer ("Claude review / texts") and the one that main requires, "Claude approval".
+# PLAN (plan.sh) says who had to answer. Approved only when every one of them approves: a missing answer is never a yes.
+# Needs REPO, NUMBER, HEAD, RUN_URL, PLAN and GH_TOKEN.
 # APP_TOKEN: posts the review as the GitHub app "Second Look Reviewer". Without it, or if it is refused: as github-actions.
 set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+folder=$1
 
-status() {
-  gh api "repos/$REPO/statuses/$HEAD" -f state="$1" -f context="Claude approval" \
-    -f description="$2" -f target_url="$RUN_URL" > /dev/null
+status() { # <context> <state> <description>
+  gh api "repos/$REPO/statuses/$HEAD" -f state="$2" -f context="$1" -f description="${3:0:140}" -f target_url="$RUN_URL" > /dev/null
 }
 review() {
   local json
@@ -18,37 +21,85 @@ review() {
   gh api "repos/$REPO/pulls/$NUMBER/reviews" --input - <<< "$json" > /dev/null
 }
 
-if ! jq -e '(.verdict | IN("approve", "request_changes")) and (.findings | type == "array")' \
-  <<< "${ANSWER:-null}" > /dev/null 2>&1; then
-  status error "No answer from Claude: tried again every hour"
-  # Said once for each commit, however many times it is tried.
-  said=$(gh api "repos/$REPO/pulls/$NUMBER/reviews?per_page=100" |
-    jq --arg head "$HEAD" 'any(.[]; .commit_id == $head and (.body | startswith("**No review yet:**")))')
-  [ "$said" = true ] ||
-    review COMMENT "**No review yet:** Claude gave no answer (usage limit, expired token, or a fault). [What happened]($RUN_URL). Not approved. It is tried again every hour by itself; an expired token needs the owner."
-  echo "::error::No answer from Claude"
+# The plan itself must be there: without it nobody knows who had to look.
+if ! jq -e '(.run | type == "array") and (.kept | type == "array") and ((.run + .kept) | length > 0)' <<< "${PLAN:-null}" > /dev/null 2>&1; then
+  status "Claude approval" error "The review could not start: tried again every hour"
+  echo "::error::No plan"
   exit 1
 fi
 
-body=$(jq -r '
-  def line: gsub("\\s*\n\\s*"; " ");
-  def list: map("- `\(.file):\(.line)` \(.problem | line)\n  - **How I know:** \(.evidence | line)\n  - **Cause:** \(.cause | line)\n  - **Fix:** \(.fix | line)") | join("\n");
-  (.findings | map(select(.blocking))) as $must | (.findings | map(select(.blocking | not))) as $may |
-  .summary
+# One line for each reviewer: what it said. "changes" as soon as one finding is blocking, whatever its verdict says.
+all=$(mktemp)
+for key in $(jq -r '.run[]' <<< "$PLAN"); do
+  answer=null
+  [ ! -s "$folder/$key.json" ] || answer=$(jq -c . "$folder/$key.json" 2> /dev/null) || answer=null
+  jq -nc --arg key "$key" --argjson answer "$answer" --slurpfile list "$here/reviewers.json" '
+    ($list[0][] | select(.key == $key) | .title) as $title
+    | (if ($answer | type) != "object" then "missing"
+       elif ($answer.verdict | IN("approve", "request_changes") | not) or ($answer.findings | type != "array") then "missing"
+       elif $answer.verdict == "approve" and all($answer.findings[]; .blocking == false) then "approved"
+       else "changes" end) as $said
+    | {key: $key, title: $title, said: $said, answer: (if $said == "missing" then null else $answer end)}'
+done | jq -sc . > "$all"
+[ "$(jq length "$all")" = "$(jq '.run | length' <<< "$PLAN")" ] || { echo "::error::An answer was lost"; exit 1; }
+count() { jq --arg said "$1" '[.[] | select(.said == $said)] | length' "$all"; }
+titles() { jq -r --arg said "$1" '[.[] | select(.said == $said) | .title] | join(", ")' "$all"; }
+missing=$(count missing) changes=$(count changes) approved=$(count approved)
+
+body=$(jq -r --argjson plan "$PLAN" --slurpfile list "$here/reviewers.json" '
+  def line: tostring | gsub("\\s*\n\\s*"; " ");
+  def list: map("- **\(.title)** `\(.file):\(.line)` \(.problem | line)\n  - **How I know:** \(.evidence | line)\n  - **Cause:** \(.cause | line)\n  - **Fix:** \(.fix | line)") | join("\n");
+  def title: . as $key | $list[0][] | select(.key == $key) | .title;
+  [.[] | select(.answer) | . as $r | .answer.findings[] | . + {title: $r.title}] as $findings
+  | ($findings | map(select(.blocking))) as $must | ($findings | map(select(.blocking | not))) as $may
+  | [.[] | select(.answer) | . as $r | .answer.lessons // [] | .[] | {key: $r.key, text: .}] as $lessons
+  | (map(if .said == "missing" then "- **\(.title):** no answer yet"
+         else "- **\(.title):** \(if .said == "approved" then "approved" else "changes requested" end). \(.answer.summary // "" | line)" end)
+     + ($plan.kept | group_by(.commit) | map("- Approved on \(.[0].commit[0:7]), and nothing of their subject changed since: \(map(.key | title) | join(", "))"))
+     | join("\n"))
   + (if $must | length > 0 then "\n\n### To fix before merging\n" + ($must | list) else "" end)
   + (if $may | length > 0 then "\n\n### Not blocking\n" + ($may | list) else "" end)
-  + (if .lessons // [] | length > 0 then "\n\n### For the next reviews\n" + (.lessons | map("- **Lesson:** \(line)") | join("\n")) else "" end)
-  + "\n\n<details><summary>What was checked</summary>\n\n"
-  + (.checklist // {} | to_entries | map("- **\(.key | gsub("_"; " "))**: \(.value | line)") | join("\n"))
-  + "\n\n**Tried to break it:**\n" + (.tried // [] | map("- \(.case | line) → \(.outcome | line)") | join("\n"))
-  + "\n\n**Files of the change read:** \(.files // [] | map(select(.read != "not read")) | length) of \(.files // [] | length). **Also read:** \(.context // [] | join(", "))"
-  + "\n\n**Not checked:** \(.not_checked // "not said" | line)\n</details>"' <<< "$ANSWER")
-body=${body:0:60000} # GitHub refuses more than 65,536 characters
+  + (if $lessons | length > 0 then "\n\n### For the next reviews\n" + ($lessons | map("- **Lesson (\(.key)):** \(.text | line)") | join("\n")) else "" end)
+  + "\n\n<details><summary>What was checked</summary>\n"
+  + (map(select(.answer) | "\n#### \(.title)\n"
+      + (.answer.checklist // {} | to_entries | map("- **\(.key | gsub("_"; " "))**: \(.value | line)") | join("\n"))
+      + "\n\nTried to break it:\n" + (.answer.tried // [] | map("- \(.case | line) → \(.outcome | line)") | join("\n"))
+      + "\n\nFiles of its subject read: \(.answer.files // [] | map(select(.read != "not read")) | length) of \(.answer.files // [] | length). Also read: \(.answer.context // [] | join(", "))"
+      + "\n\nNot checked: \(.answer.not_checked // "not said" | line)\n") | join(""))' "$all")
+# GitHub refuses more than 65,536 characters. The findings come first, so only the end of the details can be cut.
+body="${body:0:60000}
+</details>"
 
-# Both must agree: a blocking finding never goes with an approval.
-if jq -e '.verdict == "approve" and all(.findings[]; .blocking == false)' <<< "$ANSWER" > /dev/null; then
-  # The status first: the review wakes the session that waits for it.
-  status success "Approved"
+say_approved() { jq -r '.[] | select(.said == "approved") | .key' "$all" | while read -r key; do status "Claude review / $key" success "Approved"; done; }
+# Approvals kept from an earlier commit are written on this one too, so that each commit shows them all.
+jq -r --arg head "$HEAD" '.kept[] | select(.commit != $head) | "\(.key) \(.commit[0:7])"' <<< "$PLAN" |
+  while read -r key commit; do status "Claude review / $key" success "Approved on $commit, nothing of its subject changed since"; done
+
+if [ "$changes" -gt 0 ]; then
+  # The review first: if it can't be posted, the status stays "being read" and the review is asked for again.
+  review REQUEST_CHANGES "**Changes requested by Claude**
+
+$body"
+  say_approved
+  jq -r '.[] | select(.said == "changes") | .key' "$all" | while read -r key; do status "Claude review / $key" failure "Changes requested"; done
+  status "Claude approval" failure "Changes requested: $(titles changes)"
+elif [ "$missing" -gt 0 ]; then
+  # What was said is posted now: the next try asks only the ones that are missing. Otherwise said once for each commit.
+  said=$(gh api "repos/$REPO/pulls/$NUMBER/reviews?per_page=100" |
+    jq --arg head "$HEAD" 'any(.[]; .commit_id == $head and (.body | startswith("**Review not finished:**")))')
+  if [ "$approved" -gt 0 ] || [ "$said" != true ]; then
+    review COMMENT "**Review not finished:** no answer from $(titles missing) (usage limit, expired token, or a fault). [What happened]($RUN_URL). Not approved. They are asked again every hour by themselves; an expired token needs the owner.
+
+$body"
+  fi
+  say_approved
+  status "Claude approval" error "No answer from $missing: tried again every hour"
+  echo "::error::No answer from $(titles missing)"
+  exit 1
+else
+  # The statuses first: the review wakes the session that waits for it.
+  say_approved
+  status "Claude approval" success "Approved"
   # GitHub refuses an approval from a workflow unless the owner's setting allows it. The status is what counts.
   review APPROVE "**Approved by Claude**
 
@@ -61,10 +112,4 @@ $body"
     while read -r id; do
       gh api -X PUT "repos/$REPO/pulls/$NUMBER/reviews/$id/dismissals" -f message="Approved since" > /dev/null || true
     done || true
-else
-  # The review first: if it can't be posted, the status stays "being read" and the review is asked for again.
-  review REQUEST_CHANGES "**Changes requested by Claude**
-
-$body"
-  status failure "Changes requested: see the review"
 fi

@@ -5,7 +5,7 @@ set -euo pipefail
 now=$(date +%s)
 
 again() { # <number> <commit>
-  local marks state since tries
+  local marks state since tries run
   # Newest first.
   marks=$(gh api "repos/$REPO/commits/$2/statuses?per_page=100" | jq '[.[] | select(.context == "Claude approval")]') || return 1
   state=$(jq -r '.[0].state // "none"' <<< "$marks")
@@ -14,8 +14,12 @@ again() { # <number> <commit>
   tries=$(jq '[.[] | select(.state == "pending")] | length' <<< "$marks")
   case $state in
     success | failure) return 0 ;;
-    # Still being read: a review takes less than an hour.
-    pending) [ "$since" -ge 60 ] || return 0 ;;
+    # Still being read? Fifteen reviewers can take over an hour, and asking again would stop them: look at the run itself.
+    pending)
+      [ "$since" -ge 10 ] || return 0
+      run=$(jq -r '.[0].target_url // "" | capture("/actions/runs/(?<id>[0-9]+)").id // ""' <<< "$marks")
+      [ -z "$run" ] || [ "$(gh api "repos/$REPO/actions/runs/$run" --jq .status)" = completed ] || return 0
+      ;;
   esac
   if [ "$tries" -ge 8 ] && [ "$since" -lt 1380 ]; then
     echo "#$1: $tries tries, now once a day"

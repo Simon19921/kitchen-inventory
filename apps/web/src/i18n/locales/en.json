@@ -843,6 +843,8 @@
     "minutes": "{{count}} min",
     "servings_one": "{{count}} serving",
     "servings_other": "{{count}} servings",
+    "fullScreen": "See the whole recipe",
+    "closeFull": "Close the recipe",
     "suggestedByAI": "Suggested by the AI",
     "openSource": "Open the recipe on {{site}}",
     "foundWithGoogle": "Found with Google Search. Shown only to you, and not kept.",

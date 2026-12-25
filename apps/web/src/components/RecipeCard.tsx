@@ -1,10 +1,12 @@
 import { pictureUrl, recipePictureUrl } from '../lib/foodPictures'
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ServiceError, type Recipe } from '../services/types'
 import { Button, ConfirmAction } from './ui'
 import { AskRecipe } from './AskRecipe'
+import { RecipeFocus } from './RecipeFocus'
+import { RecipeEditor } from './RecipeEditor'
 import { CookedReview } from './CookedReview'
 import { EatOffer } from './EatReminder'
 import { LeftoversPrompt } from './LeftoversPrompt'
@@ -38,7 +40,7 @@ const adaptedKept = new Map<string, Adapted>()
  * follow; the recipe is saved as it came.
  */
 export function RecipeCard({
-  recipe: original,
+  recipe: given,
   onAddMissing,
   onHide,
   onRemove,
@@ -64,6 +66,15 @@ export function RecipeCard({
   // Opens at the household's usual portions (More → Food and recipes), if it has one.
   const { household } = useMyHousehold()
   const usual = household.defaultServings
+  const kept = useSavedRecipes()
+  const { items } = useInventory()
+  // Full screen, and its form (owner request 2026-12-25). Edited from here, the card shows the
+  // saved copy, also where it was a suggestion that wasn't saved.
+  const [focused, setFocused] = useState(false)
+  const [editing, setEditing] = useState<{ id: string | null; draft?: Recipe } | null>(null)
+  const [editedId, setEditedId] = useState<string | null>(null)
+  const edited = kept.saved?.find((s) => s.id === editedId)
+  const original = useMemo(() => (edited ? withInventory(edited.recipe, items ?? []) : given), [edited, given, items])
   // Just "meat" in the recipe: made for the one chosen, this time (2026-12-23).
   const adaptKey = household.id + recipeKey(original)
   const latestKey = useRef(adaptKey)
@@ -74,7 +85,6 @@ export function RecipeCard({
   const [adapting, setAdapting] = useState(false)
   // Substitutes (2026-12-23): which ingredients have one, and the line whose list is open.
   const [swapping, setSwapping] = useState<number | null>(null)
-  const { items } = useInventory()
   const base = useMemo(() => (adapted ? withInventory(adapted.recipe, items ?? []) : original), [adapted, original, items])
   const [servings, setServings] = useState(() => (original.servings > 0 && usual ? Math.min(MAX_SERVINGS, usual + extraServings) : original.servings))
   // The recipe was edited meanwhile (the other phone): not the old version, nor its servings.
@@ -101,8 +111,7 @@ export function RecipeCard({
   const swaps = useMemo(() => recipeSubstitutes(base, servings, metricUser && !asWritten, items, disliked, language, adapted?.origins), [base, servings, metricUser, asWritten, items, disliked, language, adapted])
   const [cooking, setCooking] = useState(false)
   const cookButton = useRef<HTMLButtonElement>(null)
-  const kept = useSavedRecipes()
-  const savedCopy = kept.find(original.title) ?? kept.find(recipe.title)
+  const savedCopy = edited ?? kept.find(original.title) ?? kept.find(recipe.title)
   const starred = savedCopy?.starred ?? false
   // Google's terms: a recipe found with Google Search can't be kept (share the page instead).
   const keepable = !isSearchResult(recipe)
@@ -129,7 +138,7 @@ export function RecipeCard({
   useEffect(() => {
     if (cooked === 'review') review.current?.scrollIntoView?.({ block: 'start' })
   }, [cooked])
-  const inUse = cooking || cooked !== 'no' || moreOpen || adapted !== null
+  const inUse = focused || cooking || cooked !== 'no' || moreOpen || adapted !== null
   useEffect(() => {
     if (inUse) onUse?.()
   }, [inUse, onUse])
@@ -356,6 +365,22 @@ export function RecipeCard({
   )
 
   const cookable = recipe.steps.length > 0
+  const editingCopy = editing?.id ? (kept.saved?.find((s) => s.id === editing.id) ?? null) : null
+  // Removed on the other phone while its form was open.
+  if (editing?.id && !editingCopy) setEditing(null)
+  const formOpen = editing !== null && (!editing.id || editingCopy !== null)
+  function close() {
+    setFocused(false)
+    setEditing(null)
+  }
+  /** A tap on the card itself, not on something in it that does something. */
+  function open(e: MouseEvent<HTMLElement>) {
+    const at = e.target as HTMLElement
+    // Cooking mode is a portal: its taps come through here too.
+    if (focused || !e.currentTarget.contains(at) || at.closest('button, a, input, textarea, select, label, summary, fieldset')) return
+    if (window.getSelection()?.toString()) return
+    setFocused(true)
+  }
   // Under a row there is no title heading in the card: its parts come one level up.
   const Part = inRow ? 'h3' : 'h4'
   // One filled button: cooking mode, or I made it when there are no steps to cook from.
@@ -379,8 +404,29 @@ export function RecipeCard({
     ))
   const madeSecond = cookable && canCook
 
+  const stepList = (
+    <ol className="flex list-decimal flex-col gap-1 pl-5 wrap-anywhere">
+      {recipe.steps.map((s, i) => (
+        <li key={i}>{s}</li>
+      ))}
+    </ol>
+  )
+
   return (
-    <article className="flex flex-col gap-2 rounded-card bg-card p-4" aria-label={recipe.title}>
+    <RecipeFocus focused={focused} title={recipe.title} onClose={close}>
+    {focused && formOpen && (
+      <RecipeEditor
+        current={editingCopy}
+        draft={editing.draft}
+        onDone={(saved) => {
+          if (saved) setEditedId(saved.id)
+          setEditing(null)
+        }}
+      />
+    )}
+    {/* Kept while the form is open: the servings and the questions stay. */}
+    <div hidden={focused && formOpen}>
+    <article onClick={open} className="flex flex-col gap-2 rounded-card bg-card p-4" aria-label={recipe.title}>
       {inRow ? (
         <div className="flex items-center gap-2">
           {meta}
@@ -401,6 +447,17 @@ export function RecipeCard({
           </div>
           {meta}
         </>
+      )}
+      {!focused ? (
+        <Button variant="ghost" onClick={() => setFocused(true)} className="-my-1 self-start px-0! text-sm">
+          {t('recipe.fullScreen')}
+        </Button>
+      ) : (
+        keepable && (
+          <Button variant="secondary" disabled={!kept.canEdit} onClick={() => setEditing(savedCopy ? { id: savedCopy.id } : { id: null, draft: original })}>
+            {t(recipe.kind === 'meal' ? 'meal.edit' : 'recipe.edit')}
+          </Button>
+        )
       )}
       {(original.servings > 0 || convertible) && (
         <div className="-my-1 flex flex-wrap items-center gap-x-1">
@@ -544,15 +601,17 @@ export function RecipeCard({
         </p>
       ))}
 
-      {recipe.steps.length > 0 && (
-        <Disclosure level={null} title={t('recipe.steps')} className="rounded-card bg-card-raised px-3">
-          <ol className="flex list-decimal flex-col gap-1 pl-5">
-            {recipe.steps.map((s, i) => (
-              <li key={i}>{s}</li>
-            ))}
-          </ol>
-        </Disclosure>
-      )}
+      {cookable &&
+        (focused ? (
+          <div className="rounded-card bg-card-raised p-3">
+            <Part className="mb-2 font-semibold">{t('recipe.steps')}</Part>
+            {stepList}
+          </div>
+        ) : (
+          <Disclosure level={null} title={t('recipe.steps')} className="rounded-card bg-card-raised px-3">
+            {stepList}
+          </Disclosure>
+        ))}
 
       {cooking && (
         <CookingMode
@@ -605,7 +664,7 @@ export function RecipeCard({
                   {t('cooked.star')}
                 </Button>
               )}
-              <Button variant="secondary" disabled={disabled} onClick={() => onHide(original)}>
+              <Button variant="secondary" disabled={disabled} onClick={() => onHide(given)}>
                 {t('recipe.hide')}
               </Button>
             </>
@@ -666,12 +725,12 @@ export function RecipeCard({
               <AskRecipe recipe={recipe} />
               {keepable && savedCopy && onRemove && (
                 <>
-                  <Link
+                  {!focused && <Link
                     to={`/recipes/saved/${savedCopy.id}/edit`}
                     className="flex min-h-touch items-center justify-center gap-2 rounded-pill border border-accent px-5 text-base font-semibold text-accent"
                   >
                     {t(recipe.kind === 'meal' ? 'meal.edit' : 'recipe.edit')}
-                  </Link>
+                  </Link>}
                   <ConfirmAction
                     quiet
                     label={t('recipe.unsave')}
@@ -684,7 +743,7 @@ export function RecipeCard({
                 </>
               )}
               {!onRemove && (
-                <Button variant="ghost" disabled={disabled} onClick={() => onHide(original)}>
+                <Button variant="ghost" disabled={disabled} onClick={() => onHide(given)}>
                   {t('recipe.hide')}
                 </Button>
               )}
@@ -698,5 +757,7 @@ export function RecipeCard({
         </p>
       )}
     </article>
+    </div>
+    </RecipeFocus>
   )
 }

@@ -867,6 +867,8 @@
     "minutes": "{{count}} min",
     "servings_one": "{{count}} portion",
     "servings_other": "{{count}} portions",
+    "fullScreen": "Voir la recette au complet",
+    "closeFull": "Fermer la recette",
     "suggestedByAI": "Suggérée par l’IA",
     "openSource": "Ouvrir la recette sur {{site}}",
     "foundWithGoogle": "Trouvée avec la recherche Google. Visible seulement par vous, et non gardée.",

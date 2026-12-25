@@ -886,3 +886,11 @@ no longer work, and older notes here still use them. The app doesn't change.
   **Claude approval**, and the kitchen app doesn't change.
 - If the app can't be used, reviews are posted as github-actions, as before.
 - The app's sign-in was tried for real on the branch. The first review after this merge is the first one it signs: the workflow always runs as it is on `main`.
+
+## A recipe card full screen, edited from there (owner request, merged 2026-12-25)
+
+- **Built:** tapping any recipe card (suggestions, saved recipes, week plan, Chef Popote's pick, a recipe from a link), or **See the whole recipe**,
+  shows it alone with every step. **Edit the recipe** there opens the same form as before; saving a suggestion keeps it in the saved recipes.
+  Back closes the form, then the recipe. Recipes found with Google Search can't be edited, as they can't be kept.
+- **Verified here:** app tests 2270 passed, 6 of them new; looked at in a real browser in French on a narrow phone.
+- **Owner check:** tap a recipe card, change a step, save, and press Back twice.

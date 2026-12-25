@@ -275,6 +275,7 @@ The owner asked for screens that "feel crisp" and are not "cumbersome and overcr
 
 - **Home:** Expiring soon comes right under the tiles, then today's menu, Chef Popote's pick, leftovers and the month. "Last synchronized" is one quiet line lower down while all is well; it becomes a full card when offline or when something is wrong.
 - **Price Check:** one row per item with its best price; its stores open below. Store sites, flyers and typing prices are under **Add or update prices**.
+- **Recipe card, full screen** (owner addition 2026-12-25): tapping any recipe card shows it alone with all its steps, and it can be edited there (name, ingredients, amounts, steps, note). Saving a recipe that was not saved yet keeps it for the household.
 - **Recipe card:** cooking mode is the filled button; the question, "Don't suggest again", edit and remove are under **More**.
 
 ### Added to scope from the mockup

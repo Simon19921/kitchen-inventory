@@ -197,7 +197,7 @@ docs/                  Spec, progress, decisions, service limits, UI mockup (fin
 .claude/skills/        Instructions Claude follows for repeated work (type /my to see them): my-milestone-done, my-ship, my-status, my-local-stack,
                        my-ai-eval, my-add-ui-text, my-food-data, my-keep-improving, my-big-pass, my-waiting-for-me, my-archive-sessions, my-review-pr, my-review-main, plus Supabase and frontend-design skills (sources: THIRD_PARTY.md)
 .github/claude-review/ The scripts of the required reviewer of pull requests (how it reviews: the skill my-review-pr)
-.claude/agents/        Specialized helpers. Look: bug-hunter, security-, performance-, database-, code-health-, ai-, screen-, text-, test-, docs-, claude-files-,
+.claude/agents/        Specialized helpers. Look: bug-hunter, security-, accessibility-, performance-, database-, code-health-, ai-, screen-, text-, test-, docs-, claude-files-,
                        stack- and delivery-reviewer, idea-scout, source-reader. Fix: fixer. Before a merge: reviewer, risk-reviewer
 wrangler.jsonc         Cloudflare deploy config
 ```

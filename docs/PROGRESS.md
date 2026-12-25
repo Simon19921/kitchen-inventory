@@ -889,8 +889,8 @@ no longer work, and older notes here still use them. The app doesn't change.
 
 ## The big pass has a specialist for each area (owner request, merged 2026-12-24)
 
-- `/my-big-pass` now makes 34 separate looks, each by its own specialist: rights, leaks, saved data, food dates, bugs by part of the app, speed, database, the code
-  itself, the AI, screens, accessibility, texts, going live, Android, tests (missing or wrong; too many or slow), documents (right; lighter), Claude's own files
+- `/my-big-pass` now makes 35 separate looks, each by its own specialist: rights, leaks, saved data, food dates, bugs by part of the app, speed, database, the code
+  itself, the AI, screens, accessibility, texts, going live, Android, the app's promises (privacy notice and licences), tests (missing or wrong; too many or slow), documents (right; lighter), Claude's own files
   (agreement; efficiency; existing skills and plugins), the tech stack (changes; novelties), free limits, and ideas from similar apps, other apps and this one.
 - The rest is as before: agents do the work, and at most one larger feature gets its own session. The kitchen app doesn't change.
-- **Not tried yet:** the twelve new agents have not run. The first big pass will be their first use.
+- **Not tried yet:** the thirteen new agents have not run. The first big pass will be their first use.

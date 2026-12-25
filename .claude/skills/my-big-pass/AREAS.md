@@ -26,29 +26,30 @@ more areas looked at deeply to fewer looked at quickly. In this order: if the pa
 | **Screens** | | | |
 | 16 | Real evenings: groceries, supper, leftovers, a new member | `screen-reviewer` | For 16 to 18: the local stack, one at a time |
 | 17 | Every main screen: look, crowding, clearness | `screen-reviewer` | With the `frontend-design` skill, within Spec section 11 |
-| 18 | Accessibility: large text, screen reader, keyboard, contrast, touch size | `screen-reviewer` | Starts from `e2e/a11y.mjs`; what the automatic audit can't see |
+| 18 | Accessibility: large text, screen reader, keyboard, contrast, touch size | `accessibility-reviewer` | What the automatic audit can't see |
 | 19 | All the texts, in English and Québec French | `text-reviewer` | |
 | **Going live** | | | |
 | 20 | Build, deploy, backup, watching, repair | `delivery-reviewer` | "Build and deploy" and "Backup and watching". May use the local stack, in a database of its own |
 | 21 | Android app and install | `delivery-reviewer` | "Android and install" |
+| 22 | The app's promises: privacy notice, licences, what stores and sources allow | `docs-reviewer` | "Right and current", for the privacy notice and help in the app, the licences of packages, pictures and food data, and `docs/PRICES.md` |
 | **Tests** | | | |
-| 22 | What is tested and what is not; tests that are wrong | `test-reviewer` | "Missing and wrong". For 22 and 23: may use the local stack |
-| 23 | Too many, duplicated, to merge, slow | `test-reviewer` | "Too many and slow". It measures too: nothing heavy beside it |
+| 23 | What is tested and what is not; tests that are wrong | `test-reviewer` | "Missing and wrong". For 23 and 24: may use the local stack |
+| 24 | Too many, duplicated, to merge, slow | `test-reviewer` | "Too many and slow". It measures too: nothing heavy beside it |
 | **Documents** | | | |
-| 24 | Documents: right and up to date | `docs-reviewer` | "Right and current" |
-| 25 | Documents: to shorten, archive or remove | `docs-reviewer` | "Lighter" |
+| 25 | Documents: right and up to date | `docs-reviewer` | "Right and current" |
+| 26 | Documents: to shorten, archive or remove | `docs-reviewer` | "Lighter" |
 | **Claude's files** | | | |
-| 26 | Do the rules, skills and agents agree with each other and the project | `claude-files-reviewer` | "Rules that agree" |
-| 27 | Better results, faster, fewer tokens | `claude-files-reviewer` | "Better, faster, fewer tokens" |
-| 28 | Existing Claude skills and plugins worth having | `claude-files-reviewer` | "Outside" |
+| 27 | Do the rules, skills and agents agree with each other and the project | `claude-files-reviewer` | "Rules that agree" |
+| 28 | Better results, faster, fewer tokens | `claude-files-reviewer` | "Better, faster, fewer tokens" |
+| 29 | Existing Claude skills and plugins worth having | `claude-files-reviewer` | "Outside" |
 | **Tech stack** | | | |
-| 29 | What changed in our technologies and affects the app; packages and alerts | `stack-reviewer` | "Changes" |
-| 30 | What is new in them, and better technologies or ways | `stack-reviewer` | "New and better" |
-| 31 | Free limits, model names, rules of the websites we use | `source-reader` | Each line of `docs/SERVICES.md` |
+| 30 | What changed in our technologies and affects the app; packages and alerts | `stack-reviewer` | "Changes" |
+| 31 | What is new in them, and better technologies or ways | `stack-reviewer` | "New and better" |
+| 32 | Free limits, model names, rules of the websites we use | `source-reader` | Each line of `docs/SERVICES.md` |
 | **New** | | | |
-| 32 | Similar apps and websites | `idea-scout` | "Similar apps and sites" |
-| 33 | Other kinds of apps and websites | `idea-scout` | "Other kinds" |
-| 34 | What this app is missing or could do better with what it has | `idea-scout` | "This app itself" |
+| 33 | Similar apps and websites | `idea-scout` | "Similar apps and sites" |
+| 34 | Other kinds of apps and websites | `idea-scout` | "Other kinds" |
+| 35 | What this app is missing or could do better with what it has | `idea-scout` | "This app itself" |
 
 An area of this app that no line covers: add a line here, in the pass's last pull request.
 

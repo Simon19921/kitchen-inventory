@@ -1,0 +1,86 @@
+name: Trial of the reviewers
+# Temporary: the steps of claude-review.yml with a stand-in Claude. Writes nothing on GitHub, uses no secret.
+on:
+  push:
+    branches: [claude/peaceful-volta-bn0l4z]
+    paths: ['.github/workflows/trial-review.yml']
+permissions: {}
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: ${{ github.repository }}
+  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+  HEAD: ${{ github.sha }}
+  NUMBER: 27
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, statuses: read }
+    outputs:
+      plan: ${{ steps.plan.outputs.plan }}
+      run: ${{ steps.plan.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0, persist-credentials: false }
+      - id: plan
+        run: |
+          set -euo pipefail
+          plan=$(bash .github/claude-review/plan.sh . | jq -c '.run += ["screens", "texts"]')
+          { echo "plan=$plan"; echo "run=$(jq -c .run <<< "$plan")"; } >> "$GITHUB_OUTPUT"
+          echo "$plan"
+  review:
+    needs: start
+    if: needs.start.outputs.run != '[]'
+    name: ${{ matrix.reviewer }}
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        reviewer: ${{ fromJSON(needs.start.outputs.run) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: { actions: read, contents: read, pull-requests: read, issues: read }
+    env:
+      REVIEWER: ${{ matrix.reviewer }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { path: main, fetch-depth: 0, persist-credentials: false }
+      - run: bash main/.github/claude-review/gather.sh main work "$REVIEWER"
+      - run: |
+          wc -l work/*.txt work/discussion.md; cat work/pictures.txt work/reviewers-check.txt 2> /dev/null || true
+          du -sh work/pictures 2> /dev/null || true
+      - name: Review
+        run: |
+          set -euo pipefail
+          mkdir bin
+          cat > bin/claude <<'C'
+          #!/usr/bin/env bash
+          [ "$REVIEWER" != tests ] || { echo '{"is_error":true,"result":"stand-in limit"}'; exit 1; }
+          jq -Rn '[inputs | {file: ., read: "whole"}] | {is_error: false, num_turns: 1, structured_output: {files: ., verdict: "approve", findings: [], summary: "Stand-in.", checklist: {}, tried: [], context: [], lessons: [], not_checked: "all"}}' < yours.txt
+          C
+          chmod +x bin/claude
+          PATH="$PWD/bin:$PATH" bash main/.github/claude-review/review.sh work "$REVIEWER" > "$REVIEWER.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: answer-${{ matrix.reviewer }}
+          path: ${{ matrix.reviewer }}.json
+          retention-days: 1
+          overwrite: true
+  verdict:
+    needs: [start, review]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions: { actions: read, contents: read, pull-requests: read }
+    env:
+      PLAN: ${{ needs.start.outputs.plan }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" -R "$REPO" -p 'answer-*' -D downloaded || true
+          mkdir -p answers
+          find downloaded -name '*.json' -exec cp {} answers/ \; 2> /dev/null || true
+          ls answers
+          real=$(command -v gh); mkdir bin
+          printf '#!/usr/bin/env bash\ncase "$*" in *state=*|*--input*) echo "WOULD SEND: $*" >&2; [ -t 0 ] || cat >&2 ;; *) exec %s "$@" ;; esac\n' "$real" > bin/gh; chmod +x bin/gh
+          PATH="$PWD/bin:$PATH" bash .github/claude-review/verdict.sh answers < /dev/null || echo "ended with $? (expected: tests gave no answer)"

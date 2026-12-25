@@ -894,3 +894,12 @@ no longer work, and older notes here still use them. The app doesn't change.
   (agreement; efficiency; existing skills and plugins), the tech stack (changes; novelties), free limits, and ideas from similar apps, other apps and this one.
 - The rest is as before: agents do the work, and at most one larger feature gets its own session. The kitchen app doesn't change.
 - **Not tried yet:** the thirteen new agents have not run. The first big pass will be their first use.
+
+## Fifteen reviewers instead of one (owner request, merged 2026-12-25)
+
+- Each pull request is read by one reviewer for each subject it touches, and all must approve: security, saved data, food dates, database, AI, screens, accessibility, texts, speed, tests, the code itself, going live, instructions
+  for Claude, right results, and the owner's rules and documents. Changes to documents or skills get 3, changes to the app 6 to 15.
+- **Screens:** three of them look at real pictures of every screen, in both languages, taken by the automatic tests.
+- Each has its own checklist, lessons and agent, and they share one method. The kitchen app doesn't change.
+- **Tried:** TRIED
+- **Not tried yet:** the new workflow runs as it is on `main`, so the next pull request is the first one it reviews for real.

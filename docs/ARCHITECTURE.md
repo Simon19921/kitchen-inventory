@@ -350,7 +350,7 @@ Times are UTC.
 | Workflow | Repo | When | What |
 | --- | --- | --- | --- |
 | **CI** (`ci.yml`) | public | Every push, except docs-only. A newer push cancels the older run | Three jobs, listed under this table |
-| **Claude review** (`claude-review.yml`) | public | Every pull request to `main` that is not a draft, after each push (**Start Claude review**, `claude-review-start.yml`, asks for it; **Ask again for Claude reviews**, `claude-review-again.yml`, every hour when there was no answer) | Claude reads the change and sets **Claude approval**, which `main` requires. Always runs as it is on `main`, so a change can't alter its own review |
+| **Claude review** (`claude-review.yml`) | public | Every pull request to `main` that is not a draft, after each push (**Start Claude review**, `claude-review-start.yml`, asks for it; **Ask again for Claude reviews**, `claude-review-again.yml`, every hour when there was no answer) | Reviewers chosen by the files and words of the change, one for each subject out of 15, read it side by side; when all approve, the commit gets **Claude approval**, which `main` requires. The ones for screens also look at the pictures CI took. Always runs as it is on `main`, so a change can't alter its own review |
 | **Deploy Supabase** (`deploy-supabase.yml`) | public | A push to `main` that changes `supabase/`, or by hand | `supabase db push`, `config push`, `functions deploy` (every function) |
 | **Android app** (`android.yml`) | public | A push to `main` that changes `android/`, or by hand | Builds the APK. On `main`, signs it and puts it on the "Android app" release (this waits for the signing-key secrets) |
 | **AI eval** (`ai-eval.yml`) | private | By hand | Scores the AI on the golden photos and cases |
@@ -358,9 +358,9 @@ Times are UTC.
 | **Error log** (`errors.yml`) | private | By hand | A summary of the last 30 days of errors |
 
 **The three CI jobs:**
-- `check`: lint, type checks, app and function tests, build.
+- `check`: lint, the scripts of the reviewers, type checks, app and function tests, build.
 - `rls`: starts a local Supabase and runs the database tests.
-- `e2e`: opens the built app in a phone-size browser, tests scanning and typed changes, then checks every screen's accessibility in both languages.
+- `e2e`: opens the built app in a phone-size browser, tests scanning and typed changes, then checks every screen's accessibility in both languages. It keeps a picture of every screen for 5 days (made-up food only).
 
 Branches get Cloudflare preview versions. Changes reach the hosted database only through Deploy Supabase: nobody runs SQL on it by hand.
 

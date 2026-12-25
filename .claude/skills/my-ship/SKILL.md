@@ -35,8 +35,8 @@ A push with only docs starts no CI: the newest run in the list can belong to an 
 
 ## Pull request and approval
 
-Claude reviews every pull request that is not a draft, again after each push, in two to ten minutes. Each review
-uses the owner's plan: keep it a draft while you work, and push fixes together. (`gh pr` doesn't work in a cloud session.)
+Several Claudes review every pull request that is not a draft, one for each subject it touches (3 for documents and skills, 6 to 15 for the app), in 5 to 30
+minutes. All must approve. After a push, those whose subject didn't change keep their approval. Each one uses the owner's plan: keep it a draft while you work, and push fixes together. (`gh pr` doesn't work in a cloud session.)
 
 ```bash
 gh api repos/{owner}/{repo}/pulls -f base=main -f head="$B" -f title="…" -F body=@<file> -F draft=true --jq .number
@@ -49,9 +49,9 @@ nothing until it is solved, or until the hourly run), or at the **Start Claude r
 The description says what changes for the household, **the owner's own words** if they asked for it (the reviewer checks the change against
 them; leave out anything personal, the repo is public), what was tested, and what was not.
 
-**The reviewer learns from its reviews.** Before opening the pull request, `bash .github/claude-review/lessons.sh Simon19921/kitchen-inventory`
-lists the lessons it proposed since. Add the ones that are true and useful beyond their case to
-`.claude/skills/my-review-pr/LESSONS.md`, by its rules; they count once merged. Also write one yourself when you fix a fault that a review
+**The reviewers learn from their reviews.** Before opening the pull request, `bash .github/claude-review/lessons.sh Simon19921/kitchen-inventory`
+lists the lessons they proposed since, each with its reviewer. Add the ones that are true and useful beyond their case to
+`.claude/skills/my-review-<reviewer>/LESSONS.md` (`my-review-pr/LESSONS.md` only when it helps all of them), by the rules at the top of `my-review-pr/LESSONS.md`; they count once merged. Also write one yourself when you fix a fault that a review
 had let through. Never one that asks it to look less: that is the owner's choice.
 
 Then `subscribe_pr_activity` and end the turn: the review and the checks wake the session. To read them:
@@ -61,7 +61,8 @@ gh api repos/{owner}/{repo}/commits/<sha>/status --jq '.statuses[]|select(.conte
 gh api "repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100" --jq '.[-1].body'
 ```
 
-- **Changes requested:** check each finding in the code. Fix the real ones, with a test that fails without the fix,
+- **Which reviewers said what:** the same command with `startswith("Claude review / ")`, and the top of the review.
+- **Changes requested:** two reviewers may name the same cause: one fix. Check each finding in the code. Fix the real ones, with a test that fails without the fix,
   run the checks, push once. The new commit is reviewed by itself. Points marked "not blocking": fix the ones worth it now, and
   write the others that are true in `docs/BACKLOG.md` with your next push. None is dropped without a word.
 - **An unfixed security or privacy fault already on `main`** is never described in public, and the whole repo is: not in the backlog, a commit,

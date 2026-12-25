@@ -61,7 +61,7 @@ remove nothing without their yes), then new ideas. The others still come round.
 
 **Helpers** (`.claude/agents/`): several `bug-hunter`, one per area; check their findings yourself; then
 `fixer`, no two on the same file. `screen-reviewer` for screens, `source-reader` for official pages.
-Tests and docs audits need no agent of their own: a Sonnet helper with the list of files is enough.
+The other areas have their own agent too: see the table in [`AREAS.md`](../my-big-pass/AREAS.md).
 
 **Upkeep, packages:** `npm outdated`, `npm audit`, GitHub's alerts
 (`gh api "repos/{owner}/{repo}/dependabot/alerts?state=open"`). Update on a branch, compare the list of

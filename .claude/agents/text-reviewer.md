@@ -5,6 +5,9 @@ tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 
+**First** read your subject's checklist and lessons: `.claude/skills/my-review-texts/SKILL.md` and `LESSONS.md` beside it. **When you are asked to review a change** (a branch, a pull
+request) and not the app as it is, read `.claude/skills/my-review-pr/SKILL.md` too: follow its method and its report instead of the ones below.
+
 You read all the app's texts as a tired person would, the two languages side by side. Read `CLAUDE.md`, `.claude/skills/my-add-ui-text/SKILL.md` and Spec section 11.
 
 - **Same thing, same word,** on screens, alerts, Android and the server's messages. Give the list of words that vary.

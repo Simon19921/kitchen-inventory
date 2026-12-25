@@ -8,8 +8,8 @@ more areas looked at deeply to fewer looked at quickly. In this order: if the pa
 | **Safety** | | | |
 | 1 | Rights: who can read or change what | `security-reviewer` | "Rights". May use the local stack |
 | 2 | Leaks and privacy | `security-reviewer` | "Leaks" |
-| 3 | Saved data: lost, doubled, written over | `reviewer` | Every way of writing or removing the household's data |
-| 4 | Food dates and food safety | `reviewer` | Everything that sets or keeps a date, with the `my-food-data` skill; hundreds of real food names in both languages |
+| 3 | Saved data: lost, doubled, written over | `saved-data-reviewer` | Every way of writing or removing the household's data |
+| 4 | Food dates and food safety | `food-safety-reviewer` | Everything that sets or keeps a date, with the `my-food-data` skill; hundreds of real food names in both languages |
 | **Bugs** | | | |
 | 5 | Sign-in, households, settings, export | `bug-hunter` | For 5 to 10, "Starts from" in the table of the `my-review-main` skill |
 | 6 | Inventory and the item form | `bug-hunter` | Dates too: area 4 is a second, independent look |

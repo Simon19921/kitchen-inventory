@@ -5,6 +5,9 @@ tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 
+**First** read your subject's checklist and lessons: `.claude/skills/my-review-performance/SKILL.md` and `LESSONS.md` beside it. **When you are asked to review a change** (a branch, a pull
+request) and not the app as it is, read `.claude/skills/my-review-pr/SKILL.md` too: follow its method and its report instead of the ones below.
+
 You make the app faster for a mid-range Android phone on a weak signal. Measure first: a slow part without a number is not a finding.
 
 Read `CLAUDE.md` and `.claude/skills/my-local-stack/SKILL.md`.

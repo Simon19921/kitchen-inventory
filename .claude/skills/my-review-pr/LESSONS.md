@@ -6,17 +6,3 @@ One lesson a line: the pull request it comes from, what to do next time, why. A 
 is fine without looking, never changes what is blocking, and never names a person or a secret. 40 lines at most in each file: join two that say the same, drop one that a test now guards.
 
 - **#20:** "No worse than before" compares with one moment. The same fault may be older: check the result itself, not only the difference.
-- **#21:** Instructions for Claude: follow them also when the work is cut short. "Push what is unfinished" would have shown an unfixed security fault in a public repo.
-- **#21:** Instructions for Claude: compare who decides with `docs/DECISIONS.md`. A step can skip something the owner asked to see first without saying so.
-- **#9:** A new workflow, event or outside setting can be right on paper and refused by the service. If nothing shows that it ran for real, say so under "not checked".
-- **#22:** When a change adds a step that writes things down (backlog, review, lesson, description), follow it with a live security fault: the repo and the
-  reviews are public, and a rule that protects it in one skill doesn't cover the others.
-- **#22:** A limit on retries that counts only one way of failing doesn't stop the others: count the tries.
-- **#25:** In a workflow, `continue-on-error` covers a step once it runs, not the fetching of its action when the job starts: when a new step "can't block
-  anything", follow what happens if its action can't be fetched.
-- **#24:** When a change adds an exception to one step of a skill, search the whole file for other lines that ask for the same act (push, note, write down):
-  a general habit under another heading can still contradict it.
-- **#26:** Instructions for Claude: when a change moves an act earlier ("push as soon as"), list the checks that used to come before it, and see whether its
-  exception can be judged at that moment: "unfinished" can't be, before anyone has read the work.
-- **#27:** Instructions for Claude: when a list of checks is replaced by a finer one, map each old line to the new ones: a longer list can still look less at something.
-- **#27:** Instructions for Claude: when one brief goes to several agents, compare each order in it with every agent's `tools:` line: one that only reads can't keep notes.

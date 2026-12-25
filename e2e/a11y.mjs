@@ -906,6 +906,11 @@ async function run(lang) {
   await pickList.getByRole('checkbox').first().check()
   await pickList.getByRole('radio', { name: t('eaten.some') }).first().click()
   await audit(page, lang, 'anything to update?: pick from the inventory')
+  await page.goto(APP + '/money')
+  await page.getByRole('radio', { name: t('money.preset.month') }).waitFor()
+  await audit(page, lang, 'saved and thrown out')
+  await page.getByRole('radio', { name: t('money.preset.custom') }).click()
+  await audit(page, lang, 'saved and thrown out: choosing dates')
   await page.goto(APP + '/more/household')
 
   // M10: start a second household from More, then the switcher on Home and an alert for food

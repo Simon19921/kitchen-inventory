@@ -1,0 +1,142 @@
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Disclosure } from '../components/Disclosure'
+import { PageHeader } from '../components/PageHeader'
+import { Segmented, Spinner, TextField } from '../components/ui'
+import { EXPIRING_SOON_DAYS, formatQuantity } from '../lib/inventory'
+import { keptLedger, PRICES_MONTH, report, spanFor, type Ledger, type Preset, type Row, type Span } from '../lib/moneySaved'
+import { quebecDay } from '../lib/week'
+import { useServices } from '../services/ServicesContext'
+import { useMyHousehold } from '../state/household'
+
+const PRESETS = ['month', 'week', 'lastMonth', 'year', 'custom'] as const
+
+/**
+ * What makes the saved and thrown-out amounts (owner request 2026-12-24): every food behind each
+ * total, why it counts and at what price, for the dates chosen. From this phone's own history.
+ */
+export function MoneyPage() {
+  const { t, i18n } = useTranslation()
+  const { inventory } = useServices()
+  const { household } = useMyHousehold()
+  const [ledger, setLedger] = useState<Ledger | null>(null)
+  const [preset, setPreset] = useState<Preset>('month')
+  const today = quebecDay()
+  const [custom, setCustom] = useState<Span>({ from: `${today.slice(0, 7)}-01`, to: today })
+
+  useEffect(() => {
+    let live = true
+    inventory
+      .removed(household.id)
+      .catch(() => null)
+      .then((removed) => live && setLedger(keptLedger(household.id, removed)))
+    return () => {
+      live = false
+    }
+  }, [inventory, household.id])
+
+  const locale = i18n.resolvedLanguage === 'fr-CA' ? 'fr-CA' : 'en-CA'
+  const date = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+  const dollars = (n: number) => new Intl.NumberFormat(locale, { style: 'currency', currency: 'CAD' }).format(n)
+  const [y, m] = PRICES_MONTH.split('-').map(Number)
+  const pricesMonth = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(new Date(y, m - 1, 1))
+
+  const span = spanFor(preset, new Date(), custom)
+  const data = ledger && report(ledger, span)
+  const empty = !!data && data.saved.length + data.thrown.length + data.others.length === 0
+
+  const reason = (r: Row) => {
+    if (r.as === 'thrown') return t('money.thrownOut')
+    if (r.soon) return r.left === 0 ? t('money.usedOnDate') : r.left ? t('money.usedBefore', { count: r.left }) : t('money.usedInTime')
+    if (r.left === undefined) return t('money.usedNot')
+    if (r.left === null) return t('money.usedNoDate')
+    return r.left < 0 ? t('money.usedLate') : t('money.usedEarly', { count: r.left })
+  }
+
+  // The price behind a counted amount; a size of "1" is one piece, so the price says it all.
+  const priced = (r: Row) => {
+    if (r.price === undefined) return null
+    const size = r.size === '1' ? null : r.size
+    const own = r.from === 'own'
+    return t(size ? (own ? 'money.yourPriceFor' : 'money.averageFor') : own ? 'money.yourPrice' : 'money.average', { price: dollars(r.price), size })
+  }
+
+  // Foods in neither total show no amount, so it can't look like part of one.
+  const rows = (list: Row[], counted = true) => (
+    <ul className="flex flex-col gap-2">
+      {list.map((r) => (
+        <li key={r.id} className="rounded-card bg-card px-4 py-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="min-w-0 font-semibold wrap-anywhere">{r.name ?? t('money.unnamed')}</span>
+            {counted && r.value !== null && <span className="shrink-0 font-semibold">{dollars(r.value)}</span>}
+          </div>
+          <p className="text-sm text-muted">{[formatQuantity({ quantity: r.quantity ?? null, unit: r.unit ?? null }, locale), date(r.day)].filter(Boolean).join(' · ')}</p>
+          <p className="text-sm text-muted">{reason(r)}</p>
+          {counted ? <p className="text-sm text-muted">{priced(r)}</p> : r.value === null && (r.as === 'thrown' || r.soon) && <p className="text-sm text-muted">{t('money.noPrice')}</p>}
+        </li>
+      ))}
+    </ul>
+  )
+
+  return (
+    <div className="flex flex-col gap-4">
+      <PageHeader title={t('money.title')} backTo="/" />
+      <Segmented label={t('money.range')} value={preset} onChange={setPreset} options={PRESETS.map((p) => ({ value: p, label: t(`money.preset.${p}`) }))} />
+      {preset === 'custom' && (
+        <div className="flex flex-wrap gap-3">
+          {(['from', 'to'] as const).map((end) => (
+            <div key={end} className="min-w-40 flex-1">
+              <TextField
+                id={`money-${end}`}
+                label={t(`money.${end}`)}
+                type="date"
+                max={today}
+                value={custom[end]}
+                // Cleared on the phone's date picker: the last date stays.
+                onChange={(e) => e.target.value && setCustom((c) => ({ ...c, [end]: e.target.value }))}
+                className="w-full"
+              />
+            </div>
+          ))}
+        </div>
+      )}
+      {!data ? (
+        <Spinner />
+      ) : (
+        <>
+          <p className="text-muted">{t('money.span', { from: date(span.from), to: date(span.to < today ? span.to : today) })}</p>
+          <dl className="grid grid-cols-2 gap-2">
+            {(['saved', 'thrown'] as const).map((k) => (
+              <div key={k} className="rounded-card bg-card p-4">
+                <dt className="text-sm text-muted">{t(`money.total.${k}`)}</dt>
+                <dd className="text-xl font-bold">{dollars(k === 'saved' ? data.savedTotal : data.thrownTotal)}</dd>
+              </div>
+            ))}
+          </dl>
+          {empty && <p className="text-muted">{t('money.empty')}</p>}
+          {data.saved.length > 0 && (
+            <section aria-labelledby="money-saved" className="flex flex-col gap-2">
+              <h2 id="money-saved" className="font-semibold">
+                {t('money.savedList')}
+              </h2>
+              {rows(data.saved)}
+            </section>
+          )}
+          {data.thrown.length > 0 && (
+            <section aria-labelledby="money-thrown" className="flex flex-col gap-2">
+              <h2 id="money-thrown" className="font-semibold">
+                {t('money.thrownList')}
+              </h2>
+              {rows(data.thrown)}
+            </section>
+          )}
+          {data.others.length > 0 && <Disclosure title={t('money.others', { count: data.others.length })}>{rows(data.others, false)}</Disclosure>}
+          <div className="flex flex-col gap-2 text-sm text-muted">
+            <p>{t('home.moneyHow', { days: EXPIRING_SOON_DAYS, month: pricesMonth })}</p>
+            <p>{data.since ? t('money.since', { date: date(data.since) }) : t('money.noHistory')}</p>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}

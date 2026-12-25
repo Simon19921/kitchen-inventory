@@ -433,7 +433,7 @@ async function signUp(who) {
   return { email, state }
 }
 
-const MAIN = [['home', '/'], ['inventory', '/inventory'], ['shopping list', '/list'], ['recipes', '/recipes'], ['my recipes', '/recipes/saved'], ['week plan', '/recipes/week'], ['prices', '/prices'], ['more', '/more']]
+const MAIN = [['home', '/'], ['inventory', '/inventory'], ['shopping list', '/list'], ['recipes', '/recipes'], ['my recipes', '/recipes/saved'], ['week plan', '/recipes/week'], ['prices', '/prices'], ['saved and thrown out', '/money'], ['more', '/more']]
 
 async function emptyHousehold(state) {
   const { context, go, screen } = await phone(SIZES[0], state)
@@ -507,6 +507,13 @@ async function fullHousehold(size, state) {
     await page.getByRole('heading', { name: t('listScan.reviewTitle') }).waitFor()
   })
   await screen('prices', () => go('/prices'))
+
+  // What makes the saved and thrown-out amounts: the food removed above, and chosen dates.
+  await screen('saved and thrown out', async () => {
+    await go('/money')
+    await page.getByRole('radio', { name: t('money.preset.custom') }).waitFor()
+  })
+  await screen('saved and thrown out: choosing dates', () => page.getByRole('radio', { name: t('money.preset.custom') }).click())
 
   // More
   await screen('more', () => go('/more'))

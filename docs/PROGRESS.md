@@ -886,3 +886,14 @@ no longer work, and older notes here still use them. The app doesn't change.
   **Claude approval**, and the kitchen app doesn't change.
 - If the app can't be used, reviews are posted as github-actions, as before.
 - The app's sign-in was tried for real on the branch. The first review after this merge is the first one it signs: the workflow always runs as it is on `main`.
+
+## Saved and thrown out: the list and any dates (owner request, merged 2026-12-24)
+
+**Built**
+- Under **This month** on Home: **See the list and other dates**. Every food behind the saved and thrown-out amounts, with why it counts and the price used.
+- This month, the last 7 days, last month, the last 12 months, or chosen dates.
+- The history stays on each phone. It starts with what the phone had kept (this month and last month, without names) and grows from now on.
+
+**Verified here:** app tests and server function tests pass, among them the dates, the list and the screen. Accessibility check of the screen in English and French, and narrow phones with large text: no problem.
+
+**Owner checks:** none needed beyond a look: open the screen and see that the foods listed are ones you removed.

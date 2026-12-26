@@ -28,6 +28,12 @@ gh run view <id> --json conclusion,jobs -q '.conclusion, (.jobs[]|.name+" "+.con
 
 A push with only docs starts no CI: the newest run in the list can belong to an older commit.
 
+On a branch, CI runs only the jobs the change can affect (owner, 2026-12-26). Its first job, `changes`, compares the branch
+with `main` and skips the others that it can't reach: `check` and `e2e` when nothing in the app changed, `rls` when nothing the
+database tests use changed. Such a job shows **skipped**, and that one is allowed (`CLAUDE.md`, "Never merge"); any other
+skipped job, or a `changes` that failed, is not. Why it chose: `gh run view <id> --log | grep -E '^changes.*Z (app|db|why)='`.
+The merge to `main` runs everything again: that run must be green too (below).
+
 - **`android/` changed:** no check runs on a branch by itself. Start the build and wait for it:
   `gh workflow run android.yml --ref $B`.
 - **The app needs a new column, right or function:** put the migration live first, in its own merge. The app
@@ -35,8 +41,8 @@ A push with only docs starts no CI: the newest run in the list can belong to an 
 
 ## Pull request and approval
 
-Claude reviews every pull request that is not a draft, again after each push, in two to ten minutes. Each review
-uses the owner's plan: keep it a draft while you work, and push fixes together. (`gh pr` doesn't work in a cloud session.)
+Several Claudes review every pull request that is not a draft, one for each subject it touches (2 or 3 for documents and skills, 6 to 15 for the app), in 5 to 30
+minutes. All must approve. After a push, those whose files and subject didn't change keep their approval; one that asked for changes stays until it says yes. Each one uses the owner's plan: keep it a draft while you work, and push fixes together. (`gh pr` doesn't work in a cloud session.)
 
 ```bash
 gh api repos/{owner}/{repo}/pulls -f base=main -f head="$B" -f title="…" -F body=@<file> -F draft=true --jq .number
@@ -49,24 +55,25 @@ nothing until it is solved, or until the hourly run), or at the **Start Claude r
 The description says what changes for the household, **the owner's own words** if they asked for it (the reviewer checks the change against
 them; leave out anything personal, the repo is public), what was tested, and what was not.
 
-**The reviewer learns from its reviews.** Before opening the pull request, `bash .github/claude-review/lessons.sh Simon19921/kitchen-inventory`
-lists the lessons it proposed since. Add the ones that are true and useful beyond their case to
-`.claude/skills/my-review-pr/LESSONS.md`, by its rules; they count once merged. Also write one yourself when you fix a fault that a review
+**The reviewers learn from their reviews.** Before opening the pull request, `bash .github/claude-review/lessons.sh Simon19921/kitchen-inventory`
+lists the lessons they proposed since, each with its reviewer. Add the ones that are true and useful beyond their case to
+`.claude/skills/my-review-<reviewer>/LESSONS.md` (`my-review-pr/LESSONS.md` only when it helps all of them), by the rules at the top of `my-review-pr/LESSONS.md`; they count once merged. Also write one yourself when you fix a fault that a review
 had let through. Never one that asks it to look less: that is the owner's choice.
 
-Then `subscribe_pr_activity` and end the turn: the review and the checks wake the session. To read them:
+Then `subscribe_pr_activity` and end the turn: the review and the checks wake the session. To read them (after a usage limit, one commit can have several reviews):
 
 ```bash
 gh api repos/{owner}/{repo}/commits/<sha>/status --jq '.statuses[]|select(.context=="Claude approval")|.state+": "+.description'
-gh api "repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100" --jq '.[-1].body'
+gh api "repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100" --jq '.[]|select(.commit_id=="<sha>")|.body'
 ```
 
-- **Changes requested:** check each finding in the code. Fix the real ones, with a test that fails without the fix,
+- **Which reviewers said what:** the same command with `startswith("Claude review / ")`, and the top of the review.
+- **Changes requested:** two reviewers may name the same cause: one fix. Check each finding in the code. Fix the real ones, with a test that fails without the fix,
   run the checks, push once. The new commit is reviewed by itself. Points marked "not blocking": fix the ones worth it now, and
   write the others that are true in `docs/BACKLOG.md` with your next push. None is dropped without a word.
 - **An unfixed security or privacy fault already on `main`** is never described in public, and the whole repo is: not in the backlog, a commit,
   a branch, a lesson or a pull request text. Fix it first, or tell the owner in the session. When a review says "an older security point needs a private
-  look", run the `reviewer` agent on that part here, in the session, and check what it finds.
+  look", run the `security-reviewer` agent on that part here (as it is on `main`, not as a change), in the session, and check what it finds.
 - **A finding is wrong:** answer in a comment on the pull request, with the proof from the code, then ask again:
   `gh api -X POST repos/{owner}/{repo}/actions/workflows/claude-review.yml/dispatches -f ref=main -f 'inputs[pr]=<n>'`
 - **No answer from Claude** (usage limit, expired token): it is tried again every hour by itself, then about once a day after 8 tries.
@@ -76,14 +83,15 @@ gh api "repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100" --jq '.[-1].body'
 
 ## Merge
 
-Only with **Claude approval** and every check green on that commit. `sha` makes GitHub refuse if something was pushed since:
+Only with **Claude approval** and every check green on that commit (or skipped by `changes`, above). `sha` makes GitHub refuse if something was pushed since:
 
 ```bash
 gh api -X PUT repos/{owner}/{repo}/pulls/<n>/merge -f merge_method=merge -f sha=<approved commit> \
   -f commit_title="…" -F commit_message=@<file>   # what changes for the household, then the session's attribution lines
 ```
 
-Wait for **CI**, **Deploy Supabase** (if `supabase/` changed) and **CodeQL** on the merge commit, as above.
+Wait for **CI** (every job runs on `main`, also those the branch skipped), **Deploy Supabase** (if `supabase/` changed) and **CodeQL** on the merge commit, as above.
+If a job the branch skipped fails there, the selection missed something: fix the fault and `.github/ci/select.mjs` together.
 If Deploy Supabase fails, the new app may be talking to the old database: fix that first.
 
 ## Confirm it is live
@@ -92,7 +100,7 @@ First, Cloudflare's own build of the merge commit must say `success`. When it fa
 stays live and nothing else shows it (it happened on 2026-12-23):
 
 ```bash
-gh api repos/{owner}/{repo}/commits/main/check-runs -q '.check_runs[]|select(.app.slug|test("cloudflare"))|.status+" "+(.conclusion//"")'
+gh api "repos/{owner}/{repo}/commits/main/check-runs?per_page=100" -q '.check_runs[]|select(.app.slug|test("cloudflare"))|.status+" "+(.conclusion//"")'
 ```
 
 Its log is only in the owner's Cloudflare dashboard. Only `main` is built there (owner, 2026-12-23).
@@ -123,4 +131,4 @@ sessions). Then:
 - **A test that sometimes fails** is a fault to fix: repeat it 3 or 4 times while the computer is busy
   (`--maxWorkers=4` with the whole suite) and make it wait for the right thing. Do not just rerun.
 - **"address already in use" on 5432x** is the runner: rerun the failed jobs.
-- **A screen fault** (`e2e`): reproduce it on the `my-local-stack`.
+- **A screen fault** (`e2e (screens)` or `e2e (flows)`, the browser tests in two parts): reproduce it on the `my-local-stack`.

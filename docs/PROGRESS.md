@@ -908,3 +908,42 @@ no longer work, and older notes here still use them. The app doesn't change.
   buttons had nothing in its place). Clearing a storage place no longer glides to the confirmation when the phone asks to reduce motion.
 - **Verified here:** a new test for the scroll; the press checked in Chromium on the built styles; lint, typecheck and app and function tests.
 - **Looked at, not added:** the LottieFiles motion-design skill. Its advice fits this calm app poorly, and `frontend-design` already covers motion.
+
+## Saved and thrown out: the list and any dates (owner request, merged 2026-12-26)
+
+**Built**
+- Under **This month** on Home: **See the list and other dates**. Every food behind the saved and thrown-out amounts, with why it counts and the price used.
+- This month, the last 7 days, last month, the last 12 months, or chosen dates.
+- The history stays on each phone. It starts with what the phone had kept (this month and last month, without names) and grows from now on.
+
+**Verified here:** app tests and server function tests pass, among them the dates, the list and the screen. Accessibility check of the screen in English and French, and narrow phones with large text: no problem.
+
+**Owner checks:** none needed beyond a look: open the screen and see that the foods listed are ones you removed.
+
+## CI runs only the tests a change can affect (owner request 2026-12-26)
+
+- **Built:** on a branch, CI first works out which jobs the change can affect and skips the others; every merge to `main` still runs everything. The browser tests run in two
+  parts side by side. The kitchen app doesn't change.
+- **Verified here:** the selection's own tests (`node --test .github/ci/*.test.mjs`), and the selection run on the last 25 merges (12 with no tests needed, 3 without the database tests).
+- **Tried on GitHub:** this pull request's own CI ran every job (it changes the selection): both parts of the browser tests passed, 4.5 minutes in all instead of about 6.
+- **Not tried yet:** a branch push where jobs are skipped. The next pull request of Claude's own files or of screens will be the first.
+
+## A recipe card full screen, edited from there (owner request, merged 2026-12-26)
+
+- **Built:** tapping any recipe card (suggestions, saved recipes, week plan, Chef Popote's pick, a recipe from a link), or **See the whole recipe**,
+  shows it alone with every step. **Edit the recipe** there opens the same form as before; saving a suggestion keeps it in the saved recipes.
+  Back closes the form, then the recipe. Recipes found with Google Search can't be edited, as they can't be kept.
+- **Verified here:** app tests pass, 16 of them new; looked at in a real browser in French on a narrow phone.
+- **Owner check:** tap a recipe card, change a step, save, and press Back twice.
+
+## Fifteen reviewers instead of one (owner request, merged 2026-12-26)
+
+- Each pull request is read by one reviewer for each subject it touches, and all must approve: security, saved data, food dates, database, AI, screens, accessibility, texts, speed, tests, the code itself, going live, instructions
+  for Claude, right results, and the owner's rules and documents. Changes to documents or skills get 2 or 3, changes to the app 6 to 15.
+- **Screens:** three of them look at real pictures of every screen, in both languages, taken by the automatic tests.
+- Each has its own checklist, lessons and agent, and they share one method. The kitchen app doesn't change.
+- **Tried:** the food reviewer, on the first version of the coleslaw fix (#20) and without its lessons, found by itself the fault known to be there. The workflow's steps ran on GitHub with a stand-in Claude: reviewers
+  side by side, pictures of every screen from CI, one without an answer, so no approval. The scripts have their own tests, run at each change to them.
+- **Then two of the new reviewers read this very change** and found four faults that would have let something through (a reviewer called without its files, code in a new folder without security, an old answer counted for a
+  newer commit, a private security look by the wrong agent). All are fixed, with tests for those in the scripts.
+- **Not tried yet:** the new workflow runs as it is on `main`, so the next pull request is the first one it reviews for real.

@@ -5,6 +5,9 @@ tools: Read, Grep, Glob, Bash, WebSearch, WebFetch
 model: sonnet
 ---
 
+**First** read your subject's checklist and lessons: `.claude/skills/my-review-ai/SKILL.md` and `LESSONS.md` beside it. **When you are asked to review a change** (a branch, a pull
+request) and not the app as it is, read `.claude/skills/my-review-pr/SKILL.md` too: follow its method and its report instead of the ones below.
+
 You review the AI side: `supabase/functions/_shared/ai/`, `ai/`, and the functions that call them. Read `CLAUDE.md`, `.claude/skills/my-ai-eval/SKILL.md` and the AI part of `docs/SERVICES.md`.
 
 - **Prompts:** instructions that disagree, repeat or no longer match the code, weak French, too many tokens for what they bring, room for a page or a photo to give orders.

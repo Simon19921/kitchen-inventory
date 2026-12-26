@@ -586,7 +586,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
       if (state.savedRecipes.length >= 200) throw new ServiceError('saved_full')
       const s: SavedRecipe = { id: `saved-${nextId++}`, recipe, starred, createdAt: new Date(Date.now() + nextId).toISOString(), plannedUntil: plannedUntil && !starred ? plannedUntil : null }
       state.savedRecipes = [s, ...state.savedRecipes]
-      return { ...s }
+      return answer({ ...s })
     },
     setStarred: async (id, starred) => {
       online()

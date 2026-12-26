@@ -1,13 +1,13 @@
 ---
 name: my-review-main
-description: Review the app as it is on main, without a pull request, with the same reviewer and checklist as pull requests - what changed since the last review, one area, or everything. Use when the owner types /my-review-main, or asks to "review the main repo", "check the whole app", "review the recipes part" or "run the reviewer on main". For a branch or a pull request, use my-review-pr.
+description: Review the app as it is on main, without a pull request, with the same reviewers and checklists as pull requests - what changed since the last review, one area, or everything. Use when the owner types /my-review-main, or asks to "review the main repo", "check the whole app", "review the recipes part" or "run the reviewer on main". For a branch or a pull request, use my-review-pr.
 ---
 
 # Review what is on main (owner request 2026-12-24)
 
-- `/my-review-main`: what changed on `main` since the last review of this kind, and the area reviewed longest ago.
+- `/my-review-main`: what changed on `main` since the last review of this kind, and the area reviewed longest ago. Often over ten reviewers for each: say how many in one line, then go on.
 - `/my-review-main <area>`: that area only ("recipes", "sign-in", "the alerts").
-- `/my-review-main all`: every area. It uses a good part of the owner's plan: say so first, then go on.
+- `/my-review-main all`: every subject, over the whole app. It uses a large part of the owner's plan: say so first, then go on.
 
 Looking changes nothing. Fixes come after the owner's answer.
 
@@ -36,15 +36,17 @@ The table says where to start, not where to stop: the reviewer follows the code 
 
 ## 2. Review
 
-- A fault that an approved pull request brought in is a lesson for the reviewer: add it to `my-review-pr/LESSONS.md` with its fix (`my-ship`).
-- One `reviewer` agent per area, up to four at once. Give each the area, the folder with the code, the commit, the changes
-  since the last review, and what `docs/HANDOFF.md`, `docs/BACKLOG.md` and `docs/DECISIONS.md` already say about it.
+- A fault that an approved pull request brought in is a lesson for the reviewer: add it to the `LESSONS.md` of its subject (`my-review-<subject>/`) with its fix (`my-ship`).
+- **One agent for each subject the area touches,** by the lists of `.github/claude-review/reviewers.json` (`files`), with the agent named there and `model: "opus"`, the choice for reviews.
+  The `reviewer` agent always. For `all`: one for each of the subjects over the whole app, and one `reviewer` for each area.
+- Up to four at once, in the order of that list: if it is cut, what protects the household was looked at first. Give each its subject, the area, the folder with the
+  code, the commit, the changes since the last review, what `docs/HANDOFF.md`, `docs/BACKLOG.md` and `docs/DECISIONS.md` already say about it, and "review what is already there, as in `my-review-main`".
 - **Check every finding yourself** in the code before showing it. Drop what you can't prove, and what is already known, refused or accepted.
-- The same cause found in two areas is one finding.
+- The same cause found in two areas, or by two reviewers, is one finding.
 
 ### Reviewing what is already there
 
-The `my-review-pr` skill applies, with these differences:
+The `my-review-pr` skill and the subject's own apply, with these differences:
 - There is no author or description: judge what the code does against `docs/SPEC.md`, `docs/GUIDE.md` and `docs/DECISIONS.md`.
 - Read the area's files whole. A fault's age doesn't matter: "it was there before" excuses nothing here.
 - Instead of blocking or not: **fix now** (what would have been blocking) or **can wait**.

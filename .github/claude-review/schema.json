@@ -15,7 +15,7 @@
   "properties": {
     "files": {
       "type": "array",
-      "description": "Every file of names.txt, one line each, none left out.",
+      "description": "Every file of yours.txt, one line each, none left out.",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -41,14 +41,14 @@
     },
     "context": {
       "type": "array",
-      "description": "The other files you read: callers, copies of the same rule, tests, decisions.",
+      "description": "The other files and pictures you looked at: callers, copies of the same rule, tests, decisions.",
       "items": {
         "type": "string"
       }
     },
     "tried": {
       "type": "array",
-      "description": "Step 5: each way you tried to break the change, and what the code does then.",
+      "description": "Step 5: each way you tried to break the change in your subject, and what happens then.",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -69,55 +69,7 @@
     "checklist": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "results",
-        "saved_data",
-        "food_dates",
-        "rights_and_privacy",
-        "performance",
-        "database_and_versions",
-        "outside_services",
-        "tests_and_checks",
-        "text_and_screens",
-        "lasting",
-        "rules_and_docs"
-      ],
-      "properties": {
-        "results": {
-          "type": "string"
-        },
-        "saved_data": {
-          "type": "string"
-        },
-        "food_dates": {
-          "type": "string"
-        },
-        "rights_and_privacy": {
-          "type": "string"
-        },
-        "performance": {
-          "type": "string"
-        },
-        "database_and_versions": {
-          "type": "string"
-        },
-        "outside_services": {
-          "type": "string"
-        },
-        "tests_and_checks": {
-          "type": "string"
-        },
-        "text_and_screens": {
-          "type": "string"
-        },
-        "lasting": {
-          "type": "string"
-        },
-        "rules_and_docs": {
-          "type": "string"
-        }
-      },
-      "description": "Filled in first. Each line: what you read and what you concluded, in one or two sentences, or 'not touched'."
+      "description": "Each line of your subject's checklist: what you read and what you concluded, in one or two sentences, or 'not touched'."
     },
     "findings": {
       "type": "array",
@@ -172,11 +124,11 @@
       "items": {
         "type": "string"
       },
-      "description": "Usually empty. What this review taught that would make the next ones better, and that LESSONS.md doesn't say: where to look, and why, in one sentence."
+      "description": "Usually empty. What this review taught that would make the next ones on your subject better, and that the lessons don't say: where to look, and why, in one sentence."
     },
     "summary": {
       "type": "string",
-      "description": "Two to four plain sentences: what the change does, and why this verdict."
+      "description": "One or two plain sentences: what you conclude for your subject, and why."
     },
     "verdict": {
       "type": "string",

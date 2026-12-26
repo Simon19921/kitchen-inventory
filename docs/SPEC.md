@@ -128,6 +128,7 @@ Prices are **not** stored here. They live in the on-device cache. Quantities are
 | Opened on date and ½ left | 2026-12-22 |
 | Recipes shown one at a time as the AI writes them | 2026-12-22 |
 | Money saved this month, an estimate made on the phone | 2026-12-22 |
+| Saved and thrown out: every food behind the amounts, why it counts and at what price, for this month, the last 7 days, last month, the last 12 months or chosen dates (from each phone’s own history) | 2026-12-24 |
 | App icon shortcuts (Android): Shopping list, Take photos, Type a change | 2026-12-22 |
 | Times once opened for cream, sour cream, tofu, hummus and plant drinks | 2026-12-23 |
 | Inventory: an Expires soon filter, with the places and the search | 2026-12-22 |
@@ -275,6 +276,7 @@ The owner asked for screens that "feel crisp" and are not "cumbersome and overcr
 
 - **Home:** Expiring soon comes right under the tiles, then today's menu, Chef Popote's pick, leftovers and the month. "Last synchronized" is one quiet line lower down while all is well; it becomes a full card when offline or when something is wrong.
 - **Price Check:** one row per item with its best price; its stores open below. Store sites, flyers and typing prices are under **Add or update prices**.
+- **Recipe card, full screen** (owner addition 2026-12-25): tapping any recipe card shows it alone with all its steps, and it can be edited there (name, ingredients, amounts, steps, note). Saving a recipe that was not saved yet keeps it for the household.
 - **Recipe card:** cooking mode is the filled button; the question, "Don't suggest again", edit and remove are under **More**.
 
 ### Added to scope from the mockup

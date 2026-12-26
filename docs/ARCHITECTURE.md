@@ -48,7 +48,7 @@ There are five tabs at the bottom, and each one opens other screens.
 
 | Tab | What is there |
 | --- | --- |
-| **Home** | Today's menu (from the week plan, checked against the inventory), with **We’re back: any leftovers?** after a meal out. What to take out of the freezer tonight for tomorrow. **Leftovers to eat**, folded to one row (Ate a portion, Freeze). After the evening reminder's time, "Anything eaten from the inventory today?". Food expiring soon. "This month": food used up and food thrown out. Items running low |
+| **Home** | Today's menu (from the week plan, checked against the inventory), with **We’re back: any leftovers?** after a meal out. What to take out of the freezer tonight for tomorrow. **Leftovers to eat**, folded to one row (Ate a portion, Freeze). After the evening reminder's time, "Anything eaten from the inventory today?". Food expiring soon. "This month": food used up and food thrown out, the money estimate, and **Saved and thrown out**, the foods behind it for any dates (each phone's own history). Items running low |
 | **Inventory** | The food by place (Fridge, Freezer, Pantry), folded by type, with search and filters. Several ways to add food (listed below this table). Every AI answer is reviewed before anything is saved. Clear a place, with Undo |
 | **Recipes** | Recipe suggestions, saved recipes, the week plan and tools on each recipe card (listed below this table) |
 | **List** | The shared shopping list, by store aisle. Your usual items, one tap away. Share the list as text. Lines are ticked off automatically after a groceries photo. **Price Check**: the best price per item and store, from prices you type and free online chain prices |
@@ -230,7 +230,7 @@ Every outside service sits behind an interface, so any of them can be replaced w
 | --- | --- | --- |
 | Services | `src/services/types.ts` (interfaces), `src/services/supabase.ts` (the only code that talks to Supabase) | Errors become a `ServiceError` with a code. Every code has a sentence in `errors.<code>` |
 | State | `src/state/`: session → households → per household: inventory, shopping list, saved recipes, week plan, stores, alerts | Each list loads once, then follows live changes. A copy is saved for offline start. Changes show at once, and are undone if the server refuses them |
-| Screens | `src/pages/` (16 screens), `src/components/` | No text in the code: everything goes through `src/i18n/locales/en.json` and `fr-CA.json` |
+| Screens | `src/pages/` (one file per screen), `src/components/` | No text in the code: everything goes through `src/i18n/locales/en.json` and `fr-CA.json` |
 | Helpers | `src/lib/` | Pure, unit-tested functions: expiry and shelf life, recipe matching and scaling, metric units, prices, photos, the week, themes, push, export, the error log, app updates |
 | Test fakes | `src/test/fakeServices.ts` | An in-memory version of every service. Screen tests run on it |
 
@@ -349,18 +349,20 @@ Times are UTC.
 
 | Workflow | Repo | When | What |
 | --- | --- | --- | --- |
-| **CI** (`ci.yml`) | public | Every push, except docs-only. A newer push cancels the older run | Three jobs, listed under this table |
-| **Claude review** (`claude-review.yml`) | public | Every pull request to `main` that is not a draft, after each push (**Start Claude review**, `claude-review-start.yml`, asks for it; **Ask again for Claude reviews**, `claude-review-again.yml`, every hour when there was no answer) | Claude reads the change and sets **Claude approval**, which `main` requires. Always runs as it is on `main`, so a change can't alter its own review |
+| **CI** (`ci.yml`) | public | Every push, except docs-only. A newer push cancels the older run | The jobs listed under this table. On a branch, only those the change can affect; on `main` or by hand, all of them |
+| **Claude review** (`claude-review.yml`) | public | Every pull request to `main` that is not a draft, after each push (**Start Claude review**, `claude-review-start.yml`, asks for it; **Ask again for Claude reviews**, `claude-review-again.yml`, every hour when there was no answer) | Reviewers chosen by the files and words of the change, one for each subject out of 15, read it side by side; when all approve, the commit gets **Claude approval**, which `main` requires. The ones for screens also look at the pictures CI took. Always runs as it is on `main`, so a change can't alter its own review |
+| **Check the reviewers** (`check-reviewers.yml`) | public | A push that changes `.claude/` or the reviewers' scripts | Tests that the reviewers fit together and never approve by mistake |
 | **Deploy Supabase** (`deploy-supabase.yml`) | public | A push to `main` that changes `supabase/`, or by hand | `supabase db push`, `config push`, `functions deploy` (every function) |
 | **Android app** (`android.yml`) | public | A push to `main` that changes `android/`, or by hand | Builds the APK. On `main`, signs it and puts it on the "Android app" release (this waits for the signing-key secrets) |
 | **AI eval** (`ai-eval.yml`) | private | By hand | Scores the AI on the golden photos and cases |
 | **Backup** (`backup.yml`) | private | Sundays at 07:41 UTC, or by hand | An encrypted copy of the whole database |
 | **Error log** (`errors.yml`) | private | By hand | A summary of the last 30 days of errors |
 
-**The three CI jobs:**
+**The CI jobs:**
+- `changes`: on a branch, compares it with `main` and skips the jobs below that the change can't affect (`.github/ci/select.mjs`). Any doubt runs them all.
 - `check`: lint, type checks, app and function tests, build.
 - `rls`: starts a local Supabase and runs the database tests.
-- `e2e`: opens the built app in a phone-size browser, tests scanning and typed changes, then checks every screen's accessibility in both languages.
+- `e2e`: opens the built app in a phone-size browser, in two parts side by side: `screens` checks every screen's accessibility in both languages; `flows` tests scanning, typed changes, narrow phones, two people at once, no connection and Back. It keeps the pictures for 5 days, one of every screen (made-up food only).
 
 Branches get Cloudflare preview versions. Changes reach the hosted database only through Deploy Supabase: nobody runs SQL on it by hand.
 
@@ -418,7 +420,7 @@ Supabase, Cloudflare, Google AI Studio and GitHub each have a usage page (README
 | App tests (screens on the fake services, helpers) | 486, in 48 files | `npm test`, CI |
 | Function tests (handlers, AI providers, prompts, alerts) | 199 | `npm run test:functions`, CI |
 | Database tests (security rules, live sync, SQL functions, the real app services) | 22 files | `npm run test:rls` on a local Supabase, CI |
-| Browser checks (scan, typed changes, accessibility of every screen in English and French) | | `e2e/`, CI. Sync, offline and invitations by hand |
+| Browser checks (scan, typed changes, sync, offline, Back, accessibility of every screen in English and French) | | `e2e/`, CI. Invitations by hand |
 | AI eval | Typed changes, photos, recipes | The private repo, by hand |
 | Phone checks | Listed in [`PHONE-TESTS.md`](PHONE-TESTS.md) | The owner's phone |
 

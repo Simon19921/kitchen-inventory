@@ -1,0 +1,19 @@
+# Lessons: instructions for claude
+
+Read before every review of this subject, by the rules at the top of `my-review-pr/LESSONS.md`.
+
+- **#21:** Follow the instructions also when the work is cut short. "Push what is unfinished" would have shown an unfixed security fault in a public repo.
+- **#21:** Compare who decides with `docs/DECISIONS.md`. A step can skip something the owner asked to see first without saying so.
+- **#22:** When a change adds a step that writes things down (backlog, review, lesson, description), follow it with a live security fault: the repo and the
+  reviews are public, and a rule that protects it in one skill doesn't cover the others.
+- **#24:** When a change adds an exception to one step of a skill, search the whole file for other lines that ask for the same act (push, note, write down):
+  a general habit under another heading can still contradict it.
+- **#26:** When a change moves an act earlier ("push as soon as"), list the checks that used to come before it, and see whether its
+  exception can be judged at that moment: "unfinished" can't be, before anyone has read the work.
+- **#27:** When a list of checks is replaced by a finer one, map each old line to the new ones: a longer list can still look less at something.
+- **#27:** When one brief goes to several agents, compare each order in it with every agent's `tools:` line: one that only reads can't keep notes.
+- **#29:** When a change narrows what an agent or a skill does, search every skill for its name: a step that relied on its old, wider role still starts it, and nothing fails to show it.
+- **#29:** When a script chooses who looks, follow one file through each way of being chosen up to what the reviewer is handed: being called and being given the file can follow two rules.
+- **#27:** When one agent is forbidden something ("never call a real model"), look for every other agent sent to the same skill or tool: its commands may spend the free quota the app lives on.
+- **#29:** When a script remembers an answer from one commit to the next, follow a second push: a file chosen by a word can change on a line without it, and a request for changes can disappear with the line that called its reviewer.
+- **#29:** When a branch moves lines out of a file that `.gitattributes` merges with `union`, read that file again after each merge of `main`: the moved lines come back without a conflict, and nothing fails to show it.

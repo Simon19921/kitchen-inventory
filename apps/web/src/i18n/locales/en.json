@@ -42,7 +42,9 @@
     "leftoversKept_other": "{{count}} portions in the fridge",
     "leftoversFrozen_one": "{{count}} portion in the freezer",
     "leftoversFrozen_other": "{{count}} portions in the freezer",
-    "noLeftovers": "No leftovers kept from last night: see Leftovers to eat"
+    "noLeftovers": "No leftovers kept from last night: see Leftovers to eat",
+    "moneyDetails": "See the list and other dates",
+    "nothingYet": "Nothing used up or thrown out yet this month."
   },
   "sync": {
     "label": "Update status",
@@ -843,6 +845,8 @@
     "minutes": "{{count}} min",
     "servings_one": "{{count}} serving",
     "servings_other": "{{count}} servings",
+    "fullScreen": "See the whole recipe",
+    "closeFull": "Close the recipe",
     "suggestedByAI": "Suggested by the AI",
     "openSource": "Open the recipe on {{site}}",
     "foundWithGoogle": "Found with Google Search. Shown only to you, and not kept.",
@@ -1180,7 +1184,7 @@
     "aiTitle": "What goes to Google’s AI",
     "ai": "Food photos, receipt photos (only the list of items: fold away the card number and anything personal), photos of recipes, flyer pages and screenshots, photos of a written grocery list, typed changes, what you type to ask for a recipe, ask about one or change it, that recipe with your note, the titles of favorite and hidden recipes, the names of the food in your inventory and on your list (to match items, suggest recipes, check the category and amount of a food you rename, find flyer deals for your list, and translate names when you change the household’s language), the household’s diet and the foods it doesn’t like, and the recipe links and recipe text you share or paste are sent to Google’s Gemini AI to get an answer (when Gemini is busy, to Cloudflare’s AI instead, which doesn’t use them for training). Photos are never saved. On the free service, Google may use what is sent to improve its products, so photograph only food, flyers, recipes and grocery lists. Names and emails are never sent.",
     "phoneTitle": "What stays on this phone",
-    "phone": "The prices you type or scan in Price Check and their history (the last 8 per item and store, for a year), a copy of your lists so the app opens without a connection, and the names you’ve put on the shopping list, to suggest them as you type, and what the food you removed was worth, for This month. Signing out clears them.",
+    "phone": "The prices you type or scan in Price Check and their history (the last 8 per item and store, for a year), a copy of your lists so the app opens without a connection, and the names you’ve put on the shopping list, to suggest them as you type, and, for the savings list, the name, amount and value of the food you removed (up to 3 years). Signing out clears them.",
     "exportTitle": "Export your data",
     "exportIntro": "Saves a file with everything of your household in the app, and the prices kept on this phone with their history. Keep it as a backup.",
     "export": "Export data",
@@ -1456,6 +1460,7 @@
   },
   "editRecipe": {
     "title": "Edit the recipe",
+    "goneKeep": "Saving keeps what is in this form as a recipe again.",
     "gone": "This recipe is no longer saved. It may have been removed on another phone.",
     "changedElsewhere": "This recipe was changed on another phone while you were editing. Save again to replace it with your version.",
     "offline": "You are offline. Changes can be saved once you reconnect.",
@@ -1746,5 +1751,46 @@
     "busy": "Adjusting the recipe…",
     "kept": "Saved.",
     "undo": "Undo"
+  },
+  "money": {
+    "title": "Saved and thrown out",
+    "range": "Dates",
+    "preset": {
+      "month": "This month",
+      "week": "Last 7 days",
+      "lastMonth": "Last month",
+      "year": "Last 12 months",
+      "custom": "Choose dates"
+    },
+    "from": "From",
+    "to": "To",
+    "span": "From {{from}} to {{to}}",
+    "total": {
+      "saved": "Saved (estimate)",
+      "thrown": "Thrown out (estimate)"
+    },
+    "savedList": "Saved",
+    "thrownList": "Thrown out",
+    "others_one": "{{count}} food not counted",
+    "others_other": "{{count}} foods not counted",
+    "empty": "Nothing used up or thrown out in these dates.",
+    "since": "This phone’s list starts on {{date}}. Food removed before that isn’t in it, nor food removed more than a week before the app was next opened.",
+    "noHistory": "This phone’s list is empty for now. It fills in as food is used up or thrown out.",
+    "unnamed": "Food removed before the list existed",
+    "thrownOut": "Thrown out",
+    "usedOnDate": "Used up on its date",
+    "usedBefore_one": "Used up {{count}} day before its date",
+    "usedBefore_other": "Used up {{count}} days before its date",
+    "usedInTime": "Used up just before its date",
+    "usedEarly_one": "Used up {{count}} day before its date: too early to count as saved",
+    "usedEarly_other": "Used up {{count}} days before its date: too early to count as saved",
+    "usedLate": "Used up after its date: not counted",
+    "usedNoDate": "Used up, with no date: not counted",
+    "usedNot": "Used up: not counted",
+    "noPrice": "No price: not counted",
+    "yourPrice": "Your price: {{price}}",
+    "yourPriceFor": "Your price: {{price}} for {{size}}",
+    "average": "Québec average: {{price}}",
+    "averageFor": "Québec average: {{price}} for {{size}}"
   }
 }

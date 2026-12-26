@@ -1,6 +1,7 @@
-// Money saved this month (owner request 2026-12-22): an estimate made on this phone. The database
-// keeps removed food for 7 days with its reason, so the phone reads it, puts a price on it and
-// keeps only the amounts. No price goes to the shared database, and no food name is kept here.
+// Money saved and thrown out (owner requests 2026-12-22 and 2026-12-24): an estimate made on this
+// phone. The database keeps removed food for 7 days with its reason, so the phone reads it, puts a
+// price on it and keeps its own history, with the names, to list what made each total over any dates.
+// No price goes to the shared database.
 import { readCache, writeCache } from './cache'
 import { EXPIRING_SOON_DAYS, isCountUnit } from './inventory'
 import { lastPrice, readSize } from './prices'
@@ -54,37 +55,69 @@ export function worth(quantity: number | null, unit: string | null, p: Priced): 
   return value !== null && value > 0 ? Math.min(value, MAX_VALUE) : null
 }
 
+/** What a food is worth, and the price it was worked out from. */
+export type FoodPrice = { value: number; price: number; size: string | null; from: 'own' | 'average' }
+
 /** A food's value: at the last price kept on this phone, else at the average price in Québec. */
-export function foodValue(householdId: string, food: Pick<RemovedFood, 'name' | 'canonicalName' | 'category' | 'quantity' | 'unit'>, now = Date.now()): number | null {
+export function priceFood(householdId: string, food: Pick<RemovedFood, 'name' | 'canonicalName' | 'category' | 'quantity' | 'unit'>, now = Date.now()): FoodPrice | null {
   const names = [food.name, food.canonicalName].filter((n): n is string => !!n)
   const typical = names.map((n) => typicalPrice(n, food.category)).find(Boolean) ?? null
   const own = names.map((n) => lastPrice(householdId, n, now)).find(Boolean)
   const mine = own ? worth(food.quantity, food.unit, { price: own.price, size: own.size, piece: typical?.piece, pack: typical?.pack }) : null
-  return mine ?? (typical && worth(food.quantity, food.unit, typical))
+  if (own && mine !== null) return { value: mine, price: own.price, size: own.size, from: 'own' }
+  const value = typical && worth(food.quantity, food.unit, typical)
+  return typical && value !== null ? { value, price: typical.price, size: typical.size, from: 'average' } : null
 }
 
-/** One removal as kept on this phone. `soon`: in its last days, not past its date. */
-type Kept = { at: string; as: RemovedAs; soon: boolean; value: number | null }
-type Ledger = Record<string, Kept>
+export const foodValue = (...args: Parameters<typeof priceFood>): number | null => priceFood(...args)?.value ?? null
+
+/** One removal as kept on this phone. `soon`: in its last days, not past its date. The later
+ *  fields are missing on removals kept before the list was built. */
+export type Kept = {
+  at: string
+  as: RemovedAs
+  soon: boolean
+  value: number | null
+  name?: string
+  quantity?: number | null
+  unit?: string | null
+  /** Days left before its date when removed (below 0: past it); null: no date. */
+  left?: number | null
+  price?: number
+  size?: string | null
+  from?: 'own' | 'average'
+}
+export type Ledger = Record<string, Kept>
 
 const DAY = 86_400_000
 /** The database deletes removed rows after 7 days (hourly): younger than this, a missing row was put back. */
 const STILL_THERE_MS = 6.5 * DAY
+/** The history is kept this long, then dropped, so it can't fill the phone's storage. */
+const KEEP_MS = 3 * 366 * DAY
 
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / DAY)
 
 /** The ledger with what the database has now: new removals added, food put back (Undo) taken out. */
-export function updateLedger(before: Ledger, removed: RemovedFood[], value: (food: RemovedFood) => number | null, now: Date): Ledger {
-  const month = quebecDay(now).slice(0, 7)
-  const last = previous(month)
+export function updateLedger(before: Ledger, removed: RemovedFood[], price: (food: RemovedFood) => FoodPrice | null, now: Date): Ledger {
   const next: Ledger = {}
   for (const [id, k] of Object.entries(before)) {
-    const m = quebecDay(new Date(k.at)).slice(0, 7)
-    if ((m === month || m === last) && now.getTime() - Date.parse(k.at) >= STILL_THERE_MS) next[id] = k
+    const age = now.getTime() - Date.parse(k.at)
+    if (age >= STILL_THERE_MS && age < KEEP_MS) next[id] = k
   }
   for (const r of removed) {
     const left = r.expiresOn ? daysBetween(quebecDay(new Date(r.removedAt)), r.expiresOn) : null
-    next[r.id] = { at: r.removedAt, as: r.removedAs, soon: left !== null && left >= 0 && left <= EXPIRING_SOON_DAYS, value: value(r) }
+    const p = price(r)
+    next[r.id] = {
+      at: r.removedAt,
+      as: r.removedAs,
+      soon: left !== null && left >= 0 && left <= EXPIRING_SOON_DAYS,
+      value: p?.value ?? null,
+      name: r.name,
+      quantity: r.quantity,
+      unit: r.unit,
+      left,
+      ...(p ? { price: p.price, size: p.size, from: p.from } : {}),
+    }
   }
   return next
 }
@@ -120,13 +153,75 @@ export function summarize(ledger: Ledger, now: Date): MoneySaved {
   return out
 }
 
-/** This month's estimate, from what the database has now (null: can't be read) and what this phone kept. */
-export function moneySaved(householdId: string, removed: RemovedFood[] | null, now = new Date()): MoneySaved {
+/** The dates a list covers (Québec days, both included). */
+export type Span = { from: string; to: string }
+export type Preset = 'month' | 'week' | 'lastMonth' | 'year' | 'custom'
+
+const shiftDay = (day: string, n: number) => new Date(Date.parse(`${day}T12:00:00Z`) + n * DAY).toISOString().slice(0, 10)
+
+function monthSpan(month: string): Span {
+  const [y, m] = month.split('-').map(Number)
+  return { from: `${month}-01`, to: `${month}-${new Date(Date.UTC(y, m, 0)).getUTCDate()}` }
+}
+
+/** The dates of a choice. A custom choice with its dates the wrong way round is put in order. */
+export function spanFor(preset: Preset, now: Date, custom: Span): Span {
+  const today = quebecDay(now)
+  const month = today.slice(0, 7)
+  // The whole month, like the totals on Home.
+  if (preset === 'month') return monthSpan(month)
+  if (preset === 'lastMonth') return monthSpan(previous(month))
+  if (preset === 'week') return { from: shiftDay(today, -6), to: today }
+  if (preset === 'year') return { from: shiftDay(today, -364), to: today }
+  return custom.from <= custom.to ? custom : { from: custom.to, to: custom.from }
+}
+
+export type Row = Kept & { id: string; day: string }
+export type Report = {
+  /** Finished in its last days, with a price: what makes "saved". */
+  saved: Row[]
+  /** Thrown out, with a price: what makes "thrown out". */
+  thrown: Row[]
+  /** In these dates but in neither total (no price, or used early, late or with no date). */
+  others: Row[]
+  savedTotal: number
+  thrownTotal: number
+  /** The first day this phone has anything for, in any dates; null: nothing at all. */
+  since: string | null
+}
+
+/** Everything behind the totals for some dates, newest first. */
+export function report(ledger: Ledger, span: Span): Report {
+  const all = Object.entries(ledger)
+    .map(([id, k]): Row => ({ ...k, id, day: quebecDay(new Date(k.at)) }))
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+  const out: Report = { saved: [], thrown: [], others: [], savedTotal: 0, thrownTotal: 0, since: all.at(-1)?.day ?? null }
+  for (const r of all) {
+    if (r.day < span.from || r.day > span.to) continue
+    if (r.value !== null && r.as === 'thrown') {
+      out.thrown.push(r)
+      out.thrownTotal += r.value
+    } else if (r.value !== null && r.soon) {
+      out.saved.push(r)
+      out.savedTotal += r.value
+    } else out.others.push(r)
+  }
+  return out
+}
+
+/** This phone's history, with what the database has now (null: can't be read). */
+export function keptLedger(householdId: string, removed: RemovedFood[] | null, now = new Date()): Ledger {
   const key = `money:${householdId}`
   let ledger = readCache<Ledger>(key) ?? {}
   if (removed) {
-    ledger = updateLedger(ledger, removed, (r) => foodValue(householdId, r, now.getTime()), now)
+    ledger = updateLedger(ledger, removed, (r) => priceFood(householdId, r, now.getTime()), now)
     writeCache(key, ledger)
   }
-  return summarize(ledger, now)
+  return ledger
+}
+
+/** This month's estimate. `history`: the phone has something to list, even from earlier months. */
+export function moneySaved(householdId: string, removed: RemovedFood[] | null, now = new Date()): MoneySaved & { history: boolean } {
+  const ledger = keptLedger(householdId, removed, now)
+  return { ...summarize(ledger, now), history: Object.keys(ledger).length > 0 }
 }

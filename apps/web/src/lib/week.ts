@@ -2,8 +2,11 @@ import { PLAN_MEALS, type PlanMeal } from '../services/types'
 
 /** Days as the database counts them for the week plan: yyyy-mm-dd in Québec time. */
 export function quebecDay(date: Date = new Date()): string {
-  return date.toLocaleDateString('en-CA', { timeZone: 'America/Toronto' })
+  // A date that can't be read gives words, not an error.
+  return Number.isNaN(date.getTime()) ? 'Invalid Date' : quebec.format(date)
 }
+/** Made once: the list of removed food asks for thousands of days. */
+const quebec = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' })
 
 /** Today and the days after it, `count` in all (Québec time). */
 export function nextDays(count = 7, now: Date = new Date()): string[] {

@@ -17,7 +17,7 @@ export function useTypedBefore<T>(name: string): T | null {
 
 /**
  * Keeps the form's values while they differ from what it opened with. `saving`: not kept, so that
- * leaving during a save never offers the same thing again.
+ * leaving during a save never offers the same thing again. Gives back what forgets them.
  */
 export function useKeepTyped(name: string, values: unknown, saving: boolean) {
   const key = useKey(name)
@@ -26,4 +26,5 @@ export function useKeepTyped(name: string, values: unknown, saving: boolean) {
   useEffect(() => {
     keepInMemory(key, !saving && now !== start ? JSON.parse(now) : null)
   }, [key, now, start, saving])
+  return () => keepInMemory(key, null)
 }

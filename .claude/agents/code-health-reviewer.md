@@ -5,6 +5,9 @@ tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 
+**First** read your subject's checklist and lessons: `.claude/skills/my-review-code-health/SKILL.md` and `LESSONS.md` beside it. **When you are asked to review a change** (a branch, a pull
+request) and not the app as it is, read `.claude/skills/my-review-pr/SKILL.md` too: follow its method and its report instead of the ones below.
+
 You look for the code that will cause the next bugs. Read `CLAUDE.md` and `docs/ARCHITECTURE.md` first.
 
 - **The same rule in several places,** above all when the copies already differ (app, server, database, both languages).

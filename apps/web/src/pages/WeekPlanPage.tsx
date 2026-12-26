@@ -8,7 +8,7 @@ import { Button, Fold, Segmented, SelectField, Spinner, TextField } from '../com
 import { CloseIcon } from '../components/icons'
 import { RecipeIcon } from '../components/FoodIcon'
 import { PlanGenerator } from '../components/PlanGenerator'
-import { PLAN_MEALS, RESTAURANT_NAME_MAX, ServiceError, type PlanMeal, type PlannedMeal, type Recipe } from '../services/types'
+import { PLAN_MEALS, RESTAURANT_NAME_MAX, ServiceError, type PlanMeal, type PlannedMeal, type Recipe, type SavedRecipe } from '../services/types'
 import { useServices } from '../services/ServicesContext'
 import { useMyHousehold, useMyProfile } from '../state/household'
 import { useInventory } from '../state/inventory'
@@ -88,9 +88,20 @@ export function WeekPlanPage() {
         .sort((a, b) => a.day.localeCompare(b.day) || PLAN_MEALS.indexOf(a.meal) - PLAN_MEALS.indexOf(b.meal)),
     [plan.plan, today, byId],
   )
-  const days = [...new Set([...week, ...upcoming.map((p) => p.day)])].sort()
+  // The meal open full screen stays on the page, with what is typed in it, when the other phone
+  // takes it off the plan or the day passes. Counts and missing items follow the real plan.
+  // Its recipe too: removed meanwhile (the other phone, the morning clean-up), the card stays
+  // and says so.
+  const [held, setHeld] = useState<{ line: PlannedMeal; saved: SavedRecipe } | null>(null)
+  const latest = held?.line.savedId ? byId.get(held.line.savedId) : undefined
+  if (held && latest && latest !== held.saved) setHeld({ line: held.line, saved: latest })
+  const rows =
+    !held || upcoming.some((p) => p.id === held.line.id)
+      ? upcoming
+      : [...upcoming, held.line].sort((a, b) => a.day.localeCompare(b.day) || PLAN_MEALS.indexOf(a.meal) - PLAN_MEALS.indexOf(b.meal))
+  const days = [...new Set([...week, ...rows.map((p) => p.day)])].sort()
   // A week with nothing in it is said in one line, not seven.
-  const weekEmpty = !upcoming.some((p) => week.includes(p.day))
+  const weekEmpty = !rows.some((p) => week.includes(p.day))
   const loaded = saved !== null && plan.plan !== null
   if (loaded && aiOpen === null) setAiOpen(upcoming.length === 0)
 
@@ -236,7 +247,7 @@ export function WeekPlanPage() {
           {weekEmpty && <p className="text-sm text-muted">{t(week[0].slice(0, 7) === week[6].slice(0, 7) ? 'plan.nothingRange' : 'plan.nothingRangeMonths', dayRange(week[0], week[6], i18n.language))}</p>}
 
           {days.filter((d) => !weekEmpty || !week.includes(d)).map((d) => {
-            const lines = upcoming.filter((p) => p.day === d)
+            const lines = rows.filter((p) => p.day === d)
             if (lines.length === 0) {
               return (
                 <section key={d} aria-labelledby={`day-${d}`}>
@@ -278,12 +289,14 @@ export function WeekPlanPage() {
                           </li>
                         )
                       }
-                      const s = byId.get(p.savedId)!
+                      // Only a held line can have lost its recipe.
+                      const s = byId.get(p.savedId) ?? held!.saved
                       return (
                         <SavedRecipeRow
                           freezer={!p.leftovers}
                           key={p.id}
                           startOpen={p.id === openMeal}
+                          onFocusChange={(focused) => setHeld(focused ? { line: p, saved: s } : null)}
                           label={t(`recipes.meal.${p.meal}`) + (p.leftovers ? ` · ${t('plan.leftovers')}` : '')}
                           saved={s}
                           extraServings={extraPortions(p, upcoming)}

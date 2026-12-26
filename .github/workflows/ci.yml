@@ -31,8 +31,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
-      # The reviewers of pull requests: do they fit together, and can they never approve by mistake?
-      - run: bash .github/claude-review/check.sh && bash .github/claude-review/test.sh
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
@@ -147,3 +145,4 @@ jobs:
           path: e2e-shots/
           if-no-files-found: ignore
           retention-days: 5
+          overwrite: true # the job can be run again

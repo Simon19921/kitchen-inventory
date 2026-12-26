@@ -67,7 +67,7 @@ gh api "repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100" --jq '.[-1].body'
   write the others that are true in `docs/BACKLOG.md` with your next push. None is dropped without a word.
 - **An unfixed security or privacy fault already on `main`** is never described in public, and the whole repo is: not in the backlog, a commit,
   a branch, a lesson or a pull request text. Fix it first, or tell the owner in the session. When a review says "an older security point needs a private
-  look", run the `reviewer` agent on that part here, in the session, and check what it finds.
+  look", run the `security-reviewer` agent on that part here (as it is on `main`, not as a change), in the session, and check what it finds.
 - **A finding is wrong:** answer in a comment on the pull request, with the proof from the code, then ask again:
   `gh api -X POST repos/{owner}/{repo}/actions/workflows/claude-review.yml/dispatches -f ref=main -f 'inputs[pr]=<n>'`
 - **No answer from Claude** (usage limit, expired token): it is tried again every hour by itself, then about once a day after 8 tries.
@@ -93,7 +93,7 @@ First, Cloudflare's own build of the merge commit must say `success`. When it fa
 stays live and nothing else shows it (it happened on 2026-12-23):
 
 ```bash
-gh api repos/{owner}/{repo}/commits/main/check-runs -q '.check_runs[]|select(.app.slug|test("cloudflare"))|.status+" "+(.conclusion//"")'
+gh api "repos/{owner}/{repo}/commits/main/check-runs?per_page=100" -q '.check_runs[]|select(.app.slug|test("cloudflare"))|.status+" "+(.conclusion//"")'
 ```
 
 Its log is only in the owner's Cloudflare dashboard. Only `main` is built there (owner, 2026-12-23).

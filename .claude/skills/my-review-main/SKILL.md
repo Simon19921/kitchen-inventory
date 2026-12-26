@@ -5,7 +5,7 @@ description: Review the app as it is on main, without a pull request, with the s
 
 # Review what is on main (owner request 2026-12-24)
 
-- `/my-review-main`: what changed on `main` since the last review of this kind, and the area reviewed longest ago.
+- `/my-review-main`: what changed on `main` since the last review of this kind, and the area reviewed longest ago. Often over ten reviewers for each: say how many in one line, then go on.
 - `/my-review-main <area>`: that area only ("recipes", "sign-in", "the alerts").
 - `/my-review-main all`: every subject, over the whole app. It uses a large part of the owner's plan: say so first, then go on.
 

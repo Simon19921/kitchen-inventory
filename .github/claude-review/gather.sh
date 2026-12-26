@@ -16,7 +16,7 @@ cp "$main/CLAUDE.md" "$work/RULES.md"
 base=$(git -C "$main" merge-base origin/main "$HEAD")
 git -C "$main" log --reverse --format='%h %s%n%b' "$base..$HEAD" > "$work/commits.txt"
 git -C "$main" -c core.quotePath=false diff --name-only --no-renames "$base" "$HEAD" > "$work/names.txt"
-bash "$here/select.sh" files "$reviewer" < "$work/names.txt" > "$work/yours.txt"
+bash "$here/select.sh" files "$main" "$base" "$HEAD" "$reviewer" > "$work/yours.txt"
 git -C "$main" diff --stat=200 "$base" "$HEAD" > "$work/files.txt"
 # The lock file is thousands of lines: only which packages come in, and from where.
 git -C "$main" diff "$base" "$HEAD" -- . ':(exclude)package-lock.json' > "$work/change.diff"

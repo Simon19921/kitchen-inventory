@@ -60,14 +60,18 @@ body=$(jq -r --argjson plan "$PLAN" --slurpfile list "$here/reviewers.json" '
   + (if $must | length > 0 then "\n\n### To fix before merging\n" + ($must | list) else "" end)
   + (if $may | length > 0 then "\n\n### Not blocking\n" + ($may | list) else "" end)
   + (if $lessons | length > 0 then "\n\n### For the next reviews\n" + ($lessons | map("- **Lesson (\(.key)):** \(.text | line)") | join("\n")) else "" end)
+  + ([.[] | select(.answer) | "- **\(.title):** \(.answer.not_checked // "not said" | line)" | select(test(":\\*\\* nothing\\.?$"; "i") | not)]
+      | if length > 0 then "\n\n### Not checked\n" + join("\n") else "" end)
   + "\n\n<details><summary>What was checked</summary>\n"
   + (map(select(.answer) | "\n#### \(.title)\n"
       + (.answer.checklist // {} | to_entries | map("- **\(.key | gsub("_"; " "))**: \(.value | line)") | join("\n"))
       + "\n\nTried to break it:\n" + (.answer.tried // [] | map("- \(.case | line) → \(.outcome | line)") | join("\n"))
-      + "\n\nFiles of its subject read: \(.answer.files // [] | map(select(.read != "not read")) | length) of \(.answer.files // [] | length). Also read: \(.answer.context // [] | join(", "))"
-      + "\n\nNot checked: \(.answer.not_checked // "not said" | line)\n") | join(""))' "$all")
+      + "\n\nFiles of its subject read: \(.answer.files // [] | map(select(.read != "not read")) | length) of \(.answer.files // [] | length). Also read: \(.answer.context // [] | join(", "))\n") | join(""))' "$all")
 # GitHub refuses more than 65,536 characters. The findings come first, so only the end of the details can be cut.
-body="${body:0:60000}
+[ "${#body}" -le 60000 ] || body="${body:0:60000}…
+
+The rest was cut: too long for GitHub. [The whole answers]($RUN_URL) are kept 3 days."
+body="$body
 </details>"
 
 say_approved() { jq -r '.[] | select(.said == "approved") | .key' "$all" | while read -r key; do status "Claude review / $key" success "Approved"; done; }

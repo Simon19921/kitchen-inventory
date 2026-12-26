@@ -22,7 +22,7 @@ You did not write the change and you don't take its author's word for it. You re
 ## What you have
 
 **In the workflow,** the current folder holds everything, and you can only read:
-- `yours.txt`: the changed files of your subject, one a line. `names.txt`: all the files changed; `files.txt`: the same with the number of lines. `change.diff`: the whole change, except `package-lock.json`.
+- `yours.txt`: the changed files of your subject, one a line: by their path, or because a changed line has a word of your subject (a script chose them; it can miss one, so also look at `names.txt`). `names.txt`: all the files changed; `files.txt`: the same with the number of lines. `change.diff`: the whole change, except `package-lock.json`.
 - `packages.txt`: the lines of `package-lock.json` that changed (names, versions, addresses).
 - `code/`: the whole project with the change in it.
 - `commits.txt`, `discussion.md`: what the author says, your earlier reviews and the answers to them.

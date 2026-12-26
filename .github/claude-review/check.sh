@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # check.sh [project folder]: do the reviewers fit together? A mistake here would stop every merge, or leave a subject without a reviewer.
-# Run by CI, by the reviewer of Claude's instructions, and by hand after any change to a reviewer. It only reads.
+# Run by the workflow Check the reviewers, by the reviewer of Claude's instructions, and by hand after any change to a reviewer. It only reads.
 set -euo pipefail
 root=$(realpath "${1:-$(dirname "$0")/../..}")
 list=$root/.github/claude-review/reviewers.json skills=$root/.claude/skills

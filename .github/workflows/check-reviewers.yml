@@ -1,0 +1,24 @@
+name: Check the reviewers
+
+# The reviewers of pull requests (claude-review.yml): do they fit together, and can they never approve by mistake? In its own file because
+# CI skips changes to documents, and most of what makes a reviewer is a document.
+
+on:
+  push:
+    branches: ['**']
+    paths: ['.claude/**', '.github/claude-review/**', '.github/workflows/check-reviewers.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reviewers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: bash .github/claude-review/check.sh
+      - run: bash .github/claude-review/test.sh

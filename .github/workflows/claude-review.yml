@@ -134,7 +134,8 @@ jobs:
           PATH="$RUNNER_TEMP/claude/node_modules/.bin:$PATH" bash main/.github/claude-review/review.sh work "$REVIEWER" > "$REVIEWER.json"
       - uses: actions/upload-artifact@v7
         with:
-          name: answer-${{ matrix.reviewer }}
+          # The commit is in the name: "Re-run all jobs" after a new push keeps the older answers in the run.
+          name: answer-${{ needs.start.outputs.head }}-${{ matrix.reviewer }}
           path: ${{ matrix.reviewer }}.json
           retention-days: 3
           overwrite: true
@@ -173,7 +174,7 @@ jobs:
         run: |
           set -euo pipefail
           # None at all when nobody answered: verdict.sh says so.
-          gh run download "$GITHUB_RUN_ID" -R "$REPO" -p 'answer-*' -D downloaded || true
+          gh run download "$GITHUB_RUN_ID" -R "$REPO" -p "answer-$HEAD-*" -D downloaded || true
           mkdir -p answers
           find downloaded -name '*.json' -exec cp {} answers/ \; 2> /dev/null || true
           bash .github/claude-review/verdict.sh answers

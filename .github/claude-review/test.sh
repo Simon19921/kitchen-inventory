@@ -47,8 +47,12 @@ put apps/web/src/components/Row.tsx '<p className="x">'; screen=$(save)
 is "a component calls the three reviewers of screens" "$(pick "$sql" "$screen" | jq -c '. - (. - ["screens","accessibility","texts"])')" '["screens","accessibility","texts"]'
 put apps/web/src/lib/zoom.ts 'const d = expiryDate(x)'; words=$(save)
 is "a word in a file of another subject calls its reviewer" "$(pick "$screen" "$words" | jq 'index("food-safety") != null')" true
-put newthing/engine.zig a; new=$(save)
-is "a kind of file nobody knows calls all of them" "$(pick "$words" "$new" | jq length)" "$(jq length "$here/reviewers.json")"
+is "and that file is in its list of files to read" "$(bash "$here/select.sh" files "$repo" "$screen" "$words" food-safety)" apps/web/src/lib/zoom.ts
+put newthing/engine.ts a; put docs/GUIDE.md z; new=$(save)
+is "code in a new folder calls all of them" "$(pick "$words" "$new" | jq length)" "$(jq length "$here/reviewers.json")"
+is "and each one must read the whole change" "$(bash "$here/select.sh" files "$repo" "$words" "$new" security | xargs)" "docs/GUIDE.md newthing/engine.ts"
+g rm -q apps/web/src/lib/zoom.ts; gone=$(save)
+is "a removed line counts as well" "$(bash "$here/select.sh" files "$repo" "$new" "$gone" food-safety)" apps/web/src/lib/zoom.ts
 
 # --- Approvals kept ---
 export HEAD=$docs
@@ -109,6 +113,8 @@ is "and written on this one" "$(grep -c 'success Claude review / texts' "$tmp/se
 answer texts approve; answer results approve
 jq --arg long "$(head -c 90000 /dev/zero | tr '\0' x)" '.checklist.one = $long' "$answers/texts.json" > "$tmp/long" && mv "$tmp/long" "$answers/texts.json"; verdict
 is "a very long review still fits, and its folded part is closed" "$([ "$(wc -m < "$tmp/body")" -lt 65000 ] && tail -1 "$tmp/body")" "</details>"
+is "it says that it was cut" "$(grep -c 'The rest was cut' "$tmp/body")" 1
+is "what nobody could check is said before the folded part" "$(sed '/^<details>/,$d' "$tmp/body" | grep -c '^- \*\*Texts.*:\*\* n$')" 1
 
 # --- Asked again every hour ---
 echo '[{"number":1,"draft":false,"head":{"sha":"abc","repo":{"full_name":"o/r"}}}]' > "$tmp/pulls"

@@ -12,3 +12,5 @@ Read before every review of this subject, by the rules at the top of `my-review-
   exception can be judged at that moment: "unfinished" can't be, before anyone has read the work.
 - **#27:** When a list of checks is replaced by a finer one, map each old line to the new ones: a longer list can still look less at something.
 - **#27:** When one brief goes to several agents, compare each order in it with every agent's `tools:` line: one that only reads can't keep notes.
+- **#29:** When a change narrows what an agent or a skill does, search every skill for its name: a step that relied on its old, wider role still starts it, and nothing fails to show it.
+- **#29:** When a script chooses who looks, follow one file through each way of being chosen up to what the reviewer is handed: being called and being given the file can follow two rules.

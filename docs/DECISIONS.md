@@ -1110,10 +1110,10 @@ On the four cases where the second look ran, it found much more with right still
   to make sure they are consistent and efficient. They should also retain the same self-improvement behavior without drifting either."
 - **What:** 15 reviewers in place of one: security, saved data, food dates, database, AI, screens, accessibility, texts, speed, tests, the code itself, going live, instructions for Claude, right results (the only one that must read
   every file), the owner's rules and documents. The last two look at every change, the others when it touches their subject. The approval needs all of them. Each old checklist line went to one of them, split into finer ones.
-- **A script chooses, not Claude:** by the files, and by words in the changed code (`reviewers.json`). The same change always gets the same reviewers, and a kind of file nobody knows calls all of them.
+- **A script chooses, not Claude:** by the files, and by words in the changed code (`reviewers.json`). The same change always gets the same reviewers, and a file in a new folder calls all of them.
 - **Alike:** one method for all (`my-review-pr`); each has its own skill with its checklist, its own lessons, and its agent, the same one the big pass uses. So a lesson learned in a review also serves there.
 - **They learn without drifting:** a lesson belongs to one subject, comes from a named pull request, only adds a place to look, and passes a review. The method, a checklist or what is blocking changes only with the owner's words. One
-  reviewer checks exactly that. A script in CI (`check.sh`) refuses a subject without a skill, lessons or agent, a line that two reviewers share, or lists that grow too long.
+  reviewer checks exactly that. A workflow of its own (**Check the reviewers**) runs at each change to them and refuses a subject without a skill, lessons or agent, a line that two reviewers share, or lists that grow too long.
 - **Screens are seen, not only read:** CI took pictures of the screens and threw them away. It now keeps them 5 days, and three reviewers (screens, accessibility, texts) look at them. The change's code still never runs in the review.
 - **Its cost:** several times the plan's use of a single review. To limit it: only the subjects touched, an approval is kept while nothing of its subject changes, and after a usage limit only the missing ones are asked again. Still
   always Opus. If the plan's limit is reached too often, the first thing to look at is each run's summary, which shows what each reviewer used.

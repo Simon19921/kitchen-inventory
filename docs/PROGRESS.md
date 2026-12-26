@@ -902,5 +902,7 @@ no longer work, and older notes here still use them. The app doesn't change.
 - **Screens:** three of them look at real pictures of every screen, in both languages, taken by the automatic tests.
 - Each has its own checklist, lessons and agent, and they share one method. The kitchen app doesn't change.
 - **Tried:** the food reviewer, on the first version of the coleslaw fix (#20) and without its lessons, found by itself the fault known to be there. The workflow's steps ran on GitHub with a stand-in Claude: reviewers
-  side by side, pictures of every screen from CI, one without an answer, so no approval. The scripts have their own tests, now part of CI.
+  side by side, pictures of every screen from CI, one without an answer, so no approval. The scripts have their own tests, run at each change to them.
+- **Then two of the new reviewers read this very change** and found four faults that would have let something through (a reviewer called without its files, code in a new folder without security, an old answer counted for a
+  newer commit, a private security look by the wrong agent). All are fixed, with tests for those in the scripts.
 - **Not tried yet:** the new workflow runs as it is on `main`, so the next pull request is the first one it reviews for real.

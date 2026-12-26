@@ -438,6 +438,23 @@ describe('clear a place (big cleanup)', () => {
     expect(screen.getByRole('button', { name: 'Clear the freezer…' })).toBeInTheDocument()
   })
 
+  it.each([
+    [true, 'auto'],
+    [false, 'smooth'],
+  ])('glides to the confirmation only if the phone allows motion (reduced: %s)', async (calm, behavior) => {
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: calm && query.includes('reduce'), addEventListener() {}, removeEventListener() {} }))
+    try {
+      renderApp(stocked().services, '/inventory?in=freezer')
+      fireEvent.click(await screen.findByRole('button', { name: 'Clear the freezer…' }))
+      expect(scroll).toHaveBeenCalledWith({ block: 'center', behavior })
+    } finally {
+      vi.unstubAllGlobals()
+      delete (Element.prototype as Partial<Element>).scrollIntoView
+    }
+  })
+
   it('needs the place typed before it removes anything, then offers Undo and a scan', async () => {
     const { services, state } = stocked()
     renderApp(services, '/inventory?in=freezer')

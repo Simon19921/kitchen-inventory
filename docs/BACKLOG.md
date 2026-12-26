@@ -89,5 +89,9 @@ A request the AI fails is given back to the household. Before opening to everyon
 
 Five places each read the phone's "reduce motion" setting before a smooth scroll, and most turning arrows ignore it. All scrolls are right today. A small function for the scrolls, and the same class on the arrows.
 
+## The reviewer of pull requests reads the shared rules too (2026-12-26, found by the reviewer on #33)
+
+It sees only this project's `CLAUDE.md`, not the general rules in `claude-tools`. The shared reviewers being built there already read both, so this ends when the app switches to them.
+
 - **Full-screen card, another version under the same name (2026-12-25, reviewer on #28):** after editing a suggestion and leaving the Recipes tab,
   the card shows the old suggestion again while Edit opens the saved one. The form shows what it will save, so nothing is lost.

@@ -895,6 +895,13 @@ no longer work, and older notes here still use them. The app doesn't change.
 - The rest is as before: agents do the work, and at most one larger feature gets its own session. The kitchen app doesn't change.
 - **Not tried yet:** the thirteen new agents have not run. The first big pass will be their first use.
 
+## Sessions resume by themselves after a usage limit (owner request, merged 2026-12-26)
+
+- Every session sets an hourly scheduled task before it starts working. If a usage limit stops it, the first check after the limit is back restarts the work;
+  the task is removed when the work is finished or only waits for the owner. The kitchen app doesn't change.
+- **Not covered:** a session stopped on its very first message, before it could set the task.
+- **General rules shared by all projects** (owner request): they moved to the `claude-tools` repo, and `CLAUDE.md` here keeps what is special to the kitchen app.
+
 ## Buttons show the press (owner request, merged 2026-12-26)
 
 - **Built:** a pressed button, or a link drawn as a filled or orange-outlined button, now dims while the finger is on it (the phone's tap flash is off in this app, and most

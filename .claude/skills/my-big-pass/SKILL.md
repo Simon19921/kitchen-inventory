@@ -11,7 +11,7 @@ argument-hint: "[topic] [resume time, e.g. Friday 16:05]"
 - `/my-big-pass Friday 16:05`: starts now, and resumes by itself at that time if it was cut short. Also after a topic:
   `/my-big-pass recipes Friday 16:05`. See "Resume time".
 
-**It runs once.** No hourly task (a resume time is one single wake-up), no second pass, and `my-keep-improving` stays on or off as it was. Waiting for a
+**It runs once.** No hourly task except the one every session has (`CLAUDE.md`, "Resume by itself after a usage limit": it only continues work cut short; a resume time is one single wake-up), no second pass, and `my-keep-improving` stays on or off as it was. Waiting for a
 check or an approval in the middle is still the same pass: when the session wakes, go on from the work list.
 
 **Agents do the work:** the looking, and every fix, improvement and new part, small ones included (grouped). The main session plans,
@@ -144,7 +144,7 @@ A larger feature in its own session doesn't keep the pass open.
 
 - The last pull request adds one line to `ROUNDS.md`: date, "Big pass", the commit looked at, what was found, "nothing" included.
   It also brings `docs/HANDOFF.md` up to date.
-- Remove the scheduled task of the resume time if it has not fired, the folders (`git worktree remove`), and stop the local stack only if the pass started it.
+- Remove the session's hourly scheduled task, the one of the resume time if it has not fired, the folders (`git worktree remove`), and stop the local stack only if the pass started it.
 - **Tell the owner,** in plain words, worst first: what was wrong and is fixed, what is better or new, what was looked at and is
   sound, what was not looked at and why, and what only they can check. One line for each group of `AREAS.md`, "nothing" included. The larger feature, if any: what it is, the link to its
   session, and that it waits for their yes there. Last, numbered, the choices that are theirs, in one question.
@@ -152,6 +152,6 @@ A larger feature in its own session doesn't keep the pass open.
 
 **Cut short** (usage limit, a stop from the owner): push what is unfinished on its branch (never an unfinished security or privacy fix, and one not yet checked counts as unfinished: the repo is public,
 so tell the owner here that it remains to be done), say which subjects are live and which
-are not, and go on from the work list only if the owner didn't stop it. With a resume time, it goes on by itself then; stopped by the owner, remove that
-scheduled task. If a session was started for a larger feature, say that it goes on by
+are not, and go on from the work list only if the owner didn't stop it. It goes on by itself, at the resume time or at the session's hourly check, as "When it fires" says; stopped by the owner, remove those
+scheduled tasks. If a session was started for a larger feature, say that it goes on by
 itself, with its link; when the owner stopped the pass, ask whether to stop that one too.

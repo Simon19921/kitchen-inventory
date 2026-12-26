@@ -1115,3 +1115,9 @@ On the four cases where the second look ran, it found much more with right still
   Claude's own files (agreement, tokens, existing skills and plugins), changes and novelties in the tech stack, other kinds of apps. Thirteen agents were added in `.claude/agents/`.
 - **What it may do alone there:** remove or archive documents, merge duplicated tests, correct skills. A change to `CLAUDE.md`, another technology, or a skill or plugin made by others is shown to the owner first.
 - **Its cost:** over 30 agents use a large part of the plan and can pass a usage limit. So the areas that protect the household come first, each agent writes its findings as it goes, and a stopped agent is continued, not started again.
+
+## Every session resumes by itself after a usage limit (owner request 2026-12-25)
+- **What:** each session sets an hourly scheduled task into itself before it starts working, and deletes it when the work is finished or only waits for the owner. The rule is in `CLAUDE.md`.
+- **Why before, and why hourly:** once the limit is reached, a session can't create anything, and it isn't told in advance when that will be. A single wake-up could fall while the limit is still on and be lost; an hourly one can't miss it, for the 5-hour limit or the weekly one.
+- **Its limit:** a session stopped on its very first message has no task yet. The owner sends it one message once the limit is back.
+- **`my-big-pass`** keeps its rule of one pass: this task only continues a pass that was cut short.

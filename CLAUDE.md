@@ -46,6 +46,14 @@ Create pull requests and merge them into `main` yourself, without asking each ti
 - **Never merge** with a failing, skipped or unfinished check, and never weaken a test to pass. A change to docs only runs no tests, but it is still reviewed.
 - **Still wait for the owner's yes** for a larger new feature, or a change to how photos are read (their earlier decision, `my-keep-improving`, step 6).
 
+## Resume by itself after a usage limit (owner request 2026-12-25)
+A session that has run out of tokens can do nothing, not even plan its return. So every session sets its wake-up **first**, while it still can.
+- **Before the first piece of work,** in every session, those started by another session included: one hourly scheduled task into this same session (`create_trigger`, `cron_expression` `0 * * * *`, `initiation` `human_request`, name "Resume if stopped: <subject>"). Not needed for a question answered in one reply. If it can't be created, tell the owner in one line and go on.
+- **Its prompt:** "Resume check. If this session's work was cut short (usage limit, error, restart), check the real state (branch, pull request, files) and go on from there. If it is finished, stopped by the owner, or only waits for them, delete this scheduled task and stop, without a new message."
+- **When it fires during work,** just continue. During the limit it does nothing; the first one after the limit is back restarts the work.
+- **Delete it** (`delete_trigger`, only this session's own) when the work is finished, when the owner stops it, or when only their answer is missing: otherwise it uses tokens every hour for nothing. Set it again when work starts again. Keep it while waiting for a check or a review.
+- **One per session.** `my-keep-improving` has its own hourly task, which replaces this one. `my-big-pass` has this one too, beside its resume time. Subagents never set one.
+
 ## New subject, new session (owner request 2026-12-23)
 One session, one subject, so its context stays small. When the owner brings a new feature, a big fix or an idea to build in a session that is working on something else, or has already finished something else, start it in a new session. No need to ask each time.
 - **Stay here** for a follow-up or correction of this session's work, a question, or a small fix (a few edits). If unsure whether it is the same subject, stay.

@@ -901,3 +901,10 @@ no longer work, and older notes here still use them. The app doesn't change.
   the task is removed when the work is finished or only waits for the owner. The kitchen app doesn't change.
 - **Not covered:** a session stopped on its very first message, before it could set the task.
 - **General rules shared by all projects** (owner request): they moved to the `claude-tools` repo, and `CLAUDE.md` here keeps what is special to the kitchen app.
+
+## Buttons show the press (owner request, merged 2026-12-26)
+
+- **Built:** a pressed button, or a link drawn as a filled or orange-outlined button, now dims while the finger is on it (the phone's tap flash is off in this app, and most
+  buttons had nothing in its place). Clearing a storage place no longer glides to the confirmation when the phone asks to reduce motion.
+- **Verified here:** a new test for the scroll; the press checked in Chromium on the built styles; lint, typecheck and app and function tests.
+- **Looked at, not added:** the LottieFiles motion-design skill. Its advice fits this calm app poorly, and `frontend-design` already covers motion.

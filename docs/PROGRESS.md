@@ -895,7 +895,7 @@ no longer work, and older notes here still use them. The app doesn't change.
 - The rest is as before: agents do the work, and at most one larger feature gets its own session. The kitchen app doesn't change.
 - **Not tried yet:** the thirteen new agents have not run. The first big pass will be their first use.
 
-## Saved and thrown out: the list and any dates (owner request, merged 2026-12-24)
+## Saved and thrown out: the list and any dates (owner request, merged 2026-12-25)
 
 **Built**
 - Under **This month** on Home: **See the list and other dates**. Every food behind the saved and thrown-out amounts, with why it counts and the price used.

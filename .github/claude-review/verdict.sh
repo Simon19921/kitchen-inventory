@@ -9,7 +9,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 folder=$1
 
 status() { # <context> <state> <description>
-  gh api "repos/$REPO/statuses/$HEAD" -f state="$2" -f context="$1" -f description="${3:0:140}" -f target_url="$RUN_URL" > /dev/null
+  gh api "repos/$REPO/statuses/$HEAD" -f state="$2" -f context="$1" -f description="${3:0:140}" -f target_url="$RUN_URL" > /dev/null < /dev/null
 }
 review() {
   local json
@@ -93,7 +93,7 @@ elif [ "$missing" -gt 0 ]; then
 $body"
   fi
   say_approved
-  status "Claude approval" error "No answer from $missing: tried again every hour"
+  status "Claude approval" error "No answer yet: $(titles missing). Asked again every hour"
   echo "::error::No answer from $(titles missing)"
   exit 1
 else

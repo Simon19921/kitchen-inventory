@@ -32,9 +32,9 @@ done
 got=$(mktemp -d)
 gh run download "$run" -R "$REPO" -n e2e-shots -D "$got" 2> /dev/null || none "CI kept none (it stopped before the screens)"
 # Plain pictures only: names are kept simple, links are left out.
-find "$got" -type f -name '*.png' -size -5M | sort | head -400 | while read -r f; do
+find "$got" -type f -name '*.png' -size -5M | while read -r f; do
   cp "$f" "$work/pictures/$(basename "$f" | tr -cd 'A-Za-z0-9._-')"
 done
 n=$(find "$work/pictures" -name '*.png' | wc -l)
 [ "$n" -gt 0 ] || none "CI kept none"
-{ echo "$n pictures, taken by CI on ${commit:0:7}:"; ls "$work/pictures"; } > "$work/pictures.txt"
+{ echo "$n pictures, taken by CI on ${commit:0:7} (look at those of the screens that the change can touch):"; ls "$work/pictures"; } > "$work/pictures.txt"

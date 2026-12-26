@@ -26,6 +26,7 @@ You did not write the change and you don't take its author's word for it. You re
 - `packages.txt`: the lines of `package-lock.json` that changed (names, versions, addresses).
 - `code/`: the whole project with the change in it.
 - `commits.txt`, `discussion.md`: what the author says, your earlier reviews and the answers to them.
+- `since.txt`, `since.diff`: only on a second look, what changed since your last answer (see "On a second look").
 - `RULES.md`: the project's rules (`CLAUDE.md`), as they are on main.
 - For some subjects: `pictures/`, every screen of the app after the change (`pictures.txt` lists them, or says why there are none).
 
@@ -85,9 +86,12 @@ you could not prove. For an older fault, say where it should be written down (`d
 point needs a private look" and the part of the app, as not blocking: no place, no way to use it, in any field of the answer, "tried" included.
 In a session, tell it in full there and nowhere else (`my-ship`). Report only the ones worth the author's time. Do not pad: finding nothing is a fine result, also when others find a lot.
 
-**On a second look:** check that each earlier blocking finding is really fixed, at its cause, or that the author's answer shows from the
-code that it was wrong: then drop it. Don't raise new small points on what you already read, but do report a real
-fault you missed: do all the steps again, on the whole change and not only on what was corrected. Judge by the same measure as the first time.
+**On a second look** (owner, 2026-12-26: reviews use less of the plan): when `since.txt` is there, you already answered on an earlier commit,
+and `since.diff` is what changed since. Check that each of your earlier blocking findings is really fixed, at its cause, or that the author's answer
+shows from the code that it was wrong: then drop it. Then do all the steps on `since.diff`, with the context of step 3 around each changed piece.
+The rest of the change keeps your earlier reading: mark its unchanged files "read in my last answer", and don't raise new small points on it,
+but report a real fault you see in it. Without `since.txt`, or when what changed since touches most of the change or how its parts fit
+together, do all the steps on the whole change. Judge by the same measure as the first time.
 
 **Verdict:** `approve` when there is no blocking finding, `request_changes` when there is at least one. If you could not read
 the whole change, `request_changes` and say why.

@@ -1119,6 +1119,36 @@ On the four cases where the second look ran, it found much more with right still
 - **Its cost:** several times the plan's use of a single review. To limit it: only the subjects touched, an approval is kept while nothing of its subject and none of its files change (a reviewer that asked for changes stays until it says yes), and after a usage limit only the missing ones are asked again. Still
   always Opus. If the plan's limit is reached too often, the first thing to look at is each run's summary, which shows what each reviewer used.
 
+## Reviews use less of the plan (owner request 2026-12-26)
+- **The owner's words:** "I feel like the reviewer is taking A LOT of tokens is there a way to know what takes the most? And find ways to have the reviewer take less if possible.",
+  then "Do all the ones you think are worth it.", "You can also use a lower effort.", "Medium should be good".
+- **What was measured** (51 review runs, 2026-12-24 to 26; the plan's tokens weren't recorded yet, so the time Claude spent): 22 finished reviews, 47 minutes; 5 cut short by a newer push,
+  5 minutes; 4 stopped by the usage limit halfway, 8 minutes. So about a fifth was lost. 14 runs met the 5-hour or the weekly limit.
+- **Effort medium, still Opus:** every reviewer ran at `xhigh`, a level nobody had chosen. The owner chose medium, Opus's own default. Every step of the method and every checklist line stays.
+- **A review starts 3 minutes after the last push:** sessions often push twice within a minute or two, and the first review was then cut short after it had used part of the plan.
+  A newer push now cancels the wait instead (`claude-review-start.yml`).
+- **Tried again one at a time, oldest first:** after a usage limit, the hourly retry started every waiting review at once; right after the reset they used up the new window
+  together and several stopped halfway. Now the next one starts when the one before has its answer, and none after one that got no answer. The owner asked what it does
+  and kept it: after a limit, the last one waiting can get its review an hour or two later; on other days nothing changes.
+- **A second look reads what changed since** (the owner said yes to it, 2026-12-26): each reviewer checks its earlier blocking findings, then does every step on what changed
+  since its last answer (`since.diff`), and the rest keeps its earlier reading. The whole change again when nothing says what it answered before, or when the fix touches most
+  of the change or how it fits together. The first review of a change is unchanged. Before, every second look redid every step on the whole change.
+- **What takes the most (measured 2026-12-26, the reviewer of tests at medium effort on #28, 20 files, two runs):** about $1.60 a run at the API's prices (nothing is billed).
+  About 70% of it is text read for the first time (about 160,000 tokens: the changed files and the code around them), then what it writes (20%), then reading again (10%). Only 4 rounds
+  a review, so there is little to gain there: giving it the whole change at the start was tried and saved nothing ($1.71 against $1.57), so it was not kept.
+  What is left to choose is how many reviewers a change calls, since each reads the same code again.
+- **What each reviewer uses** is in each review run's summary (since the fifteen reviewers), new reading and reading again apart: look there first before changing anything else.
+
+## The reviewers come from claude-tools, shared by all projects (owner request 2026-12-24, done 2026-12-26)
+- **The owner's words:** they asked if "everything Claude related" could go in its own repo, "What about automated reviews using the reviewer bot? I would want these in all my repos.", then "Go". On who makes this switch: "Do it yourself."
+- **What:** the scripts, the method and what is common to a subject are now only in the public repo [claude-tools](https://github.com/Simon19921/claude-tools). Here stay the list of the 15 reviewers (`.github/claude-review.json`), their skills and lessons,
+  and three small workflows that call it. It must be public: a public repo can't use a private one's workflows.
+- **Nothing is looked at less:** the 15 reviewers, their files and words, their checklists, Opus, medium effort and the kept approvals are the same. Old and new choose the same reviewers and the same files on the last 30 merges.
+  Eleven reviewers also get the shared text of their subject, with a few more checklist lines (115 in all). What was special to this app in the method is now in `about` and `my-review-pr`.
+- **What it changes for safety:** a push to claude-tools acts here at once, and nothing there requires a review, unlike `main` here. It is given the Claude token and writes the approval. Only the owner's account can push there. The rule
+  "never get around it" covers that repo too.
+- **If the shared reviewer breaks,** repair it in claude-tools: no need to lift the rules of `main` here, unless the fault is in one of the three small workflows.
+
 ## One big pass, `my-big-pass` (owner request 2026-12-24)
 - **What:** made from `my-keep-improving`, but it runs once: agents look at the whole app, other agents fix, improve and build what was found, it goes live, and it stops. No hourly task.
 - **Same limits:** it points to the rules of `my-keep-improving` for new ideas and for what Claude never does alone, so there is one copy of them. A larger new feature, or a change to how photos are read, still waits for the owner's yes.

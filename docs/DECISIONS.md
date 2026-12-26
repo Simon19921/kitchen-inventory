@@ -1131,10 +1131,10 @@ On the four cases where the second look ran, it found much more with right still
   together and several stopped halfway. Now the next one starts when the one before has its answer, and none after one that got no answer. The owner asked what it does
   and kept it: after a limit, the last one waiting can get its review an hour or two later. A pull request whose review keeps failing for a reason of its own also holds the newer
   ones back, for up to its 8 hourly tries. The list is read again at each turn, and a commit pushed less than 10 minutes ago is left alone, so a retry never cuts a running review short.
-- **A second look reads what changed since** (the owner said yes to it, 2026-12-26): each reviewer checks its earlier blocking findings, then does every step on what changed
-  since its last answer (`since.diff`), and the rest keeps its earlier reading. The script still refuses an approval with a file nobody read: "read in my last answer" counts only for a file that
-  reviewer was given then and that didn't change, and only an answer given after reading every file is a starting point (not a no with files left unread, nor an approval carried over). The whole change again when nothing says what it answered before, when `main` changed since which files go to which reviewer, or when the fix touches most
-  of the change or how it fits together. The first review of a change is unchanged. Before, every second look redid every step on the whole change.
+- **Tried and left out: a second look that reads only what changed since** that reviewer's last answer (the owner said yes to the idea on 2026-12-26, then, after the third round of reviews,
+  to leaving it out if a fourth found another real fault). Each round found one more way for a reviewer to count as read a file it was never given, or not to be shown what changed: a no with files left
+  unread, an approval carried over, a file taken out, the lock file, a merge that keeps the branch's version, a branch merged to `main` meanwhile. So a second look still does every step on the whole change.
+  What a reviewer was given can't be worked out safely afterwards: a new try would have to write it down at each answer.
 - **What takes the most (measured 2026-12-26, the reviewer of tests at medium effort on #28, 20 files, two runs):** about $1.60 a run at the API's prices (nothing is billed).
   About 70% of it is text read for the first time (about 160,000 tokens: the changed files and the code around them), then what it writes (20%), then reading again (10%). Only 4 rounds
   a review, so there is little to gain there: giving it the whole change at the start was tried and saved nothing ($1.71 against $1.57), so it was not kept.

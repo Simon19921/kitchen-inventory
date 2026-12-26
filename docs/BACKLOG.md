@@ -101,12 +101,11 @@ After a year or more, "Last 12 months" draws every food at once, which could be 
 - **Full-screen card, a lost answer and the form opened again (2026-12-26, reviewer on #28):** save a suggestion, lose the answer, press Back and
   edit again: the app says the name is taken, by one's own first save. The text stays in the form. Keeping the sent versions with what was typed fixes it.
 
-## An approval given with an older list of files (2026-12-26, found by the reviewer on #36)
+## Approvals kept when `main` changed meanwhile (2026-12-26, found by the reviewers on #36)
 
-When `main` changes which files go to which reviewer, an open pull request keeps the approvals given with the old list, so a file that a reviewer gets only by the new list may never be read for that subject. Rare: the list seldom changes. Possible fix: `plan.sh` doesn't keep an approval older than the merge that last changed `reviewers.json` or `select.sh` (the date `gather.sh` already uses). It costs one full round for each open pull request after such a change. In the same way, a second look applies a new checklist line only to what changed since.
+An approval is kept while nothing of its subject changes on the branch (`plan.sh`). Two rare cases slip through: `main` changes which files go to which reviewer, so a file that a reviewer gets only by the new list is never read for that subject; or the branch merges `main` but keeps its own version of a file that `main` changed, which undoes main's change while the file itself didn't move. The reviewers of right results and of the owner's rules are always asked again and read the whole change. Possible fix: don't keep an approval older than the merge that last changed `reviewers.json` or `select.sh`, and also count as moved the files that `main` changed between the two merge bases.
 
-## Hourly retry and second looks, small points (2026-12-26, found by the reviewers on #36)
+## The hourly retry of reviews, small points (2026-12-26, found by the reviewers on #36)
 
 - `again.sh` waits its full 90 minutes when the review it asked for ends without writing an answer (cancelled, or a post refused). It could look at the run itself, as `waiting()` does.
-- Its "just pushed" guard reads `updated_at`, which a comment also moves, so a comment at the wrong moment delays a lost start by an hour. The newest **Start Claude review** run for that commit would be exact.
-- After a merge of `main`, `since-packages.txt` also lists the packages that only `main` changed: more to read, nothing hidden.
+- Its "just changed" guard reads `updated_at`, which a comment also moves. A comment in the 10 minutes before the hourly run delays by an hour a lost start, or a retry after a usage limit. The newest **Start Claude review** run for that commit would be exact.

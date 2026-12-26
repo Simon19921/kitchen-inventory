@@ -12,8 +12,7 @@ mkdir -p "$tmp/bin" "$tmp/statuses"
 cat > "$tmp/bin/gh" <<'GH'
 #!/usr/bin/env bash
 case "$*" in
-  *"/statuses/"*) for a in "$@"; do case $a in state=* | context=*) printf '%s ' "${a#*=}" ;; esac; done >> "$FAKE/sent"; echo >> "$FAKE/sent"
-    for a in "$@"; do case $a in state=* | context=* | description=*) printf '%s ' "${a#*=}" ;; esac; done | sed 's/ $//' >> "$FAKE/described"; echo >> "$FAKE/described" ;;
+  *"/statuses/"*) for a in "$@"; do case $a in state=* | context=*) printf '%s ' "${a#*=}" ;; esac; done >> "$FAKE/sent"; echo >> "$FAKE/sent" ;;
   *"/commits/"*"/statuses"*) # An answer that comes only after a few looks, as on GitHub.
     if [ -e "$FAKE/sent" ] && [ -e "$FAKE/late" ]; then echo >> "$FAKE/late"; if [ "$(wc -l < "$FAKE/late")" -ge 3 ]; then rm "$FAKE/late"; mv "$FAKE/late-answer" "$FAKE/statuses/abc"; fi; fi
     sha=${2#*/commits/}; cat "$FAKE/statuses/${sha%%/*}" 2> /dev/null || echo '[]' ;;
@@ -67,10 +66,9 @@ is "a removed line counts as well" "$(bash "$here/select.sh" files "$repo" "$new
 
 # --- Approvals kept ---
 export HEAD=$docs
-full() { case $1 in success) echo Approved ;; failure) echo "Changes requested, every file read" ;; esac; } # the words of verdict.sh, tested below
-says() { jq -n --arg by "${3:-github-actions[bot]}" --arg state "$2" --arg description "${5-$(full "$2")}" '$ARGS.positional | map({context: "Claude review / \(.)", state: $state, description: $description, creator: {login: $by}})' --args $4 > "$tmp/statuses/$1"; }
+says() { jq -n --arg by "${3:-github-actions[bot]}" --arg state "$2" '$ARGS.positional | map({context: "Claude review / \(.)", state: $state, creator: {login: $by}})' --args $4 > "$tmp/statuses/$1"; }
 plan() { bash "$here/plan.sh" "$repo" 2> /dev/null; }
-is "first review: all that are needed" "$(plan)" '{"run":["results","rules"],"kept":[],"since":{}}'
+is "first review: all that are needed" "$(plan)" '{"run":["results","rules"],"kept":[]}'
 says "$docs" success '' results
 is "a retry asks only those without an answer" "$(plan | jq -c .run)" '["rules"]'
 says "$docs" success someone 'results rules'
@@ -85,18 +83,6 @@ is "after changes requested: asked again, even if its files didn't move" "$(plan
 says "$screen" success '' "$all"; put apps/web/src/components/Row.tsx '<b className="y">'; export HEAD=$(save)
 is "its own files moved: asked again" "$(plan | jq -c '.run | index("screens") != null')" true
 is "nothing of its subject moved: kept" "$(plan | jq -c '[.kept[].key] | index("database") != null')" true
-is "a second look starts from its last answer" "$(plan | jq -r .since.results)" "$screen"
-is "and none for one that is kept" "$(plan | jq -c '.since | has("database")')" false
-says "$screen" error '' "$all"
-is "no answer is not a last answer" "$(plan | jq -c .since)" '{}'
-says "$screen" failure '' "$all" "Changes requested, files left unread"
-is "nor is a no with files left unread" "$(plan | jq -c .since)" '{}'
-says "$screen" failure '' "$all"
-is "a no after reading everything is one" "$(plan | jq -r .since.results)" "$screen"
-says "$(git -C "$repo" rev-parse HEAD~1)" success '' "$all" "Approved on ${screen:0:7}, nothing of its subject changed since"
-is "an approval only carried over isn't: the one it comes from is" "$(plan | jq -r .since.screens)" "$screen"
-says "$HEAD" failure '' "$all"
-is "asked again on the same commit: starts from its answer there" "$(plan | jq -r .since.results)" "$HEAD"
 rm -f "$tmp"/statuses/*
 g checkout -q -b byword "$base"; put apps/web/src/lib/zoom.ts 'const d = expiryDate(x)'; word=$(save)
 put apps/web/src/lib/zoom.ts 'touched(true)'; export HEAD=$(save)
@@ -124,7 +110,7 @@ export HEAD=abc1234567 PLAN='{"run":["texts","results"],"kept":[]}'
 answers=$tmp/answers; mkdir -p "$answers"
 finding() { jq -nc --argjson b "$1" '[{blocking: $b, file: "a.ts", line: 1, problem: "P", evidence: "E", cause: "C", fix: "F"}]'; }
 answer() { jq -nc --arg v "$2" --argjson f "${3:-[]}" '{verdict: $v, findings: $f, summary: "S", checklist: {one: "x"}, tried: [], files: [], context: [], lessons: ["L"], not_checked: "n"}' > "$answers/$1.json"; }
-verdict() { rm -f "$tmp/sent" "$tmp/body" "$tmp/described"; bash "$here/verdict.sh" "$answers" > /dev/null 2>&1 && code=0 || code=$?; final=$(grep 'Claude approval' "$tmp/sent" | tail -1 | xargs || true); }
+verdict() { rm -f "$tmp/sent" "$tmp/body"; bash "$here/verdict.sh" "$answers" > /dev/null 2>&1 && code=0 || code=$?; final=$(grep 'Claude approval' "$tmp/sent" | tail -1 | xargs || true); }
 
 answer texts approve; answer results approve; verdict
 is "all approve" "$final" "success Claude approval"
@@ -134,12 +120,6 @@ answer texts approve "$(finding false)"; verdict
 is "a point that isn't blocking doesn't stop it" "$final" "success Claude approval"
 answer texts request_changes "$(finding true)"; verdict
 is "one asks for changes" "$final" "failure Claude approval"
-is "nothing says that it read every file: said so" "$(grep -c 'Claude review / texts Changes requested, files left unread' "$tmp/described")" 1
-jq '.unread = ["a.ts"]' "$answers/texts.json" > "$tmp/u" && mv "$tmp/u" "$answers/texts.json"; verdict
-is "a no with a file left unread: said so" "$(grep -c "Claude review / texts Changes requested, files left unread" "$tmp/described")" 1
-jq '.unread = []' "$answers/texts.json" > "$tmp/u" && mv "$tmp/u" "$answers/texts.json"; verdict
-is "a no after reading everything, in the words that plan.sh knows" "$(grep -cx "failure Claude review / texts $(full failure)" "$tmp/described")" 1
-is "a yes too" "$(grep -cx "success Claude review / results $(full success)" "$tmp/described")" 1
 is "the others keep theirs" "$(grep -c 'success Claude review / results' "$tmp/sent")" 1
 answer texts approve "$(finding true)"; verdict
 is "a blocking finding never goes with an approval" "$final" "failure Claude approval"
@@ -159,7 +139,7 @@ is "nobody answers" "$final" "error Claude approval"
 for broken in '' null '{}' '{"run":[],"kept":[]}'; do PLAN=$broken verdict; is "the plan is '$broken'" "$final" "error Claude approval"; done
 PLAN='{"run":[],"kept":[{"key":"texts","commit":"def4567890"}]}' verdict
 is "all kept from an earlier commit" "$final" "success Claude approval"
-is "and written on this one, in words that plan.sh doesn't take for a reading" "$(grep -cx 'success Claude review / texts Approved on def4567, nothing of its subject changed since' "$tmp/described")" 1
+is "and written on this one" "$(grep -c 'success Claude review / texts' "$tmp/sent")" 1
 answer texts approve; answer results approve
 jq --arg long "$(head -c 90000 /dev/zero | tr '\0' x)" '.checklist.one = $long' "$answers/texts.json" > "$tmp/long" && mv "$tmp/long" "$answers/texts.json"; verdict
 is "a very long review still fits, and its folded part is closed" "$([ "$(wc -m < "$tmp/body")" -lt 65000 ] && tail -1 "$tmp/body")" "</details>"
@@ -176,47 +156,6 @@ is "its answer comes out" "$(review | jq -r .verdict)" approve
 is "what it used: new and read again apart" "$(cat "$tmp/used")" 'Security and privacy: 3 steps, 1 min, new 3k, again 50k, wrote 4k, worth $0.46'
 said "not read"
 is "an approval with a file not read is refused" "$(review || echo refused)" refused
-jq '.structured_output.verdict = "request_changes"' "$tmp/claude-says" > "$tmp/u" && mv "$tmp/u" "$tmp/claude-says"
-is "a no with a file not read comes out, and says which" "$(review | jq -c .unread)" '["a.ts"]'
-said "read in my last answer"
-is "read in its last answer, without one: refused" "$(review || echo refused)" refused
-echo b.ts > "$work/before.txt"
-is "read in its last answer, but changed since or not given then: refused" "$(review || echo refused)" refused
-echo a.ts > "$work/before.txt"
-is "read in its last answer, and unchanged: accepted" "$(review | jq -c .unread)" '[]'
-
-# --- What a second look is given ---
-g checkout -q main; put apps/web/src/lib/zoom.ts one; put package-lock.json '      "version": "1.0.0",'; onmain=$(save)
-git -C "$repo" remote get-url origin > /dev/null 2>&1 || git -C "$repo" remote add origin "$repo"
-g checkout -q -b second; put apps/web/src/lib/zoom.ts two; put supabase/migrations/9.sql 'create table z()'; put 'apps/web/src/lib/a"b.ts' q; put apps/web/src/components/Row.tsx '<i className="z">'; then=$(save)
-look() { # <since>: gathers for the reviewer that sees everything
-  rm -rf "$tmp/look"; git -C "$repo" worktree prune; HEAD=$(git -C "$repo" rev-parse HEAD) SINCE=$1 bash "$here/gather.sh" "$repo" "$tmp/look" "${2:-results}" > /dev/null 2>&1 || touch "$tmp/look/since-FAILED"
-}
-put CLAUDE.md r; ruled=$(save)
-look ""; is "a first look has no last answer" "$(ls "$tmp/look" | grep -E 'since|before' || true)" ""
-g rm -q supabase/migrations/9.sql; g checkout -q main -- apps/web/src/lib/zoom.ts; put 'apps/web/src/lib/a"b.ts' q2; save > /dev/null; look "$ruled"
-is "a file taken out of the change is shown" "$(grep -c '^-create table z()' "$tmp/look/since.diff")" 1
-is "and one put back as on main" "$(grep -c '^-two' "$tmp/look/since.diff")" 1
-is "and one with a quote in its name" "$(grep -c '^+q2' "$tmp/look/since.diff")" 1
-is "only what didn't move counts as read then" "$(xargs < "$tmp/look/before.txt")" "CLAUDE.md apps/web/src/components/Row.tsx"
-here_now=$(git -C "$repo" rev-parse HEAD); put package-lock.json '      "version": "2.0.0",'; save > /dev/null; look "$here_now"
-is "a change of the lock file alone is shown" "$(grep -c '^+.*2.0.0' "$tmp/look/since-packages.txt")$(grep -c '^- package-lock.json' "$tmp/look/since.txt")$(grep -c 'since-packages.txt' "$tmp/look/since.txt")" 111
-here_now=$(git -C "$repo" rev-parse HEAD); g checkout -q main; put docs/OTHER.md m; save > /dev/null; g checkout -q second; g merge -q --no-edit main; look "$here_now"
-is "what main brought is not taken for the change, but said" "$(wc -c < "$tmp/look/since.diff" | xargs)$(grep -c OTHER "$tmp/look/since.txt")$(grep -c 'main was merged' "$tmp/look/since.txt")" 001
-here_now=$(git -C "$repo" rev-parse HEAD); look "$here_now"
-is "asked again on the same commit: nothing changed, all of it read then" "$(wc -c < "$tmp/look/since.diff" | xargs) $(diff "$tmp/look/before.txt" "$tmp/look/yours.txt" && echo same)" "0 same"
-look "$here_now" database
-is "one whose subject is gone was given every file" "$(diff "$tmp/look/before.txt" "$tmp/look/names.txt" && echo same)" same
-look "$onmain"; g checkout -q --detach "$here_now"; put docs/X.md x; lost=$(save); g checkout -q second; look "$lost"
-is "a rewritten history: everything again" "$(ls "$tmp/look" | grep -E 'since|before' || true)" ""
-g checkout -q -b narrow main; put supabase/migrations/8.sql a; put CLAUDE.md r; narrow=$(save); put newplace/a.ts n; save > /dev/null; look "$narrow" database
-is "given more files than then: only what it was given then counts as read" "$(xargs < "$tmp/look/before.txt") of $(xargs < "$tmp/look/yours.txt")" "supabase/migrations/8.sql of CLAUDE.md newplace/a.ts supabase/migrations/8.sql"
-g checkout -q main; put supabase/migrations/8.sql 'the check of main'; save > /dev/null; g checkout -q narrow; g merge -q -s ours --no-edit main; look "$narrow" database
-is "main changed a file too and the merge kept the branch's: to read again, and said" "$(grep -c 8.sql "$tmp/look/before.txt")$(grep -c 'main changed it too.*8.sql' "$tmp/look/since.txt")" 01
-# As on GitHub: the list was changed on a branch before that answer, and merged after it.
-g checkout -q -b list main; put .github/claude-review/reviewers.json new; g add -A; GIT_COMMITTER_DATE='2001-01-01T00:00:00Z' save > /dev/null
-g checkout -q main; GIT_COMMITTER_DATE='2099-01-01T00:00:00Z' g merge -q --no-ff --no-edit list; g checkout -q second; look "$here_now"
-is "main now gives other files to the reviewers: everything again" "$(ls "$tmp/look" | grep -E 'since|before' || true)" ""
 
 # --- Asked again every hour ---
 pr() { jq -nc --argjson n "$1" --arg sha "$2" --argjson ago "${3:-90}" --arg state "${4:-open}" '{number: $n, state: $state, draft: false, updated_at: (now - $ago * 60 | floor | todate), head: {sha: $sha, repo: {full_name: "o/r"}}}'; }

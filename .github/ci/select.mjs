@@ -38,14 +38,17 @@ const walk = (dir) =>
 
 /** Relative imports of a file: `import … from`, `export … from`, `import '…'` and `import('…')`. */
 const IMPORTS = /(?:\b(?:import|export)\b[^'"`;]*?\bfrom\s*|\bimport\s*\(?\s*)['"]([^'"]+)['"]/g
-/** Files opened by a fixed path: `new URL('../x', …)` from the file's folder, `readFileSync('x')` from the root. */
-const OPENED = /\b(new URL|readFileSync)\(\s*['"]((?:\.{1,2}|apps|ai|data|supabase)\/[^'"]+)['"]/g
+/** Files opened by a fixed path: `new URL('../x', …)` from the file's folder, `readFile('x')` and `readFileSync('x')` from the root. */
+const OPENED = /\b(new URL|readFile(?:Sync)?)\(\s*['"]((?:\.{1,2}|apps|ai|android|data|e2e|supabase)\/[^'"]+)['"]/g
+/** A path that is only known at run time: a file read or imported by anything else than a fixed text. */
+const AT_RUN_TIME =
+  /import\.meta\.glob|\breadFile(?:Sync)?\((?!\s*(?:['"]|new URL\(\s*['"]))|\bnew URL\((?!\s*['"])[^;]*?import\.meta\.url|\bimport\((?!\s*['"])/
 const EXTENSIONS = ['', '.ts', '.tsx', '.mts', '.js', '.mjs', '.json', '/index.ts', '/index.tsx', '/index.js']
 
 /**
- * Every file under `apps/web/` that the database side reaches: the files under `supabase/` (but not the functions' unit tests,
+ * Every file that the database side reaches: the files under `supabase/` (but not the functions' unit tests,
  * which run with the app's) and what they import or open, again and again (`ai/` too, through the functions). `null` when it can't be sure: an import
- * it can't find, or a file there that reads files by a path built at run time.
+ * it can't find, or a file there that reads files by a path only known at run time.
  */
 export function reachedFromDb(root = ROOT) {
   const start = walk(join(root, 'supabase'))
@@ -61,7 +64,7 @@ export function reachedFromDb(root = ROOT) {
     const text = readFileSync(join(root, f), 'utf8')
     // A path built at run time can't be followed. Only the database side's own files are looked at for this:
     // a file of the app that it imports is already counted whole.
-    if (!f.startsWith('apps/') && /import\.meta\.glob|readFileSync\(\s*(new URL\(\s*)?`[^`]*\$\{/.test(text)) return null
+    if (!f.startsWith('apps/') && AT_RUN_TIME.test(text)) return null
     const wanted = [...text.matchAll(IMPORTS)]
       .filter(([, spec]) => spec.startsWith('.'))
       .map(([, spec]) => join(dirname(f), spec.replace(/\?.*$/, '')))
@@ -72,7 +75,7 @@ export function reachedFromDb(root = ROOT) {
       todo.push(found)
     }
   }
-  return new Set([...seen].filter((f) => f.startsWith('apps/web/')))
+  return seen
 }
 
 export function select(changed, root = ROOT) {

@@ -1135,7 +1135,7 @@ On the four cases where the second look ran, it found much more with right still
   `apps/web/src` files that nothing under `supabase/` imports, found again on every run by following the imports, so there is no list to keep). On the last 25 merges:
   12 would have run no tests, 3 no database tests.
 - **Whole jobs, not single tests:** the unit tests take about a minute, and some check that the app and the server follow the same rules. Skipping the wrong one could hide a fault.
-- **Any doubt runs everything:** a push to `main` (every merge), a run by hand, a branch that can't be compared, an import it can't find, a path read at run time, or a fault
+- **Any doubt runs everything:** a push to `main` (every merge), a run by hand, a branch that can't be compared, an import it can't find, a path only known at run time, or a fault
   in the selection itself. A change to the selection or to `ci.yml` runs everything too.
 - **The browser tests in two parts side by side,** of about the same length: the accessibility audit, and the other browser tests. On their first run (#35) they took 3.8 minutes instead of 5.5, and the whole CI 4.5 minutes instead of about 6.
 - **The owner's rule "never merge with a skipped check" has one exception** (owner, 2026-12-26): a job that `changes` skipped. Any other skipped job or test still blocks.

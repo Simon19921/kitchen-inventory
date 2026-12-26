@@ -66,7 +66,7 @@ test('follows imports again and again, of every kind', () => {
     'apps/web/src/g.ts': '',
     'apps/web/src/screen.tsx': '',
   })
-  assert.deepEqual([...reachedFromDb(root)].sort(), ['b.ts', 'c.ts', 'd.tsx', 'e.json', 'f.js', 'g.ts'].map((f) => `apps/web/src/${f}`))
+  assert.deepEqual([...reachedFromDb(root)].filter((f) => f.startsWith('apps/')).sort(), ['b.ts', 'c.ts', 'd.tsx', 'e.json', 'f.js', 'g.ts'].map((f) => `apps/web/src/${f}`))
   assert.equal(select(['apps/web/src/screen.tsx'], root).db, false)
   assert.equal(select(['apps/web/src/g.ts'], root).db, true)
 })
@@ -77,11 +77,23 @@ test('a file opened by a fixed path counts too', () => {
     'apps/web/src/words.txt': '',
     'apps/web/src/list.css': '',
   })
-  assert.deepEqual([...reachedFromDb(root)].sort(), ['apps/web/src/list.css', 'apps/web/src/words.txt'])
+  assert.deepEqual([...reachedFromDb(root)].filter((f) => f.startsWith('apps/')).sort(), ['apps/web/src/list.css', 'apps/web/src/words.txt'])
 })
 
-test('an import it cannot find, or a path built at run time: database tests run', () => {
-  for (const text of ["import { x } from '../../apps/web/src/gone'", "const t = readFileSync(new URL(`../${name}`, import.meta.url))"]) {
+test('a test file of another folder that a database test uses: database tests too', () => {
+  const root = repo({ 'supabase/tests/a.test.ts': "import x from '../../e2e/fixtures/list.json'", 'e2e/fixtures/list.json': '{}', 'e2e/back.mjs': '' })
+  assert.equal(select(['e2e/fixtures/list.json'], root).db, true)
+  assert.equal(select(['e2e/back.mjs'], root).db, false)
+})
+
+test('an import it cannot find, or a path only known at run time: database tests run', () => {
+  for (const text of [
+    "import { x } from '../../apps/web/src/gone'",
+    'readFileSync(new URL(`../${name}`, import.meta.url))',
+    'const file = new URL(`../${name}.json`, import.meta.url)\nreadFileSync(file)',
+    "const file = '../../apps/web/src/screen.tsx'\nawait readFile(file)",
+    'await import(name)',
+  ]) {
     const root = repo({ 'supabase/tests/a.test.ts': text, 'apps/web/src/screen.tsx': '' })
     assert.equal(reachedFromDb(root), null, text)
     assert.equal(select(['apps/web/src/screen.tsx'], root).db, true, text)

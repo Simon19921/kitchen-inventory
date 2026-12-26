@@ -47,14 +47,19 @@ $lessons" \
   }
 }
 
-# An approval counts only if every file of its subject was read. Asked twice at most.
+# An approval counts only if every file of its subject was read: now, or in its last answer for a file of before.txt (gather.sh), which it was
+# given then and that didn't change since. Asked twice at most. A no may leave files unread: "unread" says which, so that the next look
+# doesn't start from it (verdict.sh, plan.sh).
+[ -f before.txt ] || : > before.txt
 for _ in 1 2; do
   answer=$(ask) || exit 1
-  missed=$(jq -r --rawfile yours yours.txt \
-    '[.files[] | select(.read != "not read") | .file | ltrimstr("code/")] as $read
+  missed=$(jq -r --rawfile yours yours.txt --rawfile before before.txt \
+    '($before | split("\n")) as $before
+     | [.files[] | (.file | ltrimstr("code/")) as $f
+        | select(.read != "not read" and (.read != "read in my last answer" or ($f | IN($before[])))) | $f] as $read
      | ($yours | split("\n") | map(select(. != "" and . != "package-lock.json"))) - $read | .[]' <<< "$answer")
   if [ -z "$missed" ] || [ "$(jq -r .verdict <<< "$answer")" != approve ]; then
-    printf '%s\n' "$answer"
+    jq -c --arg missed "$missed" '.unread = ($missed | split("\n") | map(select(. != "")))' <<< "$answer"
     exit 0
   fi
   echo "::warning::Files not read: $(tr '\n' ' ' <<< "$missed")" >&2

@@ -66,7 +66,7 @@ body=$(jq -r --argjson plan "$PLAN" --slurpfile list "$here/reviewers.json" '
   + (map(select(.answer) | "\n#### \(.title)\n"
       + (.answer.checklist // {} | to_entries | map("- **\(.key | gsub("_"; " "))**: \(.value | line)") | join("\n"))
       + "\n\nTried to break it:\n" + (.answer.tried // [] | map("- \(.case | line) → \(.outcome | line)") | join("\n"))
-      + "\n\nFiles of its subject read: \(.answer.files // [] | map(select(.read != "not read")) | length) of \(.answer.files // [] | length). Also read: \(.answer.context // [] | join(", "))\n") | join(""))' "$all")
+      + "\n\nFiles of its subject read: \(.answer.files // [] | map(select(.read | IN("not read", "read in my last answer") | not)) | length) of \(.answer.files // [] | length)\(.answer.files // [] | map(select(.read == "read in my last answer")) | length | if . > 0 then ", and \(.) in its last answer" else "" end). Also read: \(.answer.context // [] | join(", "))\n") | join(""))' "$all")
 # GitHub refuses more than 65,536 characters. The findings come first, so only the end of the details can be cut.
 [ "${#body}" -le 60000 ] || body="${body:0:60000}…
 
@@ -74,6 +74,7 @@ The rest was cut: too long for GitHub. [The whole answers]($RUN_URL) are kept 3 
 body="$body
 </details>"
 
+# plan.sh reads these descriptions: only "Approved" and "Changes requested, every file read" say that the reviewer read all its files on this commit.
 say_approved() { jq -r '.[] | select(.said == "approved") | .key' "$all" | while read -r key; do status "Claude review / $key" success "Approved"; done; }
 # Approvals kept from an earlier commit are written on this one too, so that each commit shows them all.
 jq -r --arg head "$HEAD" '.kept[] | select(.commit != $head) | "\(.key) \(.commit[0:7])"' <<< "$PLAN" |
@@ -85,7 +86,8 @@ if [ "$changes" -gt 0 ]; then
 
 $body"
   say_approved
-  jq -r '.[] | select(.said == "changes") | .key' "$all" | while read -r key; do status "Claude review / $key" failure "Changes requested"; done
+  jq -r '.[] | select(.said == "changes") | "\(.key) \(if .answer.unread == [] then "every file read" else "files left unread" end)"' "$all" |
+    while read -r key how; do status "Claude review / $key" failure "Changes requested, $how"; done
   status "Claude approval" failure "Changes requested: $(titles changes)"
 elif [ "$missing" -gt 0 ]; then
   # What was said is posted now: the next try asks only the ones that are missing. Otherwise said once for each commit.

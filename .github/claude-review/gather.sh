@@ -20,19 +20,43 @@ bash "$here/select.sh" files "$main" "$base" "$HEAD" "$reviewer" > "$work/yours.
 # Asked again about a change that no longer touches its subject (plan.sh): it must still account for files, so all of them.
 [ -s "$work/yours.txt" ] || cp "$work/names.txt" "$work/yours.txt"
 git -C "$main" diff --stat=200 "$base" "$HEAD" > "$work/files.txt"
-# The lock file is thousands of lines: only which packages come in, and from where.
 git -C "$main" diff "$base" "$HEAD" -- . ':(exclude)package-lock.json' > "$work/change.diff"
-git -C "$main" diff -U0 "$base" "$HEAD" -- package-lock.json |
-  { grep -E '^[+-] +"(node_modules/.*|version|resolved|hasInstallScript)":' || true; } > "$work/packages.txt"
+# The lock file is thousands of lines: only which packages come in, and from where.
+packages() { # <from> <to>
+  git -C "$main" diff -U0 "$1" "$2" -- package-lock.json | { grep -E '^[+-] +"(node_modules/.*|version|resolved|hasInstallScript)":' || true; }
+}
+packages "$base" "$HEAD" > "$work/packages.txt"
 
-# A second look (my-review-pr): what changed since this reviewer's last yes or no (SINCE, from plan.sh), in the files of the change.
-# Not when that commit is no longer in the branch (rewritten history): then everything is read again.
-if [ -n "${SINCE:-}" ] && [[ "$SINCE" =~ ^[0-9a-f]{40}$ ]] && git -C "$main" merge-base --is-ancestor "$SINCE" "$HEAD" 2> /dev/null; then
-  mapfile -t ours < <(grep -vx 'package-lock.json' "$work/names.txt" || true)
+# A second look (my-review-pr): what changed since this reviewer's last full answer (SINCE, from plan.sh).
+# Everything is read again when that commit is no longer in the branch (rewritten history), or when main has changed since then which files
+# a reviewer gets: what it was given then can't be worked out any more.
+chosen_at=$(git -C "$main" log -1 --format=%ct origin/main -- .github/claude-review/reviewers.json .github/claude-review/select.sh)
+if [ -n "${SINCE:-}" ] && [[ "$SINCE" =~ ^[0-9a-f]{40}$ ]] && git -C "$main" merge-base --is-ancestor "$SINCE" "$HEAD" 2> /dev/null &&
+  [ "$(git -C "$main" log -1 --format=%ct "$SINCE")" -ge "${chosen_at:-0}" ]; then
+  was=$(git -C "$main" merge-base origin/main "$SINCE")
+  names() { git -C "$main" -c core.quotePath=false diff --name-only --no-renames "$@"; }
+  # The files of the change as it is now and as it was then: one that was taken out since is only in the second list. main's own changes stay out.
+  mapfile -d '' -t ours < <({ names -z "$base" "$HEAD"; names -z "$was" "$SINCE"; } | sort -zu)
+  : > "$work/since.diff"
+  : > "$work/since-names.txt"
   if [ "${#ours[@]}" -gt 0 ]; then
-    git -C "$main" -c core.quotePath=false diff "$SINCE" "$HEAD" -- "${ours[@]/#/:(literal)}" > "$work/since.diff"
-    echo "Your last answer was on ${SINCE:0:7}. since.diff: what changed since, in the files of this change." > "$work/since.txt"
+    git -C "$main" -c core.quotePath=false diff "$SINCE" "$HEAD" -- "${ours[@]/#/:(literal)}" ':(exclude,top,literal)package-lock.json' > "$work/since.diff"
+    names "$SINCE" "$HEAD" -- "${ours[@]/#/:(literal)}" > "$work/since-names.txt"
   fi
+  packages "$SINCE" "$HEAD" > "$work/since-packages.txt"
+  # What it was given to read then, and that didn't move: only these may be marked "read in my last answer" (review.sh).
+  bash "$here/select.sh" files "$main" "$was" "$SINCE" "$reviewer" > "$work/before-all.txt"
+  [ -s "$work/before-all.txt" ] || names "$was" "$SINCE" > "$work/before-all.txt"
+  names "$SINCE" "$HEAD" > "$work/moved.txt"
+  { grep -vxFf "$work/moved.txt" "$work/before-all.txt" || true; } > "$work/before.txt"
+  rm "$work/before-all.txt" "$work/moved.txt"
+  {
+    echo "Your last answer was on ${SINCE:0:7}. Changed since, in the files of this change, now or then (their lines are in since.diff):"
+    if [ -s "$work/since-names.txt" ]; then sed 's/^/- /' "$work/since-names.txt"; else echo "- nothing"; fi
+    if grep -qx package-lock.json "$work/since-names.txt"; then echo "package-lock.json is not in since.diff: its packages that changed since are in since-packages.txt."; fi
+    if [ "$was" != "$base" ]; then echo "main was merged in since: what only main brought is not listed here."; fi
+  } > "$work/since.txt"
+  rm "$work/since-names.txt"
 fi
 
 # The repo is public, anyone can comment: keep only the owner and the reviewer (GitHub app

@@ -26,7 +26,8 @@ You did not write the change and you don't take its author's word for it. You re
 - `packages.txt`: the lines of `package-lock.json` that changed (names, versions, addresses).
 - `code/`: the whole project with the change in it.
 - `commits.txt`, `discussion.md`: what the author says, your earlier reviews and the answers to them.
-- `since.txt`, `since.diff`: only on a second look, what changed since your last answer (see "On a second look").
+- `since.txt` (the list), `since.diff`, `since-packages.txt` (the lock file): only on a second look, what changed since your last answer. `before.txt`: the files you
+  read then and that didn't change (see "On a second look").
 - `RULES.md`: the project's rules (`CLAUDE.md`), as they are on main.
 - For some subjects: `pictures/`, every screen of the app after the change (`pictures.txt` lists them, or says why there are none).
 
@@ -87,9 +88,9 @@ point needs a private look" and the part of the app, as not blocking: no place, 
 In a session, tell it in full there and nowhere else (`my-ship`). Report only the ones worth the author's time. Do not pad: finding nothing is a fine result, also when others find a lot.
 
 **On a second look** (owner, 2026-12-26: reviews use less of the plan): when `since.txt` is there, you already answered on an earlier commit,
-and `since.diff` is what changed since. Check that each of your earlier blocking findings is really fixed, at its cause, or that the author's answer
-shows from the code that it was wrong: then drop it. Then do all the steps on `since.diff`, with the context of step 3 around each changed piece.
-The rest of the change keeps your earlier reading: mark its unchanged files "read in my last answer", and don't raise new small points on it,
+after reading every file, and `since.txt`, `since.diff` and `since-packages.txt` show what changed since, files taken out of the change included. Check that each of your earlier blocking findings is really fixed, at its cause, or that the author's answer
+shows from the code that it was wrong: then drop it. Then do all the steps on what changed since, with the context of step 3 around each changed piece.
+The rest of the change keeps your earlier reading: mark the files of `before.txt` "read in my last answer" (for any other file the script refuses it: read it now), and don't raise new small points on it,
 but report a real fault you see in it. Without `since.txt`, or when what changed since touches most of the change or how its parts fit
 together, do all the steps on the whole change. Judge by the same measure as the first time.
 

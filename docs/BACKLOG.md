@@ -84,3 +84,5 @@ A request the AI fails is given back to the household. Before opening to everyon
   "I made it" may pick the pack and leave the amount to type. Small: the person sees and corrects it.
 - **"Soup with coleslaw" among the leftovers keeps 7 days, "Soup and coleslaw" 3 (2026-12-24, found by the reviewer on #20).** Too late for the coleslaw, and
   older than that change. Soups keep the owner's week, so the fix has to tell a cold side beside the soup (coleslaw, potato salad, quiche) from what is in it.
+- **Full-screen card, another version under the same name (2026-12-25, reviewer on #28):** after editing a suggestion and leaving the Recipes tab,
+  the card shows the old suggestion again while Edit opens the saved one. The form shows what it will save, so nothing is lost.

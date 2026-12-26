@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode, type RefObject, type TouchEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CloseIcon } from './icons'
+import { TimerBar } from './TimerBar'
 import { useBackToClose } from './useBackToClose'
 
 /**
@@ -56,11 +57,15 @@ function Header({ box, title, onClose }: { box: RefObject<HTMLDivElement | null>
     }
   }, [box])
   return (
-    <div className="sticky top-0 z-10 mx-auto flex max-w-[480px] items-center gap-2 bg-bg px-page py-1">
+    <div className="sticky top-0 z-10 bg-bg">
+    {/* The bar behind is covered: running timers stay in reach here. */}
+    <TimerBar inside />
+    <div className="mx-auto flex max-w-[480px] items-center gap-2 px-page py-1">
       <p className="flex-1 truncate text-sm text-muted">{title}</p>
       <button ref={close} type="button" onClick={onClose} aria-label={t('recipe.closeFull')} className="flex size-touch shrink-0 items-center justify-center rounded-pill text-muted">
         <CloseIcon />
       </button>
+    </div>
     </div>
   )
 }

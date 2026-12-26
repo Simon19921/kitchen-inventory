@@ -5,6 +5,7 @@ import { ChangeWithAi } from '../components/ChangeWithAi'
 import { PageHeader } from '../components/PageHeader'
 import { Button, Segmented, TextField } from '../components/ui'
 import { CloseIcon, PlusIcon } from '../components/icons'
+import { recipeKey } from '../lib/recipes'
 import { MAX_SERVINGS, MIN_SERVINGS } from '../lib/scale'
 import { useMounted } from '../lib/useMounted'
 import { MEAL_TYPES, ServiceError, type MealType, type Recipe, type RecipeIngredient, type SavedRecipe } from '../services/types'
@@ -56,7 +57,7 @@ function newMeal(servings: number): Recipe {
 
 /** `draft`: a recipe not saved yet, saved by this form. `onDone`: shown inside the full-screen
  *  card, not as a page; told the saved recipe, or nothing when cancelled. */
-export function EditForm({ current, draft, onDone }: { current: SavedRecipe | null; draft?: Recipe; onDone?: (saved?: SavedRecipe) => void }) {
+export function EditForm({ current, draft, gone = false, onDone }: { current: SavedRecipe | null; draft?: Recipe; gone?: boolean; onDone?: (saved?: SavedRecipe) => void }) {
   const creating = !current && !draft
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -192,7 +193,15 @@ export function EditForm({ current, draft, onDone }: { current: SavedRecipe | nu
     setBusy(true)
     const now = edited()
     try {
-      leave(current ? await update(current.id, now, was, ...sent.current) : await save(now, starred))
+      let done = current ? await update(current.id, now, was, ...sent.current) : await save(now, starred)
+      // Save never writes over a recipe of that name, it gives that one back: what was typed
+      // must not be lost for it.
+      if (!current && recipeKey(done.recipe) !== recipeKey(now)) {
+        // This phone's earlier try, whose answer was lost: write the correction over it.
+        if (!sent.current.some((r) => recipeKey(r) === recipeKey(done.recipe))) throw new ServiceError('saved_exists')
+        done = await update(done.id, now, done.recipe)
+      }
+      leave(done)
     } catch (err) {
       const code = err instanceof ServiceError ? err.code : 'unknown'
       if (code === 'saved_exists') {
@@ -237,6 +246,11 @@ export function EditForm({ current, draft, onDone }: { current: SavedRecipe | nu
         <PageHeader title={t(creating ? 'meal.newTitle' : meal ? 'meal.editTitle' : 'editRecipe.title')} backTo="/recipes/saved" />
       )}
       {creating && <p className="text-muted">{t('meal.intro')}</p>}
+      {gone && (
+        <p role="status" className="rounded-card bg-card-raised p-3 text-sm">
+          {t('editRecipe.gone')} {t('editRecipe.goneKeep')}
+        </p>
+      )}
       {!canEdit && (
         <p role="status" className="rounded-card bg-card p-3 text-sm">
           {t('editRecipe.offline')}

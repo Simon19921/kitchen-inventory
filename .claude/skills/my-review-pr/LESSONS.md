@@ -18,3 +18,7 @@ a person or a secret. 40 lines at most: join two that say the same, drop one tha
   anything", follow what happens if its action can't be fetched.
 - **#24:** When a change adds an exception to one step of a skill, search the whole file for other lines that ask for the same act (push, note, write down):
   a general habit under another heading can still contradict it.
+- **#28:** An existing form or action opened from a new place: go through its existing tests (removed on the other phone, lost answer,
+  changed meanwhile) from that place. What the old page around it said or did may be missing.
+- **#28:** A new full-screen layer: list what it covers that must stay in reach (running timers, page messages), and try closing it while
+  another layer is open inside it.

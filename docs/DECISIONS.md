@@ -916,7 +916,7 @@ On the four cases where the second look ran, it found much more with right still
 - **The inventory helps to choose a replacement, it never limits the change** (the eval refused to double a recipe for lack of chicken before this rule). The household's diet and disliked foods count.
 - **The recipe keeps its own language;** the list of changes is in the person's language. The language is worked out in code from the recipe's words, because the AI gave some English recipes a French title.
 - **Its own function (`edit-recipe`, prompt e1, e2 since 2026-12-23)**, one of the day's 40 recipe requests, given back when the AI fails; Workers AI as the fallback; nothing is stored or logged.
-- **Only for saved recipes:** a suggestion is saved first. A new meal has nothing to change yet.
+- **Saved recipes, and since 2026-12-25 a suggestion edited from its full-screen card** (saving keeps it). A new meal has nothing to change yet.
 
 ## œ and oe are the same letters (owner report 2026-12-22)
 - "oeuf" finds "Œufs" and "œuf" finds "Oeufs", in the inventory and saved recipe searches and wherever food names are compared (a recipe's ingredients, scans, typed changes, cooking mode).
@@ -1110,3 +1110,9 @@ On the four cases where the second look ran, it found much more with right still
 - **Agents for small fixes too,** unlike the usual rule in `CLAUDE.md`: the owner asked for it, and the main session keeps its room for checking.
 - **Agents for the work, one session for a larger feature (owner, 2026-12-24):** fixes and improvements are mostly small and touch each other, so one session that sees them all avoids clashes and uses less of the plan. A larger new feature takes longer and needs the owner's yes: in its own session it holds nothing up and they can discuss it there. At most one a pass, and that session starts no other.
 - **A resume time (owner, 2026-12-24):** `/my-big-pass Friday 16:05` starts now and sets one single wake-up at that time (Québec time), so a pass cut by the usage limit goes on where it was, without an hourly task that checks all the time. The list of what is done is also written in the conversation, because the session's computer can be erased while it waits. It fires once; giving the command again with a new time moves it.
+
+## A recipe card full screen (owner request 2026-12-25)
+- "I want to be able to click on a recipe card and have it on focus, so all the steps are shown and I can modify it from there."
+- **Every recipe card, everything editable** (the owner's choice). A suggestion not saved yet is saved when the change is saved, as adjusted (another meat, a substitute).
+- **The full screen keeps running timers in view,** as every screen does.
+- **Save never silently keeps another version:** a recipe of the same name saved meanwhile is said, and what was typed stays.

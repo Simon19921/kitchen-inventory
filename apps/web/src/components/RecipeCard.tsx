@@ -2,7 +2,7 @@ import { pictureUrl, recipePictureUrl } from '../lib/foodPictures'
 import { useEffect, useId, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ServiceError, type Recipe } from '../services/types'
+import { ServiceError, type Recipe, type SavedRecipe } from '../services/types'
 import { Button, ConfirmAction } from './ui'
 import { AskRecipe } from './AskRecipe'
 import { RecipeFocus } from './RecipeFocus'
@@ -71,7 +71,7 @@ export function RecipeCard({
   // Full screen, and its form (owner request 2026-12-25). Edited from here, the card shows the
   // saved copy, also where it was a suggestion that wasn't saved.
   const [focused, setFocused] = useState(false)
-  const [editing, setEditing] = useState<{ id: string | null; draft?: Recipe } | null>(null)
+  const [editing, setEditing] = useState<{ copy?: SavedRecipe; draft?: Recipe; gone?: boolean } | null>(null)
   const [editedId, setEditedId] = useState<string | null>(null)
   const edited = kept.saved?.find((s) => s.id === editedId)
   const original = useMemo(() => (edited ? withInventory(edited.recipe, items ?? []) : given), [edited, given, items])
@@ -365,13 +365,21 @@ export function RecipeCard({
   )
 
   const cookable = recipe.steps.length > 0
-  const editingCopy = editing?.id ? (kept.saved?.find((s) => s.id === editing.id) ?? null) : null
+  const editingCopy = editing?.copy ? (kept.saved?.find((s) => s.id === editing.copy?.id) ?? null) : null
   // Removed on the other phone while its form was open.
-  if (editing?.id && !editingCopy) setEditing(null)
-  const formOpen = editing !== null && (!editing.id || editingCopy !== null)
+  // What was typed stays in the form, and Save keeps it as a recipe again.
+  if (editing?.copy && !editingCopy) setEditing({ draft: editing.copy.recipe, gone: true })
+  const formOpen = editing !== null
+  const watched = editing?.copy
+  const { watch } = kept
+  useEffect(() => (watched ? watch(watched.id, watched.recipe.title) : undefined), [watched, watch])
   function close() {
     setFocused(false)
     setEditing(null)
+  }
+  function hideRecipe() {
+    close()
+    onHide(given)
   }
   /** A tap on the card itself, not on something in it that does something. */
   function open(e: MouseEvent<HTMLElement>) {
@@ -418,6 +426,7 @@ export function RecipeCard({
       <RecipeEditor
         current={editingCopy}
         draft={editing.draft}
+        gone={editing.gone}
         onDone={(saved) => {
           if (saved) setEditedId(saved.id)
           setEditing(null)
@@ -454,7 +463,7 @@ export function RecipeCard({
         </Button>
       ) : (
         keepable && (
-          <Button variant="secondary" disabled={!kept.canEdit} onClick={() => setEditing(savedCopy ? { id: savedCopy.id } : { id: null, draft: original })}>
+          <Button variant="secondary" disabled={!kept.canEdit} onClick={() => setEditing(savedCopy ? { copy: savedCopy } : { draft: base })}>
             {t(recipe.kind === 'meal' ? 'meal.edit' : 'recipe.edit')}
           </Button>
         )
@@ -664,7 +673,7 @@ export function RecipeCard({
                   {t('cooked.star')}
                 </Button>
               )}
-              <Button variant="secondary" disabled={disabled} onClick={() => onHide(given)}>
+              <Button variant="secondary" disabled={disabled} onClick={() => hideRecipe()}>
                 {t('recipe.hide')}
               </Button>
             </>
@@ -738,12 +747,16 @@ export function RecipeCard({
                     confirmLabel={t('recipe.unsaveConfirm')}
                     cancelLabel={t('common.cancel')}
                     disabled={!kept.canEdit}
-                    onConfirm={async () => onRemove(original)}
+                    onConfirm={async () => {
+                      // The page says what happened: it must be seen.
+                      close()
+                      onRemove(original)
+                    }}
                   />
                 </>
               )}
               {!onRemove && (
-                <Button variant="ghost" disabled={disabled} onClick={() => onHide(given)}>
+                <Button variant="ghost" disabled={disabled} onClick={() => hideRecipe()}>
                   {t('recipe.hide')}
                 </Button>
               )}

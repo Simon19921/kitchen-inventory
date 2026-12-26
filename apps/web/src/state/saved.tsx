@@ -26,6 +26,8 @@ type SavedContextValue = {
   unsave: (id: string) => Promise<void>
   /** The list as the server has it now, or null when it can't be read. */
   reload: () => Promise<SavedRecipe[] | null>
+  /** A recipe with its form open: gone from a reload, the screen says so. Gives back the end. */
+  watch: (id: string, title: string) => () => void
   /** Title of a recipe that turned out to be removed on another phone (shown once, then cleared). */
   gone: string | null
   clearGone: () => void
@@ -47,6 +49,7 @@ export function SavedRecipesProvider({ householdId, children }: { householdId: s
 
   // Only the latest load is shown (an older answer arriving late never replaces it).
   const latest = useRef(0)
+  const watched = useRef(new Map<string, string>())
   const [lost, setLost] = useState(false)
   const reload = useCallback(async () => {
     const ticket = ++latest.current
@@ -55,6 +58,7 @@ export function SavedRecipesProvider({ householdId, children }: { householdId: s
       if (ticket === latest.current) {
         setSaved(list)
         setLost(false)
+        for (const [id, title] of watched.current) if (!list.some((s) => s.id === id)) setGone(title)
       }
       return list
     } catch (e) {
@@ -125,6 +129,11 @@ export function SavedRecipesProvider({ householdId, children }: { householdId: s
     [recipes],
   )
 
+  const watch = useCallback((id: string, title: string) => {
+    watched.current.set(id, title)
+    return () => void watched.current.delete(id)
+  }, [])
+
   const update = useCallback(
     async (id: string, recipe: Recipe, ...was: Recipe[]) => {
       try {
@@ -145,6 +154,7 @@ export function SavedRecipesProvider({ householdId, children }: { householdId: s
         // Removed on another phone meanwhile: drop it here too, then catch up.
         if (e instanceof ServiceError && e.code === 'saved_gone') {
           setSaved((prev) => prev && prev.filter((x) => x.id !== id))
+          setGone(was[0]?.title ?? recipe.title)
           void reload()
         }
         throw e
@@ -162,8 +172,8 @@ export function SavedRecipesProvider({ householdId, children }: { householdId: s
   )
 
   const value = useMemo(
-    () => ({ saved, canEdit: online, find, save, keepUntil, markCooked, setStarred, update, unsave, reload, gone, clearGone }),
-    [saved, online, find, save, keepUntil, markCooked, setStarred, update, unsave, reload, gone, clearGone],
+    () => ({ saved, canEdit: online, find, save, keepUntil, markCooked, setStarred, update, unsave, reload, watch, gone, clearGone }),
+    [saved, online, find, save, keepUntil, markCooked, setStarred, update, unsave, reload, watch, gone, clearGone],
   )
   return <SavedContext.Provider value={value}>{children}</SavedContext.Provider>
 }

@@ -1458,6 +1458,7 @@
   },
   "editRecipe": {
     "title": "Edit the recipe",
+    "goneKeep": "Saving keeps what is in this form as a recipe again.",
     "gone": "This recipe is no longer saved. It may have been removed on another phone.",
     "changedElsewhere": "This recipe was changed on another phone while you were editing. Save again to replace it with your version.",
     "offline": "You are offline. Changes can be saved once you reconnect.",

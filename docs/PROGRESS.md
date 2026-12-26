@@ -892,5 +892,5 @@ no longer work, and older notes here still use them. The app doesn't change.
 - **Built:** tapping any recipe card (suggestions, saved recipes, week plan, Chef Popote's pick, a recipe from a link), or **See the whole recipe**,
   shows it alone with every step. **Edit the recipe** there opens the same form as before; saving a suggestion keeps it in the saved recipes.
   Back closes the form, then the recipe. Recipes found with Google Search can't be edited, as they can't be kept.
-- **Verified here:** app tests 2270 passed, 6 of them new; looked at in a real browser in French on a narrow phone.
+- **Verified here:** app tests 2275 passed, 11 of them new; looked at in a real browser in French on a narrow phone.
 - **Owner check:** tap a recipe card, change a step, save, and press Back twice.

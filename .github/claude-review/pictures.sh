@@ -30,7 +30,8 @@ done
 [ "${state:-}" = completed ] || none "CI was not finished in time"
 
 got=$(mktemp -d)
-gh run download "$run" -R "$REPO" -n e2e-shots -D "$got" 2> /dev/null || none "CI kept none (it stopped before the screens)"
+# In two bundles: every screen (e2e-shots), and narrow phones with large text (e2e-shots-flows).
+gh run download "$run" -R "$REPO" -p 'e2e-shots*' -D "$got" 2> /dev/null || none "CI kept none (it skipped the browser tests, or stopped before the screens)"
 # Plain pictures only: names are kept simple, links are left out.
 find "$got" -type f -name '*.png' -size -5M | while read -r f; do
   cp "$f" "$work/pictures/$(basename "$f" | tr -cd 'A-Za-z0-9._-')"

@@ -1149,3 +1149,15 @@ On the four cases where the second look ran, it found much more with right still
 - **Changes "Money saved, an estimate":** the phone now keeps the name, amount, date, reason and price of each removed food, not only amounts, for 3 years at most (so it can't fill the phone's storage). The privacy notice says so.
 - **Older history:** removals kept before this change have no name and show as "Food removed before the list existed". The phone had kept only this month and last month.
 - **"Last week" is the last 7 days and "last year" the last 12 months,** so the first days of a week or a year aren't nearly empty. "Last month" is the calendar month before, as the line on Home already meant it.
+
+## CI runs only the tests a change can affect (owner request 2026-12-26)
+- **Why:** every push ran all three jobs, about 6 minutes, even for a change of Claude's own files. Actions minutes are free, so the gain is waiting time, not money.
+- **What:** on a branch, a first job (`changes`, `.github/ci/select.mjs`) compares the whole branch with `main`: no tests when nothing in the app changed
+  (documents, `.claude/`, the reviewer's scripts, the other workflows), no database tests when only files they can't reach changed (screens, `android/`, `e2e/`, and
+  `apps/web/src` files that nothing under `supabase/` imports, found again on every run by following the imports, so there is no list to keep). On the last 25 merges:
+  12 would have run no tests, 3 no database tests.
+- **Whole jobs, not single tests:** the unit tests take about a minute, and some check that the app and the server follow the same rules. Skipping the wrong one could hide a fault.
+- **Any doubt runs everything:** a push to `main` (every merge), a run by hand, a branch that can't be compared, an import it can't find, a path only known at run time, or a fault
+  in the selection itself. A change to the selection or to `ci.yml` runs everything too.
+- **The browser tests in two parts side by side,** of about the same length: the accessibility audit, and the other browser tests. On their first run (#35) they took 3.8 minutes instead of 5.5, and the whole CI 4.5 minutes instead of about 6.
+- **The owner's rule "never merge with a skipped check" has one exception** (owner, 2026-12-26): a job that `changes` skipped. Any other skipped job or test still blocks.

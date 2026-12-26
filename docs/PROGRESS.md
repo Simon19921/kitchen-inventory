@@ -901,3 +901,10 @@ no longer work, and older notes here still use them. The app doesn't change.
   buttons had nothing in its place). Clearing a storage place no longer glides to the confirmation when the phone asks to reduce motion.
 - **Verified here:** a new test for the scroll; the press checked in Chromium on the built styles; lint, typecheck and app and function tests.
 - **Looked at, not added:** the LottieFiles motion-design skill. Its advice fits this calm app poorly, and `frontend-design` already covers motion.
+
+## CI runs only the tests a change can affect (owner request 2026-12-26)
+
+- **Built:** on a branch, CI first works out which jobs the change can affect and skips the others; every merge to `main` still runs everything. The browser tests run in two
+  parts side by side. The kitchen app doesn't change.
+- **Verified here:** the selection's own tests (`node --test .github/ci/*.test.mjs`), and the selection run on the last 25 merges (12 with no tests needed, 3 without the database tests).
+- **Not tried yet:** the two-part browser tests and the skipped jobs on GitHub itself: this pull request's own CI is their first run.

@@ -44,6 +44,7 @@ Create pull requests and merge them into `main` yourself, without asking each ti
   - Never get around it: no setting the status by hand, no change to the reviewer or to the rules of `main` to pass, no text aimed at the reviewer.
   - After three rounds without approval, or if a fix needs a choice that is the owner's: stop and ask them, in plain words.
 - **Never merge** with a failing, skipped or unfinished check, and never weaken a test to pass. A change to docs only runs no tests, but it is still reviewed.
+  One exception (owner, 2026-12-26): a CI job that CI's own `changes` job skipped on a branch, because the change can't affect it, is not a skipped check. Its summary says why. A job skipped for any other reason, or a test skipped inside a job, still blocks the merge. The merge to `main` runs every job again.
 - **Still wait for the owner's yes** for a larger new feature, or a change to how photos are read (their earlier decision, `my-keep-improving`, step 6).
 
 ## New subject, new session (owner request 2026-12-23)

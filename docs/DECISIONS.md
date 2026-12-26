@@ -1115,3 +1115,15 @@ On the four cases where the second look ran, it found much more with right still
   Claude's own files (agreement, tokens, existing skills and plugins), changes and novelties in the tech stack, other kinds of apps. Thirteen agents were added in `.claude/agents/`.
 - **What it may do alone there:** remove or archive documents, merge duplicated tests, correct skills. A change to `CLAUDE.md`, another technology, or a skill or plugin made by others is shown to the owner first.
 - **Its cost:** over 30 agents use a large part of the plan and can pass a usage limit. So the areas that protect the household come first, each agent writes its findings as it goes, and a stopped agent is continued, not started again.
+
+## CI runs only the tests a change can affect (owner request 2026-12-26)
+- **Why:** every push ran all three jobs, about 6 minutes, even for a change of Claude's own files. Actions minutes are free, so the gain is waiting time, not money.
+- **What:** on a branch, a first job (`changes`, `.github/ci/select.mjs`) compares the whole branch with `main`: no tests when nothing in the app changed
+  (documents, `.claude/`, the reviewer's scripts, the other workflows), no database tests when only files they can't reach changed (screens, `android/`, `e2e/`, and
+  `apps/web/src` files that nothing under `supabase/` imports, found again on every run by following the imports, so there is no list to keep). On the last 25 merges:
+  12 would have run no tests, 3 no database tests.
+- **Whole jobs, not single tests:** the unit tests take about a minute, and some check that the app and the server follow the same rules. Skipping the wrong one could hide a fault.
+- **Any doubt runs everything:** a push to `main` (every merge), a run by hand, a branch that can't be compared, an import it can't find, a path read at run time, or a fault
+  in the selection itself. A change to the selection or to `ci.yml` runs everything too.
+- **The browser tests in two parts side by side,** of about the same length: the accessibility audit, and the other browser tests. About 3.5 minutes instead of 5.5 for a change of the app.
+- **The owner's rule "never merge with a skipped check" has one exception** (owner, 2026-12-26): a job that `changes` skipped. Any other skipped job or test still blocks.

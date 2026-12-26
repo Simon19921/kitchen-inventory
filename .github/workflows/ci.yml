@@ -8,8 +8,11 @@ on:
   # Any branch, every job: Actions → CI → Run workflow.
   workflow_dispatch:
 
-# Every push runs all three jobs: the repo is public since 2026-12-19, so Actions minutes are free.
-# (While it was private, the minutes ran out and branch pushes ran lint and tests only.)
+# The repo is public since 2026-12-19, so Actions minutes are free. (While it was private, the minutes ran out and branch
+# pushes ran lint and tests only.)
+# Only the tests a change can affect (owner request 2026-12-26): on a branch, `changes` compares it with `main` and skips
+# a job that it can't reach (.github/ci/select.mjs). A push to `main` (every merge) and a run by hand always run
+# everything, and so does any doubt. The browser tests run in two parts side by side.
 
 permissions:
   contents: read
@@ -20,7 +23,45 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Which jobs this push needs. Its own tests run first; if anything here fails, every job runs.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.pick.outputs.app }}
+      db: ${{ steps.pick.outputs.db }}
+    steps:
+      # The whole history (without the files' contents), to find where the branch left `main`.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: node --test .github/ci/*.test.mjs
+      - id: pick
+        name: Pick the jobs
+        run: |
+          everything() { printf 'app=true\ndb=true\nwhy=%s\n' "$1" > pick.txt; }
+          if [ "$GITHUB_EVENT_NAME" != push ] || [ "$GITHUB_REF" = refs/heads/main ]; then
+            everything "a push to main or a run by hand: everything runs"
+          # Everything the branch changed since it left main, not only this push: each commit is checked whole.
+          elif base=$(git merge-base origin/main HEAD) && git diff --no-renames --name-only "$base" HEAD > changed.txt; then
+            node .github/ci/select.mjs changed.txt > pick.txt
+          else
+            everything "the branch could not be compared with main: everything runs"
+          fi
+          tee -a "$GITHUB_OUTPUT" < pick.txt
+          {
+            echo '### Tests for this push'; sed 's/^/- /' pick.txt
+            [ ! -s changed.txt ] || { echo; echo 'Changed since main:'; echo '```'; head -200 changed.txt; echo '```'; }
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # A job runs unless `changes` said for sure that it isn't needed (an empty answer runs it).
   check:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.app != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -36,7 +77,10 @@ jobs:
       - run: npm run build
 
   # Row-Level Security, live-sync and AI-function tests against a local Supabase stack (Docker).
+  # Only when the database side, or a file of the app that it imports, changed.
   rls:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.db != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -69,7 +113,14 @@ jobs:
   # Scan and typed-change flows in a real phone-size browser (e2e/ai.mjs): photo preparation,
   # the AI functions with the fake AI, the database and live sync; then the accessibility audit,
   # two people syncing (e2e/sync.mjs) and offline (e2e/offline.mjs). Sign-in codes come from Mailpit.
+  # In two parts side by side, each on its own stack, of about the same length: the accessibility audit (screens), and the rest (flows).
   e2e:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.app != 'false' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [screens, flows]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -102,14 +153,14 @@ jobs:
           nohup npm run preview > preview.log 2>&1 &
           for _ in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && exit 0; sleep 1; done
           cat preview.log; exit 1
-      - run: node e2e/ai.mjs e2e-shots
+      - if: ${{ matrix.part == 'flows' }}
+        run: node e2e/ai.mjs e2e-shots
         env:
           APP_URL: http://localhost:4173
           # The hosted app's security headers, applied to every page; any violation fails.
           HEADERS_FILE: apps/web/dist/_headers
       # Every screen, English and French, checked with axe-core (WCAG 2.1/2.2 AA); any problem fails.
-      # Runs even if the step above failed, so both results show.
-      - if: ${{ !cancelled() }}
+      - if: ${{ matrix.part == 'screens' }}
         # Each language in its own run, side by side.
         run: |
           A11Y_LANG=en node e2e/a11y.mjs e2e-shots & en=$!
@@ -118,28 +169,29 @@ jobs:
         env:
           APP_URL: http://localhost:4173
       # Narrow phones and large text, in French with long names: nothing cut off, covered or too wide.
-      - if: ${{ !cancelled() }}
+      - if: ${{ !cancelled() && matrix.part == 'flows' }}
         run: node e2e/layout.mjs e2e-shots
         env:
           APP_URL: http://localhost:4173
       # Two people on two screens: every live change must arrive in under 2 s.
-      - if: ${{ !cancelled() }}
+      - if: ${{ !cancelled() && matrix.part == 'flows' }}
         run: node e2e/sync.mjs
         env:
           APP_URL: http://localhost:4173
       # No connection: the inventory still opens and changes are disabled until it is back.
-      - if: ${{ !cancelled() }}
+      - if: ${{ !cancelled() && matrix.part == 'flows' }}
         run: node e2e/offline.mjs
         env:
           APP_URL: http://localhost:4173
       # What was typed, the place in a list and Undo, after the phone's Back.
-      - if: ${{ !cancelled() }}
+      - if: ${{ !cancelled() && matrix.part == 'flows' }}
         run: node e2e/back.mjs e2e-shots
         env:
           APP_URL: http://localhost:4173
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-shots
+          # Two names, one for each part: the screens keep the usual one.
+          name: ${{ matrix.part == 'screens' && 'e2e-shots' || 'e2e-shots-flows' }}
           path: e2e-shots/
           if-no-files-found: ignore

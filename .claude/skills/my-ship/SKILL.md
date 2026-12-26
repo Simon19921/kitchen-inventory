@@ -28,6 +28,12 @@ gh run view <id> --json conclusion,jobs -q '.conclusion, (.jobs[]|.name+" "+.con
 
 A push with only docs starts no CI: the newest run in the list can belong to an older commit.
 
+On a branch, CI runs only the jobs the change can affect (owner, 2026-12-26). Its first job, `changes`, compares the branch
+with `main` and skips the others that it can't reach: `check` and `e2e` when nothing in the app changed, `rls` when nothing the
+database tests use changed. Such a job shows **skipped**, and that one is allowed (`CLAUDE.md`, "Never merge"); any other
+skipped job, or a `changes` that failed, is not. Why it chose: `gh run view <id> --log | grep -E '^changes.*(app|db|why)='`.
+The merge to `main` runs everything again: that run must be green too (below).
+
 - **`android/` changed:** no check runs on a branch by itself. Start the build and wait for it:
   `gh workflow run android.yml --ref $B`.
 - **The app needs a new column, right or function:** put the migration live first, in its own merge. The app
@@ -83,7 +89,8 @@ gh api -X PUT repos/{owner}/{repo}/pulls/<n>/merge -f merge_method=merge -f sha=
   -f commit_title="…" -F commit_message=@<file>   # what changes for the household, then the session's attribution lines
 ```
 
-Wait for **CI**, **Deploy Supabase** (if `supabase/` changed) and **CodeQL** on the merge commit, as above.
+Wait for **CI** (every job runs on `main`, also those the branch skipped), **Deploy Supabase** (if `supabase/` changed) and **CodeQL** on the merge commit, as above.
+If a job the branch skipped fails there, the selection missed something: fix the fault and `.github/ci/select.mjs` together.
 If Deploy Supabase fails, the new app may be talking to the old database: fix that first.
 
 ## Confirm it is live
@@ -123,4 +130,4 @@ sessions). Then:
 - **A test that sometimes fails** is a fault to fix: repeat it 3 or 4 times while the computer is busy
   (`--maxWorkers=4` with the whole suite) and make it wait for the right thing. Do not just rerun.
 - **"address already in use" on 5432x** is the runner: rerun the failed jobs.
-- **A screen fault** (`e2e`): reproduce it on the `my-local-stack`.
+- **A screen fault** (`e2e (screens)` or `e2e (flows)`, the browser tests in two parts): reproduce it on the `my-local-stack`.

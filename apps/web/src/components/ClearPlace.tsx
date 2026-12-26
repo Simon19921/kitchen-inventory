@@ -45,7 +45,8 @@ export function ClearPlace({ location, count }: { location: ItemLocation; count:
     if (step.name !== 'asking') return
     // Bring the whole confirmation into view, clear of the floating Add button.
     input.current?.focus({ preventScroll: true })
-    panel.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+    panel.current?.scrollIntoView?.({ block: 'center', behavior: calm ? 'auto' : 'smooth' })
   }, [step.name])
 
   const run = async (work: () => Promise<void>) => {

@@ -907,4 +907,5 @@ no longer work, and older notes here still use them. The app doesn't change.
 - **Built:** on a branch, CI first works out which jobs the change can affect and skips the others; every merge to `main` still runs everything. The browser tests run in two
   parts side by side. The kitchen app doesn't change.
 - **Verified here:** the selection's own tests (`node --test .github/ci/*.test.mjs`), and the selection run on the last 25 merges (12 with no tests needed, 3 without the database tests).
-- **Not tried yet:** the two-part browser tests and the skipped jobs on GitHub itself: this pull request's own CI is their first run.
+- **Tried on GitHub:** this pull request's own CI ran every job (it changes the selection): both parts of the browser tests passed, 4.5 minutes in all instead of about 6.
+- **Not tried yet:** a branch push where jobs are skipped. The next pull request of Claude's own files or of screens will be the first.

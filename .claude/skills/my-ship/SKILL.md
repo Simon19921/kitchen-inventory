@@ -31,7 +31,7 @@ A push with only docs starts no CI: the newest run in the list can belong to an 
 On a branch, CI runs only the jobs the change can affect (owner, 2026-12-26). Its first job, `changes`, compares the branch
 with `main` and skips the others that it can't reach: `check` and `e2e` when nothing in the app changed, `rls` when nothing the
 database tests use changed. Such a job shows **skipped**, and that one is allowed (`CLAUDE.md`, "Never merge"); any other
-skipped job, or a `changes` that failed, is not. Why it chose: `gh run view <id> --log | grep -E '^changes.*(app|db|why)='`.
+skipped job, or a `changes` that failed, is not. Why it chose: `gh run view <id> --log | grep -E '^changes.*Z (app|db|why)='`.
 The merge to `main` runs everything again: that run must be green too (below).
 
 - **`android/` changed:** no check runs on a branch by itself. Start the build and wait for it:
@@ -82,7 +82,7 @@ gh api "repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100" --jq '.[-1].body'
 
 ## Merge
 
-Only with **Claude approval** and every check green on that commit. `sha` makes GitHub refuse if something was pushed since:
+Only with **Claude approval** and every check green on that commit (or skipped by `changes`, above). `sha` makes GitHub refuse if something was pushed since:
 
 ```bash
 gh api -X PUT repos/{owner}/{repo}/pulls/<n>/merge -f merge_method=merge -f sha=<approved commit> \

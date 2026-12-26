@@ -14,3 +14,4 @@ Read before every review of this subject, by the rules at the top of `my-review-
 - **#27:** When one brief goes to several agents, compare each order in it with every agent's `tools:` line: one that only reads can't keep notes.
 - **#29:** When a change narrows what an agent or a skill does, search every skill for its name: a step that relied on its old, wider role still starts it, and nothing fails to show it.
 - **#29:** When a script chooses who looks, follow one file through each way of being chosen up to what the reviewer is handed: being called and being given the file can follow two rules.
+- **#27:** When one agent is forbidden something ("never call a real model"), look for every other agent sent to the same skill or tool: its commands may spend the free quota the app lives on.

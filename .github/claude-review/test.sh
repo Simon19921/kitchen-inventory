@@ -159,7 +159,7 @@ is "nobody answers" "$final" "error Claude approval"
 for broken in '' null '{}' '{"run":[],"kept":[]}'; do PLAN=$broken verdict; is "the plan is '$broken'" "$final" "error Claude approval"; done
 PLAN='{"run":[],"kept":[{"key":"texts","commit":"def4567890"}]}' verdict
 is "all kept from an earlier commit" "$final" "success Claude approval"
-is "and written on this one" "$(grep -c 'success Claude review / texts' "$tmp/sent")" 1
+is "and written on this one, in words that plan.sh doesn't take for a reading" "$(grep -cx 'success Claude review / texts Approved on def4567, nothing of its subject changed since' "$tmp/described")" 1
 answer texts approve; answer results approve
 jq --arg long "$(head -c 90000 /dev/zero | tr '\0' x)" '.checklist.one = $long' "$answers/texts.json" > "$tmp/long" && mv "$tmp/long" "$answers/texts.json"; verdict
 is "a very long review still fits, and its folded part is closed" "$([ "$(wc -m < "$tmp/body")" -lt 65000 ] && tail -1 "$tmp/body")" "</details>"
@@ -190,7 +190,7 @@ g checkout -q main; put apps/web/src/lib/zoom.ts one; put package-lock.json '   
 git -C "$repo" remote get-url origin > /dev/null 2>&1 || git -C "$repo" remote add origin "$repo"
 g checkout -q -b second; put apps/web/src/lib/zoom.ts two; put supabase/migrations/9.sql 'create table z()'; put 'apps/web/src/lib/a"b.ts' q; put apps/web/src/components/Row.tsx '<i className="z">'; then=$(save)
 look() { # <since>: gathers for the reviewer that sees everything
-  rm -rf "$tmp/look"; git -C "$repo" worktree prune; HEAD=$(git -C "$repo" rev-parse HEAD) SINCE=$1 bash "$here/gather.sh" "$repo" "$tmp/look" "${2:-results}" > /dev/null 2>&1 || echo "gather failed"
+  rm -rf "$tmp/look"; git -C "$repo" worktree prune; HEAD=$(git -C "$repo" rev-parse HEAD) SINCE=$1 bash "$here/gather.sh" "$repo" "$tmp/look" "${2:-results}" > /dev/null 2>&1 || touch "$tmp/look/since-FAILED"
 }
 put CLAUDE.md r; ruled=$(save)
 look ""; is "a first look has no last answer" "$(ls "$tmp/look" | grep -E 'since|before' || true)" ""
@@ -209,7 +209,11 @@ look "$here_now" database
 is "one whose subject is gone was given every file" "$(diff "$tmp/look/before.txt" "$tmp/look/names.txt" && echo same)" same
 look "$onmain"; g checkout -q --detach "$here_now"; put docs/X.md x; lost=$(save); g checkout -q second; look "$lost"
 is "a rewritten history: everything again" "$(ls "$tmp/look" | grep -E 'since|before' || true)" ""
-g checkout -q main; put .github/claude-review/reviewers.json new; g add -A; GIT_COMMITTER_DATE='2099-01-01T00:00:00Z' save > /dev/null; g checkout -q second; look "$here_now"
+g checkout -q -b narrow main; put supabase/migrations/8.sql a; put CLAUDE.md r; narrow=$(save); put newplace/a.ts n; save > /dev/null; look "$narrow" database
+is "given more files than then: only what it was given then counts as read" "$(xargs < "$tmp/look/before.txt") of $(xargs < "$tmp/look/yours.txt")" "supabase/migrations/8.sql of CLAUDE.md newplace/a.ts supabase/migrations/8.sql"
+# As on GitHub: the list was changed on a branch before that answer, and merged after it.
+g checkout -q -b list main; put .github/claude-review/reviewers.json new; g add -A; GIT_COMMITTER_DATE='2001-01-01T00:00:00Z' save > /dev/null
+g checkout -q main; GIT_COMMITTER_DATE='2099-01-01T00:00:00Z' g merge -q --no-ff --no-edit list; g checkout -q second; look "$here_now"
 is "main now gives other files to the reviewers: everything again" "$(ls "$tmp/look" | grep -E 'since|before' || true)" ""
 
 # --- Asked again every hour ---
@@ -233,6 +237,8 @@ two; answer answer.abc success; is "two waiting, the first answered: both asked,
 two; answer answer.abc error; is "the first got no answer: the other waits for the next hour" "$(again completed)" "asked 1"
 two; is "no answer in time: the other waits too" "$(again completed)" "asked 1"
 two; answer late-answer success; : > "$tmp/late"; is "the answer comes later: the old mark is not taken for it" "$(AGAIN_WAIT=20 again completed)" "asked 1 asked 5"
+two; jq -s '.[0] + [range(8) as $i | .[1][0]]' "$tmp/statuses/abc" <(mark pending 200 x; cat "$tmp/statuses/x") > "$tmp/u" && mv "$tmp/u" "$tmp/statuses/abc"
+is "the first failed 8 times: it holds the other back no longer" "$(again completed)" "asked 5"
 # The list gets old while the first one is read.
 two; answer answer.abc success; pulls "$(pr 1 abc)" "$(pr 5 new 1)" > "$tmp/meanwhile"
 is "the second was pushed to meanwhile: its own review is not cut short" "$(again completed)" "asked 1"

@@ -100,3 +100,7 @@ After a year or more, "Last 12 months" draws every food at once, which could be 
   the card shows the old suggestion again while Edit opens the saved one. The form shows what it will save, so nothing is lost.
 - **Full-screen card, a lost answer and the form opened again (2026-12-26, reviewer on #28):** save a suggestion, lose the answer, press Back and
   edit again: the app says the name is taken, by one's own first save. The text stays in the form. Keeping the sent versions with what was typed fixes it.
+
+## An approval given with an older list of files (2026-12-26, found by the reviewer on #36)
+
+When `main` changes which files go to which reviewer, an open pull request keeps the approvals given with the old list, so a file that a reviewer gets only by the new list may never be read for that subject. Rare: the list seldom changes. Possible fix: `plan.sh` doesn't keep an approval older than the merge that last changed `reviewers.json` or `select.sh` (the date `gather.sh` already uses). It costs one full round for each open pull request after such a change.

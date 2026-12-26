@@ -29,8 +29,9 @@ packages "$base" "$HEAD" > "$work/packages.txt"
 
 # A second look (my-review-pr): what changed since this reviewer's last full answer (SINCE, from plan.sh).
 # Everything is read again when that commit is no longer in the branch (rewritten history), or when main has changed since then which files
-# a reviewer gets: what it was given then can't be worked out any more.
-chosen_at=$(git -C "$main" log -1 --format=%ct origin/main -- .github/claude-review/reviewers.json .github/claude-review/select.sh)
+# a reviewer gets: what it was given then can't be worked out any more. --first-parent: the date of the merge that brought it to main, not
+# of the commit written before on its branch, because other pull requests are reviewed with the old list in between.
+chosen_at=$(git -C "$main" log -1 --first-parent --format=%ct origin/main -- .github/claude-review/reviewers.json .github/claude-review/select.sh)
 if [ -n "${SINCE:-}" ] && [[ "$SINCE" =~ ^[0-9a-f]{40}$ ]] && git -C "$main" merge-base --is-ancestor "$SINCE" "$HEAD" 2> /dev/null &&
   [ "$(git -C "$main" log -1 --format=%ct "$SINCE")" -ge "${chosen_at:-0}" ]; then
   was=$(git -C "$main" merge-base origin/main "$SINCE")

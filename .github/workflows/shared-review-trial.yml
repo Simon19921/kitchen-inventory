@@ -1,0 +1,25 @@
+name: Shared review (trial)
+
+# Only on this branch, never merged: tries the shared reviewers (Simon19921/claude-tools) on an open pull request. Writes nothing on it.
+
+on:
+  push:
+    branches: [claude/bold-maxwell-2pizrr]
+
+permissions: {}
+
+jobs:
+  trial:
+    uses: Simon19921/claude-tools/.github/workflows/review.yml@main
+    permissions:
+      actions: read
+      contents: read
+      issues: read
+      pull-requests: write
+      statuses: write
+    with:
+      pr: '28'
+      dry_run: true
+      config_ref: claude/bold-maxwell-2pizrr
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

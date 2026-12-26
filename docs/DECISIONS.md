@@ -1117,6 +1117,18 @@ On the four cases where the second look ran, it found much more with right still
 - **What it may do alone there:** remove or archive documents, merge duplicated tests, correct skills. A change to `CLAUDE.md`, another technology, or a skill or plugin made by others is shown to the owner first.
 - **Its cost:** over 30 agents use a large part of the plan and can pass a usage limit. So the areas that protect the household come first, each agent writes its findings as it goes, and a stopped agent is continued, not started again.
 
+## Every session resumes by itself after a usage limit (owner request 2026-12-25)
+- **What:** each session sets an hourly scheduled task into itself before it starts working, and deletes it when the work is finished or only waits for the owner. The rule is in the shared rules (next entry).
+- **Why before, and why hourly:** once the limit is reached, a session can't create anything, and it isn't told in advance when that will be. A single wake-up could fall while the limit is still on and be lost; an hourly one can't miss it, for the 5-hour limit or the weekly one.
+- **Its limit:** a session stopped on its very first message has no task yet. The owner sends it one message once the limit is back.
+- **`my-big-pass`** keeps its rule of one pass: this task only continues a pass that was cut short. It replaces what "One big pass" above says about having no hourly task; a resume time stays possible, for an exact moment.
+
+## General rules in one place for all projects (owner request 2026-12-25)
+- **What:** the rules that aren't about this app moved to [claude-tools](https://github.com/Simon19921/claude-tools/blob/main/shared/CLAUDE.md), their only copy. `CLAUDE.md` tells Claude to read them, and keeps what is special here.
+- **Why this way:** a Claude plugin can't carry a `CLAUDE.md`, and a repo can't import one from another. A download at the start of a session always gives the latest version, with nothing for the owner to set up.
+- **Its limits:** a change there acts on every project at once. The reviewer of pull requests reads only this project's `CLAUDE.md`, so rules about secrets, services, costs and what helpers may never do also stay here, even when a download fails.
+- **Changes to the shared rules** are shown to the owner first, like those to `CLAUDE.md`. Entries above that say "the rules are in `CLAUDE.md`" (subagents, new sessions) now mean the shared rules.
+
 ## Saved and thrown out: the list and the dates (owner request 2026-12-24)
 - **What:** a screen under **This month** lists every food behind the two amounts, why it counts and the price used, for this month, the last 7 days, last month, the last 12 months or chosen dates.
 - **The history stays on each phone** (the owner was offered a shared one and kept the suggestion). The database still keeps removed food 7 days only, so no database change and no price in it. Two phones can differ, and signing out clears it.

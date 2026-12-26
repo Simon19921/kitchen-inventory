@@ -221,7 +221,7 @@ wrangler.jsonc         Cloudflare deploy config
 | [`docs/archive/`](docs/archive/README.md) | Finished plans and the detailed history up to 2026-12-21 |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | **The complete guide**: what the app does, the tech stack and why, what is hosted where and what it holds, the data model, frontend and backend, the AI, deployment, secrets, backups, costs and risks, and how to add a feature |
 | [`docs/ui/mockup.png`](docs/ui/mockup.png) | Visual reference |
-| [`CLAUDE.md`](CLAUDE.md) | Working rules for the coding agent |
+| [`CLAUDE.md`](CLAUDE.md) | Working rules for the coding agent. The general ones, the same for all projects, are in [claude-tools](https://github.com/Simon19921/claude-tools/blob/main/shared/CLAUDE.md) |
 
 ### Licence
 

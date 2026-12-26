@@ -895,7 +895,21 @@ no longer work, and older notes here still use them. The app doesn't change.
 - The rest is as before: agents do the work, and at most one larger feature gets its own session. The kitchen app doesn't change.
 - **Not tried yet:** the thirteen new agents have not run. The first big pass will be their first use.
 
-## Saved and thrown out: the list and any dates (owner request, merged 2026-12-25)
+## Sessions resume by themselves after a usage limit (owner request, merged 2026-12-26)
+
+- Every session sets an hourly scheduled task before it starts working. If a usage limit stops it, the first check after the limit is back restarts the work;
+  the task is removed when the work is finished or only waits for the owner. The kitchen app doesn't change.
+- **Not covered:** a session stopped on its very first message, before it could set the task.
+- **General rules shared by all projects** (owner request): they moved to the `claude-tools` repo, and `CLAUDE.md` here keeps what is special to the kitchen app.
+
+## Buttons show the press (owner request, merged 2026-12-26)
+
+- **Built:** a pressed button, or a link drawn as a filled or orange-outlined button, now dims while the finger is on it (the phone's tap flash is off in this app, and most
+  buttons had nothing in its place). Clearing a storage place no longer glides to the confirmation when the phone asks to reduce motion.
+- **Verified here:** a new test for the scroll; the press checked in Chromium on the built styles; lint, typecheck and app and function tests.
+- **Looked at, not added:** the LottieFiles motion-design skill. Its advice fits this calm app poorly, and `frontend-design` already covers motion.
+
+## Saved and thrown out: the list and any dates (owner request, merged 2026-12-26)
 
 **Built**
 - Under **This month** on Home: **See the list and other dates**. Every food behind the saved and thrown-out amounts, with why it counts and the price used.

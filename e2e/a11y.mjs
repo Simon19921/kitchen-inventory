@@ -906,11 +906,21 @@ async function run(lang) {
   await pickList.getByRole('checkbox').first().check()
   await pickList.getByRole('radio', { name: t('eaten.some') }).first().click()
   await audit(page, lang, 'anything to update?: pick from the inventory')
+  const removedForList = (url) => url.pathname.endsWith('/inventory_items') && url.searchParams.has('removed_as')
+  const goneFood = (id, name, category, quantity, unit, removed_as) => {
+    const now = new Date()
+    return { id, name, canonical_name: null, category, quantity, unit, expires_on: new Date(+now + 86_400_000).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }), deleted_at: now.toISOString(), removed_as }
+  }
+  await page.route(removedForList, (route) =>
+    route.fulfill({ json: [goneFood('m1', 'Milk', 'dairy', 4, 'L', 'used'), goneFood('m3', 'Lettuce', 'produce', 1, null, 'thrown'), goneFood('m4', 'Chili', 'leftovers', 2, 'portions', 'used')], headers: { 'access-control-allow-origin': '*' } }),
+  )
   await page.goto(APP + '/money')
-  await page.getByRole('radio', { name: t('money.preset.month') }).waitFor()
+  await page.getByRole('region', { name: t('money.savedList') }).waitFor()
+  await page.locator('details > summary').click()
   await audit(page, lang, 'saved and thrown out')
   await page.getByRole('radio', { name: t('money.preset.custom') }).click()
   await audit(page, lang, 'saved and thrown out: choosing dates')
+  await page.unroute(removedForList)
   await page.goto(APP + '/more/household')
 
   // M10: start a second household from More, then the switcher on Home and an alert for food

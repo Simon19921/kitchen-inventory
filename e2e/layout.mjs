@@ -508,12 +508,23 @@ async function fullHousehold(size, state) {
   })
   await screen('prices', () => go('/prices'))
 
-  // What makes the saved and thrown-out amounts: the food removed above, and chosen dates.
+  // What makes the saved and thrown-out amounts, with stand-in removed food (removals are only
+  // pretended here, so the database has none): long names beside amounts, one with no price.
+  const removedFood = (url) => url.pathname.endsWith('/inventory_items') && url.searchParams.has('removed_as')
+  const gone = (id, name, category, quantity, unit, removed_as) => {
+    const now = new Date()
+    return { id, name, canonical_name: null, category, quantity, unit, expires_on: new Date(+now + 86_400_000).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }), deleted_at: now.toISOString(), removed_as }
+  }
+  await page.route(removedFood, (route) =>
+    route.fulfill({ json: [gone('m1', CHICKEN, 'meat', 999999, 'g', 'used'), gone('m2', `Lait 2 % ${COTTAGE}`, 'dairy', 4, 'L', 'used'), gone('m3', `Laitue ${ONE_WORD}`, 'produce', 12, 'paquets', 'thrown'), gone('m4', ONE_WORD, 'other', 999999, 'paquets', 'thrown')], headers: { 'access-control-allow-origin': '*' } }),
+  )
   await screen('saved and thrown out', async () => {
     await go('/money')
-    await page.getByRole('radio', { name: t('money.preset.custom') }).waitFor()
+    await page.getByRole('region', { name: t('money.savedList') }).waitFor()
   })
+  await screen('saved and thrown out: not counted', () => page.locator('details > summary').click())
   await screen('saved and thrown out: choosing dates', () => page.getByRole('radio', { name: t('money.preset.custom') }).click())
+  await page.unroute(removedFood)
 
   // More
   await screen('more', () => go('/more'))

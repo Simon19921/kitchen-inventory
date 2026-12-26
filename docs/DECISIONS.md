@@ -859,6 +859,7 @@ On the four cases where the second look ran, it found much more with right still
 - **`color-scheme: dark`** on the page: the phone's own parts (date picker, tick boxes, drop-down lists) are drawn dark. Google's search links keep a light frame, or the browser paints a white block behind them.
 
 ## Money saved, an estimate (owner request 2026-12-22)
+- **Changed 2026-12-24:** the food names are now kept on the phone, with a list for any dates: see "Saved and thrown out: the list and the dates".
 - **Saved = food finished in its last 3 days, before its date** (the same 3 days as Expiring soon). Counting everything eaten would claim savings on food that was never at risk. Food eaten past its date is not counted: the app shouldn't reward it.
 - **Prices:** the last price typed or scanned on this phone (not a flyer's: it wasn't paid), else Statistics Canada's average for Québec, October 2026. GroceryPulse is not asked: its terms are for a real shopping list. Food without a price is left out, and the explanation says how many have one.
 - **The rule "no prices in the shared database" holds:** the phone reads the food removed in the last 7 days (the database already keeps it that long for Undo), works out the amounts and keeps only those, without names. So it needs no database change, and Undo and the other phone's removals are counted too.

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Disclosure } from '../components/Disclosure'
 import { PageHeader } from '../components/PageHeader'
@@ -36,13 +36,16 @@ export function MoneyPage() {
   }, [inventory, household.id])
 
   const locale = i18n.resolvedLanguage === 'fr-CA' ? 'fr-CA' : 'en-CA'
-  const date = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
-  const dollars = (n: number) => new Intl.NumberFormat(locale, { style: 'currency', currency: 'CAD' }).format(n)
+  // Made once, not for each row: the list can hold years of food.
+  const dayFormat = useMemo(() => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }), [locale])
+  const money = useMemo(() => new Intl.NumberFormat(locale, { style: 'currency', currency: 'CAD' }), [locale])
+  const date = (day: string) => dayFormat.format(new Date(`${day}T12:00:00Z`))
+  const dollars = (n: number) => money.format(n)
   const [y, m] = PRICES_MONTH.split('-').map(Number)
   const pricesMonth = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(new Date(y, m - 1, 1))
 
-  const span = spanFor(preset, new Date(), custom)
-  const data = ledger && report(ledger, span)
+  const span = useMemo(() => spanFor(preset, new Date(), custom), [preset, custom])
+  const data = useMemo(() => ledger && report(ledger, span), [ledger, span])
   const empty = !!data && data.saved.length + data.thrown.length + data.others.length === 0
 
   const reason = (r: Row) => {

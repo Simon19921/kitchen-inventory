@@ -38,11 +38,13 @@ const walk = (dir) =>
 
 /** Relative imports of a file: `import … from`, `export … from`, `import '…'` and `import('…')`. */
 const IMPORTS = /(?:\b(?:import|export)\b[^'"`;]*?\bfrom\s*|\bimport\s*\(?\s*)['"]([^'"]+)['"]/g
+/** Files opened by a fixed path: `new URL('../x', …)` from the file's folder, `readFileSync('x')` from the root. */
+const OPENED = /\b(new URL|readFileSync)\(\s*['"]((?:\.{1,2}|apps|ai|data|supabase)\/[^'"]+)['"]/g
 const EXTENSIONS = ['', '.ts', '.tsx', '.mts', '.js', '.mjs', '.json', '/index.ts', '/index.tsx', '/index.js']
 
 /**
  * Every file under `apps/web/` that the database side reaches: the files under `supabase/` (but not the functions' unit tests,
- * which run with the app's) and what they import, again and again (`ai/` too, through the functions). `null` when it can't be sure: an import
+ * which run with the app's) and what they import or open, again and again (`ai/` too, through the functions). `null` when it can't be sure: an import
  * it can't find, or a file there that reads files by a path built at run time.
  */
 export function reachedFromDb(root = ROOT) {
@@ -55,14 +57,16 @@ export function reachedFromDb(root = ROOT) {
     const f = todo.pop()
     if (seen.has(f)) continue
     seen.add(f)
-    if (f.endsWith('.json')) continue
+    if (!/\.(ts|tsx|mts|js|mjs)$/.test(f)) continue
     const text = readFileSync(join(root, f), 'utf8')
     // A path built at run time can't be followed. Only the database side's own files are looked at for this:
     // a file of the app that it imports is already counted whole.
     if (!f.startsWith('apps/') && /import\.meta\.glob|readFileSync\(\s*(new URL\(\s*)?`[^`]*\$\{/.test(text)) return null
-    for (const [, spec] of text.matchAll(IMPORTS)) {
-      if (!spec.startsWith('.')) continue
-      const base = normalize(join(dirname(f), spec.replace(/\?.*$/, '')))
+    const wanted = [...text.matchAll(IMPORTS)]
+      .filter(([, spec]) => spec.startsWith('.'))
+      .map(([, spec]) => join(dirname(f), spec.replace(/\?.*$/, '')))
+    for (const [, how, path] of text.matchAll(OPENED)) wanted.push(how === 'new URL' ? join(dirname(f), path) : path)
+    for (const base of wanted.map((p) => normalize(p))) {
       const found = EXTENSIONS.map((e) => base + e).find((p) => existsSync(join(root, p)) && statSync(join(root, p)).isFile())
       if (!found) return null
       todo.push(found)

@@ -71,6 +71,15 @@ test('follows imports again and again, of every kind', () => {
   assert.equal(select(['apps/web/src/g.ts'], root).db, true)
 })
 
+test('a file opened by a fixed path counts too', () => {
+  const root = repo({
+    'supabase/tests/a.test.ts': "readFileSync(new URL('../../apps/web/src/words.txt', import.meta.url))\nreadFileSync('apps/web/src/list.css', 'utf8')",
+    'apps/web/src/words.txt': '',
+    'apps/web/src/list.css': '',
+  })
+  assert.deepEqual([...reachedFromDb(root)].sort(), ['apps/web/src/list.css', 'apps/web/src/words.txt'])
+})
+
 test('an import it cannot find, or a path built at run time: database tests run', () => {
   for (const text of ["import { x } from '../../apps/web/src/gone'", "const t = readFileSync(new URL(`../${name}`, import.meta.url))"]) {
     const root = repo({ 'supabase/tests/a.test.ts': text, 'apps/web/src/screen.tsx': '' })

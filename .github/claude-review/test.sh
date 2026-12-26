@@ -16,7 +16,8 @@ case "$*" in
   *"/commits/"*"/statuses"*) sha=${2#*/commits/}; cat "$FAKE/statuses/${sha%%/*}" 2> /dev/null || echo '[]' ;;
   *"/reviews --input -"*) [ ! -e "$FAKE/no-review" ] || exit 1; json=$(cat); jq -r .event <<< "$json" >> "$FAKE/sent"; jq -r .body <<< "$json" > "$FAKE/body" ;;
   *"/actions/runs/"*) cat "$FAKE/run" ;;
-  *"/dispatches"*) echo asked >> "$FAKE/sent" ;;
+  # The review that was asked answers at once, when a test gave it an answer.
+  *"/dispatches"*) echo "asked ${!###*=}" >> "$FAKE/sent"; for a in "$FAKE"/answer.*; do [ ! -e "$a" ] || mv "$a" "$FAKE/statuses/${a##*.}"; done ;;
   *"/pulls?state=open"*) cat "$FAKE/pulls" ;;
   *"/reviews?per_page=100"*) case "$*" in *--jq*) ;; *) cat "$FAKE/reviews" 2> /dev/null || echo '[]' ;; esac ;;
 esac
@@ -58,7 +59,7 @@ is "a removed line counts as well" "$(bash "$here/select.sh" files "$repo" "$new
 export HEAD=$docs
 says() { jq -n --arg by "${3:-github-actions[bot]}" --arg state "$2" '$ARGS.positional | map({context: "Claude review / \(.)", state: $state, creator: {login: $by}})' --args $4 > "$tmp/statuses/$1"; }
 plan() { bash "$here/plan.sh" "$repo" 2> /dev/null; }
-is "first review: all that are needed" "$(plan)" '{"run":["results","rules"],"kept":[]}'
+is "first review: all that are needed" "$(plan)" '{"run":["results","rules"],"kept":[],"since":{}}'
 says "$docs" success '' results
 is "a retry asks only those without an answer" "$(plan | jq -c .run)" '["rules"]'
 says "$docs" success someone 'results rules'
@@ -73,6 +74,10 @@ is "after changes requested: asked again, even if its files didn't move" "$(plan
 says "$screen" success '' "$all"; put apps/web/src/components/Row.tsx '<b className="y">'; export HEAD=$(save)
 is "its own files moved: asked again" "$(plan | jq -c '.run | index("screens") != null')" true
 is "nothing of its subject moved: kept" "$(plan | jq -c '[.kept[].key] | index("database") != null')" true
+is "a second look starts from its last answer" "$(plan | jq -r .since.results)" "$screen"
+is "and none for one that is kept" "$(plan | jq -c '.since | has("database")')" false
+says "$screen" error '' "$all"
+is "no answer is not a last answer" "$(plan | jq -c .since)" '{}'
 rm -f "$tmp"/statuses/*
 
 # --- The verdict ---
@@ -119,12 +124,23 @@ is "what nobody could check is said before the folded part" "$(sed '/^<details>/
 # --- Asked again every hour ---
 echo '[{"number":1,"draft":false,"head":{"sha":"abc","repo":{"full_name":"o/r"}}}]' > "$tmp/pulls"
 mark() { jq -n --arg s "$1" --argjson ago "$2" '[{context: "Claude approval", state: $s, created_at: (now - $ago * 60 | floor | todate), target_url: "https://github.com/o/r/actions/runs/7"}]' > "$tmp/statuses/abc"; }
+export AGAIN_WAIT=0 AGAIN_POLL=0
 again() { rm -f "$tmp/sent"; echo "$1" > "$tmp/run"; bash "$here/again.sh" > /dev/null; grep -c asked "$tmp/sent" 2> /dev/null || true; }
 mark success 90; is "approved: left alone" "$(again completed)" ""
 mark failure 90; is "changes requested: left alone" "$(again completed)" ""
 mark error 5; is "no answer: asked again" "$(again completed)" 1
 mark pending 90; is "still reading after 90 minutes: left alone" "$(again in_progress)" ""
 mark pending 90; is "stopped without a word: asked again" "$(again completed)" 1
+# One at a time, oldest first, and none after a review that got no answer.
+echo '[{"number":5,"draft":false,"head":{"sha":"def","repo":{"full_name":"o/r"}}},{"number":1,"draft":false,"head":{"sha":"abc","repo":{"full_name":"o/r"}}}]' > "$tmp/pulls"
+mark error 90; cp "$tmp/statuses/abc" "$tmp/statuses/def"
+answer() { jq -n --arg s "$2" '[{context: "Claude approval", state: $s, created_at: (now | floor | todate), target_url: "https://github.com/o/r/actions/runs/8"}]' > "$tmp/answer.$1"; }
+answer abc success; is "two waiting, the first answered: both asked, the oldest first" "$(again completed) $(xargs < "$tmp/sent")" "2 asked 1 asked 5"
+mark error 90; cp "$tmp/statuses/abc" "$tmp/statuses/def"
+answer abc error; is "the first got no answer: the other waits for the next hour" "$(again completed) $(xargs < "$tmp/sent")" "1 asked 1"
+mark error 90; cp "$tmp/statuses/abc" "$tmp/statuses/def"; rm -f "$tmp"/answer.*
+is "no answer in time: the other waits too" "$(again completed)" 1
+rm -f "$tmp"/answer.* "$tmp"/statuses/*
 
 [ "$bad" = 0 ] && echo "All good"
 exit "$bad"

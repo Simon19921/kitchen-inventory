@@ -23,6 +23,16 @@ git -C "$main" diff "$base" "$HEAD" -- . ':(exclude)package-lock.json' > "$work/
 git -C "$main" diff -U0 "$base" "$HEAD" -- package-lock.json |
   { grep -E '^[+-] +"(node_modules/.*|version|resolved|hasInstallScript)":' || true; } > "$work/packages.txt"
 
+# A second look (my-review-pr): what changed since this reviewer's last yes or no (SINCE, from plan.sh), in the files of the change.
+# Not when that commit is no longer in the branch (rewritten history): then everything is read again.
+if [ -n "${SINCE:-}" ] && [[ "$SINCE" =~ ^[0-9a-f]{40}$ ]] && git -C "$main" merge-base --is-ancestor "$SINCE" "$HEAD" 2> /dev/null; then
+  mapfile -t ours < <(grep -vx 'package-lock.json' "$work/names.txt" || true)
+  if [ "${#ours[@]}" -gt 0 ]; then
+    git -C "$main" -c core.quotePath=false diff "$SINCE" "$HEAD" -- "${ours[@]/#/:(literal)}" > "$work/since.diff"
+    echo "Your last answer was on ${SINCE:0:7}. since.diff: what changed since, in the files of this change." > "$work/since.txt"
+  fi
+fi
+
 # The repo is public, anyone can comment: keep only the owner and the reviewer (GitHub app
 # "Second Look Reviewer"; github-actions before 2026-12-24, and when the app can't be used).
 known='select((.user.login | IN("second-look-reviewer[bot]", "github-actions[bot]")) or .author_association == "OWNER")'

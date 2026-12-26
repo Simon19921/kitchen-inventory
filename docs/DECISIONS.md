@@ -1126,6 +1126,12 @@ On the four cases where the second look ran, it found much more with right still
 - **Effort medium, still Opus:** every reviewer ran at `xhigh`, a level nobody had chosen. The owner chose medium, Opus's own default. Every step of the method and every checklist line stays.
 - **A review starts 3 minutes after the last push:** sessions often push twice within a minute or two, and the first review was then cut short after it had used part of the plan.
   A newer push now cancels the wait instead (`claude-review-start.yml`).
+- **Tried again one at a time, oldest first:** after a usage limit, the hourly retry started every waiting review at once; right after the reset they used up the new window
+  together and several stopped halfway. Now the next one starts when the one before has its answer, and none after one that got no answer. The owner asked what it does
+  and kept it: after a limit, the last one waiting can get its review an hour or two later; on other days nothing changes.
+- **A second look reads what changed since** (the owner said yes to it, 2026-12-26): each reviewer checks its earlier blocking findings, then does every step on what changed
+  since its last answer (`since.diff`), and the rest keeps its earlier reading. The whole change again when nothing says what it answered before, or when the fix touches most
+  of the change or how it fits together. The first review of a change is unchanged. Before, every second look redid every step on the whole change.
 - **What each reviewer uses** is in each review run's summary (since the fifteen reviewers): look there first before changing anything else.
 
 ## One big pass, `my-big-pass` (owner request 2026-12-24)

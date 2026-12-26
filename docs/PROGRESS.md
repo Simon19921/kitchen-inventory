@@ -911,4 +911,7 @@ no longer work, and older notes here still use them. The app doesn't change.
 
 - **Effort medium:** the reviewers still use Opus and do every step, at the effort level the owner chose (it was the highest but one, `xhigh`).
 - **3 minutes after the last push:** a review no longer starts and gets cut short when a session pushes again right away. About a fifth of the review time of the last three days was lost that way or to the usage limit.
+- **Tried again one at a time:** after a usage limit, waiting reviews are asked for one after the other, oldest first, and the others wait when one gets no answer, instead of all starting at once and stopping halfway.
+- **A second look reads what changed since** its last answer, after checking each earlier finding; the first review still reads everything.
+- **Tried:** the reviewers' own tests, with new ones for each of these (who is asked again and in what order, and from which commit a second look starts). Not tried on GitHub yet: the workflows run as they are on `main`.
 - **Not measured yet:** how much of the plan this saves. Each review run's summary now shows what each reviewer used, so the next reviews will tell.

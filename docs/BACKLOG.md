@@ -103,4 +103,10 @@ After a year or more, "Last 12 months" draws every food at once, which could be 
 
 ## An approval given with an older list of files (2026-12-26, found by the reviewer on #36)
 
-When `main` changes which files go to which reviewer, an open pull request keeps the approvals given with the old list, so a file that a reviewer gets only by the new list may never be read for that subject. Rare: the list seldom changes. Possible fix: `plan.sh` doesn't keep an approval older than the merge that last changed `reviewers.json` or `select.sh` (the date `gather.sh` already uses). It costs one full round for each open pull request after such a change.
+When `main` changes which files go to which reviewer, an open pull request keeps the approvals given with the old list, so a file that a reviewer gets only by the new list may never be read for that subject. Rare: the list seldom changes. Possible fix: `plan.sh` doesn't keep an approval older than the merge that last changed `reviewers.json` or `select.sh` (the date `gather.sh` already uses). It costs one full round for each open pull request after such a change. In the same way, a second look applies a new checklist line only to what changed since.
+
+## Hourly retry and second looks, small points (2026-12-26, found by the reviewers on #36)
+
+- `again.sh` waits its full 90 minutes when the review it asked for ends without writing an answer (cancelled, or a post refused). It could look at the run itself, as `waiting()` does.
+- Its "just pushed" guard reads `updated_at`, which a comment also moves, so a comment at the wrong moment delays a lost start by an hour. The newest **Start Claude review** run for that commit would be exact.
+- After a merge of `main`, `since-packages.txt` also lists the packages that only `main` changed: more to read, nothing hidden.

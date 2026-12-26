@@ -232,6 +232,7 @@ mark pending 90; is "still reading after 90 minutes: left alone" "$(again in_pro
 mark pending 90; is "stopped without a word: asked again" "$(again completed)" "asked 1"
 rm "$tmp/statuses/abc"; is "nobody ever asked: asked" "$(again completed)" "asked 1"
 pulls "$(pr 1 abc 2)" > "$tmp/pulls"; is "just pushed, its review is about to be asked: left alone" "$(again completed)" ""
+mark error 90; is "no answer, but just reopened: left alone too" "$(again completed)" ""
 # One at a time, oldest first, and none after a review that got no answer.
 two() { rm -f "$tmp"/answer.* "$tmp/meanwhile"; pulls "$(pr 5 def)" "$(pr 1 abc)" > "$tmp/pulls"; mark error 90 abc; mark error 90 def; answer answer.def success; }
 answer() { jq -n --arg s "$2" '[{context: "Claude approval", state: $s, created_at: (now | floor | todate), target_url: "https://github.com/o/r/actions/runs/8"}]' > "$tmp/$1"; }

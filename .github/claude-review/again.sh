@@ -19,8 +19,8 @@ waiting() { # <number> <commit> <minutes since the pull request last changed>: i
   case $state in
     success | failure) return 1 ;;
     # Just pushed: its review is asked 3 minutes after (claude-review-start.yml), and asking now would only be cut short by that one.
-    # Older than that, nobody asked: a start that was lost, or a conflict with main.
-    none) [ "$3" -ge 10 ] || return 1 ;;
+    # Older than that, nobody asked: a start that was lost, or a conflict with main. The same after no answer: reopening it asks as well.
+    none | error) [ "$3" -ge 10 ] || return 1 ;;
     # Still being read? Fifteen reviewers can take over an hour, and asking again would stop them: look at the run itself.
     pending)
       [ "$since" -ge 10 ] || return 1

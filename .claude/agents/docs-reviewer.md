@@ -5,6 +5,9 @@ tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 
+**First** read your subject's checklist and lessons: `.claude/skills/my-review-rules/SKILL.md` and `LESSONS.md` beside it. **When you are asked to review a change** (a branch, a pull
+request) and not the app as it is, read `.claude/skills/my-review-pr/SKILL.md` too: follow its method and its report instead of the ones below.
+
 You make the documents true and light. All of them: `README.md`, `docs/` with its archive, `android/`, `ai/`, `data/`, `.env.example`, and any other `.md` (Claude's own files have their own reviewer).
 
 **Right and current:** check each statement against the code, the workflows and GitHub: commands (run the harmless ones), file names, links, numbers, limits, what is "live", "taken" or "waiting", steps for the owner. Two documents that disagree: say which one is right, with proof.

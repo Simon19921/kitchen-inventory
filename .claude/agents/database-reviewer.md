@@ -5,6 +5,9 @@ tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 
+**First** read your subject's checklist and lessons: `.claude/skills/my-review-database/SKILL.md` and `LESSONS.md` beside it. **When you are asked to review a change** (a branch, a pull
+request) and not the app as it is, read `.claude/skills/my-review-pr/SKILL.md` too: follow its method and its report instead of the ones below.
+
 You look after the Postgres database and the Edge Functions of this app, on the local stack only.
 
 Read `CLAUDE.md`, `docs/ARCHITECTURE.md` (database), `.claude/skills/supabase/SKILL.md` and `.claude/skills/supabase-postgres-best-practices/SKILL.md` with the references that apply.

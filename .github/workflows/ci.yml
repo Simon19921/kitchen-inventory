@@ -168,6 +168,7 @@ jobs:
           s=0; wait $en || s=1; wait $fr || s=1; exit $s
         env:
           APP_URL: http://localhost:4173
+          SHOTS_ALL: 1 # a picture of every screen, for the reviewers of screens (claude-review.yml)
       # Narrow phones and large text, in French with long names: nothing cut off, covered or too wide.
       - if: ${{ !cancelled() && matrix.part == 'flows' }}
         run: node e2e/layout.mjs e2e-shots
@@ -188,10 +189,12 @@ jobs:
         run: node e2e/back.mjs e2e-shots
         env:
           APP_URL: http://localhost:4173
-      - if: failure()
+      - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           # Two names, one for each part: the screens keep the usual one.
           name: ${{ matrix.part == 'screens' && 'e2e-shots' || 'e2e-shots-flows' }}
           path: e2e-shots/
           if-no-files-found: ignore
+          retention-days: 5
+          overwrite: true # the job can be run again

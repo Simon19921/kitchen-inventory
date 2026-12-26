@@ -935,3 +935,15 @@ no longer work, and older notes here still use them. The app doesn't change.
   Back closes the form, then the recipe. Recipes found with Google Search can't be edited, as they can't be kept.
 - **Verified here:** app tests pass, 16 of them new; looked at in a real browser in French on a narrow phone.
 - **Owner check:** tap a recipe card, change a step, save, and press Back twice.
+
+## Fifteen reviewers instead of one (owner request, merged 2026-12-26)
+
+- Each pull request is read by one reviewer for each subject it touches, and all must approve: security, saved data, food dates, database, AI, screens, accessibility, texts, speed, tests, the code itself, going live, instructions
+  for Claude, right results, and the owner's rules and documents. Changes to documents or skills get 2 or 3, changes to the app 6 to 15.
+- **Screens:** three of them look at real pictures of every screen, in both languages, taken by the automatic tests.
+- Each has its own checklist, lessons and agent, and they share one method. The kitchen app doesn't change.
+- **Tried:** the food reviewer, on the first version of the coleslaw fix (#20) and without its lessons, found by itself the fault known to be there. The workflow's steps ran on GitHub with a stand-in Claude: reviewers
+  side by side, pictures of every screen from CI, one without an answer, so no approval. The scripts have their own tests, run at each change to them.
+- **Then two of the new reviewers read this very change** and found four faults that would have let something through (a reviewer called without its files, code in a new folder without security, an old answer counted for a
+  newer commit, a private security look by the wrong agent). All are fixed, with tests for those in the scripts.
+- **Not tried yet:** the new workflow runs as it is on `main`, so the next pull request is the first one it reviews for real.

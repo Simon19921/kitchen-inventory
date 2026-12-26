@@ -112,6 +112,8 @@ jobs:
       NUMBER: ${{ needs.start.outputs.number }}
       HEAD: ${{ needs.start.outputs.head }}
       REVIEWER: ${{ matrix.reviewer }}
+      # The newest commit on which this reviewer answered after reading every file, if any: its second look starts from what changed since.
+      SINCE: ${{ fromJSON(needs.start.outputs.plan).since[matrix.reviewer] }}
     steps:
       - uses: actions/checkout@v7
         with:

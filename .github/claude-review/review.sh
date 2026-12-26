@@ -33,10 +33,13 @@ $subject
 
 $lessons" \
     --restricted --safe-mode --strict-mcp-config --tools Read,Grep,Glob \
-    --model opus --effort xhigh --no-session-persistence \
+    --model opus --effort medium --no-session-persistence \
     --output-format json --json-schema "$schema" < /dev/null) || true
   # What it used, to see which reviewers cost the most. Never the whole answer in the log: only what went wrong.
-  jq -r --arg title "$title" '"\($title): \(.num_turns // 0) turns, \((.duration_ms // 0) / 60000 | . * 10 | round / 10) min, read \(((.usage.input_tokens // 0) + (.usage.cache_creation_input_tokens // 0) + (.usage.cache_read_input_tokens // 0)) / 1000 | round)k, wrote \((.usage.output_tokens // 0) / 1000 | round)k"' \
+  # "New" is read for the first time, "again" is what each step reads once more, which counts about ten times less. The value at the API's
+  # prices adds them up fairly, to compare reviewers: nothing is billed, it is the owner's plan.
+  jq -r --arg title "$title" 'def k: (. // 0) / 1000 | round | "\(.)k";
+    "\($title): \(.num_turns // 0) steps, \((.duration_ms // 0) / 60000 | . * 10 | round / 10) min, new \((.usage.input_tokens // 0) + (.usage.cache_creation_input_tokens // 0) | k), again \(.usage.cache_read_input_tokens | k), wrote \(.usage.output_tokens | k), worth $\((.total_cost_usd // 0) * 100 | round / 100)"' \
     <<< "$result" 2> /dev/null | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}" >&2 || true
   jq -e 'select(.is_error == false) | .structured_output // empty' <<< "$result" || {
     echo "::error::No answer: $(jq -r '.result // .subtype // "unreadable"' <<< "$result" 2> /dev/null | head -c 300)" >&2
@@ -44,14 +47,19 @@ $lessons" \
   }
 }
 
-# An approval counts only if every file of its subject was read. Asked twice at most.
+# An approval counts only if every file of its subject was read: now, or in its last answer for a file of before.txt (gather.sh), which it was
+# given then and that didn't change since. Asked twice at most. A no may leave files unread: "unread" says which, so that the next look
+# doesn't start from it (verdict.sh, plan.sh).
+[ -f before.txt ] || : > before.txt
 for _ in 1 2; do
   answer=$(ask) || exit 1
-  missed=$(jq -r --rawfile yours yours.txt \
-    '[.files[] | select(.read != "not read") | .file | ltrimstr("code/")] as $read
+  missed=$(jq -r --rawfile yours yours.txt --rawfile before before.txt \
+    '($before | split("\n")) as $before
+     | [.files[] | (.file | ltrimstr("code/")) as $f
+        | select(.read != "not read" and (.read != "read in my last answer" or ($f | IN($before[])))) | $f] as $read
      | ($yours | split("\n") | map(select(. != "" and . != "package-lock.json"))) - $read | .[]' <<< "$answer")
   if [ -z "$missed" ] || [ "$(jq -r .verdict <<< "$answer")" != approve ]; then
-    printf '%s\n' "$answer"
+    jq -c --arg missed "$missed" '.unread = ($missed | split("\n") | map(select(. != "")))' <<< "$answer"
     exit 0
   fi
   echo "::warning::Files not read: $(tr '\n' ' ' <<< "$missed")" >&2

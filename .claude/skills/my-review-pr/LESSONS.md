@@ -22,6 +22,8 @@ a person or a secret. 40 lines at most: join two that say the same, drop one tha
   exception can be judged at that moment: "unfinished" can't be, before anyone has read the work.
 - **#27:** Instructions for Claude: when a list of checks is replaced by a finer one, map each old line to the new ones: a longer list can still look less at something.
 - **#27:** Instructions for Claude: when one brief goes to several agents, compare each order in it with every agent's `tools:` line: one that only reads can't keep notes.
+- **#32:** When a change says a browser check covers a new screen, follow what the check's stand-ins answer for the data that screen reads: removals
+  were only pretended, so a list of removed food was measured empty.
 - **#27:** Instructions for Claude: when one agent is forbidden something with a tool or skill (calling a real model), check every other agent sent to the same one.
 - **#35:** When a script decides which tests may be skipped, compare the folders it allows to skip with the folders its search can return: one that is only in
   the first list is skipped without a word.

@@ -859,6 +859,7 @@ On the four cases where the second look ran, it found much more with right still
 - **`color-scheme: dark`** on the page: the phone's own parts (date picker, tick boxes, drop-down lists) are drawn dark. Google's search links keep a light frame, or the browser paints a white block behind them.
 
 ## Money saved, an estimate (owner request 2026-12-22)
+- **Changed 2026-12-24:** the food names are now kept on the phone, with a list for any dates: see "Saved and thrown out: the list and the dates".
 - **Saved = food finished in its last 3 days, before its date** (the same 3 days as Expiring soon). Counting everything eaten would claim savings on food that was never at risk. Food eaten past its date is not counted: the app shouldn't reward it.
 - **Prices:** the last price typed or scanned on this phone (not a flyer's: it wasn't paid), else Statistics Canada's average for Québec, October 2026. GroceryPulse is not asked: its terms are for a real shopping list. Food without a price is left out, and the explanation says how many have one.
 - **The rule "no prices in the shared database" holds:** the phone reads the food removed in the last 7 days (the database already keeps it that long for Undo), works out the amounts and keeps only those, without names. So it needs no database change, and Undo and the other phone's removals are counted too.
@@ -1127,6 +1128,13 @@ On the four cases where the second look ran, it found much more with right still
 - **Why this way:** a Claude plugin can't carry a `CLAUDE.md`, and a repo can't import one from another. A download at the start of a session always gives the latest version, with nothing for the owner to set up.
 - **Its limits:** a change there acts on every project at once. The reviewer of pull requests reads only this project's `CLAUDE.md`, so rules about secrets, services, costs and what helpers may never do also stay here, even when a download fails.
 - **Changes to the shared rules** are shown to the owner first, like those to `CLAUDE.md`. Entries above that say "the rules are in `CLAUDE.md`" (subagents, new sessions) now mean the shared rules.
+
+## Saved and thrown out: the list and the dates (owner request 2026-12-24)
+- **What:** a screen under **This month** lists every food behind the two amounts, why it counts and the price used, for this month, the last 7 days, last month, the last 12 months or chosen dates.
+- **The history stays on each phone** (the owner was offered a shared one and kept the suggestion). The database still keeps removed food 7 days only, so no database change and no price in it. Two phones can differ, and signing out clears it.
+- **Changes "Money saved, an estimate":** the phone now keeps the name, amount, date, reason and price of each removed food, not only amounts, for 3 years at most (so it can't fill the phone's storage). The privacy notice says so.
+- **Older history:** removals kept before this change have no name and show as "Food removed before the list existed". The phone had kept only this month and last month.
+- **"Last week" is the last 7 days and "last year" the last 12 months,** so the first days of a week or a year aren't nearly empty. "Last month" is the calendar month before, as the line on Home already meant it.
 
 ## CI runs only the tests a change can affect (owner request 2026-12-26)
 - **Why:** every push ran all three jobs, about 6 minutes, even for a change of Claude's own files. Actions minutes are free, so the gain is waiting time, not money.

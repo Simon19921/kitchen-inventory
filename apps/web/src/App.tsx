@@ -9,6 +9,7 @@ import { LoadTheRest } from './components/LoadTheRest'
 // Only Home comes with the start of the app; each other screen is its own file (lib/lazyPage.tsx).
 const AlertPage = lazyPage(() => import('./pages/AlertPage').then((m) => m.AlertPage))
 const EatenPage = lazyPage(() => import('./pages/EatenPage').then((m) => m.EatenPage))
+const MoneyPage = lazyPage(() => import('./pages/MoneyPage').then((m) => m.MoneyPage))
 const MorePage = lazyPage(() => import('./pages/MorePage').then((m) => m.MorePage))
 const SettingsSectionPage = lazyPage(() => import('./pages/MorePage').then((m) => m.SettingsSectionPage))
 const PricesPage = lazyPage(() => import('./pages/PricesPage').then((m) => m.PricesPage))
@@ -46,6 +47,7 @@ export function App() {
           <Route path="list" element={<ShoppingListPage />} />
           <Route path="list/scan" element={<ListScanPage />} />
           <Route path="list/aisles" element={<AislesPage />} />
+          <Route path="money" element={<MoneyPage />} />
           <Route path="more" element={<MorePage />} />
           <Route path="more/:section" element={<SettingsSectionPage />} />
           <Route path="inventory" element={<InventoryPage />} />

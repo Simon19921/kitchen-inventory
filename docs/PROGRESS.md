@@ -909,6 +909,17 @@ no longer work, and older notes here still use them. The app doesn't change.
 - **Verified here:** a new test for the scroll; the press checked in Chromium on the built styles; lint, typecheck and app and function tests.
 - **Looked at, not added:** the LottieFiles motion-design skill. Its advice fits this calm app poorly, and `frontend-design` already covers motion.
 
+## Saved and thrown out: the list and any dates (owner request, merged 2026-12-26)
+
+**Built**
+- Under **This month** on Home: **See the list and other dates**. Every food behind the saved and thrown-out amounts, with why it counts and the price used.
+- This month, the last 7 days, last month, the last 12 months, or chosen dates.
+- The history stays on each phone. It starts with what the phone had kept (this month and last month, without names) and grows from now on.
+
+**Verified here:** app tests and server function tests pass, among them the dates, the list and the screen. Accessibility check of the screen in English and French, and narrow phones with large text: no problem.
+
+**Owner checks:** none needed beyond a look: open the screen and see that the foods listed are ones you removed.
+
 ## CI runs only the tests a change can affect (owner request 2026-12-26)
 
 - **Built:** on a branch, CI first works out which jobs the change can affect and skips the others; every merge to `main` still runs everything. The browser tests run in two

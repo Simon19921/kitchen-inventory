@@ -30,3 +30,4 @@ a person or a secret. 40 lines at most: join two that say the same, drop one tha
   new mode. A default that was never sent before may now be saved.
 - **#28:** Typed text that must survive a removal on the other phone: list everything the screen depends on (the record, and the plan line or list
   row that shows it), not only the record.
+- **#27:** Instructions for Claude: when one agent is forbidden something with a tool or skill (calling a real model), check every other agent sent to the same one.

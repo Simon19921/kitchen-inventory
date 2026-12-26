@@ -211,6 +211,8 @@ look "$onmain"; g checkout -q --detach "$here_now"; put docs/X.md x; lost=$(save
 is "a rewritten history: everything again" "$(ls "$tmp/look" | grep -E 'since|before' || true)" ""
 g checkout -q -b narrow main; put supabase/migrations/8.sql a; put CLAUDE.md r; narrow=$(save); put newplace/a.ts n; save > /dev/null; look "$narrow" database
 is "given more files than then: only what it was given then counts as read" "$(xargs < "$tmp/look/before.txt") of $(xargs < "$tmp/look/yours.txt")" "supabase/migrations/8.sql of CLAUDE.md newplace/a.ts supabase/migrations/8.sql"
+g checkout -q main; put supabase/migrations/8.sql 'the check of main'; save > /dev/null; g checkout -q narrow; g merge -q -s ours --no-edit main; look "$narrow" database
+is "main changed a file too and the merge kept the branch's: to read again, and said" "$(grep -c 8.sql "$tmp/look/before.txt")$(grep -c 'main changed it too.*8.sql' "$tmp/look/since.txt")" 01
 # As on GitHub: the list was changed on a branch before that answer, and merged after it.
 g checkout -q -b list main; put .github/claude-review/reviewers.json new; g add -A; GIT_COMMITTER_DATE='2001-01-01T00:00:00Z' save > /dev/null
 g checkout -q main; GIT_COMMITTER_DATE='2099-01-01T00:00:00Z' g merge -q --no-ff --no-edit list; g checkout -q second; look "$here_now"

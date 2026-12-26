@@ -48,13 +48,15 @@ if [ -n "${SINCE:-}" ] && [[ "$SINCE" =~ ^[0-9a-f]{40}$ ]] && git -C "$main" mer
   # What it was given to read then, and that didn't move: only these may be marked "read in my last answer" (review.sh).
   bash "$here/select.sh" files "$main" "$was" "$SINCE" "$reviewer" > "$work/before-all.txt"
   [ -s "$work/before-all.txt" ] || names "$was" "$SINCE" > "$work/before-all.txt"
-  names "$SINCE" "$HEAD" > "$work/moved.txt"
+  # Also a file that main changed since: a merge that kept the branch's version now undoes what main brought, though the file is the same.
+  { names "$SINCE" "$HEAD"; names "$was" "$base"; } > "$work/moved.txt"
   { grep -vxFf "$work/moved.txt" "$work/before-all.txt" || true; } > "$work/before.txt"
   rm "$work/before-all.txt" "$work/moved.txt"
   {
     echo "Your last answer was on ${SINCE:0:7}. Changed since, in the files of this change, now or then (their lines are in since.diff):"
     if [ -s "$work/since-names.txt" ]; then sed 's/^/- /' "$work/since-names.txt"; else echo "- nothing"; fi
     if grep -qx package-lock.json "$work/since-names.txt"; then echo "package-lock.json is not in since.diff: its packages that changed since are in since-packages.txt."; fi
+    if [ "${#ours[@]}" -gt 0 ]; then names "$was" "$base" -- "${ours[@]/#/:(literal)}" | sed 's/^/main changed it too, so read its whole difference in change.diff again: /'; fi
     if [ "$was" != "$base" ]; then echo "main was merged in since: what only main brought is not listed here."; fi
   } > "$work/since.txt"
   rm "$work/since-names.txt"

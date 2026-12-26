@@ -900,3 +900,4 @@ no longer work, and older notes here still use them. The app doesn't change.
 - Every session sets an hourly scheduled task before it starts working. If a usage limit stops it, the first check after the limit is back restarts the work;
   the task is removed when the work is finished or only waits for the owner. The kitchen app doesn't change.
 - **Not covered:** a session stopped on its very first message, before it could set the task.
+- **General rules shared by all projects** (owner request): they moved to the `claude-tools` repo, and `CLAUDE.md` here keeps what is special to the kitchen app.

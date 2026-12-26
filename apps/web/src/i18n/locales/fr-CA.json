@@ -869,6 +869,8 @@
     "minutes": "{{count}} min",
     "servings_one": "{{count}} portion",
     "servings_other": "{{count}} portions",
+    "fullScreen": "Voir la recette au complet",
+    "closeFull": "Fermer la recette",
     "suggestedByAI": "Suggérée par l’IA",
     "openSource": "Ouvrir la recette sur {{site}}",
     "foundWithGoogle": "Trouvée avec la recherche Google. Visible seulement par vous, et non gardée.",
@@ -1491,6 +1493,7 @@
   },
   "editRecipe": {
     "title": "Modifier la recette",
+    "goneKeep": "Enregistrer garde à nouveau ce qui est dans ce formulaire comme recette.",
     "gone": "Cette recette n’est plus enregistrée. Elle a peut-être été retirée sur un autre téléphone.",
     "changedElsewhere": "Cette recette a été modifiée sur un autre téléphone pendant que vous la modifiiez. Enregistrez de nouveau pour la remplacer par votre version.",
     "offline": "Vous êtes hors ligne. Les changements pourront être enregistrés une fois la connexion rétablie.",

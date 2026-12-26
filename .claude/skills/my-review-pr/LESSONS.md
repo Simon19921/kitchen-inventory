@@ -18,10 +18,21 @@ a person or a secret. 40 lines at most: join two that say the same, drop one tha
   anything", follow what happens if its action can't be fetched.
 - **#24:** When a change adds an exception to one step of a skill, search the whole file for other lines that ask for the same act (push, note, write down):
   a general habit under another heading can still contradict it.
+- **#28:** An existing form or action opened from a new place: go through its existing tests (removed on the other phone, lost answer,
+  changed meanwhile) from that place. What the old page around it said or did may be missing.
+- **#28:** A new full-screen layer: list what it covers that must stay in reach (running timers, page messages), and try closing it while
+  another layer is open inside it.
 - **#26:** Instructions for Claude: when a change moves an act earlier ("push as soon as"), list the checks that used to come before it, and see whether its
   exception can be judged at that moment: "unfinished" can't be, before anyone has read the work.
 - **#27:** Instructions for Claude: when a list of checks is replaced by a finer one, map each old line to the new ones: a longer list can still look less at something.
 - **#27:** Instructions for Claude: when one brief goes to several agents, compare each order in it with every agent's `tools:` line: one that only reads can't keep notes.
+- **#28:** A form that can change mode while open (editing becomes saving as new when the record disappeared): check each starting value in the
+  new mode. A default that was never sent before may now be saved.
+- **#28:** Typed text that must survive a removal on the other phone: list everything the screen depends on (the record, and the plan line or list
+  row that shows it), not only the record.
+- **#27:** Instructions for Claude: when one agent is forbidden something with a tool or skill (calling a real model), check every other agent sent to the same one.
+- **#28:** A fix that keeps something on screen after it left one list: remove in turn each other record it is drawn from (the recipe, not only
+  the plan line), by the other phone and by the nightly clean-ups.
 - **#32:** When a change says a browser check covers a new screen, follow what the check's stand-ins answer for the data that screen reads: removals
   were only pretended, so a list of removed food was measured empty.
 - **#27:** Instructions for Claude: when one agent is forbidden something with a tool or skill (calling a real model), check every other agent sent to the same one.

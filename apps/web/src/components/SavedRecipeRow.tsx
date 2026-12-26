@@ -23,6 +23,7 @@ export function SavedRecipeRow({
   onOpen,
   extraServings,
   startOpen = false,
+  onFocusChange,
 }: {
   saved: SavedRecipe
   onAddMissing: (recipe: Recipe) => Promise<void>
@@ -41,6 +42,7 @@ export function SavedRecipeRow({
   extraServings?: number
   /** Opened from elsewhere (today's meal on Home): the card is open and in view. */
   startOpen?: boolean
+  onFocusChange?: (focused: boolean) => void
 }) {
   const { t, i18n } = useTranslation()
   const { items } = useInventory()
@@ -85,7 +87,7 @@ export function SavedRecipeRow({
       </button>
       {trailing}
       </div>
-      {open && <RecipeCard recipe={recipe} onAddMissing={onAddMissing} onHide={onHide} onRemove={onRemove} disabled={disabled} inRow extraServings={extraServings} />}
+      {open && <RecipeCard recipe={recipe} onAddMissing={onAddMissing} onHide={onHide} onRemove={onRemove} disabled={disabled} inRow extraServings={extraServings} onFocusChange={onFocusChange} />}
     </li>
   )
 }

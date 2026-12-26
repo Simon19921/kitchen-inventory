@@ -917,7 +917,7 @@ On the four cases where the second look ran, it found much more with right still
 - **The inventory helps to choose a replacement, it never limits the change** (the eval refused to double a recipe for lack of chicken before this rule). The household's diet and disliked foods count.
 - **The recipe keeps its own language;** the list of changes is in the person's language. The language is worked out in code from the recipe's words, because the AI gave some English recipes a French title.
 - **Its own function (`edit-recipe`, prompt e1, e2 since 2026-12-23)**, one of the day's 40 recipe requests, given back when the AI fails; Workers AI as the fallback; nothing is stored or logged.
-- **Only for saved recipes:** a suggestion is saved first. A new meal has nothing to change yet.
+- **Saved recipes, and since 2026-12-25 a suggestion edited from its full-screen card** (saving keeps it). A new meal has nothing to change yet.
 
 ## œ and oe are the same letters (owner report 2026-12-22)
 - "oeuf" finds "Œufs" and "œuf" finds "Oeufs", in the inventory and saved recipe searches and wherever food names are compared (a recipe's ingredients, scans, typed changes, cooking mode).
@@ -1147,3 +1147,10 @@ On the four cases where the second look ran, it found much more with right still
   in the selection itself. A change to the selection or to `ci.yml` runs everything too.
 - **The browser tests in two parts side by side,** of about the same length: the accessibility audit, and the other browser tests. On their first run (#35) they took 3.8 minutes instead of 5.5, and the whole CI 4.5 minutes instead of about 6.
 - **The owner's rule "never merge with a skipped check" has one exception** (owner, 2026-12-26): a job that `changes` skipped. Any other skipped job or test still blocks.
+
+
+## A recipe card full screen (owner request 2026-12-25)
+- "I want to be able to click on a recipe card and have it on focus, so all the steps are shown and I can modify it from there."
+- **Every recipe card, everything editable** (the owner's choice). A suggestion not saved yet is saved when the change is saved, as adjusted (another meat, a substitute).
+- **The full screen keeps running timers in view,** as every screen does.
+- **Save never silently keeps another version:** a recipe of the same name saved meanwhile is said, and what was typed stays.

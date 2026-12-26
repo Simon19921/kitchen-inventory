@@ -1125,4 +1125,5 @@ On the four cases where the second look ran, it found much more with right still
 ## General rules in one place for all projects (owner request 2026-12-25)
 - **What:** the rules that aren't about this app moved to [claude-tools](https://github.com/Simon19921/claude-tools/blob/main/shared/CLAUDE.md), their only copy. `CLAUDE.md` tells Claude to read them, and keeps what is special here.
 - **Why this way:** a Claude plugin can't carry a `CLAUDE.md`, and a repo can't import one from another. A download at the start of a session always gives the latest version, with nothing for the owner to set up.
-- **Its limits:** a change there acts on every project at once. The reviewer of pull requests reads only this project's `CLAUDE.md`, so rules about secrets, services and costs also stay here.
+- **Its limits:** a change there acts on every project at once. The reviewer of pull requests reads only this project's `CLAUDE.md`, so rules about secrets, services, costs and what helpers may never do also stay here, even when a download fails.
+- **Changes to the shared rules** are shown to the owner first, like those to `CLAUDE.md`. Entries above that say "the rules are in `CLAUDE.md`" (subagents, new sessions) now mean the shared rules.

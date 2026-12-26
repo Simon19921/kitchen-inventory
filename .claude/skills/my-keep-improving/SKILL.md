@@ -88,4 +88,4 @@ Note the question for the owner and go on with something else. CLAUDE.md always 
 ## Usage
 
 The owner's plan has limits. Prefer finished rounds over many started ones, commit and push often so
-a stop loses nothing (except an unfinished security or privacy fix: commit it, don't push it), and use Sonnet helpers as CLAUDE.md says.
+a stop loses nothing (except an unfinished security or privacy fix: commit it, don't push it), and use Sonnet helpers as the shared rules say.

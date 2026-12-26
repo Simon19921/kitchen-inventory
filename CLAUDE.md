@@ -12,7 +12,7 @@ This file adds to them, and wins where the two differ. If it can't be read, tell
 - At the end of each milestone: tested, committed code and a short note in `docs/PROGRESS.md`.
 - Keep `README.md` current with every change that affects it (status table, live URL, install and testing steps, service dashboards and links, secrets locations, deploy steps, dev commands, repo layout). It is the owner's single entry point for sharing the project with testers. Also keep `docs/DECISIONS.md` and `docs/SERVICES.md` current.
 - If the Spec and the Development Plan conflict, the plan wins on technology and the Spec wins on behavior. Flag the conflict to the owner.
-- Never put secrets in the repo or in client code. Keep `.env.example` current.
+- Never put secrets in the repo or in client code. Keep `.env.example` current. Never ask for a secret in chat: link to the page where it goes.
 - Keep every external service (AI, database, price sources, push) behind an interface so it can be swapped.
 - Free-tier limits and model names change often. At the start of M0, and again before M3 and M8, read the official docs and record the current limits in `docs/SERVICES.md`.
 - No photos are ever stored or logged. No prices are stored in the shared database.
@@ -28,6 +28,7 @@ Creating accounts (GitHub, Supabase, Google AI Studio, hosting), adding API keys
 ## Models and subagents (owner decision 2026-12-22)
 The shared rules apply ("Models and subagents"). Here, also:
 - **Specialized agents** in `.claude/agents/` (owner request 2026-12-23): `fixer`, `bug-hunter`, `source-reader`, `idea-scout`, and one reviewer per area (`accessibility-`, `performance-`, `database-`, `code-health-`, `ai-`, `screen-`, `text-`, `test-`, `docs-`, `claude-files-`, `stack-`, `delivery-reviewer`) are Sonnet; `security-reviewer`, `risk-reviewer` and `reviewer` are Opus. Their standing brief is written there: give them only the area, files and context. They set their own model: don't pass one, it would replace theirs.
+- **Subagents never** push, merge, deploy, change settings or secrets, or contact anyone. The main session does that, under the usual approval rules.
 - **Read line by line,** besides what the shared rules say: database rules and migrations.
 
 ## Pull requests and merging (owner decision 2026-12-23)

@@ -92,3 +92,6 @@ Five places each read the phone's "reduce motion" setting before a smooth scroll
 ## The reviewer of pull requests reads the shared rules too (2026-12-26, found by the reviewer on #33)
 
 It sees only this project's `CLAUDE.md`, not the general rules in `claude-tools`. The shared reviewers being built there already read both, so this ends when the app switches to them.
+
+## Saved and thrown out: a very long list (review of pull request 32, 2026-12-25)
+After a year or more, "Last 12 months" draws every food at once, which could be slow on an old phone (not measured). If it is, show the first 100 with a **Show more** button.

@@ -94,6 +94,9 @@ says "$HEAD" error '' food-safety
 is "asked again until it answers" "$(plan | jq -c '.run | index("food-safety") != null')" true
 says "$HEAD" success '' food-safety
 is "it said yes: done" "$(plan | jq -c '.run | index("food-safety")')" null
+for i in $(seq 700); do put "newthing/a-folder-with-quite-a-long-name/file-number-$i.ts" a; done; many=$(save)
+says "$many" success '' "$(jq -r '[.[].key] | join(" ")' "$here/reviewers.json")"; put docs/GUIDE.md f; export HEAD=$(save)
+is "a second push to a very large change still gets its plan" "$(plan | jq '.run + .kept | length')" "$(jq length "$here/reviewers.json")"
 rm -f "$tmp"/statuses/*
 
 # --- The verdict ---

@@ -11,7 +11,7 @@
   },
   {
     "key": "food-safety", "title": "Food dates and food safety", "agent": "food-safety-reviewer",
-    "files": "^data/foodkeeper/|^supabase/migrations/|^supabase/functions/_shared/(ai|push)/|^apps/web/src/lib/(accents|anyFood|bestBefore|cooked|guessCategory|inventory|leftovers|letters|metric|otherLanguage|proposals|safeTemp|scale|shelfLife|substitutes|thaw|when)",
+    "files": "^apps/web/src/(state/inventory|pages/ItemFormPage)\\.|^data/foodkeeper/|^supabase/migrations/|^supabase/functions/_shared/(ai|push)/|^apps/web/src/lib/(accents|anyFood|bestBefore|cooked|guessCategory|inventory|leftovers|letters|metric|otherLanguage|proposals|safeTemp|scale|shelfLife|substitutes|thaw|when)",
     "words": "expir|shelf.?life|best.?before|freez|frozen|thaw|opened|safe.?temp|canonical|leftover|category|allerg"
   },
   {

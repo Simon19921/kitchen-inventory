@@ -11,7 +11,10 @@ repo=$1
 git -C "$repo" fetch -q origin main "$HEAD"
 base=$(git -C "$repo" merge-base origin/main "$HEAD")
 needed=$(bash "$here/select.sh" pick "$repo" "$base" "$HEAD")
-given=$(bash "$here/select.sh" all "$repo" "$base" "$HEAD")
+# These lists can be too long for a command line, so they travel as files.
+given=$(mktemp) moved=$(mktemp)
+trap 'rm -f "$given" "$moved"' EXIT
+bash "$here/select.sh" all "$repo" "$base" "$HEAD" > "$given"
 
 # The newest answer of each reviewer on one commit. Only what this workflow wrote counts.
 answers() {
@@ -24,10 +27,10 @@ for commit in $(git -C "$repo" rev-list --first-parent --max-count=20 "$base..$H
   here_answers=$(answers "$commit")
   [ "$here_answers" != '{}' ] || continue
   changed=$(bash "$here/select.sh" pick "$repo" "$commit" "$HEAD")
-  moved=$(git -C "$repo" -c core.quotePath=false diff --name-only --no-renames "$commit" "$HEAD" | jq -Rnc '[inputs]')
-  known=$(jq -nc --argjson given "$given" --argjson moved "$moved" --argjson known "$known" --argjson new "$here_answers" --argjson changed "$changed" --arg commit "$commit" --arg head "$HEAD" '
+  git -C "$repo" -c core.quotePath=false diff --name-only --no-renames "$commit" "$HEAD" | jq -Rnc '[inputs]' > "$moved"
+  known=$(jq -nc --slurpfile given "$given" --slurpfile moved "$moved" --argjson known "$known" --argjson new "$here_answers" --argjson changed "$changed" --arg commit "$commit" --arg head "$HEAD" '
     $known + ($new | to_entries | map(select($known[.key] == null)
-      | {key, value: {state: .value, commit: $commit, again: ($commit != $head and ((.key | IN($changed[])) or ($given[.key] // [] | any(IN($moved[])))))}}) | from_entries)')
+      | {key, value: {state: .value, commit: $commit, again: ($commit != $head and ((.key | IN($changed[])) or ($given[0][.key] // [] | any(IN($moved[0][])))))}}) | from_entries)')
 done
 jq -nc --argjson needed "$needed" --argjson known "$known" --slurpfile list "$here/reviewers.json" '
   [$list[0][].key | select(IN($needed[]) or ($known[.] != null and $known[.].state != "success"))] as $needed

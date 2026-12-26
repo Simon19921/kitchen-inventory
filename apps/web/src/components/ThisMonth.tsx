@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { Disclosure } from './Disclosure'
 import { EXPIRING_SOON_DAYS } from '../lib/inventory'
 import type { MoneySaved } from '../lib/moneySaved'
@@ -11,7 +12,7 @@ import { useInventory } from '../state/inventory'
 /**
  * What we threw away (owner idea, 2026-12-18): this month's food used up and thrown out, to see
  * the app's goal (waste less) at work. Counted when an item is removed with a reason. Hidden when
- * nothing is counted yet or the count can't be read (offline).
+ * the count can't be read (offline), or when nothing is counted yet and there is nothing to list.
  */
 const percent = (c: { used: number; thrown: number }) => Math.round((100 * c.used) / (c.used + c.thrown))
 
@@ -21,7 +22,7 @@ export function ThisMonth() {
   const { household } = useMyHousehold()
   const { items } = useInventory()
   const [counts, setCounts] = useState<FoodOutcomes | null>(null)
-  const [money, setMoney] = useState<(MoneySaved & { month: string }) | null>(null)
+  const [money, setMoney] = useState<(MoneySaved & { history: boolean; month: string }) | null>(null)
   // Read again when the inventory changes (an item removed here or on another phone).
   const size = items?.length ?? -1
 
@@ -40,25 +41,39 @@ export function ThisMonth() {
     }
   }, [inventory, household.id, size])
 
-  if (!counts || counts.used + counts.thrown === 0) return null
+  if (!counts) return null
+  const total = counts.used + counts.thrown
+  if (total === 0 && !money?.history) return null
   // Food saved (2026-12-21, after Kitche's "this month"): the share eaten rather than thrown out.
   // A share, not a count, so a new month compares fairly with all of last month.
-  const share = percent(counts)
+  const share = total ? percent(counts) : 0
   const last = counts.lastMonth ? percent(counts.lastMonth) : null
   return (
     <section aria-labelledby="this-month" className="rounded-card bg-card p-4">
       <h2 id="this-month" className="font-semibold">
         {t('home.thisMonth')}
       </h2>
-      <p className="text-muted">
-        {t('home.used', { count: counts.used })}
-        {', '}
-        {t('home.thrown', { count: counts.thrown })}
-      </p>
-      <p className="text-muted">
-        {last === null ? t('home.eatenShare', { percent: share }) : t('home.eatenShareLast', { percent: share, last })}
-      </p>
-      {money && <Money money={money} total={counts.used + counts.thrown} />}
+      {total === 0 ? (
+        <p className="text-muted">{t('home.nothingYet')}</p>
+      ) : (
+        <>
+          <p className="text-muted">
+            {t('home.used', { count: counts.used })}
+            {', '}
+            {t('home.thrown', { count: counts.thrown })}
+          </p>
+          <p className="text-muted">
+            {last === null ? t('home.eatenShare', { percent: share }) : t('home.eatenShareLast', { percent: share, last })}
+          </p>
+          {money && <Money money={money} total={total} />}
+        </>
+      )}
+      {/* The list behind the amounts, for any dates (owner request 2026-12-24). */}
+      {money?.history && (
+        <Link to="/money" state={{ fromParent: true }} className="-mb-2 flex min-h-touch items-center font-semibold text-accent">
+          {t('home.moneyDetails')}
+        </Link>
+      )}
     </section>
   )
 }

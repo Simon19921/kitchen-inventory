@@ -33,3 +33,8 @@ a person or a secret. 40 lines at most: join two that say the same, drop one tha
 - **#27:** Instructions for Claude: when one agent is forbidden something with a tool or skill (calling a real model), check every other agent sent to the same one.
 - **#28:** A fix that keeps something on screen after it left one list: remove in turn each other record it is drawn from (the recipe, not only
   the plan line), by the other phone and by the nightly clean-ups.
+- **#32:** When a change says a browser check covers a new screen, follow what the check's stand-ins answer for the data that screen reads: removals
+  were only pretended, so a list of removed food was measured empty.
+- **#27:** Instructions for Claude: when one agent is forbidden something with a tool or skill (calling a real model), check every other agent sent to the same one.
+- **#35:** When a script decides which tests may be skipped, compare the folders it allows to skip with the folders its search can return: one that is only in
+  the first list is skipped without a word.

@@ -128,6 +128,7 @@ Prices are **not** stored here. They live in the on-device cache. Quantities are
 | Opened on date and ½ left | 2026-12-22 |
 | Recipes shown one at a time as the AI writes them | 2026-12-22 |
 | Money saved this month, an estimate made on the phone | 2026-12-22 |
+| Saved and thrown out: every food behind the amounts, why it counts and at what price, for this month, the last 7 days, last month, the last 12 months or chosen dates (from each phone’s own history) | 2026-12-24 |
 | App icon shortcuts (Android): Shopping list, Take photos, Type a change | 2026-12-22 |
 | Times once opened for cream, sour cream, tofu, hummus and plant drinks | 2026-12-23 |
 | Inventory: an Expires soon filter, with the places and the search | 2026-12-22 |

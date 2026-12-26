@@ -24,7 +24,7 @@ R=repos/simon19921/kitchen-inventory; git fetch -q -p origin
 for n in $(gh api "$R/pulls?state=open&per_page=100" --jq '.[].number'); do
   gh api $R/pulls/$n --jq '"#\(.number) \(.title) | \(.head.ref) \(.head.sha[:7]) | draft=\(.draft) mergeable=\(.mergeable) \(.mergeable_state)"'
   s=$(gh api $R/pulls/$n --jq .head.sha)
-  gh api "$R/commits/$s/check-runs?per_page=100" --jq '"   checks: \([.check_runs[]|select(.conclusion=="success")]|length) of \(.check_runs|length) passed; others: \([.check_runs[]|select(.conclusion!="success")|"\(.name) \(.conclusion // .status)"]|join(", "))"'
+  gh api "$R/commits/$s/check-runs?per_page=100" --jq '"   checks: \([.check_runs[]|select(.conclusion=="success")]|length) of \(.check_runs|length) passed; others: \([.check_runs[]|select(.conclusion!="success")|"\(.name) \(.conclusion // .status)"]|join(", "))"'   # skipped: allowed only when CI's `changes` job chose it (`my-ship`)
   git log --format='%(trailers:key=Claude-Session,valueonly)' origin/main..$s | grep . | sort | uniq -c | sort -rn | head -2
 done
 git branch -r --no-merged origin/main      # finished work without a pull request

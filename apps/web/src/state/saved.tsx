@@ -84,6 +84,8 @@ export function SavedRecipesProvider({ householdId, children }: { householdId: s
   const save = useCallback(
     async (recipe: Recipe, starred: boolean, plannedUntil?: string) => {
       const s = await recipes.save(householdId, recipe, starred, plannedUntil)
+      // Saved again: what said it was removed is no longer so.
+      setGone((title) => (title !== null && titleKey(title) === titleKey(recipe.title) ? null : title))
       setSaved((prev) => order([s, ...(prev ?? []).filter((x) => x.id !== s.id)]))
       return s
     },

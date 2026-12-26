@@ -34,7 +34,22 @@ export function RecipeFocus({ focused, title, onClose, children }: { focused: bo
 function Header({ box, title, onClose }: { box: RefObject<HTMLDivElement | null>; title: string; onClose: () => void }) {
   const { t } = useTranslation()
   const close = useRef<HTMLButtonElement>(null)
+  const bar = useRef<HTMLDivElement>(null)
   useBackToClose(onClose)
+  // What is scrolled to (the review after "I made it") stops under this bar, not behind it.
+  useEffect(() => {
+    const el = bar.current
+    const scroller = el?.parentElement
+    if (!el || !scroller) return
+    const fit = () => void (scroller.style.scrollPaddingTop = `${el.offsetHeight}px`)
+    fit()
+    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null
+    watch?.observe(el, { box: 'border-box' })
+    return () => {
+      watch?.disconnect()
+      scroller.style.removeProperty('scroll-padding-top')
+    }
+  }, [])
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null
     const made: Element[] = []
@@ -57,7 +72,7 @@ function Header({ box, title, onClose }: { box: RefObject<HTMLDivElement | null>
     }
   }, [box])
   return (
-    <div className="sticky top-0 z-10 bg-bg">
+    <div ref={bar} className="sticky top-0 z-10 bg-bg">
     {/* The bar behind is covered: running timers stay in reach here. */}
     <TimerBar inside />
     <div className="mx-auto flex max-w-[480px] items-center gap-2 px-page py-1">

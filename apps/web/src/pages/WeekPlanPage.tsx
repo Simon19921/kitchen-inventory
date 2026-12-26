@@ -88,9 +88,16 @@ export function WeekPlanPage() {
         .sort((a, b) => a.day.localeCompare(b.day) || PLAN_MEALS.indexOf(a.meal) - PLAN_MEALS.indexOf(b.meal)),
     [plan.plan, today, byId],
   )
-  const days = [...new Set([...week, ...upcoming.map((p) => p.day)])].sort()
+  // The meal open full screen stays on the page, with what is typed in it, when the other phone
+  // takes it off the plan or the day passes. Counts and missing items follow the real plan.
+  const [held, setHeld] = useState<PlannedMeal | null>(null)
+  const rows =
+    !held || upcoming.some((p) => p.id === held.id)
+      ? upcoming
+      : [...upcoming, held].sort((a, b) => a.day.localeCompare(b.day) || PLAN_MEALS.indexOf(a.meal) - PLAN_MEALS.indexOf(b.meal))
+  const days = [...new Set([...week, ...rows.map((p) => p.day)])].sort()
   // A week with nothing in it is said in one line, not seven.
-  const weekEmpty = !upcoming.some((p) => week.includes(p.day))
+  const weekEmpty = !rows.some((p) => week.includes(p.day))
   const loaded = saved !== null && plan.plan !== null
   if (loaded && aiOpen === null) setAiOpen(upcoming.length === 0)
 
@@ -236,7 +243,7 @@ export function WeekPlanPage() {
           {weekEmpty && <p className="text-sm text-muted">{t(week[0].slice(0, 7) === week[6].slice(0, 7) ? 'plan.nothingRange' : 'plan.nothingRangeMonths', dayRange(week[0], week[6], i18n.language))}</p>}
 
           {days.filter((d) => !weekEmpty || !week.includes(d)).map((d) => {
-            const lines = upcoming.filter((p) => p.day === d)
+            const lines = rows.filter((p) => p.day === d)
             if (lines.length === 0) {
               return (
                 <section key={d} aria-labelledby={`day-${d}`}>
@@ -284,6 +291,7 @@ export function WeekPlanPage() {
                           freezer={!p.leftovers}
                           key={p.id}
                           startOpen={p.id === openMeal}
+                          onFocusChange={(focused) => setHeld(focused ? p : null)}
                           label={t(`recipes.meal.${p.meal}`) + (p.leftovers ? ` · ${t('plan.leftovers')}` : '')}
                           saved={s}
                           extraServings={extraPortions(p, upcoming)}

@@ -48,6 +48,7 @@ export function RecipeCard({
   disabled = false,
   inRow = false,
   extraServings = 0,
+  onFocusChange,
 }: {
   recipe: Recipe
   onAddMissing: (recipe: Recipe) => Promise<void>
@@ -61,6 +62,8 @@ export function RecipeCard({
   inRow?: boolean
   /** Portions on top of the usual ones (kept as leftovers). */
   extraServings?: number
+  /** Told while the card is full screen: the page keeps its place for it. */
+  onFocusChange?: (focused: boolean) => void
 }) {
   const { t, i18n } = useTranslation()
   // Opens at the household's usual portions (More → Food and recipes), if it has one.
@@ -138,6 +141,15 @@ export function RecipeCard({
   useEffect(() => {
     if (cooked === 'review') review.current?.scrollIntoView?.({ block: 'start' })
   }, [cooked])
+  const tell = useRef(onFocusChange)
+  useEffect(() => {
+    tell.current = onFocusChange
+  })
+  useEffect(() => {
+    if (!focused) return
+    tell.current?.(true)
+    return () => tell.current?.(false)
+  }, [focused])
   const inUse = focused || cooking || cooked !== 'no' || moreOpen || adapted !== null
   useEffect(() => {
     if (inUse) onUse?.()

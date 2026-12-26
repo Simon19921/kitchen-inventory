@@ -5,7 +5,7 @@ import { ChangeWithAi } from '../components/ChangeWithAi'
 import { PageHeader } from '../components/PageHeader'
 import { Button, Segmented, TextField } from '../components/ui'
 import { CloseIcon, PlusIcon } from '../components/icons'
-import { recipeKey } from '../lib/recipes'
+import { recipeKey, titleKey } from '../lib/recipes'
 import { MAX_SERVINGS, MIN_SERVINGS } from '../lib/scale'
 import { useMounted } from '../lib/useMounted'
 import { MEAL_TYPES, ServiceError, type MealType, type Recipe, type RecipeIngredient, type SavedRecipe } from '../services/types'
@@ -62,10 +62,10 @@ export function EditForm({ current, draft, gone = false, onDone }: { current: Sa
   const { t } = useTranslation()
   const navigate = useNavigate()
   const routerLocation = useLocation()
-  const { canEdit, update, save, find } = useSavedRecipes()
+  const { canEdit, update, save, find, reload } = useSavedRecipes()
   const usual = useMyHousehold().household.defaultServings ?? 0
   // The recipe being edited, or a new meal (for the household's usual portions, when set).
-  const typedName = `recipe:${current?.id ?? (draft ? `draft:${draft.title}` : 'new')}`
+  const typedName = `recipe:${current?.id ?? (draft ? `draft:${recipeKey(draft)}` : 'new')}`
   const before = useTypedBefore<Typed>(typedName)
   const [original] = useState(() => before?.original ?? current?.recipe ?? draft ?? newMeal(usual))
   // The saved version that Save may write over: the one the form was filled from.
@@ -81,7 +81,7 @@ export function EditForm({ current, draft, gone = false, onDone }: { current: Sa
   const [base, setBase] = useState(before?.base ?? original)
   const [changing, setChanging] = useState(false)
   const meal = original.kind === 'meal'
-  const [starred, setStarred] = useState(before?.starred ?? !draft)
+  const [starred, setStarred] = useState(before?.starred ?? current?.starred ?? !draft)
   const [title, setTitle] = useState(before?.title ?? original.title)
   // Breakfast, lunch, supper…: the saved recipes can be filtered by it (owner request 2026-12-19).
   const [mealType, setMealType] = useState<MealType>(before?.mealType ?? original.mealType)
@@ -185,7 +185,7 @@ export function EditForm({ current, draft, gone = false, onDone }: { current: Sa
     }
     setItemsError(null)
     // A new meal never replaces a recipe of the same name.
-    if (!current && find(title.trim())) {
+    if (!current && sent.current.length === 0 && find(title.trim())) {
       setTitleError(t('errors.saved_exists'))
       titleRef.current?.focus()
       return
@@ -193,14 +193,22 @@ export function EditForm({ current, draft, gone = false, onDone }: { current: Sa
     setBusy(true)
     const now = edited()
     try {
-      let done = current ? await update(current.id, now, was, ...sent.current) : await save(now, starred)
-      // Save never writes over a recipe of that name, it gives that one back: what was typed
-      // must not be lost for it.
-      if (!current && recipeKey(done.recipe) !== recipeKey(now)) {
-        // This phone's earlier try, whose answer was lost: write the correction over it.
-        if (!sent.current.some((r) => recipeKey(r) === recipeKey(done.recipe))) throw new ServiceError('saved_exists')
-        done = await update(done.id, now, done.recipe)
+      // A try with no answer may have got through: found first, whatever the name is now.
+      let earlier: SavedRecipe | undefined
+      if (!current && sent.current.length > 0) {
+        const list = await reload()
+        if (!list) throw new ServiceError('network')
+        earlier = list.find((s) => sent.current.some((r) => recipeKey(r) === recipeKey(s.recipe)))
+        if (!earlier && list.some((s) => titleKey(s.recipe.title) === titleKey(now.title))) throw new ServiceError('saved_exists')
       }
+      const done = current
+        ? await update(current.id, now, was, ...sent.current)
+        : earlier
+          ? await update(earlier.id, now, earlier.recipe)
+          : await save(now, starred)
+      // Save never writes over a recipe of that name, it gives that one back (saved on the other
+      // phone meanwhile): what was typed must not be lost for it.
+      if (!current && recipeKey(done.recipe) !== recipeKey(now)) throw new ServiceError('saved_exists')
       leave(done)
     } catch (err) {
       const code = err instanceof ServiceError ? err.code : 'unknown'

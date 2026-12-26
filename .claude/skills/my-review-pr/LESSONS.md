@@ -26,3 +26,7 @@ a person or a secret. 40 lines at most: join two that say the same, drop one tha
   exception can be judged at that moment: "unfinished" can't be, before anyone has read the work.
 - **#27:** Instructions for Claude: when a list of checks is replaced by a finer one, map each old line to the new ones: a longer list can still look less at something.
 - **#27:** Instructions for Claude: when one brief goes to several agents, compare each order in it with every agent's `tools:` line: one that only reads can't keep notes.
+- **#28:** A form that can change mode while open (editing becomes saving as new when the record disappeared): check each starting value in the
+  new mode. A default that was never sent before may now be saved.
+- **#28:** Typed text that must survive a removal on the other phone: list everything the screen depends on (the record, and the plan line or list
+  row that shows it), not only the record.

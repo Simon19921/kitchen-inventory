@@ -8,7 +8,7 @@ import { reachedFromDb, select } from './select.mjs'
 
 test('documents and Claude files only: no tests', () => {
   assert.deepEqual(
-    { ...select(['docs/PROGRESS.md', '.claude/skills/my-ship/SKILL.md', '.github/claude-review/review.sh', '.github/workflows/android.yml']), why: '' },
+    { ...select(['docs/PROGRESS.md', '.claude/skills/my-ship/SKILL.md', '.github/claude-review.json', '.github/workflows/android.yml']), why: '' },
     { app: false, db: false, why: '' },
   )
 })

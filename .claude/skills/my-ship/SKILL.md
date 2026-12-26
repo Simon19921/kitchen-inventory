@@ -55,7 +55,7 @@ nothing until it is solved, or until the hourly run), or at the **Start Claude r
 The description says what changes for the household, **the owner's own words** if they asked for it (the reviewer checks the change against
 them; leave out anything personal, the repo is public), what was tested, and what was not.
 
-**The reviewers learn from their reviews.** Before opening the pull request, `bash .github/claude-review/lessons.sh Simon19921/kitchen-inventory`
+**The reviewers learn from their reviews.** Before opening the pull request, `bash <claude-tools>/review/lessons.sh Simon19921/kitchen-inventory .` (where that folder comes from: `my-review-pr`)
 lists the lessons they proposed since, each with its reviewer. Add the ones that are true and useful beyond their case to
 `.claude/skills/my-review-<reviewer>/LESSONS.md` (`my-review-pr/LESSONS.md` only when it helps all of them), by the rules at the top of `my-review-pr/LESSONS.md`; they count once merged. Also write one yourself when you fix a fault that a review
 had let through. Never one that asks it to look less: that is the owner's choice.

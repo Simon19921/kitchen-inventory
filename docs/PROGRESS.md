@@ -957,3 +957,10 @@ no longer work, and older notes here still use them. The app doesn't change.
 - **Tried:** the reviewers' own tests, with new ones for each of these (who is asked again and in what order, and from which commit a second look starts). Not tried on GitHub yet: the workflows run as they are on `main`.
 - **Measured here:** one reviewer at medium effort uses about $1.60 at the API's prices (nothing is billed), 70% of it for reading code the first time. Each review run's summary now shows
   this for each reviewer. **Not measured yet:** the total for a whole review on GitHub.
+
+## Reviewers shared by all projects (owner request 2026-12-24, done 2026-12-26)
+
+- The scripts and the method of the 15 reviewers moved to [claude-tools](https://github.com/Simon19921/claude-tools), so a repair or an improvement there reaches every project. The kitchen app doesn't change.
+- **Kept here:** who looks at what, each subject's checklist and lessons.
+- **Tried:** the shared reviewer read #28 on GitHub without posting, and asked for real corrections, as the current one did. It chooses the same reviewers and files as the old scripts on the last 30 merges.
+- **Not tried yet:** posting a review and writing the approval from claude-tools on GitHub. The next pull request is the first.

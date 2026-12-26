@@ -1,24 +1,9 @@
 name: Claude review
 run-name: "Claude review of #${{ inputs.pr }}"
 
-# Independent Claudes read every pull request to main, one for each subject it touches (security, food dates, screens, texts...),
-# and approve it or ask for changes (owner requests 2026-12-23 and 2026-12-24). When all of them approve, the commit gets the status
-# "Claude approval", which the rules of main require. The status is written only here, so anything that goes wrong (no answer, usage
-# limit, cancelled run) leaves the pull request blocked, never approved.
-#
-#   secret CLAUDE_CODE_OAUTH_TOKEN  made with `claude setup-token`, lasts one year. Uses the owner's
-#                                   Claude plan, no API bill.
-#   secret REVIEWER_APP_PRIVATE_KEY the key of the owner's GitHub app "Second Look Reviewer", which only gives the
-#                                   review its name. Missing or refused: it is posted as github-actions.
-#
-# Who reviews what: .github/claude-review/reviewers.json. How: the skill my-review-pr (the method, the same for all), and
-# my-review-<subject> for each one.
-#
-# Started by claude-review-start.yml, which always asks for main's version: this file, its scripts and those skills run as they are there, so a
-# pull request can't change its own reviewers. The pull request's code is only read, never run.
-# Drafts and pull requests from forks get no review, so no approval.
-#
-# Again without a new commit (after an answer to a finding, or a pull request moved to main); those that approved this commit are not asked again:
+# The reviewers live in https://github.com/Simon19921/claude-tools. What is special to this project: .github/claude-review.json, and the
+# skills .claude/skills/my-review-<subject>. Started by claude-review-start.yml, always as it is on main, so a pull request can't change its own review; claude-review-again.yml
+# asks again when there was no answer. By hand, or again after an answer to a finding:
 #   gh api -X POST repos/{owner}/{repo}/actions/workflows/claude-review.yml/dispatches -f ref=main -f 'inputs[pr]=<number>'
 
 on:
@@ -30,153 +15,22 @@ on:
 
 permissions: {}
 
-# A newer push makes the older review pointless.
 concurrency:
   group: claude-review-${{ inputs.pr }}
   cancel-in-progress: true
 
-env:
-  GH_TOKEN: ${{ github.token }}
-  REPO: ${{ github.repository }}
-  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-
 jobs:
-  start:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: read
-      statuses: write
-    outputs:
-      number: ${{ steps.pr.outputs.number }}
-      head: ${{ steps.pr.outputs.head }}
-      review: ${{ steps.pr.outputs.review }}
-      plan: ${{ steps.plan.outputs.plan }}
-      run: ${{ steps.plan.outputs.run }}
-    steps:
-      - name: Find the pull request
-        id: pr
-        env:
-          NUMBER: ${{ inputs.pr }}
-        run: |
-          set -euo pipefail
-          [[ "$NUMBER" =~ ^[0-9]+$ ]] || { echo "::error::Not a pull request number"; exit 1; }
-          gh api "repos/$REPO/pulls/$NUMBER" > pr.json
-          head=$(jq -r .head.sha pr.json)
-          review=$(jq -r --arg repo "$REPO" \
-            '.state == "open" and (.draft | not) and .base.ref == "main" and .head.repo.full_name == $repo' pr.json)
-          { echo "number=$NUMBER"; echo "head=$head"; echo "review=$review"; } >> "$GITHUB_OUTPUT"
-          if [ "$review" != true ]; then
-            echo "Not reviewed: closed, a draft, from a fork, or not to main." | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          gh api "repos/$REPO/statuses/$head" -f state=pending -f context="Claude approval" \
-            -f description="Claude is reading the change" -f target_url="$RUN_URL" > /dev/null
-      - uses: actions/checkout@v7
-        if: steps.pr.outputs.review == 'true'
-        with:
-          ref: main
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Choose the reviewers
-        id: plan
-        if: steps.pr.outputs.review == 'true'
-        env:
-          HEAD: ${{ steps.pr.outputs.head }}
-        run: |
-          set -euo pipefail
-          plan=$(bash .github/claude-review/plan.sh .)
-          { echo "plan=$plan"; echo "run=$(jq -c .run <<< "$plan")"; } >> "$GITHUB_OUTPUT"
-          jq -r '"Asked: \(.run | join(", "))\n\nApproval kept: \(.kept | map(.key) | join(", "))"' <<< "$plan" | tee -a "$GITHUB_STEP_SUMMARY"
-
-  # One for each subject, side by side. Reads only: this job has no right to write anything on GitHub.
   review:
-    needs: start
-    if: needs.start.outputs.review == 'true' && needs.start.outputs.run != '[]'
-    name: ${{ matrix.reviewer }}
-    strategy:
-      # One without an answer doesn't stop the others. In the order of reviewers.json: what protects the household first.
-      fail-fast: false
-      max-parallel: 5
-      matrix:
-        reviewer: ${{ fromJSON(needs.start.outputs.run) }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 55
+    uses: Simon19921/claude-tools/.github/workflows/review.yml@main
     permissions:
-      actions: read # the pictures of the screens that CI took
+      actions: read
       contents: read
-      pull-requests: read
       issues: read
-    env:
-      NUMBER: ${{ needs.start.outputs.number }}
-      HEAD: ${{ needs.start.outputs.head }}
-      REVIEWER: ${{ matrix.reviewer }}
-      # The newest earlier commit this reviewer said yes or no to, if any: its second look starts from what changed since.
-      SINCE: ${{ fromJSON(needs.start.outputs.plan).since[matrix.reviewer] }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: main
-          path: main
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Gather the change
-        run: bash main/.github/claude-review/gather.sh main work "$REVIEWER"
-      - name: Install Claude Code
-        run: npm install --prefix "$RUNNER_TEMP/claude" --no-audit --no-fund @anthropic-ai/claude-code@2.1.357
-      - name: Review
-        env:
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          # Claude needs no GitHub access: everything was gathered above.
-          GH_TOKEN: ''
-        run: |
-          set -euo pipefail
-          [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ] || { echo "::error::Missing secret CLAUDE_CODE_OAUTH_TOKEN"; exit 1; }
-          PATH="$RUNNER_TEMP/claude/node_modules/.bin:$PATH" bash main/.github/claude-review/review.sh work "$REVIEWER" > "$REVIEWER.json"
-      - uses: actions/upload-artifact@v7
-        with:
-          # The commit is in the name: "Re-run all jobs" after a new push keeps the older answers in the run.
-          name: answer-${{ needs.start.outputs.head }}-${{ matrix.reviewer }}
-          path: ${{ matrix.reviewer }}.json
-          retention-days: 3
-          overwrite: true
-
-  verdict:
-    needs: [start, review]
-    if: ${{ !cancelled() && needs.start.outputs.review == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      actions: read # the answers of this run
-      contents: read
       pull-requests: write
       statuses: write
-    env:
-      NUMBER: ${{ needs.start.outputs.number }}
-      HEAD: ${{ needs.start.outputs.head }}
-      PLAN: ${{ needs.start.outputs.plan }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: main
-          persist-credentials: false
-      # Only a name: the status, which is what counts, is still written by this workflow.
-      - name: Post as Second Look Reviewer
-        id: app
-        continue-on-error: true
-        uses: actions/create-github-app-token@v3
-        with:
-          client-id: Iv23lijGfoyo7rSJYjvz
-          private-key: ${{ secrets.REVIEWER_APP_PRIVATE_KEY }}
-          permission-pull-requests: write
-      - name: Approve or ask for changes
-        env:
-          APP_TOKEN: ${{ steps.app.outputs.token }}
-        run: |
-          set -euo pipefail
-          # None at all when nobody answered: verdict.sh says so.
-          gh run download "$GITHUB_RUN_ID" -R "$REPO" -p "answer-$HEAD-*" -D downloaded || true
-          mkdir -p answers
-          find downloaded -name '*.json' -exec cp {} answers/ \; 2> /dev/null || true
-          bash .github/claude-review/verdict.sh answers
+    with:
+      pr: ${{ inputs.pr }}
+      app_client_id: Iv23lijGfoyo7rSJYjvz # the owner's GitHub app "Second Look Reviewer" (not a secret)
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      REVIEWER_APP_PRIVATE_KEY: ${{ secrets.REVIEWER_APP_PRIVATE_KEY }}

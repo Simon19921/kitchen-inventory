@@ -1,15 +1,7 @@
 name: Start Claude review
 
-# Asks for a review (claude-review.yml) when a pull request to main is opened, gets a new commit or stops being
-# a draft. claude-review-again.yml asks again for those left without an answer.
-#
-# Why two workflows: this one runs as the pull request has it, so it only asks. The review itself is started on
-# main, so it runs as it is on main, and a pull request can't change its own reviewer. (One workflow
-# with pull_request_target did the same, but GitHub blocks that event on public repos since December 2026.)
-# From a fork the token can only read: no review, so no approval.
-#
-# It waits 3 minutes first (owner request 2026-12-26: reviews use less of the plan). A session often pushes again within a
-# minute or two, and each review cut short by a newer push wasted what it had used: a newer push now cancels the wait instead.
+# Asks for a review (claude-review.yml) when a pull request is opened, gets a new commit or stops being a draft.
+# Why two workflows: this one runs as the pull request has it, so it only asks. The review is started on main, so it runs as main has it.
 
 on:
   pull_request:
@@ -18,14 +10,10 @@ on:
 
 permissions: {}
 
-# A newer push to the same pull request replaces this one while it waits.
+# It waits 3 minutes first: a session often pushes again at once, and a review cut short wastes what it used. A newer push replaces the wait.
 concurrency:
   group: claude-review-start-${{ github.event.pull_request.number }}
   cancel-in-progress: true
-
-env:
-  GH_TOKEN: ${{ github.token }}
-  REPO: ${{ github.repository }}
 
 jobs:
   ask:
@@ -35,9 +23,8 @@ jobs:
     permissions:
       actions: write
     steps:
-      - name: Wait for a newer push
-        run: sleep 180
-      - name: Ask for a review
-        env:
+      - run: sleep 180
+      - env:
+          GH_TOKEN: ${{ github.token }}
           NUMBER: ${{ github.event.pull_request.number }}
-        run: gh api -X POST "repos/$REPO/actions/workflows/claude-review.yml/dispatches" -f ref=main -f "inputs[pr]=$NUMBER"
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/claude-review.yml/dispatches" -f ref=main -f "inputs[pr]=$NUMBER"

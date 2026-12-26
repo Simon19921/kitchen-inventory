@@ -1139,6 +1139,16 @@ On the four cases where the second look ran, it found much more with right still
   What is left to choose is how many reviewers a change calls, since each reads the same code again.
 - **What each reviewer uses** is in each review run's summary (since the fifteen reviewers), new reading and reading again apart: look there first before changing anything else.
 
+## The reviewers come from claude-tools, shared by all projects (owner request 2026-12-24, done 2026-12-26)
+- **The owner's words:** they asked if "everything Claude related" could go in its own repo, "What about automated reviews using the reviewer bot? I would want these in all my repos.", then "Go". On who makes this switch: "Do it yourself."
+- **What:** the scripts, the method and what is common to a subject are now only in the public repo [claude-tools](https://github.com/Simon19921/claude-tools). Here stay the list of the 15 reviewers (`.github/claude-review.json`), their skills and lessons,
+  and three small workflows that call it. It must be public: a public repo can't use a private one's workflows.
+- **Nothing is looked at less:** the 15 reviewers, their files and words, their checklists, Opus, medium effort and the kept approvals are the same. Old and new choose the same reviewers and the same files on the last 30 merges.
+  Eleven reviewers also get the shared text of their subject, with a few more checklist lines (115 in all). What was special to this app in the method is now in `about` and `my-review-pr`.
+- **What it changes for safety:** a push to claude-tools acts here at once, and nothing there requires a review, unlike `main` here. It is given the Claude token and writes the approval. Only the owner's account can push there. The rule
+  "never get around it" covers that repo too.
+- **If the shared reviewer breaks,** repair it in claude-tools: no need to lift the rules of `main` here, unless the fault is in one of the three small workflows.
+
 ## One big pass, `my-big-pass` (owner request 2026-12-24)
 - **What:** made from `my-keep-improving`, but it runs once: agents look at the whole app, other agents fix, improve and build what was found, it goes live, and it stops. No hourly task.
 - **Same limits:** it points to the rules of `my-keep-improving` for new ideas and for what Claude never does alone, so there is one copy of them. A larger new feature, or a change to how photos are read, still waits for the owner's yes.

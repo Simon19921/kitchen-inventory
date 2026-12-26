@@ -19,7 +19,7 @@ export const outsideApp = (f) =>
   f.startsWith('docs/') ||
   f.endsWith('.md') ||
   f.startsWith('.claude/') ||
-  f.startsWith('.github/claude-review/') ||
+  f === '.github/claude-review.json' ||
   (f.startsWith('.github/workflows/') && f !== '.github/workflows/ci.yml') ||
   f === 'LICENSE'
 

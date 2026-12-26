@@ -49,10 +49,12 @@ body {
   overscroll-behavior-y: none;
 }
 
-/* The phone's tap flash is off (above), so buttons, and links drawn as buttons, show the press themselves. */
+/* The phone's tap flash is off (above), so buttons, and links drawn as filled or orange-outlined buttons, show the press themselves. */
+/* A row that lights up (active:bg-card-raised) keeps only that: dimming it too would cancel it out. */
 @layer base {
-  button:enabled:active,
-  a.bg-accent:active {
+  button:enabled:active:not(.active\:bg-card-raised),
+  a.bg-accent:active,
+  a.border-accent:active {
     filter: brightness(0.75);
   }
 }

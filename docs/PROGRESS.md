@@ -909,10 +909,21 @@ no longer work, and older notes here still use them. The app doesn't change.
 - **Verified here:** a new test for the scroll; the press checked in Chromium on the built styles; lint, typecheck and app and function tests.
 - **Looked at, not added:** the LottieFiles motion-design skill. Its advice fits this calm app poorly, and `frontend-design` already covers motion.
 
+## Saved and thrown out: the list and any dates (owner request, merged 2026-12-26)
+
+**Built**
+- Under **This month** on Home: **See the list and other dates**. Every food behind the saved and thrown-out amounts, with why it counts and the price used.
+- This month, the last 7 days, last month, the last 12 months, or chosen dates.
+- The history stays on each phone. It starts with what the phone had kept (this month and last month, without names) and grows from now on.
+
+**Verified here:** app tests and server function tests pass, among them the dates, the list and the screen. Accessibility check of the screen in English and French, and narrow phones with large text: no problem.
+
+**Owner checks:** none needed beyond a look: open the screen and see that the foods listed are ones you removed.
+
 ## Fifteen reviewers instead of one (owner request, merged 2026-12-26)
 
 - Each pull request is read by one reviewer for each subject it touches, and all must approve: security, saved data, food dates, database, AI, screens, accessibility, texts, speed, tests, the code itself, going live, instructions
-  for Claude, right results, and the owner's rules and documents. Changes to documents or skills get 3, changes to the app 6 to 15.
+  for Claude, right results, and the owner's rules and documents. Changes to documents or skills get 2 or 3, changes to the app 6 to 15.
 - **Screens:** three of them look at real pictures of every screen, in both languages, taken by the automatic tests.
 - Each has its own checklist, lessons and agent, and they share one method. The kitchen app doesn't change.
 - **Tried:** the food reviewer, on the first version of the coleslaw fix (#20) and without its lessons, found by itself the fault known to be there. The workflow's steps ran on GitHub with a stand-in Claude: reviewers

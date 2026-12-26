@@ -49,6 +49,10 @@ is "a component calls the three reviewers of screens" "$(pick "$sql" "$screen" |
 put apps/web/src/lib/zoom.ts 'const d = expiryDate(x)'; words=$(save)
 is "a word in a file of another subject calls its reviewer" "$(pick "$screen" "$words" | jq 'index("food-safety") != null')" true
 is "and that file is in its list of files to read" "$(bash "$here/select.sh" files "$repo" "$screen" "$words" food-safety)" apps/web/src/lib/zoom.ts
+put supabase/functions/x/deno.json '"a": "jsr:@b/c"'; deno=$(save)
+is "a package of a server function calls the reviewer of packages" "$(pick "$words" "$deno" | jq 'index("delivery") != null')" true
+put apps/web/src/lib/zoom.ts 'import a from "npm:a@1.0.0"'; words=$(save)
+is "and so does one written in the code" "$(pick "$deno" "$words" | jq 'index("delivery") != null')" true
 put newthing/engine.ts a; put docs/GUIDE.md z; new=$(save)
 is "code in a new folder calls all of them" "$(pick "$words" "$new" | jq length)" "$(jq length "$here/reviewers.json")"
 is "and each one must read the whole change" "$(bash "$here/select.sh" files "$repo" "$words" "$new" security | xargs)" "docs/GUIDE.md newthing/engine.ts"
@@ -78,6 +82,26 @@ is "a second look starts from its last answer" "$(plan | jq -r .since.results)" 
 is "and none for one that is kept" "$(plan | jq -c '.since | has("database")')" false
 says "$screen" error '' "$all"
 is "no answer is not a last answer" "$(plan | jq -c .since)" '{}'
+rm -f "$tmp"/statuses/*
+g checkout -q -b byword "$base"; put apps/web/src/lib/zoom.ts 'const d = expiryDate(x)'; word=$(save)
+put apps/web/src/lib/zoom.ts 'touched(true)'; export HEAD=$(save)
+says "$word" success '' food-safety
+is "a file it was given for a word moved on another line: asked again" "$(plan | jq -c '.run | index("food-safety") != null')" true
+put docs/GUIDE.md d; export HEAD=$(save)
+says "$HEAD" success '' food-safety; put docs/GUIDE.md e; export HEAD=$(save)
+is "that file didn't move: kept" "$(plan | jq -c '[.kept[].key] | index("food-safety") != null')" true
+rm -f "$tmp"/statuses/*
+printf 'a\ntouched(true)\n' > "$repo/apps/web/src/lib/zoom.ts"; export HEAD=$(save)
+is "the word is gone and it never spoke: not asked" "$(plan | jq -c '.run | index("food-safety")')" null
+says "$word" failure '' food-safety
+is "it had asked for changes: asked again, though the word is gone" "$(plan | jq -c '.run | index("food-safety") != null')" true
+says "$HEAD" error '' food-safety
+is "asked again until it answers" "$(plan | jq -c '.run | index("food-safety") != null')" true
+says "$HEAD" success '' food-safety
+is "it said yes: done" "$(plan | jq -c '.run | index("food-safety")')" null
+for i in $(seq 700); do put "newthing/a-folder-with-quite-a-long-name/file-number-$i.ts" a; done; many=$(save)
+says "$many" success '' "$(jq -r '[.[].key] | join(" ")' "$here/reviewers.json")"; put docs/GUIDE.md f; export HEAD=$(save)
+is "a second push to a very large change still gets its plan" "$(plan | jq '.run + .kept | length')" "$(jq length "$here/reviewers.json")"
 rm -f "$tmp"/statuses/*
 
 # --- The verdict ---

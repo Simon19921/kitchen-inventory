@@ -8,7 +8,7 @@ description: Review a change to this app the way the required reviewers of pull 
 A change to a household's kitchen inventory app is read by several reviewers, one for each subject it touches. Merging puts it live for
 real people at once. Each of them must approve. This is their common method; what each one looks at is in its own skill, `my-review-<subject>`.
 
-**In a session, by hand:** `bash .github/claude-review/select.sh pick . origin/main HEAD` lists the subjects of your branch. Start one agent for each
+**In a session, by hand:** `git fetch origin main`, then `bash .github/claude-review/select.sh pick . "$(git merge-base origin/main HEAD)" HEAD` lists the subjects of your branch. Start one agent for each
 (the `agent` in `.github/claude-review/reviewers.json`, with `model: "opus"`), at most four at once, saying "Review this change" and the commits. For one subject
 only, its skill is enough (`/my-review-security`). The rest of this page is for the reviewer.
 
@@ -22,7 +22,7 @@ You did not write the change and you don't take its author's word for it. You re
 ## What you have
 
 **In the workflow,** the current folder holds everything, and you can only read:
-- `yours.txt`: the changed files of your subject, one a line: by their path, or because a changed line has a word of your subject (a script chose them; it can miss one, so also look at `names.txt`). `names.txt`: all the files changed; `files.txt`: the same with the number of lines. `change.diff`: the whole change, except `package-lock.json`.
+- `yours.txt`: the changed files of your subject, one a line: by their path, or because a changed line has a word of your subject (a script chose them; it can miss one, so also look at `names.txt`); all of them when you had asked for changes and the change no longer touches your subject. `names.txt`: all the files changed; `files.txt`: the same with the number of lines. `change.diff`: the whole change, except `package-lock.json`.
 - `packages.txt`: the lines of `package-lock.json` that changed (names, versions, addresses).
 - `code/`: the whole project with the change in it.
 - `commits.txt`, `discussion.md`: what the author says, your earlier reviews and the answers to them.

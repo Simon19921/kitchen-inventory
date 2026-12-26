@@ -17,6 +17,8 @@ base=$(git -C "$main" merge-base origin/main "$HEAD")
 git -C "$main" log --reverse --format='%h %s%n%b' "$base..$HEAD" > "$work/commits.txt"
 git -C "$main" -c core.quotePath=false diff --name-only --no-renames "$base" "$HEAD" > "$work/names.txt"
 bash "$here/select.sh" files "$main" "$base" "$HEAD" "$reviewer" > "$work/yours.txt"
+# Asked again about a change that no longer touches its subject (plan.sh): it must still account for files, so all of them.
+[ -s "$work/yours.txt" ] || cp "$work/names.txt" "$work/yours.txt"
 git -C "$main" diff --stat=200 "$base" "$HEAD" > "$work/files.txt"
 # The lock file is thousands of lines: only which packages come in, and from where.
 git -C "$main" diff "$base" "$HEAD" -- . ':(exclude)package-lock.json' > "$work/change.diff"

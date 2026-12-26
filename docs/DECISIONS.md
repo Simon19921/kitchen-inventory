@@ -859,6 +859,7 @@ On the four cases where the second look ran, it found much more with right still
 - **`color-scheme: dark`** on the page: the phone's own parts (date picker, tick boxes, drop-down lists) are drawn dark. Google's search links keep a light frame, or the browser paints a white block behind them.
 
 ## Money saved, an estimate (owner request 2026-12-22)
+- **Changed 2026-12-24:** the food names are now kept on the phone, with a list for any dates: see "Saved and thrown out: the list and the dates".
 - **Saved = food finished in its last 3 days, before its date** (the same 3 days as Expiring soon). Counting everything eaten would claim savings on food that was never at risk. Food eaten past its date is not counted: the app shouldn't reward it.
 - **Prices:** the last price typed or scanned on this phone (not a flyer's: it wasn't paid), else Statistics Canada's average for Québec, October 2026. GroceryPulse is not asked: its terms are for a real shopping list. Food without a price is left out, and the explanation says how many have one.
 - **The rule "no prices in the shared database" holds:** the phone reads the food removed in the last 7 days (the database already keeps it that long for Undo), works out the amounts and keeps only those, without names. So it needs no database change, and Undo and the other phone's removals are counted too.
@@ -1093,7 +1094,7 @@ On the four cases where the second look ran, it found much more with right still
 - **Our own workflow, on the owner's Claude plan.** Claude's ready-made reviewer needs a Team or Enterprise plan and is billed on top. Claude's official GitHub action can't approve, and passes without a review when a pull request changes its workflow file.
 - **Always Opus (owner, 2026-12-24):** nothing goes live without this review, so it gets the strongest look. It uses more of the plan than Sonnet would.
 - **A skill, `my-review-pr` (owner, 2026-12-24):** the same steps and the same checklist every time, each line answered in the review. It reads the context before judging, proves each finding, and wants fixes at the cause, not band-aids. The workflow gives it whole to Claude, so it can't be skipped; a session can use it on its own branch before asking. After its first two pull requests (2026-12-24): it must account for every changed file (an approval that leaves one out is refused by the script), show what it tried, and block a rare case too when it is about safety, privacy or a choice of the owner's. It makes reviews thorough and alike, not infallible: the tests and the `risk-reviewer` stay.
-- **The same review on `main`, `my-review-main` (owner, 2026-12-24):** called from a session, for one area, what changed, or everything. It runs in the session with the `reviewer` agent, not in the workflow, because its result is a list for the owner and not an approval. Only the owner starts it.
+- **The same review on `main`, `my-review-main` (owner, 2026-12-24):** called from a session, for one area, what changed, or everything. It runs in the session with the same agents as the reviewers, not in the workflow, because its result is a list for the owner and not an approval. Only the owner starts it.
 - **The approval is a status ("Claude approval"), not a GitHub review.** It is written only when Claude really said yes: no answer, a usage limit or a cancelled run all leave the pull request blocked. The review is also posted, to be read.
 - **It can't be changed by what it reviews:** it runs as it is on `main`, only reads (no commands, no web, no GitHub rights), and never runs the change's code. Forks and drafts get no review, so no approval.
 - **Its limit:** sessions work with the owner's GitHub account, so a session could get around it (for example with a workflow of its own that writes the same status). The rules forbid it; it protects against mistakes, not against a stolen account.
@@ -1115,7 +1116,7 @@ On the four cases where the second look ran, it found much more with right still
 - **They learn without drifting:** a lesson belongs to one subject, comes from a named pull request, only adds a place to look, and passes a review. The method, a checklist or what is blocking changes only with the owner's words. One
   reviewer checks exactly that. A workflow of its own (**Check the reviewers**) runs at each change to them and refuses a subject without a skill, lessons or agent, a line that two reviewers share, or lists that grow too long.
 - **Screens are seen, not only read:** CI took pictures of the screens and threw them away. It now keeps them 5 days, and three reviewers (screens, accessibility, texts) look at them. The change's code still never runs in the review.
-- **Its cost:** several times the plan's use of a single review. To limit it: only the subjects touched, an approval is kept while nothing of its subject changes, and after a usage limit only the missing ones are asked again. Still
+- **Its cost:** several times the plan's use of a single review. To limit it: only the subjects touched, an approval is kept while nothing of its subject and none of its files change (a reviewer that asked for changes stays until it says yes), and after a usage limit only the missing ones are asked again. Still
   always Opus. If the plan's limit is reached too often, the first thing to look at is each run's summary, which shows what each reviewer used.
 
 ## Reviews use less of the plan (owner request 2026-12-26)
@@ -1161,3 +1162,10 @@ On the four cases where the second look ran, it found much more with right still
 - **Why this way:** a Claude plugin can't carry a `CLAUDE.md`, and a repo can't import one from another. A download at the start of a session always gives the latest version, with nothing for the owner to set up.
 - **Its limits:** a change there acts on every project at once. The reviewer of pull requests reads only this project's `CLAUDE.md`, so rules about secrets, services, costs and what helpers may never do also stay here, even when a download fails.
 - **Changes to the shared rules** are shown to the owner first, like those to `CLAUDE.md`. Entries above that say "the rules are in `CLAUDE.md`" (subagents, new sessions) now mean the shared rules.
+
+## Saved and thrown out: the list and the dates (owner request 2026-12-24)
+- **What:** a screen under **This month** lists every food behind the two amounts, why it counts and the price used, for this month, the last 7 days, last month, the last 12 months or chosen dates.
+- **The history stays on each phone** (the owner was offered a shared one and kept the suggestion). The database still keeps removed food 7 days only, so no database change and no price in it. Two phones can differ, and signing out clears it.
+- **Changes "Money saved, an estimate":** the phone now keeps the name, amount, date, reason and price of each removed food, not only amounts, for 3 years at most (so it can't fill the phone's storage). The privacy notice says so.
+- **Older history:** removals kept before this change have no name and show as "Food removed before the list existed". The phone had kept only this month and last month.
+- **"Last week" is the last 7 days and "last year" the last 12 months,** so the first days of a week or a year aren't nearly empty. "Last month" is the calendar month before, as the line on Home already meant it.

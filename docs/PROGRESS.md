@@ -894,3 +894,10 @@ no longer work, and older notes here still use them. The app doesn't change.
   (agreement; efficiency; existing skills and plugins), the tech stack (changes; novelties), free limits, and ideas from similar apps, other apps and this one.
 - The rest is as before: agents do the work, and at most one larger feature gets its own session. The kitchen app doesn't change.
 - **Not tried yet:** the thirteen new agents have not run. The first big pass will be their first use.
+
+## Buttons show the press (owner request, merged 2026-12-26)
+
+- **Built:** a pressed button, or a filled orange link, now dims while the finger is on it (the phone's tap flash is off in this app, and most
+  buttons had nothing in its place). Clearing a storage place no longer glides to the confirmation when the phone asks to reduce motion.
+- **Verified here:** a new test for the scroll; the press checked in Chromium on the built styles; lint, typecheck and app and function tests.
+- **Looked at, not added:** the LottieFiles motion-design skill. Its advice fits this calm app poorly, and `frontend-design` already covers motion.

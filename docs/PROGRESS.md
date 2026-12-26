@@ -928,4 +928,5 @@ no longer work, and older notes here still use them. The app doesn't change.
 - **Tried again one at a time:** after a usage limit, waiting reviews are asked for one after the other, oldest first, and the others wait when one gets no answer, instead of all starting at once and stopping halfway.
 - **A second look reads what changed since** its last answer, after checking each earlier finding; the first review still reads everything.
 - **Tried:** the reviewers' own tests, with new ones for each of these (who is asked again and in what order, and from which commit a second look starts). Not tried on GitHub yet: the workflows run as they are on `main`.
-- **Not measured yet:** how much of the plan this saves. Each review run's summary now shows what each reviewer used, so the next reviews will tell.
+- **Measured here:** one reviewer at medium effort uses about $1.60 at the API's prices (nothing is billed), 70% of it for reading code the first time. Each review run's summary now shows
+  this for each reviewer. **Not measured yet:** the total for a whole review on GitHub.

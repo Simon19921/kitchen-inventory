@@ -121,6 +121,17 @@ is "a very long review still fits, and its folded part is closed" "$([ "$(wc -m 
 is "it says that it was cut" "$(grep -c 'The rest was cut' "$tmp/body")" 1
 is "what nobody could check is said before the folded part" "$(sed '/^<details>/,$d' "$tmp/body" | grep -c '^- \*\*Texts.*:\*\* n$')" 1
 
+# --- One reviewer's answer ---
+printf '%s\n' '#!/usr/bin/env bash' 'cat "$FAKE/claude-says"' > "$tmp/bin/claude"; chmod +x "$tmp/bin/claude"
+said() { jq -n --arg read "$1" '{is_error: false, num_turns: 3, duration_ms: 60000, total_cost_usd: 0.456, usage: {input_tokens: 1000, cache_creation_input_tokens: 2000, cache_read_input_tokens: 50000, output_tokens: 4000}, structured_output: {verdict: "approve", findings: [], files: [{file: "a.ts", read: $read}]}}' > "$tmp/claude-says"; }
+work=$tmp/work; mkdir -p "$work"; echo a.ts > "$work/yours.txt"
+review() { bash "$here/review.sh" "$work" security 2> "$tmp/used"; }
+said whole
+is "its answer comes out" "$(review | jq -r .verdict)" approve
+is "what it used: new and read again apart" "$(cat "$tmp/used")" 'Security and privacy: 3 steps, 1 min, new 3k, again 50k, wrote 4k, worth $0.46'
+said "not read"
+is "an approval with a file not read is refused" "$(review || echo refused)" refused
+
 # --- Asked again every hour ---
 echo '[{"number":1,"draft":false,"head":{"sha":"abc","repo":{"full_name":"o/r"}}}]' > "$tmp/pulls"
 mark() { jq -n --arg s "$1" --argjson ago "$2" '[{context: "Claude approval", state: $s, created_at: (now - $ago * 60 | floor | todate), target_url: "https://github.com/o/r/actions/runs/7"}]' > "$tmp/statuses/abc"; }

@@ -1132,7 +1132,11 @@ On the four cases where the second look ran, it found much more with right still
 - **A second look reads what changed since** (the owner said yes to it, 2026-12-26): each reviewer checks its earlier blocking findings, then does every step on what changed
   since its last answer (`since.diff`), and the rest keeps its earlier reading. The whole change again when nothing says what it answered before, or when the fix touches most
   of the change or how it fits together. The first review of a change is unchanged. Before, every second look redid every step on the whole change.
-- **What each reviewer uses** is in each review run's summary (since the fifteen reviewers): look there first before changing anything else.
+- **What takes the most (measured 2026-12-26, the reviewer of tests at medium effort on #28, 20 files, two runs):** about $1.60 a run at the API's prices (nothing is billed).
+  About 70% of it is text read for the first time (about 160,000 tokens: the changed files and the code around them), then what it writes (20%), then reading again (10%). Only 4 rounds
+  a review, so there is little to gain there: giving it the whole change at the start was tried and saved nothing ($1.71 against $1.57), so it was not kept.
+  What is left to choose is how many reviewers a change calls, since each reads the same code again.
+- **What each reviewer uses** is in each review run's summary (since the fifteen reviewers), new reading and reading again apart: look there first before changing anything else.
 
 ## One big pass, `my-big-pass` (owner request 2026-12-24)
 - **What:** made from `my-keep-improving`, but it runs once: agents look at the whole app, other agents fix, improve and build what was found, it goes live, and it stops. No hourly task.

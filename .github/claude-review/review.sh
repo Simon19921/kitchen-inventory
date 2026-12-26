@@ -36,7 +36,10 @@ $lessons" \
     --model opus --effort medium --no-session-persistence \
     --output-format json --json-schema "$schema" < /dev/null) || true
   # What it used, to see which reviewers cost the most. Never the whole answer in the log: only what went wrong.
-  jq -r --arg title "$title" '"\($title): \(.num_turns // 0) turns, \((.duration_ms // 0) / 60000 | . * 10 | round / 10) min, read \(((.usage.input_tokens // 0) + (.usage.cache_creation_input_tokens // 0) + (.usage.cache_read_input_tokens // 0)) / 1000 | round)k, wrote \((.usage.output_tokens // 0) / 1000 | round)k"' \
+  # "New" is read for the first time, "again" is what each step reads once more, which counts about ten times less. The value at the API's
+  # prices adds them up fairly, to compare reviewers: nothing is billed, it is the owner's plan.
+  jq -r --arg title "$title" 'def k: (. // 0) / 1000 | round | "\(.)k";
+    "\($title): \(.num_turns // 0) steps, \((.duration_ms // 0) / 60000 | . * 10 | round / 10) min, new \((.usage.input_tokens // 0) + (.usage.cache_creation_input_tokens // 0) | k), again \(.usage.cache_read_input_tokens | k), wrote \(.usage.output_tokens | k), worth $\((.total_cost_usd // 0) * 100 | round / 100)"' \
     <<< "$result" 2> /dev/null | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}" >&2 || true
   jq -e 'select(.is_error == false) | .structured_output // empty' <<< "$result" || {
     echo "::error::No answer: $(jq -r '.result // .subtype // "unreadable"' <<< "$result" 2> /dev/null | head -c 300)" >&2

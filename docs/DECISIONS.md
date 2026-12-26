@@ -1110,6 +1110,12 @@ On the four cases where the second look ran, it found much more with right still
 - **Agents for small fixes too,** unlike the usual rule in `CLAUDE.md`: the owner asked for it, and the main session keeps its room for checking.
 - **Agents for the work, one session for a larger feature (owner, 2026-12-24):** fixes and improvements are mostly small and touch each other, so one session that sees them all avoids clashes and uses less of the plan. A larger new feature takes longer and needs the owner's yes: in its own session it holds nothing up and they can discuss it there. At most one a pass, and that session starts no other.
 - **A resume time (owner, 2026-12-24):** `/my-big-pass Friday 16:05` starts now and sets one single wake-up at that time (Québec time), so a pass cut by the usage limit goes on where it was, without an hourly task that checks all the time. The list of what is done is also written in the conversation, because the session's computer can be erased while it waits. It fires once; giving the command again with a new time moves it.
+- **One specialist per area (owner, 2026-12-24):** 35 independent looks, listed in `my-big-pass/AREAS.md`, instead of 9 rows where general helpers did tests, speed, texts, upkeep and ideas. The owner prefers more areas
+  looked at deeply to fewer looked at quickly. New in it: leaks apart from rights, the database, the code itself, the AI, accessibility, how the app goes live, too many or duplicated tests, documents to archive or remove,
+  Claude's own files (agreement, tokens, existing skills and plugins), changes and novelties in the tech stack, other kinds of apps. Thirteen agents were added in `.claude/agents/`.
+- **What it may do alone there:** remove or archive documents, merge duplicated tests, correct skills. A change to `CLAUDE.md`, another technology, or a skill or plugin made by others is shown to the owner first.
+- **Its cost:** over 30 agents use a large part of the plan and can pass a usage limit. So the areas that protect the household come first, each agent writes its findings as it goes, and a stopped agent is continued, not started again.
+
 
 ## A recipe card full screen (owner request 2026-12-25)
 - "I want to be able to click on a recipe card and have it on focus, so all the steps are shown and I can modify it from there."

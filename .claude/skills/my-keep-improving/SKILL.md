@@ -1,6 +1,6 @@
 ---
 name: my-keep-improving
-description: Work on this app on your own, round after round, without going idle - finish open work, review deeply (bugs, security, performance, tests, accessibility, docs), look for new ideas, build, test, report, start again. Use when the owner types /my-keep-improving, says "keep improving the app", "run on your own" or "don't go idle", when the hourly scheduled task fires, or when work is finished and this mode is on. Also use when the owner says to stop or pause it.
+description: Work on this app on your own, round after round, without going idle - finish open work, review deeply (bugs, security, performance, tests, accessibility, docs), look for new ideas, build, test, report, start again. Use when the owner types /my-keep-improving, says "keep improving the app", "run on your own" or "don't go idle", when its own hourly task "Resume app work every hour" fires (never for the "Resume if stopped" task that every session has), or when work is finished and this mode is on. Also use when the owner says to stop or pause it.
 ---
 
 # Keep improving (owner request 2026-12-22)

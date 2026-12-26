@@ -1120,7 +1120,7 @@ On the four cases where the second look ran, it found much more with right still
 - **What:** each session sets an hourly scheduled task into itself before it starts working, and deletes it when the work is finished or only waits for the owner. The rule is in the shared rules (next entry).
 - **Why before, and why hourly:** once the limit is reached, a session can't create anything, and it isn't told in advance when that will be. A single wake-up could fall while the limit is still on and be lost; an hourly one can't miss it, for the 5-hour limit or the weekly one.
 - **Its limit:** a session stopped on its very first message has no task yet. The owner sends it one message once the limit is back.
-- **`my-big-pass`** keeps its rule of one pass: this task only continues a pass that was cut short.
+- **`my-big-pass`** keeps its rule of one pass: this task only continues a pass that was cut short. It replaces what "One big pass" above says about having no hourly task; a resume time stays possible, for an exact moment.
 
 ## General rules in one place for all projects (owner request 2026-12-25)
 - **What:** the rules that aren't about this app moved to [claude-tools](https://github.com/Simon19921/claude-tools/blob/main/shared/CLAUDE.md), their only copy. `CLAUDE.md` tells Claude to read them, and keeps what is special here.

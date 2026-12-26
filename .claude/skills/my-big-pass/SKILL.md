@@ -35,7 +35,7 @@ today is tomorrow, a weekday whose time is past today is next week. A full date 
 - `run_once_at`: `<YYYY-MM-DD>T<HH:MM>:00[America/Toronto]`, exactly the time given. No `cron_expression`.
 - `prompt`: "Resume the big pass: use the my-big-pass skill, section Resume time, When it fires. Don't start a new pass."
 
-Keep its id in the work list. Tell the owner the day, date and time it was set for. If it can't be created, say so at once: the pass goes on, but won't resume by itself.
+Keep its id in the work list. Tell the owner the day, date and time it was set for. If it can't be created, say so at once: the pass goes on, and only the session's hourly task will resume it.
 
 **Be ready to be cut** at any moment, without warning. The computer behind the session, scratchpad included, can be gone by then; the conversation and what was pushed remain. So:
 - Write the work list **in the session** too, short: after steps 1 to 3, each time an agent reports in step 2 (one line), and each time a subject
@@ -46,14 +46,14 @@ Keep its id in the work list. Tell the owner the day, date and time it was set f
   straight to its pull request (step 5). Until then it stays in the session: write in the work list there what was found and that its fix is not pushed.
 
 **When it fires:**
-- The pass is still at work: just continue. Finished, or stopped by the owner: do nothing, and say so in one line.
+- The pass is still at work: just continue. Finished, or stopped by the owner: do nothing but remove the scheduled tasks that remain.
 - It was cut: go on from the last work list, never from the beginning. First compare it with what is real (`git fetch`, the open pull requests, what
   is merged and live). Make the missing folders again from the pushed branches, and continue the agents that had not reported (step 2),
   and start again the work that was handed back but not pushed, if its folder is gone.
   What was looked at is not looked at again. Tell the owner in two lines where it goes on from.
 
 **Change it:** the command with a time while a pass of this session is unfinished doesn't start a second pass. It moves the resume time (`update_trigger`,
-or a new task if the first has fired) and the pass goes on. It fires only once: if the limit could come again after it, the owner gives a new time that way.
+or a new task if the first has fired) and the pass goes on. It fires only once: after it, the session's hourly task covers another limit.
 
 **Remove it** (`delete_trigger`) when the pass finishes or the owner stops it, if it has not fired.
 

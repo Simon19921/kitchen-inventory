@@ -46,7 +46,7 @@ The shared rules apply. Here, also:
 - **Two sessions at once** also follow `docs/HANDOFF.md`, "Start here", point 5.
 
 ## Resume by itself after a usage limit (owner request 2026-12-25)
-The shared rules apply. `my-keep-improving` has its own hourly task, which replaces that one. `my-big-pass` has that one too, beside its resume time.
+The shared rules apply. `my-keep-improving` has its own hourly task, which replaces that one. `my-big-pass` has that one too, beside its resume time; its prompt adds: "Use the my-big-pass skill, section Resume time, When it fires. Don't start a new pass."
 
 ## Skills
 - Project skills in `.claude/skills/`: `my-milestone-done`, `my-ship` (merge, then confirm it is live), `my-status` (where things stand), `my-waiting-for-me` (everything that waits for the owner in all sessions and pull requests, approved with one answer), `my-archive-sessions` (which finished sessions can be archived, done with one answer), `my-review-pr` (how every pull request is reviewed; also to check a branch before asking), `my-review-main` (the same review on what is already on `main`, when the owner asks), `my-local-stack`, `my-ai-eval`, `my-add-ui-text`, `my-food-data`, `my-keep-improving` (work alone without going idle; only the owner turns it off), `my-big-pass` (one single in-depth pass over the whole app: agents look, fix, improve and build, then it stops; only the owner starts it). Third-party: `supabase`, `supabase-postgres-best-practices`, `frontend-design` (sources in `.claude/skills/THIRD_PARTY.md`).

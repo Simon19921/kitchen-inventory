@@ -16,3 +16,4 @@ Read before every review of this subject, by the rules at the top of `my-review-
 - **#29:** When a script chooses who looks, follow one file through each way of being chosen up to what the reviewer is handed: being called and being given the file can follow two rules.
 - **#27:** When one agent is forbidden something ("never call a real model"), look for every other agent sent to the same skill or tool: its commands may spend the free quota the app lives on.
 - **#29:** When a script remembers an answer from one commit to the next, follow a second push: a file chosen by a word can change on a line without it, and a request for changes can disappear with the line that called its reviewer.
+- **#29:** When a branch moves lines out of a file that `.gitattributes` merges with `union`, read that file again after each merge of `main`: the moved lines come back without a conflict, and nothing fails to show it.

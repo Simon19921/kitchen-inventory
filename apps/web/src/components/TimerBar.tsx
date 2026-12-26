@@ -14,7 +14,8 @@ import { CloseIcon } from './icons'
  * (a phone that sleeps can't ring) and no new version of the app reloads the page. A tap opens the
  * recipe again at the timer's step (2026-12-23).
  */
-export function TimerBar() {
+/** `inside`: the one in a full-screen recipe, which holds it in place itself. */
+export function TimerBar({ inside = false }: { inside?: boolean }) {
   const { t } = useTranslation()
   const { timers, rang } = useCookTimers()
   const running = timers.some((x) => x.endsAt !== null)
@@ -27,7 +28,7 @@ export function TimerBar() {
   const shown = timers.length > 0
   useEffect(() => {
     const el = bar.current
-    if (!shown || !el) return
+    if (inside || !shown || !el) return
     const page = document.documentElement
     const fit = () => void (page.style.scrollPaddingTop = `${el.offsetHeight}px`)
     fit()
@@ -38,7 +39,7 @@ export function TimerBar() {
       watch?.disconnect()
       page.style.removeProperty('scroll-padding-top')
     }
-  }, [shown])
+  }, [shown, inside])
   if (!shown && !open) return null
   return (
     <>
@@ -51,7 +52,7 @@ export function TimerBar() {
           onClose={() => setOpen(null)}
         />
       )}
-      {shown && <section ref={bar} aria-label={t('cooking.timers')} className="sticky top-0 z-10 border-b border-border bg-card pt-[env(safe-area-inset-top)]">
+      {shown && <section ref={bar} aria-label={t('cooking.timers')} className={`border-b border-border bg-card ${inside ? '' : 'sticky top-0 z-10 pt-[env(safe-area-inset-top)]'}`}>
         <ul className="mx-auto max-w-[480px] px-page">
           {timers.map((x) => (
             <li key={x.id} className="flex items-center gap-3">

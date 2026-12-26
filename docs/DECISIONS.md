@@ -917,7 +917,7 @@ On the four cases where the second look ran, it found much more with right still
 - **The inventory helps to choose a replacement, it never limits the change** (the eval refused to double a recipe for lack of chicken before this rule). The household's diet and disliked foods count.
 - **The recipe keeps its own language;** the list of changes is in the person's language. The language is worked out in code from the recipe's words, because the AI gave some English recipes a French title.
 - **Its own function (`edit-recipe`, prompt e1, e2 since 2026-12-23)**, one of the day's 40 recipe requests, given back when the AI fails; Workers AI as the fallback; nothing is stored or logged.
-- **Only for saved recipes:** a suggestion is saved first. A new meal has nothing to change yet.
+- **Saved recipes, and since 2026-12-25 a suggestion edited from its full-screen card** (saving keeps it). A new meal has nothing to change yet.
 
 ## œ and oe are the same letters (owner report 2026-12-22)
 - "oeuf" finds "Œufs" and "œuf" finds "Oeufs", in the inventory and saved recipe searches and wherever food names are compared (a recipe's ingredients, scans, typed changes, cooking mode).
@@ -1098,7 +1098,7 @@ On the four cases where the second look ran, it found much more with right still
 - **The approval is a status ("Claude approval"), not a GitHub review.** It is written only when Claude really said yes: no answer, a usage limit or a cancelled run all leave the pull request blocked. The review is also posted, to be read.
 - **It can't be changed by what it reviews:** it runs as it is on `main`, only reads (no commands, no web, no GitHub rights), and never runs the change's code. Forks and drafts get no review, so no approval.
 - **Its limit:** sessions work with the owner's GitHub account, so a session could get around it (for example with a workflow of its own that writes the same status). The rules forbid it; it protects against mistakes, not against a stolen account.
-- **It learns (owner, 2026-12-24):** each review may propose a lesson; sessions put the good ones in `my-review-pr/LESSONS.md`, read before every review. Not by itself: a reviewer that rewrites its own rules could drift or be steered, so a lesson passes a reviewed pull request, and can only ask to look further.
+- **It learns (owner, 2026-12-24):** each review may propose a lesson; sessions put the good ones in the lessons of their subject (`my-review-<subject>/LESSONS.md`; in `my-review-pr/LESSONS.md` only what helps all of them), read before every review. Not by itself: a reviewer that rewrites its own rules could drift or be steered, so a lesson passes a reviewed pull request, and can only ask to look further.
 - **Three workflows:** the one that starts runs as the pull request has it and only asks; the review runs as it is on `main`; one asks again every hour. GitHub blocks the event that did both in one (`pull_request_target`) on public repos since December 2, 2026.
 - **Its name, "Second Look Reviewer" (owner, 2026-12-24):** a GitHub app of the owner's, because GitHub posts everything a workflow writes as "github-actions". A general name, so it can serve other projects: install the app there, add a new key of the app (one per project, so each can be removed alone; any of them works everywhere the app is installed), and copy the workflows and scripts. It only signs the review. The status "Claude approval" is still written by the workflow, and if the app fails the review is posted as github-actions, so a name can't block a merge.
 - **No answer is tried again by itself** every hour, and about once a day after 8 tries, so a usage limit needs nobody.
@@ -1161,3 +1161,10 @@ On the four cases where the second look ran, it found much more with right still
   in the selection itself. A change to the selection or to `ci.yml` runs everything too.
 - **The browser tests in two parts side by side,** of about the same length: the accessibility audit, and the other browser tests. On their first run (#35) they took 3.8 minutes instead of 5.5, and the whole CI 4.5 minutes instead of about 6.
 - **The owner's rule "never merge with a skipped check" has one exception** (owner, 2026-12-26): a job that `changes` skipped. Any other skipped job or test still blocks.
+
+
+## A recipe card full screen (owner request 2026-12-25)
+- "I want to be able to click on a recipe card and have it on focus, so all the steps are shown and I can modify it from there."
+- **Every recipe card, everything editable** (the owner's choice). A suggestion not saved yet is saved when the change is saved, as adjusted (another meat, a substitute).
+- **The full screen keeps running timers in view,** as every screen does.
+- **Save never silently keeps another version:** a recipe of the same name saved meanwhile is said, and what was typed stays.

@@ -928,6 +928,14 @@ no longer work, and older notes here still use them. The app doesn't change.
 - **Tried on GitHub:** this pull request's own CI ran every job (it changes the selection): both parts of the browser tests passed, 4.5 minutes in all instead of about 6.
 - **Not tried yet:** a branch push where jobs are skipped. The next pull request of Claude's own files or of screens will be the first.
 
+## A recipe card full screen, edited from there (owner request, merged 2026-12-26)
+
+- **Built:** tapping any recipe card (suggestions, saved recipes, week plan, Chef Popote's pick, a recipe from a link), or **See the whole recipe**,
+  shows it alone with every step. **Edit the recipe** there opens the same form as before; saving a suggestion keeps it in the saved recipes.
+  Back closes the form, then the recipe. Recipes found with Google Search can't be edited, as they can't be kept.
+- **Verified here:** app tests pass, 16 of them new; looked at in a real browser in French on a narrow phone.
+- **Owner check:** tap a recipe card, change a step, save, and press Back twice.
+
 ## Fifteen reviewers instead of one (owner request, merged 2026-12-26)
 
 - Each pull request is read by one reviewer for each subject it touches, and all must approve: security, saved data, food dates, database, AI, screens, accessibility, texts, speed, tests, the code itself, going live, instructions

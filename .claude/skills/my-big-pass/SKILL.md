@@ -11,7 +11,7 @@ argument-hint: "[topic] [resume time, e.g. Friday 16:05]"
 - `/my-big-pass Friday 16:05`: starts now, and resumes by itself at that time if it was cut short. Also after a topic:
   `/my-big-pass recipes Friday 16:05`. See "Resume time".
 
-**It runs once.** No hourly task (a resume time is one single wake-up), no second pass, and `my-keep-improving` stays on or off as it was. Waiting for a
+**It runs once.** No hourly task except the one every session has (`CLAUDE.md`, "Resume by itself after a usage limit": it only continues work cut short; a resume time is one single wake-up), no second pass, and `my-keep-improving` stays on or off as it was. Waiting for a
 check or an approval in the middle is still the same pass: when the session wakes, go on from the work list.
 
 **Agents do the work:** the looking, and every fix, improvement and new part, small ones included (grouped). The main session plans,
@@ -35,7 +35,7 @@ today is tomorrow, a weekday whose time is past today is next week. A full date 
 - `run_once_at`: `<YYYY-MM-DD>T<HH:MM>:00[America/Toronto]`, exactly the time given. No `cron_expression`.
 - `prompt`: "Resume the big pass: use the my-big-pass skill, section Resume time, When it fires. Don't start a new pass."
 
-Keep its id in the work list. Tell the owner the day, date and time it was set for. If it can't be created, say so at once: the pass goes on, but won't resume by itself.
+Keep its id in the work list. Tell the owner the day, date and time it was set for. If it can't be created, say so at once: the pass goes on, and only the session's hourly task will resume it.
 
 **Be ready to be cut** at any moment, without warning. The computer behind the session, scratchpad included, can be gone by then; the conversation and what was pushed remain. So:
 - Write the work list **in the session** too, short: after steps 1 to 3, each time an agent reports in step 2 (one line), and each time a subject
@@ -46,14 +46,15 @@ Keep its id in the work list. Tell the owner the day, date and time it was set f
   straight to its pull request (step 5). Until then it stays in the session: write in the work list there what was found and that its fix is not pushed.
 
 **When it fires:**
-- The pass is still at work: just continue. Finished, or stopped by the owner: do nothing, and say so in one line.
+- The pass is still at work: just continue. Finished, or stopped by the owner: do nothing but remove what remains of "Resume the big pass" and "Resume if stopped"
+  (never "Resume app work every hour", which is `my-keep-improving`'s).
 - It was cut: go on from the last work list, never from the beginning. First compare it with what is real (`git fetch`, the open pull requests, what
   is merged and live). Make the missing folders again from the pushed branches, and continue the agents that had not reported (step 2),
   and start again the work that was handed back but not pushed, if its folder is gone.
   What was looked at is not looked at again. Tell the owner in two lines where it goes on from.
 
 **Change it:** the command with a time while a pass of this session is unfinished doesn't start a second pass. It moves the resume time (`update_trigger`,
-or a new task if the first has fired) and the pass goes on. It fires only once: if the limit could come again after it, the owner gives a new time that way.
+or a new task if the first has fired) and the pass goes on. It fires only once: after it, the session's hourly task covers another limit.
 
 **Remove it** (`delete_trigger`) when the pass finishes or the owner stops it, if it has not fired.
 
@@ -92,7 +93,7 @@ ends. Nobody changes anything yet. Several areas share the local stack: the tabl
 | **Fix** | Every proven fault, even small, unless the fix costs more than the fault: then the backlog, with the reason |
 | **Improve** | Slow, unclear, crowded, untested, tested twice, out of date or heavy, with a consequence you can name. No change for its own sake |
 | **Build** | An idea that passes the "New ideas" rules. At most one larger one, in its own session, on its branch until the owner's yes |
-| **The owner** | A choice that is theirs, removing something from a screen, a change to how photos are read, a change to `CLAUDE.md`, replacing a technology, adding a skill or plugin made by others, their accounts |
+| **The owner** | A choice that is theirs, removing something from a screen, a change to how photos are read, a change to `CLAUDE.md` or to the shared rules, replacing a technology, adding a skill or plugin made by others, their accounts |
 
 **Some areas have rules of their own:**
 - **Tests:** one is removed or merged only when another, named, was seen failing on the same break on purpose. Fewer or faster tests never prove less.
@@ -100,7 +101,7 @@ ends. Nobody changes anything yet. Several areas share the local stack: the tabl
   `README.md`. Never lose an owner decision still in force or its reason, a refused idea, an open box for the owner, a food source or a licence. Correct every link, those in
   `.claude/`, workflows, scripts and code included.
 - **Claude's files:** skills and agents are corrected directly, but a step, a limit or a choice the owner asked for changes only with their yes.
-  For `CLAUDE.md`, show the owner the exact new text. Third-party skills are never edited in place.
+  For `CLAUDE.md` and the shared rules, show the owner the exact new text. Third-party skills are never edited in place.
 - **Tech stack:** use what is new in a technology we have when it replaces our own code or brings something you can name; major versions one at a time.
   What will break later goes in `docs/HANDOFF.md`, "Tied to a date".
 - **Ideas from other apps:** the way of doing only, never their texts, pictures or code.
@@ -114,9 +115,9 @@ rights, other faults, improvements, new parts, then tests, and documents and Cla
   `npm ci` in it. Up to three at once, and only subjects that share no file; the others follow.
   Only one at a time may change the database or run the browser: there is one local stack.
 - **Faults** go to a `fixer`. **Improvements and new parts** go to a Sonnet helper (`general-purpose`, `model: "sonnet"`), with a full brief as
-  `CLAUDE.md` says: the goal, the folder, the files it may change, the rules, the tests to write, what "done" means. It doesn't commit or push either.
+  the shared rules say: the goal, the folder, the files it may change, the rules, the tests to write, what "done" means. It doesn't commit or push either.
 - **The larger new feature, if one was kept,** goes to a session of its own (owner, 2026-12-24), so that it doesn't hold up the pass. At most one a pass,
-  and none while another larger feature still waits for the owner's yes. Start it once the subjects are planned, as `CLAUDE.md` says ("New subject, new session", "How").
+  and none while another larger feature still waits for the owner's yes. Start it once the subjects are planned, as the shared rules say ("New subject, new session", "How").
   Its prompt also says: that it is Claude's idea from a big pass and the owner has **not** approved it; what it gives and why; which files the
   pass is changing; to keep its pull request a draft and ask the owner there, in that session, before it goes live; and to start no other session.
   Tell the owner in two lines, with its link. The pass doesn't build it, watch it or wait for it.
@@ -144,7 +145,7 @@ A larger feature in its own session doesn't keep the pass open.
 
 - The last pull request adds one line to `ROUNDS.md`: date, "Big pass", the commit looked at, what was found, "nothing" included.
   It also brings `docs/HANDOFF.md` up to date.
-- Remove the scheduled task of the resume time if it has not fired, the folders (`git worktree remove`), and stop the local stack only if the pass started it.
+- Remove the scheduled tasks "Resume if stopped" and, if it has not fired, "Resume the big pass" (never "Resume app work every hour", which is `my-keep-improving`'s), the folders (`git worktree remove`), and stop the local stack only if the pass started it.
 - **Tell the owner,** in plain words, worst first: what was wrong and is fixed, what is better or new, what was looked at and is
   sound, what was not looked at and why, and what only they can check. One line for each group of `AREAS.md`, "nothing" included. The larger feature, if any: what it is, the link to its
   session, and that it waits for their yes there. Last, numbered, the choices that are theirs, in one question.
@@ -152,6 +153,6 @@ A larger feature in its own session doesn't keep the pass open.
 
 **Cut short** (usage limit, a stop from the owner): push what is unfinished on its branch (never an unfinished security or privacy fix, and one not yet checked counts as unfinished: the repo is public,
 so tell the owner here that it remains to be done), say which subjects are live and which
-are not, and go on from the work list only if the owner didn't stop it. With a resume time, it goes on by itself then; stopped by the owner, remove that
-scheduled task. If a session was started for a larger feature, say that it goes on by
+are not, and go on from the work list only if the owner didn't stop it. It goes on by itself, at the resume time or at the session's hourly check, as "When it fires" says; stopped by the owner, remove those
+two tasks, as in step 7. If a session was started for a larger feature, say that it goes on by
 itself, with its link; when the owner stopped the pass, ask whether to stop that one too.

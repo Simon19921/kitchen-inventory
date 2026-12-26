@@ -18,9 +18,10 @@ on:
 
 permissions: {}
 
-# A newer push to the same pull request replaces this one while it waits.
+# A newer push to the same pull request replaces this one while it waits. Drafts apart: the run of a push made just before the pull request
+# was marked ready can come after it, does nothing, and must not cancel the wait (seen on #36).
 concurrency:
-  group: claude-review-start-${{ github.event.pull_request.number }}
+  group: claude-review-start-${{ github.event.pull_request.number }}-${{ github.event.pull_request.draft }}
   cancel-in-progress: true
 
 env:

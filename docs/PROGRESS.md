@@ -912,7 +912,7 @@ no longer work, and older notes here still use them. The app doesn't change.
 ## Fifteen reviewers instead of one (owner request, merged 2026-12-26)
 
 - Each pull request is read by one reviewer for each subject it touches, and all must approve: security, saved data, food dates, database, AI, screens, accessibility, texts, speed, tests, the code itself, going live, instructions
-  for Claude, right results, and the owner's rules and documents. Changes to documents or skills get 3, changes to the app 6 to 15.
+  for Claude, right results, and the owner's rules and documents. Changes to documents or skills get 2 or 3, changes to the app 6 to 15.
 - **Screens:** three of them look at real pictures of every screen, in both languages, taken by the automatic tests.
 - Each has its own checklist, lessons and agent, and they share one method. The kitchen app doesn't change.
 - **Tried:** the food reviewer, on the first version of the coleslaw fix (#20) and without its lessons, found by itself the fault known to be there. The workflow's steps ran on GitHub with a stand-in Claude: reviewers

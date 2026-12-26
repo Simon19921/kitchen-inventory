@@ -56,8 +56,8 @@
   },
   {
     "key": "delivery", "title": "Going live and outside services", "agent": "delivery-reviewer",
-    "files": "^\\.github/|^android/|package(-lock)?\\.json$|^wrangler|^apps/web/(vite\\.config|public/|pwa-assets|scripts/)|^supabase/(backup|config|diagnostics|migrations|seed)|\\.env|^\\.nvmrc$|^\\.git(ignore|attributes)$|^LICENSE$|\\.(sh|py)$|^data/|^docs/(PRICES|SERVICES)|^apps/web/src/lib/(appUpdate|install|lazyPage)",
-    "words": "https?://"
+    "files": "^\\.github/|^android/|package(-lock)?\\.json$|/deno\\.(json|lock)$|^wrangler|^apps/web/(vite\\.config|public/|pwa-assets|scripts/)|^supabase/(backup|config|diagnostics|migrations|seed)|\\.env|^\\.nvmrc$|^\\.git(ignore|attributes)$|^LICENSE$|\\.(sh|py)$|^data/|^docs/(PRICES|SERVICES)|^apps/web/src/lib/(appUpdate|install|lazyPage)",
+    "words": "https?://|\\b(npm|jsr):"
   },
   {
     "key": "claude-files", "title": "Instructions for Claude", "agent": "claude-files-reviewer",

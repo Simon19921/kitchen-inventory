@@ -5,6 +5,7 @@ import { ChangeWithAi } from '../components/ChangeWithAi'
 import { PageHeader } from '../components/PageHeader'
 import { Button, Segmented, TextField } from '../components/ui'
 import { CloseIcon, PlusIcon } from '../components/icons'
+import { recipeKey, titleKey } from '../lib/recipes'
 import { MAX_SERVINGS, MIN_SERVINGS } from '../lib/scale'
 import { useMounted } from '../lib/useMounted'
 import { MEAL_TYPES, ServiceError, type MealType, type Recipe, type RecipeIngredient, type SavedRecipe } from '../services/types'
@@ -54,16 +55,19 @@ function newMeal(servings: number): Recipe {
   return { title: '', kind: 'meal', mealType: 'supper', minutes: 0, difficulty: 'easy', servings, ingredients: [], steps: [], source: null }
 }
 
-function EditForm({ current }: { current: SavedRecipe | null }) {
+/** `draft`: a recipe not saved yet, saved by this form. `onDone`: shown inside the full-screen
+ *  card, not as a page; told the saved recipe, or nothing when cancelled. */
+export function EditForm({ current, draft, gone = false, onDone }: { current: SavedRecipe | null; draft?: Recipe; gone?: boolean; onDone?: (saved?: SavedRecipe) => void }) {
+  const creating = !current && !draft
   const { t } = useTranslation()
   const navigate = useNavigate()
   const routerLocation = useLocation()
-  const { canEdit, update, save, find } = useSavedRecipes()
+  const { canEdit, update, save, find, reload } = useSavedRecipes()
   const usual = useMyHousehold().household.defaultServings ?? 0
   // The recipe being edited, or a new meal (for the household's usual portions, when set).
-  const typedName = `recipe:${current?.id ?? 'new'}`
+  const typedName = `recipe:${current?.id ?? (draft ? `draft:${recipeKey(draft)}` : 'new')}`
   const before = useTypedBefore<Typed>(typedName)
-  const [original] = useState(() => before?.original ?? current?.recipe ?? newMeal(usual))
+  const [original] = useState(() => before?.original ?? current?.recipe ?? draft ?? newMeal(usual))
   // The saved version that Save may write over: the one the form was filled from.
   const [was, setWas] = useState(before?.was ?? original)
   const sent = useRef<Recipe[]>([])
@@ -77,7 +81,7 @@ function EditForm({ current }: { current: SavedRecipe | null }) {
   const [base, setBase] = useState(before?.base ?? original)
   const [changing, setChanging] = useState(false)
   const meal = original.kind === 'meal'
-  const [starred, setStarred] = useState(before?.starred ?? true)
+  const [starred, setStarred] = useState(before?.starred ?? current?.starred ?? !draft)
   const [title, setTitle] = useState(before?.title ?? original.title)
   // Breakfast, lunch, supper…: the saved recipes can be filtered by it (owner request 2026-12-19).
   const [mealType, setMealType] = useState<MealType>(before?.mealType ?? original.mealType)
@@ -85,12 +89,12 @@ function EditForm({ current }: { current: SavedRecipe | null }) {
   const [servings, setServings] = useState(before ? before.servings : original.servings > 0 ? String(original.servings) : '')
   // A new meal opens with one empty line to fill.
   const [rows, setRows] = useState<Row[]>(() =>
-    before ? before.rows : current ? original.ingredients.map((g) => ({ key: key(), name: g.name, quantity: g.quantity ?? '', from: g })) : [{ key: key(), name: '', quantity: '', from: null }],
+    before ? before.rows : !creating ? original.ingredients.map((g) => ({ key: key(), name: g.name, quantity: g.quantity ?? '', from: g })) : [{ key: key(), name: '', quantity: '', from: null }],
   )
   const [steps, setSteps] = useState<Step[]>(() => before?.steps ?? original.steps.map((s) => ({ key: key(), text: s })))
   const [note, setNote] = useState(before?.note ?? original.note ?? '')
   const [busy, setBusy] = useState(false)
-  useKeepTyped(typedName, { original, was, base, starred, title, mealType, minutes, servings, rows, steps, note } satisfies Typed, busy)
+  const forgetTyped = useKeepTyped(typedName, { original, was, base, starred, title, mealType, minutes, servings, rows, steps, note } satisfies Typed, busy)
   const [error, setError] = useState<string | null>(null)
   const [titleError, setTitleError] = useState<string | null>(null)
   const [itemsError, setItemsError] = useState<string | null>(null)
@@ -98,9 +102,10 @@ function EditForm({ current }: { current: SavedRecipe | null }) {
   const focusNext = useRef<string | null>(null)
 
   const mounted = useMounted()
-  const leave = () => {
+  const leave = (saved?: SavedRecipe) => {
     // Gone elsewhere while it was saving: they stay there.
     if (!mounted.current) return
+    if (onDone) return onDone(saved)
     // Back to where the person came from; to the saved recipes when opened directly.
     if (routerLocation.key !== 'default') navigate(-1)
     else navigate('/recipes/saved', { replace: true })
@@ -180,7 +185,7 @@ function EditForm({ current }: { current: SavedRecipe | null }) {
     }
     setItemsError(null)
     // A new meal never replaces a recipe of the same name.
-    if (!current && find(title.trim())) {
+    if (!current && sent.current.length === 0 && find(title.trim())) {
       setTitleError(t('errors.saved_exists'))
       titleRef.current?.focus()
       return
@@ -188,9 +193,23 @@ function EditForm({ current }: { current: SavedRecipe | null }) {
     setBusy(true)
     const now = edited()
     try {
-      if (current) await update(current.id, now, was, ...sent.current)
-      else await save(now, starred)
-      leave()
+      // A try with no answer may have got through: found first, whatever the name is now.
+      let earlier: SavedRecipe | undefined
+      if (!current && sent.current.length > 0) {
+        const list = await reload()
+        if (!list) throw new ServiceError('network')
+        earlier = list.find((s) => sent.current.some((r) => recipeKey(r) === recipeKey(s.recipe)))
+        if (!earlier && list.some((s) => titleKey(s.recipe.title) === titleKey(now.title))) throw new ServiceError('saved_exists')
+      }
+      const done = current
+        ? await update(current.id, now, was, ...sent.current)
+        : earlier
+          ? await update(earlier.id, now, earlier.recipe)
+          : await save(now, starred)
+      // Save never writes over a recipe of that name, it gives that one back (saved on the other
+      // phone meanwhile): what was typed must not be lost for it.
+      if (!current && recipeKey(done.recipe) !== recipeKey(now)) throw new ServiceError('saved_exists')
+      leave(done)
     } catch (err) {
       const code = err instanceof ServiceError ? err.code : 'unknown'
       if (code === 'saved_exists') {
@@ -229,14 +248,23 @@ function EditForm({ current }: { current: SavedRecipe | null }) {
 
   return (
     <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-5" noValidate>
-      <PageHeader title={t(!current ? 'meal.newTitle' : meal ? 'meal.editTitle' : 'editRecipe.title')} backTo="/recipes/saved" />
-      {!current && <p className="text-muted">{t('meal.intro')}</p>}
+      {onDone ? (
+        <h2 className="text-xl font-bold">{t(meal ? 'meal.editTitle' : 'editRecipe.title')}</h2>
+      ) : (
+        <PageHeader title={t(creating ? 'meal.newTitle' : meal ? 'meal.editTitle' : 'editRecipe.title')} backTo="/recipes/saved" />
+      )}
+      {creating && <p className="text-muted">{t('meal.intro')}</p>}
+      {gone && (
+        <p role="status" className="rounded-card bg-card-raised p-3 text-sm">
+          {t('editRecipe.gone')} {t('editRecipe.goneKeep')}
+        </p>
+      )}
       {!canEdit && (
         <p role="status" className="rounded-card bg-card p-3 text-sm">
           {t('editRecipe.offline')}
         </p>
       )}
-      {current && (
+      {!creating && (
         <ChangeWithAi recipe={() => ({ ...edited(), title: title.trim() || original.title })} disabled={!canEdit || busy || !rows.some((r) => r.name.trim())} onBusy={setChanging} onChange={fill} />
       )}
       {/* Nothing typed here can be lost to an answer on its way. */}
@@ -387,7 +415,7 @@ function EditForm({ current }: { current: SavedRecipe | null }) {
           />
         </div>
 
-        {!current && (
+        {creating && (
           <label className="flex min-h-touch items-center gap-3">
             <input type="checkbox" checked={starred} onChange={(e) => setStarred(e.target.checked)} className="size-6 shrink-0 accent-[var(--color-accent)]" />
             <span>{t('meal.favorite')}</span>
@@ -402,9 +430,16 @@ function EditForm({ current }: { current: SavedRecipe | null }) {
       )}
       <div className="flex flex-col gap-1 pb-4">
         <Button type="submit" busy={busy} disabled={!canEdit || changing || !minutesOk || !servingsOk}>
-          {t(current ? 'editRecipe.save' : 'meal.save')}
+          {t(creating ? 'meal.save' : 'editRecipe.save')}
         </Button>
-        <Button variant="ghost" onClick={leave}>
+        <Button
+          variant="ghost"
+          onClick={() => {
+            // Cancelled inside the card: opened again, the form starts from the recipe.
+            if (onDone) forgetTyped()
+            leave()
+          }}
+        >
           {t('common.cancel')}
         </Button>
       </div>

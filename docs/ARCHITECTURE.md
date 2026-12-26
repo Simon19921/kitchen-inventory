@@ -349,7 +349,7 @@ Times are UTC.
 
 | Workflow | Repo | When | What |
 | --- | --- | --- | --- |
-| **CI** (`ci.yml`) | public | Every push, except docs-only. A newer push cancels the older run | Three jobs, listed under this table |
+| **CI** (`ci.yml`) | public | Every push, except docs-only. A newer push cancels the older run | The jobs listed under this table. On a branch, only those the change can affect; on `main` or by hand, all of them |
 | **Claude review** (`claude-review.yml`) | public | Every pull request to `main` that is not a draft, 3 minutes after each push, unless another push comes (**Start Claude review**, `claude-review-start.yml`, asks for it; **Ask again for Claude reviews**, `claude-review-again.yml`, every hour when there was no answer, one at a time, oldest first) | Reviewers chosen by the files and words of the change, one for each subject out of 15, read it side by side; when all approve, the commit gets **Claude approval**, which `main` requires. The ones for screens also look at the pictures CI took. Always runs as it is on `main`, so a change can't alter its own review |
 | **Check the reviewers** (`check-reviewers.yml`) | public | A push that changes `.claude/` or the reviewers' scripts | Tests that the reviewers fit together and never approve by mistake |
 | **Deploy Supabase** (`deploy-supabase.yml`) | public | A push to `main` that changes `supabase/`, or by hand | `supabase db push`, `config push`, `functions deploy` (every function) |
@@ -358,10 +358,11 @@ Times are UTC.
 | **Backup** (`backup.yml`) | private | Sundays at 07:41 UTC, or by hand | An encrypted copy of the whole database |
 | **Error log** (`errors.yml`) | private | By hand | A summary of the last 30 days of errors |
 
-**The three CI jobs:**
+**The CI jobs:**
+- `changes`: on a branch, compares it with `main` and skips the jobs below that the change can't affect (`.github/ci/select.mjs`). Any doubt runs them all.
 - `check`: lint, type checks, app and function tests, build.
 - `rls`: starts a local Supabase and runs the database tests.
-- `e2e`: opens the built app in a phone-size browser, tests scanning and typed changes, then checks every screen's accessibility in both languages. It keeps a picture of every screen for 5 days (made-up food only).
+- `e2e`: opens the built app in a phone-size browser, in two parts side by side: `screens` checks every screen's accessibility in both languages; `flows` tests scanning, typed changes, narrow phones, two people at once, no connection and Back. It keeps the pictures for 5 days, one of every screen (made-up food only).
 
 Branches get Cloudflare preview versions. Changes reach the hosted database only through Deploy Supabase: nobody runs SQL on it by hand.
 
@@ -419,7 +420,7 @@ Supabase, Cloudflare, Google AI Studio and GitHub each have a usage page (README
 | App tests (screens on the fake services, helpers) | 486, in 48 files | `npm test`, CI |
 | Function tests (handlers, AI providers, prompts, alerts) | 199 | `npm run test:functions`, CI |
 | Database tests (security rules, live sync, SQL functions, the real app services) | 22 files | `npm run test:rls` on a local Supabase, CI |
-| Browser checks (scan, typed changes, accessibility of every screen in English and French) | | `e2e/`, CI. Sync, offline and invitations by hand |
+| Browser checks (scan, typed changes, sync, offline, Back, accessibility of every screen in English and French) | | `e2e/`, CI. Invitations by hand |
 | AI eval | Typed changes, photos, recipes | The private repo, by hand |
 | Phone checks | Listed in [`PHONE-TESTS.md`](PHONE-TESTS.md) | The owner's phone |
 

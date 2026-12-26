@@ -36,7 +36,7 @@ A push with only docs starts no CI: the newest run in the list can belong to an 
 ## Pull request and approval
 
 Several Claudes review every pull request that is not a draft, one for each subject it touches (3 for documents and skills, 6 to 15 for the app), in 5 to 30
-minutes. All must approve. After a push, those whose subject didn't change keep their approval. Each one uses the owner's plan: keep it a draft while you work, and push fixes together. (`gh pr` doesn't work in a cloud session.)
+minutes, starting 3 minutes after the last push. All must approve. After a push, those whose subject didn't change keep their approval. Each one uses the owner's plan: keep it a draft while you work, and push fixes together. (`gh pr` doesn't work in a cloud session.)
 
 ```bash
 gh api repos/{owner}/{repo}/pulls -f base=main -f head="$B" -f title="…" -F body=@<file> -F draft=true --jq .number

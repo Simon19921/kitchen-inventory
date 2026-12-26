@@ -1118,6 +1118,16 @@ On the four cases where the second look ran, it found much more with right still
 - **Its cost:** several times the plan's use of a single review. To limit it: only the subjects touched, an approval is kept while nothing of its subject changes, and after a usage limit only the missing ones are asked again. Still
   always Opus. If the plan's limit is reached too often, the first thing to look at is each run's summary, which shows what each reviewer used.
 
+## Reviews use less of the plan (owner request 2026-12-26)
+- **The owner's words:** "I feel like the reviewer is taking A LOT of tokens is there a way to know what takes the most? And find ways to have the reviewer take less if possible.",
+  then "Do all the ones you think are worth it.", "You can also use a lower effort.", "Medium should be good".
+- **What was measured** (51 review runs, 2026-12-24 to 26; the plan's tokens weren't recorded yet, so the time Claude spent): 22 finished reviews, 47 minutes; 5 cut short by a newer push,
+  5 minutes; 4 stopped by the usage limit halfway, 8 minutes. So about a fifth was lost. 14 runs met the 5-hour or the weekly limit.
+- **Effort medium, still Opus:** every reviewer ran at `xhigh`, a level nobody had chosen. The owner chose medium, Opus's own default. Every step of the method and every checklist line stays.
+- **A review starts 3 minutes after the last push:** sessions often push twice within a minute or two, and the first review was then cut short after it had used part of the plan.
+  A newer push now cancels the wait instead (`claude-review-start.yml`).
+- **What each reviewer uses** is in each review run's summary (since the fifteen reviewers): look there first before changing anything else.
+
 ## One big pass, `my-big-pass` (owner request 2026-12-24)
 - **What:** made from `my-keep-improving`, but it runs once: agents look at the whole app, other agents fix, improve and build what was found, it goes live, and it stops. No hourly task.
 - **Same limits:** it points to the rules of `my-keep-improving` for new ideas and for what Claude never does alone, so there is one copy of them. A larger new feature, or a change to how photos are read, still waits for the owner's yes.

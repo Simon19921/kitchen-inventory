@@ -7,6 +7,9 @@ name: Start Claude review
 # main, so it runs as it is on main, and a pull request can't change its own reviewer. (One workflow
 # with pull_request_target did the same, but GitHub blocks that event on public repos since December 2026.)
 # From a fork the token can only read: no review, so no approval.
+#
+# It waits 3 minutes first (owner request 2026-12-26: reviews use less of the plan). A session often pushes again within a
+# minute or two, and each review cut short by a newer push wasted what it had used: a newer push now cancels the wait instead.
 
 on:
   pull_request:
@@ -14,6 +17,11 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
 
 permissions: {}
+
+# A newer push to the same pull request replaces this one while it waits.
+concurrency:
+  group: claude-review-start-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 env:
   GH_TOKEN: ${{ github.token }}
@@ -27,6 +35,8 @@ jobs:
     permissions:
       actions: write
     steps:
+      - name: Wait for a newer push
+        run: sleep 180
       - name: Ask for a review
         env:
           NUMBER: ${{ github.event.pull_request.number }}

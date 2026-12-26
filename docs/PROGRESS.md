@@ -906,3 +906,9 @@ no longer work, and older notes here still use them. The app doesn't change.
 - **Then two of the new reviewers read this very change** and found four faults that would have let something through (a reviewer called without its files, code in a new folder without security, an old answer counted for a
   newer commit, a private security look by the wrong agent). All are fixed, with tests for those in the scripts.
 - **Not tried yet:** the new workflow runs as it is on `main`, so the next pull request is the first one it reviews for real.
+
+## Reviews use less of the plan (owner request 2026-12-26)
+
+- **Effort medium:** the reviewers still use Opus and do every step, at the effort level the owner chose (it was the highest but one, `xhigh`).
+- **3 minutes after the last push:** a review no longer starts and gets cut short when a session pushes again right away. About a fifth of the review time of the last three days was lost that way or to the usage limit.
+- **Not measured yet:** how much of the plan this saves. Each review run's summary now shows what each reviewer used, so the next reviews will tell.

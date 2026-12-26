@@ -33,7 +33,7 @@ $subject
 
 $lessons" \
     --restricted --safe-mode --strict-mcp-config --tools Read,Grep,Glob \
-    --model opus --effort xhigh --no-session-persistence \
+    --model opus --effort medium --no-session-persistence \
     --output-format json --json-schema "$schema" < /dev/null) || true
   # What it used, to see which reviewers cost the most. Never the whole answer in the log: only what went wrong.
   jq -r --arg title "$title" '"\($title): \(.num_turns // 0) turns, \((.duration_ms // 0) / 60000 | . * 10 | round / 10) min, read \(((.usage.input_tokens // 0) + (.usage.cache_creation_input_tokens // 0) + (.usage.cache_read_input_tokens // 0)) / 1000 | round)k, wrote \((.usage.output_tokens // 0) / 1000 | round)k"' \

@@ -48,7 +48,7 @@ There are five tabs at the bottom, and each one opens other screens.
 
 | Tab | What is there |
 | --- | --- |
-| **Home** | Today's menu (from the week plan, checked against the inventory), with **We’re back: any leftovers?** after a meal out. What to take out of the freezer tonight for tomorrow. **Leftovers to eat**, folded to one row (Ate a portion, Freeze). After the evening reminder's time, "Anything eaten from the inventory today?". Food expiring soon. "This month": food used up and food thrown out. Items running low |
+| **Home** | Today's menu (from the week plan, checked against the inventory), with **We’re back: any leftovers?** after a meal out. What to take out of the freezer tonight for tomorrow. **Leftovers to eat**, folded to one row (Ate a portion, Freeze). After the evening reminder's time, "Anything eaten from the inventory today?". Food expiring soon. "This month": food used up and food thrown out, the money estimate, and **Saved and thrown out**, the foods behind it for any dates (each phone's own history). Items running low |
 | **Inventory** | The food by place (Fridge, Freezer, Pantry), folded by type, with search and filters. Several ways to add food (listed below this table). Every AI answer is reviewed before anything is saved. Clear a place, with Undo |
 | **Recipes** | Recipe suggestions, saved recipes, the week plan and tools on each recipe card (listed below this table) |
 | **List** | The shared shopping list, by store aisle. Your usual items, one tap away. Share the list as text. Lines are ticked off automatically after a groceries photo. **Price Check**: the best price per item and store, from prices you type and free online chain prices |
@@ -230,7 +230,7 @@ Every outside service sits behind an interface, so any of them can be replaced w
 | --- | --- | --- |
 | Services | `src/services/types.ts` (interfaces), `src/services/supabase.ts` (the only code that talks to Supabase) | Errors become a `ServiceError` with a code. Every code has a sentence in `errors.<code>` |
 | State | `src/state/`: session → households → per household: inventory, shopping list, saved recipes, week plan, stores, alerts | Each list loads once, then follows live changes. A copy is saved for offline start. Changes show at once, and are undone if the server refuses them |
-| Screens | `src/pages/` (16 screens), `src/components/` | No text in the code: everything goes through `src/i18n/locales/en.json` and `fr-CA.json` |
+| Screens | `src/pages/` (one file per screen), `src/components/` | No text in the code: everything goes through `src/i18n/locales/en.json` and `fr-CA.json` |
 | Helpers | `src/lib/` | Pure, unit-tested functions: expiry and shelf life, recipe matching and scaling, metric units, prices, photos, the week, themes, push, export, the error log, app updates |
 | Test fakes | `src/test/fakeServices.ts` | An in-memory version of every service. Screen tests run on it |
 

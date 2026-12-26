@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
-import { foodValue, summarize, typicalPrice, updateLedger, worth } from './lib/moneySaved'
+import { foodValue, report, spanFor, summarize, typicalPrice, updateLedger, worth, type Ledger } from './lib/moneySaved'
 import { setManualPrice } from './lib/prices'
 import table from './lib/typicalPrices.data.json'
 import type { RemovedFood } from './services/types'
@@ -91,7 +91,7 @@ describe('the average prices', () => {
 })
 
 describe('the month on this phone', () => {
-  const ten = () => 10
+  const ten = () => ({ value: 10, price: 10, size: null, from: 'average' as const })
   it('saved is food finished in its last 3 days, not past its date; Undo takes it out', () => {
     const rows = [
       food({ id: 'today', expiresOn: '2026-12-22' }),
@@ -107,13 +107,45 @@ describe('the month on this phone', () => {
     expect(summarize(undone, NOW).saved).toBe(10)
   })
 
-  it('keeps what the database has deleted since, this month and last month only', () => {
+  it('keeps what the database has deleted since, for 3 years', () => {
     const at = (iso: string, id: string) => food({ id, removedAt: iso, expiresOn: iso.slice(0, 10) })
-    const old = updateLedger({}, [at('2026-12-05T15:00:00Z', 'dec'), at('2026-11-20T15:00:00Z', 'nov'), at('2026-10-20T15:00:00Z', 'oct')], ten, NOW)
-    const now = updateLedger(old, [], ten, NOW)
-    expect(Object.keys(now).sort()).toEqual(['dec', 'nov'])
+    const rows = [at('2026-12-05T15:00:00Z', 'dec'), at('2026-11-20T15:00:00Z', 'nov'), at('2025-06-20T15:00:00Z', 'year'), at('2023-10-20T15:00:00Z', 'gone')]
+    const now = updateLedger(updateLedger({}, rows, ten, NOW), [], ten, NOW)
+    expect(Object.keys(now).sort()).toEqual(['dec', 'nov', 'year'])
     expect(summarize(now, NOW)).toMatchObject({ saved: 10, savedLast: 10 })
     expect(summarize(now, new Date(2027, 0, 2, 12))).toMatchObject({ saved: 0, savedLast: 10 })
+  })
+})
+
+describe('the dates and the list', () => {
+  it('this month, the last 7 days, last month, the last 12 months, or chosen dates', () => {
+    const custom = { from: '2026-12-10', to: '2026-12-01' }
+    expect(spanFor('month', NOW, custom)).toEqual({ from: '2026-12-01', to: '2026-12-31' })
+    expect(spanFor('week', NOW, custom)).toEqual({ from: '2026-12-16', to: '2026-12-22' })
+    expect(spanFor('lastMonth', NOW, custom)).toEqual({ from: '2026-11-01', to: '2026-11-30' })
+    expect(spanFor('lastMonth', new Date(2027, 0, 5, 12), custom)).toEqual({ from: '2026-12-01', to: '2026-12-31' })
+    expect(spanFor('year', NOW, custom)).toEqual({ from: '2025-12-23', to: '2026-12-22' })
+    // The wrong way round: put in order.
+    expect(spanFor('custom', NOW, custom)).toEqual({ from: '2026-12-01', to: '2026-12-10' })
+  })
+
+  it('lists what makes each total, in the dates only, and what isn’t counted', () => {
+    const row = (at: string, as: 'used' | 'thrown', soon: boolean, value: number | null) => ({ at, as, soon, value })
+    const ledger: Ledger = {
+      a: row('2026-12-20T15:00:00Z', 'used', true, 2),
+      b: row('2026-12-21T15:00:00Z', 'used', true, 3),
+      c: row('2026-12-19T15:00:00Z', 'thrown', false, 4),
+      d: row('2026-12-18T15:00:00Z', 'used', false, 5),
+      e: row('2026-12-17T15:00:00Z', 'thrown', false, null),
+      old: row('2026-10-01T15:00:00Z', 'used', true, 100),
+    }
+    const out = report(ledger, spanFor('month', NOW, { from: '', to: '' }))
+    expect(out.saved.map((r) => r.id)).toEqual(['b', 'a'])
+    expect(out.thrown.map((r) => r.id)).toEqual(['c'])
+    expect(out.others.map((r) => r.id)).toEqual(['d', 'e'])
+    expect(out).toMatchObject({ savedTotal: 5, thrownTotal: 4, since: '2026-10-01' })
+    expect(report(ledger, { from: '2026-10-01', to: '2026-10-01' }).savedTotal).toBe(100)
+    expect(report({}, { from: '2026-10-01', to: '2026-10-01' }).since).toBeNull()
   })
 })
 
@@ -124,7 +156,7 @@ describe('on Home', () => {
     { id: 'c3', name: 'Chili', category: 'leftovers' as const, quantity: 2, unit: 'portions', expiresOn: '2026-12-22' },
   ]
 
-  it('shows the amounts, the explanation behind a tap, and keeps no food name', async () => {
+  it('shows the amounts and the explanation behind a tap', async () => {
     const fake = createFakeServices({ signedIn: true, household: true, items })
     await fake.services.inventory.remove('a1', 'used')
     await fake.services.inventory.remove('b2', 'thrown')
@@ -135,11 +167,52 @@ describe('on Home', () => {
     expect(month).toHaveTextContent('Statistics Canada, October 2026')
     expect(month).toHaveTextContent('2 of this month’s 3 foods have a price.')
     expect(month).not.toHaveTextContent('Last month')
-    expect(Object.entries(localStorage).find(([k]) => k.startsWith('cache:money:'))?.[1]).not.toMatch(/milk|butter|chili/i)
     // Its own place on the phone: the saved recipes' copy is not touched.
     expect(localStorage.getItem('cache:saved:h1') ?? '[]').toMatch(/^\[/)
     await act(() => i18n.changeLanguage('fr-CA'))
     expect(screen.getByRole('region', { name: 'Ce mois-ci' })).toHaveTextContent(/Environ 5\s\$ économisés, 5\s\$ jetés/)
+  })
+
+  it('lists the foods behind the amounts, and lets other dates be chosen', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items })
+    await fake.services.inventory.remove('a1', 'used')
+    await fake.services.inventory.remove('b2', 'thrown')
+    await fake.services.inventory.remove('c3', 'used')
+    localStorage.setItem('cache:money:h1', JSON.stringify({ old: { at: '2026-11-10T15:00:00Z', as: 'thrown', soon: false, value: 7 } }))
+    renderApp(fake.services, '/')
+    const month = await screen.findByRole('region', { name: 'This month' })
+    fireEvent.click(await within(month).findByRole('link', { name: 'See the list and other dates' }))
+    const saved = await screen.findByRole('region', { name: 'Saved' })
+    expect(saved).toHaveTextContent('Milk')
+    expect(saved).toHaveTextContent('Used up 1 day before its date')
+    expect(saved).toHaveTextContent(/Québec average: \$\d+\.\d\d for 2 L/)
+    expect(screen.getByRole('region', { name: 'Thrown out' })).toHaveTextContent('Butter')
+    // Chili has no price: listed apart, with why, and no amount.
+    const others = screen.getByText('1 food not counted').closest('details')!
+    expect(others).toHaveTextContent('Chili')
+    expect(others).toHaveTextContent('No price: not counted')
+    expect(others).not.toHaveTextContent('$')
+    // Last month: the food kept before the list existed, without a name.
+    fireEvent.click(screen.getByRole('radio', { name: 'Last month' }))
+    expect(screen.getByRole('region', { name: 'Thrown out' })).toHaveTextContent('Food removed before the list existed')
+    expect(screen.queryByRole('region', { name: 'Saved' })).not.toBeInTheDocument()
+    expect(screen.getByText('From Nov 1, 2026 to Nov 30, 2026')).toBeInTheDocument()
+    // Chosen dates with nothing in them.
+    fireEvent.click(screen.getByRole('radio', { name: 'Choose dates' }))
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-12-01' } })
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-12-02' } })
+    expect(screen.getByText('Nothing used up or thrown out in these dates.')).toBeInTheDocument()
+    await act(() => i18n.changeLanguage('fr-CA'))
+    expect(screen.getByRole('heading', { name: 'Économisé et jeté' })).toBeInTheDocument()
+  })
+
+  it('at the start of a month, the list of earlier months stays within reach', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items })
+    localStorage.setItem('cache:money:h1', JSON.stringify({ old: { at: '2026-11-10T15:00:00Z', as: 'thrown', soon: false, value: 7 } }))
+    renderApp(fake.services, '/')
+    const month = await screen.findByRole('region', { name: 'This month' })
+    expect(month).toHaveTextContent('Nothing used up or thrown out yet this month.')
+    expect(within(month).getByRole('link', { name: 'See the list and other dates' })).toBeInTheDocument()
   })
 
   it('no money line when nothing has a price, or when the removed food can’t be read', async () => {

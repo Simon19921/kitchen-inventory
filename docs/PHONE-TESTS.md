@@ -301,6 +301,7 @@ of the server and a phone-size browser. If one ever surprises you, tell me its n
 | H6 | The settings menu and the phone's Back | `Settings`, `PhoneChecks1` |
 | H9 | The open app updates itself | `appUpdate` |
 | H11 | Food saved this month | `Regulars`; `supabase/tests/outcomes` |
+| H13 | The foods behind the money saved and thrown out, and the dates | `MoneySaved` |
 | I1, I2, I13 | Estimated dates, categories, folding, renaming, dish names from here | `ItemExpiry`, `RenameCheck`, `FoodNames`, `PhoneChecks1` |
 | I3, I4, I7 | Running low, used up, thrown out, clearing a place, Undo, two phones on one food | `Inventory`, `Crisper`, `PhoneChecks1` |
 | I5 | Leftovers and their reminder | `Leftovers`; `supabase/tests/alerts` |

@@ -44,7 +44,9 @@
     "leftoversFrozen_other": "{{count}} portions au congélateur",
     "leftoversFrozen_many": "{{count}} portions au congélateur",
     "noLeftovers": "Aucun reste gardé hier soir : voyez les Restes à manger",
-    "leftoversKept_many": "{{count}} portions au frigo"
+    "leftoversKept_many": "{{count}} portions au frigo",
+    "moneyDetails": "Voir la liste et d’autres dates",
+    "nothingYet": "Rien de terminé ni de jeté ce mois-ci pour l’instant."
   },
   "sync": {
     "label": "État de la mise à jour",
@@ -1213,7 +1215,7 @@
     "aiTitle": "Ce qui est envoyé à l’IA de Google",
     "ai": "Les photos d’aliments, les photos de reçus (seulement la liste des articles : pliez le numéro de carte et ce qui est personnel), les photos de recettes, les pages et les captures de circulaires, les photos d’une liste d’épicerie écrite, les changements tapés, ce que vous tapez pour demander une recette, poser une question sur une recette ou la changer, cette recette avec votre note, les titres des recettes favorites et masquées, le nom des aliments de votre inventaire et de votre liste (pour reconnaître les articles, suggérer des recettes, vérifier la catégorie et la quantité d’un aliment renommé, trouver les rabais de votre liste dans une circulaire et traduire les noms quand vous changez la langue du foyer), le régime du foyer, les aliments qu’il n’aime pas et les liens et les textes de recettes que vous partagez ou collez sont envoyés à l’IA Gemini de Google pour obtenir une réponse (quand Gemini est occupée, à l’IA de Cloudflare, qui ne s’en sert pas pour s’entraîner). Les photos ne sont jamais conservées. Avec le service gratuit, Google peut utiliser ce qui est envoyé pour améliorer ses produits : photographiez seulement des aliments, des circulaires, des recettes et des listes d’épicerie. Les noms et les courriels ne sont jamais envoyés.",
     "phoneTitle": "Ce qui reste sur ce téléphone",
-    "phone": "Les prix entrés ou numérisés dans Comparer les prix et leur historique (les 8 derniers par aliment et magasin, pendant un an), une copie de vos listes pour que l’application s’ouvre sans connexion, et les noms inscrits sur la liste d’épicerie, pour vous les proposer pendant que vous tapez, et la valeur des aliments retirés, pour Ce mois-ci. La déconnexion les efface.",
+    "phone": "Les prix entrés ou numérisés dans Comparer les prix et leur historique (les 8 derniers par aliment et magasin, pendant un an), une copie de vos listes pour que l’application s’ouvre sans connexion, et les noms inscrits sur la liste d’épicerie, pour vous les proposer pendant que vous tapez, et, pour la liste des économies, le nom, la quantité et la valeur des aliments retirés (jusqu’à 3 ans). La déconnexion les efface.",
     "exportTitle": "Exporter vos données",
     "exportIntro": "Enregistre un fichier avec toutes les données de votre foyer dans l’application, et les prix gardés sur ce téléphone avec leur historique. Gardez-le comme copie de sauvegarde.",
     "export": "Exporter les données",
@@ -1791,5 +1793,46 @@
     "busy": "Ajustement de la recette…",
     "kept": "Recette enregistrée.",
     "undo": "Annuler"
+  },
+  "money": {
+    "title": "Économisé et jeté",
+    "range": "Dates",
+    "preset": {
+      "month": "Ce mois-ci",
+      "week": "7 derniers jours",
+      "lastMonth": "Mois dernier",
+      "year": "12 derniers mois",
+      "custom": "Choisir les dates"
+    },
+    "from": "Du",
+    "to": "Au",
+    "span": "Du {{from}} au {{to}}",
+    "total": {
+      "saved": "Économisé (estimation)",
+      "thrown": "Jeté (estimation)"
+    },
+    "savedList": "Économisé",
+    "thrownList": "Jeté",
+    "others_one": "{{count}} aliment non compté",
+    "others_other": "{{count}} aliments non comptés",
+    "empty": "Rien de terminé ni de jeté pendant ces dates.",
+    "since": "La liste de ce téléphone commence le {{date}}. Les aliments retirés avant n’y sont pas, ni ceux retirés plus d’une semaine avant l’ouverture suivante de l’application.",
+    "noHistory": "La liste de ce téléphone est vide pour l’instant. Elle se remplit quand des aliments sont terminés ou jetés.",
+    "unnamed": "Aliment retiré avant l’ajout de la liste",
+    "thrownOut": "Jeté",
+    "usedOnDate": "Terminé le jour de sa date",
+    "usedBefore_one": "Terminé {{count}} jour avant sa date",
+    "usedBefore_other": "Terminé {{count}} jours avant sa date",
+    "usedInTime": "Terminé juste avant sa date",
+    "usedEarly_one": "Terminé {{count}} jour avant sa date : trop tôt pour compter comme économisé",
+    "usedEarly_other": "Terminé {{count}} jours avant sa date : trop tôt pour compter comme économisé",
+    "usedLate": "Terminé après sa date : non compté",
+    "usedNoDate": "Terminé, sans date : non compté",
+    "usedNot": "Terminé : non compté",
+    "noPrice": "Sans prix : non compté",
+    "yourPrice": "Votre prix : {{price}}",
+    "yourPriceFor": "Votre prix : {{price}} pour {{size}}",
+    "average": "Moyenne au Québec : {{price}}",
+    "averageFor": "Moyenne au Québec : {{price}} pour {{size}}"
   }
 }

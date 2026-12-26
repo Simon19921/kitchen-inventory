@@ -88,3 +88,7 @@ A request the AI fails is given back to the household. Before opening to everyon
 ## Reduce motion, one home for the rule (2026-12-26, found by the reviewer on #31)
 
 Five places each read the phone's "reduce motion" setting before a smooth scroll, and most turning arrows ignore it. All scrolls are right today. A small function for the scrolls, and the same class on the arrows.
+
+## The reviewer of pull requests reads the shared rules too (2026-12-26, found by the reviewer on #33)
+
+It sees only this project's `CLAUDE.md`, not the general rules in `claude-tools`. The shared reviewers being built there already read both, so this ends when the app switches to them.

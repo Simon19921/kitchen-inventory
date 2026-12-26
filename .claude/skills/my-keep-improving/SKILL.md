@@ -1,6 +1,6 @@
 ---
 name: my-keep-improving
-description: Work on this app on your own, round after round, without going idle - finish open work, review deeply (bugs, security, performance, tests, accessibility, docs), look for new ideas, build, test, report, start again. Use when the owner types /my-keep-improving, says "keep improving the app", "run on your own" or "don't go idle", when the hourly scheduled task fires, or when work is finished and this mode is on. Also use when the owner says to stop or pause it.
+description: Work on this app on your own, round after round, without going idle - finish open work, review deeply (bugs, security, performance, tests, accessibility, docs), look for new ideas, build, test, report, start again. Use when the owner types /my-keep-improving, says "keep improving the app", "run on your own" or "don't go idle", when its own hourly task "Resume app work every hour" fires (never for the "Resume if stopped" task that every session has), or when work is finished and this mode is on. Also use when the owner says to stop or pause it.
 ---
 
 # Keep improving (owner request 2026-12-22)
@@ -88,4 +88,4 @@ Note the question for the owner and go on with something else. CLAUDE.md always 
 ## Usage
 
 The owner's plan has limits. Prefer finished rounds over many started ones, commit and push often so
-a stop loses nothing (except an unfinished security or privacy fix: commit it, don't push it), and use Sonnet helpers as CLAUDE.md says.
+a stop loses nothing (except an unfinished security or privacy fix: commit it, don't push it), and use Sonnet helpers as the shared rules say.

@@ -31,3 +31,5 @@ a person or a secret. 40 lines at most: join two that say the same, drop one tha
 - **#28:** Typed text that must survive a removal on the other phone: list everything the screen depends on (the record, and the plan line or list
   row that shows it), not only the record.
 - **#27:** Instructions for Claude: when one agent is forbidden something with a tool or skill (calling a real model), check every other agent sent to the same one.
+- **#28:** A fix that keeps something on screen after it left one list: remove in turn each other record it is drawn from (the recipe, not only
+  the plan line), by the other phone and by the nightly clean-ups.

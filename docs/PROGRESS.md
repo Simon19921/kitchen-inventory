@@ -909,7 +909,7 @@ no longer work, and older notes here still use them. The app doesn't change.
 - **Verified here:** a new test for the scroll; the press checked in Chromium on the built styles; lint, typecheck and app and function tests.
 - **Looked at, not added:** the LottieFiles motion-design skill. Its advice fits this calm app poorly, and `frontend-design` already covers motion.
 
-## A recipe card full screen, edited from there (owner request, merged 2026-12-25)
+## A recipe card full screen, edited from there (owner request, merged 2026-12-26)
 
 - **Built:** tapping any recipe card (suggestions, saved recipes, week plan, Chef Popote's pick, a recipe from a link), or **See the whole recipe**,
   shows it alone with every step. **Edit the recipe** there opens the same form as before; saving a suggestion keeps it in the saved recipes.

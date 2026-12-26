@@ -243,4 +243,29 @@ describe('a recipe card full screen', () => {
     save(full)
     await waitFor(async () => expect((await savedRows(fake))[0].recipe.steps[0]).toBe('Typed.'))
   })
+
+  it('keeps a planned recipe removed elsewhere, open to read or with its form, without crashing', async () => {
+    for (const typing of [false, true]) {
+      clearMemory()
+      localStorage.clear()
+      const fake = createFakeServices({ signedIn: true, household: true, items: food })
+      const saved = await fake.services.recipes.save('h1', fakeRecipe({ title: 'Soup' }), true)
+      await fake.services.recipes.planMeal('h1', saved.id, nextDays()[0], 'supper', false)
+      renderApp(fake.services, '/recipes/week')
+      fireEvent.click(await screen.findByRole('button', { name: /Soup/, expanded: false }))
+      const full = await openFull(await firstCard())
+      if (typing) await editStep(full, 'Typed.')
+      await fake.services.recipes.unsave(saved.id)
+      await comeBack()
+      expect(screen.queryByText(/Something went wrong/)).toBeNull()
+      if (typing) {
+        expect(within(full).getByRole('textbox', { name: 'Step 1' })).toHaveValue('Typed.')
+        save(full)
+        await waitFor(async () => expect((await savedRows(fake)).map((r) => r.recipe.steps[0])).toEqual(['Typed.']))
+      } else {
+        expect(within(full).getByText('Cook.')).toBeVisible()
+      }
+      cleanup()
+    }
+  })
 })

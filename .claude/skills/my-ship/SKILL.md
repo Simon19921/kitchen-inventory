@@ -81,7 +81,7 @@ gh api "repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100" --jq '.[]|select(.c
   Don't ask again yourself. If it lasts more than a day, tell the owner: the yearly token may have expired (`docs/PHONE-TESTS.md`, part 6).
 - **Three rounds without approval,** or a choice that is the owner's: stop and ask them.
 - **Never** set the status yourself, or change the reviewer or the rules of `main` to get through. Any change to the shared reviewers in claude-tools, a repair included: run
-  their tests on the exact version to push (`bash review/test.sh` and `bash review/check.sh <this project>` there), show it to the owner with the result, and push only when all pass and the owner said yes.
+  their tests on the exact version to push (`bash review/test.sh` and `bash review/check.sh <this project>` there, then `bash .claude/skills/my-review-pr/test-list.sh <claude-tools>` here), show it to the owner with the result, and push only when all pass and the owner said yes.
 
 ## Merge
 

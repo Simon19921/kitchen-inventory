@@ -976,3 +976,4 @@ no longer work, and older notes here still use them. The app doesn't change.
 
 - `my-archive-sessions`, `source-reader` and `stack-reviewer` are now the plugin's (`/my:archive-sessions`, `my:source-reader`, `my:stack-reviewer`). The ones that know this app stay.
 - **New test:** the list of reviewers is tried on made-up changes (`my-review-pr/test-list.sh`, run by **Check the reviewers**). These cases were tested with the old scripts and had been left behind in the move.
+- **Seen working on GitHub (#38, 2026-12-27):** the shared reviewers posted their review and wrote the approval. A usage limit stopped five of them; the retry asked again and kept the two approvals. GitHub starts that retry every 4 to 7 hours, not every hour.

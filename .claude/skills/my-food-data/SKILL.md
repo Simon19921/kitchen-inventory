@@ -18,7 +18,7 @@ description: Add or correct what this app knows about a food - how long it keeps
 
 - **Source, in this order:** Health Canada for raw meat, fish and leftovers; Québec's Thermoguide
   (MAPAQ) where the owner chose it (yogurt, kefir) or the others are silent; USDA FoodKeeper for the
-  rest. Read the page with the `my:source-reader` agent, told these sources and this order (two official pages that disagree: both are reported); never use a time from memory or a blog.
+  rest. Read the page with the `my:source-reader` agent (without the plugin **my**: `plugins/my/agents/source-reader.md` in [claude-tools](https://github.com/Simon19921/claude-tools), followed by a general helper), told these sources and this order (two official pages that disagree: both are reported); never use a time from memory or a blog.
 - **Always the shortest time of a range.** A warning too early is better than one too late.
 - Write the source and the date read in the script, and the choice in `docs/DECISIONS.md`.
 

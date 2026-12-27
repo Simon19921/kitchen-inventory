@@ -68,7 +68,7 @@ had let through. Never one that asks it to look less: that is the owner's choice
 Then `subscribe_pr_activity` and end the turn: the review and the checks wake the session. To read them (after a usage limit, one commit can have several reviews):
 
 ```bash
-gh api repos/{owner}/{repo}/commits/<sha>/status --jq '.statuses[]|select(.context=="Claude approval")|.state+": "+.description'
+gh api repos/{owner}/{repo}/commits/<sha>/status --jq '.statuses[]|select(.context|IN("Second Look approval","Claude approval"))|.context+": "+.state+", "+.description'
 gh api "repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100" --jq '.[]|select(.commit_id=="<sha>" and (.user.login|IN("second-look-reviewer[bot]","github-actions[bot]")))|.body'
 ```
 
@@ -82,7 +82,7 @@ gh api "repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100" --jq '.[]|select(.c
   look", run the `security-reviewer` agent on that part here (as it is on `main`, not as a change), in the session, and check what it finds.
 - **A finding is wrong:** answer in a comment on the pull request, with the proof from the code, then ask again:
   `gh api -X POST repos/{owner}/{repo}/actions/workflows/claude-review.yml/dispatches -f ref=main -f 'inputs[pr]=<n>'`
-- **No answer from Claude** (usage limit, expired token): it is tried again by itself, one pull request at a time, oldest first, then about once a day after 8 tries. The retry is set for every hour, but GitHub often starts it only every 4 to 8 hours: a wait that long is normal.
+- **No answer from Claude** (usage limit, expired token): it is tried again by itself, one pull request at a time, oldest first, then about once a day after 3 tries. The retry is set for every hour, but GitHub often starts it only every 4 to 8 hours: a wait that long is normal.
   Don't ask again yourself. If it lasts more than a day, tell the owner: the yearly token may have expired (`docs/PHONE-TESTS.md`, part 6).
   If the text of **Claude approval** says that the app could not sign it, waiting may not help: tell the owner at once, with "To repair the app" in `docs/DECISIONS.md`.
 - **Three rounds without approval,** or a choice that is the owner's: stop and ask them.
@@ -92,7 +92,10 @@ gh api "repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100" --jq '.[]|select(.c
 ## Merge
 
 Only a pull request from a branch of this repository: one from a fork is never merged, nor its workflows allowed to run, without the owner's yes for that very one.
-Only with **Claude approval** and every check green on that commit (or skipped by `changes`, above). `sha` makes GitHub refuse if something was pushed since:
+A fork gets no review, so it can never be merged as it is. After the owner's yes: read its whole diff as text, without running anything from it; bring its commits (they keep their author) onto a new branch of this repository; run the checks there only once the diff is read;
+open a pull request from that branch, with a link to the fork's, reviewed as usual. A change to workflows, packages or Claude's files in it: tell the owner before bringing it over.
+Only with **Second Look approval** (the one `main` requires, written by the owner's app) and **Claude approval**, and every check green on that commit (or skipped by `changes`, above). `main` also refuses a change with a code scan error or a security alert of high severity: sessions can't read those alerts, so send the owner
+the [code scan](https://github.com/Simon19921/kitchen-inventory/security/code-scanning) and ask for a screenshot. `sha` makes GitHub refuse if something was pushed since:
 
 ```bash
 gh api -X PUT repos/{owner}/{repo}/pulls/<n>/merge -f merge_method=merge -f sha=<approved commit> \

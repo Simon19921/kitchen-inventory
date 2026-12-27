@@ -1224,9 +1224,9 @@ On the four cases where the second look ran, it found much more with right still
 - **The rule on `main` doesn't change:** the status **Claude approval** is still written, by `main`'s workflow.
 
 ## The app writes the approval too (owner's yes 2026-12-27)
-- **The owner's words:** "The three steps are done and the other pull request is merged. Yes, put the signed approval in place." They had been told that nothing can be merged while the app doesn't work, once the rule on `main` asks for its status.
+- **The owner's words:** "The three steps are done and the other pull request is merged. Yes, put the signed approval in place." They had been told that nothing can be merged while the app doesn't work, once the rule on `main` asks for its status. It is so already since this change, because **Claude approval** waits for the app.
 - **What:** on a full approval, the owner's app "Second Look Reviewer" writes a status of its own, **Second Look approval**, just before **Claude approval**. It is `signed_status` in `claude-review.yml`; the work is done in claude-tools, where it is off for the other projects.
 - **It says the same as Claude approval:** being read, approved (also documents only), changes requested or no answer.
 - **If the app can't write it,** **Claude approval** says so and nothing is approved; it is tried again by itself, and the reviewers' approvals are kept.
 - **To repair the app:** its right "Commit statuses: Read and write" ([permissions](https://github.com/settings/apps/second-look-reviewer/permissions)) and its key, the secret `REVIEWER_APP_PRIVATE_KEY`. If nothing can be merged meanwhile, the owner's way out is the one of "A required reviewer for pull requests" (the reviewer itself breaks).
-- **The rule on `main` doesn't change with this:** it still asks for **Claude approval**.
+- **The rule on `main` doesn't change with this:** it still asks for **Claude approval**. Planned next: it asks for **Second Look approval** from the app, once a real approval signed by it was seen. Only the owner changes that rule, with steps from a session.

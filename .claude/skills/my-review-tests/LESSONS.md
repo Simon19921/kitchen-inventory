@@ -6,3 +6,7 @@ Read before every review of this subject, by the rules at the top of `my-review-
   were only pretended, so a list of removed food was measured empty.
 - **#35:** When a script decides which tests may be skipped, compare the folders it allows to skip with the folders its search can return: one that is only in
   the first list is skipped without a word.
+- **#36:** When a new allowed value is added to a list that a script checks as "anything except X", follow what the script now lets through and look for a test
+  that uses it: the check gets weaker without one of its lines changing.
+- **#36:** When a test makes its own git history for a script that reads dates or commits, check that it is made the way `main` really gets changes (a merge with older
+  branch commits): a commit put straight on `main` can pass where the real case fails.

@@ -100,3 +100,12 @@ After a year or more, "Last 12 months" draws every food at once, which could be 
   the card shows the old suggestion again while Edit opens the saved one. The form shows what it will save, so nothing is lost.
 - **Full-screen card, a lost answer and the form opened again (2026-12-26, reviewer on #28):** save a suggestion, lose the answer, press Back and
   edit again: the app says the name is taken, by one's own first save. The text stays in the form. Keeping the sent versions with what was typed fixes it.
+
+## Approvals kept when `main` changed meanwhile (2026-12-26, found by the reviewers on #36)
+
+An approval is kept while nothing of its subject changes on the branch (`plan.sh`, now in [claude-tools](https://github.com/Simon19921/claude-tools), like the other scripts of the reviewers). Two rare cases slip through: `main` changes which files go to which reviewer, so a file that a reviewer gets only by the new list is never read for that subject; or the branch merges `main` but keeps its own version of a file that `main` changed, which undoes main's change while the file itself didn't move. The reviewers of right results and of the owner's rules are always asked again and read the whole change. Possible fix: don't keep an approval older than the merge that last changed `.github/claude-review.json` or `select.sh`, and also count as moved the files that `main` changed between the two merge bases.
+
+## The hourly retry of reviews, small points (2026-12-26, found by the reviewers on #36)
+
+- `again.sh` waits its full 90 minutes when the review it asked for ends without writing an answer (cancelled, or a post refused). It could look at the run itself, as `waiting()` does.
+- Its "just changed" guard reads `updated_at`, which a comment also moves. A comment in the 10 minutes before the hourly run delays by an hour a lost start, or a retry after a usage limit. The newest **Start Claude review** run for that commit would be exact.

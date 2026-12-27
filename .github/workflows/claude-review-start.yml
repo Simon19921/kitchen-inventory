@@ -11,8 +11,9 @@ on:
 permissions: {}
 
 # It waits 3 minutes first: a session often pushes again at once, and a review cut short wastes what it used. A newer push replaces the wait.
+# Drafts apart: the run of a push made just before the pull request was marked ready can come after it, and must not cancel the wait.
 concurrency:
-  group: claude-review-start-${{ github.event.pull_request.number }}
+  group: claude-review-start-${{ github.event.pull_request.number }}-${{ github.event.pull_request.draft }}
   cancel-in-progress: true
 
 jobs:

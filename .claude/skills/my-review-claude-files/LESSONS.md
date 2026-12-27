@@ -19,3 +19,5 @@ Read before every review of this subject, by the rules at the top of `my-review-
 - **#29:** When a branch moves lines out of a file that `.gitattributes` merges with `union`, read that file again after each merge of `main`: the moved lines come back without a conflict, and nothing fails to show it.
 - **#33:** When a change gives every session something that only one skill had (an hourly task, a wake-up, a name), search the skills' descriptions for "when the … fires": every session sees them, and one can start a mode the owner turned off.
 - **#33:** When rules move out of a file, list everyone who reads that file (the session, helpers, the reviewer without web access) and check that each still reaches the new place, also when the download fails.
+- **#36:** When a script decides by a date whether an earlier answer still counts, check that it uses the moment the rule reached `main` (the merge), not the moment its commit
+  was written: other pull requests are reviewed with the old rule in between.

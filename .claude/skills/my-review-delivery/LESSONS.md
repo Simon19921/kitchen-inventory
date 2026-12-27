@@ -8,3 +8,5 @@ Read before every review of this subject, by the rules at the top of `my-review-
 - **#25:** In a workflow, `continue-on-error` covers a step once it runs, not the fetching of its action when the job starts: when a new step "can't block
   anything", follow what happens if its action can't be fetched.
 - **#29:** When a workflow hands something from one job to another as an artifact, follow "Re-run all jobs" after a new push: the older artifacts stay in the run, so what is read must say which commit it is about.
+- **#36:** When a script waits for the answer of another run, list the ways that run can end without writing one (cancelled, lost, a post refused): the wait must
+  look at the run itself, or it lasts until its limit and holds back what comes after.

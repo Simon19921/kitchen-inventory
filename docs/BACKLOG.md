@@ -108,4 +108,4 @@ An approval is kept while nothing of its subject changes on the branch (`plan.sh
 
 ## Tests of the shared reviewers before they count (2026-12-27, found by the reviewers on #34)
 
-A push to claude-tools acts here at once, and its tests run only after it. A rule on its `main` (no force push, and its tests passed first) would stop a faulty version. It is a GitHub setting, so it is the owner's to make.
+A push to claude-tools acts here at once, and GitHub runs its tests only after it (a session runs them before: `docs/DECISIONS.md`). A rule on its `main` (no force push, and its tests passed first) would stop a faulty version. It is a GitHub setting, so it is the owner's to make: [the rules of claude-tools](https://github.com/Simon19921/claude-tools/settings/rules). Before proposing it with its steps, check that a session can still push a repair they agreed to.

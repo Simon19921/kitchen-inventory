@@ -80,7 +80,8 @@ gh api "repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100" --jq '.[]|select(.c
 - **No answer from Claude** (usage limit, expired token): it is tried again every hour by itself, one pull request at a time, oldest first, then about once a day after 8 tries.
   Don't ask again yourself. If it lasts more than a day, tell the owner: the yearly token may have expired (`docs/PHONE-TESTS.md`, part 6).
 - **Three rounds without approval,** or a choice that is the owner's: stop and ask them.
-- **Never** set the status yourself, or change the reviewer or the rules of `main` to get through. A repair of the shared reviewers in claude-tools is shown to the owner first and waits for their yes.
+- **Never** set the status yourself, or change the reviewer or the rules of `main` to get through. Any change to the shared reviewers in claude-tools, a repair included: run
+  their tests on the exact version to push (`bash review/test.sh` and `bash review/check.sh <this project>` there), show it to the owner with the result, and push only when all pass and the owner said yes.
 
 ## Merge
 

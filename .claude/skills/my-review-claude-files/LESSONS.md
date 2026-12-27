@@ -23,3 +23,5 @@ Read before every review of this subject, by the rules at the top of `my-review-
   was written: other pull requests are reviewed with the old rule in between.
 - **#34:** When rules or scripts move from the protected `main` to a place without required reviews, list what that protection stopped without saying so (a repair, a
   loosening, a push), and check that a written rule the acting session reads now stops it.
+- **#34:** When a long text is replaced by a short local one that wins over a shared one, look at each sentence kept for the exception that stood beside it in the old text:
+  the short copy can cancel an exception that the shared text still has.

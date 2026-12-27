@@ -32,5 +32,6 @@ the folder of claude-tools. For one subject only, its skill is enough (`/my-revi
 
 **What is special here,** on top of the method:
 - `docs/DECISIONS.md` before judging: a strange choice may be the owner's. An older fault, or a larger fix that can wait: say it belongs in `docs/BACKLOG.md`.
+  Never a security or privacy fault that is already on main: write only "an older security point needs a private look" and the part of the app, as not blocking: no place, no way to use it (in a session: tell it there in full, and nowhere else).
 - A food date too late is always blocking, however rare. Try each new behaviour in French, with long food names, and as a household member with fewer rights.
 - This repo is public, so is the review.

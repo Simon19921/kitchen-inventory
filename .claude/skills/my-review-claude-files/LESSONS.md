@@ -17,5 +17,11 @@ Read before every review of this subject, by the rules at the top of `my-review-
 - **#27:** When one agent is forbidden something ("never call a real model"), look for every other agent sent to the same skill or tool: its commands may spend the free quota the app lives on.
 - **#29:** When a script remembers an answer from one commit to the next, follow a second push: a file chosen by a word can change on a line without it, and a request for changes can disappear with the line that called its reviewer.
 - **#29:** When a branch moves lines out of a file that `.gitattributes` merges with `union`, read that file again after each merge of `main`: the moved lines come back without a conflict, and nothing fails to show it.
+- **#33:** When a change gives every session something that only one skill had (an hourly task, a wake-up, a name), search the skills' descriptions for "when the … fires": every session sees them, and one can start a mode the owner turned off.
+- **#33:** When rules move out of a file, list everyone who reads that file (the session, helpers, the reviewer without web access) and check that each still reaches the new place, also when the download fails.
 - **#36:** When a script decides by a date whether an earlier answer still counts, check that it uses the moment the rule reached `main` (the merge), not the moment its commit
   was written: other pull requests are reviewed with the old rule in between.
+- **#34:** When rules or scripts move from the protected `main` to a place without required reviews, list what that protection stopped without saying so (a repair, a
+  loosening, a push), and check that a written rule the acting session reads now stops it.
+- **#34:** When a long text is replaced by a short local one that wins over a shared one, look at each sentence kept for the exception that stood beside it in the old text:
+  the short copy can cancel an exception that the shared text still has.

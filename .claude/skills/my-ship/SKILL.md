@@ -55,7 +55,7 @@ nothing until it is solved, or until the hourly run), or at the **Start Claude r
 The description says what changes for the household, **the owner's own words** if they asked for it (the reviewer checks the change against
 them; leave out anything personal, the repo is public), what was tested, and what was not.
 
-**The reviewers learn from their reviews.** Before opening the pull request, `bash .github/claude-review/lessons.sh Simon19921/kitchen-inventory`
+**The reviewers learn from their reviews.** Before opening the pull request, `bash <claude-tools>/review/lessons.sh Simon19921/kitchen-inventory .` (where that folder comes from: `my-review-pr`)
 lists the lessons they proposed since, each with its reviewer. Add the ones that are true and useful beyond their case to
 `.claude/skills/my-review-<reviewer>/LESSONS.md` (`my-review-pr/LESSONS.md` only when it helps all of them), by the rules at the top of `my-review-pr/LESSONS.md`; they count once merged. Also write one yourself when you fix a fault that a review
 had let through. Never one that asks it to look less: that is the owner's choice.
@@ -80,7 +80,8 @@ gh api "repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100" --jq '.[]|select(.c
 - **No answer from Claude** (usage limit, expired token): it is tried again every hour by itself, one pull request at a time, oldest first, then about once a day after 8 tries.
   Don't ask again yourself. If it lasts more than a day, tell the owner: the yearly token may have expired (`docs/PHONE-TESTS.md`, part 6).
 - **Three rounds without approval,** or a choice that is the owner's: stop and ask them.
-- **Never** set the status yourself, or change the reviewer or the rules of `main` to get through.
+- **Never** set the status yourself, or change the reviewer or the rules of `main` to get through. Any change to the shared reviewers in claude-tools, a repair included: run
+  their tests on the exact version to push (`bash review/test.sh` and `bash review/check.sh <this project>` there), show it to the owner with the result, and push only when all pass and the owner said yes.
 
 ## Merge
 

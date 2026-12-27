@@ -30,4 +30,4 @@ membership themselves; each function checks the sign-in and the household.
 each new workflow with what a fork or a comment can control.
 
 **Blocking:** someone can read, change or stop something they shouldn't, whatever the odds; any secret or personal detail made public. For
-an older fault, follow "Your review is public" in the method to the letter.
+an older fault, follow "Your review can be public" in the method to the letter.

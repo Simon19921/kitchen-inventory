@@ -10,3 +10,5 @@ Read before every review of this subject, by the rules at the top of `my-review-
 - **#29:** When a workflow hands something from one job to another as an artifact, follow "Re-run all jobs" after a new push: the older artifacts stay in the run, so what is read must say which commit it is about.
 - **#36:** When a script waits for the answer of another run, list the ways that run can end without writing one (cancelled, lost, a post refused): the wait must
   look at the run itself, or it lasts until its limit and holds back what comes after.
+- **#34:** When a change moves or removes files that a workflow reads from `main`, follow the runs already in progress at the merge: a job that checks out `main` when it
+  starts no longer finds them.

@@ -1,12 +1,13 @@
 name: Check the reviewers
 
-# The reviewers of pull requests (claude-review.yml): do they fit together, and can they never approve by mistake? In its own file because
-# CI skips changes to documents, and most of what makes a reviewer is a document.
+# Do this project's reviewers of pull requests (.github/claude-review.json, the skills my-review-…, their agents) fit together, and with the
+# shared ones? In its own file because CI skips changes to documents, and most of what makes a reviewer is a document.
+# That they never approve by mistake is tested where the scripts are: https://github.com/Simon19921/claude-tools
 
 on:
   push:
     branches: ['**']
-    paths: ['.claude/**', '.github/claude-review/**', '.github/workflows/check-reviewers.yml']
+    paths: ['.claude/**', '.github/claude-review.json', '.github/workflows/check-reviewers.yml']
   workflow_dispatch:
 
 permissions:
@@ -19,6 +20,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          path: project
           persist-credentials: false
-      - run: bash .github/claude-review/check.sh
-      - run: bash .github/claude-review/test.sh
+      - uses: actions/checkout@v7
+        with:
+          repository: Simon19921/claude-tools
+          path: tools
+          persist-credentials: false
+      - run: bash tools/review/check.sh project

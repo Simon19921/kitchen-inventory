@@ -37,10 +37,10 @@ The table says where to start, not where to stop: the reviewer follows the code 
 ## 2. Review
 
 - A fault that an approved pull request brought in is a lesson for the reviewer: add it to the `LESSONS.md` of its subject (`my-review-<subject>/`) with its fix (`my-ship`).
-- **One agent for each subject the area touches,** by the lists of `.github/claude-review/reviewers.json` (`files`), with the agent named there and `model: "opus"`, the choice for reviews.
+- **One agent for each subject the area touches,** by the lists of `.github/claude-review.json` (`files`), with the agent named there and `model: "opus"`, the choice for reviews.
   The `reviewer` agent always. For `all`: one for each of the subjects over the whole app, and one `reviewer` for each area.
 - Up to four at once, in the order of that list: if it is cut, what protects the household was looked at first. Give each its subject, the area, the folder with the
-  code, the commit, the changes since the last review, what `docs/HANDOFF.md`, `docs/BACKLOG.md` and `docs/DECISIONS.md` already say about it, and "review what is already there, as in `my-review-main`".
+  code, the folder of claude-tools (see `my-review-pr`), the commit, the changes since the last review, what `docs/HANDOFF.md`, `docs/BACKLOG.md` and `docs/DECISIONS.md` already say about it, and "review what is already there, as in `my-review-main`".
 - **Check every finding yourself** in the code before showing it. Drop what you can't prove, and what is already known, refused or accepted.
 - The same cause found in two areas, or by two reviewers, is one finding.
 

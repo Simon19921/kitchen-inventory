@@ -964,3 +964,10 @@ no longer work, and older notes here still use them. The app doesn't change.
 
 - The command that reads the reviews shows only those of the reviewers' accounts, and the list of what waits for the owner says who made each pull request and whether it comes from a fork. Forks wait for the owner's yes, one by one.
 - **Tried:** both commands on #36.
+
+## Reviewers shared by all projects (owner request 2026-12-24, done 2026-12-26)
+
+- The scripts and the method of the 15 reviewers moved to [claude-tools](https://github.com/Simon19921/claude-tools), so a repair or an improvement there reaches every project. The kitchen app doesn't change.
+- **Kept here:** who looks at what, each subject's checklist and lessons.
+- **Tried:** the shared reviewer read #28 on GitHub without posting, and asked for real corrections, as the current one did. It chooses the same reviewers and files as the old scripts on the last 30 merges.
+- **Not tried yet:** posting a review and writing the approval from claude-tools on GitHub. The next pull request is the first.

@@ -20,7 +20,7 @@ A sentence here is carried out to the letter by a session that knows nothing els
 | `made_public` | A step that writes something down (note, backlog, lesson, description): with an unfixed security fault or a personal detail in it, this repo is public. |
 | `really_exists` | Each file, command, tool, agent, setting and link that is named exists and does what is said; each agent has the tools that its orders need. |
 | `size_and_model` | What every session has to read got longer without need; a stronger or weaker model than the owner chose. |
-| `reviewers_stay_strict` | For a change to the reviewers (`my-review-…`, `.github/claude-review/`): does any subject, file or case get **less** attention than before? Map each old line to its new place. Read `reviewers-check.txt` (in a session, run `bash .github/claude-review/check.sh`): a FAULT in it is blocking. |
+| `reviewers_stay_strict` | For a change to the reviewers (`my-review-…`, `.github/claude-review.json`, `.github/workflows/claude-review*`): does any subject, file or case get **less** attention than before? Map each old line to its new place. Read `reviewers-check.txt` (in a session, run `bash <claude-tools>/review/check.sh .`, see `my-review-pr`): a FAULT in it is blocking. |
 
 **When the reviewers change themselves:** a lesson only adds a place to look, in its own subject, with the pull request it comes from. A line of a checklist, what is blocking, the method, the choice of reviewers, the model
 or the effort change only with the owner's words quoted. Otherwise it is blocking: small steps are how a reviewer drifts.

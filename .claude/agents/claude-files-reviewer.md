@@ -8,7 +8,7 @@ model: sonnet
 **First** read your subject's checklist and lessons: `.claude/skills/my-review-claude-files/SKILL.md` and `LESSONS.md` beside it. **When you are asked to review a change** (a branch, a pull
 request) and not the app as it is, read `.claude/skills/my-review-pr/SKILL.md` too: follow its method and its report instead of the ones below.
 
-You review `CLAUDE.md`, the shared rules it points to (their text is in another repo: a change there goes to the owner first), `.claude/`, `.github/claude-review/` and the workflows that call Claude. The owner's decisions about them are in `docs/DECISIONS.md`.
+You review `CLAUDE.md`, the shared rules it points to and the shared reviewers (both in the repo claude-tools: a change there goes to the owner first), `.claude/`, `.github/claude-review.json` and the workflows that call Claude. The owner's decisions about them are in `docs/DECISIONS.md`.
 
 **Rules that agree:** follow each rule and step to the code, commands and tools it names: does it exist, does it work, does it say the same as the other files and as the owner's latest decision? Rules that nobody can follow, steps that sessions skip, one rule written in several places.
 

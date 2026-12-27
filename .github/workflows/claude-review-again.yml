@@ -1,7 +1,7 @@
 name: Ask again for Claude reviews
 
 # Every hour: a new review for each open pull request left without an answer (usage limit, expired token, a run that was
-# lost). In its own file, so that no pull request shows it as a skipped check.
+# lost), one at a time. In its own file, so that nothing shows it as a skipped check. The script: https://github.com/Simon19921/claude-tools
 # GitHub turns off schedules after 60 days without a commit: Actions → this workflow → Enable.
 
 on:
@@ -11,26 +11,16 @@ on:
 
 permissions: {}
 
-# One at a time: a run waits for each answer (again.sh), and the next hour's run waits for it to end.
+# A run waits for each answer, and the next hour's run waits for it to end.
 concurrency:
   group: claude-review-again
   cancel-in-progress: false
 
 jobs:
   again:
-    runs-on: ubuntu-latest
-    timeout-minutes: 240 # waits for each review it asks for, one after the other
+    uses: Simon19921/claude-tools/.github/workflows/review-again.yml@main
     permissions:
       actions: write
       contents: read
       pull-requests: read
       statuses: read
-    env:
-      GH_TOKEN: ${{ github.token }}
-      REPO: ${{ github.repository }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - name: Ask again for the ones without an answer
-        run: bash .github/claude-review/again.sh

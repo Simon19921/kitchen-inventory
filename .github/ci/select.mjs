@@ -4,7 +4,7 @@
 //
 // Prints `app=true|false`, `db=true|false` and `why=…` for $GITHUB_OUTPUT. When in doubt, it runs the tests:
 //   - app: lint, types, unit tests, build and the browser tests. False only when every changed file is outside the app:
-//     Claude's own files, the reviewer's scripts, the other workflows, documents.
+//     Claude's own files, the list of reviewers, the other workflows, documents.
 //   - db: the database tests on the local stack. False only when every app file changed is one they cannot reach:
 //     screens and the rest of `apps/web/src` that nothing under `supabase/` imports (`ai/` through it), `apps/web/public`,
 //     `android/`, `e2e/`. What they reach is found again on every run by following the imports, so no list to keep.
@@ -19,7 +19,7 @@ export const outsideApp = (f) =>
   f.startsWith('docs/') ||
   f.endsWith('.md') ||
   f.startsWith('.claude/') ||
-  f.startsWith('.github/claude-review/') ||
+  f === '.github/claude-review.json' ||
   (f.startsWith('.github/workflows/') && f !== '.github/workflows/ci.yml') ||
   f === 'LICENSE'
 

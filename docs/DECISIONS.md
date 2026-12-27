@@ -1100,9 +1100,9 @@ On the four cases where the second look ran, it found much more with right still
 - **Its limit:** sessions work with the owner's GitHub account, so a session could get around it (for example with a workflow of its own that writes the same status). The rules forbid it; it protects against mistakes, not against a stolen account.
 - **It learns (owner, 2026-12-24):** each review may propose a lesson; sessions put the good ones in the lessons of their subject (`my-review-<subject>/LESSONS.md`; in `my-review-pr/LESSONS.md` only what helps all of them), read before every review. Not by itself: a reviewer that rewrites its own rules could drift or be steered, so a lesson passes a reviewed pull request, and can only ask to look further.
 - **Three workflows:** the one that starts runs as the pull request has it and only asks; the review runs as it is on `main`; one asks again every hour. GitHub blocks the event that did both in one (`pull_request_target`) on public repos since December 2, 2026.
-- **Its name, "Second Look Reviewer" (owner, 2026-12-24):** a GitHub app of the owner's, because GitHub posts everything a workflow writes as "github-actions". A general name, so it can serve other projects: install the app there, add a new key of the app (one per project, so each can be removed alone; any of them works everywhere the app is installed), and copy the workflows and scripts. It only signs the review. The status "Claude approval" is still written by the workflow, and if the app fails the review is posted as github-actions, so a name can't block a merge.
+- **Its name, "Second Look Reviewer" (owner, 2026-12-24):** a GitHub app of the owner's, because GitHub posts everything a workflow writes as "github-actions". A general name, so it can serve other projects: install the app there, add a new key of the app (one per project, so each can be removed alone; any of them works everywhere the app is installed), and add the small workflows and its own list (since 2026-12-26, see "The reviewers come from claude-tools"). It only signs the review. The status "Claude approval" is still written by the workflow, and if the app fails the review is posted as github-actions, so a name can't block a merge.
 - **No answer is tried again by itself** every hour, and about once a day after 8 tries, so a usage limit needs nobody.
-- **If the reviewer itself breaks,** nothing can be merged, its own repair included. Only the owner lifts that: [the rules of `main`](https://github.com/Simon19921/kitchen-inventory/settings/rules) → "Claude approval" → **Disabled**, merge the repair, then **Active** again. A session asks them for it, and never does it itself.
+- **If the reviewer itself breaks** (since 2026-12-26: its part kept here; for the shared part, see "The reviewers come from claude-tools"), nothing can be merged, its own repair included. Only the owner lifts that: [the rules of `main`](https://github.com/Simon19921/kitchen-inventory/settings/rules) → "Claude approval" → **Disabled**, merge the repair, then **Active** again. A session asks them for it, and never does it itself.
 - **Whose words count on a pull request (owner, 2026-12-27):** a session reads only the reviews of the reviewers' two accounts and follows only the owner. A pull request from a fork is never merged, and its workflows
   never allowed to run, without the owner's yes for that very one (`my-ship`, `my-waiting-for-me`).
 - **Direct pushes to `main` end,** notes included: a line of the handoff list is taken with a draft pull request.
@@ -1113,7 +1113,7 @@ On the four cases where the second look ran, it found much more with right still
   to make sure they are consistent and efficient. They should also retain the same self-improvement behavior without drifting either."
 - **What:** 15 reviewers in place of one: security, saved data, food dates, database, AI, screens, accessibility, texts, speed, tests, the code itself, going live, instructions for Claude, right results (the only one that must read
   every file), the owner's rules and documents. The last two look at every change, the others when it touches their subject. The approval needs all of them. Each old checklist line went to one of them, split into finer ones.
-- **A script chooses, not Claude:** by the files, and by words in the changed code (`reviewers.json`). The same change always gets the same reviewers, and a file in a new folder calls all of them.
+- **A script chooses, not Claude:** by the files, and by words in the changed code (`.github/claude-review.json`). The same change always gets the same reviewers, and a file in a new folder calls all of them.
 - **Alike:** one method for all (`my-review-pr`); each has its own skill with its checklist, its own lessons, and its agent, the same one the big pass uses. So a lesson learned in a review also serves there.
 - **They learn without drifting:** a lesson belongs to one subject, comes from a named pull request, only adds a place to look, and passes a review. The method, a checklist or what is blocking changes only with the owner's words. One
   reviewer checks exactly that. A workflow of its own (**Check the reviewers**) runs at each change to them and refuses a subject without a skill, lessons or agent, a line that two reviewers share, or lists that grow too long.
@@ -1143,6 +1143,17 @@ On the four cases where the second look ran, it found much more with right still
   What is left to choose is how many reviewers a change calls, since each reads the same code again.
 - **What each reviewer uses** is in each review run's summary (since the fifteen reviewers), new reading and reading again apart: look there first before changing anything else.
 
+## The reviewers come from claude-tools, shared by all projects (owner request 2026-12-24, done 2026-12-26)
+- **The owner's words:** they asked if "everything Claude related" could go in its own repo, "What about automated reviews using the reviewer bot? I would want these in all my repos.", then "Go". On who makes this switch: "Do it yourself."
+- **What:** the scripts, the method and what is common to a subject are now only in the public repo [claude-tools](https://github.com/Simon19921/claude-tools). Here stay the list of the 15 reviewers (`.github/claude-review.json`), their skills and lessons,
+  and three small workflows that call it. It must be public: a public repo can't use a private one's workflows.
+- **Nothing is looked at less:** the 15 reviewers, their files and words, their checklists, Opus, medium effort and the kept approvals are the same. Old and new choose the same reviewers and the same files on the last 30 merges.
+  Eleven reviewers also get the shared text of their subject, with a few more checklist lines (115 in all). What was special to this app in the method is now in `about` and `my-review-pr`.
+- **What it changes for safety:** a push to claude-tools acts here at once, and nothing there requires a review, unlike `main` here. It is given the Claude token and writes the approval. Only the owner's account can push there. The rule
+  "never get around it" covers that repo too.
+- **Every change to the shared reviewers waits for the owner's yes,** a repair included: its tests (`review/test.sh` and `review/check.sh` there) are run on the exact version and all pass, they are shown it with that result, and only then is it pushed to claude-tools, because it counts at once. The rules of `main` here guaranteed both steps; there, only this rule does. The owner saw the new text of `CLAUDE.md` first: "Yes, I agree to the CLAUDE.md changes" (2026-12-27).
+- **If the shared reviewer breaks,** a session prepares the repair and asks the owner, as above. The rules of `main` here don't need to be lifted, unless the fault is in one of the three small workflows or in `.github/claude-review.json`, which are read as they are on `main`: then, as in "If the reviewer itself breaks" above.
+
 ## One big pass, `my-big-pass` (owner request 2026-12-24)
 - **What:** made from `my-keep-improving`, but it runs once: agents look at the whole app, other agents fix, improve and build what was found, it goes live, and it stops. No hourly task.
 - **Same limits:** it points to the rules of `my-keep-improving` for new ideas and for what Claude never does alone, so there is one copy of them. A larger new feature, or a change to how photos are read, still waits for the owner's yes.
@@ -1164,7 +1175,7 @@ On the four cases where the second look ran, it found much more with right still
 ## General rules in one place for all projects (owner request 2026-12-25)
 - **What:** the rules that aren't about this app moved to [claude-tools](https://github.com/Simon19921/claude-tools/blob/main/shared/CLAUDE.md), their only copy. `CLAUDE.md` tells Claude to read them, and keeps what is special here.
 - **Why this way:** a Claude plugin can't carry a `CLAUDE.md`, and a repo can't import one from another. A download at the start of a session always gives the latest version, with nothing for the owner to set up.
-- **Its limits:** a change there acts on every project at once. The reviewer of pull requests reads only this project's `CLAUDE.md`, so rules about secrets, services, costs and what helpers may never do also stay here, even when a download fails.
+- **Its limits:** a change there acts on every project at once. Rules about secrets, services, costs and what helpers may never do also stay here, for when a download fails. (The reviewers of pull requests read only this project's `CLAUDE.md` until they came from claude-tools; now they read both.)
 - **Changes to the shared rules** are shown to the owner first, like those to `CLAUDE.md`. Entries above that say "the rules are in `CLAUDE.md`" (subagents, new sessions) now mean the shared rules.
 
 ## Saved and thrown out: the list and the dates (owner request 2026-12-24)
@@ -1177,7 +1188,7 @@ On the four cases where the second look ran, it found much more with right still
 ## CI runs only the tests a change can affect (owner request 2026-12-26)
 - **Why:** every push ran all three jobs, about 6 minutes, even for a change of Claude's own files. Actions minutes are free, so the gain is waiting time, not money.
 - **What:** on a branch, a first job (`changes`, `.github/ci/select.mjs`) compares the whole branch with `main`: no tests when nothing in the app changed
-  (documents, `.claude/`, the reviewer's scripts, the other workflows), no database tests when only files they can't reach changed (screens, `android/`, `e2e/`, and
+  (documents, `.claude/`, the list of reviewers, the other workflows), no database tests when only files they can't reach changed (screens, `android/`, `e2e/`, and
   `apps/web/src` files that nothing under `supabase/` imports, found again on every run by following the imports, so there is no list to keep). On the last 25 merges:
   12 would have run no tests, 3 no database tests.
 - **Whole jobs, not single tests:** the unit tests take about a minute, and some check that the app and the server follow the same rules. Skipping the wrong one could hide a fault.

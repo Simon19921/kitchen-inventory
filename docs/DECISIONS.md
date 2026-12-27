@@ -1155,7 +1155,7 @@ On the four cases where the second look ran, it found much more with right still
 - **If the shared reviewer breaks,** a session prepares the repair and asks the owner, as above. The rules of `main` here don't need to be lifted, unless the fault is in one of the three small workflows or in `.github/claude-review.json`, which are read as they are on `main`: then, as in "If the reviewer itself breaks" above.
 
 ## General skills and agents from the plugin **my** (owner request 2026-12-24, done 2026-12-27)
-- **The owner's words:** "move the general skills and agents into the plugin next", then "Do it yourself." for removing this app's copies.
+- **The owner's words:** "move the general skills and agents into the plugin next", then "Do it yourself." for removing this app's copies. They saw the new text of `CLAUDE.md` first and said yes (2026-12-27).
 - **Removed here, used from the plugin** of [claude-tools](https://github.com/Simon19921/claude-tools): `archive-sessions`, `source-reader`, `stack-reviewer`. They did the same with nothing of this app but a few names, now given by the skills that call them.
 - **Kept here,** though the plugin has one of the same name: `my-waiting-for-me` (forks, this app's order of merging), `my-status` (phone tests, the live check), `my-ship`, `my-big-pass`, and the agents `bug-hunter`, `fixer`, `idea-scout`,
   `risk-reviewer` and those of the 15 reviewers. They know this app: food dates, its tests, French, where its bugs hid. The general ones would look less closely.

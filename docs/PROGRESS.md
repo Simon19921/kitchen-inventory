@@ -984,3 +984,8 @@ no longer work, and older notes here still use them. The app doesn't change.
 - Needs claude-tools' "Lighter reviews" settings (`skip`, `main_only`, `model`, `covers`, `new_files`). The start workflow also starts on the label.
 - **Tried:** the check of the reviewers, the choice of reviewers on the last 14 merges, and the test of the list from #38 with its new answers (and the old ones with the label).
 - **After the first review:** `SPEC.md`, `SERVICES.md` and `GUIDE.md` are read too; security also looks at the few files that only its old words caught; a weekly review of `main` is on the owner's list.
+
+## The app writes the approval too (owner's yes 2026-12-27)
+
+- The status **Second Look approval**, written by the owner's app beside **Claude approval**. Why it can block and how to repair it: `docs/DECISIONS.md`.
+- **Tried:** the tests of claude-tools (133), and a run on GitHub that wrote nothing: the app has the right it needs. **Not tried yet:** a real approval signed by the app, on the first pull request after this one.

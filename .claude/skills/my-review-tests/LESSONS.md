@@ -10,3 +10,4 @@ Read before every review of this subject, by the rules at the top of `my-review-
   that uses it: the check gets weaker without one of its lines changing.
 - **#36:** When a test makes its own git history for a script that reads dates or commits, check that it is made the way `main` really gets changes (a merge with older
   branch commits): a commit put straight on `main` can pass where the real case fails.
+- **#36:** When a change widens a guard, read again the tests beside it: a case whose data now meets the wider guard passes for that reason, and no longer shows what its name says.

@@ -959,3 +959,8 @@ no longer work, and older notes here still use them. The app doesn't change.
   very change, and showed one fault, fixed: marked ready just after a push to a draft, it was cancelled. The rest runs as it is on `main`, so only after the merge.
 - **Measured here:** one reviewer at medium effort uses about $1.60 at the API's prices (nothing is billed), 70% of it for reading code the first time. Each review run's summary now shows
   this for each reviewer. **Not measured yet:** the total for a whole review on GitHub.
+
+## Whose words count on a pull request (owner request, merged 2026-12-27)
+
+- The command that reads the reviews shows only those of the reviewers' accounts, and the list of what waits for the owner says who made each pull request and whether it comes from a fork. Forks wait for the owner's yes, one by one.
+- **Tried:** both commands on #36.

@@ -13,3 +13,4 @@ Read before every review of this subject, by the rules at the top of `my-review-
 - **#34:** When a test moves to another repo with the code it guards, look at which version the project follows (a branch or a fixed commit) and whether the test runs before
   that version goes live: the same test can protect less from its new place.
 - **#36:** When a change widens a guard, read again the tests beside it: a case whose data now meets the wider guard passes for that reason, and no longer shows what its name says.
+- **#38:** When a change adds a test or check script, compare its path with the files of the tests reviewer in `.github/claude-review.json`: a test outside them can be loosened later without this subject being called.

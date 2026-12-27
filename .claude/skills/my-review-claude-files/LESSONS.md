@@ -25,3 +25,5 @@ Read before every review of this subject, by the rules at the top of `my-review-
   loosening, a push), and check that a written rule the acting session reads now stops it.
 - **#34:** When a long text is replaced by a short local one that wins over a shared one, look at each sentence kept for the exception that stood beside it in the old text:
   the short copy can cancel an exception that the shared text still has.
+- **#38:** When a helper moves out of the repo to a plugin, list every skill that calls it and also what only the owner starts: the way to work without the plugin, and the facts about this app, must reach
+  each of them, not only the biggest caller.

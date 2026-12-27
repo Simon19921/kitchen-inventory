@@ -109,3 +109,7 @@ An approval is kept while nothing of its subject changes on the branch (`plan.sh
 ## Tests of the shared reviewers before they count (2026-12-27, found by the reviewers on #34)
 
 A push to claude-tools acts here at once, and GitHub runs its tests only after it (a session runs them before: `docs/DECISIONS.md`). A rule on its `main` (no force push, and its tests passed first) would stop a faulty version. It is a GitHub setting, so it is the owner's to make: [the rules of claude-tools](https://github.com/Simon19921/claude-tools/settings/rules). Before proposing it with its steps, check that a session can still push a repair they agreed to.
+
+## The test of the reviewers' list, two more cases (2026-12-27, found by the reviewers on #38)
+
+`my-review-pr/test-list.sh` tries the words of food safety and packages only: add a case for a word of security and of saved data in a file outside their lists. And the script itself calls no reviewer of tests when it changes alone: add its path to that reviewer's files. With the next change to that list: on its own it would call about seven reviewers (`full-review`).

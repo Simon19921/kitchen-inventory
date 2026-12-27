@@ -60,7 +60,7 @@ remove nothing without their yes), then new ideas. The others still come round.
 | Upkeep | Dependencies, free-tier limits, dead code, docs that no longer match the app. |
 
 **Helpers** (`.claude/agents/`): several `bug-hunter`, one per area; check their findings yourself; then
-`fixer`, no two on the same file. `screen-reviewer` for screens, `my:source-reader` for official pages.
+`fixer`, no two on the same file. `screen-reviewer` for screens, `my:source-reader` for official pages (without the plugin **my**: `plugins/my/agents/source-reader.md` in [claude-tools](https://github.com/Simon19921/claude-tools), followed by a general helper).
 The other areas have their own agent too: see the table in [`AREAS.md`](../my-big-pass/AREAS.md).
 
 **Upkeep, packages:** `npm outdated`, `npm audit`, GitHub's alerts

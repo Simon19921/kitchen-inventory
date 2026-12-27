@@ -1,7 +1,7 @@
 name: Start Claude review
 
 # Asks for a review (claude-review.yml) when a pull request is opened, gets a new commit or stops being a draft, or gets the label full-review
-# (every reviewer: see "Lighter reviews" in .github/claude-review.json and in claude-tools' README).
+# (every reviewer: see "Lighter reviews of pull requests" in docs/DECISIONS.md, and "Lighter reviews" in claude-tools' README).
 # Why two workflows: this one runs as the pull request has it, so it only asks. The review is started on main, so it runs as main has it.
 
 on:

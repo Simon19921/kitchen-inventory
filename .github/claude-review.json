@@ -5,13 +5,13 @@
   "tests": "\\.test\\.|^e2e/|^supabase/tests/",
   "words_in": ["apps", "supabase", "android", "ai"],
   "words_not_in": ["*.md", "*.test.*", "supabase/tests", "*.data.json"],
-  "skip": "^docs/(?!(DECISIONS|BACKLOG|HANDOFF)\\.md$)|^README\\.md$",
+  "skip": "^docs/(?!(DECISIONS|BACKLOG|HANDOFF|SPEC|SERVICES|GUIDE)\\.md$)|^README\\.md$",
   "new_files": ["security"],
   "reviewers": [
     {
       "key": "security", "title": "Security and privacy", "agent": "security-reviewer",
-      "files": "^supabase/(?!tests/)|^\\.github/|^android/|package(-lock)?\\.json$|^\\.env|^wrangler|^apps/web/(vite\\.config|index\\.html|\\.env)|^apps/web/src/(services|state)/|^apps/web/src/lib/(cache|errorLog|exportData|pendingInvite|photo|photos|push|securityHeaders|share|androidCrash)|^\\.claude/.*\\.(sh|mjs|py)$",
-      "words": "innerHTML|dangerouslySetInnerHTML|postMessage|window\\.open|token|secret|password|api.?key|\\brpc\\("
+      "files": "^supabase/(?!tests/)|^\\.github/|^android/|package(-lock)?\\.json$|^\\.env|^wrangler|^apps/web/(vite\\.config|index\\.html|\\.env)|^apps/web/src/(services|state)/|^apps/web/src/lib/(cache|errorLog|exportData|pendingInvite|photo|photos|push|securityHeaders|share|androidCrash|androidAlerts|barcode|grocerypulse|prices|recipes)|^apps/web/public/.*\\.(js|html)$|^apps/web/src/components/(SearchSuggestions|PasteLinkButton)|^\\.claude/.*\\.(sh|mjs|py)$",
+      "words": "innerHTML|dangerouslySetInnerHTML|postMessage|window\\.open|href=\\{|location\\.|token|secret|password|api.?key|\\brpc\\("
     },
     {
       "key": "saved-data", "title": "Saved data", "agent": "saved-data-reviewer",

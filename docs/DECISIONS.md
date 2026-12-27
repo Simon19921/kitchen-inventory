@@ -1092,7 +1092,7 @@ On the four cases where the second look ran, it found much more with right still
 ## A required reviewer for pull requests (owner requests 2026-12-23)
 - **What:** an independent Claude reads every pull request and approves it or asks for changes; `main` accepts nothing without its approval. The session that opened the pull request makes the fixes until it is approved.
 - **Our own workflow, on the owner's Claude plan.** Claude's ready-made reviewer needs a Team or Enterprise plan and is billed on top. Claude's official GitHub action can't approve, and passes without a review when a pull request changes its workflow file.
-- **Always Opus (owner, 2026-12-24):** nothing goes live without this review, so it gets the strongest look. It uses more of the plan than Sonnet would.
+- **Always Opus (owner, 2026-12-24; since 2026-12-27, see "Lighter reviews of pull requests"):** nothing goes live without this review, so it gets the strongest look. It uses more of the plan than Sonnet would.
 - **A skill, `my-review-pr` (owner, 2026-12-24):** the same steps and the same checklist every time, each line answered in the review. It reads the context before judging, proves each finding, and wants fixes at the cause, not band-aids. The workflow gives it whole to Claude, so it can't be skipped; a session can use it on its own branch before asking. After its first two pull requests (2026-12-24): it must account for every changed file (an approval that leaves one out is refused by the script), show what it tried, and block a rare case too when it is about safety, privacy or a choice of the owner's. It makes reviews thorough and alike, not infallible: the tests and the `risk-reviewer` stay.
 - **The same review on `main`, `my-review-main` (owner, 2026-12-24):** called from a session, for one area, what changed, or everything. It runs in the session with the same agents as the reviewers, not in the workflow, because its result is a list for the owner and not an approval. Only the owner starts it.
 - **The approval is a status ("Claude approval"), not a GitHub review.** It is written only when Claude really said yes: no answer, a usage limit or a cancelled run all leave the pull request blocked. The review is also posted, to be read.
@@ -1113,13 +1113,13 @@ On the four cases where the second look ran, it found much more with right still
   to make sure they are consistent and efficient. They should also retain the same self-improvement behavior without drifting either."
 - **What:** 15 reviewers in place of one: security, saved data, food dates, database, AI, screens, accessibility, texts, speed, tests, the code itself, going live, instructions for Claude, right results (the only one that must read
   every file), the owner's rules and documents. The last two look at every change, the others when it touches their subject. The approval needs all of them. Each old checklist line went to one of them, split into finer ones.
-- **A script chooses, not Claude:** by the files, and by words in the changed code (`.github/claude-review.json`). The same change always gets the same reviewers, and a file in a new folder calls all of them.
+- **A script chooses, not Claude:** by the files, and by words in the changed code (`.github/claude-review.json`). The same change always gets the same reviewers, and (until 2026-12-27, see "Lighter reviews of pull requests") a file in a new folder calls all of them.
 - **Alike:** one method for all (`my-review-pr`); each has its own skill with its checklist, its own lessons, and its agent, the same one the big pass uses. So a lesson learned in a review also serves there.
 - **They learn without drifting:** a lesson belongs to one subject, comes from a named pull request, only adds a place to look, and passes a review. The method, a checklist or what is blocking changes only with the owner's words. One
   reviewer checks exactly that. A workflow of its own (**Check the reviewers**) runs at each change to them and refuses a subject without a skill, lessons or agent, a line that two reviewers share, or lists that grow too long.
 - **Screens are seen, not only read:** CI took pictures of the screens and threw them away. It now keeps them 5 days, and three reviewers (screens, accessibility, texts) look at them. The change's code still never runs in the review.
 - **Its cost:** several times the plan's use of a single review. To limit it: only the subjects touched, an approval is kept while nothing of its subject and none of its files change (a reviewer that asked for changes stays until it says yes), and after a usage limit only the missing ones are asked again. Still
-  always Opus. If the plan's limit is reached too often, the first thing to look at is each run's summary, which shows what each reviewer used.
+  always Opus (until 2026-12-27, see "Lighter reviews of pull requests"). If the plan's limit is reached too often, the first thing to look at is each run's summary, which shows what each reviewer used.
 
 ## Reviews use less of the plan (owner request 2026-12-26)
 - **The owner's words:** "I feel like the reviewer is taking A LOT of tokens is there a way to know what takes the most? And find ways to have the reviewer take less if possible.",
@@ -1210,3 +1210,15 @@ On the four cases where the second look ran, it found much more with right still
 - **Every recipe card, everything editable** (the owner's choice). A suggestion not saved yet is saved when the change is saved, as adjusted (another meat, a substitute).
 - **The full screen keeps running timers in view,** as every screen does.
 - **Save never silently keeps another version:** a recipe of the same name saved meanwhile is said, and what was typed stays.
+
+## Lighter reviews of pull requests (owner request 2026-12-27)
+- "Is the automatic review per PR too overkill? It feels like it's using all my tokens." The owner chose the plan: one quick reviewer per pull request, deeper ones only for risky files, and a regular review of `main` for the rest. "Build it."
+- **Measured before:** since the fifteen reviewers, each review called 6 or 7 Opus reviewers, worth $7.01 to $7.92 at the API's prices on #34, and $1.53 for 3 on #37 (nothing is billed: the owner's plan). Two of ten reviews stopped at the 5-hour limit.
+- **Every pull request:** `results` on Sonnet, which also answers for `rules` (`covers`). Security, saved data and food dates on Opus, by their files and fewer words. A new folder calls security, not all 15. On the last 14 merges, 1 to 4 reviewers in place of 3 to 13.
+- **Only in a review of `main`:** database, AI, screens, accessibility, texts, speed, tests, code health, going live, Claude's files, rules (`main_only`). `my-review-main` about once a week, `my-big-pass` about every two weeks, both started by the owner.
+- **Documents only:** approved without a reviewer, except `DECISIONS.md`, `BACKLOG.md`, `HANDOFF.md`, `SPEC.md`, `SERVICES.md`, `GUIDE.md` and `PRICES.md`, which reviewers and sessions act on. Only `.md` files: a picture or a script under `docs/` is read. `CLAUDE.md`, `.claude/` and the workflows can never be skipped.
+- **The label `full-review`:** every reviewer, as before. For risky work.
+- **What it gives up:** faults of the other subjects can go live and wait for the next review of `main`; no pictures of the screens on a pull request; Sonnet can miss what Opus would see.
+  A skipped document is read by nobody, so a key or a personal detail in it would go public unread (a pushed branch is public anyway): the author rereads it first (`my-ship`).
+  A change to the reviewers themselves, lessons included, gets the label `full-review` (`my-ship`): lessons go in a pull request of their own, so app work keeps the lighter review.
+- **The rule on `main` doesn't change:** the status **Claude approval** is still written, by `main`'s workflow.

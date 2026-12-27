@@ -977,3 +977,10 @@ no longer work, and older notes here still use them. The app doesn't change.
 - `my-archive-sessions`, `source-reader` and `stack-reviewer` are now the plugin's (`/my:archive-sessions`, `my:source-reader`, `my:stack-reviewer`). The ones that know this app stay.
 - **New test:** the list of reviewers is tried on made-up changes (`my-review-pr/test-list.sh`, run by **Check the reviewers**). These cases were tested with the old scripts and had been left behind in the move.
 - **Seen working on GitHub (#38, 2026-12-27):** the shared reviewers posted their review and wrote the approval. A usage limit stopped five of them; the retry asked again and kept the two approvals. GitHub starts that retry every 4 to 7 hours, not every hour.
+
+## Lighter reviews of pull requests (owner request 2026-12-27)
+
+- One quick reviewer (Sonnet) on every pull request; security, saved data and food dates (Opus) when their files change; documents only approved without a reviewer; the label `full-review` for all 15. Why and what it gives up: `docs/DECISIONS.md`.
+- Needs claude-tools' "Lighter reviews" settings (`skip`, `main_only`, `model`, `covers`, `new_files`). The start workflow also starts on the label.
+- **Tried:** the check of the reviewers, the choice of reviewers on the last 14 merges, and the test of the list from #38 with its new answers (and the old ones with the label).
+- **After the first review:** `SPEC.md`, `SERVICES.md` and `GUIDE.md` are read too; security also looks at the few files that only its old words caught; a weekly review of `main` is on the owner's list.

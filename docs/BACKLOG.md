@@ -99,7 +99,7 @@ After a year or more, "Last 12 months" draws every food at once, which could be 
 
 ## Approvals kept when `main` changed meanwhile (2026-12-26, found by the reviewers on #36)
 
-An approval is kept while nothing of its subject changes on the branch (`plan.sh`, now in [claude-tools](https://github.com/Simon19921/claude-tools), like the other scripts of the reviewers). Two rare cases slip through: `main` changes which files go to which reviewer, so a file that a reviewer gets only by the new list is never read for that subject; or the branch merges `main` but keeps its own version of a file that `main` changed, which undoes main's change while the file itself didn't move. The reviewers of right results and of the owner's rules are always asked again and read the whole change. Possible fix: don't keep an approval older than the merge that last changed `.github/claude-review.json` or `select.sh`, and also count as moved the files that `main` changed between the two merge bases.
+An approval is kept while nothing of its subject changes on the branch (`plan.sh`, now in [claude-tools](https://github.com/Simon19921/claude-tools), like the other scripts of the reviewers). Two rare cases slip through: `main` changes which files go to which reviewer, so a file that a reviewer gets only by the new list is never read for that subject; or the branch merges `main` but keeps its own version of a file that `main` changed, which undoes main's change while the file itself didn't move. The reviewer of right results is always asked again and reads the whole change; since 2026-12-27 it also answers for the owner's rules. Possible fix: don't keep an approval older than the merge that last changed `.github/claude-review.json` or `select.sh`, and also count as moved the files that `main` changed between the two merge bases.
 
 ## The hourly retry of reviews, small points (2026-12-26, found by the reviewers on #36)
 
@@ -112,4 +112,4 @@ A push to claude-tools acts here at once, and GitHub runs its tests only after i
 
 ## The test of the reviewers' list, two more cases (2026-12-27, found by the reviewers on #38)
 
-`my-review-pr/test-list.sh` tries the words of food safety and packages only: add a case for a word of security and of saved data in a file outside their lists. And the script itself calls no reviewer of tests when it changes alone: add its path to that reviewer's files. Both touch the list that #39 changes, so after it.
+`my-review-pr/test-list.sh` tries the words of food safety and packages only: add a case for a word of security and of saved data in a file outside their lists. And the script itself calls no reviewer of tests when it changes alone: add its path to that reviewer's files. With the next change to that list: on its own it would call about seven reviewers (`full-review`).

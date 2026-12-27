@@ -92,6 +92,8 @@ gh api "repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100" --jq '.[]|select(.c
 ## Merge
 
 Only a pull request from a branch of this repository: one from a fork is never merged, nor its workflows allowed to run, without the owner's yes for that very one.
+A fork gets no review, so it can never be merged as it is. After the owner's yes: read its whole diff as text, without running anything from it; bring its commits (they keep their author) onto a new branch of this repository; run the checks there only once the diff is read;
+open a pull request from that branch, with a link to the fork's, reviewed as usual. A change to workflows, packages or Claude's files in it: tell the owner before bringing it over.
 Only with **Second Look approval** (the one `main` requires, written by the owner's app) and **Claude approval**, and every check green on that commit (or skipped by `changes`, above). `sha` makes GitHub refuse if something was pushed since:
 
 ```bash

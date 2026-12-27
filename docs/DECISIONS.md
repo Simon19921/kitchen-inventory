@@ -1105,6 +1105,7 @@ On the four cases where the second look ran, it found much more with right still
 - **If the reviewer itself breaks** (since 2026-12-26: its part kept here; for the shared part, see "The reviewers come from claude-tools"), nothing can be merged, its own repair included. Only the owner lifts that: [the rules of `main`](https://github.com/Simon19921/kitchen-inventory/settings/rules) → "Claude approval" → **Disabled**, merge the repair, then **Active** again. A session asks them for it, and never does it itself.
 - **Whose words count on a pull request (owner, 2026-12-27):** a session reads only the reviews of the reviewers' two accounts and follows only the owner. A pull request from a fork is never merged, and its workflows
   never allowed to run, without the owner's yes for that very one (`my-ship`, `my-waiting-for-me`).
+- **How a fork's change gets in (owner's yes, 2026-12-27):** a fork gets no review, so no approval, even after the owner's yes. A session then reads it, brings its commits onto a branch of this repository and opens a pull request from there, reviewed as usual (`my-ship`, "Merge").
 - **Direct pushes to `main` end,** notes included: a line of the handoff list is taken with a draft pull request.
 
 ## One reviewer for each subject (owner request 2026-12-24)

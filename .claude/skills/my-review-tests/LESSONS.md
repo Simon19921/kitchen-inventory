@@ -12,3 +12,4 @@ Read before every review of this subject, by the rules at the top of `my-review-
   branch commits): a commit put straight on `main` can pass where the real case fails.
 - **#34:** When a test moves to another repo with the code it guards, look at which version the project follows (a branch or a fixed commit) and whether the test runs before
   that version goes live: the same test can protect less from its new place.
+- **#36:** When a change widens a guard, read again the tests beside it: a case whose data now meets the wider guard passes for that reason, and no longer shows what its name says.

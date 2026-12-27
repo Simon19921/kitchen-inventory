@@ -1149,7 +1149,7 @@ On the four cases where the second look ran, it found much more with right still
   Eleven reviewers also get the shared text of their subject, with a few more checklist lines (115 in all). What was special to this app in the method is now in `about` and `my-review-pr`.
 - **What it changes for safety:** a push to claude-tools acts here at once, and nothing there requires a review, unlike `main` here. It is given the Claude token and writes the approval. Only the owner's account can push there. The rule
   "never get around it" covers that repo too.
-- **If the shared reviewer breaks,** repair it in claude-tools: no need to lift the rules of `main` here, unless the fault is in one of the three small workflows.
+- **If the shared reviewer breaks,** repair it in claude-tools: no need to lift the rules of `main` here, unless the fault is in one of the three small workflows or in `.github/claude-review.json`, which are read as they are on `main`.
 
 ## One big pass, `my-big-pass` (owner request 2026-12-24)
 - **What:** made from `my-keep-improving`, but it runs once: agents look at the whole app, other agents fix, improve and build what was found, it goes live, and it stops. No hourly task.

@@ -1149,7 +1149,7 @@ On the four cases where the second look ran, it found much more with right still
   Eleven reviewers also get the shared text of their subject, with a few more checklist lines (115 in all). What was special to this app in the method is now in `about` and `my-review-pr`.
 - **What it changes for safety:** a push to claude-tools acts here at once, and nothing there requires a review, unlike `main` here. It is given the Claude token and writes the approval. Only the owner's account can push there. The rule
   "never get around it" covers that repo too.
-- **Every change to the shared reviewers waits for the owner's yes,** a repair included: they are shown it first, then it is pushed to claude-tools. The rules of `main` here guaranteed that step; there, only this rule does.
+- **Every change to the shared reviewers waits for the owner's yes,** a repair included: they are shown it first, then it is pushed to claude-tools. The rules of `main` here guaranteed that step; there, only this rule does. The owner saw the new text of `CLAUDE.md` first: "Yes, I agree to the CLAUDE.md changes" (2026-12-27).
 - **If the shared reviewer breaks,** a session prepares the repair and asks the owner, as above. The rules of `main` here don't need to be lifted, unless the fault is in one of the three small workflows or in `.github/claude-review.json`, which are read as they are on `main`: then, as in "If the reviewer itself breaks" above.
 
 ## One big pass, `my-big-pass` (owner request 2026-12-24)

@@ -54,7 +54,7 @@ gh api -X POST repos/{owner}/{repo}/pulls/<n>/ccr/ready_for_review       # when 
 ```
 
 If no **Claude approval** status appears within a few minutes, look for a conflict with `main` (GitHub then starts
-nothing until it is solved, or until the hourly run), or at the **Start Claude review** run.
+nothing until it is solved, or until it is asked again by itself, see below), or at the **Start Claude review** run.
 
 The description says what changes for the household, **the owner's own words** if they asked for it (the reviewer checks the change against
 them; leave out anything personal, the repo is public), what was tested, and what was not.
@@ -82,7 +82,7 @@ gh api "repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100" --jq '.[]|select(.c
   look", run the `security-reviewer` agent on that part here (as it is on `main`, not as a change), in the session, and check what it finds.
 - **A finding is wrong:** answer in a comment on the pull request, with the proof from the code, then ask again:
   `gh api -X POST repos/{owner}/{repo}/actions/workflows/claude-review.yml/dispatches -f ref=main -f 'inputs[pr]=<n>'`
-- **No answer from Claude** (usage limit, expired token): it is tried again every hour by itself, one pull request at a time, oldest first, then about once a day after 8 tries.
+- **No answer from Claude** (usage limit, expired token): it is tried again by itself, one pull request at a time, oldest first, then about once a day after 8 tries. The retry is set for every hour, but GitHub often starts it only every 4 to 8 hours: a wait that long is normal.
   Don't ask again yourself. If it lasts more than a day, tell the owner: the yearly token may have expired (`docs/PHONE-TESTS.md`, part 6).
 - **Three rounds without approval,** or a choice that is the owner's: stop and ask them.
 - **Never** set the status yourself, or change the reviewer or the rules of `main` to get through. Any change to the shared reviewers in claude-tools, a repair included: run

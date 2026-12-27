@@ -1,24 +1,26 @@
 name: Start Claude review
 
-# Asks for a review (claude-review.yml) when a pull request is opened, gets a new commit or stops being a draft.
+# Asks for a review (claude-review.yml) when a pull request is opened, gets a new commit or stops being a draft, or gets the label full-review
+# (every reviewer: see "Lighter reviews" in .github/claude-review.json and in claude-tools' README).
 # Why two workflows: this one runs as the pull request has it, so it only asks. The review is started on main, so it runs as main has it.
 
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
 
 permissions: {}
 
 # It waits 3 minutes first: a session often pushes again at once, and a review cut short wastes what it used. A newer push replaces the wait.
 # Drafts apart: the run of a push made just before the pull request was marked ready can come after it, and must not cancel the wait.
 concurrency:
-  group: claude-review-start-${{ github.event.pull_request.number }}-${{ github.event.pull_request.draft }}
+  # Another label starts a run that does nothing: in a group of its own, so that it cuts no wait short.
+  group: claude-review-start-${{ github.event.pull_request.number }}-${{ github.event.pull_request.draft }}${{ github.event.action == 'labeled' && github.event.label.name != 'full-review' && format('-label-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 jobs:
   ask:
-    if: ${{ !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository }}
+    if: ${{ !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository && (github.event.action != 'labeled' || github.event.label.name == 'full-review') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

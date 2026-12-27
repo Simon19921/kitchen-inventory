@@ -1203,3 +1203,13 @@ On the four cases where the second look ran, it found much more with right still
 - **Every recipe card, everything editable** (the owner's choice). A suggestion not saved yet is saved when the change is saved, as adjusted (another meat, a substitute).
 - **The full screen keeps running timers in view,** as every screen does.
 - **Save never silently keeps another version:** a recipe of the same name saved meanwhile is said, and what was typed stays.
+
+## Lighter reviews of pull requests (owner request 2026-12-27)
+- "Is the automatic review per PR too overkill? It feels like it's using all my tokens." The owner chose the plan: one quick reviewer per pull request, deeper ones only for risky files, and a regular review of `main` for the rest. "Build it."
+- **Measured before:** since the fifteen reviewers, each review called 6 or 7 Opus reviewers, worth $7.01 to $7.92 at the API's prices on #34, and $1.53 for 3 on #37 (nothing is billed: the owner's plan). Two of ten reviews stopped at the 5-hour limit.
+- **Every pull request:** `results` on Sonnet, which also answers for `rules` (`covers`). Security, saved data and food dates on Opus, by their files and fewer words. A new folder calls security, not all 15. On the last 14 merges, 1 to 4 reviewers in place of 3 to 13.
+- **Only in a review of `main`:** database, AI, screens, accessibility, texts, speed, tests, code health, going live, Claude's files, rules (`main_only`). `my-review-main` about once a week, `my-big-pass` about every two weeks, both started by the owner.
+- **Documents only:** approved without a reviewer, except `DECISIONS.md`, `BACKLOG.md` and `HANDOFF.md`, which reviewers and sessions act on. `CLAUDE.md`, `.claude/` and the workflows can never be skipped.
+- **The label `full-review`:** every reviewer, as before. For risky work.
+- **What it gives up:** faults of the other subjects can go live and wait for the next review of `main`; no pictures of the screens on a pull request; Sonnet can miss what Opus would see.
+- **The rule on `main` doesn't change:** the status **Claude approval** is still written, by `main`'s workflow.

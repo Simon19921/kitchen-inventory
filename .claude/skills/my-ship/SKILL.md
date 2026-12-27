@@ -41,8 +41,9 @@ The merge to `main` runs everything again: that run must be green too (below).
 
 ## Pull request and approval
 
-Several Claudes review every pull request that is not a draft, one for each subject it touches (2 or 3 for documents and skills, 6 to 15 for the app), in 5 to 30
-minutes, starting 3 minutes after the last push. All must approve. After a push, those whose files and subject didn't change keep their approval; one that asked for changes stays until it says yes. Each one uses the owner's plan: keep it a draft while you work, and push fixes together. (`gh pr` doesn't work in a cloud session.)
+Claudes review every pull request that is not a draft (owner's choice 2026-12-27, to save their plan): one quick reviewer of the whole change, plus security, saved
+data and food dates when their files change, in 5 to 15 minutes, starting 3 minutes after the last push. Documents only (`skip` in `.github/claude-review.json`): approved without a
+reviewer. For risky work, add the label `full-review` before marking it ready: every subject looks, as before. All must approve. After a push, those whose files and subject didn't change keep their approval; one that asked for changes stays until it says yes. Each one uses the owner's plan: keep it a draft while you work, and push fixes together. (`gh pr` doesn't work in a cloud session.)
 
 ```bash
 gh api repos/{owner}/{repo}/pulls -f base=main -f head="$B" -f title="…" -F body=@<file> -F draft=true --jq .number

@@ -971,3 +971,9 @@ no longer work, and older notes here still use them. The app doesn't change.
 - **Kept here:** who looks at what, each subject's checklist and lessons.
 - **Tried:** the shared reviewer read #28 on GitHub without posting, and asked for real corrections, as the current one did. It chooses the same reviewers and files as the old scripts on the last 30 merges.
 - **Not tried yet:** posting a review and writing the approval from claude-tools on GitHub. The next pull request is the first.
+
+## Lighter reviews of pull requests (owner request 2026-12-27)
+
+- One quick reviewer (Sonnet) on every pull request; security, saved data and food dates (Opus) when their files change; documents only approved without a reviewer; the label `full-review` for all 15. Why and what it gives up: `docs/DECISIONS.md`.
+- Needs claude-tools' "Lighter reviews" settings (`skip`, `main_only`, `model`, `covers`, `new_files`). The start workflow also starts on the label.
+- **Tried:** the check of the reviewers, and the choice of reviewers on the last 14 merges.

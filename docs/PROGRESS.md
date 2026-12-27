@@ -947,3 +947,15 @@ no longer work, and older notes here still use them. The app doesn't change.
 - **Then two of the new reviewers read this very change** and found four faults that would have let something through (a reviewer called without its files, code in a new folder without security, an old answer counted for a
   newer commit, a private security look by the wrong agent). All are fixed, with tests for those in the scripts.
 - **Not tried yet:** the new workflow runs as it is on `main`, so the next pull request is the first one it reviews for real.
+
+## Reviews use less of the plan (owner request, merged 2026-12-26)
+
+- **Effort medium:** the reviewers still use Opus and do every step, at the effort level the owner chose (it was the highest but one, `xhigh`).
+- **3 minutes after the last push:** a review no longer starts and gets cut short when a session pushes again right away. About a fifth of the review time of the last three days was lost that way or to the usage limit.
+- **Tried again one at a time:** after a usage limit, waiting reviews are asked for one after the other, oldest first, and the others wait when one gets no answer, instead of all starting at once and stopping halfway.
+- **Left out:** a second look that reads only what changed since the last answer. Four rounds of reviews each found another way for it to approve a file nobody had read (`DECISIONS.md` says which), so a second
+  look still reads everything.
+- **Tried:** the reviewers' own tests, with new ones for the retries: who is asked, in what order, and what happens when a pull request changes, closes or gets no answer meanwhile. The 3-minute wait also ran on GitHub, for this
+  very change, and showed one fault, fixed: marked ready just after a push to a draft, it was cancelled. The rest runs as it is on `main`, so only after the merge.
+- **Measured here:** one reviewer at medium effort uses about $1.60 at the API's prices (nothing is billed), 70% of it for reading code the first time. Each review run's summary now shows
+  this for each reviewer. **Not measured yet:** the total for a whole review on GitHub.

@@ -11,10 +11,15 @@ on:
 
 permissions: {}
 
+# One at a time: a run waits for each answer (again.sh), and the next hour's run waits for it to end.
+concurrency:
+  group: claude-review-again
+  cancel-in-progress: false
+
 jobs:
   again:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 240 # waits for each review it asks for, one after the other
     permissions:
       actions: write
       contents: read

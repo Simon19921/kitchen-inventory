@@ -43,9 +43,9 @@ more areas looked at deeply to fewer looked at quickly. In this order: if the pa
 | 28 | Better results, faster, fewer tokens | `claude-files-reviewer` | "Better, faster, fewer tokens" |
 | 29 | Existing Claude skills and plugins worth having | `claude-files-reviewer` | "Outside" |
 | **Tech stack** | | | |
-| 30 | What changed in our technologies and affects the app; packages and alerts | `stack-reviewer` | "Changes" |
-| 31 | What is new in them, and better technologies or ways | `stack-reviewer` | "New and better" |
-| 32 | Free limits, model names, rules of the websites we use | `source-reader` | Each line of `docs/SERVICES.md`. It can't write notes: it reports everything, and the main session saves it |
+| 30 | What changed in our technologies and affects the app; packages and alerts | `my:stack-reviewer` | "Changes". Its file is general, so also give it the stack in `docs/SPEC.md`, `package.json`, `supabase/`, `android/`, the workflows, and `npm outdated`, `npm audit` |
+| 31 | What is new in them, and better technologies or ways | `my:stack-reviewer` | "New and better". The same, and `docs/archive/STACK-REVIEW.md`: what was compared before |
+| 32 | Free limits, model names, rules of the websites we use | `my:source-reader` | Each line of `docs/SERVICES.md`. It can't write notes: it reports everything, and the main session saves it |
 | **New** | | | |
 | 33 | Similar apps and websites | `idea-scout` | "Similar apps and sites" |
 | 34 | Other kinds of apps and websites | `idea-scout` | "Other kinds" |

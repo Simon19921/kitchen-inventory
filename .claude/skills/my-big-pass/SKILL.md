@@ -76,8 +76,8 @@ ends. Nobody changes anything yet. Several areas share the local stack: the tabl
 
 - **What to give:** the line, the folder, a notes file (`<scratchpad>/notes/<number>.md`), what changed there since the last pass or review, and to read
   the common brief in `AREAS.md`. The rest is in the agent's own file: don't write it again.
-- **An agent this session doesn't know** (its file came after the session started): `general-purpose`, with the model written in
-  `.claude/agents/<name>.md`, told to read that file and follow it.
+- **An agent this session doesn't know** (its file came after the session started, or the plugin **my** isn't there): `general-purpose`, with the model written in
+  `.claude/agents/<name>.md` (for `my:<name>`: `plugins/my/agents/<name>.md` in [claude-tools](https://github.com/Simon19921/claude-tools)), told to read that file and follow it.
 - **Several may be stopped by a usage limit:** when it is back, continue the same agents (`SendMessage`), don't start them again. Gone: a new one gets the notes file.
 - **For a topic:** each line that touches it, narrowed to that topic. Say which lines were left out.
 - An agent that says it did not get to something: send another for that part.

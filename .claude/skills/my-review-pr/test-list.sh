@@ -35,9 +35,12 @@ put .claude/skills/x/SKILL.md 'await delete expiry'; claude=$(save)
 is "instructions for Claude: the quick reviewer" "$(pick "$docs" "$claude")" '["results"]'
 is "and with the label, its own reviewer, whatever words are in them" "$(full "$docs" "$claude")" '["claude-files","results","rules"]'
 is "never skipped, even beside documents" "$(bash "$tools/review/select.sh" skipped "$base" "$claude")" false
+put .claude/agents/security-reviewer.md 'Read my-review-security/SKILL.md'; agent=$(save)
+is "a reviewer's agent: the quick reviewer" "$(pick "$claude" "$agent")" '["results"]'
+is "and with the label (my-ship asks for it), the reviewer of Claude's files" "$(full "$claude" "$agent")" '["claude-files","results","rules"]'
 put apps/web/src/A.test.tsx 'await delete'; test=$(save)
-is "a test only: the quick reviewer" "$(pick "$claude" "$test")" '["results"]'
-is "and with the label" "$(full "$claude" "$test")" '["tests","results","rules"]'
+is "a test only: the quick reviewer" "$(pick "$agent" "$test")" '["results"]'
+is "and with the label" "$(full "$agent" "$test")" '["tests","results","rules"]'
 put supabase/migrations/1.sql a; sql=$(save)
 is "a migration calls security, saved data and food dates" "$(pick "$test" "$sql")" '["security","saved-data","food-safety","results"]'
 want='["security","saved-data","food-safety","database"]'

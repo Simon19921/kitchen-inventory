@@ -19,7 +19,8 @@ grep -n "Review of main" .claude/skills/my-keep-improving/ROUNDS.md        # are
 git log --oneline <last commit>..origin/main
 ```
 
-No earlier review: start with the first area of the table. Work on `origin/main`, in its own folder, never on what this
+No earlier review: the changes are everything merged since `ebdb5bd` (2026-12-27, the merge of #39, when pull requests began to get
+the lighter review), over every area they touch, plus the first area of the table. Work on `origin/main`, in its own folder, never on what this
 session has open: `git worktree add --detach <scratchpad>/main origin/main`, removed at the end.
 
 | Area | Starts from |

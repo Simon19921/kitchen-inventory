@@ -187,6 +187,14 @@ site, or your own judgement.
 - [ ] **D2. Export data.** More → **Privacy and your data** → **Export data**. You should see: a file in the phone's
   Downloads that opens.
 - [ ] **D3. Help.** More → **Help and feedback**: are the answers clear, and true on your phone?
+- [ ] **RM1. Review of `main`, about once a week** (since 2026-12-27, pull requests get a lighter review). Open a new session on this project and send:
+  ```
+  /my-review-main
+  ```
+  About every two weeks, this one instead, which also fixes what it finds:
+  ```
+  /my-big-pass
+  ```
 - [ ] **R14. Recipes one at a time.** Recipes → **More suggestions**: the first recipe after a few seconds, then the
   others one by one. If they all appear at once at the end, tell me. The usage page (aistudio.google.com/usage)
   should count one request.

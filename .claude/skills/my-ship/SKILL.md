@@ -41,8 +41,12 @@ The merge to `main` runs everything again: that run must be green too (below).
 
 ## Pull request and approval
 
-Several Claudes review every pull request that is not a draft, one for each subject it touches (2 or 3 for documents and skills, 6 to 15 for the app), in 5 to 30
-minutes, starting 3 minutes after the last push. All must approve. After a push, those whose files and subject didn't change keep their approval; one that asked for changes stays until it says yes. Each one uses the owner's plan: keep it a draft while you work, and push fixes together. (`gh pr` doesn't work in a cloud session.)
+Claudes review every pull request that is not a draft (owner's choice 2026-12-27, to save their plan): one quick reviewer of the whole change, plus security, saved
+data and food dates when their files change, in 5 to 15 minutes, starting 3 minutes after the last push. Documents only (`skip` in `.github/claude-review.json`): approved without a
+reviewer: before pushing one, reread it for keys, personal details and unfixed security faults. Risky work (saving, dates, rights, database,
+prompts, as in `CLAUDE.md`) and a change to the reviewers themselves (`.github/claude-review.json`, a `my-review-…/SKILL.md`, the `claude-review`
+workflows) get the label `full-review` before they are marked ready (`gh api repos/{owner}/{repo}/issues/<n>/labels -f 'labels[]=full-review'`):
+every subject they touch looks, as before. Lessons go in a pull request of their own with that label (below), never with app work. All must approve. After a push, those whose files and subject didn't change keep their approval; one that asked for changes stays until it says yes. Each one uses the owner's plan: keep it a draft while you work, and push fixes together. (`gh pr` doesn't work in a cloud session.)
 
 ```bash
 gh api repos/{owner}/{repo}/pulls -f base=main -f head="$B" -f title="…" -F body=@<file> -F draft=true --jq .number
@@ -57,7 +61,8 @@ them; leave out anything personal, the repo is public), what was tested, and wha
 
 **The reviewers learn from their reviews.** Before opening the pull request, `bash <claude-tools>/review/lessons.sh Simon19921/kitchen-inventory .` (where that folder comes from: `my-review-pr`)
 lists the lessons they proposed since, each with its reviewer. Add the ones that are true and useful beyond their case to
-`.claude/skills/my-review-<reviewer>/LESSONS.md` (`my-review-pr/LESSONS.md` only when it helps all of them), by the rules at the top of `my-review-pr/LESSONS.md`; they count once merged. Also write one yourself when you fix a fault that a review
+`.claude/skills/my-review-<reviewer>/LESSONS.md` (`my-review-pr/LESSONS.md` only when it helps all of them), by the rules at the top of `my-review-pr/LESSONS.md`, in a small pull request of
+their own with the label `full-review`, after the app change (it calls only the reviewers of Claude's files, right results and rules); they count once merged. Also write one yourself when you fix a fault that a review
 had let through. Never one that asks it to look less: that is the owner's choice.
 
 Then `subscribe_pr_activity` and end the turn: the review and the checks wake the session. To read them (after a usage limit, one commit can have several reviews):

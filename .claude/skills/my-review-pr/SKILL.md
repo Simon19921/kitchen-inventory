@@ -6,7 +6,8 @@ description: Review a change to this app the way the required reviewers of pull 
 # Review a change (owner request 2026-12-24)
 
 A change to a household's kitchen inventory app is read by several reviewers, one for each subject it touches. Merging puts it live for
-real people at once. Each of them must approve.
+real people at once. Each of them must approve. On a pull request, since 2026-12-27, only some of them look: `select.sh` below says which (the
+lighter reviews, `docs/DECISIONS.md`); with the label `full-review`, or `FULL_REVIEW=true` before the command, all of them.
 
 **The method is shared by all the owner's projects.** It is in [claude-tools](https://github.com/Simon19921/claude-tools), with what is common to a subject. In the workflow, the reviewer is given all of it. In a session, get it once:
 
@@ -27,7 +28,7 @@ If it can't be downloaded, say so and stop: never review from memory.
 PROJECT=. bash <scratchpad>/claude-tools/review/select.sh pick "$(git merge-base origin/main HEAD)" HEAD
 ```
 
-Start one agent for each (the `agent` in `.github/claude-review.json`, with `model: "opus"`), at most four at once, saying "Review this change", the commits and
+Start one agent for each (the `agent` in `.github/claude-review.json`, with `model: "opus"`; the `reviewer` agent also answers the checklist of `my-review-rules`, which it covers), at most four at once, saying "Review this change", the commits and
 the folder of claude-tools. For one subject only, its skill is enough (`/my-review-security`).
 
 **What is special here,** on top of the method:

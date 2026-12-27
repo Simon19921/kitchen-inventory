@@ -117,7 +117,3 @@ A push to claude-tools acts here at once, and GitHub runs its tests only after i
 ## The settings given to the shared review are checked by nothing (2026-12-27, found by the reviewers on #45)
 
 A misspelled setting in `claude-review.yml`, or one renamed in claude-tools, would stop every review after the merge, and the repair would need the owner. Possible fix: **Check the reviewers** also runs when `.github/workflows/claude-review*.yml` changes, and compares the names under `with:` with those that `review.yml` of claude-tools accepts.
-
-## `CLAUDE.md` still names the old status (2026-12-27, found by the reviewers on #47)
-
-"Required reviewers" says **Claude approval**, and that `main` accepts nothing without it. `main` now asks for **Second Look approval**; both are written together, so nobody is led wrong. To correct once the owner has seen the new sentence.

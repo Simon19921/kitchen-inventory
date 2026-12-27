@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   review:
-    uses: Simon19921/claude-tools/.github/workflows/review.yml@main
+    uses: Simon19921/claude-tools/.github/workflows/review.yml@claude/app-status
     permissions:
       actions: read
       contents: read
@@ -30,6 +30,9 @@ jobs:
       statuses: write
     with:
       pr: ${{ inputs.pr }}
+      dry_run: true
+      tools_ref: claude/app-status
+      signed_status: Second Look approval
       app_client_id: Iv23lijGfoyo7rSJYjvz # the owner's GitHub app "Second Look Reviewer" (not a secret)
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

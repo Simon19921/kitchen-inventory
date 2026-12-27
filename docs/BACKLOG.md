@@ -113,3 +113,7 @@ A push to claude-tools acts here at once, and GitHub runs its tests only after i
 ## The test of the reviewers' list, two more cases (2026-12-27, found by the reviewers on #38)
 
 `my-review-pr/test-list.sh` tries the words of food safety and packages only: add a case for a word of security and of saved data in a file outside their lists. And the script itself calls no reviewer of tests when it changes alone: add its path to that reviewer's files. With the next change to that list: on its own it would call about seven reviewers (`full-review`).
+
+## The settings given to the shared review are checked by nothing (2026-12-27, found by the reviewers on #45)
+
+A misspelled setting in `claude-review.yml`, or one renamed in claude-tools, would stop every review after the merge, and the repair would need the owner. Possible fix: **Check the reviewers** also runs when `.github/workflows/claude-review*.yml` changes, and compares the names under `with:` with those that `review.yml` of claude-tools accepts.

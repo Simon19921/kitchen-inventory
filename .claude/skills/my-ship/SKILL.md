@@ -84,6 +84,7 @@ gh api "repos/{owner}/{repo}/pulls/<n>/reviews?per_page=100" --jq '.[]|select(.c
   `gh api -X POST repos/{owner}/{repo}/actions/workflows/claude-review.yml/dispatches -f ref=main -f 'inputs[pr]=<n>'`
 - **No answer from Claude** (usage limit, expired token): it is tried again by itself, one pull request at a time, oldest first, then about once a day after 8 tries. The retry is set for every hour, but GitHub often starts it only every 4 to 8 hours: a wait that long is normal.
   Don't ask again yourself. If it lasts more than a day, tell the owner: the yearly token may have expired (`docs/PHONE-TESTS.md`, part 6).
+  If the text of **Claude approval** says that the app could not sign it, waiting may not help: tell the owner at once, with "To repair the app" in `docs/DECISIONS.md`.
 - **Three rounds without approval,** or a choice that is the owner's: stop and ask them.
 - **Never** set the status yourself, or change the reviewer or the rules of `main` to get through. Any change to the shared reviewers in claude-tools, a repair included: run
   their tests on the exact version to push (`bash review/test.sh` and `bash review/check.sh <this project>` there, then `bash .claude/skills/my-review-pr/test-list.sh <claude-tools>` here), show it to the owner with the result, and push only when all pass and the owner said yes.

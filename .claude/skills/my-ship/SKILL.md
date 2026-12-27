@@ -43,10 +43,10 @@ The merge to `main` runs everything again: that run must be green too (below).
 
 Claudes review every pull request that is not a draft (owner's choice 2026-12-27, to save their plan): one quick reviewer of the whole change, plus security, saved
 data and food dates when their files change, in 5 to 15 minutes, starting 3 minutes after the last push. Documents only (`skip` in `.github/claude-review.json`): approved without a
-reviewer: before pushing one, reread it for keys, personal details and unfixed security faults. Risky app work keeps its `risk-reviewer`, and
-security, saved data and food dates look by their files. A change to the reviewers themselves (`.github/claude-review.json`, a `my-review-…/SKILL.md`,
-the `claude-review` workflows) gets the label `full-review` before it is marked ready (`gh api repos/{owner}/{repo}/issues/<n>/labels -f 'labels[]=full-review'`):
-every subject it touches looks, as before. Lessons go in a pull request of their own with that label (below), never with app work. All must approve. After a push, those whose files and subject didn't change keep their approval; one that asked for changes stays until it says yes. Each one uses the owner's plan: keep it a draft while you work, and push fixes together. (`gh pr` doesn't work in a cloud session.)
+reviewer: before pushing one, reread it for keys, personal details and unfixed security faults. Risky work (saving, dates, rights, database,
+prompts, as in `CLAUDE.md`) and a change to the reviewers themselves (`.github/claude-review.json`, a `my-review-…/SKILL.md`, the `claude-review`
+workflows) get the label `full-review` before they are marked ready (`gh api repos/{owner}/{repo}/issues/<n>/labels -f 'labels[]=full-review'`):
+every subject they touch looks, as before. Lessons go in a pull request of their own with that label (below), never with app work. All must approve. After a push, those whose files and subject didn't change keep their approval; one that asked for changes stays until it says yes. Each one uses the owner's plan: keep it a draft while you work, and push fixes together. (`gh pr` doesn't work in a cloud session.)
 
 ```bash
 gh api repos/{owner}/{repo}/pulls -f base=main -f head="$B" -f title="…" -F body=@<file> -F draft=true --jq .number

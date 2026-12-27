@@ -21,3 +21,5 @@ Read before every review of this subject, by the rules at the top of `my-review-
 - **#33:** When rules move out of a file, list everyone who reads that file (the session, helpers, the reviewer without web access) and check that each still reaches the new place, also when the download fails.
 - **#36:** When a script decides by a date whether an earlier answer still counts, check that it uses the moment the rule reached `main` (the merge), not the moment its commit
   was written: other pull requests are reviewed with the old rule in between.
+- **#34:** When rules or scripts move from the protected `main` to a place without required reviews, list what that protection stopped without saying so (a repair, a
+  loosening, a push), and check that a written rule the acting session reads now stops it.

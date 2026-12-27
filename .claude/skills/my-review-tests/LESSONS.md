@@ -10,3 +10,5 @@ Read before every review of this subject, by the rules at the top of `my-review-
   that uses it: the check gets weaker without one of its lines changing.
 - **#36:** When a test makes its own git history for a script that reads dates or commits, check that it is made the way `main` really gets changes (a merge with older
   branch commits): a commit put straight on `main` can pass where the real case fails.
+- **#34:** When a test moves to another repo with the code it guards, look at which version the project follows (a branch or a fixed commit) and whether the test runs before
+  that version goes live: the same test can protect less from its new place.

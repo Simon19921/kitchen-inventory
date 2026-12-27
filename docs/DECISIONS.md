@@ -1102,7 +1102,7 @@ On the four cases where the second look ran, it found much more with right still
 - **Three workflows:** the one that starts runs as the pull request has it and only asks; the review runs as it is on `main`; one asks again every hour. GitHub blocks the event that did both in one (`pull_request_target`) on public repos since December 2, 2026.
 - **Its name, "Second Look Reviewer" (owner, 2026-12-24):** a GitHub app of the owner's, because GitHub posts everything a workflow writes as "github-actions". A general name, so it can serve other projects: install the app there, add a new key of the app (one per project, so each can be removed alone; any of them works everywhere the app is installed), and copy the workflows and scripts. It only signs the review. The status "Claude approval" is still written by the workflow, and if the app fails the review is posted as github-actions, so a name can't block a merge.
 - **No answer is tried again by itself** every hour, and about once a day after 8 tries, so a usage limit needs nobody.
-- **If the reviewer itself breaks,** nothing can be merged, its own repair included. Only the owner lifts that: [the rules of `main`](https://github.com/Simon19921/kitchen-inventory/settings/rules) → "Claude approval" → **Disabled**, merge the repair, then **Active** again. A session asks them for it, and never does it itself.
+- **If the reviewer itself breaks** (since 2026-12-26: its part kept here; for the shared part, see "The reviewers come from claude-tools"), nothing can be merged, its own repair included. Only the owner lifts that: [the rules of `main`](https://github.com/Simon19921/kitchen-inventory/settings/rules) → "Claude approval" → **Disabled**, merge the repair, then **Active** again. A session asks them for it, and never does it itself.
 - **Direct pushes to `main` end,** notes included: a line of the handoff list is taken with a draft pull request.
 
 ## One reviewer for each subject (owner request 2026-12-24)
@@ -1149,7 +1149,8 @@ On the four cases where the second look ran, it found much more with right still
   Eleven reviewers also get the shared text of their subject, with a few more checklist lines (115 in all). What was special to this app in the method is now in `about` and `my-review-pr`.
 - **What it changes for safety:** a push to claude-tools acts here at once, and nothing there requires a review, unlike `main` here. It is given the Claude token and writes the approval. Only the owner's account can push there. The rule
   "never get around it" covers that repo too.
-- **If the shared reviewer breaks,** repair it in claude-tools: no need to lift the rules of `main` here, unless the fault is in one of the three small workflows or in `.github/claude-review.json`, which are read as they are on `main`.
+- **Every change to the shared reviewers waits for the owner's yes,** a repair included: they are shown it first, then it is pushed to claude-tools. The rules of `main` here guaranteed that step; there, only this rule does.
+- **If the shared reviewer breaks,** a session prepares the repair and asks the owner, as above. The rules of `main` here don't need to be lifted, unless the fault is in one of the three small workflows or in `.github/claude-review.json`, which are read as they are on `main`: then, as in "If the reviewer itself breaks" above.
 
 ## One big pass, `my-big-pass` (owner request 2026-12-24)
 - **What:** made from `my-keep-improving`, but it runs once: agents look at the whole app, other agents fix, improve and build what was found, it goes live, and it stops. No hourly task.
@@ -1172,7 +1173,7 @@ On the four cases where the second look ran, it found much more with right still
 ## General rules in one place for all projects (owner request 2026-12-25)
 - **What:** the rules that aren't about this app moved to [claude-tools](https://github.com/Simon19921/claude-tools/blob/main/shared/CLAUDE.md), their only copy. `CLAUDE.md` tells Claude to read them, and keeps what is special here.
 - **Why this way:** a Claude plugin can't carry a `CLAUDE.md`, and a repo can't import one from another. A download at the start of a session always gives the latest version, with nothing for the owner to set up.
-- **Its limits:** a change there acts on every project at once. The reviewer of pull requests reads only this project's `CLAUDE.md`, so rules about secrets, services, costs and what helpers may never do also stay here, even when a download fails.
+- **Its limits:** a change there acts on every project at once. Rules about secrets, services, costs and what helpers may never do also stay here, for when a download fails. (The reviewers of pull requests read only this project's `CLAUDE.md` until they came from claude-tools; now they read both.)
 - **Changes to the shared rules** are shown to the owner first, like those to `CLAUDE.md`. Entries above that say "the rules are in `CLAUDE.md`" (subagents, new sessions) now mean the shared rules.
 
 ## Saved and thrown out: the list and the dates (owner request 2026-12-24)

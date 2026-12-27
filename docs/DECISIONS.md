@@ -1154,6 +1154,13 @@ On the four cases where the second look ran, it found much more with right still
 - **Every change to the shared reviewers waits for the owner's yes,** a repair included: its tests (`review/test.sh` and `review/check.sh` there) are run on the exact version and all pass, they are shown it with that result, and only then is it pushed to claude-tools, because it counts at once. The rules of `main` here guaranteed both steps; there, only this rule does. The owner saw the new text of `CLAUDE.md` first: "Yes, I agree to the CLAUDE.md changes" (2026-12-27).
 - **If the shared reviewer breaks,** a session prepares the repair and asks the owner, as above. The rules of `main` here don't need to be lifted, unless the fault is in one of the three small workflows or in `.github/claude-review.json`, which are read as they are on `main`: then, as in "If the reviewer itself breaks" above.
 
+## General skills and agents from the plugin **my** (owner request 2026-12-24, done 2026-12-27)
+- **The owner's words:** "move the general skills and agents into the plugin next", then "Do it yourself." for removing this app's copies. They saw the new text of `CLAUDE.md` first and said yes (2026-12-27).
+- **Removed here, used from the plugin** of [claude-tools](https://github.com/Simon19921/claude-tools): `archive-sessions`, `source-reader`, `stack-reviewer`. They did the same with nothing of this app but a few names, now given by the skills that call them.
+- **Kept here,** though the plugin has one of the same name: `my-waiting-for-me` (forks, this app's order of merging), `my-status` (phone tests, the live check), `my-ship`, `my-big-pass`, and the agents `bug-hunter`, `fixer`, `idea-scout`,
+  `risk-reviewer` and those of the 15 reviewers. They know this app: food dates, its tests, French, where its bugs hid. The general ones would look less closely.
+- **Its limit:** the plugin is on the owner's account, not in this repo. In a session without it, read the file in claude-tools (`plugins/my/`).
+
 ## One big pass, `my-big-pass` (owner request 2026-12-24)
 - **What:** made from `my-keep-improving`, but it runs once: agents look at the whole app, other agents fix, improve and build what was found, it goes live, and it stops. No hourly task.
 - **Same limits:** it points to the rules of `my-keep-improving` for new ideas and for what Claude never does alone, so there is one copy of them. A larger new feature, or a change to how photos are read, still waits for the owner's yes.

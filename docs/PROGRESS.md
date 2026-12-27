@@ -972,6 +972,11 @@ no longer work, and older notes here still use them. The app doesn't change.
 - **Tried:** the shared reviewer read #28 on GitHub without posting, and asked for real corrections, as the current one did. It chooses the same reviewers and files as the old scripts on the last 30 merges.
 - **Not tried yet:** posting a review and writing the approval from claude-tools on GitHub. The next pull request is the first.
 
+## General skills and agents from the plugin (owner request 2026-12-24, done 2026-12-27)
+
+- `my-archive-sessions`, `source-reader` and `stack-reviewer` are now the plugin's (`/my:archive-sessions`, `my:source-reader`, `my:stack-reviewer`). The ones that know this app stay.
+- **New test:** the list of reviewers is tried on made-up changes (`my-review-pr/test-list.sh`, run by **Check the reviewers**). These cases were tested with the old scripts and had been left behind in the move.
+
 ## Lighter reviews of pull requests (owner request 2026-12-27)
 
 - One quick reviewer (Sonnet) on every pull request; security, saved data and food dates (Opus) when their files change; documents only approved without a reviewer; the label `full-review` for all 15. Why and what it gives up: `docs/DECISIONS.md`.

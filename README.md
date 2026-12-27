@@ -195,10 +195,11 @@ data/typical-prices/   build_typical_prices.py (makes apps/web/src/lib/typicalPr
 e2e/                   Browser checks run against the local stack (Playwright)
 docs/                  Spec, progress, decisions, service limits, UI mockup (finished plans and older history in docs/archive/)
 .claude/skills/        Instructions Claude follows for repeated work (type /my to see them): my-milestone-done, my-ship, my-status, my-local-stack,
-                       my-ai-eval, my-add-ui-text, my-food-data, my-keep-improving, my-big-pass, my-waiting-for-me, my-archive-sessions, my-review-pr, my-review-main, 15 my-review-<subject> (one for each reviewer), plus Supabase and frontend-design skills (sources: THIRD_PARTY.md)
+                       my-ai-eval, my-add-ui-text, my-food-data, my-keep-improving, my-big-pass, my-waiting-for-me, my-review-pr, my-review-main, 15 my-review-<subject> (one for each reviewer), plus Supabase and frontend-design skills (sources: THIRD_PARTY.md)
 .github/claude-review.json  Who looks at what among the required reviewers of pull requests (their scripts and method: https://github.com/Simon19921/claude-tools)
 .claude/agents/        Specialized helpers. Look: bug-hunter, security-, saved-data-, food-safety-, accessibility-, performance-, database-, code-health-, ai-, screen-, text-, test-, docs-, claude-files-,
-                       stack- and delivery-reviewer, idea-scout, source-reader. Fix: fixer. Before a merge: reviewer, risk-reviewer
+                       and delivery-reviewer, idea-scout. Fix: fixer. Before a merge: reviewer, risk-reviewer.
+                       General ones come from the plugin **my** of https://github.com/Simon19921/claude-tools: archive-sessions (skill), source-reader and stack-reviewer (agents)
 wrangler.jsonc         Cloudflare deploy config
 ```
 

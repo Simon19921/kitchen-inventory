@@ -1216,9 +1216,9 @@ On the four cases where the second look ran, it found much more with right still
 - **Measured before:** since the fifteen reviewers, each review called 6 or 7 Opus reviewers, worth $7.01 to $7.92 at the API's prices on #34, and $1.53 for 3 on #37 (nothing is billed: the owner's plan). Two of ten reviews stopped at the 5-hour limit.
 - **Every pull request:** `results` on Sonnet, which also answers for `rules` (`covers`). Security, saved data and food dates on Opus, by their files and fewer words. A new folder calls security, not all 15. On the last 14 merges, 1 to 4 reviewers in place of 3 to 13.
 - **Only in a review of `main`:** database, AI, screens, accessibility, texts, speed, tests, code health, going live, Claude's files, rules (`main_only`). `my-review-main` about once a week, `my-big-pass` about every two weeks, both started by the owner.
-- **Documents only:** approved without a reviewer, except `DECISIONS.md`, `BACKLOG.md`, `HANDOFF.md`, `SPEC.md`, `SERVICES.md` and `GUIDE.md`, which reviewers and sessions act on. `CLAUDE.md`, `.claude/` and the workflows can never be skipped.
+- **Documents only:** approved without a reviewer, except `DECISIONS.md`, `BACKLOG.md`, `HANDOFF.md`, `SPEC.md`, `SERVICES.md`, `GUIDE.md` and `PRICES.md`, which reviewers and sessions act on. Only `.md` files: a picture or a script under `docs/` is read. `CLAUDE.md`, `.claude/` and the workflows can never be skipped.
 - **The label `full-review`:** every reviewer, as before. For risky work.
 - **What it gives up:** faults of the other subjects can go live and wait for the next review of `main`; no pictures of the screens on a pull request; Sonnet can miss what Opus would see.
   A skipped document is read by nobody, so a key or a personal detail in it would go public unread (a pushed branch is public anyway): the author rereads it first (`my-ship`).
-  A change to the reviewers themselves is checked for drift only in a review of `main`, unless it gets the label `full-review` (`my-ship` asks for it).
+  A change to the reviewers themselves, lessons included, gets the label `full-review` (`my-ship`): lessons go in a pull request of their own, so app work keeps the lighter review.
 - **The rule on `main` doesn't change:** the status **Claude approval** is still written, by `main`'s workflow.

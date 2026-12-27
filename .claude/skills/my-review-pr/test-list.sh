@@ -26,9 +26,10 @@ put README.md a; put apps/web/src/lib/zoom.ts a; base=$(save)
 put docs/PROGRESS.md b; docs=$(save)
 is "documents only: no reviewer" "$(pick "$base" "$docs")" '[]'
 is "and with the label, the two that see everything" "$(full "$base" "$docs")" '["results","rules"]'
-for kept in DECISIONS BACKLOG HANDOFF SPEC SERVICES GUIDE; do
+for kept in DECISIONS BACKLOG HANDOFF SPEC SERVICES GUIDE PRICES; do
   is "docs/$kept.md is read all the same" "$(git checkout -q "$docs"; put docs/$kept.md z; pick "$docs" "$(save)")" '["results"]'
 done
+is "a picture under docs/ is read" "$(git checkout -q "$docs"; put docs/ui/mockup.png z; pick "$docs" "$(save)")" '["results"]'
 git checkout -q -B main "$docs"
 put .claude/skills/x/SKILL.md 'await delete expiry'; claude=$(save)
 is "instructions for Claude: the quick reviewer" "$(pick "$docs" "$claude")" '["results"]'

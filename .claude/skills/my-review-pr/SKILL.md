@@ -28,7 +28,7 @@ If it can't be downloaded, say so and stop: never review from memory.
 PROJECT=. bash <scratchpad>/claude-tools/review/select.sh pick "$(git merge-base origin/main HEAD)" HEAD
 ```
 
-Start one agent for each (the `agent` in `.github/claude-review.json`, with `model: "opus"`, or `"sonnet"` where the reviewer has `"model": "sonnet"`), at most four at once, saying "Review this change", the commits and
+Start one agent for each (the `agent` in `.github/claude-review.json`, with `model: "opus"`; the `reviewer` agent also answers the checklist of `my-review-rules`, which it covers), at most four at once, saying "Review this change", the commits and
 the folder of claude-tools. For one subject only, its skill is enough (`/my-review-security`).
 
 **What is special here,** on top of the method:

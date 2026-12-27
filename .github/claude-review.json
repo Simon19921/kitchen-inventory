@@ -5,7 +5,7 @@
   "tests": "\\.test\\.|^e2e/|^supabase/tests/",
   "words_in": ["apps", "supabase", "android", "ai"],
   "words_not_in": ["*.md", "*.test.*", "supabase/tests", "*.data.json"],
-  "skip": "^docs/(?!(DECISIONS|BACKLOG|HANDOFF|SPEC|SERVICES|GUIDE)\\.md$)|^README\\.md$",
+  "skip": "^docs/(?!(DECISIONS|BACKLOG|HANDOFF|SPEC|SERVICES|GUIDE|PRICES)\\.md$).*\\.md$|^README\\.md$",
   "new_files": ["security"],
   "reviewers": [
     {

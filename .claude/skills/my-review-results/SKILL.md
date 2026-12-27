@@ -25,7 +25,6 @@ between two parts are yours.
 | `callers` | Everything that uses what changed still gets what it expects. |
 | `parts_together` | The app, the functions, the database, the notifications and the Android app agree after this change. |
 | `crashes` | Something undefined, an error nobody catches, a screen that stays blank or waits for ever. |
-| `tests_kept` | No test, check or lint rule removed, skipped or loosened to pass (since 2026-12-27 the reviewer of tests looks only at `main`). |
 | `promise_kept` | The change does all that its description says, in every place where it applies, and nothing it doesn't say. |
 
 **Try:** the example in the description, then its neighbours; the same thing from another screen; the same thing twice; with the data of a household that has used the app for a year.

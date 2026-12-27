@@ -988,4 +988,5 @@ no longer work, and older notes here still use them. The app doesn't change.
 ## The app writes the approval too (owner's yes 2026-12-27)
 
 - The status **Second Look approval**, written by the owner's app beside **Claude approval**. Why it can block and how to repair it: `docs/DECISIONS.md`.
-- **Tried:** the tests of claude-tools (133), and a run on GitHub that wrote nothing: the app has the right it needs. **Not tried yet:** a real approval signed by the app, on the first pull request after this one.
+- **Tried:** the tests of claude-tools (133), and a run on GitHub that wrote nothing: the app has the right it needs. **Seen on GitHub (#46):** a real approval signed by the app.
+- **The rule on `main`** asks for it since the owner changed it the same day.

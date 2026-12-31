@@ -53,11 +53,14 @@ export function mergeDetected(batches: ProposedItem[][], receiptPhotos: Readonly
     seen.set(twin, keepBetter(seen.get(twin)!, item))
   }
   const rows = [...seen.values()]
-  // The first one has the inventory item, or the first sure one: a row to check may be skipped.
+  // The first one has the inventory item, or the first sure one: a row to check may be skipped. Food seen
+  // where it is kept wins over food just bought, whatever the order of the photos: the old carton with
+  // 1 L left is the item at home, the new jug is new food.
   const owner = new Map<string, ProposedItem>()
   for (const item of rows) {
     const has = item.matchId ? owner.get(item.matchId) : undefined
-    if (item.matchId && (!has || (isDoubtful(has) && !isDoubtful(item)))) owner.set(item.matchId, item)
+    const better = has && !isDoubtful(item) && (isDoubtful(has) || (has.bought && !item.bought))
+    if (item.matchId && (!has || better)) owner.set(item.matchId, item)
   }
   return rows.map((item) => (item.matchId && owner.get(item.matchId) !== item ? { ...item, matchId: null } : item))
 }
@@ -378,8 +381,9 @@ function matchedUpdate(item: ReviewItem, stock: Stock[]): MatchedUpdate | null {
   }
   if (!existing) return null
   const fresh = item.replaces === existing.id
-  if (fresh && item.bought) return { existing, next: { quantity: item.quantity, unit: item.unit }, fresh }
-  if (!item.bought) return { ...(fresh ? { fresh } : {}), existing, next: item.quantity !== null ? { quantity: item.quantity, unit: item.unit } : existing }
+  // An amount read without its unit keeps the stored one: "2" of the flour in kg is 2 kg.
+  if (fresh && item.bought) return { existing, next: { quantity: item.quantity, unit: item.unit ?? (item.quantity !== null ? existing.unit : null) }, fresh }
+  if (!item.bought) return { ...(fresh ? { fresh } : {}), existing, next: item.quantity !== null ? { quantity: item.quantity, unit: item.unit ?? existing.unit } : existing }
   const next = addAmounts(existing, item)
   return next ? { existing, next } : null
 }

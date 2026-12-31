@@ -182,6 +182,8 @@ export function normalizeChanges(raw: ChangeOut[], inventory: InventoryContextIt
       itemId = candidateIds[0]
       candidateIds = []
     }
+    // Food bought and put somewhere else is new food there, whatever item the answer named: "mis au congélateur".
+    if (r.action === 'add' && itemId && r.location && inventory.find((i) => i.id === itemId)?.location !== r.location) itemId = null
     // Every leftover shares the "leftovers" key: one is never another dish's leftovers.
     const newLeftovers = r.action === 'add' && r.category === 'leftovers'
     if (!itemId && candidateIds.length === 0 && !newLeftovers) {

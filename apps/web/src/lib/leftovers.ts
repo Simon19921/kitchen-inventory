@@ -17,8 +17,13 @@ export function suggestedPortions(servings: number, usual: number | null | undef
   return Math.min(servings - usual, 12)
 }
 
+/** The longest name the inventory keeps (inventory_items.name). */
+const NAME_MAX = 120
+
 export function leftoverItem(name: string, portions: number, location: ItemLocation): NewItem {
-  return { name, canonicalName: LEFTOVERS_KEY, category: 'leftovers', quantity: portions, unit: PORTION, location }
+  // "Leftovers: " and a long recipe title (up to 200 letters) would be refused by the database.
+  const fits = name.length > NAME_MAX ? `${name.slice(0, NAME_MAX - 1).trimEnd()}…` : name
+  return { name: fits, canonicalName: LEFTOVERS_KEY, category: 'leftovers', quantity: portions, unit: PORTION, location }
 }
 
 /** Counted in portions (or in a plain number): one can be taken off. "1 L" or no amount can't. */

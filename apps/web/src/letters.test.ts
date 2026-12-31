@@ -12,6 +12,10 @@ describe('œ and oe are the same letters (owner report 2026-12-22)', () => {
     expect(matchesSearch(fakeItem({ name: 'Bœuf haché', canonicalName: null }), 'boeuf hache')).toBe(true)
     const chicken = fakeItem({ name: 'Poitrines de poulet', canonicalName: 'chicken breast' })
     for (const q of ['poitrine poulet', 'poulet poitrine', 'chicken breasts']) expect(matchesSearch(chicken, q), q).toBe(true)
+    // From the start of a word: "oeuf" is not in "Bœuf", nor "ham" in "Champignons" (review of 2026-12-30).
+    for (const [name, q] of [['Bœuf haché', 'oeuf'], ['Champignons', 'ham'], ['Volaille', 'ail'], ['Rice', 'ice'], ['Graham crackers', 'ham']] as const)
+      expect(matchesSearch(fakeItem({ name, canonicalName: null }), q), `${q} in ${name}`).toBe(false)
+    expect(matchesSearch(fakeItem({ name: 'Jambon tranché', canonicalName: 'ham' }), 'ham')).toBe(true)
     expect(matchesSearch(fakeItem({ name: 'Œuf', canonicalName: null }), 'oeufs')).toBe(true)
     // Each word in one same name, never half in each.
     expect(matchesSearch(chicken, 'poulet breast')).toBe(false)

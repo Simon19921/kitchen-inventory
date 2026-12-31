@@ -19,6 +19,13 @@ const addDays = (n: number) => {
 }
 
 describe('leftovers: helpers', () => {
+  it('a long recipe title still fits in the inventory name (review of 2026-12-30)', () => {
+    const name = `Leftovers: ${'Slow cooker honey garlic chicken thighs with potatoes and green beans, the easy weeknight family dinner everyone loves'}`
+    expect(name.length).toBeGreaterThan(120)
+    expect(leftoverItem(name, 2, 'fridge').name).toHaveLength(120)
+    expect(leftoverItem('Leftovers: Chili', 2, 'fridge').name).toBe('Leftovers: Chili')
+  })
+
   it('suggests the portions made beyond the usual ones', () => {
     expect(suggestedPortions(6, 2)).toBe(4)
     expect(suggestedPortions(2, 2)).toBe(0)

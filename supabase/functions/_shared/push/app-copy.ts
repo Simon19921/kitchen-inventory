@@ -300,8 +300,18 @@ function ingredientIn(key: string): Food | null {
   }
   // Bread made with butter, whatever stands between: "pains briochés burger au beurre". Not "naan, poulet au beurre".
   if (food.names[0] === 'butter' && first?.food.aisle === 'bakery' && fridgeDays(first.food) < fridgeDays(food)) return first.food
+  // Meat or fish in bread or with cheese keeps the least, wherever it stands: "croissant jambon fromage",
+  // "pork buns", "lobster roll". Not a dry or canned product ("chips saveur bacon").
+  // "Chicken burger buns" are the bread for a burger.
+  if (/^(?:bakery|dairy)$/.test(food.aisle) && !/^egg/.test(food.names[0]) && !SHELF_STABLE.test(key) && !BREAD_FOR.test(key)) {
+    const meat = knownIn(words).filter((f) => f.aisle === 'meat' && f.fridge != null).sort((a, b) => fridgeDays(a) - fridgeDays(b))[0]
+    if (meat && fridgeDays(meat) < fridgeDays(food)) return meat
+  }
   return food
 }
+
+const BREAD_FOR = /\b(?:burger|hamburger|slider|hot ?dog|sous marin|sub)\b/
+const SHELF_STABLE = /\b(?:en conserve|canned|conserve|boite|seche|dried|deshydrate|jerky|flavou?r|flavou?red|saveur|aromatise|chip|cracker|biscuit|poudre|powder|spread|tartinade)\b/
 
 const wordsOf = remember((s): ReadonlySet<string> => {
   const name = OTHER_NAMES.reduce((n, [other, usual]) => (other === GROUND_STEAK && NOT_BEEF.test(n) ? n : ` ${n} `.replace(` ${other} `, ` ${usual} `).trim()), normalizeFoodName(s))

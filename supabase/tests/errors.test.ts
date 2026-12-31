@@ -83,7 +83,7 @@ describe('error log', () => {
     expect(count(`${code}-old`)).toBe(0)
   })
 
-  it('someone in no household stops at 20 lines an hour in all; a member's line still gets in', async () => {
+  it('someone in no household stops at 20 lines an hour in all; a member’s line still gets in', async () => {
     psql(`insert into diagnostics.app_errors (kind, code, screen, version) select 'request', '${code}-fill', 'home', '1' from generate_series(1, greatest(0, 20 - (select count(*) from diagnostics.app_errors where at > now() - interval '1 hour')::int))`)
     expect((await guest.client.rpc('log_app_error', { p_kind: 'request', p_code: `${code}-guest`, p_screen: 'home', p_version: '1' })).error).toBeNull()
     expect(count(`${code}-guest`)).toBe(0)

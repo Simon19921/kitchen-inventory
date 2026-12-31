@@ -86,7 +86,11 @@ export type Kept = {
   price?: number
   size?: string | null
   from?: 'own' | 'average'
+  /** Corrected by hand after a mistake (owner request 2026-12-31), kept over what the database says. */
+  fix?: Fix
 }
+/** `amount`: the amount that was really used up or thrown out; `value`: what it was really worth. */
+export type Fix = { amount?: { quantity: number | null; unit: string | null }; value?: number }
 export type Ledger = Record<string, Kept>
 
 const DAY = 86_400_000
@@ -106,17 +110,21 @@ export function updateLedger(before: Ledger, removed: RemovedFood[], price: (foo
   }
   for (const r of removed) {
     const left = r.expiresOn ? daysBetween(quebecDay(new Date(r.removedAt)), r.expiresOn) : null
-    const p = price(r)
+    // A correction made on this phone stays: the database still has the amount first written.
+    const fix = before[r.id]?.fix
+    const food = fix?.amount ? { ...r, ...fix.amount } : r
+    const p = price(food)
     next[r.id] = {
       at: r.removedAt,
       as: r.removedAs,
       soon: left !== null && left >= 0 && left <= EXPIRING_SOON_DAYS,
-      value: p?.value ?? null,
+      value: fix?.value ?? p?.value ?? null,
       name: r.name,
-      quantity: r.quantity,
-      unit: r.unit,
+      quantity: food.quantity,
+      unit: food.unit,
       left,
       ...(p ? { price: p.price, size: p.size, from: p.from } : {}),
+      ...(fix ? { fix } : {}),
     }
   }
   return next
@@ -207,6 +215,48 @@ export function report(ledger: Ledger, span: Span): Report {
     } else out.others.push(r)
   }
   return out
+}
+
+/** What a correction changes. `value`: a price typed by hand; null goes back to the estimate. */
+export type Correction = { as?: RemovedAs; amount?: { quantity: number | null; unit: string | null }; value?: number | null }
+
+const sameUnit = (a: string | null | undefined, b: string | null | undefined) => fold(a ?? '') === fold(b ?? '')
+
+/**
+ * A food as corrected by hand. A new amount changes its worth at the same price: in proportion when
+ * the unit stays, else at the price it was worked out from (the database's food is priced again
+ * from scratch while it is kept: `updateLedger`). A price typed by hand is its worth.
+ */
+export function correctKept(k: Kept, c: Correction): Kept {
+  const fix: Fix = { ...k.fix }
+  if (c.amount) fix.amount = c.amount
+  if (c.value === null) delete fix.value
+  else if (c.value !== undefined) fix.value = c.value
+  const amount = fix.amount ?? { quantity: k.quantity ?? null, unit: k.unit ?? null }
+  let value = k.value
+  if (fix.value !== undefined) value = fix.value
+  else if (c.amount || c.value === null) {
+    // The estimate for the amount kept, from the amount it was priced for.
+    const was = k.fix?.value === undefined ? k.value : null
+    const known = { quantity: k.quantity ?? null, unit: k.unit ?? null }
+    const scaled = was !== null && known.quantity && amount.quantity !== null && sameUnit(known.unit, amount.unit) ? (was * amount.quantity) / known.quantity : null
+    value = scaled ?? (k.price !== undefined ? worth(amount.quantity, amount.unit, { price: k.price, size: k.size ?? null }) : null)
+    if (value !== null) value = value > 0 ? Math.min(value, MAX_VALUE) : null
+  }
+  const next: Kept = { ...k, as: c.as ?? k.as, quantity: amount.quantity, unit: amount.unit, value }
+  if (fix.amount || fix.value !== undefined) next.fix = fix
+  else delete next.fix
+  return next
+}
+
+/** Saves a correction in this phone's history; the database's part (used up or thrown out) is done before. */
+export function saveCorrection(householdId: string, id: string, c: Correction): Ledger {
+  const key = `money:${householdId}`
+  const ledger = readCache<Ledger>(key) ?? {}
+  if (!ledger[id]) return ledger
+  const next = { ...ledger, [id]: correctKept(ledger[id], c) }
+  writeCache(key, next)
+  return next
 }
 
 /** This phone's history, with what the database has now (null: can't be read). */

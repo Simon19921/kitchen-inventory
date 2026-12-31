@@ -77,6 +77,7 @@ Everything planned up to M9 is live, and most of M10. Detailed history: [`docs/P
 | Expiry dates, morning alerts, leftovers, evening reminder, thawing alert | Live |
 | Recipes, saved recipes, week plan, cooking mode, Chef Popote | Live. Recipes found *inside* a website stay off: Google Search isn't free for this project |
 | Money saved and thrown out: the amounts on Home, and the list of foods behind them for any dates | Live. An estimate, kept on each phone |
+| Correcting a food in that list after a mistake: used up or thrown out, the quantity, the price | Built, waiting for the owner's yes |
 | Shopping list, Price Check | Live. The list follows the order of your store’s aisles, and a list written on paper can be scanned into it. Online prices are city estimates per chain; Metro and Super C have none (typed, receipt or flyer prices) |
 | Several households, member levels, guests by invitation code | Live |
 | Android app (APK) | Built and tested, **not published yet**: waits for the signing key |

@@ -69,6 +69,27 @@ describe('used up or thrown out', () => {
     const insert = await outsider.client.from('food_outcomes').insert({ household_id: home, month: '2026-12-01' })
     expect(insert.error?.code).toBe('42501')
   })
+
+  it('a mistake between used up and thrown out is corrected while the item is kept (2026-12-31)', async () => {
+    const before = (await counts())!
+    const bread = await addItem('Bread')
+    await removeAs(bread, 'used')
+    const change = (u: TestUser, removed_as: string | null) =>
+      u.client.from('inventory_items').update({ removed_as }).eq('id', bread).not('deleted_at', 'is', null).select('removed_as')
+    expect((await change(owner, 'thrown')).data).toEqual([{ removed_as: 'thrown' }])
+    expect(await counts()).toEqual({ used: before.used, thrown: before.thrown + 1 })
+    // The same again counts nothing twice; back to used up moves it back.
+    await change(owner, 'thrown')
+    expect(await counts()).toEqual({ used: before.used, thrown: before.thrown + 1 })
+    await change(owner, 'used')
+    expect(await counts()).toEqual({ used: before.used + 1, thrown: before.thrown })
+    // The reason can't be taken away, and nobody without the right to change the inventory changes it.
+    await change(owner, null)
+    expect((await owner.client.from('inventory_items').select('removed_as').eq('id', bread).single()).data!.removed_as).toBe('used')
+    expect((await change(reader, 'thrown')).data).toEqual([])
+    expect((await change(outsider, 'thrown')).data).toEqual([])
+    expect(await counts()).toEqual({ used: before.used + 1, thrown: before.thrown })
+  })
 })
 
 describe('usual amounts and the order of the aisles', () => {

@@ -1791,6 +1791,26 @@
     "yourPrice": "Your price: {{price}}",
     "yourPriceFor": "Your price: {{price}} for {{size}}",
     "average": "Québec average: {{price}}",
-    "averageFor": "Québec average: {{price}} for {{size}}"
+    "averageFor": "Québec average: {{price}} for {{size}}",
+    "fix": {
+      "button": "Correct",
+      "open": "Correct {{name}}",
+      "title": "Correct {{name}}",
+      "reason": "What happened to it",
+      "used": "Used up",
+      "thrown": "Thrown out",
+      "quantity": "Quantity",
+      "unit": "Unit",
+      "price": "What it was worth",
+      "priceEstimate": "Leave it empty to keep the estimate: {{price}}.",
+      "priceEmpty": "Leave it empty if you don’t know.",
+      "badQuantity": "Check the quantity: a number above 0, or leave it empty.",
+      "badPrice": "Check the price: an amount up to $1,000, like 4.99.",
+      "phoneOnly": "Removed more than a week ago: this changes only this phone’s list. The count on Home stays as it was.",
+      "saved": "Correction saved for {{name}}.",
+      "savedPhone": "Correction saved for {{name}}, on this phone only. It was removed more than a week ago, so the count on Home stays as it was.",
+      "typedPrice": "Price typed by hand",
+      "typedAmount": "Quantity corrected by hand"
+    }
   }
 }

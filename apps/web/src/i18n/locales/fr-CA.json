@@ -910,6 +910,8 @@
     "more": "Plus de portions",
     "servingsReset_one": "Revenir à {{count}}",
     "servingsReset_other": "Revenir à {{count}}",
+    "leftoversEnough_one": "Vos restes suffisent pour {{count}} portion.",
+    "leftoversEnough_other": "Vos restes suffisent pour {{count}} portions.",
     "fromText": "Lue par l’IA à partir de la recette collée",
     "fromPhoto": "Lue par l’IA à partir de votre photo",
     "edit": "Modifier la recette",

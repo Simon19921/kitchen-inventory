@@ -885,6 +885,8 @@
     "more": "More servings",
     "servingsReset_one": "Back to {{count}}",
     "servingsReset_other": "Back to {{count}}",
+    "leftoversEnough_one": "Your leftovers are enough for {{count}} serving.",
+    "leftoversEnough_other": "Your leftovers are enough for {{count}} servings.",
     "fromText": "Read by the AI from the recipe you pasted",
     "fromPhoto": "Read by the AI from your photo",
     "edit": "Edit the recipe",

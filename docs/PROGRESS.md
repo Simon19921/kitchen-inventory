@@ -990,3 +990,8 @@ no longer work, and older notes here still use them. The app doesn't change.
 - The status **Second Look approval**, written by the owner's app beside **Claude approval**. Why it can block and how to repair it: `docs/DECISIONS.md`.
 - **Tried:** the tests of claude-tools (133), and a run on GitHub that wrote nothing: the app has the right it needs. **Seen on GitHub (#46):** a real approval signed by the app.
 - **The rule on `main`** asks for it since the owner changed it the same day.
+
+## Recipes never ask for more leftovers than there are (owner report 2026-12-31)
+
+- A suggested recipe made from 2 portions of leftover fried rice opened at the household's usual 4 servings, and its leftover line said 4 portions. The card now opens at no more servings than the leftovers make, its + stops there and a line says why. The week plan's shopping list counts that recipe the same way.
+- Other food in the recipe can still be scaled past what is in the inventory, since it can be bought.

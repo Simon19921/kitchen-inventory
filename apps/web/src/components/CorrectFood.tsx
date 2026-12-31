@@ -42,7 +42,8 @@ export function CorrectFood({
 
   async function save() {
     const q = parseQuantity(quantity, unit, locale)
-    if (q !== null && !(q > 0)) return setError({ field: 'quantity', text: t('money.fix.badQuantity') })
+    // Only a quantity changed is checked: one saved as 0 doesn't stop the other corrections.
+    if (q !== (row.quantity ?? null) && q !== null && !(q > 0)) return setError({ field: 'quantity', text: t('money.fix.badQuantity') })
     const value = price.trim() === '' ? null : parsePrice(price)
     if (price.trim() !== '' && value === null) return setError({ field: 'price', text: t('money.fix.badPrice') })
     const u = unitFromText(unit, row.unit ?? null, locale)

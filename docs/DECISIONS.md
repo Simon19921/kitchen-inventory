@@ -1198,6 +1198,7 @@ On the four cases where the second look ran, it found much more with right still
 - **What:** each food in **Saved and thrown out** has **Correct**: used up or thrown out, the quantity, and what it was worth. The amounts follow at once.
 - **Used up or thrown out** is changed in the database while it keeps the food (7 days): the month's count on Home moves from one to the other, in the month it was counted in, on every phone. Only those who may change the inventory see it. Older food: this phone's list only, and the screen says the count on Home stays as it was.
 - **A reason still can't be given or taken away afterwards:** food removed without one (a place cleared) stays uncounted.
+- **A removal's date is now the server's, and can't change afterwards:** the phone's clock could put it in another month than its count, and a correction would then move a count that isn't its own (found by the risk review).
 - **The quantity and the price stay on the phone,** like every price (Spec: no prices in the shared database), and stay over what the database says. A new quantity changes the worth at the same price; a typed price is the worth until it is cleared.
 
 ## CI runs only the tests a change can affect (owner request 2026-12-26)

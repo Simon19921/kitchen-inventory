@@ -89,8 +89,9 @@ export type Kept = {
   /** Corrected by hand after a mistake (owner request 2026-12-31), kept over what the database says. */
   fix?: Fix
 }
-/** `amount`: the amount that was really used up or thrown out; `value`: what it was really worth. */
-export type Fix = { amount?: { quantity: number | null; unit: string | null }; value?: number }
+/** `amount`: the amount that was really used up or thrown out; `value`: what it was really worth,
+ *  with `estimate`, the worth worked out before it was typed. */
+export type Fix = { amount?: { quantity: number | null; unit: string | null }; value?: number; estimate?: number }
 export type Ledger = Record<string, Kept>
 
 const DAY = 86_400_000
@@ -223,27 +224,28 @@ export type Correction = { as?: RemovedAs; amount?: { quantity: number | null; u
 const sameUnit = (a: string | null | undefined, b: string | null | undefined) => fold(a ?? '') === fold(b ?? '')
 
 /**
- * A food as corrected by hand. A new amount changes its worth at the same price: in proportion when
- * the unit stays, else at the price it was worked out from (the database's food is priced again
- * from scratch while it is kept: `updateLedger`). A price typed by hand is its worth.
+ * A food as corrected by hand. A new amount changes its estimate at the same price: in proportion when
+ * the unit stays, else at the price it was worked out from, else it stays (the database's food is
+ * priced again from scratch while it is kept: `updateLedger`). A price typed by hand is its worth;
+ * the estimate is kept beside it, so clearing the price brings it back.
  */
 export function correctKept(k: Kept, c: Correction): Kept {
+  const known = { quantity: k.quantity ?? null, unit: k.unit ?? null }
+  const amount = c.amount ?? k.fix?.amount ?? known
+  const was = k.fix?.value !== undefined ? (k.fix.estimate ?? null) : k.value
+  let estimate = was
+  if (c.amount) {
+    const scaled = was !== null && known.quantity && amount.quantity !== null && sameUnit(known.unit, amount.unit) ? (was * amount.quantity) / known.quantity : null
+    estimate = scaled ?? (k.price !== undefined ? worth(amount.quantity, amount.unit, { price: k.price, size: k.size ?? null }) : null) ?? was
+    if (estimate !== null) estimate = estimate > 0 ? Math.min(estimate, MAX_VALUE) : null
+  }
   const fix: Fix = { ...k.fix }
   if (c.amount) fix.amount = c.amount
   if (c.value === null) delete fix.value
   else if (c.value !== undefined) fix.value = c.value
-  const amount = fix.amount ?? { quantity: k.quantity ?? null, unit: k.unit ?? null }
-  let value = k.value
-  if (fix.value !== undefined) value = fix.value
-  else if (c.amount || c.value === null) {
-    // The estimate for the amount kept, from the amount it was priced for.
-    const was = k.fix?.value === undefined ? k.value : null
-    const known = { quantity: k.quantity ?? null, unit: k.unit ?? null }
-    const scaled = was !== null && known.quantity && amount.quantity !== null && sameUnit(known.unit, amount.unit) ? (was * amount.quantity) / known.quantity : null
-    value = scaled ?? (k.price !== undefined ? worth(amount.quantity, amount.unit, { price: k.price, size: k.size ?? null }) : null)
-    if (value !== null) value = value > 0 ? Math.min(value, MAX_VALUE) : null
-  }
-  const next: Kept = { ...k, as: c.as ?? k.as, quantity: amount.quantity, unit: amount.unit, value }
+  if (fix.value !== undefined && estimate !== null) fix.estimate = estimate
+  else delete fix.estimate
+  const next: Kept = { ...k, as: c.as ?? k.as, quantity: amount.quantity, unit: amount.unit, value: fix.value ?? estimate }
   if (fix.amount || fix.value !== undefined) next.fix = fix
   else delete next.fix
   return next

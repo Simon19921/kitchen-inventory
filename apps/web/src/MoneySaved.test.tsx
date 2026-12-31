@@ -137,6 +137,11 @@ describe('a correction after a mistake (owner request 2026-12-31)', () => {
     expect(correctKept(milk, { as: 'used' })).toEqual({ ...milk, as: 'used' })
     // Never a silly amount from a wrong unit.
     expect(correctKept(milk, { amount: { quantity: 900, unit: 'L' } }).value).toBe(75)
+
+    // Kept from before the list had amounts and prices: the estimate stays when it can't be worked out.
+    const old: Kept = { at: NOW.toISOString(), as: 'thrown', soon: false, value: 7 }
+    expect(correctKept(old, { amount: { quantity: 1, unit: null } }).value).toBe(7)
+    expect(correctKept(correctKept(old, { value: 4 }), { value: null })).toEqual({ ...old, quantity: null, unit: null })
   })
 
   it('stays over what the database says while it keeps the food', () => {

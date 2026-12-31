@@ -991,7 +991,7 @@ no longer work, and older notes here still use them. The app doesn't change.
 - **Tried:** the tests of claude-tools (133), and a run on GitHub that wrote nothing: the app has the right it needs. **Seen on GitHub (#46):** a real approval signed by the app.
 - **The rule on `main`** asks for it since the owner changed it the same day.
 
-## Correcting a mistake in Saved and thrown out (owner request 2026-12-31)
+## Correcting a mistake in Saved and thrown out (owner request 2026-12-31, merged 2026-12-31)
 
 - **Correct** under each food: used up or thrown out (the database's count moves while it keeps the food), the quantity and the price (on the phone). Why: `docs/DECISIONS.md`.
-- **Tests:** the correction of the list, a member who can't change the inventory, a food older than a week, and the database's count (`supabase/tests/outcomes.test.ts`).
+- **Tests:** the correction of the list, a member who can't change the inventory, a food older than a week, and the database's count, across months and with a moved date (`supabase/tests/outcomes.test.ts`). An independent risk review found 3 points, all fixed.

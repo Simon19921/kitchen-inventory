@@ -990,3 +990,9 @@ no longer work, and older notes here still use them. The app doesn't change.
 - The status **Second Look approval**, written by the owner's app beside **Claude approval**. Why it can block and how to repair it: `docs/DECISIONS.md`.
 - **Tried:** the tests of claude-tools (133), and a run on GitHub that wrote nothing: the app has the right it needs. **Seen on GitHub (#46):** a real approval signed by the app.
 - **The rule on `main`** asks for it since the owner changed it the same day.
+
+## Time away (owner request 2026-12-30)
+
+- More → **Time away**: plan the day of leaving and how many days. From a week before, Home says what to put in the freezer (one tap, Undo) and what to eat before leaving (with recipes for it). Kept on this phone. Why and the rules: `docs/DECISIONS.md`.
+- **Tried:** `TimeAway.test.tsx` (which food is to freeze or eat, the dates, planning and removing, Home in English and French, the recipes level).
+- **Owner check:** plan a time away in a few days and look at Home.

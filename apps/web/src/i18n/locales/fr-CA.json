@@ -1837,5 +1837,43 @@
     "yourPriceFor": "Votre prix : {{price}} pour {{size}}",
     "average": "Moyenne au Québec : {{price}}",
     "averageFor": "Moyenne au Québec : {{price}} pour {{size}}"
+  },
+  "away": {
+    "title": "Absences",
+    "planTitle": "Prévoir une absence",
+    "intro": "Indiquez quand vous partez et pour combien de jours. Dès une semaine avant, l’accueil montre quoi manger et quoi mettre au congélateur avant de partir. Gardé sur ce téléphone seulement.",
+    "leaves": "Départ le",
+    "days": "Jours d’absence",
+    "backOn": "Retour le {{day}}.",
+    "add": "Ajouter",
+    "planned": "Prévues",
+    "none": "Aucune absence prévue",
+    "summary_one": "Départ le {{day}} · {{count}} jour",
+    "summary_other": "Départ le {{day}} · {{count}} jours",
+    "summary_many": "Départ le {{day}} · {{count}} jours",
+    "range_one": "Du {{from}} au {{to}} · {{count}} jour",
+    "range_other": "Du {{from}} au {{to}} · {{count}} jours",
+    "range_many": "Du {{from}} au {{to}} · {{count}} jours",
+    "remove": "Retirer",
+    "removeLabel": "Retirer l’absence du {{from}} au {{to}}",
+    "error": {
+      "past": "Choisissez aujourd’hui ou un jour à venir.",
+      "days": "De 1 à {{max}} jours.",
+      "same": "Cette absence est déjà prévue.",
+      "tooMany": "Au plus {{max}} absences peuvent être prévues. Retirez-en une d’abord."
+    },
+    "soonTitle": "Avant votre départ le {{day}}",
+    "soonToday": "Avant votre départ aujourd’hui",
+    "soonBack_one": "{{count}} jour d’absence, retour le {{day}}.",
+    "soonBack_other": "{{count}} jours d’absence, retour le {{day}}.",
+    "soonBack_many": "{{count}} jours d’absence, retour le {{day}}.",
+    "nothing": "Rien ne se gâtera pendant votre absence.",
+    "freezeTitle": "À mettre au congélateur",
+    "eatTitle": "À manger avant de partir",
+    "freeze": "Congeler",
+    "freezeLabel": "Congeler : {{name}}",
+    "frozen": "Au congélateur : {{name}}.",
+    "recipes": "Recettes avec ces aliments",
+    "change": "Modifier les absences"
   }
 }

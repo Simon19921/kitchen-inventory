@@ -1792,5 +1792,40 @@
     "yourPriceFor": "Your price: {{price}} for {{size}}",
     "average": "Québec average: {{price}}",
     "averageFor": "Québec average: {{price}} for {{size}}"
+  },
+  "away": {
+    "title": "Time away",
+    "planTitle": "Plan time away",
+    "intro": "Say when you leave and for how many days. From a week before, Home shows what to eat and what to put in the freezer before you go. Kept on this phone only.",
+    "leaves": "Leaving on",
+    "days": "Days away",
+    "backOn": "Back on {{day}}.",
+    "add": "Add",
+    "planned": "Planned",
+    "none": "Nothing planned",
+    "summary_one": "Leaving {{day}} · {{count}} day",
+    "summary_other": "Leaving {{day}} · {{count}} days",
+    "range_one": "{{from}} to {{to}} · {{count}} day",
+    "range_other": "{{from}} to {{to}} · {{count}} days",
+    "remove": "Remove",
+    "removeLabel": "Remove the time away from {{from}} to {{to}}",
+    "error": {
+      "past": "Pick today or a later day.",
+      "days": "From 1 to {{max}} days.",
+      "same": "This time away is already planned.",
+      "tooMany": "At most {{max}} can be planned. Remove one first."
+    },
+    "soonTitle": "Before you leave on {{day}}",
+    "soonToday": "Before you leave today",
+    "soonBack_one": "{{count}} day away, back on {{day}}.",
+    "soonBack_other": "{{count}} days away, back on {{day}}.",
+    "nothing": "Nothing goes bad while you’re away.",
+    "freezeTitle": "Put in the freezer",
+    "eatTitle": "Eat before you leave",
+    "freeze": "Freeze",
+    "freezeLabel": "Freeze: {{name}}",
+    "frozen": "In the freezer: {{name}}.",
+    "recipes": "Recipes with this food",
+    "change": "Change time away"
   }
 }

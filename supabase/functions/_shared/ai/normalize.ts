@@ -32,6 +32,9 @@ export type ProposedItem = {
   brand?: string
   /** True when the amount was read on the package, false when the AI estimated it. */
   amountRead?: boolean
+  /** From a receipt: the articles its line counts ("(2)" is 2; food sold by weight is 1), to compare
+   *  with the count the receipt prints (owner request 2026-12-31). */
+  units?: number
 }
 
 export type ProposedChange = {
@@ -162,6 +165,7 @@ export function normalizeDetected(raw: DetectedItemOut[], inventory: InventoryCo
       ...(r.box_2d ? { box: r.box_2d.map(Math.round) as [number, number, number, number] } : {}),
       bought,
       ...(receipt && r.price ? { price: { amount: Math.round(r.price * 100) / 100, per: r.price_per ?? 'item' } } : {}),
+      ...(receipt ? { units: r.units ?? 1 } : {}),
       ...(r.brand ? { brand: r.brand } : {}),
       ...(r.amount_read !== undefined ? { amountRead: r.amount_read } : {}),
     })

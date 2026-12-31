@@ -77,7 +77,7 @@ export class WorkersAIProvider {
     if (ctx.listed) content.push({ type: 'text', text: lookAgainText(ctx.listed) })
     const system = detectSystemPrompt(ctx.language, photos.map((p) => p.location), ctx.foodLanguage)
     const r = await this.run(this.cfg.visionModels, [{ role: 'system', content: system }, { role: 'user', content }], detectJsonSchema, detectOut, 4096, timeoutMs)
-    return { value: r.value.items, model: r.model, unnamed: r.value.unnamed }
+    return { value: r.value.items, model: r.model, unnamed: r.value.unnamed, otherLines: r.value.other_lines, receiptCount: r.value.receipt_count }
   }
 
   async parseInventoryText(sentence: string, ctx: TextContext, timeoutMs?: number): Promise<AIResult<TextOut>> {

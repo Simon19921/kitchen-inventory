@@ -23,6 +23,8 @@ import { setManualPrice } from '../lib/prices'
 import { readCache, writeCache } from '../lib/cache'
 import { isWeightOrVolume, sameSize, type PackageSize } from '../lib/barcode'
 import { usePackageSizes } from '../state/packageSizes'
+import { joinNames } from '../lib/joinNames'
+import type { ReceiptTally } from '../lib/receiptCount'
 import type { ComponentProps } from 'react'
 import type { TFunction } from 'i18next'
 
@@ -39,6 +41,8 @@ type Props = {
   /** Analyzes the unread photos again; `retrying` while it does. */
   onRetryUnread?: () => void
   retrying?: boolean
+  /** A receipt: every item read on it, to compare with the count it prints (null: no receipt). */
+  receipt?: ReceiptTally | null
   photoUrls: string[]
   /** What was found in each photo, with Look again and Add food. */
   report: Omit<ComponentProps<typeof PhotoReport>, 'items' | 'disabled'>
@@ -60,7 +64,7 @@ export type SaveEnd = { left: null; ticked: string[] } | { left: ReviewItem[]; e
  * proposed as an update (bought groceries add to it). Nothing is saved until Confirm (Spec
  * section 11, deviation 6).
  */
-export function PhotoReview({ items, unread, onRetryUnread, retrying = false, photoUrls, report, onChange, onRetake, saving: busy, saveError: error, onSave }: Props) {
+export function PhotoReview({ items, unread, onRetryUnread, retrying = false, receipt, photoUrls, report, onChange, onRetake, saving: busy, saveError: error, onSave }: Props) {
   const { t } = useTranslation()
   const { canEdit, items: inventory } = useInventory()
   const sizes = usePackageSizes(items)
@@ -168,6 +172,8 @@ export function PhotoReview({ items, unread, onRetryUnread, retrying = false, ph
 
       <PhotoReport {...report} items={items} disabled={!canEdit || busy || retrying} />
 
+      {receipt && <ReceiptCount tally={receipt} />}
+
       {items.length === 0 ? (
         <p className="rounded-card bg-card p-4 text-muted">{t('review.nothingFound')}</p>
       ) : (
@@ -244,6 +250,27 @@ export function PhotoReview({ items, unread, onRetryUnread, retrying = false, ph
         />
       )}
     </div>
+  )
+}
+
+/**
+ * How many items were read on the receipt (owner request 2026-12-31): the list shows each food
+ * once, this counts every article, so it can be compared with the count the receipt prints.
+ */
+function ReceiptCount({ tally }: { tally: ReceiptTally }) {
+  const { t, i18n } = useTranslation()
+  const same = tally.printed === tally.total
+  const others = tally.others.map((o) => (o.units > 1 ? t('review.receiptOtherUnits', { name: o.name, units: o.units }) : o.name))
+  return (
+    <section aria-labelledby="receipt-count" className="flex flex-col gap-1 rounded-card bg-card p-3">
+      <h2 id="receipt-count" className="font-semibold">
+        {t('review.receiptCountTitle', { count: tally.total })}
+      </h2>
+      <p className={`text-sm ${tally.printed === null || same ? 'text-muted' : 'text-warn'}`}>
+        {tally.printed === null ? t('review.receiptCountNotPrinted') : t(same ? 'review.receiptCountSame' : 'review.receiptCountDiffers', { printed: tally.printed })}
+      </p>
+      {others.length > 0 && <p className="text-sm text-muted">{t('review.receiptOthers', { names: joinNames(others, i18n.resolvedLanguage) })}</p>}
+    </section>
   )
 }
 

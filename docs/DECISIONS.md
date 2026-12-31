@@ -1232,3 +1232,10 @@ On the four cases where the second look ran, it found much more with right still
 - **To repair the app:** its right "Commit statuses: Read and write" ([permissions](https://github.com/settings/apps/second-look-reviewer/permissions)) and its key, the secret `REVIEWER_APP_PRIVATE_KEY`. If nothing can be merged meanwhile, the owner's way out is the one of "A required reviewer for pull requests" (the reviewer itself breaks).
 - **The rule on `main` asks for it (changed by the owner, 2026-12-27):** **Second Look approval**, from that app only, in place of **Claude approval**. A status of that name written by anything else doesn't count. The first approval signed by the app was on #46.
 - **The same rule also asks for the code scan (CodeQL):** no error, and no security alert of high severity or more. Seen there on 2026-12-27, not made by a session.
+
+## 2026-12-31 (the number of items on a receipt, owner request)
+
+- **What is counted:** every article bought, as the receipt's own count does: a line "(2)" or "2 @" is 2, food sold by weight is 1, and articles that aren't food count too. Discounts, "Prix multiple", points, deposits (consigne) and taxes are not items. The owner's Metro receipt prints "Nb d'items: 67" and has 67 such articles.
+- **Who counts:** the AI gives `units` per food line, `other_lines` for what isn't food (a few plain words and a count; the old rule "never copy anything from a line that isn't food" became "…that isn't an article bought") and `receipt_count`, read and never counted by itself. The app adds them up, so a receipt in parts counts a line where they overlap once (the same rule as the list). Non-food lines are only shown, never saved.
+- **Look again** on a receipt adds the food it finds to the count, but its answer has no lines that aren't food, which were already read.
+- **Not changed:** photos are still sent at 1280 px. A long receipt in one photo may be too small to read all its lines; photographing it in parts (the app's tip) keeps it readable.

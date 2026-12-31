@@ -18,8 +18,18 @@ describe('prompts: the household’s language for food names, the person’s for
     expect(detectSystemPrompt('en', ['fridge', 'groceries'])).not.toContain('labelled "receipt"')
     const p = detectSystemPrompt('en', ['receipt'])
     expect(p).toContain('labelled "receipt"')
-    expect(p).toContain('never copy anything from a line that isn\'t food')
+    expect(p).toContain('never copy anything from a line that isn\'t an article bought')
     expect(p).not.toContain('labelled "groceries"')
+  })
+
+  it('a receipt counts its articles: units per line, the lines that aren’t food, and the count it prints (2026-12-31)', () => {
+    const p = detectSystemPrompt('en', ['receipt'])
+    expect(p).toContain('"(2)" before the name or "2 @ 3,99" under it is 2')
+    expect(p).toContain('food sold by weight ("0,535 kg @ 2,18 $/kg") is 1')
+    expect(p).toContain('goes in other_lines, not in items')
+    expect(p).toContain('discounts (rabais, "prix multiple"), points')
+    expect(p).toContain('"Nb d\'items: 67"')
+    expect(p).toContain('Never count it yourself')
   })
 
   it('without a household language, everything is in the person’s', () => {

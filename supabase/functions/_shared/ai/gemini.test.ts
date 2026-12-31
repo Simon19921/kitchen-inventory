@@ -64,6 +64,17 @@ describe('GeminiProvider', () => {
     expect(body.contents[0].parts[2]).toEqual({ inlineData: { mimeType: 'image/jpeg', data: 'AAAA' }, mediaResolution: { level: 'MEDIA_RESOLUTION_ULTRA_HIGH' } })
   })
 
+  it('a receipt: the lines that aren’t food and the count it prints come back; a bad line or count is dropped (2026-12-31)', async () => {
+    const answer = { items: [], other_lines: [{ name: 'Diapers', units: 2 }, { name: 'Soap' }, { units: 3 }, 'junk', { name: 'Bag', units: -1 }], receipt_count: 67 }
+    const f = fakeFetch({ a: [JSON.stringify(answer)] })
+    const p = new GeminiProvider({ apiKey: 'k', visionModels: ['a'], textModels: ['a'], fetch: f.fn })
+    const r = await p.detectItems([{ base64Jpeg: 'AAAA', location: 'receipt' }], ctx)
+    expect(r).toMatchObject({ value: [], otherLines: [{ name: 'Diapers', units: 2 }, { name: 'Soap', units: 1 }, { name: 'Bag', units: 1 }], receiptCount: 67 })
+    const odd = fakeFetch({ a: [JSON.stringify({ items: [], other_lines: 'none', receipt_count: 0 })] })
+    const q = new GeminiProvider({ apiKey: 'k', visionModels: ['a'], textModels: ['a'], fetch: odd.fn })
+    expect(await q.detectItems([{ base64Jpeg: 'AAAA', location: 'receipt' }], ctx)).toMatchObject({ value: [], otherLines: [], receiptCount: undefined })
+  })
+
   it('look again: one request, with what is listed after the photo', async () => {
     const f = fakeFetch({ a: [JSON.stringify({ items: [], unnamed: 3 })] })
     const p = new GeminiProvider({ apiKey: 'k', visionModels: ['a'], textModels: ['a'], fetch: f.fn })

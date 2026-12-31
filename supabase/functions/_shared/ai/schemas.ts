@@ -52,6 +52,7 @@ export const detectJsonSchema = {
           },
           price: { type: 'number', description: 'Receipts only: the price of one package in dollars, or the price per kg for food sold by weight.' },
           price_per: { type: 'string', enum: ['item', 'kg'], description: 'Receipts only: what the price is for.' },
+          units: { type: 'integer', description: 'Receipts only: how many articles this line counts ("(2)" or "2 @ 3,99" is 2; food sold by weight is 1).' },
         },
         required: ['name', 'canonical_name', 'category', 'location', 'confidence', 'could_freeze', 'photo'],
       },
@@ -59,6 +60,22 @@ export const detectJsonSchema = {
     unnamed: {
       type: 'integer',
       description: "How many other food or drink packages you can see but did not list, because they are hidden, cut off or too blurry to tell what they are. 0 when you listed everything.",
+    },
+    other_lines: {
+      type: 'array',
+      description: 'Receipts only: the articles bought that are not food or drink (diapers, soap, a magazine), one entry per line.',
+      items: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: 'What the article is, in a few plain words.' },
+          units: { type: 'integer', description: 'How many articles this line counts ("(2)" or "2 @" is 2).' },
+        },
+        required: ['name'],
+      },
+    },
+    receipt_count: {
+      type: 'integer',
+      description: 'Receipts only: the number of items the receipt prints itself, near its total ("Nb d\'items: 67", "Articles: 12", "Number of items"), when it is in the photo. Leave out otherwise.',
     },
   },
   required: ['items'],
@@ -93,13 +110,34 @@ export const detectedItemOut = z.object({
   /** Receipts: a price in dollars that makes sense for groceries; anything else is dropped. */
   price: z.number().positive().max(1000).nullish().catch(undefined).transform((v) => v ?? undefined),
   price_per: z.enum(['item', 'kg']).nullish().catch(undefined).transform((v) => v ?? undefined),
+  /** Receipts: the articles the line counts (owner request 2026-12-31); anything odd is dropped (the app counts 1). */
+  units: z.number().int().min(1).max(100).nullish().catch(undefined).transform((v) => v ?? undefined),
+})
+/** A receipt line that is not food: only what it is and how many, to count the items bought. */
+const otherLineOut = z.object({
+  name: z.string().trim().min(1).transform((n) => n.slice(0, 60)),
+  units: z.number().int().min(1).max(100).nullish().catch(undefined).transform((v) => v ?? 1),
 })
 export const detectOut = z.object({
   // Room for four crowded photos: a longer answer is refused whole.
   items: z.array(detectedItemOut).max(250),
   unnamed: z.number().int().min(0).max(50).nullish().catch(undefined).transform((v) => v ?? undefined),
+  // Receipts (owner request 2026-12-31): what is not food, and the count the receipt prints, so the
+  // person can compare. A malformed line or count is dropped, never a failure: the food still counts.
+  other_lines: z
+    .array(z.unknown())
+    .nullish()
+    .catch(undefined)
+    .transform((v) =>
+      (v ?? []).slice(0, 100).flatMap((l) => {
+        const r = otherLineOut.safeParse(l)
+        return r.success ? [r.data] : []
+      }),
+    ),
+  receipt_count: z.number().int().min(1).max(999).nullish().catch(undefined).transform((v) => v ?? undefined),
 })
 export type DetectedItemOut = z.infer<typeof detectedItemOut>
+export type OtherLine = z.infer<typeof otherLineOut>
 
 // ---- Typed updates --------------------------------------------------------
 

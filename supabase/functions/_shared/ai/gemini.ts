@@ -126,7 +126,7 @@ export class GeminiProvider implements AIProvider {
     const system = detectSystemPrompt(ctx.language, photos.map((p) => p.location), ctx.foodLanguage)
     if (ctx.listed) parts.push({ text: lookAgainText(ctx.listed) })
     const r = await this.run(this.cfg.visionModels, system, parts, detectJsonSchema, detectOut, true, this.cfg.photoThinking)
-    return { value: r.value.items, model: r.model, unnamed: r.value.unnamed }
+    return { value: r.value.items, model: r.model, unnamed: r.value.unnamed, otherLines: r.value.other_lines, receiptCount: r.value.receipt_count }
   }
 
   async parseInventoryText(sentence: string, ctx: TextContext): Promise<AIResult<TextOut>> {

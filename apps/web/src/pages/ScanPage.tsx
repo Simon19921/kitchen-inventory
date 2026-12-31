@@ -11,9 +11,10 @@ import { MAX_PHOTOS_PER_SCAN, PARALLEL_REQUESTS, REQUESTS_PER_MINUTE, preparePho
 import { fromMemory, keepInMemory, onClearMemory } from '../lib/memory'
 import { foundByRetry, mergeDetected, type ReviewItem } from '../lib/proposals'
 import { addByHand, listedIn } from '../lib/photoReport'
+import { receiptTally } from '../lib/receiptCount'
 import type { Look } from '../components/PhotoReport'
 import { useServices } from '../services/ServicesContext'
-import { PHOTO_SOURCES, ServiceError, type PhotoSource, type ProposedItem } from '../services/types'
+import { PHOTO_SOURCES, ServiceError, type PhotoSource, type ProposedItem, type ReceiptRead } from '../services/types'
 import { useInventory } from '../state/inventory'
 import { aiLanguage } from '../lib/aiLanguage'
 import { useMyHousehold } from '../state/household'
@@ -22,8 +23,9 @@ type Shot = { id: string; file: Blob; url: string; location: PhotoSource }
 
 /** `unread`: photos not read while others were (their results are still shown), by place in `shots`. */
 type Unread = { shots: number[]; reason?: ServiceError }
-/** For the photo report, by photo: packages not recognized, the last look again, the one going on. */
-type Report = { unnamed: Record<number, number>; looks: Record<number, Look>; looking?: number }
+/** For the photo report, by photo: packages not recognized, the last look again, the one going on.
+ *  `receipts`: what each receipt photo said besides its food (a review kept from before may have none). */
+type Report = { unnamed: Record<number, number>; receipts?: Record<number, ReceiptRead>; looks: Record<number, Look>; looking?: number }
 /** `read`: the items as the AI gave them, before any change here: what a second try compares with. */
 type Step =
   | { kind: 'capture'; error?: ServiceError }
@@ -174,6 +176,7 @@ export function ScanPage() {
   async function readShots(which: number[], run: Run, progress?: (done: number, waiting: boolean) => void, listed?: string[]) {
     const read: ProposedItem[][] = []
     const unnamed: Record<number, number> = {}
+    const receipts: Record<number, ReceiptRead> = {}
     const failures: ServiceError[] = []
     // Over the limit or offline: the photos not yet sent would fail the same way.
     let stop: ServiceError | null = null
@@ -199,6 +202,7 @@ export function ScanPage() {
           if (run.stopped) return
           const r = await ai.analyzePhotos(householdId, [prepared], aiLanguage(i18n.resolvedLanguage), listed)
           unnamed[n] = r.unnamed ?? 0
+          if (r.receipt) receipts[n] = r.receipt
           // One photo per request: point each item at its photo in the whole scan.
           read[n] = r.items.map((it) => ({ ...it, photo: n }))
         } catch (e) {
@@ -223,7 +227,7 @@ export function ScanPage() {
       },
     )
     await Promise.race([all, left])
-    return { read: read.filter(Boolean), unnamed, unread: which.filter((n) => !read[n]), reason: stop ?? failures[0] }
+    return { read: read.filter(Boolean), unnamed, receipts, unread: which.filter((n) => !read[n]), reason: stop ?? failures[0] }
   }
 
   const receiptPhotos = () => new Set(shots.flatMap((s, n) => (s.location === 'receipt' ? [n] : [])))
@@ -233,7 +237,7 @@ export function ScanPage() {
     const total = shots.length
     const run = startRun()
     setStep({ kind: 'analyzing', done: 0, total })
-    const { read, unnamed, unread, reason } = await readShots([...shots.keys()], run, (done, waiting) => run.send(() => ({ kind: 'analyzing', done, total, waiting })))
+    const { read, unnamed, receipts, unread, reason } = await readShots([...shots.keys()], run, (done, waiting) => run.send(() => ({ kind: 'analyzing', done, total, waiting })))
     run.over = true
     if (read.length === 0) {
       run.send(() => ({ kind: 'capture', error: reason ?? new ServiceError('unknown') }))
@@ -241,7 +245,7 @@ export function ScanPage() {
     }
     // Photos that were read are kept even if others failed: their requests are already counted.
     const items = mergeDetected(read, receiptPhotos()).map((it, i) => asReview(it, `d${i}`))
-    run.send(() => ({ kind: 'review', items, read: read.flat(), unnamed, looks: {}, unread: unread.length ? { shots: unread, reason } : undefined }))
+    run.send(() => ({ kind: 'review', items, read: read.flat(), unnamed, receipts, looks: {}, unread: unread.length ? { shots: unread, reason } : undefined }))
   }
 
   /** Only the unread photos again; what is on the review stays as the person left it. */
@@ -256,7 +260,7 @@ export function ScanPage() {
       if (s.kind !== 'review') return s
       const added = foundByRetry(s.items, s.read, again, receipts).map((it, i) => asReview(it, `r${s.read.length}-${i}`))
       const unread = got.unread.length ? { shots: got.unread, reason: got.reason ?? s.unread?.reason } : undefined
-      return { ...s, items: [...s.items, ...added], read: [...s.read, ...again], unnamed: { ...s.unnamed, ...got.unnamed }, unread, retrying: false }
+      return { ...s, items: [...s.items, ...added], read: [...s.read, ...again], unnamed: { ...s.unnamed, ...got.unnamed }, receipts: { ...s.receipts, ...got.receipts }, unread, retrying: false }
     })
   }
 
@@ -279,6 +283,8 @@ export function ScanPage() {
         items: [...s.items, ...added],
         read: [...s.read, ...again],
         unnamed: { ...s.unnamed, ...got.unnamed },
+        // A first read of a photo not read before; Look again at a receipt says nothing more.
+        receipts: { ...s.receipts, ...got.receipts },
         looks: { ...s.looks, [n]: { names: added.map((a) => a.name) } },
         unread: left.length ? { ...s.unread, shots: left } : undefined,
       }
@@ -292,6 +298,7 @@ export function ScanPage() {
         photoUrls={shots.map((s) => s.url)}
         unread={step.unread && { count: step.unread.shots.length, reason: step.unread.reason }}
         onRetryUnread={step.unread && (() => void retryUnread(step.unread!.shots))}
+        receipt={receiptTally(step.read, receiptPhotos(), step.receipts ?? {})}
         retrying={step.retrying}
         report={{
           photos: shots,

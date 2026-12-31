@@ -1,6 +1,6 @@
 // The AI behind one interface (Development Plan section 5), so the provider can be swapped.
 // Only food photos, inventory text and the user's sentence are sent. Nothing is stored.
-import type { Category, TextOut, DetectedItemOut, ItemCheck, ItemToCheck, Language, Location, PhotoSource, TranslatedName } from './schemas.ts'
+import type { Category, TextOut, DetectedItemOut, ItemCheck, ItemToCheck, Language, Location, OtherLine, PhotoSource, TranslatedName } from './schemas.ts'
 import type { FlyerContext, FlyerDealOut } from './flyer.ts'
 import type { ListLineOut } from './list.ts'
 import type { GroundingMetadata } from './recipes/grounding.ts'
@@ -33,8 +33,9 @@ export type DetectContext = {
   listed?: string[]
 }
 
-/** `unnamed`: other packages seen but not told apart, as the AI counts them. */
-export type DetectResult = AIResult<DetectedItemOut[]> & { unnamed?: number }
+/** `unnamed`: other packages seen but not told apart, as the AI counts them. Receipts: `otherLines`,
+ *  the articles bought that are not food, and `receiptCount`, the number of items the receipt prints. */
+export type DetectResult = AIResult<DetectedItemOut[]> & { unnamed?: number; otherLines?: OtherLine[]; receiptCount?: number }
 
 export type TextContext = { language: Language; foodLanguage?: Language; inventory: InventoryContextItem[] }
 

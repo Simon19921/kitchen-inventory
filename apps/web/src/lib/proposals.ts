@@ -78,7 +78,7 @@ function onePrice(lines: ProposedItem[]): ProposedItem['price'] {
  * The lines of a receipt read twice, where its parts overlap. Compared with the lines as read, not
  * with their sums, and each line stands for at most one line of every other photo.
  */
-function receiptOverlaps(items: ProposedItem[], receiptPhotos: ReadonlySet<number>): Set<ProposedItem> {
+export function receiptOverlaps(items: ProposedItem[], receiptPhotos: ReadonlySet<number>): Set<ProposedItem> {
   const lines: { item: ProposedItem; matched: Set<number> }[] = []
   const overlaps = new Set<ProposedItem>()
   for (const item of items) {

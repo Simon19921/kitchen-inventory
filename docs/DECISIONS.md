@@ -1245,3 +1245,4 @@ On the four cases where the second look ran, it found much more with right still
 - **The shopping list's limit counts removed lines too** (5000 in all, beside the 300 on the list), as the inventory's does.
 - **Someone in no household fills at most 20 lines an hour of the error log,** so the members' crash reports still get in.
 - **The inventory search matches from the start of a word** ("oeuf" no longer finds "Bœuf"); "berries" still finds "Strawberry".
+- **Food already past its date keeps that date when it is moved** (owner, 2026-12-31): from the fridge or the pantry to any place. Moving it no longer makes it good again. Opened food put in the freezer keeps its days left, as decided on 2026-12-23.

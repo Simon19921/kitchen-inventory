@@ -84,7 +84,9 @@ describe('estimated dates', () => {
 
   it('moving an estimated item counts again from today; renaming counts from the day it was added', () => {
     const peas = fakeItem({ name: 'Chicken breast', category: 'meat', location: 'fridge', addedAt: '2026-12-15T12:00:00Z', expiresOn: '2026-12-17', expiryEstimated: true })
-    expect(expiryForChange(peas, { location: 'freezer' }, today)).toEqual({ expiresOn: '2027-06-16', expiryEstimated: true })
+    // Already past its date (Dec 17): it keeps it (owner, 2026-12-31).
+    expect(expiryForChange(peas, { location: 'freezer' }, today)).toEqual({ expiresOn: '2026-12-17', expiryEstimated: true })
+    expect(expiryForChange({ ...peas, expiresOn: '2026-12-19' }, { location: 'freezer' }, today)).toEqual({ expiresOn: '2027-06-16', expiryEstimated: true })
     expect(expiryForChange(peas, { name: 'Ground beef' }, today)).toEqual({ expiresOn: '2026-12-16', expiryEstimated: true })
     expect(expiryForChange(peas, { quantity: 2 }, today)).toEqual({})
   })
@@ -677,6 +679,14 @@ describe('dates found too late in the review of 2026-12-30 (food safety)', () =>
     const moved = expiryForChange(can, { location: 'fridge' }, today)
     expect(moved.expiresOn).toBe(openedUntil(can, 'pantry', '2026-12-15'))
     expect(moved.expiresOn! <= '2026-12-19').toBe(true)
+  })
+
+  it('food already past its date keeps that date when it is moved, to any place (owner, 2026-12-31)', () => {
+    const chicken = fakeItem({ name: 'Chicken breast', category: 'meat', location: 'fridge', addedAt: '2026-12-01T12:00:00Z', expiresOn: '2026-12-03', expiryEstimated: true })
+    for (const [from, to] of [['fridge', 'pantry'], ['fridge', 'freezer'], ['pantry', 'fridge']] as const)
+      expect(expiryForChange({ ...chicken, location: from }, { location: to }, today).expiresOn, `${from} to ${to}`).toBe('2026-12-03')
+    // Not past yet: counted again from today, as before.
+    expect(expiryForChange({ ...chicken, expiresOn: '2026-12-19' }, { location: 'freezer' }, today).expiresOn).not.toBe('2026-12-19')
   })
 
   it('food moved out of the Leftovers category loses the leftovers week', () => {

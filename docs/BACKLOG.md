@@ -123,7 +123,7 @@ A misspelled setting in `claude-review.yml`, or one renamed in claude-tools, wou
 Small points found by the in-depth review and checked in the code; none loses data without a message first. Check each again before fixing it.
 
 **Food dates (a date later than it should be)**
-- **Food already past its date gets a fresh date when it is moved** (`shelfLife.ts`, `expiryForChange`): DECISIONS "redone when moved (from today)" doesn't say what happens to food past its date. The owner's choice: keep the old date when it is already past.
+- Food past its date, frozen unopened (it keeps its old date in the freezer), gets a fresh fridge date when it is thawed: the freezer date can't tell it from food frozen fresh.
 - Breast milk ("lait maternel") is read as cow's milk, 7 days; a prepared bottle ("biberon") 7 days. Needs Health Canada's page read before a time is set.
 - "Huile aux herbes", "infused oil": 120 to 180 days, past the garlic-in-oil rule. Needs Health Canada's page read too. Homemade mayonnaise keeps the jar's 60 days.
 - Cut onions (60 days), cut melon (5 days; FoodKeeper says 2 once cut), "germes de soya" (7 days).

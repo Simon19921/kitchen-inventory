@@ -493,6 +493,10 @@ export function expiryForChange(current: InventoryItem, patch: ItemPatch, today:
   const openedOn = next.openedOn ?? null
   if (!moved && !renamed && openedOn === wasOpened) return {}
   const now = todayIso(today)
+  // Past its date in the fridge or the pantry: a move never makes it good again (owner, 2026-12-31). Opened food
+  // that goes in the freezer keeps its days left below instead, and a freezer date only says how long it stays good to eat.
+  if (moved && current.location !== 'freezer' && !(openedOn && next.location === 'freezer') && current.expiresOn && current.expiresOn < now)
+    return { expiresOn: current.expiresOn, expiryEstimated: true, ...noDaysLeft }
   const left = wasOpened ? (current.daysLeft ?? null) : null
   if (openedOn && left !== null) {
     // Opened, and frozen at some point since. A corrected day moves the days left as much.

@@ -72,7 +72,7 @@ describe('GeminiProvider', () => {
     expect(r).toMatchObject({ value: [], otherLines: [{ name: 'Diapers', units: 2 }, { name: 'Soap', units: 1 }, { name: 'Bag', units: 1 }], receiptCount: 67 })
     const odd = fakeFetch({ a: [JSON.stringify({ items: [], other_lines: 'none', receipt_count: 0 })] })
     const q = new GeminiProvider({ apiKey: 'k', visionModels: ['a'], textModels: ['a'], fetch: odd.fn })
-    expect(await q.detectItems([{ base64Jpeg: 'AAAA', location: 'receipt' }], ctx)).toMatchObject({ value: [], otherLines: [], receiptCount: undefined })
+    expect(await q.detectItems([{ base64Jpeg: 'AAAA', location: 'receipt' }], ctx)).toEqual({ value: [], model: 'a' })
   })
 
   it('look again: one request, with what is listed after the photo', async () => {

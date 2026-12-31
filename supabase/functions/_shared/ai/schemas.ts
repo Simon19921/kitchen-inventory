@@ -139,6 +139,11 @@ export const detectOut = z.object({
 export type DetectedItemOut = z.infer<typeof detectedItemOut>
 export type OtherLine = z.infer<typeof otherLineOut>
 
+/** What a receipt says besides its food, only what was read: nothing for a photo of a place. */
+export function receiptPart(out: z.infer<typeof detectOut>): { otherLines?: OtherLine[]; receiptCount?: number } {
+  return { ...(out.other_lines.length ? { otherLines: out.other_lines } : {}), ...(out.receipt_count !== undefined ? { receiptCount: out.receipt_count } : {}) }
+}
+
 // ---- Typed updates --------------------------------------------------------
 
 export const textJsonSchema = {

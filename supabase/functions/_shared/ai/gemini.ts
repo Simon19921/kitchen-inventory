@@ -10,7 +10,7 @@ import {
 } from './provider.ts'
 import { checkItemSystemPrompt, checkItemUserText, detectSystemPrompt, detectUserText, lookAgainText, textSystemPrompt, textUserText, translateSystemPrompt, translateUserText } from './prompts.ts'
 import {
-  checkItemJsonSchema, checkItemOut, detectJsonSchema, detectOut, textJsonSchema, textOut, translateJsonSchema, translateOut,
+  checkItemJsonSchema, checkItemOut, detectJsonSchema, detectOut, receiptPart, textJsonSchema, textOut, translateJsonSchema, translateOut,
   type TextOut, type DetectedItemOut, type ItemCheck, type ItemToCheck, type Language, type TranslatedName,
 } from './schemas.ts'
 import type { GroundingMetadata } from './recipes/grounding.ts'
@@ -126,7 +126,7 @@ export class GeminiProvider implements AIProvider {
     const system = detectSystemPrompt(ctx.language, photos.map((p) => p.location), ctx.foodLanguage)
     if (ctx.listed) parts.push({ text: lookAgainText(ctx.listed) })
     const r = await this.run(this.cfg.visionModels, system, parts, detectJsonSchema, detectOut, true, this.cfg.photoThinking)
-    return { value: r.value.items, model: r.model, unnamed: r.value.unnamed, otherLines: r.value.other_lines, receiptCount: r.value.receipt_count }
+    return { value: r.value.items, model: r.model, unnamed: r.value.unnamed, ...receiptPart(r.value) }
   }
 
   async parseInventoryText(sentence: string, ctx: TextContext): Promise<AIResult<TextOut>> {

@@ -1232,3 +1232,16 @@ On the four cases where the second look ran, it found much more with right still
 - **To repair the app:** its right "Commit statuses: Read and write" ([permissions](https://github.com/settings/apps/second-look-reviewer/permissions)) and its key, the secret `REVIEWER_APP_PRIVATE_KEY`. If nothing can be merged meanwhile, the owner's way out is the one of "A required reviewer for pull requests" (the reviewer itself breaks).
 - **The rule on `main` asks for it (changed by the owner, 2026-12-27):** **Second Look approval**, from that app only, in place of **Claude approval**. A status of that name written by anything else doesn't count. The first approval signed by the app was on #46.
 - **The same rule also asks for the code scan (CodeQL):** no error, and no security alert of high severity or more. Seen there on 2026-12-27, not made by a session.
+
+## 2026-12-30 (in-depth review)
+
+- **Meat or fish in bread or with cheese keeps like the meat,** wherever it stands in the name: "croissant jambon fromage", "pork buns", "lobster roll" (`ingredientIn`, `shelfLife.ts`). Not dry or canned products ("chips saveur bacon") and not the bread for a burger ("chicken burger buns"). Such food is filed with the meat, in the fridge (`guessCategory`).
+- **Raw meat sold for a dish is the raw meat:** "viande à tourtière", "mélange à pain de viande" and "meatloaf mix" are ground meat (Health Canada), "cubes à ragoût" and "stew meat" raw beef; "saucisses de porc" and the other French "saucisse(s) de …" are raw sausage. Variety meats (tongue, heart, kidneys, gizzards) take FoodKeeper's "Variety meats", 1 day.
+- **Cooked grain dishes and eggs out of the shell** take FoodKeeper's own entries: fried rice, rice and quinoa salads 4 days (cooked rice), egg whites and yolks 2 days, deviled eggs and egg muffins 3 days, liquid eggs 7 days. Homemade stock and "crème de <légume>" soups are soup.
+- **An opened can moved to the fridge keeps counting from the day it was opened** (`openedDays`): the fridge time once opened that the pantry already advised, never later than before.
+- **The leftovers key says nothing once the food is filed elsewhere:** moved out of the Leftovers category, a food keeps its own time, not the week.
+- **A generated recipe's clean-up day only moves later** (`setPlannedUntil`), and never comes back to a recipe kept or edited since: this phone's copy may be old.
+- **Changes to a household's members wait for each other:** leaving, removing and joining take the lock `set_member_role` already takes. Two people leaving at the same moment had left a household with no owner, or empty for good.
+- **The shopping list's limit counts removed lines too** (5000 in all, beside the 300 on the list), as the inventory's does.
+- **Someone in no household fills at most 20 lines an hour of the error log,** so the members' crash reports still get in.
+- **The inventory search matches from the start of a word** ("oeuf" no longer finds "Bœuf"); "berries" still finds "Strawberry".

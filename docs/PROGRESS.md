@@ -990,3 +990,11 @@ no longer work, and older notes here still use them. The app doesn't change.
 - The status **Second Look approval**, written by the owner's app beside **Claude approval**. Why it can block and how to repair it: `docs/DECISIONS.md`.
 - **Tried:** the tests of claude-tools (133), and a run on GitHub that wrote nothing: the app has the right it needs. **Seen on GitHub (#46):** a real approval signed by the app.
 - **The rule on `main`** asks for it since the owner changed it the same day.
+
+## In-depth review of the whole app (owner request 2026-12-30)
+
+- **Looked at:** rights, leaks and privacy, saved data, food dates (about 750 food names in both languages), sign-in and households, inventory, photos and typed changes, recipes and the week plan. The other areas were not looked at in this pass (usage limit); they are listed in the review for the owner.
+- **Fixed, each with a test:** the food dates found too late (raw meat sold for a dish, French sausages, meat in bread or with cheese, cooked rice dishes, eggs out of the shell, meats and fish the table didn't know, an opened can moved to the fridge, food moved out of Leftovers), two people leaving a household at once, the list's limit, the error log, a kept recipe deleted by the week plan's clean-up, a purchase put in the freezer added to the fridge item, photo matches and units, the inventory search, the recipe link card, long leftovers names, and the Android app's data on a new phone.
+- **Verified here:** lint, types and every test of the app and the functions; the household race run on a throwaway Postgres (old functions: no owner left, three times out of three; new: an owner each time). The database tests run in CI.
+- **Left:** the smaller points are in `docs/BACKLOG.md`, "From the review of 2026-12-30".
+

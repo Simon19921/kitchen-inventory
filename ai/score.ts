@@ -115,8 +115,12 @@ export function scoreText(expect: ExpectedChange[], got: ProposedChange[]): { pa
 export type PhotoCase = {
   id: string
   photos: { file: string; location: PhotoSource }[]
-  /** location: where the food should go (groceries photos); a wrong place is reported as misplaced. */
+  /** location: where the food should go (groceries photos); a wrong place is reported as misplaced.
+   *  Empty for a case that only checks a receipt's count: its names are not scored. */
   items: { name: string[]; quantity?: number; location?: Location }[]
+  /** Receipts (owner request 2026-12-31): the number of items the receipt prints, which the app's
+   *  count must reach (every article, food or not, a line "(2)" counting 2). */
+  count?: number
 }
 
 export type PhotoScore = {

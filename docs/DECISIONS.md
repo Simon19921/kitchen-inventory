@@ -1261,3 +1261,10 @@ On the four cases where the second look ran, it found much more with right still
 - **Someone in no household fills at most 20 lines an hour of the error log,** so the members' crash reports still get in.
 - **The inventory search matches from the start of a word** ("oeuf" no longer finds "Bœuf"); "berries" still finds "Strawberry".
 - **Food already past its date keeps that date when it is moved** (owner, 2026-12-31): from the fridge or the pantry to any place. Moving it no longer makes it good again. Opened food put in the freezer keeps its days left, as decided on 2026-12-23.
+
+## 2026-12-31 (the number of items on a receipt, owner request)
+
+- **What is counted:** every article bought, as the receipt's own count does: a line "(2)" or "2 @" is 2, food sold by weight is 1, and articles that aren't food count too. Discounts, "Prix multiple", points, deposits (consigne) and taxes are not items. The owner's Metro receipt prints "Nb d'items: 67" and has 67 such articles.
+- **Who counts:** the AI gives `units` per food line, `other_lines` for what isn't food (a few plain words and a count; the old rule "never copy anything from a line that isn't food" became "…that isn't an article bought") and `receipt_count`, read and never counted by itself. The app adds them up, so a receipt in parts counts a line where they overlap once (the same rule as the list). Non-food lines are only shown, never saved.
+- **Look again** on a receipt adds the food it finds to the count, but its answer has no lines that aren't food, which were already read.
+- **Not changed:** photos are still sent at 1280 px. A long receipt in one photo may be too small to read all its lines; photographing it in parts (the app's tip) keeps it readable.

@@ -3,7 +3,7 @@
 import type { InventoryContextItem } from './provider.ts'
 import type { ItemToCheck, Language, PhotoSource } from './schemas.ts'
 
-export const PROMPT_VERSION = 'v11'
+export const PROMPT_VERSION = 'v12'
 
 const LANGUAGE_NAME: Record<Language, string> = { en: 'English', 'fr-CA': 'Canadian French (Québec)' }
 
@@ -57,13 +57,16 @@ const GROCERIES_RULES = `Some photos are labelled "groceries": food just bought 
 /** Only sent with a photo of a receipt (owner request 2026-12-18). */
 const RECEIPT_RULES = `Some photos are labelled "receipt": the receipt of a grocery trip. For those photos, list the food and drinks bought, one entry per food line, instead of what you see:
 - Receipt lines are short and often abbreviated, in capitals and in French ("QUEBON LAIT 2% 4L", "POIT POUL DESOS", "BAN"): expand them into the food's real name ("Lait 2 %", "Poitrines de poulet désossées", "Bananes"). Ask a question when a line could be several foods.
-- Skip every line that isn't food or drink: bags, deposits (consigne), taxes (TPS, TVQ), subtotals, totals, discounts, points, payment, change, the store's address and messages.
+- Lines that aren't articles bought are skipped everywhere: deposits (consigne), taxes (TPS, TVQ), subtotals, totals, discounts (rabais, "prix multiple"), points, payment, change, the store's address, department headings ("EPICERIE", "FRUIT/LEGUME") and messages.
+- An article bought that isn't food or drink (diapers, soap, a magazine, a bag) goes in other_lines, not in items: what it is in a few plain words, and units.
+- units: how many articles the line counts, for a food line and an other line alike: "(2)" before the name or "2 @ 3,99" under it is 2; "2 @ 2/5,00" is 2; food sold by weight ("0,535 kg @ 2,18 $/kg") is 1; a line with no count is 1. Two separate lines of the same article are two entries.
+- receipt_count: the number of items the receipt prints itself, near the total or the payment ("Nb d'items: 67", "Articles : 12", "Number of items 12"), when it is in the photo. Never count it yourself: leave it out when it isn't printed in this photo.
 - quantity and unit: from the line: "2 @ 3,99" is 2 pcs; "0,850 kg @ 4,39 $/kg" is 850 g; a size in the name ("4L", "500G") is the amount when one was bought.
 - price: the price of one package as printed ("2 @ 3,99" → 3.99), with a discount printed right under the line taken off; for food sold by weight, the price per kg (convert a price per lb: × 2.2046), with price_per "kg". Leave price out when you can't read it.
 - location: where the food should be kept at home, as for groceries (fridge, freezer, pantry).
 - match_id: if the same food is already in the current inventory, in any place, give that inventory id: the purchase adds to it.
 - confidence: how sure you are of the food the line names.
-- A receipt can show a card number, a name, a membership or loyalty number: never copy anything from a line that isn't food.`
+- A receipt can show a card number, a name, a membership or loyalty number: never copy anything from a line that isn't an article bought.`
 
 export function detectUserText(locations: PhotoSource[], inventory: InventoryContextItem[]): string[] {
   return [

@@ -2,7 +2,7 @@
 // Gemini model, using the same prompts and clean-up as the Edge Functions, and writes a
 // Markdown report. Run by the "AI eval" GitHub workflow with the GEMINI_API_KEY secret.
 //
-//   GEMINI_API_KEY=… node ai/eval.ts [--only text,photos,recipes,check,ask,edit,flyer,list] [--text-models a,b] [--vision-models a,b]
+//   GEMINI_API_KEY=… node ai/eval.ts [--only text,photos,receipts,recipes,check,ask,edit,flyer,list] [--text-models a,b] [--vision-models a,b]
 //                                    [--recipe-models a,b] [--search-models a,b] [--no-search]
 //
 // Photos are read from ai/golden/ and sent to the API only; nothing is stored or logged.
@@ -173,6 +173,8 @@ async function evalPhotos(model: string, cases: PhotoCase[], variant: PhotoVaria
   const total = { correct: 0, flagged: 0, wrong: 0, missed: 0, expected: 0, misplaced: 0 }
   let asked = 0
   let located = 0
+  /** Receipt cases whose count came to the receipt's own, of those with a count. */
+  const counts = { right: 0, cases: 0 }
   const rows: string[] = []
   for (const c of cases) {
     const photos = c.photos.map((p) => ({
@@ -186,6 +188,9 @@ async function evalPhotos(model: string, cases: PhotoCase[], variant: PhotoVaria
       const raw = []
       /** Per photo: packages the AI saw but couldn't name (and what a second look added). */
       const unnamed: string[] = []
+      /** Receipts: the articles that aren't food, and the count a photo printed. */
+      let others = 0
+      let printed: number | undefined
       for (const [i, group] of groups.entries()) {
         if (i > 0) await sleep(pauseMs(model))
         // One photo per request: point each item at its photo in the case, as the app does.
@@ -197,9 +202,24 @@ async function evalPhotos(model: string, cases: PhotoCase[], variant: PhotoVaria
           found.push(...(await retryBusy(() => provider.detectItems(group, { ...ctx, listed: first.value.map((it) => it.name) }))).value)
         }
         unnamed.push(`${first.unnamed ?? '?'}${variant.again ? ` (+${found.length - first.value.length})` : ''}`)
+        others += (first.otherLines ?? []).reduce((n, l) => n + l.units, 0)
+        printed = first.receiptCount ?? printed
         raw.push(...found.map((it) => ({ ...it, photo: it.photo + offset })))
       }
       const proposed = normalizeDetected(raw, [], 'en', photos.map((p) => p.location))
+      // Each photo alone, as the app sends them: a line read in two overlapping photos counts twice
+      // here (the app counts it once), so a receipt case's photos should not overlap.
+      const countLine = c.count === undefined ? '' : (() => {
+        const total = proposed.reduce((n, p) => n + (p.units ?? 0), 0) + others
+        counts.cases++
+        if (total === c.count) counts.right++
+        return `${total === c.count ? '✓' : '✗'} items counted ${total} (food ${total - others}, other ${others}), receipt says ${printed ?? 'nothing read'}, expected ${c.count}<br>`
+      })()
+      if (c.items.length === 0) {
+        rows.push(`| ${c.id} | | | | ${((Date.now() - started) / 1000).toFixed(1)} s | ${countLine}${proposed.map((p) => `${p.name} ×${p.units ?? 1}`).join(', ').replace(/\|/g, '/')} |`)
+        await sleep(pauseMs(model))
+        continue
+      }
       const s = scorePhotos(c.items, proposed)
       for (const p of proposed) if (p.question) { asked++; if (p.box) located++ }
       total.correct += s.correct
@@ -208,7 +228,7 @@ async function evalPhotos(model: string, cases: PhotoCase[], variant: PhotoVaria
       total.wrong += s.wrong
       total.missed += s.missed
       total.expected += c.items.length
-      rows.push(`| ${c.id} | ${pct(s.score)} | ${pct(s.precision)} | ${pct(s.found)} | ${((Date.now() - started) / 1000).toFixed(1)} s | missed ${s.missed}, unnamed per photo: ${unnamed.join(', ')}<br>${s.details.join('<br>').replace(/\|/g, '/')} |`)
+      rows.push(`| ${c.id} | ${pct(s.score)} | ${pct(s.precision)} | ${pct(s.found)} | ${((Date.now() - started) / 1000).toFixed(1)} s | ${countLine}missed ${s.missed}, unnamed per photo: ${unnamed.join(', ')}<br>${s.details.join('<br>').replace(/\|/g, '/')} |`)
     } catch (e) {
       total.missed += c.items.length
       total.expected += c.items.length
@@ -223,18 +243,20 @@ async function evalPhotos(model: string, cases: PhotoCase[], variant: PhotoVaria
   const found = total.expected === 0 ? 0 : (total.expected - total.missed) / total.expected
   const mode = (args.together ? ', photos together' : '') + (variant.label ? `, ${variant.label}` : '')
   // The M3 pass mark is on Right (owner decision 2026-12-18); Found is tracked to improve.
-  say(`### Photos: ${model}${mode} — ${pct(right)} right ${right >= PHOTO_TARGET ? '✅' : '❌'}, ${pct(found)} found`)
+  if (total.expected === 0) say(`### Receipt counts: ${model}${mode} — ${counts.right}/${counts.cases} ${counts.right === counts.cases ? '✅' : '❌'}`)
+  else say(`### Photos: ${model}${mode} — ${pct(right)} right ${right >= PHOTO_TARGET ? '✅' : '❌'}, ${pct(found)} found`)
   say()
-  say(`${total.correct} correct, ${total.flagged} flagged with a question, ${total.wrong} wrong, ${total.missed} missed.`)
+  if (total.expected > 0) say(`${total.correct} correct, ${total.flagged} flagged with a question, ${total.wrong} wrong, ${total.missed} missed.`)
   if (asked > 0) say(`${located} of ${asked} questions said where the item is in the photo (the zoom on the review screen).`)
   if (total.misplaced > 0) say(`${total.misplaced} correct but proposed for another place than expected (groceries).`)
-  say(`Of what it proposed, ${pct(right)} was correct or flagged. It found ${pct(found)} of the expected food.`)
+  if (counts.cases > 0) say(`Receipts: ${counts.right} of ${counts.cases} counted the same number of items as the receipt prints.`)
+  if (total.expected > 0) say(`Of what it proposed, ${pct(right)} was correct or flagged. It found ${pct(found)} of the expected food.`)
   say()
   say('| Case | Score | Right | Found | Time | Items |')
   say('|---|---|---|---|---|---|')
   rows.forEach((r) => say(r))
   say()
-  return { score, right, found }
+  return { score, right, found, counts }
 }
 
 async function evalRecipes(model: string, searchModels: string[], items: CaseItem[], sites: RecipeSite[], cases: RecipeCase[]) {
@@ -312,8 +334,9 @@ function goldenCases(): PhotoCase[] {
   return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as PhotoCase[]) : []
 }
 
-if (only.has('photos')) {
-  const cases = goldenCases()
+// "receipts" runs only the golden receipts that have a count (one request per photo).
+if (only.has('photos') || only.has('receipts')) {
+  const cases = goldenCases().filter((c) => only.has('photos') || c.count !== undefined)
   const tooMany = cases.find((c) => c.photos.length > MAX_PHOTOS_PER_REQUEST)
   if (tooMany) throw new Error(`${tooMany.id}: at most ${MAX_PHOTOS_PER_REQUEST} photos per case`)
   say(`## Photos (${cases.length} cases, target ${pct(PHOTO_TARGET)} right)`)
@@ -324,7 +347,8 @@ if (only.has('photos')) {
   else for (const model of pick(args['vision-models'], cheapVision)) {
       for (const variant of photoVariants(args['photo-variants'])) {
         const r = await evalPhotos(model, cases, variant)
-        summary.push(`| photos${args.together ? ' (together)' : ''}${variant.label ? ` (${variant.label})` : ''} | ${model} | right ${pct(r.right)}, found ${pct(r.found)} (score ${pct(r.score)}) |`)
+        const receipts = r.counts.cases ? `, receipt counts ${r.counts.right}/${r.counts.cases}` : ''
+        summary.push(`| photos${args.together ? ' (together)' : ''}${variant.label ? ` (${variant.label})` : ''} | ${model} | right ${pct(r.right)}, found ${pct(r.found)} (score ${pct(r.score)})${receipts} |`)
       }
     }
   say()

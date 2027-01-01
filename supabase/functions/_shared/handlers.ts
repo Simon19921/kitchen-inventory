@@ -131,7 +131,12 @@ export async function handleAnalyzePhoto(req: Request, deps: Deps): Promise<Resp
       const r = await deps.provider!.detectItems(photos, { language: p.body.language, foodLanguage, inventory, ...(p.body.listed ? { listed: p.body.listed } : {}) })
       const seen = new Set((p.body.listed ?? []).map((n) => n.toLowerCase()))
       const items = normalizeDetected(r.value.filter((i) => !seen.has(i.name.toLowerCase())), inventory, p.body.language, photos.map((ph) => ph.location))
-      return json(200, { items, unnamed: r.unnamed ?? null, model: r.model, used: p.used, limit: p.limit })
+      // A receipt read for the first time (not Look again, which lists only what is missing): its
+      // lines that are not food and the count it prints, so the app can show the items bought.
+      const receipt = photos.some((ph) => ph.location === 'receipt') && !p.body.listed
+        ? { receipt: { others: r.otherLines ?? [], printed: r.receiptCount ?? null } }
+        : {}
+      return json(200, { items, unnamed: r.unnamed ?? null, ...receipt, model: r.model, used: p.used, limit: p.limit })
     } catch (e) {
       return await refundThenFail(e, p, 'photo', deps, 'analyze-photo')
     }

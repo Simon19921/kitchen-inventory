@@ -20,6 +20,7 @@ import {
   type ProposedChange,
   type RecipeWish,
   type ProposedItem,
+  type ReceiptRead,
   type Services,
   type Session,
   type DislikedFood,
@@ -157,6 +158,8 @@ export function createFakeServices(opts: FakeOptions = {}) {
     aiItems: [] as (ProposedItem[] | ServiceError)[],
     /** Packages not recognized, per photo request, in order. */
     aiUnnamed: [] as number[],
+    /** A receipt's other lines and printed count, per photo request, in order (undefined: none). */
+    aiReceipt: [] as (ReceiptRead | undefined)[],
     /** The names sent with a second look, per photo request. */
     aiListed: [] as (string[] | undefined)[],
     /** Inventory writes (add, update, remove) left before the next one fails like a dropped connection. */
@@ -316,6 +319,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
       state.aiPhotoCalls.push(photos)
       state.aiListed.push(listed)
       const unnamed = state.aiUnnamed.shift()
+      const receipt = state.aiReceipt.shift()
       const next = state.aiItems.shift() ?? []
       inFlight++
       state.aiPhotoMostAtOnce = Math.max(state.aiPhotoMostAtOnce, inFlight)
@@ -323,7 +327,7 @@ export function createFakeServices(opts: FakeOptions = {}) {
       inFlight--
       if (state.aiError) throw state.aiError
       if (next instanceof ServiceError) throw next
-      return { items: next, unnamed, usage: { used: state.aiPhotoCalls.length, limit: 30 } }
+      return { items: next, unnamed, ...(receipt ? { receipt } : {}), usage: { used: state.aiPhotoCalls.length, limit: 30 } }
     },
     parseText: async (householdId, text) => {
       online()

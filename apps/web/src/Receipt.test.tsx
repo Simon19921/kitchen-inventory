@@ -125,3 +125,76 @@ describe('a grocery receipt', () => {
     expect(screen.getByRole('note')).toHaveTextContent('Photographiez seulement la liste des articles.')
   })
 })
+
+describe('the items bought on a receipt, to compare with its own count (owner request 2026-12-31)', () => {
+  const bought = (p: NonNullable<Parameters<typeof proposedItem>[0]>) => proposedItem({ bought: true, location: 'pantry', ...p })
+  /** A receipt in two parts: the yogurt line is in both, soup is "(2)", diapers aren't food. */
+  function twoParts(printed: number | null) {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.aiItems = [
+      [
+        bought({ name: 'Soupe', canonicalName: 'soup', quantity: 2, unit: 'pcs', units: 2, price: { amount: 2.59, per: 'item' } }),
+        bought({ name: 'Pâtes', canonicalName: 'pasta', quantity: 1, unit: 'pcs', units: 1 }),
+        bought({ name: 'Yogourt', canonicalName: 'yogurt', location: 'fridge', quantity: 1, unit: 'pcs', units: 1, price: { amount: 10.49, per: 'item' } }),
+      ],
+      [
+        bought({ name: 'Yogourt', canonicalName: 'yogurt', location: 'fridge', quantity: 1, unit: 'pcs', units: 1, price: { amount: 10.49, per: 'item' } }),
+        bought({ name: 'Bananes', canonicalName: 'banana', quantity: 535, unit: 'g', units: 1, price: { amount: 2.18, per: 'kg' } }),
+      ],
+    ]
+    fake.state.aiReceipt = [{ others: [], printed: null }, { others: [{ name: 'Couches', units: 1 }], printed }]
+    return fake
+  }
+  async function scanTwo(fake: ReturnType<typeof createFakeServices>) {
+    renderApp(fake.services, '/scan?in=receipt')
+    fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo(), photo()] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 2 photos' }))
+    await screen.findByRole('heading', { name: 'Detected items' })
+    return screen.getByRole('region', { name: /read on this receipt/ })
+  }
+
+  it('counts every article (a "(2)" line twice, what isn’t food too, an overlap once) and agrees with the receipt', async () => {
+    const count = await scanTwo(twoParts(6))
+    // 2 soups, pasta, yogurt (once), bananas, diapers.
+    expect(within(count).getByRole('heading')).toHaveTextContent('6 items read on this receipt')
+    expect(count).toHaveTextContent('The receipt says 6 too.')
+    expect(count).toHaveTextContent('Not food, left out of the inventory: Couches.')
+    // The list still shows each food once, and Confirm saves only food.
+    expect(screen.getByRole('button', { name: 'Confirm 4 items' })).toBeInTheDocument()
+  })
+
+  it('says when the receipt counts more, so a missing line can be found', async () => {
+    const count = await scanTwo(twoParts(7))
+    expect(within(count).getByRole('heading')).toHaveTextContent('6 items read on this receipt')
+    expect(count).toHaveTextContent('The receipt says 7. A line may be missing or read twice')
+  })
+
+  it('without a count printed in the photos, asks to compare with the receipt', async () => {
+    const count = await scanTwo(twoParts(null))
+    expect(count).toHaveTextContent('Compare it with the number of items printed at the bottom of the receipt.')
+  })
+
+  it('no count for photos of a place or of groceries', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.aiItems = [[bought({ name: 'Rice', units: 2 })]]
+    renderApp(fake.services, '/scan?in=groceries')
+    fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo()] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 1 photo' }))
+    await screen.findByRole('heading', { name: 'Detected items' })
+    expect(screen.queryByRole('region', { name: /read on this receipt/ })).not.toBeInTheDocument()
+  })
+
+  it('in French', async () => {
+    await act(() => i18n.changeLanguage('fr-CA'))
+    const fake = twoParts(7)
+    fake.state.aiReceipt[1]!.others = [{ name: 'Couches', units: 2 }]
+    renderApp(fake.services, '/scan?in=receipt')
+    fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo(), photo()] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyser 2 photos' }))
+    await screen.findByRole('heading', { name: 'Aliments détectés' })
+    const count = screen.getByRole('region', { name: /lus sur ce reçu/ })
+    expect(within(count).getByRole('heading')).toHaveTextContent('7 articles lus sur ce reçu')
+    expect(count).toHaveTextContent('Le reçu en indique 7 aussi.')
+    expect(count).toHaveTextContent('Pas des aliments, laissés hors de l’inventaire : Couches (2).')
+  })
+})

@@ -313,7 +313,13 @@ export type ProposedItem = {
   brand?: string
   /** True when the amount was read on the package, false when the AI estimated it. */
   amountRead?: boolean
+  /** From a receipt: the articles its line counts ("(2)" is 2; food sold by weight is 1). */
+  units?: number
 }
+
+/** What a receipt photo says besides its food (owner request 2026-12-31): the articles bought that
+ *  are not food, and the number of items the receipt prints, if this photo shows it. */
+export type ReceiptRead = { others: { name: string; units: number }[]; printed: number | null }
 
 /** One change the AI read in a typed sentence. */
 export type ProposedChange = {
@@ -349,8 +355,8 @@ export type PreparedPhoto = { jpegBase64: string; location: PhotoSource }
 export interface AIService {
   /** Up to 4 photos per call. */
   /** `listed` (one photo only): names already found in it, to get only what was missed.
-   *  `unnamed`: packages seen but not recognized, roughly. */
-  analyzePhotos(householdId: string, photos: PreparedPhoto[], language: Language, listed?: string[]): Promise<{ items: ProposedItem[]; unnamed?: number; usage: AIUsage }>
+   *  `unnamed`: packages seen but not recognized, roughly. `receipt`: for a receipt read the first time. */
+  analyzePhotos(householdId: string, photos: PreparedPhoto[], language: Language, listed?: string[]): Promise<{ items: ProposedItem[]; unnamed?: number; receipt?: ReceiptRead; usage: AIUsage }>
   /** cooked: dishes cooked at home (2026-12-21), whose recipe the app asks for. */
   parseText(householdId: string, text: string, language: Language): Promise<{ changes: ProposedChange[]; recipe: RecipeWish | null; cooked: string[]; usage: AIUsage }>
   /** Saved names into the household's language (after it changed), at most MAX_TRANSLATE_NAMES.

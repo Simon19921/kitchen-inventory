@@ -9,7 +9,7 @@
 import { AIError, type AIResult, type DetectContext, type DetectResult, type PhotoInput, type RecipeInput, type TextContext } from './provider.ts'
 import { checkItemSystemPrompt, checkItemUserText, detectSystemPrompt, detectUserText, lookAgainText, textSystemPrompt, textUserText, translateSystemPrompt, translateUserText } from './prompts.ts'
 import {
-  checkItemJsonSchema, checkItemOut, detectJsonSchema, detectOut, textJsonSchema, textOut, translateJsonSchema, translateOut,
+  checkItemJsonSchema, checkItemOut, detectJsonSchema, detectOut, receiptPart, textJsonSchema, textOut, translateJsonSchema, translateOut,
   type TextOut, type DetectedItemOut, type ItemCheck, type ItemToCheck, type Language, type TranslatedName,
 } from './schemas.ts'
 import { recipeSystemPrompt, recipeUserText } from './recipes/prompts.ts'
@@ -77,7 +77,7 @@ export class WorkersAIProvider {
     if (ctx.listed) content.push({ type: 'text', text: lookAgainText(ctx.listed) })
     const system = detectSystemPrompt(ctx.language, photos.map((p) => p.location), ctx.foodLanguage)
     const r = await this.run(this.cfg.visionModels, [{ role: 'system', content: system }, { role: 'user', content }], detectJsonSchema, detectOut, 4096, timeoutMs)
-    return { value: r.value.items, model: r.model, unnamed: r.value.unnamed }
+    return { value: r.value.items, model: r.model, unnamed: r.value.unnamed, ...receiptPart(r.value) }
   }
 
   async parseInventoryText(sentence: string, ctx: TextContext, timeoutMs?: number): Promise<AIResult<TextOut>> {

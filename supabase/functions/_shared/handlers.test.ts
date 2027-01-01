@@ -235,6 +235,28 @@ describe('AI functions: results', () => {
     ])
   })
 
+  it('returns a receipt’s articles: how many each line counts, what is not food, and the count it prints (2026-12-31)', async () => {
+    const r = await read(await handleAnalyzePhoto(post({ photos: [{ data: PHOTO, location: 'receipt' }], language: 'en' }), deps().d))
+    expect(r.status).toBe(200)
+    expect(r.body.items).toEqual([
+      expect.objectContaining({ name: 'Milk 2%', bought: true, units: 1 }),
+      expect.objectContaining({ name: 'Bananas', bought: true, units: 1 }),
+    ])
+    expect(r.body.receipt).toEqual({ others: [{ name: 'Diapers', units: 1 }], printed: 3 })
+  })
+
+  it('a receipt line counts the articles it says; a photo of a place has no receipt part', async () => {
+    const line = (units: unknown) => detectedItemOut.parse({ name: 'Soup', canonical_name: 'soup', category: 'canned', location: 'pantry', confidence: 0.9, could_freeze: false, photo: 0, units })
+    const two: AIProvider = { ...unused, parseInventoryText: () => Promise.reject(new Error('not used')), detectItems: async () => ({ value: [line(2), { ...line(0), name: 'Pasta' }], model: 'm' }) }
+    const receipt = await read(await handleAnalyzePhoto(post({ photos: [{ data: PHOTO, location: 'receipt' }], language: 'en' }), deps({ provider: two }).d))
+    // A line with no count, or a count that makes no sense, is one article.
+    expect(receipt.body.items.map((i: { name: string; units: number }) => [i.name, i.units])).toEqual([['Soup', 2], ['Pasta', 1]])
+    expect(receipt.body.receipt).toEqual({ others: [], printed: null })
+    const fridge = await read(await handleAnalyzePhoto(post({ photos: [{ data: PHOTO, location: 'fridge' }], language: 'en' }), deps({ provider: two }).d))
+    expect(fridge.body.items[0].units).toBeUndefined()
+    expect(fridge.body.receipt).toBeUndefined()
+  })
+
   it('a second look never returns what is already listed, even when the model repeats it', async () => {
     const jam = detectedItemOut.parse({ name: 'Jam', canonical_name: 'jam', category: 'condiments', location: 'fridge', confidence: 0.9, could_freeze: false, photo: 0 })
     const repeats: AIProvider = { ...unused, parseInventoryText: () => Promise.reject(new Error('not used')), detectItems: async () => ({ value: [jam, { ...jam, name: 'Mustard' }], model: 'm' }) }

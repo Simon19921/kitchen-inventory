@@ -9,7 +9,8 @@ as the Edge Functions (`supabase/functions/_shared/ai/`).
 | Rename check (owner request 2026-12-19) | at least 8 of 10 renamed items get the right category change (or none) and an amount change only when the old amount can't fit the new food | `check-cases.json` |
 | Ask about the recipe (2026-12-19) | at least 80% of the answers (8 of the 9 cases) name what the case expects (a replacement the household has, freezing, doubling), never what it must not (an expired item, a poem), in the asked language, under 800 characters and without Markdown | `ask-cases.json` |
 | Change a recipe (`edit`, owner request 2026-12-22) | at least 80% of the 14 cases do what is asked and all that follows (steps, amounts, servings, time, title, tags), leave the rest alone, keep the recipe's language, list the changes in the person's language, and refuse what isn't a change or isn't safe | `edit-cases.json` |
-| Photos | at least 80% of the items the AI lists are correct or flagged with a question (**Right**, owner decision 2026-12-18); **Found**, the share of the food in the photos it lists, is reported and tracked to improve | `golden/cases.json` (readable copy with the photos: `golden/LIST.md`) and the 19 photos in `golden/` |
+| Photos | at least 80% of the items the AI lists are correct or flagged with a question (**Right**, owner decision 2026-12-18); **Found**, the share of the food in the photos it lists, is reported and tracked to improve | `golden/cases.json` (readable copy with the photos: `golden/LIST.md`) and the photos in `golden/` |
+| Receipt counts (owner request 2026-12-31) | a golden receipt with `count` must come to that number of items: every article (food or not, "(2)" counting 2), added up as the app does. `--only receipts` runs only those cases (one request per photo) | `golden/cases.json` (`receipt-metro`, 3 photos, 67 items) |
 
 "Nothing is saved without confirmation" is checked by the app tests (`apps/web/src/Ai.test.tsx`).
 
@@ -59,6 +60,7 @@ Locally (uses your own key and its free quota): `GEMINI_API_KEY=… npm run ai:e
 - **Typed update**: passes when every expected change is proposed (action, item, place,
   amount) and nothing else. An ambiguous sentence ("the chicken" when there are two) must ask
   between exactly those items.
+- **Receipt count**: each photo is read alone, as the app sends them, and the report gives the items counted (food and other), what the receipt says and the number expected. A line read in two overlapping photos counts twice here, where the app counts it once, so a receipt case's photos should not overlap.
 - **Photo item**: correct when it names a food in the expected list (accents, case and plural
   ignored), flagged when it does not but the app asks a question about it, wrong otherwise.
   Expected food that nothing names is missed. Score = (correct + flagged) / (proposed + missed).

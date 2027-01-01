@@ -146,6 +146,18 @@ describe('member levels', () => {
     expect((await member.client.rpc('remove_member', { p_user_id: reader.id, p_household_id: home })).error?.message).toBe('not_owner')
   })
 
+  it('a household started without a code gives no “Share the app” code, even to its owner (owner, 2027-01-01)', async () => {
+    const own = await reader.client.rpc('create_household', { p_name: 'My own', p_code: '' })
+    expect(own.error).toBeNull()
+    const mine = (own.data as { id: string }).id
+    expect((await reader.client.rpc('create_app_invite', { p_household_id: mine })).error?.message).toBe('not_allowed')
+    // It still works as a household: its owner invites people to it.
+    expect((await reader.client.rpc('create_invite', { p_household_id: mine })).error).toBeNull()
+    // A household started with a code still shares the app.
+    expect((await owner.client.rpc('create_app_invite', { p_household_id: home })).error).toBeNull()
+    expect((await reader.client.rpc('leave_household', { p_household_id: mine })).error).toBeNull()
+  })
+
   it('managers change the settings and invite, but can’t remove the owner or delete the household', async () => {
     const renamed = await manager.client.from('households').update({ name: 'Rights home!' }).eq('id', home).select('name')
     expect(renamed.data).toEqual([{ name: 'Rights home!' }])

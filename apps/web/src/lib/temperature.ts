@@ -6,9 +6,10 @@ export type TemperatureUnit = 'c' | 'f'
 
 const NOT_LETTER = '(?![A-Za-zÀ-ÿ])'
 /** Not the minutes of a time: "1 h 45 à 180 °C" is 45 minutes at 180 °C, not a range (French "à").
- *  Hours as cookTimers.ts reads them, in any case ("1H45", "1 Heure et 45", "1 h. 45"), or "1:45". */
-const HOUR = String.raw`[hH](?:[rR][sS]?|[oO][uU][rR][sS]?|[eE][uU][rR][eE][sS]?)?`
-const NOT_AFTER_HOUR = String.raw`(?<!\d\s*${HOUR}\.?\s*(?:(?:et|and)\s+)?|\d:)`
+ *  Hours as cookTimers.ts reads them, in any case ("1H45", "une heure et 45", "1 h. 45", "1 hre 45"),
+ *  "1:45", or the fraction of "1 h 1/2". */
+const HOUR = String.raw`[hH](?:[rR][eE]?[sS]?|[oO][uU][rR][sS]?|[eE][uU][rR][eE][sS]?)?`
+const NOT_AFTER_HOUR = String.raw`(?<!(?<![A-Za-zÀ-ÿ])${HOUR}\.?\s*(?:(?:et|and)\s+)?|\d\/|\d:)`
 const JOIN = String.raw`(-|–|\/|to|à|or|ou|and|et)`
 const NUMBER = String.raw`\d{1,3}(?:[.,]\d+)?`
 
@@ -34,6 +35,13 @@ const METRIC_NEXT = /^\s*[(/]\s*[\d.,½¼¾⅓⅔⅛\s-]+\s*(?:g|kg|ml|cl|dl|l)(
 const OVEN = /\b(ovens?|bake[sd]?|roast(?:s|ed|ing)?|broil\w*|pre-?heat\w*|air[- ]?fryer|(?:au|le|du|un|en|grille|pierre) fours?|enfourn\w*|prechauff\w*|rotir|gratin\w*|friteuse a air)\b/
 /** Below this, a thermometer's temperature (jam, syrup, candy), not an oven's: the exact degree. */
 const OVEN_FROM = 135
+
+/** A temperature written with no unit ("baisser à 180°", "180 degrés"), not the start of a range
+ *  that gives it ("180° à 200 °C"), and not an angle ("rotate the pan 180°"). */
+const BARE = /(?<![\d.,])(\d{3})\s*(?:°|degr[eé]s?(?![A-Za-zÀ-ÿ])|degrees?(?![A-Za-zÀ-ÿ]))(?!\s*(?:[CF](?![A-Za-zÀ-ÿ])|Celsius|Fahrenheit|(?:-|–|\/|to|à|or|ou|and|et)\s*\d))/g
+const ANGLE = /\b(rotat\w*|turn\w*|tourn\w*|pivot\w*)\b[^.]*$/i
+/** "moins 18 °C", "minus 18 °C": a freezer's, below zero. */
+const BELOW_ZERO = /\b(?:moins|minus)\s*$/i
 
 const folded = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
 const read = (n: string) => Number(n.replace(',', '.'))
@@ -81,14 +89,32 @@ function lineInFahrenheit(text: string): string {
   return text.replace(CELSIUS, (match, low: string | undefined, sep: string | undefined, high: string, mark: string | undefined, offset: number, whole: string) => {
     const degrees = [...(low ? [low] : []), high].map(read)
     if (!mark && read(high) < 100) return match
+    if (BELOW_ZERO.test(whole.slice(0, offset))) return match
     if (degrees.some((d) => d > 300) || F_NEXT.test(whole.slice(offset + match.length)) || F_BEFORE.test(whole.slice(0, offset))) return match
     return convert(match, low, sep, high, 80, '°F', (c) => toFahrenheit(c, oven))
   })
 }
 
+/** Whether a text gives a temperature with no unit ("puis baisser à 180°"). Its unit is the one of
+ *  the temperatures around it: converting those would make it read as the other unit (180° next to
+ *  425 °F reads as 180 °F, an oven 100 °C too cool). */
+export function hasBareTemperature(text: string): boolean {
+  return [...text.matchAll(BARE)].some((m) => {
+    const d = Number(m[1])
+    return d >= 100 && d <= 550 && !ANGLE.test(text.slice(0, m.index))
+  })
+}
+
+/** The texts' cooking temperatures in the unit; null leaves them as written. They are left as
+ *  written, all together, when one of them gives a temperature with no unit. */
+export function temperatureTexts(texts: string[], unit: TemperatureUnit | null): string[] {
+  if (!unit || texts.some(hasBareTemperature)) return texts
+  return texts.map((t) => (unit === 'c' ? celsiusText(t) : fahrenheitText(t)))
+}
+
 /** The text with its cooking temperatures in the unit; null leaves them as written. */
 export function temperatureText(text: string, unit: TemperatureUnit | null): string {
-  return unit === 'c' ? celsiusText(text) : unit === 'f' ? fahrenheitText(text) : text
+  return temperatureTexts([text], unit)[0]
 }
 
 /** A temperature given in °C, in the unit: "74 °C" or "165 °F" (no line break before the unit). */

@@ -6,11 +6,19 @@ import { useMyHousehold } from '../state/household'
 import { aiLanguage } from '../lib/aiLanguage'
 import { fromMemory, keepInMemory } from '../lib/memory'
 import { titleKey } from '../lib/recipes'
-import { temperatureText } from '../lib/temperature'
+import { temperatureText, type TemperatureUnit } from '../lib/temperature'
 import { useTemperature } from '../state/temperature'
 import { Button, TextField } from './ui'
 
 type Asked = { question: string; answer: string; usage: AIUsage | null }
+
+/** The answer in the unit the card uses (2027-01-01), unless the question asks about a unit ("my
+ *  oven is in Fahrenheit") or the answer gives both: then the other unit is what was asked for. */
+function shownAnswer(asked: Asked, unit: TemperatureUnit): string {
+  const aboutUnits = /fahrenheit|celsius|°/i.test(asked.question) || /(?<![A-Za-zÀ-ÿ])[CF](?![A-Za-zÀ-ÿ])/.test(asked.question)
+  const both = /\d\s*°\s*C/.test(asked.answer) && /\d\s*°\s*F/.test(asked.answer)
+  return aboutUnits || both ? asked.answer : temperatureText(asked.answer, unit)
+}
 
 // The last answer stays while the app is open, the same one on the card and in cooking mode.
 const KEEP_MS = 2 * 60 * 60 * 1000
@@ -89,7 +97,7 @@ export function AskRecipe({ recipe }: { recipe: Recipe }) {
         {asked && (
           <>
             <p className="text-sm text-muted wrap-anywhere">{t('ask.youAsked', { question: asked.question })}</p>
-            <p className="whitespace-pre-line wrap-anywhere">{temperatureText(asked.answer, temperature)}</p>
+            <p className="whitespace-pre-line wrap-anywhere">{shownAnswer(asked, temperature)}</p>
             {asked.usage && <p className="text-sm text-muted">{t('recipes.usage', asked.usage)}</p>}
           </>
         )}

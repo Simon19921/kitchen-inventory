@@ -114,7 +114,8 @@ export function RecipeCard({
   const language = i18n.resolvedLanguage?.startsWith('fr') ? 'fr' : 'en'
   // Converted first, then scaled: millilitres and grams scale without rounding to a cup measure.
   const converted = useMemo(() => inUnits(base, metricUser ? language : null, temperature), [base, metricUser, language, temperature])
-  const convertible = useMemo(() => !sameText(converted, base), [converted, base])
+  // Chef Popote's tip follows too (its temperature alone can call for the switch).
+  const convertible = useMemo(() => !sameText(converted, base) || (!!base.tip && temperatureText(base.tip, temperature) !== base.tip), [converted, base, temperature])
   // The switch says what tapping it gives: metric when amounts change, else the temperature unit.
   const amountsChange = useMemo(() => metricUser && !sameText(inUnits(base, language, null), base), [metricUser, base, language])
   const [asWritten, setAsWritten] = useState(false)
@@ -541,7 +542,7 @@ export function RecipeCard({
         <div className="flex items-start gap-3 rounded-card bg-card-raised p-3 text-sm">
           <img src={pictureUrl('chef')} alt="" width={40} height={40} className="size-10 shrink-0" />
           <p className="wrap-anywhere">
-            <span className="font-semibold">{t('recipe.chefTip')}</span> {temperatureText(recipe.tip, temperature)}
+            <span className="font-semibold">{t('recipe.chefTip')}</span> {asWritten ? recipe.tip : temperatureText(recipe.tip, temperature)}
           </p>
         </div>
       )}

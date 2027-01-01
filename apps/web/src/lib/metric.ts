@@ -5,7 +5,7 @@
 // Volume is never turned into weight (a cup of flour and a cup of sugar don't weigh the same).
 import type { Recipe } from '../services/types'
 import { NUMBER, readNumber } from './scale'
-import { celsiusText, temperatureText, type TemperatureUnit } from './temperature'
+import { celsiusText, temperatureTexts, type TemperatureUnit } from './temperature'
 
 type Unit = 'cup' | 'tbsp' | 'tsp' | 'floz' | 'oz' | 'lb' | 'pint' | 'quart' | 'gallon'
 
@@ -126,7 +126,8 @@ export function inUnits(recipe: Recipe, metric: MetricLanguage | null, temperatu
   return {
     ...recipe,
     ingredients: metric ? recipe.ingredients.map((g) => ({ ...g, quantity: metricQuantity(g.quantity, metric) })) : recipe.ingredients,
-    steps: recipe.steps.map((s) => temperatureText(metric ? metricText(s, metric, false) : s, temperature)),
+    // All the steps together: one "180°" with no unit leaves them all as written.
+    steps: temperatureTexts(metric ? recipe.steps.map((s) => metricText(s, metric, false)) : recipe.steps, temperature),
   }
 }
 

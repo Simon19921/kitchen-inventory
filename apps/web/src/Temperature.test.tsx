@@ -4,7 +4,7 @@ import i18n from './i18n'
 import { timersIn } from './lib/cookTimers'
 import { inUnits, metricText, toMetric } from './lib/metric'
 import { safeTemperature } from './lib/safeTemp'
-import { celsiusText, fahrenheitText, inUnit, toFahrenheit } from './lib/temperature'
+import { celsiusText, fahrenheitText, inUnit, temperatureTexts, toFahrenheit } from './lib/temperature'
 import { saveTemperature } from './state/temperature'
 import { createFakeServices, fakeRecipe } from './test/fakeServices'
 import { openMore } from './test/more'
@@ -74,20 +74,40 @@ describe('temperature: °C as °F', () => {
       ['Cuire 1 Heure 45 à 120 °C.', 'Cuire 1 Heure 45 à 248 °F.'],
       ['Cuire 1 heure et 45 à 120 °C.', 'Cuire 1 heure et 45 à 248 °F.'],
       ['Cuire 1 h. 45 à 120 °C.', 'Cuire 1 h. 45 à 248 °F.'],
+      ['Cuire la dinde 1 h 1/2 à 80 °C.', 'Cuire la dinde 1 h 1/2 à 176 °F.'],
+      ['Cuire 1 heure 1/2 à 74 °C.', 'Cuire 1 heure 1/2 à 165 °F.'],
+      ['Cuire 3 h 1/2 à 80 °C.', 'Cuire 3 h 1/2 à 176 °F.'],
     ]
     for (const [c, f] of steps) {
       expect(fahrenheitText(c)).toBe(f)
       expect(timersIn(f)).toEqual(timersIn(c))
     }
     expect(celsiusText('Bake 1 h 45 à 350 °F')).toBe('Bake 1 h 45 à 180 °C')
+    expect(fahrenheitText('Cuire une heure 45 à 120 °C.')).toBe('Cuire une heure 45 à 248 °F.')
+    expect(fahrenheitText('Cuire 1 hre 45 à 120 °C.')).toBe('Cuire 1 hre 45 à 248 °F.')
     expect(celsiusText('Cuire 1H45 à 190 °F.')).toBe('Cuire 1H45 à 88 °C.')
     expect(timersIn('Cuire 1H45 à 88 °C.')).toEqual(timersIn('Cuire 1H45 à 190 °F.'))
   })
 
   it('leaves alone what is not a cooking temperature, or already gives °F', () => {
-    for (const s of ['Bake at 180 °C (350 °F).', '350 °F (180 °C)', 'Cut in 2 cm pieces.', 'Rest 20 C', 'Freeze at -18 °C', 'Freeze at –18 °C', '2 c. à soupe', '1 cup (250 mL) milk', 'Mix.']) {
+    for (const s of ['Bake at 180 °C (350 °F).', '350 °F (180 °C)', 'Cut in 2 cm pieces.', 'Rest 20 C', 'Freeze at -18 °C', 'Freeze at –18 °C', 'Congeler à moins 18 °C', 'Freeze at minus 18 °C', '2 c. à soupe', '1 cup (250 mL) milk', 'Mix.']) {
       expect(fahrenheitText(s)).toBe(s)
     }
+    expect(fahrenheitText('Garder à moins de 4 °C')).toBe('Garder à moins de 39 °F')
+  })
+
+  it('a temperature with no unit leaves the whole recipe’s temperatures as written', () => {
+    // 180° next to 425 °F would read as 180 °F: an oven about 100 °C too cool.
+    const one = 'Rôtir le poulet 15 min à 220 °C, puis baisser à 180° et cuire 1 h.'
+    expect(temperatureTexts([one], 'f')).toEqual([one])
+    const two = ['Rôtir 15 min à 220 °C.', 'Baisser à 180 degrés et cuire 1 h.']
+    expect(temperatureTexts(two, 'f')).toEqual(two)
+    expect(temperatureTexts(['Bake at 400 °F, then 350°.'], 'c')).toEqual(['Bake at 400 °F, then 350°.'])
+    // An angle is not a temperature, and a range gives its unit at its end.
+    expect(temperatureTexts(['Rotate the pan 180° halfway.', 'Bake at 180 °C.'], 'f')).toEqual(['Rotate the pan 180° halfway.', 'Bake at 350 °F.'])
+    expect(temperatureTexts(['Bake at 180° à 200 °C.'], 'f')).toEqual(['Bake at 350 à 400 °F.'])
+    const r = fakeRecipe({ steps: two })
+    expect(inUnits(r, 'en', 'f').steps).toEqual(two)
   })
 
   it('°F as °C, as the metric card did', () => {
@@ -217,5 +237,24 @@ describe('temperature: the setting and the recipe card', () => {
     fireEvent.change(within(panel).getByRole('textbox', { name: 'Your question' }), { target: { value: 'Can I grill them?' } })
     fireEvent.click(within(panel).getByRole('button', { name: 'Ask' }))
     expect(await within(panel).findByText('Yes: cook the chops to 160 °F inside.')).toBeInTheDocument()
+    // Asked for the other unit: the answer as written.
+    fake.state.askAnswers = ['200 °C is about 400 °F.']
+    fireEvent.change(within(panel).getByRole('textbox', { name: 'Another question' }), { target: { value: 'My oven is in Celsius: what is 400 °F?' } })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Ask' }))
+    expect(await within(panel).findByText('200 °C is about 400 °F.')).toBeInTheDocument()
+  })
+
+  it('a metric person asking for Fahrenheit gets the number asked for', async () => {
+    const fake = withChops()
+    renderApp(fake.services, '/recipes/saved')
+    fireEvent.click(await screen.findByRole('button', { name: /^Chops/ }))
+    const card = screen.getByRole('article', { name: 'Chops' })
+    openMore(card)
+    fireEvent.click(within(card).getByRole('button', { name: 'Ask Chef Popote' }))
+    const panel = within(card).getByRole('region', { name: 'A question for Chef Popote' })
+    fake.state.askAnswers = ['Set it to 400 °F.']
+    fireEvent.change(within(panel).getByRole('textbox', { name: 'Your question' }), { target: { value: 'My oven is in Fahrenheit, what do I set it to?' } })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Ask' }))
+    expect(await within(panel).findByText('Set it to 400 °F.')).toBeInTheDocument()
   })
 })

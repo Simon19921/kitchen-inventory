@@ -1,25 +1,32 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { CorrectFood } from '../components/CorrectFood'
 import { Disclosure } from '../components/Disclosure'
 import { PageHeader } from '../components/PageHeader'
 import { Segmented, Spinner, TextField } from '../components/ui'
 import { EXPIRING_SOON_DAYS, formatQuantity } from '../lib/inventory'
-import { keptLedger, PRICES_MONTH, report, spanFor, type Ledger, type Preset, type Row, type Span } from '../lib/moneySaved'
+import { keptLedger, PRICES_MONTH, report, saveCorrection, spanFor, type Correction, type Ledger, type Preset, type Row, type Span } from '../lib/moneySaved'
 import { quebecDay } from '../lib/week'
 import { useServices } from '../services/ServicesContext'
-import { useMyHousehold } from '../state/household'
+import { useCan, useMyHousehold } from '../state/household'
 
 const PRESETS = ['month', 'week', 'lastMonth', 'year', 'custom'] as const
 
 /**
  * What makes the saved and thrown-out amounts (owner request 2026-12-24): every food behind each
  * total, why it counts and at what price, for the dates chosen. From this phone's own history.
+ * Each food can be corrected after a mistake (owner request 2026-12-31).
  */
 export function MoneyPage() {
   const { t, i18n } = useTranslation()
   const { inventory } = useServices()
   const { household } = useMyHousehold()
   const [ledger, setLedger] = useState<Ledger | null>(null)
+  // The foods the database still keeps (7 days); null: it couldn't be read.
+  const [kept, setKept] = useState<Set<string> | null>(null)
+  const [editing, setEditing] = useState<string | null>(null)
+  const [notice, setNotice] = useState('')
+  const can = useCan()
   const [preset, setPreset] = useState<Preset>('month')
   const today = quebecDay()
   const [custom, setCustom] = useState<Span>({ from: `${today.slice(0, 7)}-01`, to: today })
@@ -29,7 +36,11 @@ export function MoneyPage() {
     inventory
       .removed(household.id)
       .catch(() => null)
-      .then((removed) => live && setLedger(keptLedger(household.id, removed)))
+      .then((removed) => {
+        if (!live) return
+        setKept(removed && new Set(removed.map((r) => r.id)))
+        setLedger(keptLedger(household.id, removed))
+      })
     return () => {
       live = false
     }
@@ -48,6 +59,18 @@ export function MoneyPage() {
   const data = useMemo(() => ledger && report(ledger, span), [ledger, span])
   const empty = !!data && data.saved.length + data.thrown.length + data.others.length === 0
 
+  // The reason goes to the database while it keeps the food (the month's count moves with it);
+  // the amount and the price stay on this phone, like every price.
+  async function correct(r: Row, c: Correction) {
+    const phoneOnly = c.as ? !(await inventory.changeOutcome(r.id, c.as)) : false
+    const removed = await inventory.removed(household.id).catch(() => null)
+    saveCorrection(household.id, r.id, c)
+    setKept(removed && new Set(removed.map((f) => f.id)))
+    setLedger(keptLedger(household.id, removed))
+    setEditing(null)
+    setNotice(t(phoneOnly ? 'money.fix.savedPhone' : 'money.fix.saved', { name: r.name ?? t('money.unnamed') }))
+  }
+
   const reason = (r: Row) => {
     if (r.as === 'thrown') return t('money.thrownOut')
     if (r.soon) return r.left === 0 ? t('money.usedOnDate') : r.left ? t('money.usedBefore', { count: r.left }) : t('money.usedInTime')
@@ -58,6 +81,7 @@ export function MoneyPage() {
 
   // The price behind a counted amount; a size of "1" is one piece, so the price says it all.
   const priced = (r: Row) => {
+    if (r.fix?.value !== undefined) return t('money.fix.typedPrice')
     if (r.price === undefined) return null
     const size = r.size === '1' ? null : r.size
     const own = r.from === 'own'
@@ -76,6 +100,22 @@ export function MoneyPage() {
           <p className="text-sm text-muted">{[formatQuantity({ quantity: r.quantity ?? null, unit: r.unit ?? null }, locale), date(r.day)].filter(Boolean).join(' · ')}</p>
           <p className="text-sm text-muted">{reason(r)}</p>
           {counted ? <p className="text-sm text-muted">{priced(r)}</p> : r.value === null && (r.as === 'thrown' || r.soon) && <p className="text-sm text-muted">{t('money.noPrice')}</p>}
+          {r.fix?.amount && <p className="text-sm text-muted">{t('money.fix.typedAmount')}</p>}
+          {editing === r.id ? (
+            <CorrectFood row={r} canChangeReason={can.editInventory} oldFood={!!kept && !kept.has(r.id)} onSave={(c) => correct(r, c)} onCancel={() => setEditing(null)} />
+          ) : (
+            <button
+              type="button"
+              aria-label={t('money.fix.open', { name: r.name ?? t('money.unnamed') })}
+              onClick={() => {
+                setNotice('')
+                setEditing(r.id)
+              }}
+              className="-mb-2 flex min-h-touch items-center font-semibold text-accent"
+            >
+              {t('money.fix.button')}
+            </button>
+          )}
         </li>
       ))}
     </ul>
@@ -116,6 +156,9 @@ export function MoneyPage() {
               </div>
             ))}
           </dl>
+          <p role="status" className="text-sm text-muted empty:hidden">
+            {notice}
+          </p>
           {empty && <p className="text-muted">{t('money.empty')}</p>}
           {data.saved.length > 0 && (
             <section aria-labelledby="money-saved" className="flex flex-col gap-2">

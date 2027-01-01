@@ -1,6 +1,7 @@
 // The week plan's sums: how many portions a planned meal is for, and what the week is missing.
 import { PLAN_MEALS, type InventoryItem, type NewShoppingItem, type PlanMeal, type PlannedMeal, type Recipe, type SavedRecipe } from '../services/types'
 import { toMetric, type MetricLanguage } from './metric'
+import { leftoverServings } from './leftovers'
 import { isHoliday } from './occasions'
 import { missingForList, withInventory } from './recipes'
 import { forHousehold } from './scale'
@@ -85,7 +86,10 @@ export function weekMissing(
     if (p.day === today && s.lastCookedAt && quebecDay(new Date(s.lastCookedAt)) === today) continue
     // As the card does: converted first, then scaled.
     const written = metric ? toMetric(s.recipe, metric) : s.recipe
-    const recipe = forHousehold(written, usual && usual + extraPortions(p, upcoming))
+    // Never more servings than the leftovers it uses make, as on the card (owner report 2026-12-31).
+    const most = leftoverServings(withInventory(written, items), items)
+    const wanted = usual && usual + extraPortions(p, upcoming)
+    const recipe = forHousehold(written, most === null ? wanted : Math.min(wanted || written.servings, most))
     for (const line of missingForList(withInventory(recipe, items))) {
       const key = normalizeFoodName(line.name)
       const food = foods.get(key) ?? { line, amounts: [] }

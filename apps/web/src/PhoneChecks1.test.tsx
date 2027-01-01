@@ -94,7 +94,9 @@ describe('H6: the settings menu', () => {
     renderApp(home().services, '/more', phoneWithAlerts)
     const yours = await screen.findByRole('navigation', { name: 'Just for you' })
     await waitFor(() => expect(within(yours).getByRole('link', { name: /^Expiry alerts On for this phone · Morning 8/ })).toBeInTheDocument())
-    expect(within(yours).getAllByRole('link')).toHaveLength(2)
+    // Time away (owner request 2026-12-30) is the third.
+    expect(within(yours).getAllByRole('link')).toHaveLength(3)
+    expect(within(yours).getByRole('link', { name: /^Time away Nothing planned/ })).toBeInTheDocument()
     const shared = screen.getByRole('navigation', { name: 'Shared with your household' })
     expect(within(shared).getByRole('link', { name: /^Food and recipes Food names: Français/ })).toBeInTheDocument()
     await waitFor(() => expect(within(shared).getByRole('link', { name: /^Stores 4 stores/ })).toBeInTheDocument())

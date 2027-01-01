@@ -55,8 +55,16 @@ export function matchesSearch(item: InventoryItem, query: string): boolean {
     // From their start only: "pie" is inside "poppies", which is no reason to find poppy seeds.
     // Five letters or more may be the end of one: "berries" finds "Strawberry".
     const plurals = (n.match(/\p{L}{3,}/gu) ?? []).flatMap(englishPlural)
-    return words.every((w) => n.includes(w) || plurals.some((p) => p.startsWith(w) || (w.length > 4 && p.endsWith('ies') && p.includes(w))) || (w.length > 3 && /[sx]$/.test(w) && hasWord(n, w.slice(0, -1))))
+    // "Berr" finds "Strawberry": the berries are the one compound word searched from inside.
+    const berry = /berr(?:y|ie)/.test(n)
+    return words.every((w) => startsWord(n, w) || (berry && ('berries'.startsWith(w) || 'berry'.startsWith(w)) && n.includes(w)) || plurals.some((p) => p.startsWith(w) || (w.length > 4 && p.endsWith('ies') && p.includes(w))) || (w.length > 3 && /[sx]$/.test(w) && hasWord(n, w.slice(0, -1))))
   })
+}
+
+/** A word that starts there: "oeuf" is not in "Bœuf", nor "ham" in "Champignons" (review of 2026-12-30). */
+function startsWord(text: string, word: string): boolean {
+  const literal = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp(`(?<![\\p{L}\\p{N}])${literal}`, 'u').test(text)
 }
 
 /** A whole word, plural or not: "noix" without its x must not find "noir". */

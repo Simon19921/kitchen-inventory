@@ -278,15 +278,27 @@ function ingredientIn(key: string): Food | null {
   }
   // Bread made with butter, whatever stands between: "pains briochés burger au beurre". Not "naan, poulet au beurre".
   if (food.names[0] === 'butter' && first?.food.aisle === 'bakery' && fridgeDays(first.food) < fridgeDays(food)) return first.food
+  // Meat or fish in bread or with cheese keeps the least, wherever it stands: "croissant jambon fromage",
+  // "pork buns", "lobster roll". Not a dry or canned product ("chips saveur bacon").
+  // "Chicken burger buns" are the bread for a burger.
+  if (/^(?:bakery|dairy)$/.test(food.aisle) && !/^egg/.test(food.names[0]) && !SHELF_STABLE.test(key) && !BREAD_FOR.test(key)) {
+    const meat = knownIn(words).filter((f) => f.aisle === 'meat' && f.fridge != null).sort((a, b) => fridgeDays(a) - fridgeDays(b))[0]
+    if (meat && fridgeDays(meat) < fridgeDays(food)) return meat
+  }
   return food
 }
+
+const BREAD_FOR = /\b(?:burger|hamburger|slider|hot ?dog|sous marin|sub)\b/
+const SHELF_STABLE = /\b(?:en conserve|canned|conserve|boite|seche|dried|deshydrate|jerky|flavou?r|flavou?red|saveur|aromatise|chip|cracker|biscuit|poudre|powder|spread|tartinade)\b/
 
 type FoodLike = { name: string; canonicalName?: string | null; category: Category }
 
 /** The table's food for an item. The matching key comes first, but a short one ("sandwich", "linguine")
  *  doesn't hide the meat or fish in the name. */
 function knownFood(food: FoodLike): Food | null {
-  const [key, name] = [findFood(food.canonicalName), findFood(food.name)]
+  // The leftovers' key says nothing about the food once it is filed elsewhere: "Bœuf haché" moved to Meat.
+  const canonical = food.canonicalName === LEFTOVERS && food.category !== 'leftovers' ? null : food.canonicalName
+  const [key, name] = [findFood(canonical), findFood(food.name)]
   // The key "meatball" says little: "Boulettes végétariennes", "Boulettes de poisson" and "Soupe aux boulettes" are read by their name.
   if (key && /^(?:meat ?ball|boulette)$/.test(normalizeFoodName(food.canonicalName ?? ''))) {
     const typed = normalizeFoodName(food.name)
@@ -351,7 +363,8 @@ export function shelfLifeDays(food: FoodLike, location: ItemLocation): Days {
 export function openedDays(food: FoodLike, location: ItemLocation): number | null {
   if (food.category === 'leftovers' || location === 'freezer') return null
   const days = knownFood(food)?.opened?.[location]
-  if (days === undefined) return location === 'pantry' ? fridgeOnceOpened(food) : null
+  // A can or carton opened in the pantry goes to the fridge: there too, its time once opened counts from that day.
+  if (days === undefined) return fridgeOnceOpened(food)
   const usual = shelfLifeDays(food, location)
   return usual === NEVER || days <= usual ? days : null
 }
@@ -480,6 +493,10 @@ export function expiryForChange(current: InventoryItem, patch: ItemPatch, today:
   const openedOn = next.openedOn ?? null
   if (!moved && !renamed && openedOn === wasOpened) return {}
   const now = todayIso(today)
+  // Past its date in the fridge or the pantry: a move never makes it good again (owner, 2026-12-31). Opened food
+  // that goes in the freezer keeps its days left below instead, and a freezer date only says how long it stays good to eat.
+  if (moved && current.location !== 'freezer' && !(openedOn && next.location === 'freezer') && current.expiresOn && current.expiresOn < now)
+    return { expiresOn: current.expiresOn, expiryEstimated: true, ...noDaysLeft }
   const left = wasOpened ? (current.daysLeft ?? null) : null
   if (openedOn && left !== null) {
     // Opened, and frozen at some point since. A corrected day moves the days left as much.
@@ -532,4 +549,20 @@ export function roughDuration(days: number): { unit: 'days' | 'weeks' | 'months'
   if (days < 60) return { unit: 'weeks', count: Math.round(days / 7) }
   if (days < 730) return { unit: 'months', count: Math.round(days / 30) }
   return { unit: 'years', count: Math.round(days / 365) }
+}
+
+/** Food the app doesn't know by name that still keeps well frozen. Others (milk, eggs, lettuce…) stay
+ *  out: freezing spoils them, or nothing says it doesn't. */
+const FREEZES_BY_CATEGORY: readonly Category[] = ['meat', 'seafood', 'bakery']
+
+/**
+ * Whether the app proposes to freeze a food before time away (owner request 2026-12-30): only when
+ * the table gives it a time in the freezer, or, for a food it doesn't know, when its kind keeps well
+ * there (meat, fish, bread, leftovers). The table leaves out what FoodKeeper doesn't advise freezing
+ * (eggs in the shell, sour cream, plant drinks…), so those are to eat instead.
+ */
+export function freezesWell(food: FoodLike): boolean {
+  if (food.category === 'leftovers') return typeof shelfLifeDays(food, 'freezer') === 'number'
+  const found = knownFood(food)
+  return found ? found.freezer !== undefined : FREEZES_BY_CATEGORY.includes(food.category)
 }

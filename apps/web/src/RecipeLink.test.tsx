@@ -211,4 +211,26 @@ describe('a link the household saved already', () => {
     expect(screen.getByText(/You saved this recipe already/)).toBeInTheDocument()
     expect(fake.state.linkCalls).toEqual([])
   })
+
+  it('a link saved already after another card: its own card, nothing carried over from the last one (review of 2026-12-30)', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: food })
+    fake.state.savedRecipes.push({ id: 's1', starred: false, createdAt: '2026-12-18T12:00:00Z', recipe: fakeRecipe({ title: 'Pâté chinois', source: { site: 'ricardocuisine.com', url: PAGE } }) })
+    renderApp(fake.services, '/recipes/link')
+    const box = await screen.findByRole('textbox', { name: 'Link to a recipe page' })
+    await new Promise((r) => setTimeout(r, 0)) // the saved list has loaded
+    fireEvent.change(box, { target: { value: 'https://www.allrecipes.com/recipe/21151/simple-whole-roast-chicken/' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Read the recipe' }))
+    const first = await screen.findByRole('article', { name: 'Simple whole roast chicken' })
+    const add = within(first).queryByRole('button', { name: /^Add \d+ to list/ })
+    if (add) {
+      fireEvent.click(add)
+      expect(await within(first).findByText('Added to the shopping list.')).toBeInTheDocument()
+    }
+    fireEvent.change(box, { target: { value: PAGE } })
+    fireEvent.click(screen.getByRole('button', { name: 'Read the recipe' }))
+    const second = await screen.findByRole('article', { name: 'Pâté chinois' })
+    expect(within(second).queryByText('Added to the shopping list.')).not.toBeInTheDocument()
+    expect(within(second).getByRole('button', { name: /^Add \d+ to list/ })).toBeInTheDocument()
+  })
 })
+

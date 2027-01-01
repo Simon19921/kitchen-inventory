@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
-import { foodValue, report, spanFor, summarize, typicalPrice, updateLedger, worth, type Ledger } from './lib/moneySaved'
+import { correctKept, foodValue, report, spanFor, summarize, typicalPrice, updateLedger, worth, type Kept, type Ledger } from './lib/moneySaved'
 import { setManualPrice } from './lib/prices'
 import table from './lib/typicalPrices.data.json'
 import type { RemovedFood } from './services/types'
@@ -117,6 +117,44 @@ describe('the month on this phone', () => {
   })
 })
 
+describe('a correction after a mistake (owner request 2026-12-31)', () => {
+  const milk: Kept = { at: NOW.toISOString(), as: 'thrown', soon: false, value: 2.5, name: 'Milk', quantity: 1, unit: 'L', left: null, price: 5, size: '2 L', from: 'average' }
+
+  it('a new amount changes the worth at the same price; a typed price is the worth until it is cleared', () => {
+    const half = correctKept(milk, { amount: { quantity: 0.5, unit: 'L' } })
+    expect(half).toMatchObject({ quantity: 0.5, unit: 'L', fix: { amount: { quantity: 0.5, unit: 'L' } } })
+    expect(half.value).toBeCloseTo(1.25)
+    // Another unit: worked out again at the price it was priced at.
+    expect(correctKept(milk, { amount: { quantity: 500, unit: 'mL' } }).value).toBeCloseTo(1.25)
+    const typed = correctKept(half, { value: 3 })
+    expect(typed).toMatchObject({ value: 3, fix: { amount: { quantity: 0.5, unit: 'L' }, value: 3 } })
+    // A new amount keeps the typed price; cleared, the estimate comes back.
+    expect(correctKept(typed, { amount: { quantity: 2, unit: 'L' } }).value).toBe(3)
+    const back = correctKept(typed, { value: null })
+    expect(back.value).toBeCloseTo(1.25)
+    expect(back.fix).toEqual({ amount: { quantity: 0.5, unit: 'L' } })
+    // Only the reason: nothing else changes, and nothing is marked as typed.
+    expect(correctKept(milk, { as: 'used' })).toEqual({ ...milk, as: 'used' })
+    // Never a silly amount from a wrong unit.
+    expect(correctKept(milk, { amount: { quantity: 900, unit: 'L' } }).value).toBe(75)
+
+    // Kept from before the list had amounts and prices: the estimate stays when it can't be worked out.
+    const old: Kept = { at: NOW.toISOString(), as: 'thrown', soon: false, value: 7 }
+    expect(correctKept(old, { amount: { quantity: 1, unit: null } }).value).toBe(7)
+    expect(correctKept(correctKept(old, { value: 4 }), { value: null })).toEqual({ ...old, quantity: null, unit: null })
+  })
+
+  it('stays over what the database says while it keeps the food', () => {
+    const at = (r: RemovedFood) => ({ value: (r.quantity ?? 1) * 2, price: 4, size: '2 L', from: 'own' as const })
+    const row = food({ id: 'm', name: 'Milk', quantity: 1, unit: 'L', removedAs: 'used' })
+    const fixed = { ...milk, fix: { amount: { quantity: 3, unit: 'L' } } }
+    expect(updateLedger({ m: fixed }, [row], at, NOW).m).toMatchObject({ as: 'used', quantity: 3, unit: 'L', value: 6, fix: fixed.fix })
+    const typed = { ...milk, fix: { value: 1.5 } }
+    expect(updateLedger({ m: typed }, [row], at, NOW).m).toMatchObject({ quantity: 1, value: 1.5, fix: { value: 1.5 } })
+    expect(updateLedger({ m: milk }, [row], at, NOW).m).not.toHaveProperty('fix')
+  })
+})
+
 describe('the dates and the list', () => {
   it('this month, the last 7 days, last month, the last 12 months, or chosen dates', () => {
     const custom = { from: '2026-12-10', to: '2026-12-01' }
@@ -204,6 +242,80 @@ describe('on Home', () => {
     expect(screen.getByText('Nothing used up or thrown out in these dates.')).toBeInTheDocument()
     await act(() => i18n.changeLanguage('fr-CA'))
     expect(screen.getByRole('heading', { name: 'Économisé et jeté' })).toBeInTheDocument()
+  })
+
+  it('corrects the reason, the quantity and the price of a food in the list (2026-12-31)', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items })
+    await fake.services.inventory.remove('a1', 'used')
+    await fake.services.inventory.remove('b2', 'thrown')
+    localStorage.setItem('cache:money:h1', JSON.stringify({ old: { at: '2026-11-10T15:00:00Z', as: 'thrown', soon: false, value: 7 } }))
+    renderApp(fake.services, '/')
+    const month = await screen.findByRole('region', { name: 'This month' })
+    fireEvent.click(await within(month).findByRole('link', { name: 'See the list and other dates' }))
+    await screen.findByRole('region', { name: 'Thrown out' })
+
+    // Butter was used up, not thrown out, and cost $3.50: it moves to saved, and the month's count with it.
+    fireEvent.click(screen.getByRole('button', { name: 'Correct Butter' }))
+    const butter = screen.getByRole('form', { name: 'Correct Butter' })
+    fireEvent.click(within(butter).getByRole('radio', { name: 'Used up' }))
+    fireEvent.change(within(butter).getByLabelText('Quantity'), { target: { value: '0' } })
+    fireEvent.change(within(butter).getByLabelText('What it was worth'), { target: { value: 'four' } })
+    fireEvent.click(within(butter).getByRole('button', { name: 'Save' }))
+    expect(within(butter).getByRole('alert')).toHaveTextContent('Check the quantity')
+    fireEvent.change(within(butter).getByLabelText('Quantity'), { target: { value: '1' } })
+    fireEvent.click(within(butter).getByRole('button', { name: 'Save' }))
+    expect(within(butter).getByRole('alert')).toHaveTextContent('Check the price')
+    fireEvent.change(within(butter).getByLabelText('What it was worth'), { target: { value: '3.50' } })
+    fireEvent.click(within(butter).getByRole('button', { name: 'Save' }))
+    await screen.findByText('Correction saved for Butter.')
+    expect(screen.queryByRole('form', { name: 'Correct Butter' })).not.toBeInTheDocument()
+    const saved = screen.getByRole('region', { name: 'Saved' })
+    expect(saved).toHaveTextContent('Butter$3.50')
+    expect(saved).toHaveTextContent('Price typed by hand')
+    expect(screen.queryByRole('region', { name: 'Thrown out' })).not.toBeInTheDocument()
+    expect(await fake.services.inventory.outcomes('h1')).toEqual({ used: 2, thrown: 0 })
+
+    // Only 1 L of the 2 L of milk: worth half, at the same price.
+    const value = () => (JSON.parse(localStorage.getItem('cache:money:h1')!) as Ledger).a1.value!
+    const before = value()
+    fireEvent.click(screen.getByRole('button', { name: 'Correct Milk' }))
+    const milkForm = screen.getByRole('form', { name: 'Correct Milk' })
+    expect(within(milkForm).getByLabelText('Quantity')).toHaveValue('2')
+    expect(within(milkForm).getByLabelText('Unit')).toHaveValue('L')
+    fireEvent.change(within(milkForm).getByLabelText('Quantity'), { target: { value: '1' } })
+    fireEvent.click(within(milkForm).getByRole('button', { name: 'Save' }))
+    await screen.findByText('Correction saved for Milk.')
+    expect(value()).toBeCloseTo(before / 2)
+    expect(screen.getByRole('region', { name: 'Saved' })).toHaveTextContent('Quantity corrected by hand')
+
+    // Removed over a week ago: no longer kept by the database, so only this phone's list changes.
+    const changeOutcome = vi.spyOn(fake.services.inventory, 'changeOutcome')
+    fireEvent.click(screen.getByRole('radio', { name: 'Last month' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Correct Food removed before the list existed' }))
+    const old = screen.getByRole('form', { name: 'Correct Food removed before the list existed' })
+    fireEvent.click(within(old).getByRole('radio', { name: 'Used up' }))
+    expect(old).toHaveTextContent('this changes only this phone’s list')
+    fireEvent.click(within(old).getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText(/on this phone only/)).toBeInTheDocument()
+    expect(changeOutcome).toHaveBeenCalledWith('old', 'used')
+    expect(screen.queryByRole('region', { name: 'Thrown out' })).not.toBeInTheDocument()
+    expect(await fake.services.inventory.outcomes('h1')).toEqual({ used: 2, thrown: 0 })
+
+    await act(() => i18n.changeLanguage('fr-CA'))
+    expect(screen.getByRole('button', { name: 'Corriger Aliment retiré avant l’ajout de la liste' })).toHaveTextContent('Corriger')
+  })
+
+  it('a member who can’t change the inventory corrects the quantity and the price, not the reason', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items, myRole: 'recipes' })
+    await fake.services.inventory.remove('b2', 'thrown')
+    renderApp(fake.services, '/money')
+    fireEvent.click(await screen.findByRole('button', { name: 'Correct Butter' }))
+    const butter = screen.getByRole('form', { name: 'Correct Butter' })
+    expect(within(butter).queryByRole('radiogroup', { name: 'What happened to it' })).not.toBeInTheDocument()
+    fireEvent.change(within(butter).getByLabelText('What it was worth'), { target: { value: '2' } })
+    fireEvent.click(within(butter).getByRole('button', { name: 'Save' }))
+    await screen.findByText('Correction saved for Butter.')
+    expect(screen.getByRole('region', { name: 'Thrown out' })).toHaveTextContent('Butter$2.00')
   })
 
   it('at the start of a month, the list of earlier months stays within reach', async () => {

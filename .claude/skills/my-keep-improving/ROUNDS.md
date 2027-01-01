@@ -4,6 +4,7 @@ Newest first. One line per round: what was looked at, what was found. Details ar
 
 | Date | Kind | Area | Found |
 |---|---|---|---|
+| 2026-12-30 | In-depth review (owner request) | Rights, leaks, saved data, food dates, households, inventory, photos and typed changes, recipes and the week plan (main dad6ccd) | Raw meat for a dish dated as the cooked dish, croissant jambon fromage six months, pork buns in the pantry, a household left with no owner, a kept recipe deleted by the clean-up, a freezer purchase added to the fridge: fixed, each with a test. Smaller points in BACKLOG |
 | 2026-12-23 | Screens and wording | The grocery list in both languages, 320 px and 150% text | Names cut in the Undo bar and Aisle order, a squeezed form, "running out" said only by a color, the focus lost after a regular's form, a slow save closing another regular's form: fixed |
 | 2026-12-23 | Deep review | A signal that connects but never answers | Reads could wait for minutes: they end after 30 seconds as "No connection". Saves and sign-in are left alone |
 | 2026-12-23 | Second review | What is at home, opened on the shopping list | 7 faults (a load without an answer held up Confirm, two quick taps, another phone's amount written over): fixed, each with a test |

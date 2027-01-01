@@ -16,6 +16,7 @@ import { Disclosure } from './Disclosure'
 import { ChevronRightIcon, MinusIcon, PlusIcon, PotIcon, StarIcon } from './icons'
 import { frozenIngredients, isSearchResult, recipeKey, withInventory } from '../lib/recipes'
 import { MAX_SERVINGS, MIN_SERVINGS, scaleQuantity, scaleRecipe } from '../lib/scale'
+import { leftoverServings } from '../lib/leftovers'
 import { hasImperial, toMetric } from '../lib/metric'
 import { WhichFood, type Adapted } from './WhichFood'
 import { SubstitutePanel, SwapLine, useDislikedNames } from './Substitutes'
@@ -89,15 +90,20 @@ export function RecipeCard({
   // Substitutes (2026-12-23): which ingredients have one, and the line whose list is open.
   const [swapping, setSwapping] = useState<number | null>(null)
   const base = useMemo(() => (adapted ? withInventory(adapted.recipe, items ?? []) : original), [adapted, original, items])
-  const [servings, setServings] = useState(() => (original.servings > 0 && usual ? Math.min(MAX_SERVINGS, usual + extraServings) : original.servings))
+  const [wanted, setServings] = useState(() => (original.servings > 0 && usual ? Math.min(MAX_SERVINGS, usual + extraServings) : original.servings))
   // The recipe was edited meanwhile (the other phone): not the old version, nor its servings.
   const [seen, setSeen] = useState({ adaptKey, servings: original.servings })
   if (seen.adaptKey !== adaptKey) {
     setSeen({ adaptKey, servings: original.servings })
     setAdapted(adaptedKept.get(adaptKey) ?? null)
     setSwapping(null)
-    if (seen.servings !== original.servings && servings === seen.servings) setServings(original.servings)
+    if (seen.servings !== original.servings && wanted === seen.servings) setServings(original.servings)
   }
+  // Leftovers can't be bought: never more portions than the inventory holds (owner report 2026-12-31).
+  const leftoverMost = useMemo(() => leftoverServings(base, items ?? []), [base, items])
+  const most = Math.min(MAX_SERVINGS, leftoverMost ?? MAX_SERVINGS)
+  const servings = original.servings > 0 ? Math.max(MIN_SERVINGS, Math.min(wanted, most)) : wanted
+  const resetTo = Math.min(original.servings, most)
   // Cups, ounces and °F shown in metric for a person whose units are metric (2026-12-19); the
   // switch shows the recipe as written. Cooking mode, I made it and the list follow what is shown.
   const metricUser = (useMyProfile()?.units ?? 'metric') === 'metric'
@@ -488,7 +494,7 @@ export function RecipeCard({
                 type="button"
                 aria-label={t('recipe.fewer')}
                 disabled={servings <= MIN_SERVINGS}
-                onClick={() => setServings((n) => n - 1)}
+                onClick={() => setServings(servings - 1)}
                 className="-ml-3 flex size-touch items-center justify-center rounded-pill text-accent disabled:opacity-40"
               >
                 <MinusIcon width={20} height={20} />
@@ -499,20 +505,20 @@ export function RecipeCard({
               <button
                 type="button"
                 aria-label={t('recipe.more')}
-                disabled={servings >= MAX_SERVINGS}
-                onClick={() => setServings((n) => n + 1)}
+                disabled={servings >= most}
+                onClick={() => setServings(servings + 1)}
                 className="flex size-touch items-center justify-center rounded-pill text-accent disabled:opacity-40"
               >
                 <PlusIcon width={20} height={20} />
               </button>
-              {servings !== original.servings && (
+              {servings !== resetTo && (
                 <button
                   type="button"
-                  aria-label={t('recipe.servingsReset', { count: original.servings })}
-                  onClick={() => setServings(original.servings)}
+                  aria-label={t('recipe.servingsReset', { count: resetTo })}
+                  onClick={() => setServings(resetTo)}
                   className="min-h-touch min-w-touch px-1 text-sm whitespace-nowrap text-accent"
                 >
-                  ↺ {original.servings}
+                  ↺ {resetTo}
                 </button>
               )}
             </div>
@@ -521,6 +527,9 @@ export function RecipeCard({
             <Button variant="ghost" onClick={() => setAsWritten((w) => !w)} className="ml-auto px-2! text-sm whitespace-nowrap">
               {t(asWritten ? 'recipe.showMetric' : 'recipe.showWritten')}
             </Button>
+          )}
+          {original.servings > 0 && leftoverMost !== null && servings >= most && most < MAX_SERVINGS && (
+            <p className="w-full text-sm text-muted">{t('recipe.leftoversEnough', { count: most })}</p>
           )}
         </div>
       )}

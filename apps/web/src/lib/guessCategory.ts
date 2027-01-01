@@ -172,8 +172,15 @@ export function guessCategory(name: string): Category | null {
   const category = food ? (BY_FOOD[food.names[0]] ?? BY_AISLE[food.aisle] ?? null) : null
   // A name the table knows as a whole wins ("lemon juice" is a condiment, "canned tuna" fish).
   if (food?.names.some((n) => normalizeFoodName(n) === key)) return category
+  // Raw meat or fish read inside a longer name keeps it with the meat, whatever bread it comes in: "pork buns", "ham croissant".
+  if (food?.aisle === 'meat' && (category === 'meat' || category === 'seafood') && /^(?:bakery|dairy)$/.test(wordsCategory(key) ?? '')) return category
   for (const [re, c] of WORDS) if (re.test(key)) return c
   return category
+}
+
+function wordsCategory(key: string): Category | null {
+  for (const [re, c] of WORDS) if (re.test(key)) return c
+  return null
 }
 
 /** For the tests: the foods named in BY_FOOD (each must be a first name in the table). */

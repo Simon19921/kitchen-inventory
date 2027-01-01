@@ -117,3 +117,40 @@ A push to claude-tools acts here at once, and GitHub runs its tests only after i
 ## The settings given to the shared review are checked by nothing (2026-12-27, found by the reviewers on #45)
 
 A misspelled setting in `claude-review.yml`, or one renamed in claude-tools, would stop every review after the merge, and the repair would need the owner. Possible fix: **Check the reviewers** also runs when `.github/workflows/claude-review*.yml` changes, and compares the names under `with:` with those that `review.yml` of claude-tools accepts.
+
+## From the review of 2026-12-30, not fixed yet
+
+Small points found by the in-depth review and checked in the code; none loses data without a message first. Check each again before fixing it.
+
+**Food dates (a date later than it should be)**
+- Food past its date, frozen unopened (it keeps its old date in the freezer), gets a fresh fridge date when it is thawed: the freezer date can't tell it from food frozen fresh.
+- Breast milk ("lait maternel") is read as cow's milk, 7 days; a prepared bottle ("biberon") 7 days. Needs Health Canada's page read before a time is set.
+- "Huile aux herbes", "infused oil": 120 to 180 days, past the garlic-in-oil rule. Needs Health Canada's page read too. Homemade mayonnaise keeps the jar's 60 days.
+- Cut onions (60 days), cut melon (5 days; FoodKeeper says 2 once cut), "germes de soya" (7 days).
+- Plain "riz" put in the fridge keeps the dry rice's 180 days (it is almost always cooked there); FoodKeeper gives dry rice a fridge time of its own, so the table builder refuses the cooked one.
+- The cooking-temperature check uses 74 °C for a whole bird, while the AI is told 82 °C; sausages aren't checked (`safeTemp.ts`).
+- Quality only: poultry pieces get the whole bird's 365 days frozen; a few times have no source in the builder (surimi, pudding, capers, beef extract, baby cereal).
+
+**Saving**
+- Closing the full-screen card while Save is still running: a failed save says nothing and the typed edit isn't kept (`RecipeCard.tsx`, `SavedRecipeEditPage.tsx`).
+- On the edit page (not the full-screen card), a recipe removed on the other phone wipes what was typed when Save is pressed.
+- Renaming a meal out deletes the old line before adding the new one: on a dropping signal it can be gone on the server.
+- "Translate the names" writes over a name the other phone typed meanwhile.
+
+**Inventory and the item form**
+- Save after a rename waits for the AI's name check, up to about 2 minutes when the AI is slow.
+- The form shows a date that Save won't keep after a rename or a new category (the saved one is the safe one).
+- Adding food to the freezer joins a package already past its date without saying so (the photo and typed reviews do say it).
+
+**Photos and Tell the app**
+- "Which … do you mean?": a wrong tap can't be undone before Confirm.
+- Leaving the page while a sentence is read loses the answer (the typed change is still counted).
+- The same product on two receipt lines, kept elsewhere at home, is split in two.
+- Past 300 foods, the AI never sees the rest of the inventory (`runtime.ts`). Changing what is sent may count as a change to how photos are read: the owner's choice.
+
+**Recipes**
+- The leftovers lunch offers "I made it", which takes the whole recipe off the inventory a second time.
+
+**Households**
+- `not_a_member`, `cannot_remove_self` and `invalid_role` show "Something went wrong" (not in `KNOWN_DB_ERRORS`).
+

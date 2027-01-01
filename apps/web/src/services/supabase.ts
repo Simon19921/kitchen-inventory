@@ -622,6 +622,18 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
         expiresOn: r.expires_on, removedAt: r.deleted_at, removedAs: r.removed_as,
       }))
     },
+    async changeOutcome(id, as) {
+      // Only a food removed with a reason: the database moves the month's count from one to the other.
+      const { data, error } = await sb
+        .from('inventory_items')
+        .update({ removed_as: as })
+        .eq('id', id)
+        .not('deleted_at', 'is', null)
+        .not('removed_as', 'is', null)
+        .select('id')
+      if (error) throw toServiceError(error)
+      return data.length > 0
+    },
     async clearLocation(householdId, location) {
       // One soft-delete UPDATE: all or nothing. RLS limits it to the user's own household.
       const { data, error } = await sb
@@ -1057,9 +1069,15 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       return data[0].last_cooked_at as string
     },
     async setPlannedUntil(id, day) {
-      const { data, error } = await sb.from('saved_recipes').update({ planned_until: day }).eq('id', id).select('id')
+      // Only later, and only while the recipe is still the generator's: this phone's copy may be old, and the
+      // other phone may have edited or kept it since (then the clean-up would take it, edits and all).
+      const { data, error } = await sb.from('saved_recipes').update({ planned_until: day }).eq('id', id).not('planned_until', 'is', null).lt('planned_until', day).select('planned_until')
       if (error) throw toServiceError(error)
-      if (!data?.length) throw new ServiceError('saved_gone')
+      if (data?.length) return day
+      const now = await sb.from('saved_recipes').select('planned_until').eq('id', id).maybeSingle()
+      if (now.error) throw toServiceError(now.error)
+      if (!now.data) throw new ServiceError('saved_gone')
+      return (now.data as { planned_until: string | null }).planned_until
     },
     async updateSaved(id, recipe) {
       // The source never changes (the database refuses it): only the title and the card.

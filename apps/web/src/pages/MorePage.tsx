@@ -14,6 +14,7 @@ import { StoresCard } from '../components/StoreSettings'
 import { PrivacyCards } from '../components/PrivacySettings'
 import { HelpCards } from '../components/HelpCards'
 import { TranslateNames } from '../components/TranslateNames'
+import { TimeAwaySettings, useTimeAwaySummary } from '../components/TimeAway'
 import { Button, Card, Segmented, SelectField, TextField } from '../components/ui'
 import { useServices } from '../services/ServicesContext'
 import { ServiceError, type Units } from '../services/types'
@@ -22,14 +23,14 @@ import { useSignedInSession } from '../state/session'
 import { useStores } from '../state/stores'
 import { usePushAlerts } from '../state/pushAlerts'
 import { ACCENTS, savedAccent } from '../lib/theme'
-import { BellIcon, CartIcon, ChefHatIcon, ChevronRightIcon, GlobeIcon, HelpIcon, HomeIcon, ShieldIcon, UserIcon } from '../components/icons'
+import { BellIcon, CalendarIcon, CartIcon, ChefHatIcon, ChevronRightIcon, GlobeIcon, HelpIcon, HomeIcon, ShieldIcon, UserIcon } from '../components/icons'
 import { useOnline } from '../lib/online'
 import { ensureLanguage, SUPPORTED_LANGUAGES, type Language } from '../i18n'
 
 const LABEL: Record<Language, 'language.en' | 'language.fr'> = { en: 'language.en', 'fr-CA': 'language.fr' }
 
 /** The settings sections, in the order of the menu (docs/PLANS-M10.md section 6c). */
-const SECTIONS = ['household', 'food', 'stores', 'look', 'alerts', 'help', 'privacy', 'account'] as const
+const SECTIONS = ['household', 'food', 'stores', 'look', 'alerts', 'away', 'help', 'privacy', 'account'] as const
 type SectionId = (typeof SECTIONS)[number]
 const TITLE: Record<SectionId, string> = {
   household: 'settings.household',
@@ -37,6 +38,7 @@ const TITLE: Record<SectionId, string> = {
   stores: 'stores.title',
   look: 'more.look',
   alerts: 'alerts.title',
+  away: 'away.title',
   help: 'help.title',
   privacy: 'privacy.title',
   account: 'account.title',
@@ -47,13 +49,14 @@ const ICON: Record<SectionId, (p: { className?: string }) => ReactNode> = {
   stores: CartIcon,
   look: GlobeIcon,
   alerts: BellIcon,
+  away: CalendarIcon,
   help: HelpIcon,
   privacy: ShieldIcon,
   account: UserIcon,
 }
 const GROUPS: { label: string; rows: SectionId[] }[] = [
   { label: 'more.shared', rows: ['household', 'food', 'stores'] },
-  { label: 'more.yours', rows: ['look', 'alerts'] },
+  { label: 'more.yours', rows: ['look', 'alerts', 'away'] },
   { label: 'more.account', rows: ['help', 'privacy', 'account'] },
 ]
 
@@ -77,6 +80,7 @@ function useSummaries(): Partial<Record<SectionId, string>> {
   const { stores } = useStores(household.id)
   const alerts = usePushAlerts()
   const accent = savedAccent()
+  const away = useTimeAwaySummary()
   const preset = ACCENTS.find((a) => a.hex === accent)
   const language = (l: string) => t(LABEL[(SUPPORTED_LANGUAGES as readonly string[]).includes(l) ? (l as Language) : 'fr-CA'])
   return {
@@ -102,6 +106,7 @@ function useSummaries(): Partial<Record<SectionId, string>> {
         : alerts.status === 'off'
           ? t('more.alertsOff')
           : undefined,
+    away,
     account: session.anonymous || !session.email ? t('more.guest') : session.email,
   }
 }
@@ -179,6 +184,7 @@ export function SettingsSectionPage() {
         </>
       )}
       {id === 'alerts' && <AlertSettings />}
+      {id === 'away' && <TimeAwaySettings />}
       {id === 'help' && <HelpCards />}
       {id === 'privacy' && <PrivacyCards />}
       {id === 'account' && <AccountCard />}

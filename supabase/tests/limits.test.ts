@@ -63,4 +63,13 @@ describe('rows per household', () => {
     const r = await ann.client.from('inventory_items').insert({ household_id: home, name: 'One more', location: 'pantry' })
     expect(r.error?.message).toContain('too_many_rows')
   })
+
+  it('shopping list: 300 lines on the list, and 5000 in all with the removed ones (review of 2026-12-30)', async () => {
+    psql(`insert into public.shopping_list_items (household_id, name, deleted_at) select '${other}', 'L' || g, now() from generate_series(1, 5000) g`)
+    const r = await olga.client.from('shopping_list_items').insert({ household_id: other, name: 'One more' })
+    expect(r.error?.message).toContain('too_many_rows')
+    psql(`delete from public.shopping_list_items where household_id = '${other}'`)
+    expect((await olga.client.from('shopping_list_items').insert({ household_id: other, name: 'Milk' })).error).toBeNull()
+  })
 })
+

@@ -1,6 +1,6 @@
 // Used up or thrown out, counted per month; regulars (owner ideas, 2026-12-18).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { createHousehold, createTestUser, deleteTestUsers, type TestUser } from './helpers'
+import { adminClient, createHousehold, createTestUser, deleteTestUsers, type TestUser } from './helpers'
 
 let owner: TestUser
 let reader: TestUser
@@ -68,6 +68,57 @@ describe('used up or thrown out', () => {
     expect(write.error?.code).toBe('42501')
     const insert = await outsider.client.from('food_outcomes').insert({ household_id: home, month: '2026-12-01' })
     expect(insert.error?.code).toBe('42501')
+  })
+
+  it('a mistake between used up and thrown out is corrected while the item is kept (2026-12-31)', async () => {
+    const before = (await counts())!
+    const bread = await addItem('Bread')
+    await removeAs(bread, 'used')
+    const change = (u: TestUser, removed_as: string | null) =>
+      u.client.from('inventory_items').update({ removed_as }).eq('id', bread).not('deleted_at', 'is', null).select('removed_as')
+    expect((await change(owner, 'thrown')).data).toEqual([{ removed_as: 'thrown' }])
+    expect(await counts()).toEqual({ used: before.used, thrown: before.thrown + 1 })
+    // The same again counts nothing twice; back to used up moves it back.
+    await change(owner, 'thrown')
+    expect(await counts()).toEqual({ used: before.used, thrown: before.thrown + 1 })
+    await change(owner, 'used')
+    expect(await counts()).toEqual({ used: before.used + 1, thrown: before.thrown })
+    // The reason can't be taken away, and nobody without the right to change the inventory changes it.
+    await change(owner, null)
+    expect((await owner.client.from('inventory_items').select('removed_as').eq('id', bread).single()).data!.removed_as).toBe('used')
+    expect((await change(reader, 'thrown')).data).toEqual([])
+    expect((await change(outsider, 'thrown')).data).toEqual([])
+    expect(await counts()).toEqual({ used: before.used + 1, thrown: before.thrown })
+  })
+
+  it('a correction moves the count in the month the food was counted in, and its date can’t move', async () => {
+    const admin = adminClient()
+    const now = new Date()
+    const day = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 15, 12)).toISOString()
+    const month = `${day.slice(0, 7)}-01`
+    // Removed last month (written as it would have been then).
+    const soup = (await admin.from('inventory_items').insert({ household_id: home, name: 'Soup', location: 'fridge', deleted_at: day, removed_as: 'used' }).select('id').single()).data!.id as string
+    expect((await admin.from('food_outcomes').insert({ household_id: home, month, used: 1, thrown: 0 })).error).toBeNull()
+    const thisMonth = await counts()
+    const months = async () => (await owner.client.from('food_outcomes').select('month, used, thrown').eq('household_id', home).order('month')).data
+    const rowsBefore = (await months())!.length
+    const update = (row: Record<string, unknown>) => owner.client.from('inventory_items').update(row).eq('id', soup)
+    await update({ removed_as: 'thrown' })
+    expect((await months())!.find((m) => m.month === month)).toEqual({ month, used: 0, thrown: 1 })
+    expect((await months())!.find((m) => m.month !== month)).toMatchObject(thisMonth!)
+    // Its date can't be moved to put a count in another month.
+    await update({ deleted_at: '1990-02-15T12:00:00Z' })
+    await update({ deleted_at: '1990-03-15T12:00:00Z', removed_as: 'used' })
+    expect((await admin.from('inventory_items').select('deleted_at').eq('id', soup).single()).data!.deleted_at).toMatch(day.slice(0, 10))
+    expect((await months())!).toHaveLength(rowsBefore)
+    expect((await months())!.find((m) => m.month === month)).toEqual({ month, used: 1, thrown: 0 })
+  })
+
+  it('a removal is dated by the server, so it is counted in the month of its date', async () => {
+    const jam = await addItem('Jam')
+    await owner.client.from('inventory_items').update({ deleted_at: '2001-01-31T23:59:00Z', removed_as: 'thrown' }).eq('id', jam)
+    const at = (await owner.client.from('inventory_items').select('deleted_at').eq('id', jam).single()).data!.deleted_at as string
+    expect(Math.abs(Date.parse(at) - Date.now())).toBeLessThan(60_000)
   })
 })
 

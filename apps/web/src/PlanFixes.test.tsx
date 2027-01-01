@@ -113,3 +113,12 @@ describe('I made it: two containers of one food', () => {
     expect(left('1 L', [milk('a', 1), milk('b', 1)])).toEqual([['a', 0]])
   })
 })
+
+describe('week plan: a supper made from leftovers (owner report 2026-12-31)', () => {
+  it('counts what is missing for the servings the leftovers make, not the usual ones', () => {
+    const rice = saved('Fried rice', { servings: 2, ingredients: [{ name: 'Restes : Riz frit', quantity: '2 portion', status: 'have', itemId: 'rice' }, missing('Green onion', '2')] })
+    const items = [fakeItem({ id: 'rice', name: 'Restes : Riz frit', category: 'leftovers', quantity: 2, unit: 'portion', location: 'fridge' })]
+    const list = weekMissing([line('p1', today, 'Fried rice')], new Map([[rice.id, rice]]), items, 4, 'en', today)
+    expect(list.map((l) => [l.name, l.quantity])).toEqual([['Green onion', '2']])
+  })
+})

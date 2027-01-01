@@ -164,6 +164,21 @@ describe('proposal logic', () => {
     ])
   })
 
+  it('food seen at home keeps the match over food just bought, in either order of the photos (review of 2026-12-30)', () => {
+    const jug = proposedItem({ name: 'Milk', canonicalName: 'milk', quantity: 4, unit: 'L', bought: true, matchId: 'm1', photo: 0 })
+    const carton = proposedItem({ name: 'Milk', canonicalName: 'milk', quantity: 1, unit: 'L', matchId: 'm1', photo: 1 })
+    for (const order of [[[jug], [carton]], [[carton], [jug]]]) {
+      const merged = mergeDetected(order)
+      expect(merged.find((m) => !m.bought)?.matchId).toBe('m1')
+      expect(merged.find((m) => m.bought)?.matchId).toBeNull()
+    }
+  })
+
+  it('an amount read without its unit keeps the stored unit (review of 2026-12-30)', () => {
+    const ops = planPhotos([review({ key: 'f', name: 'Flour', matchId: 'f1', quantity: 2, unit: null, location: 'pantry' })], [fakeItem({ id: 'f1', name: 'Flour', quantity: 1, unit: 'kg', location: 'pantry' })]).ops
+    expect(ops).toEqual([{ kind: 'update', source: 'f', id: 'f1', patch: { quantity: 2, unit: 'kg' } }])
+  })
+
   it('a different answer updates the item with that name, or adds a new one', () => {
     const inventory = [fakeItem({ id: 'milk', name: 'Milk' }), fakeItem({ id: 'cream', name: 'Cream', canonicalName: 'cream' }), fakeItem({ id: 'jam', name: 'Jam', location: 'pantry' })]
     expect(rematch({ location: 'fridge' }, 'cream', inventory)).toBe('cream')

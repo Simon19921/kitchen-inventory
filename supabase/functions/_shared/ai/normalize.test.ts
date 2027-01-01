@@ -175,6 +175,21 @@ describe('where an asked-about item is in its photo', () => {
 })
 
 describe('typed changes', () => {
+  it('food bought and put in another place is new there, even with the id of the same food elsewhere (review of 2026-12-30)', () => {
+    const milk = inventory.find((i) => i.id === 'milk')!
+    const elsewhere = milk.location === 'freezer' ? 'fridge' : 'freezer'
+    const [given, only, same] = normalizeChanges(
+      [
+        chg({ action: 'add', name: 'milk', canonical_name: 'milk', category: 'dairy', item_id: 'milk', location: elsewhere, quantity: 1 }),
+        chg({ action: 'add', name: 'milk', canonical_name: 'milk', category: 'dairy', candidate_ids: ['milk'], location: elsewhere, quantity: 1 }),
+        chg({ action: 'add', name: 'milk', canonical_name: 'milk', category: 'dairy', item_id: 'milk', location: milk.location, quantity: 1 }),
+      ],
+      inventory,
+      'en',
+    )
+    expect([given.itemId, only.itemId, same.itemId]).toEqual([null, null, 'milk'])
+  })
+
   it('keeps why food was removed, only on a remove (2026-12-20)', () => {
     const [eaten, thrown, moved] = normalizeChanges(
       [

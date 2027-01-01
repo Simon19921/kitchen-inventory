@@ -84,7 +84,9 @@ describe('estimated dates', () => {
 
   it('moving an estimated item counts again from today; renaming counts from the day it was added', () => {
     const peas = fakeItem({ name: 'Chicken breast', category: 'meat', location: 'fridge', addedAt: '2026-12-15T12:00:00Z', expiresOn: '2026-12-17', expiryEstimated: true })
-    expect(expiryForChange(peas, { location: 'freezer' }, today)).toEqual({ expiresOn: '2027-06-16', expiryEstimated: true })
+    // Already past its date (Dec 17): it keeps it (owner, 2026-12-31).
+    expect(expiryForChange(peas, { location: 'freezer' }, today)).toEqual({ expiresOn: '2026-12-17', expiryEstimated: true })
+    expect(expiryForChange({ ...peas, expiresOn: '2026-12-19' }, { location: 'freezer' }, today)).toEqual({ expiresOn: '2027-06-16', expiryEstimated: true })
     expect(expiryForChange(peas, { name: 'Ground beef' }, today)).toEqual({ expiresOn: '2026-12-16', expiryEstimated: true })
     expect(expiryForChange(peas, { quantity: 2 }, today)).toEqual({})
   })
@@ -127,7 +129,9 @@ describe('once opened', () => {
     for (const [name, days] of [['Crème 15 %', 7], ['Crème à fouetter', 7], ['Crème sure', 14], ['Yogourt grec', 14], ['Yogurt', 14], ['Kéfir', 14], ['Boisson de soya', 7], ['Lait d’avoine', 7], ['Boisson végétale', 7], ['Rice milk', 7], ['Almond milk', 7], ['Tofu', 7], ['Houmous', 7]] as const)
       expect(openedDays({ name, category: 'dairy' }, 'fridge'), name).toBe(days)
     // Already counted as opened.
-    for (const name of ['Spaghetti sauce', 'Mayonnaise']) expect(openedDays({ name, category: 'other' }, 'fridge'), name).toBeNull()
+    expect(openedDays({ name: 'Mayonnaise', category: 'other' }, 'fridge')).toBeNull()
+    // A jar opened in the pantry and then put in the fridge: the same days, counted from the day it was opened (review of 2026-12-30).
+    expect(openedDays({ name: 'Spaghetti sauce', category: 'other' }, 'fridge')).toBe(4)
     // FoodKeeper says 14 months for pastries: meant as 14 days.
     expect(shelfLifeDays({ name: 'Croissant', category: 'bakery' }, 'fridge')).toBe(14)
   })
@@ -466,7 +470,7 @@ describe('dishes and food kept cold (food safety, 2026-12-23)', () => {
     ['Sandwich aux boulettes', 'leftovers', 3], ['Pain de viande à la dinde', 'leftovers', 7], ['Boulettes de poulet cuites', 'meat', 2], ['Galette de sarrasin au poulet', 'meat', 2], ['Sandwich au poulet', 'meat', 2],
     // Products, and food that only looks like it
     ['Chicken burger buns', 'bakery', 14], ['Beef slider buns', 'bakery', 14], ['Meatball seasoning', 'condiments', 90], ['Assaisonnement pour boulettes', 'condiments', 90],
-    ['Meatball sauce', null, 7], ['Sauce à boulettes', null, 7], ['Boulettes de riz', 'grains', 180], ['Galettes de pommes de terre', 'produce', 7], ['Peppermint patties', null, 7],
+    ['Meatball sauce', null, 7], ['Sauce à boulettes', null, 7], ['Boulettes de riz', 'leftovers', 4], ['Galettes de pommes de terre', 'produce', 7], ['Peppermint patties', null, 7],
     ['Steak with ground pepper', 'meat', 3], ['Poulet aux herbes hachées', 'meat', 2], ['Pork chops', 'meat', 3], ['Bison', 'meat', 3], ['Sausage patties', 'meat', 1],
     // Made of plants
     ['Veggie burgers', 'other', 3], ['Burger végé', 'leftovers', 3], ['Plant-based chicken burgers', 'meat', 2], ['Vegan meatballs', null, 7], ['Boulettes végétariennes', null, 7], ['Boulettes sans viande', null, 7], ['Tofu meatballs', 'other', 7], ['Boulettes au tofu', 'other', 7], ['Meat-free meatballs', null, 7],
@@ -631,5 +635,63 @@ describe('names and places the table must not mix up', () => {
 
   it('coffee has its own time once opened in the pantry: no advice to put it in the fridge', () => {
     expect(fridgeOnceOpened({ name: 'Coffee', category: 'pantry' as Category })).toBeNull()
+  })
+})
+
+describe('dates found too late in the review of 2026-12-30 (food safety)', () => {
+  const days = (name: string, location: ItemLocation = 'fridge') => shelfLifeDays({ name, category: guessCategory(name) ?? 'other' }, location)
+
+  it.each([
+    // Raw meat sold for a dish is the raw meat, not the cooked dish's week.
+    ['Viande à tourtière', 1], ['Mélange à pain de viande', 1], ['Meatloaf mix', 1], ['Viande à chili', 1],
+    ['Cubes à ragoût', 3], ['Stew meat', 3],
+    // French sausages of a meat are raw sausage, not the cut.
+    ['Saucisses de porc', 1], ['Saucisses de poulet', 1], ['Saucisse italienne', 1],
+    // Variety meats: FoodKeeper's 1 day.
+    ['Langue de boeuf', 1], ['Gésiers de poulet', 1], ['Rognons de veau', 1],
+    // Meat or fish in bread or with cheese keeps like the meat.
+    ['Croissant jambon fromage', 3], ['Quiche jambon fromage', 3], ['Pork buns', 3], ['Ham croissant', 3], ['Lobster roll', 1], ['Tortilla poulet fromage', 2],
+    ['California roll', 1], ['Pizza pepperoni', 3],
+    // Cooked grains, eggs out of the shell, homemade stock.
+    ['Fried rice', 4], ['Riz frit', 4], ['Quinoa salad', 4], ['Blancs d’oeufs', 2], ['Oeufs farcis', 3], ['Egg McMuffin', 3],
+    ['Homemade chicken stock', 7], ['Crème de brocoli', 7],
+    // Meat and fish the table didn't know: their own short time, not "other".
+    ['Ribeye', 3], ['Bavette', 3], ['Merguez', 1], ['Perchaude', 3], ['Octopus', 1], ['Quail', 2],
+  ] as const)('"%s" keeps %i days in the fridge', (name, n) => {
+    expect(days(name)).toBe(n)
+  })
+
+  it('food with meat inside is filed with the meat, in the fridge', () => {
+    for (const name of ['Pork buns', 'Ham croissant', 'Croissant jambon fromage']) expect(usualPlace(guessCategory(name)!, name), name).toBe('fridge')
+  })
+
+  it('bread for a burger, dry products and plain cheese keep their own time', () => {
+    expect(days('Chicken burger buns')).toBe(14)
+    expect(findFood('Cheddar fort')?.names[0]).toBe('cheese')
+    expect(findFood('Artichoke hearts')?.aisle).not.toBe('meat')
+    expect(findFood('Red kidney beans')?.aisle).not.toBe('meat')
+  })
+
+  it('an opened can moved to the fridge keeps counting from the day it was opened', () => {
+    const can = fakeItem({ name: 'Sauce tomate', category: 'canned', location: 'pantry', addedAt: '2026-12-01T12:00:00Z', openedOn: '2026-12-15', expiryEstimated: true, expiresOn: '2026-12-19' })
+    const once = fridgeOnceOpened(can)!
+    expect(once).toBeGreaterThan(0)
+    const moved = expiryForChange(can, { location: 'fridge' }, today)
+    expect(moved.expiresOn).toBe(openedUntil(can, 'pantry', '2026-12-15'))
+    expect(moved.expiresOn! <= '2026-12-19').toBe(true)
+  })
+
+  it('food already past its date keeps that date when it is moved, to any place (owner, 2026-12-31)', () => {
+    const chicken = fakeItem({ name: 'Chicken breast', category: 'meat', location: 'fridge', addedAt: '2026-12-01T12:00:00Z', expiresOn: '2026-12-03', expiryEstimated: true })
+    for (const [from, to] of [['fridge', 'pantry'], ['fridge', 'freezer'], ['pantry', 'fridge']] as const)
+      expect(expiryForChange({ ...chicken, location: from }, { location: to }, today).expiresOn, `${from} to ${to}`).toBe('2026-12-03')
+    // Not past yet: counted again from today, as before.
+    expect(expiryForChange({ ...chicken, expiresOn: '2026-12-19' }, { location: 'freezer' }, today).expiresOn).not.toBe('2026-12-19')
+  })
+
+  it('food moved out of the Leftovers category loses the leftovers week', () => {
+    const beef = fakeItem({ name: 'Bœuf haché', canonicalName: 'leftovers', category: 'leftovers', location: 'fridge', addedAt: '2026-12-18T12:00:00Z', expiresOn: '2026-12-25', expiryEstimated: true })
+    expect(shelfLifeDays({ ...beef, category: 'meat' }, 'fridge')).toBe(1)
+    expect(expiryForChange(beef, { category: 'meat' }, today).expiresOn).toBe('2026-12-19')
   })
 })

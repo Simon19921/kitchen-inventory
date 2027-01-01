@@ -611,7 +611,9 @@ export interface RecipeService {
   /** Starring also keeps a recipe the week plan generator made (its day mark is cleared). */
   setStarred(id: string, starred: boolean): Promise<void>
   /** Moves (or clears) the day after which a generated recipe leaves the saved list. */
-  setPlannedUntil(id: string, day: string | null): Promise<void>
+  /** Moves the day a generated recipe is cleaned up to a later one; a recipe kept or edited since stays kept.
+   *  The day it has now. */
+  setPlannedUntil(id: string, day: string): Promise<string | null>
   /** "I made it": the server records now as when it was last made. ServiceError 'saved_gone'. */
   markCooked(id: string): Promise<string>
   /** Edits a saved recipe (title, card, note); its source stays. ServiceError 'saved_exists' when

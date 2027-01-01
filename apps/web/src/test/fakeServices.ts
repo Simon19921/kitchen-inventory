@@ -602,8 +602,11 @@ export function createFakeServices(opts: FakeOptions = {}) {
     },
     setPlannedUntil: async (id, day) => {
       online()
-      if (!state.savedRecipes.some((s) => s.id === id)) throw new ServiceError('saved_gone')
+      const current = state.savedRecipes.find((s) => s.id === id)
+      if (!current) throw new ServiceError('saved_gone')
+      if (!current.plannedUntil || current.plannedUntil >= day) return current.plannedUntil ?? null
       state.savedRecipes = state.savedRecipes.map((s) => (s.id === id ? { ...s, plannedUntil: day } : s))
+      return day
     },
     updateSaved: async (id, recipe) => {
       online()

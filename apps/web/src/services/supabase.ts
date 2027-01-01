@@ -1068,9 +1068,15 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
       return data[0].last_cooked_at as string
     },
     async setPlannedUntil(id, day) {
-      const { data, error } = await sb.from('saved_recipes').update({ planned_until: day }).eq('id', id).select('id')
+      // Only later, and only while the recipe is still the generator's: this phone's copy may be old, and the
+      // other phone may have edited or kept it since (then the clean-up would take it, edits and all).
+      const { data, error } = await sb.from('saved_recipes').update({ planned_until: day }).eq('id', id).not('planned_until', 'is', null).lt('planned_until', day).select('planned_until')
       if (error) throw toServiceError(error)
-      if (!data?.length) throw new ServiceError('saved_gone')
+      if (data?.length) return day
+      const now = await sb.from('saved_recipes').select('planned_until').eq('id', id).maybeSingle()
+      if (now.error) throw toServiceError(now.error)
+      if (!now.data) throw new ServiceError('saved_gone')
+      return (now.data as { planned_until: string | null }).planned_until
     },
     async updateSaved(id, recipe) {
       // The source never changes (the database refuses it): only the title and the card.

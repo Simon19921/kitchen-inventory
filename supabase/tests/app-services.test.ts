@@ -318,8 +318,15 @@ describe('the app’s database code, against the real database', () => {
     const saved = await app.recipes.save(h, recipe, false)
     expect((await app.recipes.updateSaved(saved.id, { ...recipe, title: 'Chili doux' })).recipe.title).toBe('Chili doux')
     const day = new Date(Date.now() + 86_400_000).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' })
-    await app.recipes.setPlannedUntil(saved.id, day)
-    expect((await app.recipes.saved(h)).find((s) => s.id === saved.id)?.plannedUntil).toBe(day)
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' })
+    // Kept (edited above): planning it again gives it no clean-up day (review of 2026-12-30).
+    expect(await app.recipes.setPlannedUntil(saved.id, day)).toBeNull()
+    expect((await app.recipes.saved(h)).find((s) => s.id === saved.id)?.plannedUntil).toBeNull()
+    // Made by the generator: kept until the later day, never brought back sooner.
+    const made = await app.recipes.save(h, { ...recipe, title: 'Chili du plan' }, false, today)
+    expect(await app.recipes.setPlannedUntil(made.id, day)).toBe(day)
+    expect(await app.recipes.setPlannedUntil(made.id, today)).toBe(day)
+    expect((await app.recipes.saved(h)).find((s) => s.id === made.id)?.plannedUntil).toBe(day)
     expect(Date.parse(await app.recipes.markCooked(saved.id))).not.toBeNaN()
     expect(await app.recipes.planRestaurant(h, day, 'supper', 'Chez Ashton')).toMatchObject({ day, restaurant: true, name: 'Chez Ashton' })
     expect(await app.recipes.keptToday(h, day, 'en')).toEqual([])

@@ -1247,3 +1247,17 @@ On the four cases where the second look ran, it found much more with right still
 - **Kept on this phone only,** per household, like the prices: no database change, it works offline, and it is cleared with the household's other data on this phone (sign-out, leaving). Other members don't see it; sharing it would need a table. It is in Export data.
 - **Home, from 7 days before leaving to the day itself:** the food out of the freezer whose date comes before the day back (still good that day: it can be eaten then), the first to go bad first. Food past its date, maybe spoiled or with no date is left to the usual alerts: freezing doesn't make it good again.
 - **Freeze or eat:** to freeze when the shelf-life table gives the food a time in the freezer, or, for a food it doesn't know, when it is meat, fish, bread or leftovers. What FoodKeeper doesn't advise freezing (eggs in the shell, sour cream, plant drinks…) and unknown dairy, produce and the rest are to eat, with **Recipes with this food** (as from an alert). **Freeze** moves the food like the leftovers' Freeze, with Undo; the "recipes and list" level sees the lists without the button.
+
+## 2026-12-30 (in-depth review)
+
+- **Meat or fish in bread or with cheese keeps like the meat,** wherever it stands in the name: "croissant jambon fromage", "pork buns", "lobster roll" (`ingredientIn`, `shelfLife.ts`). Not dry or canned products ("chips saveur bacon") and not the bread for a burger ("chicken burger buns"). Such food is filed with the meat, in the fridge (`guessCategory`).
+- **Raw meat sold for a dish is the raw meat:** "viande à tourtière", "mélange à pain de viande" and "meatloaf mix" are ground meat (Health Canada), "cubes à ragoût" and "stew meat" raw beef; "saucisses de porc" and the other French "saucisse(s) de …" are raw sausage. Variety meats (tongue, heart, kidneys, gizzards) take FoodKeeper's "Variety meats", 1 day.
+- **Cooked grain dishes and eggs out of the shell** take FoodKeeper's own entries: fried rice, rice and quinoa salads 4 days (cooked rice), egg whites and yolks 2 days, deviled eggs and egg muffins 3 days, liquid eggs 7 days. Homemade stock and "crème de <légume>" soups are soup.
+- **An opened can moved to the fridge keeps counting from the day it was opened** (`openedDays`): the fridge time once opened that the pantry already advised, never later than before.
+- **The leftovers key says nothing once the food is filed elsewhere:** moved out of the Leftovers category, a food keeps its own time, not the week.
+- **A generated recipe's clean-up day only moves later** (`setPlannedUntil`), and never comes back to a recipe kept or edited since: this phone's copy may be old.
+- **Changes to a household's members wait for each other:** leaving, removing and joining take the lock `set_member_role` already takes. Two people leaving at the same moment had left a household with no owner, or empty for good.
+- **The shopping list's limit counts removed lines too** (5000 in all, beside the 300 on the list), as the inventory's does.
+- **Someone in no household fills at most 20 lines an hour of the error log,** so the members' crash reports still get in.
+- **The inventory search matches from the start of a word** ("oeuf" no longer finds "Bœuf"); "berries" still finds "Strawberry".
+- **Food already past its date keeps that date when it is moved** (owner, 2026-12-31): from the fridge or the pantry to any place. Moving it no longer makes it good again. Opened food put in the freezer keeps its days left, as decided on 2026-12-23.

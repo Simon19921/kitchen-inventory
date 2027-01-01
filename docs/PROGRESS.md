@@ -1006,3 +1006,11 @@ no longer work, and older notes here still use them. The app doesn't change.
 - More → **Time away**: plan the day of leaving and how many days. From a week before, Home says what to put in the freezer (one tap, Undo) and what to eat before leaving (with recipes for it). Kept on this phone. Why and the rules: `docs/DECISIONS.md`.
 - **Tried:** `TimeAway.test.tsx` (which food is to freeze or eat, the dates, planning and removing, Home in English and French, the recipes level).
 - **Owner check:** plan a time away in a few days and look at Home.
+
+## In-depth review of the whole app (owner request 2026-12-30)
+
+- **Looked at:** rights, leaks and privacy, saved data, food dates (about 750 food names in both languages), sign-in and households, inventory, photos and typed changes, recipes and the week plan. The other areas were not looked at in this pass (usage limit); they are listed in the review for the owner.
+- **Fixed, each with a test:** the food dates found too late (raw meat sold for a dish, French sausages, meat in bread or with cheese, cooked rice dishes, eggs out of the shell, meats and fish the table didn't know, an opened can moved to the fridge, food moved out of Leftovers), two people leaving a household at once, the list's limit, the error log, a kept recipe deleted by the week plan's clean-up, a purchase put in the freezer added to the fridge item, photo matches and units, the inventory search, the recipe link card, long leftovers names, and the Android app's data on a new phone.
+- **Verified here:** lint, types and every test of the app and the functions; the household race run on a throwaway Postgres (old functions: no owner left, three times out of three; new: an owner each time). The database tests run in CI.
+- **Left:** the smaller points are in `docs/BACKLOG.md`, "From the review of 2026-12-30".
+

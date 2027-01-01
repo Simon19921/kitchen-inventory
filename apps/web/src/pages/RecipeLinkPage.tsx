@@ -86,8 +86,11 @@ export function RecipeLinkPage() {
   const result = useRef<HTMLElement>(null)
   const [answer, setAnswer] = useState<LinkAnswer | null>(restored?.answer ?? null)
   const answeredAt = useRef(restored?.at ?? 0)
+  // Each answer gets a card of its own: what was added or edited on the last one doesn't carry over.
+  const [answers, setAnswers] = useState(0)
   const got = useCallback((a: LinkAnswer) => {
     answeredAt.current = Date.now()
+    setAnswers((n) => n + 1)
     setAnswer(a)
   }, [])
   const [error, setError] = useState<ServiceError | null>(null)
@@ -306,7 +309,7 @@ export function RecipeLinkPage() {
           </div>
         ) : answer && card ? (
           <>
-            <RecipeCard recipe={card} onAddMissing={shopping.addMissing} onHide={(r) => void hide(r)} disabled={!shopping.canEdit} />
+            <RecipeCard key={answers} recipe={card} onAddMissing={shopping.addMissing} onHide={(r) => void hide(r)} disabled={!shopping.canEdit} />
             {answer.usage && <p className="text-sm text-muted">{t(answer.kind === 'photo' ? 'link.photoUsage' : 'recipes.usage', answer.usage)}</p>}
           </>
         ) : null}

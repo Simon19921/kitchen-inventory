@@ -117,8 +117,8 @@ export function SavedRecipesProvider({ householdId, children }: { householdId: s
 
   const keepUntil = useCallback(
     async (id: string, day: string) => {
-      await recipes.setPlannedUntil(id, day)
-      setSaved((prev) => prev && prev.map((s) => (s.id === id ? { ...s, plannedUntil: day } : s)))
+      const until = await recipes.setPlannedUntil(id, day)
+      setSaved((prev) => prev && prev.map((s) => (s.id === id ? { ...s, plannedUntil: until } : s)))
     },
     [recipes],
   )

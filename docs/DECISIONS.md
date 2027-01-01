@@ -1270,3 +1270,11 @@ On the four cases where the second look ran, it found much more with right still
 - **Not changed:** photos are still sent at 1280 px. A long receipt in one photo may be too small to read all its lines; photographing it in parts (the app's tip) keeps it readable.
 - **"Share the app" codes only from a household started with a code** (owner, 2027-01-01). Someone already in a household may still start another one without a code, but that household gives no "Share the app" code, even to its owner: otherwise any member or guest could hand out codes, which is for owners and managers. Households from before count as started with a code (`households.started_with_code`).
 
+
+## Cooking temperatures in °C or °F (owner request 2027-01-01)
+- "I want to be able to choose between Fahrenheit and celcius for the cooking"
+- **More → Language, color and units → Cooking temperatures:** Celsius or Fahrenheit. Until chosen, it follows the units (imperial: °F, metric: °C), so nothing changes for anyone who doesn't choose.
+- **Kept on this phone only,** like the color: no database change, it can be chosen offline, and it is how this person reads a recipe, not the household's. Not in Export data (a display choice, like the color).
+- **What follows it:** the recipe card's steps and amounts, cooking mode, the food-safety note ("Health Canada recommends 160 °F (71 °C)", the chosen unit first) and the leftovers' reheat note. The AI still writes °C (Health Canada's temperatures are in °C): only what is shown changes, the saved recipe stays as written, and **Original units** still shows it as written.
+- **Amounts and temperatures are separate:** metric amounts with °F, or cups with °C, are both possible. The switch says what it gives: "In metric" when amounts change, else "In °F" or "In °C".
+- **°C to °F:** an oven (over 100 °C) to the nearest 25 °F, as American ovens are set (180 °C is 350 °F, 220 °C is 425 °F); water and food safety to the exact degree (63 °C is 145 °F, 74 °C is 165 °F). Two digits count only with ° or "degrees" ("20 C" is left alone), and a temperature that already gives the other unit in brackets stays as it is.

@@ -7,6 +7,12 @@
 > **Older details:** milestones M0 to M10 and every request up to 2026-12-21 are in
 > [`archive/PROGRESS-to-2026-12-21.md`](archive/PROGRESS-to-2026-12-21.md).
 
+## Cooking temperatures in °C or °F (owner request 2027-01-01)
+
+- More → Language, color and units → **Cooking temperatures**: Celsius or Fahrenheit. Recipes, cooking mode, the food-safety note and the reheat note show temperatures in it (350 °F for 180 °C). Until chosen it follows the units. Kept on this phone. Why and the rounding: `docs/DECISIONS.md`.
+- **Tested:** `Temperature.test.tsx` (the conversions both ways, what is left alone, amounts and temperatures apart, the setting and the menu, the card, the switch and cooking mode in °F, French).
+- **Owner check:** choose Fahrenheit, open an AI recipe and cooking mode.
+
 ## Everything at a glance
 
 One line per milestone and request, oldest first; the sections below have the details.

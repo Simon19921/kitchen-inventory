@@ -21,6 +21,7 @@ import { ServiceError, type Units } from '../services/types'
 import { useCan, useHousehold, useMyHousehold, useMyProfile } from '../state/household'
 import { useSignedInSession } from '../state/session'
 import { useStores } from '../state/stores'
+import { saveTemperature, useTemperature } from '../state/temperature'
 import { usePushAlerts } from '../state/pushAlerts'
 import { ACCENTS, savedAccent } from '../lib/theme'
 import { BellIcon, CalendarIcon, CartIcon, ChefHatIcon, ChevronRightIcon, GlobeIcon, HelpIcon, HomeIcon, ShieldIcon, UserIcon } from '../components/icons'
@@ -81,6 +82,7 @@ function useSummaries(): Partial<Record<SectionId, string>> {
   const alerts = usePushAlerts()
   const accent = savedAccent()
   const away = useTimeAwaySummary()
+  const temperature = useTemperature()
   const preset = ACCENTS.find((a) => a.hex === accent)
   const language = (l: string) => t(LABEL[(SUPPORTED_LANGUAGES as readonly string[]).includes(l) ? (l as Language) : 'fr-CA'])
   return {
@@ -93,7 +95,7 @@ function useSummaries(): Partial<Record<SectionId, string>> {
       .filter(Boolean)
       .join(' · '),
     stores: stores === null ? undefined : stores.length ? t('more.storeCount', { count: stores.length }) : t('more.noStores'),
-    look: [language(i18n.language), preset ? t(`theme.${preset.id}`) : t('more.ownColor'), t(profile?.units === 'imperial' ? 'more.imperial' : 'more.metric')].join(' · '),
+    look: [language(i18n.language), preset ? t(`theme.${preset.id}`) : t('more.ownColor'), t(profile?.units === 'imperial' ? 'more.imperial' : 'more.metric'), t(temperature === 'f' ? 'more.fahrenheit' : 'more.celsius')].join(' · '),
     alerts:
       alerts.status === 'on'
         ? [
@@ -181,6 +183,7 @@ export function SettingsSectionPage() {
           <LanguageCard />
           <ColorCard />
           <UnitsCard />
+          <TemperatureCard />
         </>
       )}
       {id === 'alerts' && <AlertSettings />}
@@ -261,6 +264,28 @@ function UnitsCard() {
           {error}
         </p>
       )}
+    </Card>
+  )
+}
+
+/** °C or °F for cooking (owner request 2027-01-01): kept on this phone, so it works offline too.
+ *  Until chosen, it follows the units above. */
+function TemperatureCard() {
+  const { t } = useTranslation()
+  const temperature = useTemperature()
+  return (
+    <Card className="flex flex-col gap-3">
+      <h2 className="font-semibold">{t('settings.temperature')}</h2>
+      <Segmented
+        label={t('settings.temperature')}
+        value={temperature}
+        onChange={saveTemperature}
+        options={[
+          { value: 'c', label: t('settings.celsius') },
+          { value: 'f', label: t('settings.fahrenheit') },
+        ]}
+      />
+      <p className="text-sm text-muted">{t('settings.temperatureHint')}</p>
     </Card>
   )
 }

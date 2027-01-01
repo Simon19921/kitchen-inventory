@@ -5,6 +5,7 @@
 // Volume is never turned into weight (a cup of flour and a cup of sugar don't weigh the same).
 import type { Recipe } from '../services/types'
 import { NUMBER, readNumber } from './scale'
+import { celsiusText, temperatureText, type TemperatureUnit } from './temperature'
 
 type Unit = 'cup' | 'tbsp' | 'tsp' | 'floz' | 'oz' | 'lb' | 'pint' | 'quart' | 'gallon'
 
@@ -24,7 +25,6 @@ const AMOUNT = new RegExp(
   String.raw`(?<![\dA-Za-zÀ-ÿ/.,])(${NUMBER})(?:(\s*(?:-|–|to|à|or|ou)\s*)(${NUMBER}))?\s*(?:${UNIT_WORDS.map(([u, w]) => `(?<${u}>${w})`).join('|')})${NOT_LETTER}`,
   'gi',
 )
-const FAHRENHEIT = new RegExp(String.raw`(?<![\d.,])(?:(\d{3})\s*(?:°\s*F?)?\s*(-|–|to|à|or|ou)\s*)?(\d{3})\s*(?:°\s*|degrees?\s+|degrés?\s+)?F${NOT_LETTER}`, 'g')
 /** "1 cup (250 mL)": the metric amount is already there. */
 const METRIC_NEXT = /^\s*[(/]\s*[\d.,½¼¾⅓⅔⅛\s-]+\s*(?:g|kg|ml|cl|dl|l|°\s*C)(?![A-Za-zÀ-ÿ])/i
 /** "250 mL (1 cup)": the metric amount came first. */
@@ -78,8 +78,9 @@ function show(values: number[], kind: 'ml' | 'g', lang: MetricLanguage): string 
   return `${values.map((v) => number(big ? v / 1000 : v, lang)).join('-')} ${unit}`
 }
 
-/** The text with American amounts and °F in metric. Text that has none is returned as is. */
-export function metricText(text: string, lang: MetricLanguage): string {
+/** The text with American amounts and °F in metric; `temperatures` false leaves °F as written
+ *  (a person who cooks in °F, 2027-01-01). Text that has none is returned as is. */
+export function metricText(text: string, lang: MetricLanguage, temperatures = true): string {
   const amounts = text.replace(AMOUNT, (match, first: string, _sep: string | undefined, second: string | undefined, ...rest) => {
     // After the numbered captures: the offset, the whole text, then the named groups.
     const at = rest.findIndex((x) => typeof x === 'number')
@@ -93,20 +94,13 @@ export function metricText(text: string, lang: MetricLanguage): string {
     const ends = [first, ...(second ? [second] : [])].map((n) => amount(readNumber(n), unit))
     return lead + show(ends.map((e) => e.value), ends[0].kind, lang)
   })
-  return amounts.replace(FAHRENHEIT, (match, low: string | undefined, sep: string | undefined, high: string, offset: number, whole: string) => {
-    const degrees = [...(low ? [low] : []), high].map(Number)
-    if (degrees.some((d) => d < 100 || d > 550) || METRIC_NEXT.test(whole.slice(offset + match.length)) || METRIC_BEFORE.test(whole.slice(0, offset))) return match
-    // Oven temperatures to the nearest 10; below 200 °F it is food safety: the exact degree.
-    const shown = degrees.map((d) => ((d - 32) * 5) / 9).map((c, i) => (degrees[i] >= 200 ? Math.round(c / 10) * 10 : Math.round(c)))
-    if (shown.length === 1 || shown[0] === shown[1]) return `${shown[shown.length - 1]} °C`
-    return `${shown[0]}${sep && /[-–]/.test(sep) ? sep : ` ${sep} `}${shown[1]} °C`
-  })
+  return temperatures ? celsiusText(amounts) : amounts
 }
 
 /** An ingredient's quantity in metric; one that already gives a metric amount stays as is. */
-export function metricQuantity(text: string | null, lang: MetricLanguage): string | null {
+export function metricQuantity(text: string | null, lang: MetricLanguage, temperatures = true): string | null {
   if (!text || ANY_METRIC.test(text)) return text
-  return metricText(text, lang)
+  return metricText(text, lang, temperatures)
 }
 
 /** The recipe with its quantities and steps in metric. */
@@ -122,4 +116,21 @@ export function toMetric(recipe: Recipe, lang: MetricLanguage): Recipe {
 export function hasImperial(recipe: Recipe): boolean {
   const changed = toMetric(recipe, 'en')
   return changed.ingredients.some((g, i) => g.quantity !== recipe.ingredients[i].quantity) || changed.steps.some((s, i) => s !== recipe.steps[i])
+}
+
+/** The recipe as the card shows it: amounts in metric when `metric` gives the language (null:
+ *  as written), cooking temperatures in `temperature` (null: as written). */
+export function inUnits(recipe: Recipe, metric: MetricLanguage | null, temperature: TemperatureUnit | null): Recipe {
+  const step = (s: string) => temperatureText(metric ? metricText(s, metric, false) : s, temperature)
+  const quantity = (q: string | null) => (q === null ? null : temperatureText(metric ? (metricQuantity(q, metric, false) ?? q) : q, temperature))
+  return {
+    ...recipe,
+    ingredients: recipe.ingredients.map((g) => ({ ...g, quantity: quantity(g.quantity) })),
+    steps: recipe.steps.map(step),
+  }
+}
+
+/** Whether the two show the same quantities and steps. */
+export function sameText(a: Recipe, b: Recipe): boolean {
+  return a.ingredients.every((g, i) => g.quantity === b.ingredients[i]?.quantity) && a.steps.every((s, i) => s === b.steps[i])
 }

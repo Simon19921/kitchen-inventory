@@ -119,14 +119,14 @@ export function hasImperial(recipe: Recipe): boolean {
 }
 
 /** The recipe as the card shows it: amounts in metric when `metric` gives the language (null:
- *  as written), cooking temperatures in `temperature` (null: as written). */
+ *  as written), the steps' cooking temperatures in `temperature` (null: as written). Amounts don't
+ *  follow the temperature choice: they go to the shared shopping list, where a line already there
+ *  is known by its text, the same from the week plan (toMetric) and from every phone. */
 export function inUnits(recipe: Recipe, metric: MetricLanguage | null, temperature: TemperatureUnit | null): Recipe {
-  const step = (s: string) => temperatureText(metric ? metricText(s, metric, false) : s, temperature)
-  const quantity = (q: string | null) => (q === null ? null : temperatureText(metric ? (metricQuantity(q, metric, false) ?? q) : q, temperature))
   return {
     ...recipe,
-    ingredients: recipe.ingredients.map((g) => ({ ...g, quantity: quantity(g.quantity) })),
-    steps: recipe.steps.map(step),
+    ingredients: metric ? recipe.ingredients.map((g) => ({ ...g, quantity: metricQuantity(g.quantity, metric) })) : recipe.ingredients,
+    steps: recipe.steps.map((s) => temperatureText(metric ? metricText(s, metric, false) : s, temperature)),
   }
 }
 

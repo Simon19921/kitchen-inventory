@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
-import { inUnits, metricText } from './lib/metric'
+import { timersIn } from './lib/cookTimers'
+import { inUnits, metricText, toMetric } from './lib/metric'
 import { safeTemperature } from './lib/safeTemp'
 import { celsiusText, fahrenheitText, inUnit, toFahrenheit } from './lib/temperature'
 import { saveTemperature } from './state/temperature'
 import { createFakeServices, fakeRecipe } from './test/fakeServices'
+import { openMore } from './test/more'
 import { renderApp } from './test/render'
 
 beforeEach(async () => {
@@ -15,22 +17,55 @@ beforeEach(async () => {
 })
 
 describe('temperature: °C as °F', () => {
-  it('ovens to the nearest 25 °F, as American ovens are set; water and food safety to the degree', () => {
+  it('to the exact degree, and in a step about an oven to the nearest 25 °F, as American ovens are set', () => {
     expect(fahrenheitText('Bake at 180 °C for 30 minutes.')).toBe('Bake at 350 °F for 30 minutes.')
     expect(fahrenheitText('Preheat the oven to 200°C.')).toBe('Preheat the oven to 400 °F.')
     expect(fahrenheitText('Bake at 220C')).toBe('Bake at 425 °F')
-    expect(fahrenheitText('Cuire à 190 degrés C')).toBe('Cuire à 375 °F')
+    expect(fahrenheitText('Cuire au four à 190 degrés C')).toBe('Cuire au four à 375 °F')
     expect(fahrenheitText('Roast at 160-170 °C')).toBe('Roast at 325-350 °F')
-    expect(fahrenheitText('180 ou 200 °C')).toBe('350 ou 400 °F')
+    expect(fahrenheitText('180 degrés Celsius au four')).toBe('350 °F au four')
+    // Candy, jam and frying are read on a thermometer: the exact degree.
+    expect(fahrenheitText('Cook the syrup to 114 °C.')).toBe('Cook the syrup to 237 °F.')
+    expect(fahrenheitText('Jam sets at 104 °C.')).toBe('Jam sets at 219 °F.')
+    expect(fahrenheitText('Cuire le sirop à 115 °C.')).toBe('Cuire le sirop à 239 °F.')
+    expect(fahrenheitText('Heat the oil to 180 °C.')).toBe('Heat the oil to 356 °F.')
     expect(fahrenheitText('Cook the pork to 71 °C.')).toBe('Cook the pork to 160 °F.')
     expect(fahrenheitText('Poultry to 74 °C, a whole bird 82 °C')).toBe('Poultry to 165 °F, a whole bird 180 °F')
-    expect(fahrenheitText('Water at 41-46 °C')).toBe('Water at 106-115 °F')
     expect(fahrenheitText('Boil (100 °C)')).toBe('Boil (212 °F)')
-    expect([63, 70, 71, 74, 77, 82].map(toFahrenheit)).toEqual([145, 158, 160, 165, 171, 180])
+    expect(fahrenheitText('Chill to 4 °C')).toBe('Chill to 39 °F')
+    expect([63, 70, 71, 74, 77, 82].map((c) => toFahrenheit(c))).toEqual([145, 158, 160, 165, 171, 180])
+    expect(toFahrenheit(180, true)).toBe(350)
+  })
+
+  it('ranges: both ends, whatever joins them', () => {
+    expect(fahrenheitText('Water at 41-46 °C')).toBe('Water at 106-115 °F')
+    expect(fahrenheitText('180 ou 200 °C au four')).toBe('350 ou 400 °F au four')
+    expect(fahrenheitText('Réchauffer l’eau entre 40 et 45 °C')).toBe('Réchauffer l’eau entre 104 et 113 °F')
+    expect(fahrenheitText('between 71 and 74 °C')).toBe('between 160 and 165 °F')
+    expect(fahrenheitText('5 à 10 °C')).toBe('41 à 50 °F')
+    expect(fahrenheitText('Keep out of 4 to 60 °C')).toBe('Keep out of 39 to 140 °F')
+    expect(fahrenheitText('62.5 to 65 °C')).toBe('145 to 149 °F')
+    expect(fahrenheitText('180/160 °C in the oven')).toBe('350/325 °F in the oven')
+    expect(celsiusText('between 325 and 350 °F')).toBe('between 160 and 180 °C')
+  })
+
+  it('a French time before a temperature stays a time, and its timer the same', () => {
+    const steps: [string, string][] = [
+      ['Rôtir le poulet 1 h 45 à 180 °C.', 'Rôtir le poulet 1 h 45 à 350 °F.'],
+      ['Cuire 1h30 à 180 °C.', 'Cuire 1h30 à 356 °F.'],
+      ['Cuire 1 heure 30 à 160 °C.', 'Cuire 1 heure 30 à 320 °F.'],
+      ['Cuire 1 h 30 à 90 °C.', 'Cuire 1 h 30 à 194 °F.'],
+      ['Cuire 45 à 180 °C au four.', 'Cuire 45 à 350 °F au four.'],
+    ]
+    for (const [c, f] of steps) {
+      expect(fahrenheitText(c)).toBe(f)
+      expect(timersIn(f)).toEqual(timersIn(c))
+    }
+    expect(celsiusText('Bake 1 h 45 à 350 °F')).toBe('Bake 1 h 45 à 180 °C')
   })
 
   it('leaves alone what is not a cooking temperature, or already gives °F', () => {
-    for (const s of ['Bake at 180 °C (350 °F).', '350 °F (180 °C)', 'Cut in 2 cm pieces.', 'Rest 20 C', 'Chill to 4 °C', 'Freeze at -18 °C', '1 cup (250 mL) milk', 'Mix.']) {
+    for (const s of ['Bake at 180 °C (350 °F).', '350 °F (180 °C)', 'Cut in 2 cm pieces.', 'Rest 20 C', 'Freeze at -18 °C', 'Freeze at –18 °C', '2 c. à soupe', '1 cup (250 mL) milk', 'Mix.']) {
       expect(fahrenheitText(s)).toBe(s)
     }
   })
@@ -38,20 +73,29 @@ describe('temperature: °C as °F', () => {
   it('°F as °C, as the metric card did', () => {
     expect(celsiusText('Bake at 350°F for 30 minutes.')).toBe('Bake at 180 °C for 30 minutes.')
     expect(celsiusText('Cook to 145 °F.')).toBe('Cook to 63 °C.')
+    expect(celsiusText('350 degrees Fahrenheit')).toBe('180 °C')
     expect(celsiusText('165 °F (74 °C)')).toBe('165 °F (74 °C)')
     expect(metricText('Bake 1 cup at 350°F', 'en', false)).toBe('Bake 250 mL at 350°F')
   })
 
-  it('amounts and temperatures each in their own unit', () => {
-    const r = fakeRecipe({ ingredients: [{ name: 'Milk', quantity: '2 cups', status: 'missing', itemId: null }], steps: ['Heat the oven to 375°F.', 'Bake at 180 °C.'] })
+  it('steps in the chosen unit; amounts only by the units, as the week plan and every phone give them', () => {
+    const r = fakeRecipe({
+      ingredients: [
+        { name: 'Milk', quantity: '2 cups', status: 'missing', itemId: null },
+        { name: 'Water', quantity: '250 mL (110°F)', status: 'missing', itemId: null },
+        { name: 'Cream', quantity: '1 cup (45 °C)', status: 'missing', itemId: null },
+      ],
+      steps: ['Heat the oven to 375°F.', 'Bake at 180 °C.'],
+    })
     const shown = (m: 'en' | null, t: 'c' | 'f' | null) => {
       const x = inUnits(r, m, t)
-      return [x.ingredients[0].quantity, ...x.steps]
+      return [...x.ingredients.map((g) => g.quantity), ...x.steps]
     }
-    expect(shown('en', 'c')).toEqual(['500 mL', 'Heat the oven to 190 °C.', 'Bake at 180 °C.'])
-    expect(shown('en', 'f')).toEqual(['500 mL', 'Heat the oven to 375°F.', 'Bake at 350 °F.'])
-    expect(shown(null, 'f')).toEqual(['2 cups', 'Heat the oven to 375°F.', 'Bake at 350 °F.'])
-    expect(shown(null, null)).toEqual(['2 cups', 'Heat the oven to 375°F.', 'Bake at 180 °C.'])
+    expect(shown('en', 'c')).toEqual(['500 mL', '250 mL (110°F)', '1 cup (45 °C)', 'Heat the oven to 190 °C.', 'Bake at 180 °C.'])
+    expect(shown('en', 'f')).toEqual(['500 mL', '250 mL (110°F)', '1 cup (45 °C)', 'Heat the oven to 375°F.', 'Bake at 350 °F.'])
+    expect(shown(null, 'f')).toEqual(['2 cups', '250 mL (110°F)', '1 cup (45 °C)', 'Heat the oven to 375°F.', 'Bake at 350 °F.'])
+    expect(shown(null, null)).toEqual(['2 cups', '250 mL (110°F)', '1 cup (45 °C)', 'Heat the oven to 375°F.', 'Bake at 180 °C.'])
+    for (const t of ['c', 'f', null] as const) expect(inUnits(r, 'en', t).ingredients).toEqual(toMetric(r, 'en').ingredients)
   })
 
   it('the food-safety temperature, the chosen unit first', () => {
@@ -126,5 +170,32 @@ describe('temperature: the setting and the recipe card', () => {
     expect(within(card).getByText(/^Pork: Health Canada recommends 71 °C \(160 °F\)/)).toBeInTheDocument()
     await act(() => i18n.changeLanguage('fr-CA'))
     expect(within(card).getByText(/^Porc : Santé Canada recommande 71 °C \(160 °F\)/)).toBeInTheDocument()
+  })
+
+  it('°F chosen: the missing items go to the list in the amount the week plan gives (no line twice)', async () => {
+    saveTemperature('f')
+    const fake = withChops()
+    fake.state.savedRecipes = [{ id: 's1', recipe: { ...chops, ingredients: [{ name: 'Water', quantity: '250 mL (110°F)', status: 'missing', itemId: null }] }, starred: false, createdAt: '2026-12-01T00:00:00Z' }]
+    renderApp(fake.services, '/recipes/saved')
+    fireEvent.click(await screen.findByRole('button', { name: /^Chops/ }))
+    const card = screen.getByRole('article', { name: 'Chops' })
+    expect(within(card).getByText('Heat the oven to 400 °F.')).toBeInTheDocument()
+    fireEvent.click(within(card).getByRole('button', { name: /^Add 1 to list/ }))
+    await waitFor(() => expect(fake.state.shoppingItems.map((i) => [i.name, i.quantity])).toEqual([['Water', '250 mL (110°F)']]))
+  })
+
+  it('Chef Popote’s answer in the chosen unit', async () => {
+    saveTemperature('f')
+    const fake = withChops()
+    renderApp(fake.services, '/recipes/saved')
+    fireEvent.click(await screen.findByRole('button', { name: /^Chops/ }))
+    const card = screen.getByRole('article', { name: 'Chops' })
+    openMore(card)
+    fireEvent.click(within(card).getByRole('button', { name: 'Ask Chef Popote' }))
+    const panel = within(card).getByRole('region', { name: 'A question for Chef Popote' })
+    fake.state.askAnswers = ['Yes: cook the chops to 71 °C inside.']
+    fireEvent.change(within(panel).getByRole('textbox', { name: 'Your question' }), { target: { value: 'Can I grill them?' } })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Ask' }))
+    expect(await within(panel).findByText('Yes: cook the chops to 160 °F inside.')).toBeInTheDocument()
   })
 })

@@ -118,6 +118,11 @@ A push to claude-tools acts here at once, and GitHub runs its tests only after i
 
 A misspelled setting in `claude-review.yml`, or one renamed in claude-tools, would stop every review after the merge, and the repair would need the owner. Possible fix: **Check the reviewers** also runs when `.github/workflows/claude-review*.yml` changes, and compares the names under `with:` with those that `review.yml` of claude-tools accepts.
 
+## Cooking temperatures, small points (2027-01-01, found by the reviewers on #57)
+
+- **°F to °C rounds every temperature from 200 °F to the nearest 10** (older rule, 2026-12-19): a syrup at 240 °F shows 120 °C instead of 116. The °C to °F direction now rounds only in a step about an oven; the same rule could apply here.
+- **Week plan, Add to list on a planned meal's card** adds its missing items again after "the week's missing items": `addOneMissing` (WeekPlanPage) calls `shopping.add` and not `shopping.addMissing`, which skips lines already to buy in the same amount. Older fault.
+
 ## From the review of 2026-12-30, not fixed yet
 
 Small points found by the in-depth review and checked in the code; none loses data without a message first. Check each again before fixing it.

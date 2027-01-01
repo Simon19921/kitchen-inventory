@@ -9,8 +9,8 @@
 
 ## Cooking temperatures in °C or °F (owner request 2027-01-01)
 
-- More → Language, color and units → **Cooking temperatures**: Celsius or Fahrenheit. Recipes, cooking mode, the food-safety note and the reheat note show temperatures in it (350 °F for 180 °C). Until chosen it follows the units. Kept on this phone. Why and the rounding: `docs/DECISIONS.md`.
-- **Tested:** `Temperature.test.tsx` (the conversions both ways, what is left alone, amounts and temperatures apart, the setting and the menu, the card, the switch and cooking mode in °F, French).
+- More → Language, color and units → **Cooking temperatures**: Celsius or Fahrenheit. The steps, cooking mode, Chef Popote's answers, the food-safety note and the reheat note show temperatures in it (350 °F for 180 °C in an oven, 237 °F for a syrup at 114 °C). Until chosen it follows the units, so a person with Imperial units now sees the AI's °C recipes in °F. Amounts still follow the units only (the shopping list compares them). Kept on this phone. Why and the rules: `docs/DECISIONS.md`.
+- **Tested:** `Temperature.test.tsx` (the conversions both ways, ovens and candy, ranges with et/and and a slash, French times before a temperature and their timers, what is left alone, amounts as the week plan gives them, the setting and the menu, the card, the switch, cooking mode, the list and Chef Popote in °F, French).
 - **Owner check:** choose Fahrenheit, open an AI recipe and cooking mode.
 
 ## Everything at a glance

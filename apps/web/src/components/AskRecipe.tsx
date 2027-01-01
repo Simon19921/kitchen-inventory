@@ -6,6 +6,8 @@ import { useMyHousehold } from '../state/household'
 import { aiLanguage } from '../lib/aiLanguage'
 import { fromMemory, keepInMemory } from '../lib/memory'
 import { titleKey } from '../lib/recipes'
+import { temperatureText } from '../lib/temperature'
+import { useTemperature } from '../state/temperature'
 import { Button, TextField } from './ui'
 
 type Asked = { question: string; answer: string; usage: AIUsage | null }
@@ -42,6 +44,8 @@ export function AskRecipe({ recipe }: { recipe: Recipe }) {
   const input = useRef<HTMLInputElement>(null)
   const openButton = useRef<HTMLButtonElement>(null)
   const id = useId()
+  // The AI writes °C: the answer is shown in the unit the card uses (2027-01-01).
+  const temperature = useTemperature()
 
   async function ask(e: FormEvent) {
     e.preventDefault()
@@ -85,7 +89,7 @@ export function AskRecipe({ recipe }: { recipe: Recipe }) {
         {asked && (
           <>
             <p className="text-sm text-muted wrap-anywhere">{t('ask.youAsked', { question: asked.question })}</p>
-            <p className="whitespace-pre-line wrap-anywhere">{asked.answer}</p>
+            <p className="whitespace-pre-line wrap-anywhere">{temperatureText(asked.answer, temperature)}</p>
             {asked.usage && <p className="text-sm text-muted">{t('recipes.usage', asked.usage)}</p>}
           </>
         )}

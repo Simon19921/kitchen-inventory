@@ -5,7 +5,7 @@ description: Review the app as it is on main, without a pull request, with the s
 
 # Review what is on main (owner request 2026-12-24)
 
-- `/my-review-main`: what changed on `main` since the last review of this kind, and the area reviewed longest ago. Often over ten reviewers for each: say how many in one line, then go on.
+- `/my-review-main`: what changed on `main` since the last review of this kind, and the area reviewed longest ago (rule in section 1). Often over ten reviewers for each: say how many in one line, then go on.
 - `/my-review-main <area>`: that area only ("recipes", "sign-in", "the alerts").
 - `/my-review-main all`: every subject, over the whole app. It uses a large part of the owner's plan: say so first, then go on.
 
@@ -16,11 +16,12 @@ Looking changes nothing. Fixes come after the owner's answer.
 ```bash
 git fetch -q origin; git rev-parse --short origin/main
 grep -n "Review of main" .claude/skills/my-keep-improving/ROUNDS.md        # area, date and commit of the earlier ones
-git log --oneline <last commit>..origin/main      # the commit of the last line that says "changes"
+git log --oneline <last commit>..origin/main      # the commit of the newest (top) line whose kind is "Review of main, changes"
 ```
 
 No earlier review of the changes (a review of one area alone doesn't count): they are everything merged since `ebdb5bd` (2026-12-27, the merge of #39, when pull requests began to get
-the lighter review), over every area they touch, plus the first area of the table. Work on `origin/main`, in its own folder, never on what this
+the lighter review), over every area they touch. The area reviewed longest ago, added to every plain run: an area never read whole comes first, in the order of
+the table; only lines of the kind "Review of main" count for this. Work on `origin/main`, in its own folder, never on what this
 session has open: `git worktree add --detach <scratchpad>/main origin/main`, removed at the end.
 
 | Area | Starts from |
@@ -69,6 +70,7 @@ Someone's data or food safety at risk right now: say it first, at once, without 
 
 - Fix what they chose, at the cause, each with a test that fails without the fix. One pull request per subject, by the `my-ship`
   skill: the reviewer checks it like any other. What they leave for later goes in `docs/BACKLOG.md`, unless they refused it. Never an unfixed security or privacy fault: that stays in the session (`my-ship`).
-- In that pull request, one line per area in `ROUNDS.md`, "nothing" included: date, "Review of main", area and commit,
-  result, and the word "changes" on the line when the changes since the last review were covered (only those lines start the next one). Nothing to fix: the line alone, in its own small pull request, so that the next review knows where to start.
+- In that pull request, lines in `ROUNDS.md` (newest at the top), "nothing" included: date, kind, area and commit, result. Each area read whole
+  gets its own line of the kind "Review of main". When the changes since the last review were covered, one more line of the kind "Review of main, changes",
+  with the areas they touched (only those lines set where the next one starts). Nothing to fix: the line alone, in its own small pull request, so that the next review knows where to start.
 - Never start another review by yourself, and no schedule unless the owner asks for one.

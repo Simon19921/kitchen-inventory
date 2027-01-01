@@ -3,7 +3,7 @@ import { receiptTally, shownRead } from './receiptCount'
 import { proposedItem } from '../test/fakeServices'
 
 const line = (photo: number, name: string, units?: number, price?: number) =>
-  proposedItem({ name, photo, bought: true, location: 'pantry', quantity: units ?? 1, unit: 'pcs', ...(units ? { units } : {}), ...(price ? { price: { amount: price, per: 'item' as const } } : {}) })
+  proposedItem({ name, canonicalName: name.toLowerCase(), photo, bought: true, location: 'pantry', quantity: units ?? 1, unit: 'pcs', ...(units ? { units } : {}), ...(price ? { price: { amount: price, per: 'item' as const } } : {}) })
 const cut = (photo: number, name: string, edge: 'top' | 'bottom') => ({ ...line(photo, name), edge })
 
 describe('the items read on a receipt (owner request 2026-12-31)', () => {

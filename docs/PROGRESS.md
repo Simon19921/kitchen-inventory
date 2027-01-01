@@ -1000,3 +1000,9 @@ no longer work, and older notes here still use them. The app doesn't change.
 
 - **Correct** under each food: used up or thrown out (the database's count moves while it keeps the food), the quantity and the price (on the phone). Why: `docs/DECISIONS.md`.
 - **Tests:** the correction of the list, a member who can't change the inventory, a food older than a week, and the database's count, across months and with a moved date (`supabase/tests/outcomes.test.ts`). An independent risk review found 3 points, all fixed.
+
+## Time away (owner request 2026-12-30)
+
+- More → **Time away**: plan the day of leaving and how many days. From a week before, Home says what to put in the freezer (one tap, Undo) and what to eat before leaving (with recipes for it). Kept on this phone. Why and the rules: `docs/DECISIONS.md`.
+- **Tried:** `TimeAway.test.tsx` (which food is to freeze or eat, the dates, planning and removing, Home in English and French, the recipes level).
+- **Owner check:** plan a time away in a few days and look at Home.

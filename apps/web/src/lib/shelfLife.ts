@@ -533,3 +533,19 @@ export function roughDuration(days: number): { unit: 'days' | 'weeks' | 'months'
   if (days < 730) return { unit: 'months', count: Math.round(days / 30) }
   return { unit: 'years', count: Math.round(days / 365) }
 }
+
+/** Food the app doesn't know by name that still keeps well frozen. Others (milk, eggs, lettuce…) stay
+ *  out: freezing spoils them, or nothing says it doesn't. */
+const FREEZES_BY_CATEGORY: readonly Category[] = ['meat', 'seafood', 'bakery']
+
+/**
+ * Whether the app proposes to freeze a food before time away (owner request 2026-12-30): only when
+ * the table gives it a time in the freezer, or, for a food it doesn't know, when its kind keeps well
+ * there (meat, fish, bread, leftovers). The table leaves out what FoodKeeper doesn't advise freezing
+ * (eggs in the shell, sour cream, plant drinks…), so those are to eat instead.
+ */
+export function freezesWell(food: FoodLike): boolean {
+  if (food.category === 'leftovers') return typeof shelfLifeDays(food, 'freezer') === 'number'
+  const found = knownFood(food)
+  return found ? found.freezer !== undefined : FREEZES_BY_CATEGORY.includes(food.category)
+}

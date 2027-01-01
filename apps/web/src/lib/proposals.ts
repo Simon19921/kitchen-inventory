@@ -1,3 +1,4 @@
+import { heldCutLines } from '../../../../supabase/functions/_shared/ai/receiptLines'
 import { countUnitKeys, todayIso } from './inventory'
 import { twoLetters } from './letters'
 import { sameAmount } from './noAnswer'
@@ -16,16 +17,23 @@ export const fold = (s: string | null | undefined) => folded(s ?? '')
  * updated by one detected item at most: the others are added as new.
  *
  * `receiptPhotos` are the photos of one receipt taken in parts: the same line (name, amount and
- * price) in two of them is where the parts overlap, so it counts once.
+ * price) in two of them is where the parts overlap, so it counts once. A line cut where two parts
+ * meet, that the other part holds whole (receiptLines.ts), is its own row beside that line, never
+ * added to it: the count takes the two once, and the person unticks the less complete one.
  */
 export function mergeDetected(batches: ProposedItem[][], receiptPhotos: ReadonlySet<number> = new Set()): ProposedItem[] {
   const seen = new Map<string, ProposedItem>()
   const all = batches.flat()
   const overlaps = receiptOverlaps(all, receiptPhotos)
+  const cut = new Set<unknown>(heldCutLines(all.filter((i) => i.bought && !overlaps.has(i)), [], receiptPhotos).keys())
   // The lines added up into a row.
   const parts = new Map<ProposedItem, ProposedItem[]>()
   for (const item of all) {
     if (overlaps.has(item)) continue
+    if (cut.has(item)) {
+      seen.set(`cut|${seen.size}`, item)
+      continue
+    }
     // Bought food stays apart from food seen in a place (one tops up, the other replaces), and a sure
     // reading from one to check: skipping or correcting that one would take both.
     const key = `${fold(item.name)}|${item.location}|${item.bought ? (isDoubtful(item) ? 'check' : 'bought') : ''}`
@@ -59,7 +67,8 @@ export function mergeDetected(batches: ProposedItem[][], receiptPhotos: Readonly
   const owner = new Map<string, ProposedItem>()
   for (const item of rows) {
     const has = item.matchId ? owner.get(item.matchId) : undefined
-    const better = has && !isDoubtful(item) && (isDoubtful(has) || (has.bought && !item.bought))
+    // A whole line, too, over a cut reading of it: unticking the cut row keeps the top-up.
+    const better = has && !isDoubtful(item) && (isDoubtful(has) || (has.bought && !item.bought) || (cut.has(has) && !cut.has(item)))
     if (item.matchId && (!has || better)) owner.set(item.matchId, item)
   }
   return rows.map((item) => (item.matchId && owner.get(item.matchId) !== item ? { ...item, matchId: null } : item))

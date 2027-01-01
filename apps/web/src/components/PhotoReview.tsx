@@ -254,8 +254,8 @@ export function PhotoReview({ items, unread, onRetryUnread, retrying = false, re
 }
 
 /**
- * How many items were read on the receipt (owner request 2026-12-31): the list shows each food
- * once, this counts every article, so it can be compared with the count the receipt prints.
+ * How many items were read on the receipt (owner request 2026-12-31): the list adds up each food,
+ * this counts every article, so it can be compared with the count the receipt prints.
  */
 function ReceiptCount({ tally }: { tally: ReceiptTally }) {
   const { t, i18n } = useTranslation()

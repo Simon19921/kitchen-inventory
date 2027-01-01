@@ -224,7 +224,50 @@ describe('a line cut where two photos of a receipt meet (2027-01-01)', () => {
     expect(within(count()).getByRole('heading')).toHaveTextContent('3 items read on this receipt')
     expect(count()).toHaveTextContent('The receipt says 3 too.')
     expect(count()).not.toHaveTextContent('Not food')
-    expect(count()).toHaveTextContent('Cut between two photos, so it may be in the list twice, counted once: Jus / Jus d’orange. Untick one.')
+    expect(count()).toHaveTextContent('Cut between two photos, counted once: Jus / Jus d’orange. If the list shows it twice, untick the less complete one.')
+  })
+
+  it('the same name on both sides, the cut one without its price: two rows of one, never one row of two', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true, items: [{ id: 'j1', name: 'Juice', quantity: 1, unit: 'pcs', location: 'fridge' }] })
+    fake.state.aiItems = [
+      [bought({ name: 'Cheddar', canonicalName: 'cheddar cheese' }), bought({ name: 'Juice', canonicalName: 'juice', edge: 'bottom', matchId: 'j1' })],
+      [bought({ name: 'Juice', canonicalName: 'juice', matchId: 'j1', price: { amount: 3.99, per: 'item' } }), bought({ name: 'Rice', canonicalName: 'rice' })],
+    ]
+    fake.state.aiReceipt = [{ others: [], printed: null }, { others: [], printed: 3 }]
+    await scan(fake)
+    const rows = screen.getAllByRole('checkbox', { name: 'Juice' })
+    expect(rows).toHaveLength(2)
+    expect(screen.queryByText(/^2 \S+ · Fridge/)).not.toBeInTheDocument()
+    expect(within(count()).getByRole('heading')).toHaveTextContent('3 items read on this receipt')
+    expect(count()).toHaveTextContent('The receipt says 3 too.')
+    expect(count()).toHaveTextContent('Cut between two photos, counted once: Juice. If the list shows it twice, untick the less complete one.')
+    // The whole line tops up the juice at home: untick the cut one, and one juice is added to it.
+    fireEvent.click(rows.find((r) => !r.closest('li')!.textContent!.includes('$3.99'))!)
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm 3 items' }))
+    await waitFor(() => expect(fake.state.items.find((i) => i.id === 'j1')?.quantity).toBe(2))
+    expect(fake.state.items.filter((i) => i.name === 'Juice')).toHaveLength(1)
+  })
+
+  it('the same name, cut at the top of the second photo: two rows too', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.aiItems = [
+      [bought({ name: 'Cheddar', canonicalName: 'cheddar cheese' }), bought({ name: 'Rice', canonicalName: 'rice', price: { amount: 4.25, per: 'item' } })],
+      [bought({ name: 'Rice', canonicalName: 'rice', edge: 'top' }), bought({ name: 'Bread', canonicalName: 'bread' })],
+    ]
+    await scan(fake)
+    expect(screen.getAllByRole('checkbox', { name: 'Rice' })).toHaveLength(2)
+    expect(within(count()).getByRole('heading')).toHaveTextContent('3 items read on this receipt')
+  })
+
+  it('two packages on two lines still add up, the second cut and held by the next photo', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    const yogurt = (edge?: 'bottom') => bought({ name: 'Yogurt', canonicalName: 'yogurt', price: { amount: 4.5, per: 'item' }, ...(edge ? { edge } : {}) })
+    fake.state.aiItems = [[yogurt(), yogurt('bottom')], [yogurt(), bought({ name: 'Rice', canonicalName: 'rice' })]]
+    await scan(fake)
+    expect(screen.getAllByRole('checkbox', { name: 'Yogurt' })).toHaveLength(1)
+    expect(screen.getByText(/^2 \S+ · Fridge/)).toBeInTheDocument()
+    expect(within(count()).getByRole('heading')).toHaveTextContent('3 items read on this receipt')
+    expect(count()).not.toHaveTextContent('Cut between')
   })
 
   it('a second try at the unread next photo adds its lines and keeps the count right', async () => {
@@ -261,6 +304,6 @@ describe('a line cut where two photos of a receipt meet (2027-01-01)', () => {
     fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo(), photo()] } })
     fireEvent.click(screen.getByRole('button', { name: 'Analyser 2 photos' }))
     await screen.findByRole('heading', { name: 'Aliments détectés' })
-    expect(screen.getByRole('region', { name: /lus sur ce reçu/ })).toHaveTextContent('Coupé entre deux photos, il est peut-être deux fois dans la liste, compté une fois : Jus / Jus d’orange. Décochez-en un.')
+    expect(screen.getByRole('region', { name: /lus sur ce reçu/ })).toHaveTextContent('Coupé entre deux photos, compté une fois : Jus / Jus d’orange. S’il est deux fois dans la liste, décochez le moins complet.')
   })
 })

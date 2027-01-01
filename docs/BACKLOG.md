@@ -146,6 +146,8 @@ Small points found by the in-depth review and checked in the code; none loses da
 - "Which … do you mean?": a wrong tap can't be undone before Confirm.
 - Leaving the page while a sentence is read loses the answer (the typed change is still counted).
 - The same product on two receipt lines, kept elsewhere at home, is split in two.
+- After **Look again** on a receipt photo, its new lines are added at the end, so the count's window of three lines at the join may miss the other half of a cut line and count one more (2027-01-01).
+- **To do after the receipt pull request merges:** move the 2048 px golden receipt from the private repo's `receipt-2048` branch to its main.
 - Past 300 foods, the AI never sees the rest of the inventory (`runtime.ts`). Changing what is sent may count as a change to how photos are read: the owner's choice.
 
 **Recipes**

@@ -149,7 +149,7 @@ site, or your own judgement.
   1. **Scan** → **Receipt**: photograph a long receipt in 2 or 3 parts, top to bottom, each part starting with the last two lines of the one before, the last part down to its number of items (hide the card number).
   2. **Analyze**.
 
-  **You should see:** "… items read on this receipt" and "The receipt says … too", with each food once in the list.
+  **You should see:** "… items read on this receipt" and "The receipt says … too". A line cut between two photos is named under the count, and may be in the list twice: untick the less complete one.
   If the numbers differ, say which line was missing or doubled.
 
 ### 4. Set it and wait

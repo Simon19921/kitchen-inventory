@@ -24,7 +24,7 @@ export async function preparePhoto(file: Blob, location: PhotoSource): Promise<P
 export const PAGE_MAX_SIDE = 2048
 
 /** A receipt's small print too (owner's yes 2027-01-01): at 1280 px the AI missed lines of a long
- *  receipt and counted a line cut between two photos twice; at 2048 its Metro receipt came to 67. */
+ *  receipt; at 2048 it misses fewer (measures in docs/PROGRESS.md). */
 export const photoSide = (location: PhotoSource) => (location === 'receipt' ? PAGE_MAX_SIDE : MAX_SIDE)
 
 /** Resizes to at most `maxSide` px on the long side (keeping the camera's rotation); base64 JPEG. */

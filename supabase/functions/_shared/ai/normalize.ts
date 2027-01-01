@@ -35,7 +35,7 @@ export type ProposedItem = {
   /** From a receipt: the articles its line counts ("(2)" is 2; food sold by weight is 1), to compare
    *  with the count the receipt prints (owner request 2026-12-31). */
   units?: number
-  /** From a receipt: the photo edge that cuts this line (2027-01-01); the next part shows it whole. */
+  /** From a receipt: the photo edge that cuts this line (2027-01-01), so that the count takes it once. */
   edge?: 'top' | 'bottom'
 }
 

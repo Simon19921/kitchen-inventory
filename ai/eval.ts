@@ -205,8 +205,8 @@ async function evalPhotos(model: string, cases: PhotoCase[], variant: PhotoVaria
           found.push(...(await retryBusy(() => provider.detectItems(group, { ...ctx, listed: first.value.map((it) => it.name) }))).value)
         }
         unnamed.push(`${first.unnamed ?? '?'}${variant.again ? ` (+${found.length - first.value.length})` : ''}`)
-        // With --together, the lines that aren't food can't be placed on a photo.
-        otherLines.push(...(first.otherLines ?? []).map((l) => ({ ...l, photo: args.together ? -1 : i })))
+        // With --together, the lines that aren't food can't be placed on a photo: on the first receipt photo.
+        otherLines.push(...(first.otherLines ?? []).map((l) => ({ ...l, photo: args.together ? Math.max(0, photos.findIndex((p) => p.location === 'receipt')) : i })))
         printed = first.receiptCount ?? printed
         receiptItems.push(...normalizeDetected(found, [], 'en', group.map((p) => p.location)).map((it) => ({ ...it, photo: it.photo + offset })))
         raw.push(...found.map((it) => ({ ...it, photo: it.photo + offset })))

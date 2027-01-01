@@ -18,6 +18,7 @@ import { frozenIngredients, isSearchResult, recipeKey, withInventory } from '../
 import { MAX_SERVINGS, MIN_SERVINGS, scaleQuantity, scaleRecipe } from '../lib/scale'
 import { leftoverServings } from '../lib/leftovers'
 import { inUnits, sameText } from '../lib/metric'
+import { temperatureText } from '../lib/temperature'
 import { WhichFood, type Adapted } from './WhichFood'
 import { SubstitutePanel, SwapLine, useDislikedNames } from './Substitutes'
 import { carryOrigins, originAt, recipeSubstitutes, type Origin } from '../lib/substitutes'
@@ -540,7 +541,7 @@ export function RecipeCard({
         <div className="flex items-start gap-3 rounded-card bg-card-raised p-3 text-sm">
           <img src={pictureUrl('chef')} alt="" width={40} height={40} className="size-10 shrink-0" />
           <p className="wrap-anywhere">
-            <span className="font-semibold">{t('recipe.chefTip')}</span> {recipe.tip}
+            <span className="font-semibold">{t('recipe.chefTip')}</span> {temperatureText(recipe.tip, temperature)}
           </p>
         </div>
       )}

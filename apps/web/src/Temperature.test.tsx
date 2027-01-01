@@ -29,6 +29,12 @@ describe('temperature: °C as °F', () => {
     expect(fahrenheitText('Jam sets at 104 °C.')).toBe('Jam sets at 219 °F.')
     expect(fahrenheitText('Cuire le sirop à 115 °C.')).toBe('Cuire le sirop à 239 °F.')
     expect(fahrenheitText('Heat the oil to 180 °C.')).toBe('Heat the oil to 356 °F.')
+    // Oven words in their other senses, and a jam or syrup under 135 °C even in an oven step.
+    expect(fahrenheitText('Cook to 114 °C, then pour into the prepared baking dish.')).toBe('Cook to 237 °F, then pour into the prepared baking dish.')
+    expect(fahrenheitText('Boil for four minutes, until 115 °C.')).toBe('Boil for four minutes, until 239 °F.')
+    expect(fahrenheitText('Add the roasted nuts at 115 °C.')).toBe('Add the roasted nuts at 239 °F.')
+    expect(fahrenheitText('Dry the meringues in the oven at 120 °C.')).toBe('Dry the meringues in the oven at 248 °F.')
+    expect(fahrenheitText('Bake 1 h 30 at 180 °C.\nCook the syrup to 114 °C.')).toBe('Bake 1 h 30 at 350 °F.\nCook the syrup to 237 °F.')
     expect(fahrenheitText('Cook the pork to 71 °C.')).toBe('Cook the pork to 160 °F.')
     expect(fahrenheitText('Poultry to 74 °C, a whole bird 82 °C')).toBe('Poultry to 165 °F, a whole bird 180 °F')
     expect(fahrenheitText('Boil (100 °C)')).toBe('Boil (212 °F)')
@@ -47,6 +53,13 @@ describe('temperature: °C as °F', () => {
     expect(fahrenheitText('62.5 to 65 °C')).toBe('145 to 149 °F')
     expect(fahrenheitText('180/160 °C in the oven')).toBe('350/325 °F in the oven')
     expect(celsiusText('between 325 and 350 °F')).toBe('between 160 and 180 °C')
+    // Two oven temperatures far apart are both converted.
+    expect(celsiusText('Start at 500°F, then from 500°F to 325°F')).toBe('Start at 260 °C, then from 260 to 160 °C')
+    expect(celsiusText('from 450 to 250 °F')).toBe('from 230 to 120 °C')
+    expect(fahrenheitText('Baisser le four de 240 à 150 °C')).toBe('Baisser le four de 475 à 300 °F')
+    // A step number is not a clock.
+    expect(celsiusText('Step 2: 160 to 165 °F')).toBe('Step 2: 71 to 74 °C')
+    expect(fahrenheitText('Step 1: 71 to 74 °C')).toBe('Step 1: 160 to 165 °F')
   })
 
   it('a French time before a temperature stays a time, and its timer the same', () => {
@@ -56,12 +69,19 @@ describe('temperature: °C as °F', () => {
       ['Cuire 1 heure 30 à 160 °C.', 'Cuire 1 heure 30 à 320 °F.'],
       ['Cuire 1 h 30 à 90 °C.', 'Cuire 1 h 30 à 194 °F.'],
       ['Cuire 45 à 180 °C au four.', 'Cuire 45 à 350 °F au four.'],
+      ['Rôtir le poulet 1H45 à 120 °C.', 'Rôtir le poulet 1H45 à 248 °F.'],
+      ['Cuire 1H30 à 90 °C.', 'Cuire 1H30 à 194 °F.'],
+      ['Cuire 1 Heure 45 à 120 °C.', 'Cuire 1 Heure 45 à 248 °F.'],
+      ['Cuire 1 heure et 45 à 120 °C.', 'Cuire 1 heure et 45 à 248 °F.'],
+      ['Cuire 1 h. 45 à 120 °C.', 'Cuire 1 h. 45 à 248 °F.'],
     ]
     for (const [c, f] of steps) {
       expect(fahrenheitText(c)).toBe(f)
       expect(timersIn(f)).toEqual(timersIn(c))
     }
     expect(celsiusText('Bake 1 h 45 à 350 °F')).toBe('Bake 1 h 45 à 180 °C')
+    expect(celsiusText('Cuire 1H45 à 190 °F.')).toBe('Cuire 1H45 à 88 °C.')
+    expect(timersIn('Cuire 1H45 à 88 °C.')).toEqual(timersIn('Cuire 1H45 à 190 °F.'))
   })
 
   it('leaves alone what is not a cooking temperature, or already gives °F', () => {

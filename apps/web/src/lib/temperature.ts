@@ -5,8 +5,10 @@
 export type TemperatureUnit = 'c' | 'f'
 
 const NOT_LETTER = '(?![A-Za-zÀ-ÿ])'
-/** Not the minutes of a time: "1 h 45 à 180 °C" is 45 minutes at 180 °C, not a range (French "à"). */
-const NOT_AFTER_HOUR = String.raw`(?<!\d\s*(?:h|hrs?|hours?|heures?|:)\s*)`
+/** Not the minutes of a time: "1 h 45 à 180 °C" is 45 minutes at 180 °C, not a range (French "à").
+ *  Hours as cookTimers.ts reads them, in any case ("1H45", "1 Heure et 45", "1 h. 45"), or "1:45". */
+const HOUR = String.raw`[hH](?:[rR][sS]?|[oO][uU][rR][sS]?|[eE][uU][rR][eE][sS]?)?`
+const NOT_AFTER_HOUR = String.raw`(?<!\d\s*${HOUR}\.?\s*(?:(?:et|and)\s+)?|\d:)`
 const JOIN = String.raw`(-|–|\/|to|à|or|ou|and|et)`
 const NUMBER = String.raw`\d{1,3}(?:[.,]\d+)?`
 
@@ -27,8 +29,11 @@ const F_NEXT = /^\s*[(/]\s*[\d\s–-]+\s*°\s*F(?![A-Za-zÀ-ÿ])/i
 const F_BEFORE = /°\s*F\s*[(/]\s*$/i
 /** Amounts in metric next to a temperature ("1 cup (250 mL)") stay the business of metric.ts. */
 const METRIC_NEXT = /^\s*[(/]\s*[\d.,½¼¾⅓⅔⅛\s-]+\s*(?:g|kg|ml|cl|dl|l)(?![A-Za-zÀ-ÿ])/i
-/** The step is about an oven (or an air fryer), set in steps of 25 °F in the US. */
-const OVEN = /\b(ovens?|bake[sd]?|baking|roast\w*|broil\w*|pre-?heat\w*|air[- ]?fryer|fours?|enfourn\w*|prechauff\w*|rotir|roti[es]?|gratin\w*|friteuse a air)\b/
+/** The step is about an oven (or an air fryer), set in steps of 25 °F in the US. Not "baking dish"
+ *  or the English "four": a fudge step can say both. */
+const OVEN = /\b(ovens?|bake[sd]?|roast(?:s|ed|ing)?|broil\w*|pre-?heat\w*|air[- ]?fryer|(?:au|le|du|un|en|grille|pierre) fours?|enfourn\w*|prechauff\w*|rotir|gratin\w*|friteuse a air)\b/
+/** Below this, a thermometer's temperature (jam, syrup, candy), not an oven's: the exact degree. */
+const OVEN_FROM = 135
 
 const folded = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
 const read = (n: string) => Number(n.replace(',', '.'))
@@ -38,10 +43,13 @@ function joined(shown: number[], sep: string | undefined, unit: '°C' | '°F'): 
   return `${shown[0]}${sep && /^[-–/]$/.test(sep) ? sep : ` ${sep} `}${shown[1]} ${unit}`
 }
 
-/** Two numbers far apart are not a range ("45 à 350 °F" is a time, then a temperature): the first
- *  stays as written and only the second is converted. */
-function convert(match: string, low: string | undefined, sep: string | undefined, high: string, farApart: number, unit: '°C' | '°F', one: (d: number) => number): string {
-  if (low && Math.abs(read(high) - read(low)) > farApart) return `${match.slice(0, match.lastIndexOf(high))}${joined([one(read(high))], undefined, unit)}`
+/** A first number with no ° under 100, far below the second, is not the start of a range ("45 à
+ *  350 °F" is minutes, then a temperature): it stays as written and only the second is converted.
+ *  Two oven temperatures ("from 500 °F to 325 °F", "de 240 à 150 °C") are both converted. */
+function convert(match: string, low: string | undefined, sep: string | undefined, high: string, farBelow: number, unit: '°C' | '°F', one: (d: number) => number): string {
+  if (low && !/^[\d.,]+\s*°/.test(match) && read(low) < 100 && read(high) - read(low) > farBelow) {
+    return `${match.slice(0, match.lastIndexOf(high))}${joined([one(read(high))], undefined, unit)}`
+  }
   return joined([...(low ? [low] : []), high].map((d) => one(read(d))), sep, unit)
 }
 
@@ -55,15 +63,20 @@ export function celsiusText(text: string): string {
   })
 }
 
-/** One °C as °F, to the exact degree (74 °C is 165 °F, 114 °C for a syrup is 237 °F); `oven`: to
- *  the nearest 25 °F above 100 °C, as American ovens are set (180 °C is 350 °F). */
+/** One °C as °F, to the exact degree (74 °C is 165 °F, 114 °C for a syrup is 237 °F); `oven`: from
+ *  135 °C to the nearest 25 °F, as American ovens are set (180 °C is 350 °F). */
 export function toFahrenheit(c: number, oven = false): number {
   const f = (c * 9) / 5 + 32
-  return oven && c > 100 ? Math.round(f / 25) * 25 : Math.round(f)
+  return oven && c >= OVEN_FROM ? Math.round(f / 25) * 25 : Math.round(f)
 }
 
-/** °C as °F. Text that has none is returned as is. */
+/** °C as °F, each line on its own (an answer can speak of the oven on one line, a syrup on the
+ *  next). Text that has none is returned as is. */
 export function fahrenheitText(text: string): string {
+  return text.split('\n').map(lineInFahrenheit).join('\n')
+}
+
+function lineInFahrenheit(text: string): string {
   const oven = OVEN.test(folded(text))
   return text.replace(CELSIUS, (match, low: string | undefined, sep: string | undefined, high: string, mark: string | undefined, offset: number, whole: string) => {
     const degrees = [...(low ? [low] : []), high].map(read)

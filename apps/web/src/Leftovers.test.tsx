@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import i18n from './i18n'
-import { leftoverItem, leftoversToEat, suggestedPortions } from './lib/leftovers'
+import { leftoverItem, leftoverServings, leftoversToEat, portionsAsked, suggestedPortions } from './lib/leftovers'
 import { estimateExpiry } from './lib/shelfLife'
 import { formatQuantity } from './lib/inventory'
 import { createFakeServices, fakeItem, fakeRecipe } from './test/fakeServices'
@@ -286,3 +286,83 @@ describe('leftovers: added by hand', () => {
   })
 })
 
+
+describe('leftovers: a recipe made from them (owner report 2026-12-31)', () => {
+  const have = (itemId: string, quantity: string) => ({ name: itemId, quantity, status: 'have' as const, itemId })
+
+  it('reads the portions an ingredient line asks for', () => {
+    expect(portionsAsked('2 portion')).toBe(2)
+    expect(portionsAsked('1 ½ portions')).toBe(1.5)
+    expect(portionsAsked('2 servings')).toBe(2)
+    expect(portionsAsked('3')).toBe(3)
+    expect(portionsAsked('1 cup')).toBeNull()
+    expect(portionsAsked('2-3 portions')).toBeNull()
+    expect(portionsAsked(null)).toBeNull()
+  })
+
+  it('makes no more servings than its leftovers allow', () => {
+    const items = [
+      fakeItem({ id: 'rice', category: 'leftovers', quantity: 2, unit: 'portion', location: 'fridge' }),
+      fakeItem({ id: 'chili', category: 'leftovers', quantity: 3, unit: 'portion', location: 'fridge' }),
+      fakeItem({ id: 'milk', category: 'dairy', quantity: 1, unit: 'L', location: 'fridge' }),
+    ]
+    const at2 = (...ingredients: ReturnType<typeof have>[]) => fakeRecipe({ servings: 2, ingredients })
+    expect(leftoverServings(at2(have('rice', '2 portion')), items)).toBe(2)
+    expect(leftoverServings(at2(have('rice', '1 portion')), items)).toBe(4)
+    // The leftover that runs out first decides.
+    expect(leftoverServings(at2(have('rice', '2 portion'), have('chili', '1 portion')), items)).toBe(2)
+    // Asked for more than there is: still at least 1 serving.
+    expect(leftoverServings(at2(have('rice', '8 portion')), items)).toBe(1)
+    // Food that can be bought, a leftover in another unit, or none: no limit.
+    expect(leftoverServings(at2(have('milk', '1 cup')), items)).toBeNull()
+    expect(leftoverServings(at2(have('rice', '1 cup')), items)).toBeNull()
+    expect(leftoverServings(fakeRecipe({ servings: 2 }), items)).toBeNull()
+  })
+
+  const rice = fakeRecipe({
+    title: 'Fried rice, reinvented',
+    servings: 2,
+    ingredients: [have('rice', '2 portion'), { name: 'Red onion', quantity: '¼ pcs', status: 'have', itemId: 'onion' }],
+  })
+  const open = (portions: number) => {
+    const fake = createFakeServices({
+      signedIn: true,
+      household: true,
+      items: [
+        { id: 'rice', name: 'Restes : Riz frit', category: 'leftovers', quantity: portions, unit: 'portion', location: 'fridge', expiresOn: addDays(2) },
+        { id: 'onion', name: 'Red onion', quantity: 1, unit: 'pcs', location: 'fridge' },
+      ],
+    })
+    fake.state.mine!.household.defaultServings = 4
+    fake.state.recipeAnswers = [[rice]]
+    renderApp(fake.services, '/recipes')
+  }
+
+  it('opens at the servings the leftovers make, not the usual 4, and asks for no more', async () => {
+    open(2)
+    const card = await screen.findByRole('article', { name: 'Fried rice, reinvented' })
+    const servings = within(card).getByRole('group', { name: 'Servings' })
+    expect(within(servings).getByText('2 servings')).toBeInTheDocument()
+    expect(within(card).getByText('rice (2 portion)')).toBeInTheDocument()
+    expect(within(card).getByText('Red onion (¼ pcs)')).toBeInTheDocument()
+    expect(within(servings).getByRole('button', { name: 'More servings' })).toBeDisabled()
+    expect(within(card).getByText('Your leftovers are enough for 2 servings.')).toBeInTheDocument()
+    // Fewer still works, and the leftover follows.
+    fireEvent.click(within(servings).getByRole('button', { name: 'Fewer servings' }))
+    expect(within(card).getByText('rice (1 portion)')).toBeInTheDocument()
+    expect(within(servings).getByRole('button', { name: 'More servings' })).toBeEnabled()
+  })
+
+  it('with 3 portions kept, opens at 3; with plenty, at the usual 4', async () => {
+    open(3)
+    let card = await screen.findByRole('article', { name: 'Fried rice, reinvented' })
+    expect(within(card).getByText('3 servings')).toBeInTheDocument()
+    expect(within(card).getByText('rice (3 portion)')).toBeInTheDocument()
+    cleanup()
+    open(10)
+    card = await screen.findByRole('article', { name: 'Fried rice, reinvented' })
+    expect(within(card).getByText('4 servings')).toBeInTheDocument()
+    expect(within(card).getByText('rice (4 portion)')).toBeInTheDocument()
+    expect(within(card).queryByText(/Your leftovers are enough/)).not.toBeInTheDocument()
+  })
+})

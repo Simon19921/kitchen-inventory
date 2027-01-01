@@ -274,6 +274,9 @@ export interface InventoryService {
   monthlyOutcomes(householdId: string): Promise<{ month: string; used: number; thrown: number }[]>
   /** The food used up or thrown out in the last days (removed rows are kept 7 days). */
   removed(householdId: string): Promise<RemovedFood[]>
+  /** Corrects a removed food's reason, used up or thrown out, and the month's count with it
+   *  (2026-12-31). false: it is no longer kept (after 7 days, or put back), so nothing changed. */
+  changeOutcome(id: string, as: RemovedAs): Promise<boolean>
   /** Removes every current item in one place of the household (a big cleanup). Returns the ids removed, for undo. */
   clearLocation(householdId: string, location: ItemLocation): Promise<string[]>
   /** Puts removed items back (undo of clearLocation). Returns the items restored. */

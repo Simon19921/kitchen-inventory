@@ -991,6 +991,22 @@ no longer work, and older notes here still use them. The app doesn't change.
 - **Tried:** the tests of claude-tools (133), and a run on GitHub that wrote nothing: the app has the right it needs. **Seen on GitHub (#46):** a real approval signed by the app.
 - **The rule on `main`** asks for it since the owner changed it the same day.
 
+## Recipes never ask for more leftovers than there are (owner report 2026-12-31)
+
+- A suggested recipe made from 2 portions of leftover fried rice opened at the household's usual 4 servings, and its leftover line said 4 portions. The card now opens at no more servings than the leftovers make, its + stops there and a line says why. The week plan's shopping list counts that recipe the same way.
+- Other food in the recipe can still be scaled past what is in the inventory, since it can be bought.
+
+## Correcting a mistake in Saved and thrown out (owner request 2026-12-31, merged 2026-12-31)
+
+- **Correct** under each food: used up or thrown out (the database's count moves while it keeps the food), the quantity and the price (on the phone). Why: `docs/DECISIONS.md`.
+- **Tests:** the correction of the list, a member who can't change the inventory, a food older than a week, and the database's count, across months and with a moved date (`supabase/tests/outcomes.test.ts`). An independent risk review found 3 points, all fixed.
+
+## Time away (owner request 2026-12-30)
+
+- More → **Time away**: plan the day of leaving and how many days. From a week before, Home says what to put in the freezer (one tap, Undo) and what to eat before leaving (with recipes for it). Kept on this phone. Why and the rules: `docs/DECISIONS.md`.
+- **Tried:** `TimeAway.test.tsx` (which food is to freeze or eat, the dates, planning and removing, Home in English and French, the recipes level).
+- **Owner check:** plan a time away in a few days and look at Home.
+
 ## In-depth review of the whole app (owner request 2026-12-30)
 
 - **Looked at:** rights, leaks and privacy, saved data, food dates (about 750 food names in both languages), sign-in and households, inventory, photos and typed changes, recipes and the week plan. The other areas were not looked at in this pass (usage limit); they are listed in the review for the owner.

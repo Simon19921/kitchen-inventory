@@ -1193,6 +1193,14 @@ On the four cases where the second look ran, it found much more with right still
 - **Older history:** removals kept before this change have no name and show as "Food removed before the list existed". The phone had kept only this month and last month.
 - **"Last week" is the last 7 days and "last year" the last 12 months,** so the first days of a week or a year aren't nearly empty. "Last month" is the calendar month before, as the line on Home already meant it.
 
+## Correcting a mistake in the list (owner request 2026-12-31)
+- **The owner's words:** "allow to modify the price and/or quantity and/or what was thrown away in case a mistake was made."
+- **What:** each food in **Saved and thrown out** has **Correct**: used up or thrown out, the quantity, and what it was worth. The amounts follow at once.
+- **Used up or thrown out** is changed in the database while it keeps the food (7 days): the month's count on Home moves from one to the other, in the month it was counted in, on every phone. Only those who may change the inventory see it. Older food: this phone's list only, and the screen says the count on Home stays as it was.
+- **A reason still can't be given or taken away afterwards:** food removed without one (a place cleared) stays uncounted.
+- **A removal's date is now the server's, and can't change afterwards:** the phone's clock could put it in another month than its count, and a correction would then move a count that isn't its own (found by the risk review).
+- **The quantity and the price stay on the phone,** like every price (Spec: no prices in the shared database), and stay over what the database says. A new quantity changes the worth at the same price; a typed price is the worth until it is cleared.
+
 ## CI runs only the tests a change can affect (owner request 2026-12-26)
 - **Why:** every push ran all three jobs, about 6 minutes, even for a change of Claude's own files. Actions minutes are free, so the gain is waiting time, not money.
 - **What:** on a branch, a first job (`changes`, `.github/ci/select.mjs`) compares the whole branch with `main`: no tests when nothing in the app changed
@@ -1232,6 +1240,13 @@ On the four cases where the second look ran, it found much more with right still
 - **To repair the app:** its right "Commit statuses: Read and write" ([permissions](https://github.com/settings/apps/second-look-reviewer/permissions)) and its key, the secret `REVIEWER_APP_PRIVATE_KEY`. If nothing can be merged meanwhile, the owner's way out is the one of "A required reviewer for pull requests" (the reviewer itself breaks).
 - **The rule on `main` asks for it (changed by the owner, 2026-12-27):** **Second Look approval**, from that app only, in place of **Claude approval**. A status of that name written by anything else doesn't count. The first approval signed by the app was on #46.
 - **The same rule also asks for the code scan (CodeQL):** no error, and no security alert of high severity or more. Seen there on 2026-12-27, not made by a session.
+
+## Time away (owner request 2026-12-30)
+- "Add a feature … to say that you are leaving for a certain duration, like couple of days, so that the app can suggest you what you should put in the freezer or eat before you leave. You should be able to plan these leaves ahead of time."
+- **Planned in More → Time away:** the day of leaving and the number of days (1 to 60, "back on" is shown), up to 10 at once. One already over is forgotten by itself.
+- **Kept on this phone only,** per household, like the prices: no database change, it works offline, and it is cleared with the household's other data on this phone (sign-out, leaving). Other members don't see it; sharing it would need a table. It is in Export data.
+- **Home, from 7 days before leaving to the day itself:** the food out of the freezer whose date comes before the day back (still good that day: it can be eaten then), the first to go bad first. Food past its date, maybe spoiled or with no date is left to the usual alerts: freezing doesn't make it good again.
+- **Freeze or eat:** to freeze when the shelf-life table gives the food a time in the freezer, or, for a food it doesn't know, when it is meat, fish, bread or leftovers. What FoodKeeper doesn't advise freezing (eggs in the shell, sour cream, plant drinks…) and unknown dairy, produce and the rest are to eat, with **Recipes with this food** (as from an alert). **Freeze** moves the food like the leftovers' Freeze, with Undo; the "recipes and list" level sees the lists without the button.
 
 ## 2026-12-30 (in-depth review)
 

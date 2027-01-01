@@ -18,6 +18,7 @@ import { ChefPickCard } from '../components/ChefPickCard'
 import { TodayMeals } from '../components/TodayMeals'
 import { EatLine } from '../components/EatReminder'
 import { TellBar } from '../components/TellBar'
+import { TimeAwaySoon } from '../components/TimeAway'
 
 type Tile = { to: string; key: 'inventory' | 'recipes' | 'list'; Icon: ComponentType<SVGProps<SVGSVGElement>> }
 
@@ -66,6 +67,7 @@ export function HomePage() {
       </ul>
 
       <EatLine />
+      <TimeAwaySoon />
       {items?.length === 0 ? (
         <section className="flex flex-col gap-2">
           <p className="text-center text-muted">{t('empty.home')}</p>

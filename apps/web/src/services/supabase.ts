@@ -621,6 +621,18 @@ export function createSupabaseServices(url: string, publishableKey: string): Ser
         expiresOn: r.expires_on, removedAt: r.deleted_at, removedAs: r.removed_as,
       }))
     },
+    async changeOutcome(id, as) {
+      // Only a food removed with a reason: the database moves the month's count from one to the other.
+      const { data, error } = await sb
+        .from('inventory_items')
+        .update({ removed_as: as })
+        .eq('id', id)
+        .not('deleted_at', 'is', null)
+        .not('removed_as', 'is', null)
+        .select('id')
+      if (error) throw toServiceError(error)
+      return data.length > 0
+    },
     async clearLocation(householdId, location) {
       // One soft-delete UPDATE: all or nothing. RLS limits it to the user's own household.
       const { data, error } = await sb

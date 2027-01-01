@@ -4,7 +4,8 @@
 // "Leftovers: Beef chili" must not get raw beef's time.
 import { sortFood } from './inventory'
 import { pastDate } from './recipes'
-import type { InventoryItem, ItemLocation, NewItem } from '../services/types'
+import { NUMBER, readNumber } from './scale'
+import type { InventoryItem, ItemLocation, NewItem, Recipe } from '../services/types'
 
 /** The matching key that gives every leftover the leftovers keeping time. */
 export const LEFTOVERS_KEY = 'leftovers'
@@ -43,4 +44,34 @@ export function keptPortions(items: InventoryItem[], isDish: (name: string) => b
 /** The leftovers to eat: in the fridge (frozen ones keep), what expires soon first, then by name. */
 export function leftoversToEat(items: InventoryItem[]): InventoryItem[] {
   return sortFood(items.filter((i) => i.category === 'leftovers' && i.location === 'fridge' && i.status !== 'used_up'))
+}
+
+/** The portions an ingredient line asks for ("2 portions", "1 ½ portion", "3"); null for another
+ *  unit, a range or no amount. */
+export function portionsAsked(quantity: string | null): number | null {
+  const m = quantity?.trim().match(new RegExp(String.raw`^(${NUMBER})\s*(.*)$`))
+  if (!m || !/^((portion|serving)s?)?$/i.test(m[2].trim())) return null
+  const n = readNumber(m[1])
+  return n > 0 ? n : null
+}
+
+/**
+ * The most servings a recipe can be made for with the leftovers it uses (owner report
+ * 2026-12-31: 2 portions of fried rice became 4 at the household's usual 4 servings). Leftovers
+ * can't be bought, so a recipe never asks for more of them than the inventory holds. null when it
+ * uses none counted in portions.
+ */
+export function leftoverServings(recipe: Recipe, items: InventoryItem[]): number | null {
+  if (!(recipe.servings > 0)) return null
+  let most: number | null = null
+  for (const g of recipe.ingredients) {
+    if (g.status !== 'have' || !g.itemId) continue
+    const item = items.find((i) => i.id === g.itemId)
+    if (!item || item.category !== 'leftovers' || !inPortions(item)) continue
+    const asked = portionsAsked(g.quantity)
+    if (asked === null) continue
+    const servings = Math.max(1, Math.floor((item.quantity! * recipe.servings) / asked + 1e-9))
+    most = most === null ? servings : Math.min(most, servings)
+  }
+  return most
 }

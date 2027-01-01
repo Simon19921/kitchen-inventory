@@ -633,7 +633,7 @@ async function run(lang) {
   await page.getByRole('region', { name: t('favorites.title') }).getByRole('button', { expanded: false }).first().click()
   const which = page.getByRole('region', { name: t('whichFood.which.meat') })
   await which.waitFor()
-  await page.getByText(t('safeTemp.pork')).first().waitFor()
+  await page.getByText(t('safeTemp.pork', { temp: '71\u00a0°C (160\u00a0°F)' })).first().waitFor()
   await audit(page, lang, 'recipe: which meat')
   await which.getByRole('textbox').fill('Tofu')
   await which.getByRole('button', { name: t('whichFood.use') }).click()

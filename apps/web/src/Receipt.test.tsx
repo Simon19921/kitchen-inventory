@@ -261,6 +261,6 @@ describe('a line cut where two photos of a receipt meet (2027-01-01)', () => {
     fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo(), photo()] } })
     fireEvent.click(screen.getByRole('button', { name: 'Analyser 2 photos' }))
     await screen.findByRole('heading', { name: 'Aliments détectés' })
-    expect(screen.getByRole('region', { name: /lus sur ce reçu/ })).toHaveTextContent('Coupé entre deux photos, il est peut-être deux fois dans la liste, compté une fois\u00a0: Jus / Jus d’orange. Décochez-en un.')
+    expect(screen.getByRole('region', { name: /lus sur ce reçu/ })).toHaveTextContent('Coupé entre deux photos, il est peut-être deux fois dans la liste, compté une fois : Jus / Jus d’orange. Décochez-en un.')
   })
 })

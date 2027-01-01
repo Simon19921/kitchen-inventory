@@ -114,7 +114,7 @@ export const detectedItemOut = z.object({
   price_per: z.enum(['item', 'kg']).nullish().catch(undefined).transform((v) => v ?? undefined),
   /** Receipts: the articles the line counts (owner request 2026-12-31); anything odd is dropped (the app counts 1). */
   units: z.number().int().min(1).max(100).nullish().catch(undefined).transform((v) => v ?? undefined),
-  /** Receipts: a line cut by the photo's edge (2027-01-01), read whole in the next part. */
+  /** Receipts: a line cut by the photo's edge (2027-01-01), so that the count takes it once. */
   edge: z.enum(['top', 'bottom']).nullish().catch(undefined).transform((v) => v ?? undefined),
 })
 /** A receipt line that is not food: only what it is and how many, to count the items bought. */

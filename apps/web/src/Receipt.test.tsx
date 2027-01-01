@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { ServiceError } from './services/types'
 import i18n from './i18n'
 import { manualPrice } from './lib/prices'
 import { createFakeServices, proposedItem } from './test/fakeServices'
@@ -200,43 +201,66 @@ describe('the items bought on a receipt, to compare with its own count (owner re
 })
 
 describe('a line cut where two photos of a receipt meet (2027-01-01)', () => {
-  it('is listed and counted once, from the photo that shows it whole', async () => {
-    const fake = createFakeServices({ signedIn: true, household: true })
-    const bought = (p: NonNullable<Parameters<typeof proposedItem>[0]>) => proposedItem({ bought: true, location: 'fridge', quantity: 1, unit: 'pcs', units: 1, ...p })
-    fake.state.aiItems = [
-      [bought({ name: 'Cheddar', canonicalName: 'cheddar cheese' }), bought({ name: 'Jus', canonicalName: 'juice', edge: 'bottom' })],
-      [bought({ name: 'Jus d’orange', canonicalName: 'juice', price: { amount: 3.99, per: 'item' } }), bought({ name: 'Riz', canonicalName: 'rice' })],
-    ]
-    fake.state.aiReceipt = [{ others: [{ name: 'Jus', units: 1, edge: 'bottom' }], printed: null }, { others: [], printed: 3 }]
+  const bought = (p: NonNullable<Parameters<typeof proposedItem>[0]>) => proposedItem({ bought: true, location: 'fridge', quantity: 1, unit: 'pcs', units: 1, ...p })
+  const first = () => [bought({ name: 'Cheddar', canonicalName: 'cheddar cheese' }), bought({ name: 'Jus', canonicalName: 'juice', edge: 'bottom' })]
+  const second = () => [bought({ name: 'Jus d’orange', canonicalName: 'juice', price: { amount: 3.99, per: 'item' } }), bought({ name: 'Riz', canonicalName: 'rice' })]
+  async function scan(fake: ReturnType<typeof createFakeServices>) {
     renderApp(fake.services, '/scan?in=receipt')
     fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo(), photo()] } })
     fireEvent.click(screen.getByRole('button', { name: 'Analyze 2 photos' }))
     await screen.findByRole('heading', { name: 'Detected items' })
-    const list = screen.getByRole('list', { name: 'Detected items' })
-    expect(within(list).queryByText('Jus')).not.toBeInTheDocument()
-    expect(within(list).getByText('Jus d’orange')).toBeInTheDocument()
-    const count = screen.getByRole('region', { name: /read on this receipt/ })
-    expect(within(count).getByRole('heading')).toHaveTextContent('3 items read on this receipt')
-    expect(count).toHaveTextContent('The receipt says 3 too.')
-    expect(count).not.toHaveTextContent('Not food')
-    // The photo report and Look again don't name the cut line either: it isn't in the list.
-    const report = screen.getByText('What was found in each photo').closest('details')!
-    const first = within(within(report).getByRole('heading', { name: /^Photo 1:/ }).closest('li')!)
-    expect(within(first.getByRole('list', { name: 'Found in photo 1' })).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['Cheddar'])
-    fake.state.aiItems = [[]]
-    fireEvent.click(first.getByRole('button', { name: 'Look again at photo 1' }))
-    await waitFor(() => expect(fake.state.aiListed.at(-1)).toEqual(['Cheddar']))
+  }
+  const listed = () => within(screen.getByRole('list', { name: 'Detected items' }))
+  const count = () => screen.getByRole('region', { name: /read on this receipt/ })
+
+  it('counts once, keeps both readings in the list and says so (no food read is ever left out)', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.aiItems = [first(), second()]
+    // Read both as food and as not food: still one line.
+    fake.state.aiReceipt = [{ others: [{ name: 'Jus', units: 1, edge: 'bottom' }], printed: null }, { others: [], printed: 3 }]
+    await scan(fake)
+    expect(listed().getByText('Jus')).toBeInTheDocument()
+    expect(listed().getByText('Jus d’orange')).toBeInTheDocument()
+    expect(within(count()).getByRole('heading')).toHaveTextContent('3 items read on this receipt')
+    expect(count()).toHaveTextContent('The receipt says 3 too.')
+    expect(count()).not.toHaveTextContent('Not food')
+    expect(count()).toHaveTextContent('Cut between two photos, so it may be in the list twice, counted once: Jus / Jus d’orange. Untick one.')
   })
 
-  it('stays when the next photo doesn’t hold it: no food read is lost', async () => {
+  it('a second try at the unread next photo adds its lines and keeps the count right', async () => {
     const fake = createFakeServices({ signedIn: true, household: true })
-    const bought = (p: NonNullable<Parameters<typeof proposedItem>[0]>) => proposedItem({ bought: true, location: 'fridge', quantity: 1, unit: 'pcs', units: 1, ...p })
-    fake.state.aiItems = [[bought({ name: 'Cheddar', canonicalName: 'cheddar cheese' }), bought({ name: 'Jus', canonicalName: 'juice', edge: 'bottom' })], [bought({ name: 'Riz', canonicalName: 'rice' })]]
+    fake.state.aiItems = [first(), new ServiceError('ai_busy')]
+    await scan(fake)
+    expect(within(count()).getByRole('heading')).toHaveTextContent('2 items read on this receipt')
+    expect(count()).not.toHaveTextContent('Cut between')
+    fake.state.aiItems = [second()]
+    fake.state.aiReceipt = [{ others: [], printed: 3 }]
+    fireEvent.click(screen.getByRole('button', { name: 'Try the unread photo again' }))
+    await waitFor(() => expect(listed().getByText('Riz')).toBeInTheDocument())
+    expect(listed().getAllByText('Jus')).toHaveLength(1)
+    expect(listed().getAllByText('Jus d’orange')).toHaveLength(1)
+    expect(within(count()).getByRole('heading')).toHaveTextContent('3 items read on this receipt')
+    expect(count()).toHaveTextContent('The receipt says 3 too.')
+    expect(count()).toHaveTextContent('Jus / Jus d’orange')
+  })
+
+  it('stays counted when the next photo doesn’t hold that very food', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.aiItems = [first(), [bought({ name: 'Riz', canonicalName: 'rice' })]]
+    await scan(fake)
+    expect(listed().getByText('Jus')).toBeInTheDocument()
+    expect(within(count()).getByRole('heading')).toHaveTextContent('3 items read on this receipt')
+    expect(count()).not.toHaveTextContent('Cut between')
+  })
+
+  it('in French', async () => {
+    await act(() => i18n.changeLanguage('fr-CA'))
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.aiItems = [first(), second()]
     renderApp(fake.services, '/scan?in=receipt')
     fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo(), photo()] } })
-    fireEvent.click(screen.getByRole('button', { name: 'Analyze 2 photos' }))
-    await screen.findByRole('heading', { name: 'Detected items' })
-    expect(within(screen.getByRole('list', { name: 'Detected items' })).getByText('Jus')).toBeInTheDocument()
-    expect(within(screen.getByRole('region', { name: /read on this receipt/ })).getByRole('heading')).toHaveTextContent('3 items read on this receipt')
+    fireEvent.click(screen.getByRole('button', { name: 'Analyser 2 photos' }))
+    await screen.findByRole('heading', { name: 'Aliments détectés' })
+    expect(screen.getByRole('region', { name: /lus sur ce reçu/ })).toHaveTextContent('Coupé entre deux photos, il est peut-être deux fois dans la liste, compté une fois\u00a0: Jus / Jus d’orange. Décochez-en un.')
   })
 })

@@ -270,6 +270,7 @@ function ReceiptCount({ tally }: { tally: ReceiptTally }) {
         {tally.printed === null ? t('review.receiptCountNotPrinted') : t(same ? 'review.receiptCountSame' : 'review.receiptCountDiffers', { printed: tally.printed })}
       </p>
       {others.length > 0 && <p className="text-sm text-muted">{t('review.receiptOthers', { names: joinNames(others, i18n.resolvedLanguage) })}</p>}
+      {tally.cutTwice.length > 0 && <p className="text-sm text-muted">{t('review.receiptCutTwice', { count: tally.cutTwice.length, names: joinNames(tally.cutTwice, i18n.resolvedLanguage) })}</p>}
     </section>
   )
 }

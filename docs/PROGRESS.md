@@ -1023,8 +1023,8 @@ no longer work, and older notes here still use them. The app doesn't change.
 
 ## Receipts read more exactly (owner's yes 2027-01-01)
 
-- Receipt photos are sent at 2048 px instead of 1280, and a line cut where two photos meet counts once, when the other photo really holds it (the AI marks the cut edge, prompt v13). The receipt tip asks for each part to start with the last two lines of the one before. Details and limits: `docs/DECISIONS.md`.
+- Receipt photos are sent at 2048 px instead of 1280, and a line cut where two photos meet counts once, when the other photo really holds it at the join (the AI marks the cut edge, prompt v13). The list keeps both readings, and the count names them so one can be unticked. The receipt tip asks for each part to start with the last two lines of the one before. Details and limits: `docs/DECISIONS.md`.
 - **Measured** (AI eval on the owner's receipt in 3 photos, 67 items, one run per line): 1280 px before: 62 to 68. 2048 px alone: 68, 67, 68, 69. 2048 px with the cut-line rule as merged: **67** on 3.1 Flash-Lite (the app's first model) and 68 on 3.5 Flash-Lite, which read one food line twice; a line it marked as cut by mistake now stays.
 - The eval reads each photo alone and adds up with the app's rule, and names a receipt's lines that aren't food and which are cut. The golden receipt at 2048 px goes to the private repo's main with this merge.
-- **Tested:** app tests (a line cut between two photos listed and counted once and left out of the photo report and Look again; both halves cut, a line marked cut by mistake and an unread neighbour all stay; receipts resized to 2048 px, other photos to 1280), function tests, and the AI eval.
+- **Tested:** app tests (a line cut between two photos counted once and named as maybe listed twice, also after a second try at an unread photo; different foods sharing a word or a simple name, another price, a line far from the join, a line marked cut by mistake and an unread neighbour all count; two packages on two lines stay two; receipts resized to 2048 px, other photos to 1280), function tests, and the AI eval.
 - **Owner check:** P4b in `docs/PHONE-TESTS.md`.

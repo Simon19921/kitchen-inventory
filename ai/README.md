@@ -73,7 +73,7 @@ Locally (uses your own key and its free quota): `GEMINI_API_KEY=… npm run ai:e
 The photos are the owner's fridge, freezer and pantry: they are kept in `Simon19921/kitchen-inventory-private`
 (`golden/`), never in this public repo (`ai/golden/` is in `.gitignore`). Photos show food only
 (no people, no papers with names). They are stored the way the app
-sends them: at most 1280 px on the long side, JPEG quality 80, with all metadata (including
+sends them: at most 1280 px on the long side (2048 for a receipt, `--max-side 2048`), JPEG quality 80, with all metadata (including
 location) removed: `python3 ai/prepare_golden.py <photos…> --name-prefix fridge` does all of that
 (needs Pillow). Each case is up to 4 photos sent together, like one request from the app:
 

@@ -254,7 +254,7 @@ export type ChangeOut = z.infer<typeof changeOut>
 export const LANGUAGES = ['en', 'fr-CA'] as const
 export type Language = (typeof LANGUAGES)[number]
 
-/** Base64 JPEG, about 1280 px on the long side (the app resizes). */
+/** Base64 JPEG, about 1280 px on the long side, 2048 for a receipt (the app resizes). */
 export const photoIn = z.object({
   data: z.string().min(100).max(3_000_000).regex(/^[A-Za-z0-9+/=]+$/),
   location: z.enum(PHOTO_SOURCES),

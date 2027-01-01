@@ -1020,3 +1020,9 @@ no longer work, and older notes here still use them. The app doesn't change.
 - The AI gives each receipt line its count of articles, the lines that aren't food, and the receipt's own count (prompt v12). Where a receipt taken in parts overlaps, a line counts once, as in the list.
 - **Tested:** app tests (two parts with an overlap, a "(2)" line, diapers, the count the same, different or not printed, French) and function tests. The owner's Metro receipt (67 items, 3 photos) is a golden case in the private repo: **AI eval**, **only** `receipts`.
 - **Owner check:** scan a long receipt in parts and compare the number with the one printed at its bottom.
+
+## Receipts read more exactly (owner's yes 2027-01-01)
+
+- Receipt photos are sent at 2048 px instead of 1280, and a line cut where two photos meet counts once, from the photo that shows it whole (the AI marks the cut edge, prompt v13). On the owner's Metro receipt both Flash-Lite models came to 67 (before: 62 to 68). Details and limits: `docs/DECISIONS.md`.
+- The eval names a receipt's lines that aren't food and which are cut; the golden receipt is stored at 2048 px like the app sends it.
+- **Tested:** app tests (a line cut between two photos listed and counted once; one with no photo next to it stays; receipts resized to 2048 px, other photos to 1280), function tests, and the AI eval on the owner's receipt.

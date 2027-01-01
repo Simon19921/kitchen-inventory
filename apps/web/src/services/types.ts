@@ -315,11 +315,13 @@ export type ProposedItem = {
   amountRead?: boolean
   /** From a receipt: the articles its line counts ("(2)" is 2; food sold by weight is 1). */
   units?: number
+  /** From a receipt: the photo edge that cuts this line (2027-01-01); the next part shows it whole. */
+  edge?: 'top' | 'bottom'
 }
 
 /** What a receipt photo says besides its food (owner request 2026-12-31): the articles bought that
  *  are not food, and the number of items the receipt prints, if this photo shows it. */
-export type ReceiptRead = { others: { name: string; units: number }[]; printed: number | null }
+export type ReceiptRead = { others: { name: string; units: number; edge?: 'top' | 'bottom' }[]; printed: number | null }
 
 /** One change the AI read in a typed sentence. */
 export type ProposedChange = {

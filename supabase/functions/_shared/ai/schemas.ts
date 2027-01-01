@@ -53,6 +53,7 @@ export const detectJsonSchema = {
           price: { type: 'number', description: 'Receipts only: the price of one package in dollars, or the price per kg for food sold by weight.' },
           price_per: { type: 'string', enum: ['item', 'kg'], description: 'Receipts only: what the price is for.' },
           units: { type: 'integer', description: 'Receipts only: how many articles this line counts ("(2)" or "2 @ 3,99" is 2; food sold by weight is 1).' },
+          edge: { type: 'string', enum: ['top', 'bottom'], description: 'Receipts only: the photo edge that cuts this line, when its name or price is not all in the photo.' },
         },
         required: ['name', 'canonical_name', 'category', 'location', 'confidence', 'could_freeze', 'photo'],
       },
@@ -69,6 +70,7 @@ export const detectJsonSchema = {
         properties: {
           name: { type: 'string', description: 'What the article is, in a few plain words.' },
           units: { type: 'integer', description: 'How many articles this line counts ("(2)" or "2 @" is 2).' },
+          edge: { type: 'string', enum: ['top', 'bottom'], description: 'The photo edge that cuts this line, when it is not all in the photo.' },
         },
         required: ['name'],
       },
@@ -112,11 +114,14 @@ export const detectedItemOut = z.object({
   price_per: z.enum(['item', 'kg']).nullish().catch(undefined).transform((v) => v ?? undefined),
   /** Receipts: the articles the line counts (owner request 2026-12-31); anything odd is dropped (the app counts 1). */
   units: z.number().int().min(1).max(100).nullish().catch(undefined).transform((v) => v ?? undefined),
+  /** Receipts: a line cut by the photo's edge (2027-01-01), read whole in the next part. */
+  edge: z.enum(['top', 'bottom']).nullish().catch(undefined).transform((v) => v ?? undefined),
 })
 /** A receipt line that is not food: only what it is and how many, to count the items bought. */
 const otherLineOut = z.object({
   name: z.string().trim().min(1).transform((n) => n.slice(0, 60)),
   units: z.number().int().min(1).max(100).nullish().catch(undefined).transform((v) => v ?? 1),
+  edge: z.enum(['top', 'bottom']).nullish().catch(undefined).transform((v) => v ?? undefined),
 })
 export const detectOut = z.object({
   // Room for four crowded photos: a longer answer is refused whole.
@@ -137,7 +142,8 @@ export const detectOut = z.object({
   receipt_count: z.number().int().min(1).max(999).nullish().catch(undefined).transform((v) => v ?? undefined),
 })
 export type DetectedItemOut = z.infer<typeof detectedItemOut>
-export type OtherLine = z.infer<typeof otherLineOut>
+/** Written out so that a line with no edge needs no `edge` key. */
+export type OtherLine = { name: string; units: number; edge?: 'top' | 'bottom' }
 
 /** What a receipt says besides its food, only what was read: nothing for a photo of a place. */
 export function receiptPart(out: z.infer<typeof detectOut>): { otherLines?: OtherLine[]; receiptCount?: number } {

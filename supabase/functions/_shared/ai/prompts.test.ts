@@ -32,7 +32,7 @@ describe('prompts: the household’s language for food names, the person’s for
     expect(p).toContain('Never count it yourself')
     // The owner's Metro receipt (2027-01-01): beer put with what isn't food, and a line cut at the photo's edge read twice.
     expect(p).toContain('Beer, wine, cider and every other drink are items, never other_lines.')
-    expect(p).toContain('A line cut by the top or bottom edge of the photo, whose name or price isn\'t all there, is left out')
+    expect(p).toContain('- edge: a line cut by the top or bottom edge of the photo, whose name or price isn\'t all there, is still listed, with edge "top" or "bottom"')
   })
 
   it('without a household language, everything is in the person’s', () => {

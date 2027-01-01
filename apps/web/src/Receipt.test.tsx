@@ -198,3 +198,26 @@ describe('the items bought on a receipt, to compare with its own count (owner re
     expect(count).toHaveTextContent('Pas des aliments, laissés hors de l’inventaire : Couches (2).')
   })
 })
+
+describe('a line cut where two photos of a receipt meet (owner’s Metro receipt, 2027-01-01)', () => {
+  it('is listed and counted once, from the photo that shows it whole', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    const bought = (p: NonNullable<Parameters<typeof proposedItem>[0]>) => proposedItem({ bought: true, location: 'fridge', quantity: 1, unit: 'pcs', units: 1, ...p })
+    fake.state.aiItems = [
+      [bought({ name: 'Brie', canonicalName: 'brie' }), bought({ name: 'Bière', canonicalName: 'beer', edge: 'bottom' })],
+      [bought({ name: 'Bière Archibald', canonicalName: 'beer', price: { amount: 23.19, per: 'item' } }), bought({ name: 'Soupe cari', canonicalName: 'soup' })],
+    ]
+    fake.state.aiReceipt = [{ others: [{ name: 'Bière', units: 1, edge: 'bottom' }], printed: null }, { others: [], printed: 3 }]
+    renderApp(fake.services, '/scan?in=receipt')
+    fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo(), photo()] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 2 photos' }))
+    await screen.findByRole('heading', { name: 'Detected items' })
+    const list = screen.getByRole('list', { name: 'Detected items' })
+    expect(within(list).queryByText('Bière')).not.toBeInTheDocument()
+    expect(within(list).getByText('Bière Archibald')).toBeInTheDocument()
+    const count = screen.getByRole('region', { name: /read on this receipt/ })
+    expect(within(count).getByRole('heading')).toHaveTextContent('3 items read on this receipt')
+    expect(count).toHaveTextContent('The receipt says 3 too.')
+    expect(count).not.toHaveTextContent('Not food')
+  })
+})

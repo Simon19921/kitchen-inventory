@@ -27,3 +27,23 @@ describe('the items read on a receipt (owner request 2026-12-31)', () => {
     expect(receiptTally(read, new Set(), {})).toBeNull()
   })
 })
+
+describe('a line cut where two parts of a receipt meet (owner’s Metro receipt, 2027-01-01)', () => {
+  const cut = (photo: number, name: string, edge: 'top' | 'bottom') => ({ ...line(photo, name), edge })
+
+  it('counts once, from the part that shows it whole, food or not', () => {
+    const read = [line(0, 'Diapers lotion'), cut(0, 'Beer', 'bottom'), line(1, 'Archibald beer', 1, 23.19), line(1, 'Brie')]
+    const receipts = { 0: { others: [{ name: 'Beer', units: 1, edge: 'bottom' as const }, { name: 'Diapers', units: 1 }], printed: null }, 1: { others: [], printed: 4 } }
+    expect(receiptTally(read, new Set([0, 1]), receipts)).toEqual({ total: 4, others: [{ name: 'Diapers', units: 1 }], printed: 4 })
+  })
+
+  it('a line cut at the top of the second part counts from the first', () => {
+    const read = [line(0, 'Yogurt', 1, 10.49), cut(1, 'Yogurt', 'top'), line(1, 'Brie')]
+    expect(receiptTally(read, new Set([0, 1]), {})!.total).toBe(2)
+  })
+
+  it('stays when no part is next to it: the bottom of the last part, the top of the first', () => {
+    const read = [cut(0, 'Soup', 'top'), line(0, 'Pasta'), cut(1, 'Beer', 'bottom')]
+    expect(receiptTally(read, new Set([0, 1]), {})!.total).toBe(3)
+  })
+})

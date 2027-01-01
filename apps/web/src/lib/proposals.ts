@@ -86,6 +86,11 @@ export function receiptOverlaps(items: ProposedItem[], receiptPhotos: ReadonlySe
   const overlaps = new Set<ProposedItem>()
   for (const item of items) {
     if (!item.bought || !receiptPhotos.has(item.photo)) continue
+    // Cut where two parts meet: the other part has it whole, often with its price.
+    if (cutAtJoin(item, receiptPhotos)) {
+      overlaps.add(item)
+      continue
+    }
     const line = lines.find(
       (l) => l.item.photo !== item.photo && !l.matched.has(item.photo) && fold(l.item.name) === fold(item.name) && l.item.location === item.location && sameLine(l.item, item),
     )
@@ -95,6 +100,15 @@ export function receiptOverlaps(items: ProposedItem[], receiptPhotos: ReadonlySe
     } else lines.push({ item, matched: new Set() })
   }
   return overlaps
+}
+
+/**
+ * A receipt line cut by the photo's edge (owner's Metro receipt, 2027-01-01) where the part next to
+ * it is a receipt photo too: the parts are taken top to bottom, so that part shows the line whole.
+ * A line cut at the bottom of the last part stays: nothing else has it.
+ */
+export function cutAtJoin(line: { photo: number; edge?: 'top' | 'bottom' }, receiptPhotos: ReadonlySet<number>): boolean {
+  return (line.edge === 'bottom' && receiptPhotos.has(line.photo + 1)) || (line.edge === 'top' && receiptPhotos.has(line.photo - 1))
 }
 
 /**

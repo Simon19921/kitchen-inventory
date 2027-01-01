@@ -257,6 +257,20 @@ describe('AI functions: results', () => {
     expect(fridge.body.receipt).toBeUndefined()
   })
 
+  it('a receipt line cut by the photo’s edge says which edge, food or not (2027-01-01)', async () => {
+    const beer = detectedItemOut.parse({ name: 'Beer', canonical_name: 'beer', category: 'beverages', location: 'fridge', confidence: 0.9, could_freeze: false, photo: 0, edge: 'bottom' })
+    const cut: AIProvider = {
+      ...unused,
+      parseInventoryText: () => Promise.reject(new Error('not used')),
+      detectItems: async () => ({ value: [beer, { ...beer, name: 'Brie', edge: undefined }], model: 'm', otherLines: [{ name: 'Lotion', units: 1, edge: 'top' as const }] }),
+    }
+    const receipt = await read(await handleAnalyzePhoto(post({ photos: [{ data: PHOTO, location: 'receipt' }], language: 'en' }), deps({ provider: cut }).d))
+    expect(receipt.body.items.map((i: { name: string; edge?: string }) => [i.name, i.edge])).toEqual([['Beer', 'bottom'], ['Brie', undefined]])
+    expect(receipt.body.receipt.others).toEqual([{ name: 'Lotion', units: 1, edge: 'top' }])
+    const fridge = await read(await handleAnalyzePhoto(post({ photos: [{ data: PHOTO, location: 'fridge' }], language: 'en' }), deps({ provider: cut }).d))
+    expect(fridge.body.items[0].edge).toBeUndefined()
+  })
+
   it('a second look never returns what is already listed, even when the model repeats it', async () => {
     const jam = detectedItemOut.parse({ name: 'Jam', canonical_name: 'jam', category: 'condiments', location: 'fridge', confidence: 0.9, could_freeze: false, photo: 0 })
     const repeats: AIProvider = { ...unused, parseInventoryText: () => Promise.reject(new Error('not used')), detectItems: async () => ({ value: [jam, { ...jam, name: 'Mustard' }], model: 'm' }) }

@@ -188,7 +188,10 @@ async function evalPhotos(model: string, cases: PhotoCase[], variant: PhotoVaria
       const raw = []
       /** Per photo: packages the AI saw but couldn't name (and what a second look added). */
       const unnamed: string[] = []
-      /** Receipts: the articles that aren't food, and the count a photo printed. */
+      /** Receipts: the articles that aren't food, and the count a photo printed. As the app does, a line
+       *  cut where two receipt photos meet counts from the photo that has it whole (apps/web/src/lib/proposals.ts, cutAtJoin). */
+      const receiptAt = new Set(photos.flatMap((p, k) => (p.location === 'receipt' ? [k] : [])))
+      const atJoin = (l: { edge?: 'top' | 'bottom' }, photo: number) => (l.edge === 'bottom' && receiptAt.has(photo + 1)) || (l.edge === 'top' && receiptAt.has(photo - 1))
       let others = 0
       /** The lines that aren't food, by photo: where a wrong count comes from. */
       const otherNames: string[] = []
@@ -204,23 +207,23 @@ async function evalPhotos(model: string, cases: PhotoCase[], variant: PhotoVaria
           found.push(...(await retryBusy(() => provider.detectItems(group, { ...ctx, listed: first.value.map((it) => it.name) }))).value)
         }
         unnamed.push(`${first.unnamed ?? '?'}${variant.again ? ` (+${found.length - first.value.length})` : ''}`)
-        others += (first.otherLines ?? []).reduce((n, l) => n + l.units, 0)
-        otherNames.push(...(first.otherLines ?? []).map((l) => `${l.name} ×${l.units} (photo ${i + 1})`))
+        others += (first.otherLines ?? []).reduce((n, l) => n + (atJoin(l, i) ? 0 : l.units), 0)
+        otherNames.push(...(first.otherLines ?? []).map((l) => `${l.name} ×${l.units} (photo ${i + 1}${l.edge ? `, cut at the ${l.edge}${atJoin(l, i) ? ', not counted' : ''}` : ''})`))
         printed = first.receiptCount ?? printed
         raw.push(...found.map((it) => ({ ...it, photo: it.photo + offset })))
       }
       const proposed = normalizeDetected(raw, [], 'en', photos.map((p) => p.location))
-      // Each photo alone, as the app sends them: a line read in two overlapping photos counts twice
-      // here (the app counts it once), so a receipt case's photos should not overlap.
+      // Each photo alone, as the app sends them: a whole line read in two overlapping photos counts
+      // twice here (the app counts it once), so a receipt case's photos should overlap only by cut lines.
       const countLine = c.count === undefined ? '' : (() => {
-        const total = proposed.reduce((n, p) => n + (p.units ?? 0), 0) + others
+        const total = proposed.reduce((n, p) => n + (atJoin(p, p.photo) ? 0 : (p.units ?? 0)), 0) + others
         counts.cases++
         if (total === c.count) counts.right++
         const named = otherNames.length ? `: ${otherNames.join(', ').replace(/\|/g, '/')}` : ''
         return `${total === c.count ? '✓' : '✗'} items counted ${total} (food ${total - others}, other ${others}${named}), receipt says ${printed ?? 'nothing read'}, expected ${c.count}<br>`
       })()
       if (c.items.length === 0) {
-        rows.push(`| ${c.id} | | | | ${((Date.now() - started) / 1000).toFixed(1)} s | ${countLine}${proposed.map((p) => `${p.name} ×${p.units ?? 1}`).join(', ').replace(/\|/g, '/')} |`)
+        rows.push(`| ${c.id} | | | | ${((Date.now() - started) / 1000).toFixed(1)} s | ${countLine}${proposed.map((p) => `${p.name} ×${p.units ?? 1}${p.edge ? ` (cut at the ${p.edge}${atJoin(p, p.photo) ? ', not counted' : ''})` : ''}`).join(', ').replace(/\|/g, '/')} |`)
         await sleep(pauseMs(model))
         continue
       }

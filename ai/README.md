@@ -60,7 +60,7 @@ Locally (uses your own key and its free quota): `GEMINI_API_KEY=… npm run ai:e
 - **Typed update**: passes when every expected change is proposed (action, item, place,
   amount) and nothing else. An ambiguous sentence ("the chicken" when there are two) must ask
   between exactly those items.
-- **Receipt count**: each photo is read alone, as the app sends them, and the report gives the items counted (food and other), what the receipt says and the number expected. A line read in two overlapping photos counts twice here, where the app counts it once, so a receipt case's photos should not overlap.
+- **Receipt count**: each photo is read alone, as the app sends them, and the report gives the items counted (food and other), what the receipt says and the number expected. A whole line read in two overlapping photos counts twice here, where the app counts it once; a line cut where two photos meet counts once, from the photo that has it whole, as in the app.
 - **Photo item**: correct when it names a food in the expected list (accents, case and plural
   ignored), flagged when it does not but the app asks a question about it, wrong otherwise.
   Expected food that nothing names is missed. Score = (correct + flagged) / (proposed + missed).

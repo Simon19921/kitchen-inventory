@@ -1,4 +1,4 @@
-import { fold, receiptOverlaps } from './proposals'
+import { cutAtJoin, fold, receiptOverlaps } from './proposals'
 import type { ProposedItem, ReceiptRead } from '../services/types'
 
 /**
@@ -9,7 +9,7 @@ import type { ProposedItem, ReceiptRead } from '../services/types'
 export type ReceiptTally = {
   /** Every article read: food and the rest. */
   total: number
-  /** What isn't food, as read: counted, never added to the inventory. */
+  /** What isn't food, as read (a line cut where two parts meet once, from the part that has it whole): counted, never added to the inventory. */
   others: { name: string; units: number }[]
   /** The number of items the receipt prints, when a photo showed it. */
   printed: number | null
@@ -33,6 +33,7 @@ export function receiptTally(read: ProposedItem[], receiptPhotos: ReadonlySet<nu
     // Printed once, at the bottom: the last photo that shows it.
     printed = r.printed ?? printed
     for (const line of r.others) {
+      if (cutAtJoin({ ...line, photo }, receiptPhotos)) continue
       const twin = others.find((o) => o.photo !== photo && !o.matched.has(photo) && fold(o.name) === fold(line.name) && o.units === line.units)
       if (twin) twin.matched.add(photo)
       else others.push({ ...line, photo, matched: new Set() })

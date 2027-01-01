@@ -190,6 +190,8 @@ async function evalPhotos(model: string, cases: PhotoCase[], variant: PhotoVaria
       const unnamed: string[] = []
       /** Receipts: the articles that aren't food, and the count a photo printed. */
       let others = 0
+      /** The lines that aren't food, by photo: where a wrong count comes from. */
+      const otherNames: string[] = []
       let printed: number | undefined
       for (const [i, group] of groups.entries()) {
         if (i > 0) await sleep(pauseMs(model))
@@ -203,6 +205,7 @@ async function evalPhotos(model: string, cases: PhotoCase[], variant: PhotoVaria
         }
         unnamed.push(`${first.unnamed ?? '?'}${variant.again ? ` (+${found.length - first.value.length})` : ''}`)
         others += (first.otherLines ?? []).reduce((n, l) => n + l.units, 0)
+        otherNames.push(...(first.otherLines ?? []).map((l) => `${l.name} ×${l.units} (photo ${i + 1})`))
         printed = first.receiptCount ?? printed
         raw.push(...found.map((it) => ({ ...it, photo: it.photo + offset })))
       }
@@ -213,7 +216,8 @@ async function evalPhotos(model: string, cases: PhotoCase[], variant: PhotoVaria
         const total = proposed.reduce((n, p) => n + (p.units ?? 0), 0) + others
         counts.cases++
         if (total === c.count) counts.right++
-        return `${total === c.count ? '✓' : '✗'} items counted ${total} (food ${total - others}, other ${others}), receipt says ${printed ?? 'nothing read'}, expected ${c.count}<br>`
+        const named = otherNames.length ? `: ${otherNames.join(', ').replace(/\|/g, '/')}` : ''
+        return `${total === c.count ? '✓' : '✗'} items counted ${total} (food ${total - others}, other ${others}${named}), receipt says ${printed ?? 'nothing read'}, expected ${c.count}<br>`
       })()
       if (c.items.length === 0) {
         rows.push(`| ${c.id} | | | | ${((Date.now() - started) / 1000).toFixed(1)} s | ${countLine}${proposed.map((p) => `${p.name} ×${p.units ?? 1}`).join(', ').replace(/\|/g, '/')} |`)

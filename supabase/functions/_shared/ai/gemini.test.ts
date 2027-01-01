@@ -65,11 +65,11 @@ describe('GeminiProvider', () => {
   })
 
   it('a receipt: the lines that aren’t food and the count it prints come back; a bad line or count is dropped (2026-12-31)', async () => {
-    const answer = { items: [], other_lines: [{ name: 'Diapers', units: 2 }, { name: 'Soap', edge: 'bottom' }, { units: 3 }, 'junk', { name: 'Bag', units: -1, edge: 'side' }], receipt_count: 67 }
+    const answer = { items: [], other_lines: [{ name: 'Magazine', units: 2 }, { name: 'Soap', edge: 'bottom' }, { units: 3 }, 'junk', { name: 'Bag', units: -1, edge: 'side' }], receipt_count: 67 }
     const f = fakeFetch({ a: [JSON.stringify(answer)] })
     const p = new GeminiProvider({ apiKey: 'k', visionModels: ['a'], textModels: ['a'], fetch: f.fn })
     const r = await p.detectItems([{ base64Jpeg: 'AAAA', location: 'receipt' }], ctx)
-    expect(r).toMatchObject({ value: [], otherLines: [{ name: 'Diapers', units: 2 }, { name: 'Soap', units: 1, edge: 'bottom' }, { name: 'Bag', units: 1 }], receiptCount: 67 })
+    expect(r).toMatchObject({ value: [], otherLines: [{ name: 'Magazine', units: 2 }, { name: 'Soap', units: 1, edge: 'bottom' }, { name: 'Bag', units: 1 }], receiptCount: 67 })
     expect(r.otherLines?.[2].edge).toBeUndefined()
     const odd = fakeFetch({ a: [JSON.stringify({ items: [], other_lines: 'none', receipt_count: 0 })] })
     const q = new GeminiProvider({ apiKey: 'k', visionModels: ['a'], textModels: ['a'], fetch: odd.fn })

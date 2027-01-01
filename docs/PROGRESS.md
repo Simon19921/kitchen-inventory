@@ -1016,9 +1016,9 @@ no longer work, and older notes here still use them. The app doesn't change.
 
 ## The number of items on a receipt (owner request 2026-12-31)
 
-- After a receipt scan, the review says how many items were read on it: every article, a line "(2)" counting 2, and what isn't food (diapers) too, which is named but never added to the inventory. It compares that number with the one the receipt prints ("Nb d'items: 67"): the same, or "a line may be missing or read twice". The list still shows each food once.
+- After a receipt scan, the review says how many items were read on it: every article, a line "(2)" counting 2, and what isn't food too, which is named but never added to the inventory. It compares that number with the one the receipt prints ("Nb d'items: 67"): the same, or "a line may be missing or read twice". The list still shows each food once.
 - The AI gives each receipt line its count of articles, the lines that aren't food, and the receipt's own count (prompt v12). Where a receipt taken in parts overlaps, a line counts once, as in the list.
-- **Tested:** app tests (two parts with an overlap, a "(2)" line, diapers, the count the same, different or not printed, French) and function tests. The owner's Metro receipt (67 items, 3 photos) is a golden case in the private repo: **AI eval**, **only** `receipts`.
+- **Tested:** app tests (two parts with an overlap, a "(2)" line, a line that isn't food, the count the same, different or not printed, French) and function tests. The owner's Metro receipt (67 items, 3 photos) is a golden case in the private repo: **AI eval**, **only** `receipts`.
 - **Owner check:** scan a long receipt in parts and compare the number with the one printed at its bottom.
 
 ## Receipts read more exactly (owner's yes 2027-01-01)

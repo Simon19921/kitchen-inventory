@@ -64,7 +64,7 @@ export const detectJsonSchema = {
     },
     other_lines: {
       type: 'array',
-      description: 'Receipts only: the articles bought that are not food or drink (diapers, soap, a magazine), one entry per line.',
+      description: 'Receipts only: the articles bought that are not food or drink (soap, a magazine, a bag), one entry per line.',
       items: {
         type: 'object',
         properties: {

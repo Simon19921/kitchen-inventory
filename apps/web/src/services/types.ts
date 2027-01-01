@@ -351,7 +351,7 @@ export type RecipeWish = { dish: string; save: boolean }
 
 export type AIUsage = { used: number; limit: number }
 
-/** A photo ready to send: JPEG, base64, about 1280 px on the long side. */
+/** A photo ready to send: JPEG, base64, about 1280 px on the long side (2048 for a receipt). */
 export type PreparedPhoto = { jpegBase64: string; location: PhotoSource }
 
 export interface AIService {

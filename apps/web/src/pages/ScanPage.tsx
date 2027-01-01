@@ -11,7 +11,7 @@ import { MAX_PHOTOS_PER_SCAN, PARALLEL_REQUESTS, REQUESTS_PER_MINUTE, preparePho
 import { fromMemory, keepInMemory, onClearMemory } from '../lib/memory'
 import { foundByRetry, mergeDetected, type ReviewItem } from '../lib/proposals'
 import { addByHand, listedIn } from '../lib/photoReport'
-import { receiptTally } from '../lib/receiptCount'
+import { othersOf, receiptTally, shownRead } from '../lib/receiptCount'
 import type { Look } from '../components/PhotoReport'
 import { useServices } from '../services/ServicesContext'
 import { PHOTO_SOURCES, ServiceError, type PhotoSource, type ProposedItem, type ReceiptRead } from '../services/types'
@@ -244,7 +244,7 @@ export function ScanPage() {
       return
     }
     // Photos that were read are kept even if others failed: their requests are already counted.
-    const items = mergeDetected(read, receiptPhotos()).map((it, i) => asReview(it, `d${i}`))
+    const items = mergeDetected(read, receiptPhotos(), othersOf(receipts)).map((it, i) => asReview(it, `d${i}`))
     run.send(() => ({ kind: 'review', items, read: read.flat(), unnamed, receipts, looks: {}, unread: unread.length ? { shots: unread, reason } : undefined }))
   }
 
@@ -258,7 +258,7 @@ export function ScanPage() {
     const receipts = receiptPhotos()
     run.send((s) => {
       if (s.kind !== 'review') return s
-      const added = foundByRetry(s.items, s.read, again, receipts).map((it, i) => asReview(it, `r${s.read.length}-${i}`))
+      const added = foundByRetry(s.items, s.read, again, receipts, othersOf({ ...s.receipts, ...got.receipts })).map((it, i) => asReview(it, `r${s.read.length}-${i}`))
       const unread = got.unread.length ? { shots: got.unread, reason: got.reason ?? s.unread?.reason } : undefined
       return { ...s, items: [...s.items, ...added], read: [...s.read, ...again], unnamed: { ...s.unnamed, ...got.unnamed }, receipts: { ...s.receipts, ...got.receipts }, unread, retrying: false }
     })
@@ -276,7 +276,7 @@ export function ScanPage() {
       if (s.kind !== 'review') return s
       const done = { ...s, looking: undefined }
       if (got.unread.length) return got.reason ? { ...done, looks: { ...s.looks, [n]: { names: [], error: got.reason } } } : done
-      const added = foundByRetry(s.items, s.read, again, receipts).map((it, i): ReviewItem => ({ ...asReview(it, `l${s.read.length}-${i}`), added: 'look' }))
+      const added = foundByRetry(s.items, s.read, again, receipts, othersOf(s.receipts ?? {})).map((it, i): ReviewItem => ({ ...asReview(it, `l${s.read.length}-${i}`), added: 'look' }))
       const left = s.unread?.shots.filter((x) => x !== n) ?? []
       return {
         ...done,
@@ -302,12 +302,13 @@ export function ScanPage() {
         retrying={step.retrying}
         report={{
           photos: shots,
-          read: step.read,
+          // Without the cut lines another part holds whole: they aren't in the list (2027-01-01).
+          read: shownRead(step.read, receiptPhotos(), step.receipts ?? {}),
           unnamed: step.unnamed,
           unread: step.unread?.shots ?? [],
           looks: step.looks,
           looking: step.looking,
-          onLookAgain: (n) => void lookAgain(n, listedIn(n, step.read, step.items)),
+          onLookAgain: (n) => void lookAgain(n, listedIn(n, shownRead(step.read, receiptPhotos(), step.receipts ?? {}), step.items)),
           onAdd: (n, name) => {
             const r = addByHand(step.items, name, n, shots[n].location, inventory ?? [], `h${Date.now().toString(36)}`)
             setStep((s) => (s.kind === 'review' ? { ...s, items: r.items } : s))

@@ -12,7 +12,8 @@ import { AIError, type AIProvider, type InventoryContextItem } from '../supabase
 import { DEFAULT_WORKERS_VISION_MODELS, WorkersAIProvider } from '../supabase/functions/_shared/ai/workers.ts'
 import { DEFAULT_SEARCH_MODELS, DEFAULT_TEXT_MODELS, DEFAULT_VISION_MODELS, GeminiProvider, modelList, type GeminiConfig } from '../supabase/functions/_shared/ai/gemini.ts'
 import { normalizeChanges, normalizeCheck, normalizeDetected } from '../supabase/functions/_shared/ai/normalize.ts'
-import { MAX_PHOTOS_PER_REQUEST, type Category, type ItemToCheck, type Language } from '../supabase/functions/_shared/ai/schemas.ts'
+import { MAX_PHOTOS_PER_REQUEST, type Category, type ItemToCheck, type Language, type OtherLine } from '../supabase/functions/_shared/ai/schemas.ts'
+import { cutLinesHeldElsewhere } from '../supabase/functions/_shared/ai/receiptLines.ts'
 import { cookedMismatch, recipeMismatch, scoreAnswer, scorePhotos, scoreText, type AskCase, type PhotoCase, type TextCase } from './score.ts'
 import type { AskedRecipe } from '../supabase/functions/_shared/ai/recipes/ask.ts'
 import type { RecipeToEdit } from '../supabase/functions/_shared/ai/recipes/edit.ts'
@@ -188,13 +189,10 @@ async function evalPhotos(model: string, cases: PhotoCase[], variant: PhotoVaria
       const raw = []
       /** Per photo: packages the AI saw but couldn't name (and what a second look added). */
       const unnamed: string[] = []
-      /** Receipts: the articles that aren't food, and the count a photo printed. As the app does, a line
-       *  cut where two receipt photos meet counts from the photo that has it whole (apps/web/src/lib/proposals.ts, cutAtJoin). */
-      const receiptAt = new Set(photos.flatMap((p, k) => (p.location === 'receipt' ? [k] : [])))
-      const atJoin = (l: { edge?: 'top' | 'bottom' }, photo: number) => (l.edge === 'bottom' && receiptAt.has(photo + 1)) || (l.edge === 'top' && receiptAt.has(photo - 1))
-      let others = 0
-      /** The lines that aren't food, by photo: where a wrong count comes from. */
-      const otherNames: string[] = []
+      /** Receipts: each photo's answer on its own, as the app gets it, with its lines that aren't food
+       *  and the count a photo printed; added up below as the app does (receiptCount in the app). */
+      const receiptItems: (ReturnType<typeof normalizeDetected>[number])[] = []
+      const otherLines: (OtherLine & { photo: number })[] = []
       let printed: number | undefined
       for (const [i, group] of groups.entries()) {
         if (i > 0) await sleep(pauseMs(model))
@@ -207,23 +205,25 @@ async function evalPhotos(model: string, cases: PhotoCase[], variant: PhotoVaria
           found.push(...(await retryBusy(() => provider.detectItems(group, { ...ctx, listed: first.value.map((it) => it.name) }))).value)
         }
         unnamed.push(`${first.unnamed ?? '?'}${variant.again ? ` (+${found.length - first.value.length})` : ''}`)
-        others += (first.otherLines ?? []).reduce((n, l) => n + (atJoin(l, i) ? 0 : l.units), 0)
-        otherNames.push(...(first.otherLines ?? []).map((l) => `${l.name} ×${l.units} (photo ${i + 1}${l.edge ? `, cut at the ${l.edge}${atJoin(l, i) ? ', not counted' : ''}` : ''})`))
+        // With --together, the lines that aren't food can't be placed on a photo.
+        otherLines.push(...(first.otherLines ?? []).map((l) => ({ ...l, photo: args.together ? -1 : i })))
         printed = first.receiptCount ?? printed
+        receiptItems.push(...normalizeDetected(found, [], 'en', group.map((p) => p.location)).map((it) => ({ ...it, photo: it.photo + offset })))
         raw.push(...found.map((it) => ({ ...it, photo: it.photo + offset })))
       }
       const proposed = normalizeDetected(raw, [], 'en', photos.map((p) => p.location))
-      // Each photo alone, as the app sends them: a whole line read in two overlapping photos counts
-      // twice here (the app counts it once), so a receipt case's photos should overlap only by cut lines.
       const countLine = c.count === undefined ? '' : (() => {
-        const total = proposed.reduce((n, p) => n + (atJoin(p, p.photo) ? 0 : (p.units ?? 0)), 0) + others
+        const r = receiptCount(receiptItems, otherLines, new Set(photos.flatMap((p, k) => (p.location === 'receipt' ? [k] : []))))
         counts.cases++
-        if (total === c.count) counts.right++
-        const named = otherNames.length ? `: ${otherNames.join(', ').replace(/\|/g, '/')}` : ''
-        return `${total === c.count ? '✓' : '✗'} items counted ${total} (food ${total - others}, other ${others}${named}), receipt says ${printed ?? 'nothing read'}, expected ${c.count}<br>`
+        if (r.total === c.count) counts.right++
+        const shown = (l: { name: string; photo: number; edge?: 'top' | 'bottom' }, units: number) =>
+          `${l.name} ×${units} (photo ${l.photo + 1}${l.edge ? `, cut at the ${l.edge}${r.left.has(l) ? ', held by the other part' : ''}` : ''})`
+        const named = otherLines.length ? `: ${otherLines.map((l) => shown(l, l.units)).join(', ').replace(/\|/g, '/')}` : ''
+        const food = receiptItems.filter((p) => p.bought).map((p) => shown(p, p.units ?? 1)).join(', ').replace(/\|/g, '/')
+        return `${r.total === c.count ? '✓' : '✗'} items counted ${r.total} (food ${r.food}, other ${r.total - r.food}${named}), receipt says ${printed ?? 'nothing read'}, expected ${c.count}<br>${food}<br>`
       })()
       if (c.items.length === 0) {
-        rows.push(`| ${c.id} | | | | ${((Date.now() - started) / 1000).toFixed(1)} s | ${countLine}${proposed.map((p) => `${p.name} ×${p.units ?? 1}${p.edge ? ` (cut at the ${p.edge}${atJoin(p, p.photo) ? ', not counted' : ''})` : ''}`).join(', ').replace(/\|/g, '/')} |`)
+        rows.push(`| ${c.id} | | | | ${((Date.now() - started) / 1000).toFixed(1)} s | ${countLine} |`)
         await sleep(pauseMs(model))
         continue
       }
@@ -334,6 +334,30 @@ if (only.has('text')) {
     summary.push(`| typed | ${model} | ${pct(await evalText(model, inventory, cases))} |`)
   }
 }
+/**
+ * A receipt's items as the app adds them up (apps/web/src/lib/receiptCount.ts): a line cut where two
+ * parts meet and held by the other part once (the same shared rule), a whole line read in two photos
+ * once (same name, amount and price), and the lines that aren't food likewise.
+ */
+function receiptCount(items: (ReturnType<typeof normalizeDetected>[number])[], others: (OtherLine & { photo: number })[], receiptAt: Set<number>) {
+  const onReceipt = items.filter((p) => p.bought && receiptAt.has(p.photo))
+  const left = cutLinesHeldElsewhere<{ photo: number; name: string; canonicalName?: string; edge?: 'top' | 'bottom' }>([...onReceipt, ...others], receiptAt)
+  const key = (l: { name: string }) => l.name.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').trim()
+  const once = <T extends { photo: number; name: string }>(lines: T[], same: (a: T, b: T) => boolean) => {
+    const kept: { line: T; matched: Set<number> }[] = []
+    for (const line of lines) {
+      if (left.has(line)) continue
+      const twin = kept.find((k) => k.line.photo !== line.photo && !k.matched.has(line.photo) && key(k.line) === key(line) && same(k.line, line))
+      if (twin) twin.matched.add(line.photo)
+      else kept.push({ line, matched: new Set() })
+    }
+    return kept.map((k) => k.line)
+  }
+  const food = once(onReceipt, (a, b) => a.location === b.location && a.quantity === b.quantity && a.unit === b.unit && a.price?.amount === b.price?.amount).reduce((n, p) => n + (p.units ?? 1), 0)
+  const other = once([...others].sort((a, b) => a.photo - b.photo), (a, b) => a.units === b.units).reduce((n, l) => n + l.units, 0)
+  return { total: food + other, food, left }
+}
+
 // The golden photos are the owner's fridge and pantry: they are kept in a private repo, whose
 // AI eval workflow copies them to ai/golden/ before running this file (README "AI eval").
 function goldenCases(): PhotoCase[] {

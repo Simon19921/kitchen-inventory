@@ -4,6 +4,7 @@ import { sameAmount } from './noAnswer'
 import { remember } from './remember'
 import { expiryForNew, markPate, normalizeFoodName, packageDay } from './shelfLife'
 import type { InventoryItem, ItemPatch, NewItem, ProposedChange, ProposedItem, RemovedAs, ServiceError } from '../services/types'
+import { cutLinesHeldElsewhere, type ReceiptLine } from '../../../../supabase/functions/_shared/ai/receiptLines'
 
 /** Lower case, no accents, œ as oe, trimmed: how names are compared. "Pâté" stays apart from "pâte" (dough). */
 const folded = remember((s: string) => twoLetters(markPate(s)).trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, ''))
@@ -16,12 +17,13 @@ export const fold = (s: string | null | undefined) => folded(s ?? '')
  * updated by one detected item at most: the others are added as new.
  *
  * `receiptPhotos` are the photos of one receipt taken in parts: the same line (name, amount and
- * price) in two of them is where the parts overlap, so it counts once.
+ * price) in two of them is where the parts overlap, so it counts once. `others`: their lines that
+ * aren't food, which can hold a line cut in another part.
  */
-export function mergeDetected(batches: ProposedItem[][], receiptPhotos: ReadonlySet<number> = new Set()): ProposedItem[] {
+export function mergeDetected(batches: ProposedItem[][], receiptPhotos: ReadonlySet<number> = new Set(), others: readonly ReceiptLine[] = []): ProposedItem[] {
   const seen = new Map<string, ProposedItem>()
   const all = batches.flat()
-  const overlaps = receiptOverlaps(all, receiptPhotos)
+  const overlaps = receiptOverlaps(all, receiptPhotos, others)
   // The lines added up into a row.
   const parts = new Map<ProposedItem, ProposedItem[]>()
   for (const item of all) {
@@ -79,15 +81,16 @@ function onePrice(lines: ProposedItem[]): ProposedItem['price'] {
 
 /**
  * The lines of a receipt read twice, where its parts overlap. Compared with the lines as read, not
- * with their sums, and each line stands for at most one line of every other photo.
+ * with their sums, and each line stands for at most one line of every other photo. A line cut by
+ * the photo's edge is one only when the part next to it really holds the same article (2027-01-01).
  */
-export function receiptOverlaps(items: ProposedItem[], receiptPhotos: ReadonlySet<number>): Set<ProposedItem> {
+export function receiptOverlaps(items: ProposedItem[], receiptPhotos: ReadonlySet<number>, others: readonly ReceiptLine[] = []): Set<ProposedItem> {
   const lines: { item: ProposedItem; matched: Set<number> }[] = []
   const overlaps = new Set<ProposedItem>()
-  for (const item of items) {
-    if (!item.bought || !receiptPhotos.has(item.photo)) continue
-    // Cut where two parts meet: the other part has it whole, often with its price.
-    if (cutAtJoin(item, receiptPhotos)) {
+  const onReceipt = items.filter((i) => i.bought && receiptPhotos.has(i.photo))
+  const cut = cutLinesHeldElsewhere<ReceiptLine>([...onReceipt, ...others], receiptPhotos)
+  for (const item of onReceipt) {
+    if (cut.has(item)) {
       overlaps.add(item)
       continue
     }
@@ -103,21 +106,12 @@ export function receiptOverlaps(items: ProposedItem[], receiptPhotos: ReadonlySe
 }
 
 /**
- * A receipt line cut by the photo's edge (owner's Metro receipt, 2027-01-01) where the part next to
- * it is a receipt photo too: the parts are taken top to bottom, so that part shows the line whole.
- * A line cut at the bottom of the last part stays: nothing else has it.
- */
-export function cutAtJoin(line: { photo: number; edge?: 'top' | 'bottom' }, receiptPhotos: ReadonlySet<number>): boolean {
-  return (line.edge === 'bottom' && receiptPhotos.has(line.photo + 1)) || (line.edge === 'top' && receiptPhotos.has(line.photo - 1))
-}
-
-/**
  * The rows a second try at unread photos adds to a review (`read`: what was read before). Rows
  * already there stay as the person left them: food found again, by the name it was read or has
  * now, is not added, and neither is a receipt line already read.
  */
-export function foundByRetry(rows: ReviewItem[], read: ProposedItem[], again: ProposedItem[], receiptPhotos: ReadonlySet<number> = new Set()): ProposedItem[] {
-  const overlaps = receiptOverlaps([...read, ...again], receiptPhotos)
+export function foundByRetry(rows: ReviewItem[], read: ProposedItem[], again: ProposedItem[], receiptPhotos: ReadonlySet<number> = new Set(), others: readonly ReceiptLine[] = []): ProposedItem[] {
+  const overlaps = receiptOverlaps([...read, ...again], receiptPhotos, others)
   const fresh = again.filter((i) => !overlaps.has(i))
   const known = [...read, ...rows]
   // Bought food is another bag or line, not the same object seen twice; except in a photo already

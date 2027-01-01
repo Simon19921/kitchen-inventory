@@ -1,3 +1,4 @@
+-- Renamed from 20261230120000 on 2027-01-01: the hosted database already had a later migration (20261231010000_correct_outcome), so db push refused it.
 -- In-depth review of 2026-12-30.
 --
 -- 1. Changes to a household's members wait for each other. Two people leaving at the same moment

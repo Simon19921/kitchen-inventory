@@ -1193,6 +1193,14 @@ On the four cases where the second look ran, it found much more with right still
 - **Older history:** removals kept before this change have no name and show as "Food removed before the list existed". The phone had kept only this month and last month.
 - **"Last week" is the last 7 days and "last year" the last 12 months,** so the first days of a week or a year aren't nearly empty. "Last month" is the calendar month before, as the line on Home already meant it.
 
+## Correcting a mistake in the list (owner request 2026-12-31)
+- **The owner's words:** "allow to modify the price and/or quantity and/or what was thrown away in case a mistake was made."
+- **What:** each food in **Saved and thrown out** has **Correct**: used up or thrown out, the quantity, and what it was worth. The amounts follow at once.
+- **Used up or thrown out** is changed in the database while it keeps the food (7 days): the month's count on Home moves from one to the other, in the month it was counted in, on every phone. Only those who may change the inventory see it. Older food: this phone's list only, and the screen says the count on Home stays as it was.
+- **A reason still can't be given or taken away afterwards:** food removed without one (a place cleared) stays uncounted.
+- **A removal's date is now the server's, and can't change afterwards:** the phone's clock could put it in another month than its count, and a correction would then move a count that isn't its own (found by the risk review).
+- **The quantity and the price stay on the phone,** like every price (Spec: no prices in the shared database), and stay over what the database says. A new quantity changes the worth at the same price; a typed price is the worth until it is cleared.
+
 ## CI runs only the tests a change can affect (owner request 2026-12-26)
 - **Why:** every push ran all three jobs, about 6 minutes, even for a change of Claude's own files. Actions minutes are free, so the gain is waiting time, not money.
 - **What:** on a branch, a first job (`changes`, `.github/ci/select.mjs`) compares the whole branch with `main`: no tests when nothing in the app changed

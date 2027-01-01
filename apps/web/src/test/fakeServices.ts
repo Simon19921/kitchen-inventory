@@ -1028,6 +1028,17 @@ export function createFakeServices(opts: FakeOptions = {}) {
           return as ? [{ ...i, removedAt: state.removedAt.get(i.id) ?? new Date().toISOString(), removedAs: as }] : []
         })
       },
+      changeOutcome: async (id, as) => {
+        write()
+        const was = state.removedAs.get(id)
+        // Like the database: only a food still kept, removed with a reason; the count moves.
+        if (!was || !state.removedItems.some((i) => i.id === id)) return answer(false)
+        if (was !== as) {
+          state.removedAs.set(id, as)
+          state.outcomes = { ...state.outcomes, [was]: Math.max(state.outcomes[was] - 1, 0), [as]: state.outcomes[as] + 1 }
+        }
+        return answer(true)
+      },
       clearLocation: async (_householdId, location) => {
         write()
         const gone = state.items.filter((i) => i.location === location)

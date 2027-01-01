@@ -995,3 +995,8 @@ no longer work, and older notes here still use them. The app doesn't change.
 
 - A suggested recipe made from 2 portions of leftover fried rice opened at the household's usual 4 servings, and its leftover line said 4 portions. The card now opens at no more servings than the leftovers make, its + stops there and a line says why. The week plan's shopping list counts that recipe the same way.
 - Other food in the recipe can still be scaled past what is in the inventory, since it can be bought.
+
+## Correcting a mistake in Saved and thrown out (owner request 2026-12-31, merged 2026-12-31)
+
+- **Correct** under each food: used up or thrown out (the database's count moves while it keeps the food), the quantity and the price (on the phone). Why: `docs/DECISIONS.md`.
+- **Tests:** the correction of the list, a member who can't change the inventory, a food older than a week, and the database's count, across months and with a moved date (`supabase/tests/outcomes.test.ts`). An independent risk review found 3 points, all fixed.

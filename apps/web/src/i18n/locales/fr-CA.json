@@ -1838,6 +1838,26 @@
     "yourPrice": "Votre prix : {{price}}",
     "yourPriceFor": "Votre prix : {{price}} pour {{size}}",
     "average": "Moyenne au Québec : {{price}}",
-    "averageFor": "Moyenne au Québec : {{price}} pour {{size}}"
+    "averageFor": "Moyenne au Québec : {{price}} pour {{size}}",
+    "fix": {
+      "button": "Corriger",
+      "open": "Corriger {{name}}",
+      "title": "Corriger {{name}}",
+      "reason": "Ce qui lui est arrivé",
+      "used": "Terminé",
+      "thrown": "Jeté",
+      "quantity": "Quantité",
+      "unit": "Unité",
+      "price": "Ce qu’il valait",
+      "priceEstimate": "Laissez vide pour garder l’estimation : {{price}}.",
+      "priceEmpty": "Laissez vide si vous ne le savez pas.",
+      "badQuantity": "Vérifiez la quantité : un nombre plus grand que 0, ou laissez vide.",
+      "badPrice": "Vérifiez le prix : un montant jusqu’à 1 000 $, comme 4,99.",
+      "phoneOnly": "Retiré il y a plus d’une semaine : seule la liste de ce téléphone change. Le compte de l’accueil reste le même.",
+      "saved": "Correction enregistrée pour {{name}}.",
+      "savedPhone": "Correction enregistrée pour {{name}}, sur ce téléphone seulement. Retiré il y a plus d’une semaine, le compte de l’accueil reste le même.",
+      "typedPrice": "Prix entré à la main",
+      "typedAmount": "Quantité corrigée à la main"
+    }
   }
 }

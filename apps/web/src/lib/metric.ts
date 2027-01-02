@@ -123,15 +123,18 @@ export function hasImperial(recipe: Recipe): boolean {
  *  follow the temperature choice: they go to the shared shopping list, where a line already there
  *  is known by its text, the same from the week plan (toMetric) and from every phone. */
 export function inUnits(recipe: Recipe, metric: MetricLanguage | null, temperature: TemperatureUnit | null): Recipe {
+  // The steps and Chef Popote's tip together: one "180°" with no unit leaves them all as written.
+  const steps = metric ? recipe.steps.map((s) => metricText(s, metric, false)) : recipe.steps
+  const texts = temperatureTexts(recipe.tip ? [...steps, recipe.tip] : steps, temperature)
   return {
     ...recipe,
     ingredients: metric ? recipe.ingredients.map((g) => ({ ...g, quantity: metricQuantity(g.quantity, metric) })) : recipe.ingredients,
-    // All the steps together: one "180°" with no unit leaves them all as written.
-    steps: temperatureTexts(metric ? recipe.steps.map((s) => metricText(s, metric, false)) : recipe.steps, temperature),
+    steps: texts.slice(0, steps.length),
+    ...(recipe.tip ? { tip: texts[steps.length] } : {}),
   }
 }
 
-/** Whether the two show the same quantities and steps. */
+/** Whether the two show the same quantities, steps and tip. */
 export function sameText(a: Recipe, b: Recipe): boolean {
-  return a.ingredients.every((g, i) => g.quantity === b.ingredients[i]?.quantity) && a.steps.every((s, i) => s === b.steps[i])
+  return a.ingredients.every((g, i) => g.quantity === b.ingredients[i]?.quantity) && a.steps.every((s, i) => s === b.steps[i]) && a.tip === b.tip
 }

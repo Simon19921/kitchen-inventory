@@ -15,7 +15,7 @@ type Asked = { question: string; answer: string; usage: AIUsage | null }
 /** The answer in the unit the card uses (2027-01-01), unless the question asks about a unit ("my
  *  oven is in Fahrenheit") or the answer gives both: then the other unit is what was asked for. */
 function shownAnswer(asked: Asked, unit: TemperatureUnit): string {
-  const aboutUnits = /fahrenheit|celsius|°/i.test(asked.question) || /(?<![A-Za-zÀ-ÿ])[CF](?![A-Za-zÀ-ÿ])/.test(asked.question)
+  const aboutUnits = /fahrenheit|celsius|°/i.test(asked.question) || /(?<![A-Za-zÀ-ÿ])[CF](?![A-Za-zÀ-ÿ'’])/.test(asked.question)
   const both = /\d\s*°\s*C/.test(asked.answer) && /\d\s*°\s*F/.test(asked.answer)
   return aboutUnits || both ? asked.answer : temperatureText(asked.answer, unit)
 }

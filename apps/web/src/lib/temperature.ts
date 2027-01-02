@@ -24,9 +24,9 @@ const CELSIUS = new RegExp(
   'g',
 )
 /** "180 °C (350 °F)" or "350 °F (180 °C)": the other unit is already there. */
-const C_NEXT = /^\s*[(/]\s*[\d\s–-]+\s*°\s*C(?![A-Za-zÀ-ÿ])/i
+const C_NEXT = /^\s*[(/]\s*[\d\s.,–-]+\s*°\s*C(?![A-Za-zÀ-ÿ])/i
 const C_BEFORE = /°\s*C\s*[(/]\s*$/i
-const F_NEXT = /^\s*[(/]\s*[\d\s–-]+\s*°\s*F(?![A-Za-zÀ-ÿ])/i
+const F_NEXT = /^\s*[(/]\s*[\d\s.,–-]+\s*°\s*F(?![A-Za-zÀ-ÿ])/i
 const F_BEFORE = /°\s*F\s*[(/]\s*$/i
 /** Amounts in metric next to a temperature ("1 cup (250 mL)") stay the business of metric.ts. */
 const METRIC_NEXT = /^\s*[(/]\s*[\d.,½¼¾⅓⅔⅛\s-]+\s*(?:g|kg|ml|cl|dl|l)(?![A-Za-zÀ-ÿ])/i
@@ -36,12 +36,21 @@ const OVEN = /\b(ovens?|bake[sd]?|roast(?:s|ed|ing)?|broil\w*|pre-?heat\w*|air[-
 /** Below this, a thermometer's temperature (jam, syrup, candy), not an oven's: the exact degree. */
 const OVEN_FROM = 135
 
-/** A temperature written with no unit ("baisser à 180°", "180 degrés"), not the start of a range
- *  that gives it ("180° à 200 °C"), and not an angle ("rotate the pan 180°"). */
-const BARE = /(?<![\d.,])(\d{3})\s*(?:°|degr[eé]s?(?![A-Za-zÀ-ÿ])|degrees?(?![A-Za-zÀ-ÿ]))(?!\s*(?:[CF](?![A-Za-zÀ-ÿ])|Celsius|Fahrenheit|(?:-|–|\/|to|à|or|ou|and|et)\s*\d))/g
-const ANGLE = /\b(rotat\w*|turn\w*|tourn\w*|pivot\w*)\b[^.]*$/i
-/** "moins 18 °C", "minus 18 °C": a freezer's, below zero. */
-const BELOW_ZERO = /\b(?:moins|minus)\s*$/i
+/** A temperature written with no unit: "baisser à 180°", "180 degrés", "74°" in a line about an
+ *  oven or the inside of the meat, or "baisser à 180" with no sign at all. Not the start of a range
+ *  that gives its unit ("180° à 200 °C"), and not an angle ("rotate the pan 180°"). A false alarm
+ *  only leaves the recipe as written, which is safe. */
+const RANGE_WITH_UNIT = String.raw`(?:-|–|\/|to|à|or|ou|and|et)\s*\d{1,3}(?:[.,]\d+)?\s*(?:°\s*|º\s*|degrees?\s+|degrés?\s+)?(?:C|F)(?![A-Za-zÀ-ÿ])`
+const NO_UNIT_AFTER = String.raw`(?!\s*(?:[CF](?![A-Za-zÀ-ÿ])|Celsius|Fahrenheit|${RANGE_WITH_UNIT}))`
+const BARE = new RegExp(String.raw`(?<![\d.,])(\d{2,3})\s*(?:°|º|degr[eé]s?(?![A-Za-zÀ-ÿ])|degrees?(?![A-Za-zÀ-ÿ]))${NO_UNIT_AFTER}`, 'g')
+/** "à 180 et", "to 180 for 1 h", "baisser à 180.": a number with no sign after a word for "to". */
+const BARE_NUMBER = /(?:^|\s)(?:à|to|at)\s+(\d{3})(?=\s*(?:$|[.,;:!?)]|(?:et|puis|pendant|pour|and|then|for|until)(?![A-Za-zÀ-ÿ])))/gi
+/** The inside of the meat, as in safeTemp.ts. */
+const INSIDE = /\b(internal|inside|interne|interieur|a coeur|reach|reache[sd]|registers?|atteigne|atteint|atteignent|thermomet)/
+/** An angle: "rotate" or "pivot" before the number, with no "to", "at", "down" or "à" between. */
+const ANGLE = /\b(?:rotat\w*|pivot\w*)\b([^.]*)$/i
+/** "moins 18 °C", "minus 18 °C": a freezer's, below zero. Not "au moins 74 °C" (at least). */
+const BELOW_ZERO = /(?<!\bau\s+)\b(?:moins|minus)\s*$/i
 
 const folded = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
 const read = (n: string) => Number(n.replace(',', '.'))
@@ -99,10 +108,17 @@ function lineInFahrenheit(text: string): string {
  *  the temperatures around it: converting those would make it read as the other unit (180° next to
  *  425 °F reads as 180 °F, an oven 100 °C too cool). */
 export function hasBareTemperature(text: string): boolean {
-  return [...text.matchAll(BARE)].some((m) => {
+  const line = folded(text)
+  const heat = OVEN.test(line) || INSIDE.test(line)
+  const angle = (at: number) => {
+    const m = ANGLE.exec(text.slice(0, at))
+    return !!m && !/\b(?:to|at|down)\b|(?:^|\s)à\s/i.test(m[1])
+  }
+  const withSign = [...text.matchAll(BARE)].some((m) => {
     const d = Number(m[1])
-    return d >= 100 && d <= 550 && !ANGLE.test(text.slice(0, m.index))
+    return (d >= 100 ? d <= 550 : d >= 50 && heat) && !angle(m.index)
   })
+  return withSign || [...text.matchAll(BARE_NUMBER)].some((m) => Number(m[1]) >= 100 && Number(m[1]) <= 550)
 }
 
 /** The texts' cooking temperatures in the unit; null leaves them as written. They are left as

@@ -94,6 +94,9 @@ describe('temperature: °C as °F', () => {
       expect(fahrenheitText(s)).toBe(s)
     }
     expect(fahrenheitText('Garder à moins de 4 °C')).toBe('Garder à moins de 39 °F')
+    expect(fahrenheitText('Cuire le poulet à au moins 74 °C.')).toBe('Cuire le poulet à au moins 165 °F.')
+    expect(fahrenheitText('180 °C (356.0 °F)')).toBe('180 °C (356.0 °F)')
+    expect(celsiusText('350 °F (176.7 °C)')).toBe('350 °F (176.7 °C)')
   })
 
   it('a temperature with no unit leaves the whole recipe’s temperatures as written', () => {
@@ -108,6 +111,26 @@ describe('temperature: °C as °F', () => {
     expect(temperatureTexts(['Bake at 180° à 200 °C.'], 'f')).toEqual(['Bake at 350 à 400 °F.'])
     const r = fakeRecipe({ steps: two })
     expect(inUnits(r, 'en', 'f').steps).toEqual(two)
+    // Oven words that look like an angle, no degree sign, two digits, in one step or in the tip.
+    for (const texts of [
+      ['Roast the chicken 15 min at 220 °C, then turn the oven down to 180° and cook 1 h.'],
+      ['Rôtir 15 min à 220 °C, puis baisser le four à chaleur tournante à 180°.'],
+      ['Rotate the chicken and reduce to 180°, after 15 min at 220 °C.'],
+      ['Rôtir le poulet 15 min à 220 °C, puis baisser à 180 et cuire 1 h.'],
+      ['Roast 15 min at 220 °C, then reduce to 180 for 1 h.'],
+      ['Rôtir 15 min à 220 °C.', 'Baisser à 180.'],
+      ['Rôtir 15 min à 220 °C, baisser à 180° - 45 min.'],
+      ['Rôtir à 190 °C jusqu’à ce que le poulet atteigne 74°.'],
+      ['Rôtir au four 20 min à 220 °C, puis 90°.'],
+    ]) {
+      expect(temperatureTexts(texts, 'f')).toEqual(texts)
+    }
+    expect(inUnits(fakeRecipe({ steps: ['Bake at 200 °C.'], tip: 'Then lower to 180°.' }), null, 'f').steps).toEqual(['Bake at 200 °C.'])
+    // Still converted: a range, two oven temperatures, amounts after "à", a cut at 45°.
+    expect(temperatureTexts(['Baisser le four de 240 à 150 °C.'], 'f')).toEqual(['Baisser le four de 475 à 300 °F.'])
+    expect(temperatureTexts(['Verser à 250 mL.', 'Cuire à 180 °C au four.'], 'f')).toEqual(['Verser à 250 mL.', 'Cuire à 350 °F au four.'])
+    expect(temperatureTexts(['Tailler les carottes à 45°.', 'Cuire à 180 °C au four.'], 'f')).toEqual(['Tailler les carottes à 45°.', 'Cuire à 350 °F au four.'])
+    expect(inUnits(fakeRecipe({ steps: ['Bake at 200 °C.'], tip: 'Serve at 60 °C.' }), null, 'f').tip).toBe('Serve at 140 °F.')
   })
 
   it('°F as °C, as the metric card did', () => {
@@ -242,6 +265,11 @@ describe('temperature: the setting and the recipe card', () => {
     fireEvent.change(within(panel).getByRole('textbox', { name: 'Another question' }), { target: { value: 'My oven is in Celsius: what is 400 °F?' } })
     fireEvent.click(within(panel).getByRole('button', { name: 'Ask' }))
     expect(await within(panel).findByText('200 °C is about 400 °F.')).toBeInTheDocument()
+    // "C’est" is French, not the letter C.
+    fake.state.askAnswers = ['Oui, à 71 °C à cœur.']
+    fireEvent.change(within(panel).getByRole('textbox', { name: 'Another question' }), { target: { value: 'C’est cuit à quelle température ?' } })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Ask' }))
+    expect(await within(panel).findByText('Oui, à 160 °F à cœur.')).toBeInTheDocument()
   })
 
   it('a metric person asking for Fahrenheit gets the number asked for', async () => {

@@ -18,7 +18,6 @@ import { frozenIngredients, isSearchResult, recipeKey, withInventory } from '../
 import { MAX_SERVINGS, MIN_SERVINGS, scaleQuantity, scaleRecipe } from '../lib/scale'
 import { leftoverServings } from '../lib/leftovers'
 import { inUnits, sameText } from '../lib/metric'
-import { temperatureText } from '../lib/temperature'
 import { WhichFood, type Adapted } from './WhichFood'
 import { SubstitutePanel, SwapLine, useDislikedNames } from './Substitutes'
 import { carryOrigins, originAt, recipeSubstitutes, type Origin } from '../lib/substitutes'
@@ -115,7 +114,7 @@ export function RecipeCard({
   // Converted first, then scaled: millilitres and grams scale without rounding to a cup measure.
   const converted = useMemo(() => inUnits(base, metricUser ? language : null, temperature), [base, metricUser, language, temperature])
   // Chef Popote's tip follows too (its temperature alone can call for the switch).
-  const convertible = useMemo(() => !sameText(converted, base) || (!!base.tip && temperatureText(base.tip, temperature) !== base.tip), [converted, base, temperature])
+  const convertible = useMemo(() => !sameText(converted, base), [converted, base])
   // The switch says what tapping it gives: metric when amounts change, else the temperature unit.
   const amountsChange = useMemo(() => metricUser && !sameText(inUnits(base, language, null), base), [metricUser, base, language])
   const [asWritten, setAsWritten] = useState(false)
@@ -542,7 +541,7 @@ export function RecipeCard({
         <div className="flex items-start gap-3 rounded-card bg-card-raised p-3 text-sm">
           <img src={pictureUrl('chef')} alt="" width={40} height={40} className="size-10 shrink-0" />
           <p className="wrap-anywhere">
-            <span className="font-semibold">{t('recipe.chefTip')}</span> {asWritten ? recipe.tip : temperatureText(recipe.tip, temperature)}
+            <span className="font-semibold">{t('recipe.chefTip')}</span> {recipe.tip}
           </p>
         </div>
       )}

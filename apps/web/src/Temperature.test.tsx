@@ -136,6 +136,15 @@ describe('temperature: °C as °F', () => {
       ['Roast 15 min at 220 °C, reduce to 180 (fan) for 1 h.'],
       ['Rôtir à 220 °C, à 180 environ 45 min.'],
       ['Roast at 220 °C, turn the oven down to 180 fan for 1 h.'],
+      // Words that look like units, a time after a dash, an action after the angle word.
+      ['Rôtir le poulet à 220 °C, puis baisser à 180 s’il brunit trop vite et cuire 1 h.'],
+      ['Roast the chicken 15 min at 220 °C, then 1 h at 180 in the middle of the oven.'],
+      ['Roast at 220 °C, then 180 in a fan oven.'],
+      ["Rôtir à 220 °C, 180 c'est mieux."],
+      ['Rôtir à 220 °C, puis baisser à 180 - 45 min.'],
+      ['Rôtir à 220 °C, puis baisser à 180 – 1 h.'],
+      ['Rôtir à 220 °C, baisser à 180 et 20 minutes plus tard arroser.'],
+      ['Roast at 220 °C; rotate it, then 180° for 1 h.'],
       // The oven in another step says a two-digit "74°" is heat; "à cœur" as "a coeur".
       ['Rôtir à 190 °C.', 'Vérifier que le poulet est à 74° à cœur.'],
       ['Rôtir au four à 220 °C 15 min.', 'Baisser à 90° et cuire 3 h.'],
@@ -148,6 +157,11 @@ describe('temperature: °C as °F', () => {
     expect(temperatureTexts(['Verser à 250 mL.', 'Cuire à 180 °C au four.'], 'f')).toEqual(['Verser à 250 mL.', 'Cuire à 350 °F au four.'])
     expect(temperatureTexts(['Tailler les carottes à 45°.', 'Cuire à 180 °C au four.'], 'f')).toEqual(['Tailler les carottes à 45°.', 'Cuire à 350 °F au four.'])
     expect(temperatureTexts(['Add 454 g of pork.', 'Cook 120 minutes at 160 °C.'], 'f')).toEqual(['Add 454 g of pork.', 'Cook 120 minutes at 320 °F.'])
+    expect(temperatureTexts(['Cook 100 to 120 minutes at 160 °C.'], 'f')).toEqual(['Cook 100 to 120 minutes at 320 °F.'])
+    expect(temperatureTexts(['Ajouter 1000 mL.', 'Cuire à 180 °C au four.'], 'f')).toEqual(['Ajouter 1000 mL.', 'Cuire à 350 °F au four.'])
+    // The household's note is never converted, but a "180" in it keeps the steps as written.
+    const noted = fakeRecipe({ steps: ['Bake at 200 °C.'], note: 'Mieux à 180 pendant 1 h' })
+    expect(inUnits(noted, null, 'f')).toMatchObject({ steps: ['Bake at 200 °C.'], note: 'Mieux à 180 pendant 1 h' })
     expect(temperatureTexts(['180/160 °C in the oven'], 'f')).toEqual(['350/325 °F in the oven'])
     // Towards °C, a number with no sign doesn't stop the conversion ("makes 100" would otherwise).
     expect(temperatureTexts(['Makes 100 cookies.', 'Bake at 350°F.'], 'c')).toEqual(['Makes 100 cookies.', 'Bake at 180 °C.'])

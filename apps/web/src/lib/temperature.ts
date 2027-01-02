@@ -45,13 +45,20 @@ const OVEN_FROM = 135
 const RANGE_WITH_UNIT = String.raw`(?:-|–|\/|to|à|or|ou|and|et)\s*\d{1,3}(?:[.,]\d+)?\s*(?:°\s*|º\s*|degrees?\s+|degrés?\s+)?(?:C|F)(?![A-Za-zÀ-ÿ])`
 const NO_UNIT_AFTER = String.raw`(?!\s*(?:[CF](?![A-Za-zÀ-ÿ])|Celsius|Fahrenheit|${RANGE_WITH_UNIT}))`
 const BARE = new RegExp(String.raw`(?<![\d.,])(\d{2,3})\s*(?:°|º|degr[eé]s?(?![A-Za-zÀ-ÿ])|degrees?(?![A-Za-zÀ-ÿ]))${NO_UNIT_AFTER}`, 'g')
-/** What shows that a number is not a temperature: a unit of amount, length, time or power, or of
- *  temperature itself, or a range that ends with one ("200 g", "120 minutes", "160-170 °C"). */
-const NOT_A_TEMPERATURE = String.raw`(?:[°º]|(?:degr[eé]s?|degrees?|c|f|celsius|fahrenheit|g|grammes?|grams?|kg|mg|ml|cl|dl|l|litres?|liters?|cm|mm|po|in|inch(?:es)?|min|mins|minutes?|h|hrs?|heures?|hours?|s|secs?|secondes?|seconds?|w|watts?|lb|lbs|oz|tasses?|cups?|%)(?![A-Za-zÀ-ÿ]))`
+/** What shows that a number is not a temperature with no unit: a unit of temperature itself, or of
+ *  amount, length, time or power ("200 g", "120 minutes"). A unit word ends at a space or a
+ *  punctuation mark, not at an apostrophe ("180 s’il brunit" is not 180 seconds), and the
+ *  ordinary words "in" and "s" are not units. */
+const UNIT_END = String.raw`(?![A-Za-zÀ-ÿ'’])`
+const TEMPERATURE_UNIT = String.raw`(?:[°º]|(?:degr[eé]s?|degrees?|c|f|celsius|fahrenheit)${UNIT_END})`
+const OTHER_UNIT = String.raw`(?:g|gr|grammes?|grams?|kg|mg|ml|cl|dl|l|litres?|liters?|millilitres?|milliliters?|cm|mm|po|inch(?:es)?|min|mins|minutes?|h|hrs?|heures?|hours?|secs?|secondes?|seconds?|w|watts?|lb|lbs|oz|tasses?|cups?|%)${UNIT_END}`
+const JOINED = String.raw`(?:-|–|\/|to|à|or|ou|and|et)\s*`
 /** A whole number from 100 with no unit ("baisser à 180 durant 1 h", "then 180 for 1 h"): read as
- *  an oven's temperature, unless what follows shows it is something else. */
+ *  an oven's temperature, unless what follows shows it is something else, or the low end of a
+ *  range that does: any number before a temperature unit, three digits before another unit
+ *  ("120-150 minutes" is a range, "180 - 45 min" is a temperature and then a time). */
 const BARE_NUMBER = new RegExp(
-  String.raw`(?<![\d.,/A-Za-zÀ-ÿ])(\d{3})(?![\d.,]\d)(?!\s*(?:${NOT_A_TEMPERATURE}|(?:-|–|\/|to|à|or|ou|and|et)\s*\d{1,3}(?:[.,]\d+)?\s*${NOT_A_TEMPERATURE}))`,
+  String.raw`(?<![\d.,/A-Za-zÀ-ÿ])(\d{3})(?!\d|[.,]\d)(?!\s*(?:${TEMPERATURE_UNIT}|${OTHER_UNIT}|${JOINED}\d{1,3}(?:[.,]\d+)?\s*${TEMPERATURE_UNIT}|${JOINED}\d{3}(?:[.,]\d+)?\s*${OTHER_UNIT}))`,
   'gi',
 )
 /** The inside of the meat, as in safeTemp.ts. */
@@ -121,7 +128,8 @@ function lineInFahrenheit(text: string): string {
 export function hasBareTemperature(text: string, unit: TemperatureUnit = 'f', heat = isAboutHeat(text)): boolean {
   const angle = (at: number) => {
     const m = ANGLE.exec(text.slice(0, at))
-    return !!m && !/\b(?:to|at|down)\b|(?:^|\s)à\s/i.test(m[1])
+    // "Rotate it, then 180° for 1 h": a comma or a word that starts another action ends the angle.
+    return !!m && !/\b(?:to|at|down|then|and|puis|et)\b|(?:^|\s)à\s|,/i.test(m[1])
   }
   const withSign = [...text.matchAll(BARE)].some((m) => {
     const d = Number(m[1])
@@ -140,11 +148,13 @@ function isAboutHeat(text: string): boolean {
 }
 
 /** The texts' cooking temperatures in the unit; null leaves them as written. They are left as
- *  written, all together, when one of them gives a temperature with no unit. Whether a two-digit
+ *  written, all together, when one of them, or of `alsoCheck` (shown beside them but never
+ *  converted, like the household's note), gives a temperature with no unit. Whether a two-digit
  *  "74°" is about heat is decided over all the texts: the oven is often in another step. */
-export function temperatureTexts(texts: string[], unit: TemperatureUnit | null): string[] {
-  const heat = texts.some(isAboutHeat)
-  if (!unit || texts.some((t) => hasBareTemperature(t, unit, heat))) return texts
+export function temperatureTexts(texts: string[], unit: TemperatureUnit | null, alsoCheck: string[] = []): string[] {
+  const all = [...texts, ...alsoCheck]
+  const heat = all.some(isAboutHeat)
+  if (!unit || all.some((t) => hasBareTemperature(t, unit, heat))) return texts
   return texts.map((t) => (unit === 'c' ? celsiusText(t) : fahrenheitText(t)))
 }
 

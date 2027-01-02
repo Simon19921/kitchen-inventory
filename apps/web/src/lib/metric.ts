@@ -125,7 +125,8 @@ export function hasImperial(recipe: Recipe): boolean {
 export function inUnits(recipe: Recipe, metric: MetricLanguage | null, temperature: TemperatureUnit | null): Recipe {
   // The steps and Chef Popote's tip together: one "180°" with no unit leaves them all as written.
   const steps = metric ? recipe.steps.map((s) => metricText(s, metric, false)) : recipe.steps
-  const texts = temperatureTexts(recipe.tip ? [...steps, recipe.tip] : steps, temperature)
+  // The household's note stays in their words, but a "180" in it is checked too: it sits beside the steps.
+  const texts = temperatureTexts(recipe.tip ? [...steps, recipe.tip] : steps, temperature, recipe.note ? [recipe.note] : [])
   return {
     ...recipe,
     ingredients: metric ? recipe.ingredients.map((g) => ({ ...g, quantity: metricQuantity(g.quantity, metric) })) : recipe.ingredients,

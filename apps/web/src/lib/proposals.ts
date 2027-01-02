@@ -1,4 +1,4 @@
-import { heldCutLines } from '../../../../supabase/functions/_shared/ai/receiptLines'
+import { pairReceiptLines } from '../../../../supabase/functions/_shared/ai/receiptLines'
 import { countUnitKeys, todayIso } from './inventory'
 import { twoLetters } from './letters'
 import { sameAmount } from './noAnswer'
@@ -20,12 +20,14 @@ export const fold = (s: string | null | undefined) => folded(s ?? '')
  * price) in two of them is where the parts overlap, so it counts once. A line cut where two parts
  * meet, that the other part holds whole (receiptLines.ts), is its own row beside that line, never
  * added to it: the count takes the two once, and the person unticks the less complete one.
+ * `apart`: those cut lines, when the caller paired the lines itself (a second try).
  */
-export function mergeDetected(batches: ProposedItem[][], receiptPhotos: ReadonlySet<number> = new Set()): ProposedItem[] {
+export function mergeDetected(batches: ProposedItem[][], receiptPhotos: ReadonlySet<number> = new Set(), apart?: ReadonlySet<ProposedItem>): ProposedItem[] {
   const seen = new Map<string, ProposedItem>()
   const all = batches.flat()
-  const overlaps = receiptOverlaps(all, receiptPhotos)
-  const cut = new Set<unknown>(heldCutLines(all.filter((i) => i.bought && !overlaps.has(i)), [], receiptPhotos).keys())
+  const pairs = receiptPairs(all, receiptPhotos)
+  const overlaps = pairs.overlaps
+  const cut: ReadonlySet<ProposedItem> = apart ?? pairs.apart
   // The lines added up into a row.
   const parts = new Map<ProposedItem, ProposedItem[]>()
   for (const item of all) {
@@ -87,24 +89,10 @@ function onePrice(lines: ProposedItem[]): ProposedItem['price'] {
 }
 
 /**
- * The lines of a receipt read twice, where its parts overlap. Compared with the lines as read, not
- * with their sums, and each line stands for at most one line of every other photo.
+ * The lines of a receipt read twice, where its parts overlap or cut a line: the shared rule of the
+ * list, the count and the AI eval (supabase/functions/_shared/ai/receiptLines.ts).
  */
-export function receiptOverlaps(items: ProposedItem[], receiptPhotos: ReadonlySet<number>): Set<ProposedItem> {
-  const lines: { item: ProposedItem; matched: Set<number> }[] = []
-  const overlaps = new Set<ProposedItem>()
-  for (const item of items) {
-    if (!item.bought || !receiptPhotos.has(item.photo)) continue
-    const line = lines.find(
-      (l) => l.item.photo !== item.photo && !l.matched.has(item.photo) && fold(l.item.name) === fold(item.name) && l.item.location === item.location && sameLine(l.item, item),
-    )
-    if (line) {
-      line.matched.add(item.photo)
-      overlaps.add(item)
-    } else lines.push({ item, matched: new Set() })
-  }
-  return overlaps
-}
+export const receiptPairs = (items: ProposedItem[], receiptPhotos: ReadonlySet<number>) => pairReceiptLines(items.filter((i) => i.bought), receiptPhotos)
 
 /**
  * The rows a second try at unread photos adds to a review (`read`: what was read before). Rows
@@ -112,7 +100,8 @@ export function receiptOverlaps(items: ProposedItem[], receiptPhotos: ReadonlySe
  * now, is not added, and neither is a receipt line already read.
  */
 export function foundByRetry(rows: ReviewItem[], read: ProposedItem[], again: ProposedItem[], receiptPhotos: ReadonlySet<number> = new Set()): ProposedItem[] {
-  const overlaps = receiptOverlaps([...read, ...again], receiptPhotos)
+  // Paired with what was read before, so that a cut line gets its own row here too.
+  const { overlaps, apart } = receiptPairs([...read, ...again], receiptPhotos)
   const fresh = again.filter((i) => !overlaps.has(i))
   const known = [...read, ...rows]
   // Bought food is another bag or line, not the same object seen twice; except in a photo already
@@ -120,7 +109,7 @@ export function foundByRetry(rows: ReviewItem[], read: ProposedItem[], again: Pr
   const readPhotos = new Set(read.map((i) => i.photo))
   const namedAgain = (n: ProposedItem) =>
     n.bought && readPhotos.has(n.photo) && known.some((o) => o.bought && o.photo === n.photo && o.location === n.location && sameName(o, n))
-  const added = mergeDetected(fresh.filter((i) => !namedAgain(i)).map((i) => [i])).filter(
+  const added = mergeDetected(fresh.filter((i) => !namedAgain(i)).map((i) => [i]), new Set(), apart).filter(
     (n) => n.bought || !known.some((o) => !o.bought && ((fold(o.name) === fold(n.name) && o.location === n.location) || sameObject(o, n))),
   )
   const taken = new Set(rows.flatMap((r) => r.matchId ?? []))
@@ -163,7 +152,6 @@ function lessSure(a: ProposedItem, b: ProposedItem): ProposedItem {
   return { ...a, question: doubt.question, choices: doubt.choices, photo: doubt.photo, box: doubt.box, confidence: Math.min(a.confidence, b.confidence), amountRead }
 }
 
-const sameLine = (a: ProposedItem, b: ProposedItem) => a.quantity === b.quantity && a.unit === b.unit && a.price?.amount === b.price?.amount
 
 /** A detected item as the user edits it on the review screen. */
 export type ReviewItem = ProposedItem & {

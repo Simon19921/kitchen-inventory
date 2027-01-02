@@ -259,6 +259,35 @@ describe('a line cut where two photos of a receipt meet (2027-01-01)', () => {
     expect(within(count()).getByRole('heading')).toHaveTextContent('3 items read on this receipt')
   })
 
+  it('two packages on two lines, the first read again cut at the top of the next photo: untick it and both are saved', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    const rice = (o: { edge?: 'top'; price?: boolean } = {}) => bought({ name: 'Rice', canonicalName: 'rice', ...(o.price === false ? {} : { price: { amount: 4.25, per: 'item' as const } }), ...(o.edge ? { edge: o.edge } : {}) })
+    fake.state.aiItems = [[bought({ name: 'Cheddar', canonicalName: 'cheddar cheese' }), rice()], [rice({ edge: 'top', price: false }), rice()]]
+    await scan(fake)
+    const rows = screen.getAllByRole('checkbox', { name: 'Rice' })
+    expect(rows).toHaveLength(2)
+    expect(within(count()).getByRole('heading')).toHaveTextContent('3 items read on this receipt')
+    expect(count()).toHaveTextContent('Cut between two photos, counted once: Rice.')
+    fireEvent.click(rows.find((r) => !r.closest('li')!.textContent!.includes('$4.25'))!)
+    fireEvent.click(screen.getByRole('button', { name: /^Confirm \d+ items$/ }))
+    await waitFor(() => expect(fake.state.items.filter((i) => i.name === 'Rice').reduce((n, i) => n + (i.quantity ?? 0), 0)).toBe(2))
+  })
+
+  it('two unread parts read together on a second try: a cut line and its whole copy are two rows too', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    fake.state.aiItems = [[bought({ name: 'Cheddar', canonicalName: 'cheddar cheese' })], new ServiceError('ai_busy'), new ServiceError('ai_busy')]
+    renderApp(fake.services, '/scan?in=receipt')
+    fireEvent.change(await screen.findByTestId('camera-input'), { target: { files: [photo(), photo(), photo()] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze 3 photos' }))
+    await screen.findByRole('heading', { name: 'Detected items' })
+    fake.state.aiItems = [[bought({ name: 'Juice', canonicalName: 'juice', edge: 'bottom' })], [bought({ name: 'Juice', canonicalName: 'juice', price: { amount: 3.99, per: 'item' } }), bought({ name: 'Rice', canonicalName: 'rice' })]]
+    fireEvent.click(screen.getByRole('button', { name: 'Try the 2 unread photos again' }))
+    await waitFor(() => expect(listed().getByText('Rice')).toBeInTheDocument())
+    expect(screen.getAllByRole('checkbox', { name: 'Juice' })).toHaveLength(2)
+    expect(within(count()).getByRole('heading')).toHaveTextContent('3 items read on this receipt')
+    expect(count()).toHaveTextContent('Cut between two photos, counted once: Juice.')
+  })
+
   it('two packages on two lines still add up, the second cut and held by the next photo', async () => {
     const fake = createFakeServices({ signedIn: true, household: true })
     const yogurt = (edge?: 'bottom') => bought({ name: 'Yogurt', canonicalName: 'yogurt', price: { amount: 4.5, per: 'item' }, ...(edge ? { edge } : {}) })

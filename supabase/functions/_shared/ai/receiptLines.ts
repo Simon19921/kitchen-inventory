@@ -1,9 +1,12 @@
-// How many items a receipt photographed in parts holds (owner requests 2026-12-31 and 2027-01-01),
-// to compare with the count it prints. Shared by the app (apps/web/src/lib/receiptCount.ts) and the
-// AI eval, so both add up the same way. No imports: the app's build reads this file too.
+// Which lines of a receipt photographed in parts are the same line read twice (owner requests
+// 2026-12-31 and 2027-01-01): the review list (apps/web/src/lib/proposals.ts), the count beside it
+// (receiptCount.ts) and the AI eval all pair lines here, the same way. No imports: the app's build
+// reads this file too.
 //
-// Only the count uses it: the review list keeps every line, so no food read is ever left out of the
-// inventory (a line counted once here can show twice in the list, and the person unticks one).
+// A whole line read in two photos where they overlap is one line. A line cut where two photos meet,
+// that the other photo holds, counts once too, but the list keeps it as its own row unless the two
+// readings are the same (name, place, amount and price): no food read is left out of the inventory,
+// and the person unticks the less complete one.
 
 export type Edge = 'top' | 'bottom'
 /** A food line as read on one photo, in reading order. */
@@ -98,31 +101,68 @@ export function heldCutLines(food: readonly FoodLine[], others: readonly OtherLi
   return new Map([...held].map(([c, h]) => [source.get(c)!, source.get(h)!]))
 }
 
+/** The same line read twice: the same name, place, amount and price. */
+function sameLine(a: FoodLine, b: FoodLine): boolean {
+  return fold(a.name) === fold(b.name) && a.location === b.location && (a.quantity ?? null) === (b.quantity ?? null) && (a.unit ?? null) === (b.unit ?? null) && a.price?.amount === b.price?.amount
+}
+
 /**
- * The items on a receipt: food and the rest, each line for its units. A cut line another part holds
- * counts once; a whole line read in two photos where they overlap (same name, place, amount and price)
- * counts once, and a line that holds a cut line can't also stand for another line of that photo.
+ * The food lines of a receipt read twice. `overlaps`: a line that another line already stands for
+ * (left out of the list and the count); `apart`: a cut line that another part holds but that reads
+ * differently (its own row in the list, left out of the count); `held`: each cut line with its holder.
+ * A line stands for at most one line of every other photo, and a line that holds a cut line can't
+ * also stand for another line of that photo. Of two identical readings, the later one in `food` is
+ * left out, so that a second try never drops a row already listed. Lines in reading order.
+ */
+export function pairReceiptLines<T extends FoodLine>(food: readonly T[], receiptPhotos: ReadonlySet<number>): { overlaps: Set<T>; apart: Set<T>; held: Map<T, T> } {
+  const lines = food.filter((f) => receiptPhotos.has(f.photo))
+  const held = heldCutLines(lines, [], receiptPhotos) as Map<T, T>
+  const overlaps = new Set<T>()
+  const apart = new Set<T>()
+  // The photo each line already stands for a line of.
+  const standsFor = new Map<T, number>()
+  for (const [cut, holder] of held) {
+    if (sameLine(cut, holder)) {
+      const [keep, drop] = lines.indexOf(cut) < lines.indexOf(holder) ? [cut, holder] : [holder, cut]
+      overlaps.add(drop)
+      standsFor.set(keep, drop.photo)
+    } else {
+      apart.add(cut)
+      standsFor.set(holder, cut.photo)
+    }
+  }
+  const kept: { line: T; matched: Set<number> }[] = []
+  for (const line of lines) {
+    if (overlaps.has(line) || apart.has(line)) continue
+    const twin = kept.find(
+      (k) => k.line.photo !== line.photo && !k.matched.has(line.photo) && standsFor.get(k.line) !== line.photo && standsFor.get(line) !== k.line.photo && sameLine(k.line, line),
+    )
+    if (twin) {
+      twin.matched.add(line.photo)
+      overlaps.add(line)
+    } else kept.push({ line, matched: new Set(standsFor.has(line) ? [standsFor.get(line)!] : []) })
+  }
+  return { overlaps, apart, held }
+}
+
+/**
+ * The items on a receipt: food and the rest, each line for its units, with the lines read twice
+ * counted once (`pairReceiptLines` for food; for the rest, a cut line held elsewhere, or the same
+ * name and units in two photos).
  */
 export function countReceipt(food: readonly FoodLine[], others: readonly OtherLine[], receiptPhotos: ReadonlySet<number>): { total: number; food: number; others: OtherLine[]; held: Map<FoodLine | OtherLine, FoodLine | OtherLine> } {
   const onReceipt = food.filter((f) => receiptPhotos.has(f.photo))
   const other = others.filter((o) => receiptPhotos.has(o.photo))
   const held = heldCutLines(onReceipt, other, receiptPhotos)
-  // The photo each holder already stands for a line of.
-  const standsFor = new Map<FoodLine | OtherLine, number>([...held].map(([cut, holder]) => [holder, cut.photo]))
-  const once = <T extends FoodLine | OtherLine>(lines: T[], same: (a: T, b: T) => boolean): T[] => {
-    const kept: { line: T; matched: Set<number> }[] = []
-    for (const line of [...lines].sort((a, b) => a.photo - b.photo)) {
-      if (held.has(line)) continue
-      const twin = kept.find(
-        (k) => k.line.photo !== line.photo && !k.matched.has(line.photo) && standsFor.get(line) !== k.line.photo && standsFor.get(k.line) !== line.photo && fold(k.line.name) === fold(line.name) && same(k.line, line),
-      )
-      if (twin) twin.matched.add(line.photo)
-      else kept.push({ line, matched: new Set() })
-    }
-    return kept.map((k) => k.line)
+  const pairs = pairReceiptLines(onReceipt, receiptPhotos)
+  const foodUnits = onReceipt.filter((f) => !pairs.overlaps.has(f) && !pairs.apart.has(f)).reduce((n, f) => n + (f.units ?? 1), 0)
+  const kept: { line: OtherLine; matched: Set<number> }[] = []
+  for (const line of [...other].sort((a, b) => a.photo - b.photo)) {
+    if (held.has(line)) continue
+    const twin = kept.find((k) => k.line.photo !== line.photo && !k.matched.has(line.photo) && fold(k.line.name) === fold(line.name) && k.line.units === line.units)
+    if (twin) twin.matched.add(line.photo)
+    else kept.push({ line, matched: new Set() })
   }
-  const keptFood = once(onReceipt, (a, b) => a.location === b.location && (a.quantity ?? null) === (b.quantity ?? null) && (a.unit ?? null) === (b.unit ?? null) && a.price?.amount === b.price?.amount)
-  const keptOthers = once(other, (a, b) => a.units === b.units)
-  const foodUnits = keptFood.reduce((n, f) => n + (f.units ?? 1), 0)
+  const keptOthers = kept.map((k) => k.line)
   return { total: foodUnits + keptOthers.reduce((n, o) => n + o.units, 0), food: foodUnits, others: keptOthers, held }
 }

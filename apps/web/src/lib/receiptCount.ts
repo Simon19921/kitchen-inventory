@@ -1,5 +1,5 @@
 import { countReceipt } from '../../../../supabase/functions/_shared/ai/receiptLines'
-import { receiptOverlaps } from './proposals'
+import { receiptPairs } from './proposals'
 import type { ProposedItem, ReceiptRead } from '../services/types'
 
 /**
@@ -29,12 +29,12 @@ export function receiptTally(read: ProposedItem[], receiptPhotos: ReadonlySet<nu
   const others = Object.entries(receipts).flatMap(([n, r]) => (r?.others ?? []).map((o) => ({ ...o, photo: Number(n) })))
   const bought = read.filter((i) => i.bought)
   const count = countReceipt(bought, others, receiptPhotos)
-  // The list keeps both readings of a cut line, unless they were one whole line read twice.
-  const notListed = receiptOverlaps(read, receiptPhotos)
-  const listed = new Set<unknown>(bought.filter((i) => !notListed.has(i)))
-  const cutTwice = [...count.held]
-    .filter(([cut, whole]) => listed.has(cut) && listed.has(whole))
-    .map(([cut, whole]) => (cut.name === whole.name ? whole.name : `${cut.name} / ${whole.name}`))
+  // The cut lines that the list shows as their own row, beside the line that holds them.
+  const pairs = receiptPairs(read, receiptPhotos)
+  const cutTwice = [...pairs.apart].map((cut) => {
+    const whole = pairs.held.get(cut)!
+    return cut.name === whole.name ? whole.name : `${cut.name} / ${whole.name}`
+  })
   let printed: number | null = null
   // Printed once, at the bottom: the last photo that shows it.
   for (const photo of [...receiptPhotos].sort((a, b) => a - b)) printed = receipts[photo]?.printed ?? printed

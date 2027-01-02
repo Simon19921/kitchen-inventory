@@ -288,6 +288,25 @@ describe('a line cut where two photos of a receipt meet (2027-01-01)', () => {
     expect(count()).toHaveTextContent('Cut between two photos, counted once: Juice.')
   })
 
+  it('two packages on two lines, the second cut, and the next photo read only on a second try: untick the cut row and both are saved', async () => {
+    const fake = createFakeServices({ signedIn: true, household: true })
+    const yogurt = (o: { edge?: 'bottom'; price?: boolean } = {}) => bought({ name: 'Yogurt', canonicalName: 'yogurt', ...(o.price === false ? {} : { price: { amount: 4.5, per: 'item' as const } }), ...(o.edge ? { edge: o.edge } : {}) })
+    fake.state.aiItems = [[yogurt(), yogurt({ edge: 'bottom', price: false })], new ServiceError('ai_busy')]
+    await scan(fake)
+    // The cut line waits in a row of its own for its other half.
+    expect(screen.getAllByRole('checkbox', { name: 'Yogurt' })).toHaveLength(2)
+    fake.state.aiItems = [[yogurt(), bought({ name: 'Rice', canonicalName: 'rice' })]]
+    fireEvent.click(screen.getByRole('button', { name: 'Try the unread photo again' }))
+    await waitFor(() => expect(listed().getByText('Rice')).toBeInTheDocument())
+    const rows = screen.getAllByRole('checkbox', { name: 'Yogurt' })
+    expect(rows).toHaveLength(3)
+    expect(within(count()).getByRole('heading')).toHaveTextContent('3 items read on this receipt')
+    expect(count()).toHaveTextContent('Cut between two photos, counted once: Yogurt.')
+    fireEvent.click(rows.find((r) => !r.closest('li')!.textContent!.includes('$4.50'))!)
+    fireEvent.click(screen.getByRole('button', { name: /^Confirm \d+ items$/ }))
+    await waitFor(() => expect(fake.state.items.filter((i) => i.name === 'Yogurt').reduce((n, i) => n + (i.quantity ?? 0), 0)).toBe(2))
+  })
+
   it('two packages on two lines still add up, the second cut and held by the next photo', async () => {
     const fake = createFakeServices({ signedIn: true, household: true })
     const yogurt = (edge?: 'bottom') => bought({ name: 'Yogurt', canonicalName: 'yogurt', price: { amount: 4.5, per: 'item' }, ...(edge ? { edge } : {}) })

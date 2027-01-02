@@ -20,14 +20,16 @@ export const fold = (s: string | null | undefined) => folded(s ?? '')
  * price) in two of them is where the parts overlap, so it counts once. A line cut where two parts
  * meet, that the other part holds whole (receiptLines.ts), is its own row beside that line, never
  * added to it: the count takes the two once, and the person unticks the less complete one.
- * `apart`: those cut lines, when the caller paired the lines itself (a second try).
+ * A cut line whose other half isn't read yet is its own row too, so that a second try can't add
+ * that half beside a row already holding the cut reading. `apart`: the lines to keep as their own
+ * rows, when the caller paired the lines itself (a second try).
  */
 export function mergeDetected(batches: ProposedItem[][], receiptPhotos: ReadonlySet<number> = new Set(), apart?: ReadonlySet<ProposedItem>): ProposedItem[] {
   const seen = new Map<string, ProposedItem>()
   const all = batches.flat()
   const pairs = receiptPairs(all, receiptPhotos)
   const overlaps = pairs.overlaps
-  const cut: ReadonlySet<ProposedItem> = apart ?? pairs.apart
+  const cut: ReadonlySet<ProposedItem> = apart ?? ownRows(all, receiptPhotos, pairs)
   // The lines added up into a row.
   const parts = new Map<ProposedItem, ProposedItem[]>()
   for (const item of all) {
@@ -95,14 +97,26 @@ function onePrice(lines: ProposedItem[]): ProposedItem['price'] {
 export const receiptPairs = (items: ProposedItem[], receiptPhotos: ReadonlySet<number>) => pairReceiptLines(items.filter((i) => i.bought), receiptPhotos)
 
 /**
+ * The receipt lines that are rows of their own, never added to another line of the same name: a cut
+ * line another part holds but reads differently, and a cut line facing another receipt photo that
+ * nothing holds yet (its other half may come on a second try or Look again). A cut line identical
+ * to its holder is one line read twice, and adds up as any line.
+ */
+function ownRows(items: ProposedItem[], receiptPhotos: ReadonlySet<number>, pairs: ReturnType<typeof receiptPairs>): Set<ProposedItem> {
+  const facing = (i: ProposedItem) => i.edge !== undefined && receiptPhotos.has(i.photo) && receiptPhotos.has(i.edge === 'bottom' ? i.photo + 1 : i.photo - 1)
+  return new Set(items.filter((i) => i.bought && !pairs.overlaps.has(i) && (pairs.apart.has(i) || (facing(i) && !pairs.held.has(i)))))
+}
+
+/**
  * The rows a second try at unread photos adds to a review (`read`: what was read before). Rows
  * already there stay as the person left them: food found again, by the name it was read or has
  * now, is not added, and neither is a receipt line already read.
  */
 export function foundByRetry(rows: ReviewItem[], read: ProposedItem[], again: ProposedItem[], receiptPhotos: ReadonlySet<number> = new Set()): ProposedItem[] {
   // Paired with what was read before, so that a cut line gets its own row here too.
-  const { overlaps, apart } = receiptPairs([...read, ...again], receiptPhotos)
-  const fresh = again.filter((i) => !overlaps.has(i))
+  const pairs = receiptPairs([...read, ...again], receiptPhotos)
+  const fresh = again.filter((i) => !pairs.overlaps.has(i))
+  const apart = ownRows(fresh, receiptPhotos, pairs)
   const known = [...read, ...rows]
   // Bought food is another bag or line, not the same object seen twice; except in a photo already
   // read (Look again), where the same name in the same place is the same food named again.

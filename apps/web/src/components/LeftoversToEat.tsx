@@ -9,6 +9,8 @@ import { inPortions, leftoversToEat } from '../lib/leftovers'
 import { formatQuantity } from '../lib/inventory'
 import { ServiceError, type InventoryItem, type ItemPatch } from '../services/types'
 import { useInventory } from '../state/inventory'
+import { useTemperature } from '../state/temperature'
+import { inUnit } from '../lib/temperature'
 
 /** The portion eaten is the last one (by now). */
 const LAST = Symbol('last portion')
@@ -24,6 +26,7 @@ const LAST = Symbol('last portion')
  */
 export function LeftoversToEat({ reheat = false }: { reheat?: boolean }) {
   const { t, i18n } = useTranslation()
+  const temperature = useTemperature()
   const { items, update, remove, restore, canEdit, allowed } = useInventory()
   const leftovers = useMemo(() => leftoversToEat(items ?? []), [items])
   const [busy, setBusy] = useState<string | null>(null)
@@ -135,7 +138,7 @@ export function LeftoversToEat({ reheat = false }: { reheat?: boolean }) {
       </h2>
       {open && (
         <div id={listId} className="flex flex-col gap-2 pb-3">
-          {reheat && <p className="text-sm text-muted">{t('leftovers.reheatNote')}</p>}
+          {reheat && <p className="text-sm text-muted">{t('leftovers.reheatNote', { temp: inUnit(74, temperature) })}</p>}
           {leftovers.length > 0 && (
             <ul className="flex flex-col gap-2">
               {leftovers.map((item) => (

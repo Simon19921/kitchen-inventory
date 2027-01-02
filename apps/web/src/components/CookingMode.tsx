@@ -4,11 +4,12 @@ import { useTranslation } from 'react-i18next'
 import type { Recipe } from '../services/types'
 import { clock, ingredientsIn, timersIn } from '../lib/cookTimers'
 import { isSearchResult, titleKey } from '../lib/recipes'
-import { lowTemperatures } from '../lib/safeTemp'
+import { lowTemperatures, safeTemperature } from '../lib/safeTemp'
 import { AskRecipe } from './AskRecipe'
 import { holdUpdates } from '../lib/appUpdate'
 import { useWakeLock } from '../lib/wakeLock'
 import { clearRung, pauseTimer, removeTimer, startTimer, useCookTimers } from '../state/cookTimers'
+import { useTemperature } from '../state/temperature'
 import { Button } from './ui'
 import { ArrowUpIcon, CloseIcon } from './icons'
 import { useBackToClose } from './useBackToClose'
@@ -94,6 +95,7 @@ export function CookingMode({ recipe, version = '', atStep, openedFrom, onClose,
   const [ticks, toggle] = useTicks(`${ticksKey(recipe.title)}${recipe.servings}${version && `:${version}`}`)
   const stepTimers = useMemo(() => recipe.steps.map((s) => timersIn(s)), [recipe.steps])
   const stepIngredients = useMemo(() => recipe.steps.map((s) => ingredientsIn(s, recipe.ingredients)), [recipe.steps, recipe.ingredients])
+  const temperature = useTemperature()
   const tooLow = useMemo(() => lowTemperatures({ steps: recipe.steps, ingredients: recipe.ingredients }), [recipe.steps, recipe.ingredients])
   const now = recipe.steps.findIndex((_, i) => !ticks.has(`s${i}`))
   const stepsDone = recipe.steps.filter((_, i) => ticks.has(`s${i}`)).length
@@ -271,7 +273,7 @@ export function CookingMode({ recipe, version = '', atStep, openedFrom, onClose,
                       <span className={`text-2xl leading-relaxed ${done ? 'line-through' : ''}`}>{step}</span>
                     </span>
                   </label>
-                  {tooLow[i] && !done && <p className="pl-9 text-base text-warn">{t(`safeTemp.${tooLow[i]}`)}</p>}
+                  {tooLow[i] && !done && <p className="pl-9 text-base text-warn">{t(`safeTemp.${tooLow[i]}`, { temp: safeTemperature(tooLow[i]!, temperature) })}</p>}
                   {stepIngredients[i].length > 0 && !done && (
                     <p className="pl-9 text-base text-muted">
                       {stepIngredients[i].map((g) => (g.quantity ? `${g.name} · ${g.quantity}` : g.name)).join(', ')}

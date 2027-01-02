@@ -17,15 +17,16 @@ import { ChevronRightIcon, MinusIcon, PlusIcon, PotIcon, StarIcon } from './icon
 import { frozenIngredients, isSearchResult, recipeKey, withInventory } from '../lib/recipes'
 import { MAX_SERVINGS, MIN_SERVINGS, scaleQuantity, scaleRecipe } from '../lib/scale'
 import { leftoverServings } from '../lib/leftovers'
-import { hasImperial, toMetric } from '../lib/metric'
+import { inUnits, sameText } from '../lib/metric'
 import { WhichFood, type Adapted } from './WhichFood'
 import { SubstitutePanel, SwapLine, useDislikedNames } from './Substitutes'
 import { carryOrigins, originAt, recipeSubstitutes, type Origin } from '../lib/substitutes'
 import { firstAnyFood } from '../lib/anyFood'
-import { lowTemperatures } from '../lib/safeTemp'
+import { lowTemperatures, safeTemperature } from '../lib/safeTemp'
 import { useSavedRecipes } from '../state/saved'
 import { useInventory } from '../state/inventory'
 import { useCan, useMyHousehold, useMyProfile } from '../state/household'
+import { useTemperature } from '../state/temperature'
 import { usePlan } from '../state/plan'
 import { quebecDay } from '../lib/week'
 
@@ -104,19 +105,22 @@ export function RecipeCard({
   const most = Math.min(MAX_SERVINGS, leftoverMost ?? MAX_SERVINGS)
   const servings = original.servings > 0 ? Math.max(MIN_SERVINGS, Math.min(wanted, most)) : wanted
   const resetTo = Math.min(original.servings, most)
-  // Cups, ounces and °F shown in metric for a person whose units are metric (2026-12-19); the
-  // switch shows the recipe as written. Cooking mode, I made it and the list follow what is shown.
+  // Cups, ounces and °F shown in metric for a person whose units are metric (2026-12-19), and
+  // cooking temperatures in the °C or °F they chose (2027-01-01); the switch shows the recipe as
+  // written. Cooking mode, I made it and the list follow what is shown.
   const metricUser = (useMyProfile()?.units ?? 'metric') === 'metric'
-  const convertible = useMemo(() => metricUser && hasImperial(base), [metricUser, base])
-  const [asWritten, setAsWritten] = useState(false)
+  const temperature = useTemperature()
+  const language = i18n.resolvedLanguage?.startsWith('fr') ? 'fr' : 'en'
   // Converted first, then scaled: millilitres and grams scale without rounding to a cup measure.
-  const shown = useMemo(
-    () => (convertible && !asWritten ? toMetric(base, i18n.resolvedLanguage?.startsWith('fr') ? 'fr' : 'en') : base),
-    [convertible, asWritten, base, i18n.resolvedLanguage],
-  )
+  const converted = useMemo(() => inUnits(base, metricUser ? language : null, temperature), [base, metricUser, language, temperature])
+  // Chef Popote's tip follows too (its temperature alone can call for the switch).
+  const convertible = useMemo(() => !sameText(converted, base), [converted, base])
+  // The switch says what tapping it gives: metric when amounts change, else the temperature unit.
+  const amountsChange = useMemo(() => metricUser && !sameText(inUnits(base, language, null), base), [metricUser, base, language])
+  const [asWritten, setAsWritten] = useState(false)
+  const shown = convertible && !asWritten ? converted : base
   const recipe = scaleRecipe(shown, servings)
   const disliked = useDislikedNames(swapping !== null)
-  const language = i18n.resolvedLanguage?.startsWith('fr') ? 'fr' : 'en'
   const swaps = useMemo(() => recipeSubstitutes(base, servings, metricUser && !asWritten, items, disliked, language, adapted?.origins), [base, servings, metricUser, asWritten, items, disliked, language, adapted])
   const [cooking, setCooking] = useState(false)
   const cookButton = useRef<HTMLButtonElement>(null)
@@ -525,7 +529,7 @@ export function RecipeCard({
           )}
           {convertible && (
             <Button variant="ghost" onClick={() => setAsWritten((w) => !w)} className="ml-auto px-2! text-sm whitespace-nowrap">
-              {t(asWritten ? 'recipe.showMetric' : 'recipe.showWritten')}
+              {t(!asWritten ? 'recipe.showWritten' : amountsChange ? 'recipe.showMetric' : temperature === 'f' ? 'recipe.showFahrenheit' : 'recipe.showCelsius')}
             </Button>
           )}
           {original.servings > 0 && leftoverMost !== null && servings >= most && most < MAX_SERVINGS && (
@@ -627,7 +631,7 @@ export function RecipeCard({
 
       {tooLow.map((meat) => (
         <p key={meat} className="rounded-card border border-warn p-3 text-sm">
-          {t(`safeTemp.${meat}`)}
+          {t(`safeTemp.${meat}`, { temp: safeTemperature(meat, temperature) })}
         </p>
       ))}
 

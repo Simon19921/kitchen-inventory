@@ -474,6 +474,10 @@
     "units": "Unités",
     "metric": "Métrique (g, kg, mL, L)",
     "imperial": "Impériale (oz, lb, tasses)",
+    "temperature": "Températures de cuisson",
+    "celsius": "Celsius (°C)",
+    "fahrenheit": "Fahrenheit (°F)",
+    "temperatureHint": "Pour les recettes et le mode cuisine, sur ce téléphone.",
     "dietary": "Préférence alimentaire",
     "dietaryPlaceholder": "ex. végétarien",
     "dietaryHint": "Commune à votre foyer. Utilisée pour les suggestions de recettes.",
@@ -905,6 +909,8 @@
     "moreActions": "Plus",
     "showWritten": "Unités d’origine",
     "showMetric": "En métrique",
+    "showCelsius": "En °C",
+    "showFahrenheit": "En °F",
     "saved": "Enregistrée dans vos recettes.",
     "inFavorites": "Dans vos favoris.",
     "unsave": "Retirer des recettes enregistrées",
@@ -1343,6 +1349,8 @@
     "ownColor": "Votre couleur",
     "metric": "Métrique",
     "imperial": "Impérial",
+    "celsius": "°C",
+    "fahrenheit": "°F",
     "alertsOn": "Activées sur ce téléphone",
     "alertsOff": "Désactivées sur ce téléphone",
     "guest": "Invité, sans courriel",
@@ -1536,9 +1544,9 @@
     "save": "Enregistrer les changements"
   },
   "safeTemp": {
-    "poultry": "Volaille : Santé Canada recommande 74 °C (165 °F) à l’intérieur, plus que ce qui est écrit ici.",
-    "pork": "Porc : Santé Canada recommande 71 °C (160 °F) à l’intérieur, plus que ce qui est écrit ici.",
-    "ground": "Viande hachée : Santé Canada recommande 71 °C (160 °F) à l’intérieur, plus que ce qui est écrit ici."
+    "poultry": "Volaille : Santé Canada recommande {{temp}} à l’intérieur, plus que ce qui est écrit ici.",
+    "pork": "Porc : Santé Canada recommande {{temp}} à l’intérieur, plus que ce qui est écrit ici.",
+    "ground": "Viande hachée : Santé Canada recommande {{temp}} à l’intérieur, plus que ce qui est écrit ici."
   },
   "whichFood": {
     "which": {
@@ -1674,7 +1682,7 @@
     "restaurant": "Restes du resto",
     "noneBrought": "Pas de restes",
     "reheatTitle": "Restes à réchauffer",
-    "reheatNote": "Réchauffez 2 à 3 minutes au micro-ondes en brassant une fois, jusqu’à ce que ce soit fumant (74 °C).",
+    "reheatNote": "Réchauffez 2 à 3 minutes au micro-ondes en brassant une fois, jusqu’à ce que ce soit fumant ({{temp}}).",
     "foldSummary_one": "{{names}}",
     "foldSummary_other": "{{count}} : {{names}}",
     "foldSummary_many": "{{count}} : {{names}}"

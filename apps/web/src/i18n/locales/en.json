@@ -462,6 +462,10 @@
     "units": "Units",
     "metric": "Metric (g, kg, mL, L)",
     "imperial": "Imperial (oz, lb, cups)",
+    "temperature": "Cooking temperatures",
+    "celsius": "Celsius (°C)",
+    "fahrenheit": "Fahrenheit (°F)",
+    "temperatureHint": "For recipes and cooking mode, on this phone.",
     "dietary": "Dietary preference",
     "dietaryPlaceholder": "e.g. vegetarian",
     "dietaryHint": "Shared with your household. Used for recipe suggestions.",
@@ -879,6 +883,8 @@
     "moreActions": "More",
     "showWritten": "Original units",
     "showMetric": "In metric",
+    "showCelsius": "In °C",
+    "showFahrenheit": "In °F",
     "saved": "Saved in your recipes.",
     "inFavorites": "In your favorites.",
     "unsave": "Remove from saved",
@@ -1308,6 +1314,8 @@
     "ownColor": "Your own color",
     "metric": "Metric",
     "imperial": "Imperial",
+    "celsius": "°C",
+    "fahrenheit": "°F",
     "alertsOn": "On for this phone",
     "alertsOff": "Off on this phone",
     "guest": "Guest, no email",
@@ -1501,9 +1509,9 @@
     "save": "Save the changes"
   },
   "safeTemp": {
-    "poultry": "Poultry: Health Canada recommends 74 °C (165 °F) inside, higher than written here.",
-    "pork": "Pork: Health Canada recommends 71 °C (160 °F) inside, higher than written here.",
-    "ground": "Ground meat: Health Canada recommends 71 °C (160 °F) inside, higher than written here."
+    "poultry": "Poultry: Health Canada recommends {{temp}} inside, higher than written here.",
+    "pork": "Pork: Health Canada recommends {{temp}} inside, higher than written here.",
+    "ground": "Ground meat: Health Canada recommends {{temp}} inside, higher than written here."
   },
   "whichFood": {
     "which": {
@@ -1634,7 +1642,7 @@
     "restaurant": "Restaurant leftovers",
     "noneBrought": "No leftovers",
     "reheatTitle": "Leftovers to reheat",
-    "reheatNote": "Reheat 2 to 3 minutes in the microwave, stirring once, until steaming hot (74 °C).",
+    "reheatNote": "Reheat 2 to 3 minutes in the microwave, stirring once, until steaming hot ({{temp}}).",
     "foldSummary_one": "{{names}}",
     "foldSummary_other": "{{count}}: {{names}}"
   },

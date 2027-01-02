@@ -325,6 +325,7 @@ of the server and a phone-size browser. If one ever surprises you, tell me its n
 | T1, T2, T4 | Eaten, thrown out, bought, a dish eaten out, a part frozen | `Tell`, `PhoneChecks1`; the AI eval |
 | R6, R8, R10 | I made it, favorites, editing, meals without a recipe, translating names | `Cooked`, `Saved`, `EditRecipe`, `PhoneChecks2` |
 | R18, R20 | Back to the current step, a temperature too low | `CookingMode`, `safeTemp`, `PhoneChecks2` |
+| — | Cooking temperatures in °C or °F (2027-01-01): the setting, the card, cooking mode, Chef Popote, French times | `Temperature` |
 | W1, W2, W3 | The week plan, Home, Chef Popote's pick | `WeekPlan`, `ChefPick`, `PhoneChecks2` |
 | L4, L5, L6 | Editing with the pencil, a line removed on the other phone, off the list in one tap | `ListEdit`, `ShoppingFixes` |
 | $1, $3 | Typed prices, Super C and Metro estimates | `PriceCheck`, `PhoneChecks2` |

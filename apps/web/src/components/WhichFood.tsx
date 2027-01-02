@@ -7,6 +7,8 @@ import type { Origin } from '../lib/substitutes'
 import { useAdapt } from '../lib/useAdapt'
 import { EDIT_REQUEST_MAX, type Recipe } from '../services/types'
 import { useInventory } from '../state/inventory'
+import { temperatureText } from '../lib/temperature'
+import { useTemperature } from '../state/temperature'
 import { ChevronRightIcon } from './icons'
 import { Button } from './ui'
 
@@ -54,6 +56,8 @@ export function WhichFood({ recipe, adapted, disabled, locked = false, onBusy, o
   servings: number
 }) {
   const { t, i18n } = useTranslation()
+  // What Chef Popote changed can give a safe temperature: in the unit the card shows (2027-01-02).
+  const temperature = useTemperature()
   const { items } = useInventory()
   const [typed, setTyped] = useState('')
   const { busy, problem, change } = useAdapt({ recipe, onBusy, onAdapt })
@@ -90,7 +94,7 @@ export function WhichFood({ recipe, adapted, disabled, locked = false, onBusy, o
           <ul className="list-disc pl-5">
             {adapted.changes.map((c, i) => (
               <li key={i} className="wrap-anywhere">
-                {c}
+                {temperatureText(c, temperature)}
               </li>
             ))}
           </ul>

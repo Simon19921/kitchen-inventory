@@ -1,11 +1,17 @@
 import type { Recipe } from '../services/types'
 import { fold } from './proposals'
+import { degrees, type TemperatureUnit } from './temperature'
 
 /** Health Canada's safe inside temperatures ("Safe cooking temperatures", canada.ca, read
  *  2026-12-23), for the meats where other countries' recipes give less: 63 °C (145 °F) for pork is
  *  the American one. Whole cuts of beef and fish are left out: how done is a matter of taste. */
 export type CheckedMeat = 'poultry' | 'pork' | 'ground'
 export const SAFE_TEMP: Record<CheckedMeat, number> = { poultry: 74, pork: 71, ground: 71 }
+
+/** Health Canada's temperature for the meat, the unit chosen first: "74 °C (165 °F)". */
+export function safeTemperature(meat: CheckedMeat, unit: TemperatureUnit): string {
+  return degrees(SAFE_TEMP[meat], unit)
+}
 
 const IS: [CheckedMeat, RegExp][] = [
   ['poultry', /\b(chicken|turkey|poultry|duck|poulet|dinde|dindon|volaille|canard)/],

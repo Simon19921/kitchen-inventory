@@ -322,7 +322,8 @@ describe('tell the app: a dish cooked at home', () => {
     expect(within(row('Onions')).getByRole('textbox', { name: 'Left (pcs)' })).toHaveValue('2')
     expect(within(row('Chicken broth')).getByRole('textbox', { name: 'Left (L)' })).toHaveValue('0')
     // Food the recipe didn't list can be added: the garlic went in too.
-    fireEvent.change(within(dish).getByRole('combobox', { name: 'Also used something else?' }), { target: { value: 'gar' } })
+    fireEvent.change(within(dish).getByRole('searchbox', { name: 'Also used something else?' }), { target: { value: 'gar' } })
+    fireEvent.click(within(dish).getByRole('button', { name: 'Add Garlic' }))
     expect(within(row('Garlic')).getByText('Fridge · Had 1 head')).toBeInTheDocument()
     fireEvent.click(within(dish).getByRole('button', { name: 'All used: Garlic' }))
 

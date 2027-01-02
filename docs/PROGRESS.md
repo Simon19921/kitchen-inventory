@@ -1028,3 +1028,9 @@ no longer work, and older notes here still use them. The app doesn't change.
 - The eval reads each photo alone and adds up with the app's rule, and names a receipt's lines that aren't food and which are cut. The golden receipt at 2048 px goes to the private repo's main with this merge.
 - **Tested:** app tests (a line cut between two photos counted once and named as maybe listed twice, also after a second try at an unread photo; different foods sharing a word or a simple name, another price, a line far from the join, a line marked cut by mistake and an unread neighbour all count; two packages on two lines stay two; receipts resized to 2048 px, other photos to 1280), function tests, and the AI eval.
 - **Owner check:** P4b in `docs/PHONE-TESTS.md`.
+
+## A search for "Also used something else?" (owner request 2027-01-02)
+
+- After cooking, **Also used something else?** was a dropdown of the whole inventory, hard to go through on a phone. It is now a search box: typing shows the matching food (capitals, accents and plurals aside, as the inventory's search), grouped by Fridge, Freezer and Pantry, what expires soon first, each with its amount. A tap adds it to the list above, empties the box and keeps it ready for the next food. **Show all the inventory** lists everything the same way.
+- **Tested:** `AlsoUsed.test.tsx` (grouping and order, accents, used-up food left out, the picker in French, Show all) and the dish cooked at home in `Tell.test.tsx`.
+- **Owner check:** `docs/PHONE-TESTS.md` R23.

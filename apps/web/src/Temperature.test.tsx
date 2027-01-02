@@ -97,6 +97,8 @@ describe('temperature: °C as °F', () => {
     expect(fahrenheitText('Cuire le poulet à au moins 74 °C.')).toBe('Cuire le poulet à au moins 165 °F.')
     expect(fahrenheitText('180 °C (356.0 °F)')).toBe('180 °C (356.0 °F)')
     expect(celsiusText('350 °F (176.7 °C)')).toBe('350 °F (176.7 °C)')
+    // After a metric amount in brackets, as the metric card did: the list gets the same text as before.
+    expect(metricText('1 cup (110°F)', 'en')).toBe('250 mL (110°F)')
     // The same temperature in both units, joined by a slash.
     expect(celsiusText('Bake at 180°/350°F')).toBe('Bake at 180°/350°F')
     expect(celsiusText('180/350 °F')).toBe('180/350 °F')
@@ -145,6 +147,16 @@ describe('temperature: °C as °F', () => {
       ['Rôtir à 220 °C, puis baisser à 180 – 1 h.'],
       ['Rôtir à 220 °C, baisser à 180 et 20 minutes plus tard arroser.'],
       ['Roast at 220 °C; rotate it, then 180° for 1 h.'],
+      // British fan ovens, a falling "range" that is a time, punctuation after the angle word.
+      ['Roast the chicken at 200°C/180 fan for 1 h 20.'],
+      ['Roast at 200C/180 fan.'],
+      ['Rôtir à 200 °C/180 chaleur tournante.'],
+      ['Rôtir le poulet 20 min à 220 °C, puis baisser à 180 - 120 min.'],
+      ['Rôtir à 220 °C,180 pendant 1 h.'],
+      ['Roast the chicken 15 min at 220 °C; rotate it; 180° for 1 h.'],
+      ['Rôtir le poulet 15 min à 220 °C; pivoter le plat; 180° pendant 1 h.'],
+      ['Roast at 220 °C. Rotate the chicken (180° for 1 h).'],
+      ['Roast at 220 °C, rotate the chicken - 180° for 1 h.'],
       // The oven in another step says a two-digit "74°" is heat; "à cœur" as "a coeur".
       ['Rôtir à 190 °C.', 'Vérifier que le poulet est à 74° à cœur.'],
       ['Rôtir au four à 220 °C 15 min.', 'Baisser à 90° et cuire 3 h.'],
@@ -158,6 +170,10 @@ describe('temperature: °C as °F', () => {
     expect(temperatureTexts(['Tailler les carottes à 45°.', 'Cuire à 180 °C au four.'], 'f')).toEqual(['Tailler les carottes à 45°.', 'Cuire à 350 °F au four.'])
     expect(temperatureTexts(['Add 454 g of pork.', 'Cook 120 minutes at 160 °C.'], 'f')).toEqual(['Add 454 g of pork.', 'Cook 120 minutes at 320 °F.'])
     expect(temperatureTexts(['Cook 100 to 120 minutes at 160 °C.'], 'f')).toEqual(['Cook 100 to 120 minutes at 320 °F.'])
+    expect(temperatureTexts(['Cook 120-150 minutes at 160 °C.'], 'f')).toEqual(['Cook 120-150 minutes at 320 °F.'])
+    expect(temperatureTexts(['Mix 200/250 g of flour.', 'Bake at 180 °C.'], 'f')).toEqual(['Mix 200/250 g of flour.', 'Bake at 350 °F.'])
+    // A three-digit low end after an hour is a temperature, not minutes.
+    expect(fahrenheitText('Cuire 1 h 160 à 170 °C au four.')).toBe('Cuire 1 h 325 à 350 °F au four.')
     expect(temperatureTexts(['Ajouter 1000 mL.', 'Cuire à 180 °C au four.'], 'f')).toEqual(['Ajouter 1000 mL.', 'Cuire à 350 °F au four.'])
     // The household's note is never converted, but a "180" in it keeps the steps as written.
     const noted = fakeRecipe({ steps: ['Bake at 200 °C.'], note: 'Mieux à 180 pendant 1 h' })

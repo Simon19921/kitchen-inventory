@@ -16,13 +16,13 @@ const JOIN = String.raw`(-|–|\/|to|à|or|ou|and|et)`
 const NUMBER = String.raw`\d{1,3}(?:[.,]\d+)?`
 
 const FAHRENHEIT = new RegExp(
-  String.raw`(?<![\d.,])(?:${NOT_AFTER_HOUR}(\d{2,3})\s*(?:°\s*F?)?\s*${JOIN}\s*)?(\d{3})\s*(?:°\s*|degrees?\s+|degrés?\s+)?F(?:ahrenheit)?${NOT_LETTER}`,
+  String.raw`(?<![\d.,])(?:(?:${NOT_AFTER_HOUR}|(?=\d{3}))(\d{2,3})\s*(?:°\s*F?)?\s*${JOIN}\s*)?(\d{3})\s*(?:°\s*|degrees?\s+|degrés?\s+)?F(?:ahrenheit)?${NOT_LETTER}`,
   'g',
 )
 /** Below 100, a temperature needs ° or "degrees" ("20 C" could be anything). A minus sign before
  *  it, or a long dash with no number before, is a freezer's: left as written. */
 const CELSIUS = new RegExp(
-  String.raw`(?<![\d.,\-−–])(?:${NOT_AFTER_HOUR}(${NUMBER})\s*(?:°\s*C?)?\s*${JOIN}\s*)?(${NUMBER})\s*(°\s*|degrees?\s+|degrés?\s+)?C(?:elsius)?${NOT_LETTER}`,
+  String.raw`(?<![\d.,\-−–])(?:(?:${NOT_AFTER_HOUR}|(?=\d{3}))(${NUMBER})\s*(?:°\s*C?)?\s*${JOIN}\s*)?(${NUMBER})\s*(°\s*|degrees?\s+|degrés?\s+)?C(?:elsius)?${NOT_LETTER}`,
   'g',
 )
 /** "180 °C (350 °F)" or "350 °F (180 °C)": the other unit is already there. */
@@ -30,7 +30,8 @@ const C_NEXT = /^\s*[(/]\s*[\d\s.,–-]+\s*°\s*C(?![A-Za-zÀ-ÿ])/i
 const C_BEFORE = /°\s*C\s*[(/]\s*$/i
 const F_NEXT = /^\s*[(/]\s*[\d\s.,–-]+\s*°\s*F(?![A-Za-zÀ-ÿ])/i
 const F_BEFORE = /°\s*F\s*[(/]\s*$/i
-/** Amounts in metric next to a temperature ("1 cup (250 mL)") stay the business of metric.ts. */
+/** Amounts in metric next to a temperature ("1 cup (250 mL)", "250 mL (110 °F)") stay the business of metric.ts. */
+const METRIC_BEFORE = /\d\s*(?:g|kg|ml|cl|dl|l)\s*[(/]\s*$/i
 const METRIC_NEXT = /^\s*[(/]\s*[\d.,½¼¾⅓⅔⅛\s-]+\s*(?:g|kg|ml|cl|dl|l)(?![A-Za-zÀ-ÿ])/i
 /** The step is about an oven (or an air fryer), set in steps of 25 °F in the US. Not "baking dish"
  *  or the English "four": a fudge step can say both. */
@@ -58,13 +59,15 @@ const JOINED = String.raw`(?:-|–|\/|to|à|or|ou|and|et)\s*`
  *  range that does: any number before a temperature unit, three digits before another unit
  *  ("120-150 minutes" is a range, "180 - 45 min" is a temperature and then a time). */
 const BARE_NUMBER = new RegExp(
-  String.raw`(?<![\d.,/A-Za-zÀ-ÿ])(\d{3})(?!\d|[.,]\d)(?!\s*(?:${TEMPERATURE_UNIT}|${OTHER_UNIT}|${JOINED}\d{1,3}(?:[.,]\d+)?\s*${TEMPERATURE_UNIT}|${JOINED}\d{3}(?:[.,]\d+)?\s*${OTHER_UNIT}))`,
+  String.raw`(?<!\d|\d[.,]|[A-Za-zÀ-ÿ])(\d{3})(?!\d|[.,]\d)(?!\s*(?:${TEMPERATURE_UNIT}|${OTHER_UNIT}|${JOINED}\d{1,3}(?:[.,]\d+)?\s*${TEMPERATURE_UNIT}|${JOINED}\d{3}(?:[.,]\d+)?\s*${OTHER_UNIT}))`,
   'gi',
 )
+/** "180 - 120 min": a "range" going down is a temperature, then a time. Compared in code. */
+const FALLING = new RegExp(String.raw`(?<!\d|\d[.,]|[A-Za-zÀ-ÿ])(\d{3})\s*${JOINED}(\d{3})(?:[.,]\d+)?\s*${OTHER_UNIT}`, 'gi')
 /** The inside of the meat, as in safeTemp.ts. */
 const INSIDE = /\b(internal|inside|interne|interieur|a coeur|reach|reache[sd]|registers?|atteigne|atteint|atteignent|thermomet)/
 /** An angle: "rotate" or "pivot" before the number, with no "to", "at", "down" or "à" between. */
-const ANGLE = /\b(?:rotat\w*|pivot\w*)\b([^.]*)$/i
+const ANGLE = /\b(?:rotat\w*|pivot\w*)\b([^.,;:!?()–—\n]*)$/i
 /** "moins 18 °C", "minus 18 °C": a freezer's, below zero. Not "au moins 74 °C" (at least). */
 const BELOW_ZERO = /(?<!\bau\s+)\b(?:moins|minus)\s*$/i
 
@@ -92,7 +95,7 @@ function convert(match: string, low: string | undefined, sep: string | undefined
 export function celsiusText(text: string): string {
   return text.replace(FAHRENHEIT, (match, low: string | undefined, sep: string | undefined, high: string, offset: number, whole: string) => {
     const after = whole.slice(offset + match.length)
-    if (read(high) < 100 || read(high) > 550 || C_NEXT.test(after) || METRIC_NEXT.test(after) || C_BEFORE.test(whole.slice(0, offset))) return match
+    if (read(high) < 100 || read(high) > 550 || C_NEXT.test(after) || METRIC_NEXT.test(after) || C_BEFORE.test(whole.slice(0, offset)) || METRIC_BEFORE.test(whole.slice(0, offset))) return match
     const c = (f: number) => ((f - 32) * 5) / 9
     return convert(match, low, sep, high, 150, '°C', (f) => (f >= 200 ? Math.round(c(f) / 10) * 10 : Math.round(c(f))))
   })
@@ -129,7 +132,7 @@ export function hasBareTemperature(text: string, unit: TemperatureUnit = 'f', he
   const angle = (at: number) => {
     const m = ANGLE.exec(text.slice(0, at))
     // "Rotate it, then 180° for 1 h": a comma or a word that starts another action ends the angle.
-    return !!m && !/\b(?:to|at|down|then|and|puis|et)\b|(?:^|\s)à\s|,/i.test(m[1])
+    return !!m && !/\b(?:to|at|down|then|and|puis|et)\b|(?:^|\s)à\s|\s-\s/i.test(m[1])
   }
   const withSign = [...text.matchAll(BARE)].some((m) => {
     const d = Number(m[1])
@@ -138,7 +141,9 @@ export function hasBareTemperature(text: string, unit: TemperatureUnit = 'f', he
   // With no sign at all, only towards °F: a °C oven left beside °F ones reads as far too cool, the
   // unsafe side. Towards °C it reads as far too hot (350 beside 180 °C), and a recipe's "makes 100"
   // would keep every °F as written.
-  return withSign || (unit === 'f' && [...text.matchAll(BARE_NUMBER)].some((m) => Number(m[1]) >= 100 && Number(m[1]) <= 550))
+  const oven = (n: string) => Number(n) >= 100 && Number(n) <= 550
+  const noSign = [...text.matchAll(BARE_NUMBER)].some((m) => oven(m[1])) || [...text.matchAll(FALLING)].some((m) => oven(m[1]) && Number(m[2]) <= Number(m[1]))
+  return withSign || (unit === 'f' && noSign)
 }
 
 /** Whether a text speaks of an oven or of the inside of the meat. */

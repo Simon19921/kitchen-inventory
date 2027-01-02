@@ -35,6 +35,8 @@ export type ProposedItem = {
   /** From a receipt: the articles its line counts ("(2)" is 2; food sold by weight is 1), to compare
    *  with the count the receipt prints (owner request 2026-12-31). */
   units?: number
+  /** From a receipt: the photo edge that cuts this line (2027-01-01), so that the count takes it once. */
+  edge?: 'top' | 'bottom'
 }
 
 export type ProposedChange = {
@@ -166,6 +168,7 @@ export function normalizeDetected(raw: DetectedItemOut[], inventory: InventoryCo
       bought,
       ...(receipt && r.price ? { price: { amount: Math.round(r.price * 100) / 100, per: r.price_per ?? 'item' } } : {}),
       ...(receipt ? { units: r.units ?? 1 } : {}),
+      ...(receipt && r.edge ? { edge: r.edge } : {}),
       ...(r.brand ? { brand: r.brand } : {}),
       ...(r.amount_read !== undefined ? { amountRead: r.amount_read } : {}),
     })

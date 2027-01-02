@@ -188,6 +188,18 @@ describe('preparing a photo (resize and JPEG, in memory only)', async () => {
     expect(bitmap.close).toHaveBeenCalled()
   })
 
+  it('a receipt keeps 2048 px on its long side: its small print (owner’s yes 2027-01-01)', async () => {
+    fakeBitmap(1500, 4000)
+    const { drawn } = fakeCanvas(new Blob(['j']))
+    const out = await preparePhoto(new Blob(['x']), 'receipt')
+    expect(drawn).toEqual([[0, 0, 768, 2048]])
+    expect(out.location).toBe('receipt')
+    fakeBitmap(1500, 4000)
+    const groceries = fakeCanvas(new Blob(['j']))
+    await preparePhoto(new Blob(['x']), 'groceries')
+    expect(groceries.drawn).toEqual([[0, 0, 480, 1280]])
+  })
+
   it('never enlarges a small photo', async () => {
     fakeBitmap(800, 600)
     const { drawn } = fakeCanvas(new Blob(['j']))

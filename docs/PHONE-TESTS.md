@@ -145,6 +145,13 @@ site, or your own judgement.
   **You should see:** the names and prices as on the paper; that store showing the price "From a receipt". (Price
   Check shows only food still to buy, so a line already ticked isn't there.)
 
+- [ ] **P4b. A long receipt in parts** (3 minutes, 2027-01-01)
+  1. **Scan** → **Receipt**: photograph a long receipt in 2 or 3 parts, top to bottom, each part starting with the last two lines of the one before, the last part down to its number of items (hide the card number).
+  2. **Analyze**.
+
+  **You should see:** "… items read on this receipt" and "The receipt says … too". A line cut between two photos is named under the count, and may be in the list twice: untick the less complete one.
+  If the numbers differ, say which line was missing or doubled.
+
 ### 4. Set it and wait
 
 - [ ] **A1. The morning alert** (1 minute, then overnight; also covers A3)
@@ -261,8 +268,8 @@ site, or your own judgement.
   the variable `SUPABASE_PROJECT_REF` (its README lists them), then Actions → **Backup** → **Run
   workflow**: a backup file appears on the run.
 - [ ] **Keep `BACKUP_PASSPHRASE` in your password manager**: without it no backup can be opened.
-- [ ] *Optional:* send me one receipt photo with only the item lines (no card number, no name), so the AI
-  tests measure receipts too.
+- [x] *Optional:* send me one receipt photo with only the item lines (no card number, no name), so the AI
+  tests measure receipts too. Done 2026-12-31: a receipt in 3 photos is a golden case in the private repo.
 
 ### 7. Once the Android app is out
 

@@ -1016,10 +1016,18 @@ no longer work, and older notes here still use them. The app doesn't change.
 
 ## The number of items on a receipt (owner request 2026-12-31)
 
-- After a receipt scan, the review says how many items were read on it: every article, a line "(2)" counting 2, and what isn't food (diapers) too, which is named but never added to the inventory. It compares that number with the one the receipt prints ("Nb d'items: 67"): the same, or "a line may be missing or read twice". The list still shows each food once.
+- After a receipt scan, the review says how many items were read on it: every article, a line "(2)" counting 2, and what isn't food too, which is named but never added to the inventory. It compares that number with the one the receipt prints ("Nb d'items: 67"): the same, or "a line may be missing or read twice". The list still shows each food once.
 - The AI gives each receipt line its count of articles, the lines that aren't food, and the receipt's own count (prompt v12). Where a receipt taken in parts overlaps, a line counts once, as in the list.
-- **Tested:** app tests (two parts with an overlap, a "(2)" line, diapers, the count the same, different or not printed, French) and function tests. The owner's Metro receipt (67 items, 3 photos) is a golden case in the private repo: **AI eval**, **only** `receipts`.
+- **Tested:** app tests (two parts with an overlap, a "(2)" line, a line that isn't food, the count the same, different or not printed, French) and function tests. The owner's Metro receipt (67 items, 3 photos) is a golden case in the private repo: **AI eval**, **only** `receipts`.
 - **Owner check:** scan a long receipt in parts and compare the number with the one printed at its bottom.
+
+## Receipts read more exactly (owner's yes 2027-01-01)
+
+- Receipt photos are sent at 2048 px instead of 1280, and a line cut where two photos meet counts once, when the other photo really holds it at the join (the AI marks the cut edge, prompt v13). The list keeps both readings, and the count names them so one can be unticked. The receipt tip asks for each part to start with the last two lines of the one before. Details and limits: `docs/DECISIONS.md`.
+- **Measured** (AI eval on the owner's receipt in 3 photos, 67 items, one run per line): 1280 px before: 62 to 68. 2048 px alone: 68, 67, 68, 69. 2048 px with the cut-line rule as merged: **67** on 3.1 Flash-Lite (the app's first model) and 68 on 3.5 Flash-Lite, which read one food line twice; a line it marked as cut by mistake now stays.
+- The eval reads each photo alone and adds up with the app's rule, and names a receipt's lines that aren't food and which are cut. The golden receipt at 2048 px goes to the private repo's main with this merge.
+- **Tested:** app tests (a line cut between two photos counted once and named as maybe listed twice, also after a second try at an unread photo; different foods sharing a word or a simple name, another price, a line far from the join, a line marked cut by mistake and an unread neighbour all count; two packages on two lines stay two; receipts resized to 2048 px, other photos to 1280), function tests, and the AI eval.
+- **Owner check:** P4b in `docs/PHONE-TESTS.md`.
 
 ## A search for "Also used something else?" (owner request 2027-01-02)
 

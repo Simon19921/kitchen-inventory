@@ -14,14 +14,18 @@ export const PARALLEL_REQUESTS = 4
  */
 export const REQUESTS_PER_MINUTE = 13
 
-/** Resizes to at most 1280 px on the long side (keeping the camera's rotation) and encodes JPEG. */
+/** Resizes to at most 1280 px on the long side, 2048 for a receipt (keeping the camera's rotation), and encodes JPEG. */
 export async function preparePhoto(file: Blob, location: PhotoSource): Promise<PreparedPhoto> {
-  return { jpegBase64: await prepareImage(file, MAX_SIDE), location }
+  return { jpegBase64: await prepareImage(file, photoSide(location)), location }
 }
 
 /** Flyer pages and written lists keep more pixels: small print, handwriting (a phone screenshot is
  *  often 1080 × 2400). */
 export const PAGE_MAX_SIDE = 2048
+
+/** A receipt's small print too (owner's yes 2027-01-01): at 1280 px the AI missed lines of a long
+ *  receipt; at 2048 it misses fewer (measures in docs/PROGRESS.md). */
+export const photoSide = (location: PhotoSource) => (location === 'receipt' ? PAGE_MAX_SIDE : MAX_SIDE)
 
 /** Resizes to at most `maxSide` px on the long side (keeping the camera's rotation); base64 JPEG. */
 export async function prepareImage(file: Blob, maxSide: number): Promise<string> {

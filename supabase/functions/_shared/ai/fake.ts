@@ -81,8 +81,8 @@ export class FakeProvider implements AIProvider {
         items.push(item(fr ? 'Riz basmati' : 'Basmati rice', 'rice', 'grains', 2, 'kg', p.location, 0.9, false, photo))
       }
     })
-    // A receipt also counts what isn't food (diapers) and prints its number of items: 3.
-    const receipt = photos.some((p) => p.location === 'receipt') ? { otherLines: [{ name: fr ? 'Couches' : 'Diapers', units: 1 }], receiptCount: 3 } : {}
+    // A receipt also counts what isn't food (soap) and prints its number of items: 3.
+    const receipt = photos.some((p) => p.location === 'receipt') ? { otherLines: [{ name: fr ? 'Savon' : 'Soap', units: 1 }], receiptCount: 3 } : {}
     return { value: detectOut.parse({ items }).items, model: 'fake', unnamed: photos.some((p) => p.location === 'fridge') ? 2 : 0, ...receipt }
   }
 

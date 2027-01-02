@@ -254,8 +254,8 @@ export function PhotoReview({ items, unread, onRetryUnread, retrying = false, re
 }
 
 /**
- * How many items were read on the receipt (owner request 2026-12-31): the list shows each food
- * once, this counts every article, so it can be compared with the count the receipt prints.
+ * How many items were read on the receipt (owner request 2026-12-31): the list adds up each food,
+ * this counts every article, so it can be compared with the count the receipt prints.
  */
 function ReceiptCount({ tally }: { tally: ReceiptTally }) {
   const { t, i18n } = useTranslation()
@@ -270,6 +270,7 @@ function ReceiptCount({ tally }: { tally: ReceiptTally }) {
         {tally.printed === null ? t('review.receiptCountNotPrinted') : t(same ? 'review.receiptCountSame' : 'review.receiptCountDiffers', { printed: tally.printed })}
       </p>
       {others.length > 0 && <p className="text-sm text-muted">{t('review.receiptOthers', { names: joinNames(others, i18n.resolvedLanguage) })}</p>}
+      {tally.cutTwice.length > 0 && <p className="text-sm text-muted">{t('review.receiptCutTwice', { count: tally.cutTwice.length, names: joinNames(tally.cutTwice, i18n.resolvedLanguage) })}</p>}
     </section>
   )
 }

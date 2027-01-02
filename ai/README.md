@@ -60,7 +60,7 @@ Locally (uses your own key and its free quota): `GEMINI_API_KEY=… npm run ai:e
 - **Typed update**: passes when every expected change is proposed (action, item, place,
   amount) and nothing else. An ambiguous sentence ("the chicken" when there are two) must ask
   between exactly those items.
-- **Receipt count**: each photo is read alone, as the app sends them, and the report gives the items counted (food and other), what the receipt says and the number expected. A line read in two overlapping photos counts twice here, where the app counts it once, so a receipt case's photos should not overlap.
+- **Receipt count**: each photo is read and cleaned up alone, as the app sends them, then added up as the app does: a whole line read in two overlapping photos once, and a line cut where two photos meet once, by the rule the app uses (`supabase/functions/_shared/ai/receiptLines.ts`). The report gives the items counted (food and other, with the cut lines), what the receipt says and the number expected.
 - **Photo item**: correct when it names a food in the expected list (accents, case and plural
   ignored), flagged when it does not but the app asks a question about it, wrong otherwise.
   Expected food that nothing names is missed. Score = (correct + flagged) / (proposed + missed).
@@ -73,7 +73,7 @@ Locally (uses your own key and its free quota): `GEMINI_API_KEY=… npm run ai:e
 The photos are the owner's fridge, freezer and pantry: they are kept in `Simon19921/kitchen-inventory-private`
 (`golden/`), never in this public repo (`ai/golden/` is in `.gitignore`). Photos show food only
 (no people, no papers with names). They are stored the way the app
-sends them: at most 1280 px on the long side, JPEG quality 80, with all metadata (including
+sends them: at most 1280 px on the long side (2048 for a receipt, `--max-side 2048`), JPEG quality 80, with all metadata (including
 location) removed: `python3 ai/prepare_golden.py <photos…> --name-prefix fridge` does all of that
 (needs Pillow). Each case is up to 4 photos sent together, like one request from the app:
 

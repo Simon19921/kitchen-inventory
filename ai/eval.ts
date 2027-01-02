@@ -12,7 +12,8 @@ import { AIError, type AIProvider, type InventoryContextItem } from '../supabase
 import { DEFAULT_WORKERS_VISION_MODELS, WorkersAIProvider } from '../supabase/functions/_shared/ai/workers.ts'
 import { DEFAULT_SEARCH_MODELS, DEFAULT_TEXT_MODELS, DEFAULT_VISION_MODELS, GeminiProvider, modelList, type GeminiConfig } from '../supabase/functions/_shared/ai/gemini.ts'
 import { normalizeChanges, normalizeCheck, normalizeDetected } from '../supabase/functions/_shared/ai/normalize.ts'
-import { MAX_PHOTOS_PER_REQUEST, type Category, type ItemToCheck, type Language } from '../supabase/functions/_shared/ai/schemas.ts'
+import { MAX_PHOTOS_PER_REQUEST, type Category, type ItemToCheck, type Language, type OtherLine } from '../supabase/functions/_shared/ai/schemas.ts'
+import { countReceipt } from '../supabase/functions/_shared/ai/receiptLines.ts'
 import { cookedMismatch, recipeMismatch, scoreAnswer, scorePhotos, scoreText, type AskCase, type PhotoCase, type TextCase } from './score.ts'
 import type { AskedRecipe } from '../supabase/functions/_shared/ai/recipes/ask.ts'
 import type { RecipeToEdit } from '../supabase/functions/_shared/ai/recipes/edit.ts'
@@ -188,8 +189,10 @@ async function evalPhotos(model: string, cases: PhotoCase[], variant: PhotoVaria
       const raw = []
       /** Per photo: packages the AI saw but couldn't name (and what a second look added). */
       const unnamed: string[] = []
-      /** Receipts: the articles that aren't food, and the count a photo printed. */
-      let others = 0
+      /** Receipts: each photo's answer on its own, as the app gets it, with its lines that aren't food
+       *  and the count a photo printed; added up below with the app's own rule (receiptLines.ts). */
+      const receiptItems: (ReturnType<typeof normalizeDetected>[number])[] = []
+      const otherLines: (OtherLine & { photo: number })[] = []
       let printed: number | undefined
       for (const [i, group] of groups.entries()) {
         if (i > 0) await sleep(pauseMs(model))
@@ -202,21 +205,25 @@ async function evalPhotos(model: string, cases: PhotoCase[], variant: PhotoVaria
           found.push(...(await retryBusy(() => provider.detectItems(group, { ...ctx, listed: first.value.map((it) => it.name) }))).value)
         }
         unnamed.push(`${first.unnamed ?? '?'}${variant.again ? ` (+${found.length - first.value.length})` : ''}`)
-        others += (first.otherLines ?? []).reduce((n, l) => n + l.units, 0)
+        // With --together, the lines that aren't food can't be placed on a photo: on the first receipt photo.
+        otherLines.push(...(first.otherLines ?? []).map((l) => ({ ...l, photo: args.together ? Math.max(0, photos.findIndex((p) => p.location === 'receipt')) : i })))
         printed = first.receiptCount ?? printed
+        receiptItems.push(...normalizeDetected(found, [], 'en', group.map((p) => p.location)).map((it) => ({ ...it, photo: it.photo + offset })))
         raw.push(...found.map((it) => ({ ...it, photo: it.photo + offset })))
       }
       const proposed = normalizeDetected(raw, [], 'en', photos.map((p) => p.location))
-      // Each photo alone, as the app sends them: a line read in two overlapping photos counts twice
-      // here (the app counts it once), so a receipt case's photos should not overlap.
       const countLine = c.count === undefined ? '' : (() => {
-        const total = proposed.reduce((n, p) => n + (p.units ?? 0), 0) + others
+        const r = countReceipt(receiptItems.filter((p) => p.bought), otherLines, new Set(photos.flatMap((p, k) => (p.location === 'receipt' ? [k] : []))))
         counts.cases++
-        if (total === c.count) counts.right++
-        return `${total === c.count ? '✓' : '✗'} items counted ${total} (food ${total - others}, other ${others}), receipt says ${printed ?? 'nothing read'}, expected ${c.count}<br>`
+        if (r.total === c.count) counts.right++
+        const shown = (l: { name: string; photo: number; edge?: 'top' | 'bottom' }, units: number) =>
+          `${l.name} ×${units} (photo ${l.photo + 1}${l.edge ? `, cut at the ${l.edge}${r.held.has(l) ? ', held by the other part' : ''}` : ''})`
+        const named = otherLines.length ? `: ${otherLines.map((l) => shown(l, l.units)).join(', ').replace(/\|/g, '/')}` : ''
+        const food = receiptItems.filter((p) => p.bought).map((p) => shown(p, p.units ?? 1)).join(', ').replace(/\|/g, '/')
+        return `${r.total === c.count ? '✓' : '✗'} items counted ${r.total} (food ${r.food}, other ${r.total - r.food}${named}), receipt says ${printed ?? 'nothing read'}, expected ${c.count}<br>${food}<br>`
       })()
       if (c.items.length === 0) {
-        rows.push(`| ${c.id} | | | | ${((Date.now() - started) / 1000).toFixed(1)} s | ${countLine}${proposed.map((p) => `${p.name} ×${p.units ?? 1}`).join(', ').replace(/\|/g, '/')} |`)
+        rows.push(`| ${c.id} | | | | ${((Date.now() - started) / 1000).toFixed(1)} s | ${countLine} |`)
         await sleep(pauseMs(model))
         continue
       }

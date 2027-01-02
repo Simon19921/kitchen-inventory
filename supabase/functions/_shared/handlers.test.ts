@@ -242,7 +242,7 @@ describe('AI functions: results', () => {
       expect.objectContaining({ name: 'Milk 2%', bought: true, units: 1 }),
       expect.objectContaining({ name: 'Bananas', bought: true, units: 1 }),
     ])
-    expect(r.body.receipt).toEqual({ others: [{ name: 'Diapers', units: 1 }], printed: 3 })
+    expect(r.body.receipt).toEqual({ others: [{ name: 'Soap', units: 1 }], printed: 3 })
   })
 
   it('a receipt line counts the articles it says; a photo of a place has no receipt part', async () => {
@@ -255,6 +255,20 @@ describe('AI functions: results', () => {
     const fridge = await read(await handleAnalyzePhoto(post({ photos: [{ data: PHOTO, location: 'fridge' }], language: 'en' }), deps({ provider: two }).d))
     expect(fridge.body.items[0].units).toBeUndefined()
     expect(fridge.body.receipt).toBeUndefined()
+  })
+
+  it('a receipt line cut by the photo’s edge says which edge, food or not (2027-01-01)', async () => {
+    const juice = detectedItemOut.parse({ name: 'Juice', canonical_name: 'juice', category: 'beverages', location: 'fridge', confidence: 0.9, could_freeze: false, photo: 0, edge: 'bottom' })
+    const cut: AIProvider = {
+      ...unused,
+      parseInventoryText: () => Promise.reject(new Error('not used')),
+      detectItems: async () => ({ value: [juice, { ...juice, name: 'Bread', edge: undefined }], model: 'm', otherLines: [{ name: 'Soap', units: 1, edge: 'top' as const }] }),
+    }
+    const receipt = await read(await handleAnalyzePhoto(post({ photos: [{ data: PHOTO, location: 'receipt' }], language: 'en' }), deps({ provider: cut }).d))
+    expect(receipt.body.items.map((i: { name: string; edge?: string }) => [i.name, i.edge])).toEqual([['Juice', 'bottom'], ['Bread', undefined]])
+    expect(receipt.body.receipt.others).toEqual([{ name: 'Soap', units: 1, edge: 'top' }])
+    const fridge = await read(await handleAnalyzePhoto(post({ photos: [{ data: PHOTO, location: 'fridge' }], language: 'en' }), deps({ provider: cut }).d))
+    expect(fridge.body.items[0].edge).toBeUndefined()
   })
 
   it('a second look never returns what is already listed, even when the model repeats it', async () => {

@@ -77,9 +77,11 @@ export function heldCutLines(food: readonly FoodLine[], others: readonly OtherLi
   const source = new Map<Line, FoodLine | OtherLine>(lines.map((l) => [l, (l as Line & { of: FoodLine | OtherLine }).of]))
   const held = new Map<Line, Line>()
   const holders = new Set<Line>()
-  // Food first, so that a whole food line goes to the cut food line before a line that isn't food.
-  for (const line of [...lines].sort((a, b) => Number(a.kind === 'other') - Number(b.kind === 'other'))) {
-    if (!line.edge || !receiptPhotos.has(line.photo) || held.has(line)) continue
+  // Food first, so that a whole food line goes to the cut food line before a line that isn't food;
+  // then photo by photo, whatever order the photos were read in (a second try comes last), so that
+  // the earlier photo's half of a line cut in both stands. A line that holds one isn't held itself.
+  for (const line of [...lines].sort((a, b) => Number(a.kind === 'other') - Number(b.kind === 'other') || a.photo - b.photo)) {
+    if (!line.edge || !receiptPhotos.has(line.photo) || held.has(line) || holders.has(line)) continue
     // One cut line read both as food and as not food: held with the food line, by the same holder.
     const asFood = line.kind === 'other' && [...held].find(([c]) => c.kind === 'food' && c.photo === line.photo && c.edge === line.edge && fold(c.name) === fold(line.name))
     if (asFood) {

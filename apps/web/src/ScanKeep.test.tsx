@@ -292,3 +292,24 @@ describe('a receipt line cut where two photos meet, whose other half comes later
     expect(rows.map((r) => r.quantity)).toEqual([2])
   })
 })
+
+describe('a line cut in both photos, the earlier photo read only on a second try (2027-01-02)', () => {
+  const chicken = (photo: number, o: { edge?: 'top' | 'bottom'; price?: boolean } = {}) =>
+    proposedItem({ name: 'Poulet', canonicalName: 'chicken', photo, bought: true, location: 'fridge', quantity: 1, unit: 'pcs', ...(o.price ? { price: { amount: 12.49, per: 'item' as const } } : {}), ...(o.edge ? { edge: o.edge } : {}) })
+  const asRows = (items: ReturnType<typeof mergeDetected>) => items.map((it, i): ReviewItem => ({ ...it, key: `k${i}`, include: true, answered: false }))
+  const both = new Set([0, 1])
+
+  it('two packages: untick what the note names and two are left, and the count says 2', async () => {
+    const { receiptTally } = await import('./lib/receiptCount')
+    const read = [chicken(1, { edge: 'top' }), chicken(1, { price: true })]
+    const rows = mergeDetected([read], both)
+    expect(rows).toHaveLength(2)
+    for (const half of [chicken(0, { edge: 'bottom' }), chicken(0, { edge: 'bottom', price: true })]) {
+      const added = foundByRetry(asRows(rows), read, [half], both)
+      const tally = receiptTally([...read, half], both, {})!
+      expect(tally.total).toBe(2)
+      // Each reading named as maybe twice has its own row: unticking one leaves both packages.
+      expect(rows.length + added.length - tally.cutTwice.length).toBe(2)
+    }
+  })
+})

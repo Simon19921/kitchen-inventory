@@ -957,7 +957,14 @@
     "hadOnly": "Vous aviez {{qty}}",
     "addedByYou": "Ajouté par vous",
     "alsoUsed": "Autre chose d’utilisé ?",
-    "alsoUsedPick": "Choisir dans l’inventaire"
+    "alsoUsedSearch": "Chercher dans l’inventaire",
+    "alsoUsedAdd": "Ajouter : {{name}}",
+    "alsoUsedAdded": "Ajouté à la liste ci-dessus : {{name}}.",
+    "alsoUsedNoMatch": "Aucun aliment ne correspond. Essayez avec moins de lettres.",
+    "alsoUsedShowAll_one": "Voir tout l’inventaire ({{count}} aliment)",
+    "alsoUsedShowAll_many": "Voir tout l’inventaire ({{count}} aliments)",
+    "alsoUsedShowAll_other": "Voir tout l’inventaire ({{count}} aliments)",
+    "alsoUsedHide": "Masquer la liste"
   },
   "favorites": {
     "title": "Vos favoris",

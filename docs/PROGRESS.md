@@ -1020,3 +1020,9 @@ no longer work, and older notes here still use them. The app doesn't change.
 - The AI gives each receipt line its count of articles, the lines that aren't food, and the receipt's own count (prompt v12). Where a receipt taken in parts overlaps, a line counts once, as in the list.
 - **Tested:** app tests (two parts with an overlap, a "(2)" line, diapers, the count the same, different or not printed, French) and function tests. The owner's Metro receipt (67 items, 3 photos) is a golden case in the private repo: **AI eval**, **only** `receipts`.
 - **Owner check:** scan a long receipt in parts and compare the number with the one printed at its bottom.
+
+## A search for "Also used something else?" (owner request 2027-01-02)
+
+- After cooking, **Also used something else?** was a dropdown of the whole inventory, hard to go through on a phone. It is now a search box: typing shows the matching food (capitals, accents and plurals aside, as the inventory's search), grouped by Fridge, Freezer and Pantry, what expires soon first, each with its amount. A tap adds it to the list above, empties the box and keeps it ready for the next food. **Show all the inventory** lists everything the same way.
+- **Tested:** `AlsoUsed.test.tsx` (grouping and order, accents, used-up food left out, the picker in French, Show all) and the dish cooked at home in `Tell.test.tsx`.
+- **Owner check:** `docs/PHONE-TESTS.md` R23.

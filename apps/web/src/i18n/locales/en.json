@@ -930,7 +930,13 @@
     "hadOnly": "Had {{qty}}",
     "addedByYou": "Added by you",
     "alsoUsed": "Also used something else?",
-    "alsoUsedPick": "Pick from the inventory"
+    "alsoUsedSearch": "Search the inventory",
+    "alsoUsedAdd": "Add {{name}}",
+    "alsoUsedAdded": "Added to the list above: {{name}}.",
+    "alsoUsedNoMatch": "No food matches. Try fewer letters.",
+    "alsoUsedShowAll_one": "Show all the inventory ({{count}} item)",
+    "alsoUsedShowAll_other": "Show all the inventory ({{count}} items)",
+    "alsoUsedHide": "Hide the list"
   },
   "favorites": {
     "title": "Your favorites",

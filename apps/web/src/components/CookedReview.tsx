@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, SelectField, TextField } from './ui'
+import { Button, TextField } from './ui'
+import { AlsoUsedPicker } from './AlsoUsedPicker'
 import { FoodIcon } from './FoodIcon'
 import { clearCookTicks } from './CookingMode'
 import { cookedOperations, planCooked, settle, typedLeft, type CookedChoice, type CookedRow } from '../lib/cooked'
 import { formatQuantity, parseQuantity, unitLabel } from '../lib/inventory'
 import { withInventory } from '../lib/recipes'
-import { ServiceError, type Recipe } from '../services/types'
+import { ServiceError, type InventoryItem, type Recipe } from '../services/types'
 import { useInventory } from '../state/inventory'
 import { ApplyError, useApplyOperations } from '../state/applyOperations'
 
@@ -65,13 +66,10 @@ export function CookedReview({
   )
   const settled = settle(rows, inventory ?? [])
   if (settled !== rows) setRows(settled)
-  // Food the recipe didn't list, to add by hand ("we also put an onion").
-  const addable = allowAdd
-    ? (inventory ?? []).filter((i) => !exclude.includes(i.id) && !rows.some((r) => r.item.id === i.id)).sort((a, b) => a.name.localeCompare(b.name, locale))
-    : []
-  function addRow(id: string) {
-    const item = addable.find((i) => i.id === id)
-    if (!item) return
+  // Food the recipe didn't list, to add by hand ("we also put an onion"); the picker sorts it.
+  const addable = allowAdd ? (inventory ?? []).filter((i) => !exclude.includes(i.id) && !rows.some((r) => r.item.id === i.id)) : []
+  function addRow(item: InventoryItem) {
+    if (rows.some((r) => r.item.id === item.id)) return
     const text = amountText(item.quantity, locale)
     setRows((prev) => [...prev, { item, uses: [], left: null, include: true, leftText: text, shownText: text, shown: item.quantity }])
   }
@@ -194,13 +192,7 @@ export function CookedReview({
         </>
       )}
       {addable.length > 0 && (
-        <SelectField
-          id={`${titleId}-add`}
-          label={t('cooked.alsoUsed')}
-          value=""
-          onChange={(e) => addRow(e.target.value)}
-          options={[{ value: '', label: t('cooked.alsoUsedPick') }, ...addable.map((i) => ({ value: i.id, label: `${i.name} · ${t(`location.${i.location}`)}` }))]}
-        />
+        <AlsoUsedPicker id={`${titleId}-add`} items={addable} onAdd={addRow} />
       )}
       {error && (
         <p role="alert" className="text-sm text-warn">

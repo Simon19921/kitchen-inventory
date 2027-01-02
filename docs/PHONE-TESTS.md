@@ -13,7 +13,7 @@ screenshot. Something you did as part of normal use counts. Open the app from it
 | [2. Recipes](#2-recipes) | 20 minutes | R1, R3, R4, R5, R21 |
 | [3. Around a grocery trip](#3-around-a-grocery-trip) | 15 minutes | $2, $4, L1, L2, P3, P4 |
 | [4. Set it and wait](#4-set-it-and-wait) | 5 minutes, then a day | A1, A2, H7, R9 |
-| [5. As you use the app](#5-as-you-use-the-app) | no extra time | H8, H10, D1, D2, D3, R14 |
+| [5. As you use the app](#5-as-you-use-the-app) | no extra time | H8, H10, D1, D2, D3, R14, R23 |
 | [6. On a computer](#6-on-a-computer) | 30 minutes | accounts and keys |
 | [7. Once the Android app is out](#7-once-the-android-app-is-out) | 15 minutes | N1, N2, N3 |
 
@@ -198,6 +198,11 @@ site, or your own judgement.
 - [ ] **R14. Recipes one at a time.** Recipes → **More suggestions**: the first recipe after a few seconds, then the
   others one by one. If they all appear at once at the end, tell me. The usage page (aistudio.google.com/usage)
   should count one request.
+- [ ] **R23. Also used something else?** (2027-01-02) After **I made it** on a recipe that asks for "any meat" or the
+  like, or after telling the app about a dish you cooked: type a few letters in **Also used something else?**, with or
+  without accents ("creme"). You should see: the matching food grouped by Fridge, Freezer and Pantry, with its amount;
+  a tap adds it to the list above and empties the box for the next one. **Show all the inventory** lists everything the
+  same way. Try it with large text too.
 
 ### 6. On a computer
 

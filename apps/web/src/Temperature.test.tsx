@@ -97,6 +97,10 @@ describe('temperature: °C as °F', () => {
     expect(fahrenheitText('Cuire le poulet à au moins 74 °C.')).toBe('Cuire le poulet à au moins 165 °F.')
     expect(fahrenheitText('180 °C (356.0 °F)')).toBe('180 °C (356.0 °F)')
     expect(celsiusText('350 °F (176.7 °C)')).toBe('350 °F (176.7 °C)')
+    // The same temperature in both units, joined by a slash.
+    expect(celsiusText('Bake at 180°/350°F')).toBe('Bake at 180°/350°F')
+    expect(celsiusText('180/350 °F')).toBe('180/350 °F')
+    expect(fahrenheitText('350/180 °C')).toBe('350/180 °C')
   })
 
   it('a temperature with no unit leaves the whole recipe’s temperatures as written', () => {
@@ -122,6 +126,19 @@ describe('temperature: °C as °F', () => {
       ['Rôtir 15 min à 220 °C, baisser à 180° - 45 min.'],
       ['Rôtir à 190 °C jusqu’à ce que le poulet atteigne 74°.'],
       ['Rôtir au four 20 min à 220 °C, puis 90°.'],
+      // Any number from 100 with no unit after it, whatever the words around it.
+      ['Rôtir le poulet 15 min à 220 °C, puis baisser à 180 durant 1 h.'],
+      ['Rôtir 15 min à 220 °C.', 'Puis baisser à 180 durant 1 h.'],
+      ['Rôtir 15 min à 220 °C, baisser à 180 jusqu’à cuisson complète.'],
+      ['Rôtir 15 min à 220 °C, puis 180 pendant 1 h.'],
+      ['Rôtir 15 min à 220 °C, baisser à 160-170 et cuire 1 h.'],
+      ['Roast 15 min at 220 °C, then 180 for 1 h.'],
+      ['Roast 15 min at 220 °C, reduce to 180 (fan) for 1 h.'],
+      ['Rôtir à 220 °C, à 180 environ 45 min.'],
+      ['Roast at 220 °C, turn the oven down to 180 fan for 1 h.'],
+      // The oven in another step says a two-digit "74°" is heat; "à cœur" as "a coeur".
+      ['Rôtir à 190 °C.', 'Vérifier que le poulet est à 74° à cœur.'],
+      ['Rôtir au four à 220 °C 15 min.', 'Baisser à 90° et cuire 3 h.'],
     ]) {
       expect(temperatureTexts(texts, 'f')).toEqual(texts)
     }
@@ -130,6 +147,10 @@ describe('temperature: °C as °F', () => {
     expect(temperatureTexts(['Baisser le four de 240 à 150 °C.'], 'f')).toEqual(['Baisser le four de 475 à 300 °F.'])
     expect(temperatureTexts(['Verser à 250 mL.', 'Cuire à 180 °C au four.'], 'f')).toEqual(['Verser à 250 mL.', 'Cuire à 350 °F au four.'])
     expect(temperatureTexts(['Tailler les carottes à 45°.', 'Cuire à 180 °C au four.'], 'f')).toEqual(['Tailler les carottes à 45°.', 'Cuire à 350 °F au four.'])
+    expect(temperatureTexts(['Add 454 g of pork.', 'Cook 120 minutes at 160 °C.'], 'f')).toEqual(['Add 454 g of pork.', 'Cook 120 minutes at 320 °F.'])
+    expect(temperatureTexts(['180/160 °C in the oven'], 'f')).toEqual(['350/325 °F in the oven'])
+    // Towards °C, a number with no sign doesn't stop the conversion ("makes 100" would otherwise).
+    expect(temperatureTexts(['Makes 100 cookies.', 'Bake at 350°F.'], 'c')).toEqual(['Makes 100 cookies.', 'Bake at 180 °C.'])
     expect(inUnits(fakeRecipe({ steps: ['Bake at 200 °C.'], tip: 'Serve at 60 °C.' }), null, 'f').tip).toBe('Serve at 140 °F.')
   })
 

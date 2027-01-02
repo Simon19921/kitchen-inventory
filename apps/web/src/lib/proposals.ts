@@ -152,7 +152,6 @@ function lessSure(a: ProposedItem, b: ProposedItem): ProposedItem {
   return { ...a, question: doubt.question, choices: doubt.choices, photo: doubt.photo, box: doubt.box, confidence: Math.min(a.confidence, b.confidence), amountRead }
 }
 
-
 /** A detected item as the user edits it on the review screen. */
 export type ReviewItem = ProposedItem & {
   key: string

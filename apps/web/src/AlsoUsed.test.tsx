@@ -45,7 +45,7 @@ describe('also used: the picker', () => {
     await act(() => i18n.changeLanguage('fr-CA'))
     const onAdd = vi.fn()
     render(<AlsoUsedPicker id="pick" items={food.filter((i) => i.status !== 'used_up')} onAdd={onAdd} />)
-    const box = screen.getByRole('searchbox', { name: 'Autre chose d’utilisé ?' })
+    const box = screen.getByRole('searchbox', { name: /^Autre chose d’utilisé\s\?$/ })
     expect(box).toHaveAttribute('placeholder', 'Chercher dans l’inventaire')
     expect(screen.queryByRole('button', { name: /^Ajouter/ })).not.toBeInTheDocument()
 

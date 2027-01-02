@@ -117,7 +117,10 @@ describe('an ingredient that is just "meat" (owner question 2026-12-23)', () => 
     renderApp(fake.services, '/recipes/saved')
     fireEvent.click(await screen.findByRole('button', { name: /^Toasts/ }))
     fireEvent.click(await screen.findByRole('button', { name: 'I made it' }))
-    expect(await screen.findByRole('option', { name: 'Cheddar · Fridge' })).toBeInTheDocument()
+    // Found by typing (owner request 2027-01-02), shown under its place.
+    fireEvent.change(await screen.findByRole('searchbox', { name: 'Also used something else?' }), { target: { value: 'ched' } })
+    fireEvent.click(within(screen.getByRole('region', { name: 'Fridge' })).getByRole('button', { name: 'Add Cheddar' }))
+    expect(screen.getByText('Fridge · Had 400 g')).toBeInTheDocument()
   })
 
   it('vegetables wait on one line, and several can be picked', async () => {
